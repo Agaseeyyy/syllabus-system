@@ -1,0 +1,99 @@
+"use client";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { MoreVertical } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { LucideIcon } from "lucide-react";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export type ActionMenuItem =
+  | {
+      type: "item";
+      label: string;
+      icon?: LucideIcon;
+      variant?: "default" | "destructive";
+      onClick?: () => void;
+    }
+  | { type: "separator" };
+
+export interface ActionMenuProps {
+  items: ActionMenuItem[];
+  /** Size of the trigger button. Defaults to "icon". */
+  triggerSize?: "icon" | "sm";
+  /** Extra className on the trigger button. */
+  triggerClassName?: string;
+  /** Dropdown alignment. Defaults to "end". */
+  align?: "start" | "center" | "end";
+  /** Width of the dropdown panel. Defaults to "w-44". */
+  contentClassName?: string;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+export function ActionMenu({
+  items,
+  triggerSize = "icon",
+  triggerClassName,
+  align = "end",
+  contentClassName = "w-44",
+}: ActionMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size={triggerSize}
+          className={cn(
+            "text-muted-foreground hover:text-foreground data-[state=open]:bg-accent",
+            triggerSize === "icon" && "size-8",
+            triggerClassName,
+          )}
+        >
+          <MoreVertical className="size-4" />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align={align} className={contentClassName}>
+        {items.map((item, index) => {
+          if (item.type === "separator") {
+            return <DropdownMenuSeparator key={`sep-${index}`} />;
+          }
+
+          const Icon = item.icon;
+          const isDestructive = item.variant === "destructive";
+
+          return (
+            <DropdownMenuItem
+              key={`${item.label}-${index}`}
+              onClick={item.onClick}
+              className={cn(
+                "gap-2 cursor-pointer",
+                isDestructive &&
+                  "text-destructive focus:text-destructive focus:bg-destructive/10",
+              )}
+            >
+              {Icon && (
+                <Icon
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    isDestructive && "text-destructive",
+                  )}
+                />
+              )}
+              {item.label}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

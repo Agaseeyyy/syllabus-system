@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1,
+    "courseCode": "CCS 101",
+    "courseTitle": "Introduction to Computing",
+    "program": "BSCS",
+    "year": "1st Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Draft",
+    "lastModified": "Oct 26, 2024",
+    "modifiedBy": "Prof. Santos"
+  },
+  {
+    "id": 2,
+    "courseCode": "ITE 204",
+    "courseTitle": "Data Structures and Algorithms",
+    "program": "BSIT",
+    "year": "2nd Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Pending Review",
+    "lastModified": "Oct 25, 2024",
+    "modifiedBy": "Prof. Santos"
+  },
+  {
+    "id": 3,
+    "courseCode": "CS 302",
+    "courseTitle": "AI Ethics & Society",
+    "program": "BSCS",
+    "year": "3rd Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Approved",
+    "lastModified": "Oct 22, 2024",
+    "modifiedBy": "Dean Valdez"
+  },
+  {
+    "id": 4,
+    "courseCode": "WD 102",
+    "courseTitle": "Web Development II",
+    "program": "BSIT",
+    "year": "2nd Year",
+    "semester": "2nd Sem, 2024-25",
+    "status": "Draft",
+    "lastModified": "Oct 24, 2024",
+    "modifiedBy": "Prof. Santos"
+  },
+  {
+    "id": 5,
+    "courseCode": "IPT 101",
+    "courseTitle": "Integrative Programming",
+    "program": "BSIT",
+    "year": "3rd Year",
+    "semester": "1st Sem, 2023-24",
+    "status": "Approved",
+    "lastModified": "Sep 12, 2023",
+    "modifiedBy": "Dean Valdez"
+  },
+  {
+    "id": 6,
+    "courseCode": "HCI 101",
+    "courseTitle": "Human Computer Interaction",
+    "program": "BSCS",
+    "year": "3rd Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Draft",
+    "lastModified": "Aug 05, 2024",
+    "modifiedBy": "Prof. Santos"
+  },
+  {
+    "id": 7,
+    "courseCode": "NET 101",
+    "courseTitle": "Networking Fundamentals",
+    "program": "BSIT",
+    "year": "2nd Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Draft",
+    "lastModified": "Jul 18, 2024",
+    "modifiedBy": "Prof. Santos"
+  },
+  {
+    "id": 8,
+    "courseCode": "APP 303",
+    "courseTitle": "Mobile Application Dev",
+    "program": "BSIT",
+    "year": "3rd Year",
+    "semester": "2nd Sem, 2023-24",
+    "status": "Revision Needed",
+    "lastModified": "Jan 12, 2024",
+    "modifiedBy": "Dean Valdez"
+  },
+  {
+    "id": 9,
+    "courseCode": "DB 201",
+    "courseTitle": "Database Management Systems",
+    "program": "BSCS",
+    "year": "2nd Year",
+    "semester": "2nd Sem, 2024-25",
+    "status": "Pending Review",
+    "lastModified": "Oct 18, 2024",
+    "modifiedBy": "Prof. Reyes"
+  },
+  {
+    "id": 10,
+    "courseCode": "SE 401",
+    "courseTitle": "Software Engineering",
+    "program": "BSCS",
+    "year": "4th Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Approved",
+    "lastModified": "Sep 30, 2024",
+    "modifiedBy": "Dean Valdez"
+  },
+  {
+    "id": 11,
+    "courseCode": "OS 301",
+    "courseTitle": "Operating Systems",
+    "program": "BSCS",
+    "year": "3rd Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Revision Needed",
+    "lastModified": "Oct 01, 2024",
+    "modifiedBy": "Prof. Reyes"
+  },
+  {
+    "id": 12,
+    "courseCode": "CAP 401",
+    "courseTitle": "Capstone Project I",
+    "program": "BSIT",
+    "year": "4th Year",
+    "semester": "1st Sem, 2024-25",
+    "status": "Draft",
+    "lastModified": "Oct 27, 2024",
+    "modifiedBy": "Prof. Santos"
+  }
+]

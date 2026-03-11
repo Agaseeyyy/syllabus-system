@@ -1,0 +1,33 @@
+<html>
+  <head>
+    <title>Express</title>
+    <link rel="stylesheet" href="/stylesheets/style.css" />
+  </head>
+
+  <body style="background-color: black">
+    <span class="loader"></span>
+    <script>
+      // redirect to frontend
+      async function checkFrontend() {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 3000);
+
+          const res = await fetch("http://localhost:3000", {
+            method: "HEAD",
+            mode: "no-cors",
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeout);
+
+          window.location.replace("http://localhost:3000");
+        } catch (err) {
+          console.log("Frontend not running on port 3000");
+        }
+      }
+
+      checkFrontend();
+    </script>
+  </body>
+</html>
