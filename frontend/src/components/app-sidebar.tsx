@@ -14,8 +14,8 @@ import {
   IconSettings,
 } from "@tabler/icons-react";
 
-import { NavMain } from "@/app/components/nav-main";
-import { NavUser } from "@/app/components/nav-user";
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -25,7 +25,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-} from "@/app/components/ui/sidebar";
+} from "@/components/ui/sidebar";
 import { LayoutTemplateIcon, PencilLineIcon } from "lucide-react";
 
 const data = {
@@ -45,9 +45,14 @@ const data = {
       url: "/instructors/syllabi",
       icon: IconChartBar,
       subItems: [
-        { title: "Syllabi List", url: "/instructors/syllabi-list" },
-        { title: "Drafts", url: "/instructors/syllabi/drafts" },
-        { title: "Approved", url: "/instructors/syllabi/approved" },
+        {
+          title: "Syllabi List",
+          url: "/instructors/syllabi-list",
+        },
+        {
+          title: "Create Syllabus",
+          url: "/instructors/syllabi-list/create-syllabus",
+        },
       ],
     },
     {
