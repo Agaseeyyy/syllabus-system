@@ -5,7 +5,11 @@
   </head>
 
   <body style="background-color: black">
-    <span class="loader"></span>
+    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column;" >
+      <div class="loader"></div>
+      <h3 id="note" style="color: white; margin-top: 5rem;">You will be redirected to frontend in few seconds.</h3>
+
+    </div>
     <script>
       // redirect to frontend
       async function checkFrontend() {
@@ -20,10 +24,11 @@
           });
 
           clearTimeout(timeout);
-
-          window.location.replace("http://localhost:3000");
+          setTimeout(() => {
+            window.location.replace("http://localhost:3000");
+          }, 3000);
         } catch (err) {
-          console.log("Frontend not running on port 3000");
+          document.getElementById("note").innerText = "Frontend not running on port 3000. Please start the frontend server.";
         }
       }
 

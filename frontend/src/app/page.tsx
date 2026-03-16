@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export default function Home() {
+  redirect("/login");
   return (
     <div className="flex flex-col items-center justify-center min-h-[80vh] gap-4 p-8">
       <h2 className="text-3xl font-bold tracking-tight">
