@@ -1,8 +1,12 @@
+"use client";
+
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Check, Sparkles, Sun } from "lucide-react";
 import type { SemesterValue } from "../types";
 import { YEAR_META } from "../data";
+import { staggerContainer, cardItem } from "@/lib/animations";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -56,30 +60,41 @@ export function AcademicStep({
               </span>
               Select Academic Year
             </div>
-            <button className="text-xs text-primary hover:underline font-medium">
+            <button className="text-xs text-primary hover:underline font-medium cursor-pointer">
               View Calendar
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-3">
+          <motion.div
+            className="grid sm:grid-cols-3 gap-3"
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+          >
             {YEARS.map((y) => {
               const meta = YEAR_META[y];
               const selected = year === y;
               return (
-                <button
+                <motion.button
                   key={y}
+                  variants={cardItem}
                   onClick={() => onYearChange(y)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  animate={{
+                    borderColor: selected ? "var(--primary)" : "var(--border)",
+                    backgroundColor: selected ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "var(--card)",
+                  }}
+                  transition={{ duration: 0.15 }}
                   className={cn(
-                    "relative rounded-xl border p-4 text-left transition-all",
-                    selected
-                      ? "border-primary bg-primary/8 shadow-sm"
-                      : "border-border bg-card hover:border-border/80 hover:bg-accent/30",
+                    "relative rounded-xl border p-4 text-left shadow-none",
+                    selected ? "shadow-sm" : "hover:bg-accent/30",
                   )}
                 >
                   {/* Radio indicator */}
                   <div
                     className={cn(
-                      "absolute top-3 right-3 size-5 rounded-full border-2 grid place-items-center transition-all",
+                      "absolute top-3 right-3 size-5 rounded-full border-2 grid place-items-center transition-all duration-150",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-muted-foreground/40 bg-transparent",
@@ -100,10 +115,10 @@ export function AcademicStep({
                     )}
                     {meta.label}
                   </div>
-                </button>
+                </motion.button>
               );
             })}
-          </div>
+          </motion.div>
         </div>
 
         {/* ── Semester ── */}
@@ -115,23 +130,31 @@ export function AcademicStep({
             Select Semester
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-3">
+          <motion.div
+            className="grid sm:grid-cols-3 gap-3"
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+          >
             {SEMESTERS.map((s) => {
               const selected = semester === s.value;
               return (
-                <button
+                <motion.button
                   key={s.value}
+                  variants={cardItem}
                   onClick={() => onSemesterChange(s.value)}
-                  className={cn(
-                    "rounded-xl border p-5 text-center transition-all flex flex-col items-center gap-2",
-                    selected
-                      ? "border-primary bg-primary/8 shadow-sm"
-                      : "border-border bg-card hover:border-border/80 hover:bg-accent/30",
-                  )}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  animate={{
+                    borderColor: selected ? "var(--primary)" : "var(--border)",
+                    backgroundColor: selected ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "var(--card)",
+                  }}
+                  transition={{ duration: 0.15 }}
+                  className="rounded-xl border p-5 text-center flex flex-col items-center gap-2"
                 >
                   <div
                     className={cn(
-                      "size-12 rounded-xl grid place-items-center text-lg font-bold",
+                      "size-12 rounded-xl grid place-items-center text-lg font-bold transition-colors duration-150",
                       selected
                         ? "bg-primary/20 text-primary"
                         : "bg-secondary text-secondary-foreground",
@@ -147,14 +170,19 @@ export function AcademicStep({
                     <div className="font-semibold text-sm text-foreground">{s.label}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">{s.range}</div>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
-          </div>
+          </motion.div>
         </div>
 
         {/* ── Context hint ── */}
-        <div className="rounded-xl border border-primary/25 bg-primary/8 p-4 flex items-start gap-3">
+        <motion.div
+          className="rounded-xl border border-primary/25 bg-primary/8 p-4 flex items-start gap-3"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.25, ease: "easeOut" }}
+        >
           <div className="size-8 rounded-full bg-primary/20 text-primary grid place-items-center shrink-0">
             <Sparkles className="size-4" />
           </div>
@@ -166,7 +194,7 @@ export function AcademicStep({
               may have tentative curriculum data.
             </p>
           </div>
-        </div>
+        </motion.div>
       </CardContent>
     </Card>
   );

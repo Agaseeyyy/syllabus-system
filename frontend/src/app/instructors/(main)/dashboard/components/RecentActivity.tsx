@@ -1,3 +1,5 @@
+"use client";
+
 import {
   FilePlus,
   FileEdit,
@@ -11,6 +13,8 @@ import { CourseCodeBadge } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 import type { RecentActivity } from "@/lib/activity";
 import { activityConfig } from "@/lib/activity";
+import { motion } from "motion/react";
+import { staggerContainer, cardItem } from "@/lib/animations";
 
 // ─── Icon map ─────────────────────────────────────────────────────────────────
 
@@ -30,7 +34,13 @@ function ActivityCard({ activity }: { activity: RecentActivity }) {
   const Icon = iconMap[config.iconName];
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 min-w-56 max-w-64 shrink-0">
+    <motion.div
+      variants={cardItem}
+      whileHover={{ y: -2, scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 min-w-56 max-w-64 shrink-0 cursor-default"
+    >
       {/* Icon + timestamp row */}
       <div className="flex items-center justify-between gap-2">
         <div
@@ -61,7 +71,7 @@ function ActivityCard({ activity }: { activity: RecentActivity }) {
       <p className="text-xs text-muted-foreground line-clamp-1 leading-relaxed">
         {activity.courseTitle}
       </p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -91,11 +101,16 @@ export function RecentActivity({ activities }: RecentActivityProps) {
           </div>
         </div>
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+        <motion.div
+          className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+        >
           {activities.map((activity) => (
             <ActivityCard key={activity.id} activity={activity} />
           ))}
-        </div>
+        </motion.div>
       )}
     </div>
   );

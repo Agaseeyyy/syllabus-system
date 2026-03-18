@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -22,13 +25,19 @@ import type {
   TableBlock,
   ApprovalBlock,
 } from "../types";
+import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
 
 // ─── Locked Block ─────────────────────────────────────────────────────────────
 
 function LockedBlockView({ block }: { block: LockedBlock }) {
   const items = block.content.split("\n").filter(Boolean);
   return (
-    <div className="space-y-3">
+    <motion.div
+      className="space-y-3"
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+    >
       <div className="flex items-center gap-2">
         <Lock className="size-3.5 text-muted-foreground shrink-0" />
         <span className="text-xs text-muted-foreground font-medium">
@@ -49,7 +58,7 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
           ))}
         </ul>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -70,9 +79,14 @@ function FieldBlockEditor({
   }
 
   return (
-    <div className="space-y-4">
+    <motion.div
+      className="space-y-4"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
       {block.fields.map((field) => (
-        <div key={field.key} className="space-y-1.5">
+        <motion.div key={field.key} variants={cardItem} className="space-y-1.5">
           <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {field.label}
           </Label>
@@ -93,9 +107,9 @@ function FieldBlockEditor({
               placeholder={`Enter ${field.label.toLowerCase()}…`}
             />
           )}
-        </div>
+        </motion.div>
       ))}
-    </div>
+    </motion.div>
   );
 }
 
@@ -124,43 +138,54 @@ function ListBlockEditor({
 
   return (
     <div className="space-y-2">
-      {block.items.map((item, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground w-5 shrink-0 text-right font-mono">
-            {block.ordered ? `${i + 1}.` : "•"}
-          </span>
-          <Input
-            value={item}
-            onChange={(e) => updateItem(i, e.target.value)}
-            className="text-sm flex-1"
-            placeholder="Enter item…"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addItem();
-              }
-            }}
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-destructive shrink-0"
-            onClick={() => removeItem(i)}
-            disabled={block.items.length === 1}
+      <AnimatePresence initial={false}>
+        {block.items.map((item, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="flex items-center gap-2 overflow-hidden"
           >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </div>
-      ))}
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full mt-2 gap-1.5 text-xs border-dashed"
-        onClick={addItem}
-      >
-        <Plus className="size-3.5" />
-        Add item
-      </Button>
+            <span className="text-xs text-muted-foreground w-5 shrink-0 text-right font-mono">
+              {block.ordered ? `${i + 1}.` : "•"}
+            </span>
+            <Input
+              value={item}
+              onChange={(e) => updateItem(i, e.target.value)}
+              className="text-sm flex-1"
+              placeholder="Enter item…"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addItem();
+                }
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+              onClick={() => removeItem(i)}
+              disabled={block.items.length === 1}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full mt-2 gap-1.5 text-xs border-dashed cursor-pointer"
+          onClick={addItem}
+        >
+          <Plus className="size-3.5" />
+          Add item
+        </Button>
+      </motion.div>
     </div>
   );
 }
@@ -189,7 +214,12 @@ function TableBlockEditor({
   }
 
   return (
-    <div className="space-y-3">
+    <motion.div
+      className="space-y-3"
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+    >
       <div className="rounded-lg border border-border overflow-hidden">
         <Table>
           <TableHeader>
@@ -206,45 +236,56 @@ function TableBlockEditor({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {block.rows.map((row, ri) => (
-              <TableRow key={ri} className="align-top">
-                {row.map((cell, ci) => (
-                  <TableCell key={ci} className="p-1.5">
-                    <Textarea
-                      value={cell}
-                      onChange={(e) => updateCell(ri, ci, e.target.value)}
-                      rows={2}
-                      className="text-xs resize-none min-w-20 border-0 shadow-none focus-visible:ring-1 bg-transparent p-1"
-                      placeholder="—"
-                    />
+            <AnimatePresence initial={false}>
+              {block.rows.map((row, ri) => (
+                <motion.tr
+                  key={ri}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.15 }}
+                  className="align-top border-b border-border"
+                >
+                  {row.map((cell, ci) => (
+                    <TableCell key={ci} className="p-1.5">
+                      <Textarea
+                        value={cell}
+                        onChange={(e) => updateCell(ri, ci, e.target.value)}
+                        rows={2}
+                        className="text-xs resize-none min-w-20 border-0 shadow-none focus-visible:ring-1 bg-transparent p-1"
+                        placeholder="—"
+                      />
+                    </TableCell>
+                  ))}
+                  <TableCell className="p-1.5 w-10">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
+                      onClick={() => removeRow(ri)}
+                      disabled={block.rows.length === 1}
+                    >
+                      <Trash2 className="size-3" />
+                    </Button>
                   </TableCell>
-                ))}
-                <TableCell className="p-1.5 w-10">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => removeRow(ri)}
-                    disabled={block.rows.length === 1}
-                  >
-                    <Trash2 className="size-3" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+                </motion.tr>
+              ))}
+            </AnimatePresence>
           </TableBody>
         </Table>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full gap-1.5 text-xs border-dashed"
-        onClick={addRow}
-      >
-        <Plus className="size-3.5" />
-        Add row
-      </Button>
-    </div>
+      <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full gap-1.5 text-xs border-dashed cursor-pointer"
+          onClick={addRow}
+        >
+          <Plus className="size-3.5" />
+          Add row
+        </Button>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -265,9 +306,18 @@ function ApprovalBlockEditor({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <motion.div
+      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
       {block.fields.map((f, i) => (
-        <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/20">
+        <motion.div
+          key={i}
+          variants={cardItem}
+          className="space-y-2 p-3 rounded-lg border border-border bg-muted/20"
+        >
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {f.role}
           </p>
@@ -289,9 +339,9 @@ function ApprovalBlockEditor({
               placeholder="Title / role…"
             />
           </div>
-        </div>
+        </motion.div>
       ))}
-    </div>
+    </motion.div>
   );
 }
 
@@ -307,27 +357,40 @@ export function BlockCanvas({
   onUpdate: (id: string, block: SyllabusBlock) => void;
 }) {
   return (
-    <ScrollArea className="flex-1">
-      <div className="px-8 py-8 max-w-4xl mx-auto space-y-6">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold text-foreground">{block.label}</h2>
-          <Separator />
-        </div>
+    <motion.div
+      className="flex-1 flex flex-col overflow-hidden"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+    >
+      <ScrollArea className="flex-1">
+        <div className="px-8 py-8 max-w-4xl mx-auto space-y-6">
+          <motion.div
+            className="space-y-1"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+          >
+            <h2 className="text-xl font-bold text-foreground">{block.label}</h2>
+            <Separator />
+          </motion.div>
 
-        {block.kind === "locked" && <LockedBlockView block={block} />}
-        {block.kind === "fields" && (
-          <FieldBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
-        )}
-        {block.kind === "list" && (
-          <ListBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
-        )}
-        {block.kind === "table" && (
-          <TableBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
-        )}
-        {block.kind === "approval" && (
-          <ApprovalBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
-        )}
-      </div>
-    </ScrollArea>
+          {block.kind === "locked" && <LockedBlockView block={block} />}
+          {block.kind === "fields" && (
+            <FieldBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+          )}
+          {block.kind === "list" && (
+            <ListBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+          )}
+          {block.kind === "table" && (
+            <TableBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+          )}
+          {block.kind === "approval" && (
+            <ApprovalBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+          )}
+        </div>
+      </ScrollArea>
+    </motion.div>
   );
 }

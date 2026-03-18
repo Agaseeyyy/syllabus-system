@@ -20,6 +20,8 @@ import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import type { ActionMenuItem } from "@/components/action-menu";
 import type { SyllabiCard, TabCounts } from "../types";
+import { motion, AnimatePresence } from "motion/react";
+import { staggerContainer, cardItem, tabFade } from "@/lib/animations";
 
 // ─── Color maps ───────────────────────────────────────────────────────────────
 
@@ -88,54 +90,91 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
   const menuItems = getMenuItems(card.status);
 
   return (
-    <Card className="@container/card py-3 gap-5">
-      <CardHeader>
-        <CardDescription>
-          <CourseCodeBadge code={card.courseCode} color={card.color} />
-        </CardDescription>
-        <CardAction>
-          <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
-        </CardAction>
-        <CardTitle className="text-base font-semibold tabular-nums @[250px]/card:text-lg">
-          {card.courseTitle}
-        </CardTitle>
-        <CardDescription className="text-muted-foreground text-xs">
-          {card.updatedAt}
-        </CardDescription>
-      </CardHeader>
+    <motion.div
+      variants={cardItem}
+      whileHover={{ y: -2, scale: 1.01 }}
+      whileTap={{ scale: 0.99 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+    >
+      <Card className="@container/card py-3 gap-5 h-full">
+        <CardHeader>
+          <CardDescription>
+            <CourseCodeBadge code={card.courseCode} color={card.color} />
+          </CardDescription>
+          <CardAction>
+            <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
+          </CardAction>
+          <CardTitle className="text-base font-semibold tabular-nums @[250px]/card:text-lg">
+            {card.courseTitle}
+          </CardTitle>
+          <CardDescription className="text-muted-foreground text-xs">
+            {card.updatedAt}
+          </CardDescription>
+        </CardHeader>
 
-      <CardContent className="text-xs">
-        <div className="flex items-center space-y-2">
-          <span className="text-foreground">Completion</span>
-          <span
-            className={`${completionColorMap[card.color]} ml-auto font-medium`}
+        <CardContent className="text-xs">
+          <div className="flex items-center space-y-2">
+            <span className="text-foreground">Completion</span>
+            <span
+              className={`${completionColorMap[card.color]} ml-auto font-medium`}
+            >
+              {card.completion}%
+            </span>
+          </div>
+          <Progress
+            value={card.completion}
+            className={progressColorMap[card.color]}
+          />
+        </CardContent>
+
+        <Separator />
+
+        <CardFooter className="flex-row items-center justify-between text-sm">
+          <StatusBadge status={card.status} />
+          <Button
+            variant="link"
+            size="sm"
+            className="font-semibold text-muted-foreground"
+            asChild
           >
-            {card.completion}%
-          </span>
-        </div>
-        <Progress
-          value={card.completion}
-          className={progressColorMap[card.color]}
-        />
-      </CardContent>
+            <a href={action.href}>
+              {action.label}
+              {card.status === "Draft" && <ArrowRightIcon className="size-3" />}
+            </a>
+          </Button>
+        </CardFooter>
+      </Card>
+    </motion.div>
+  );
+}
 
-      <Separator />
+// ─── Animated card grid ───────────────────────────────────────────────────────
 
-      <CardFooter className="flex-row items-center justify-between text-sm">
-        <StatusBadge status={card.status} />
-        <Button
-          variant="link"
-          size="sm"
-          className="font-semibold text-muted-foreground"
-          asChild
-        >
-          <a href={action.href}>
-            {action.label}
-            {card.status === "Draft" && <ArrowRightIcon className="size-3" />}
-          </a>
-        </Button>
-      </CardFooter>
-    </Card>
+function AnimatedCardGrid({ cards, emptyMessage }: { cards: SyllabiCard[]; emptyMessage: string }) {
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={emptyMessage + cards.length}
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        className="relative grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4"
+      >
+        {cards.length > 0 ? (
+          cards.map((card) => (
+            <SyllabiCardItem key={card.id} card={card} />
+          ))
+        ) : (
+          <motion.p
+            variants={tabFade}
+            className="col-span-full text-sm text-muted-foreground py-8 text-center"
+          >
+            {emptyMessage}
+          </motion.p>
+        )}
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -169,37 +208,17 @@ export function SyllabiTabs({ cards, counts }: SyllabiTabsProps) {
 
       {/* All tab */}
       <TabsContent value="all">
-        <div className="relative grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-          {cards.map((card) => (
-            <SyllabiCardItem key={card.id} card={card} />
-          ))}
-        </div>
+        <AnimatedCardGrid cards={cards} emptyMessage="No syllabi." />
       </TabsContent>
 
       {/* Drafts tab */}
       <TabsContent value="drafts">
-        <div className="relative grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-          {drafts.length > 0 ? (
-            drafts.map((card) => <SyllabiCardItem key={card.id} card={card} />)
-          ) : (
-            <p className="col-span-full text-sm text-muted-foreground py-8 text-center">
-              No draft syllabi.
-            </p>
-          )}
-        </div>
+        <AnimatedCardGrid cards={drafts} emptyMessage="No draft syllabi." />
       </TabsContent>
 
       {/* Pending tab */}
       <TabsContent value="pending">
-        <div className="relative grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-          {pending.length > 0 ? (
-            pending.map((card) => <SyllabiCardItem key={card.id} card={card} />)
-          ) : (
-            <p className="col-span-full text-sm text-muted-foreground py-8 text-center">
-              No syllabi pending review.
-            </p>
-          )}
-        </div>
+        <AnimatedCardGrid cards={pending} emptyMessage="No syllabi pending review." />
       </TabsContent>
     </Tabs>
   );

@@ -4,6 +4,7 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
 import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
 import { z } from "zod";
+import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +22,7 @@ import { ActionMenu } from "@/components/action-menu";
 import type { StatusVariant } from "@/components/status-badge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
 
 export const schema = z.object({
   id: z.string(),
@@ -222,8 +224,13 @@ export function SyllabiDataTable({
   }
 
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="relative flex-1 min-w-50 max-w-xs">
+    <motion.div
+      className="flex flex-wrap items-center gap-3"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div variants={cardItem} className="relative flex-1 min-w-50 max-w-xs">
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Search by code or title..."
@@ -231,36 +238,40 @@ export function SyllabiDataTable({
           value={search}
           onChange={handleSearchChange}
         />
-      </div>
+      </motion.div>
 
-      <Select value={ayFilter} onValueChange={setAyFilter}>
-        <SelectTrigger className="w-38.75">
-          <SelectValue placeholder="All A.Y." />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All A.Y.</SelectItem>
-          {academicYears.map((ay) => (
-            <SelectItem key={ay} value={ay}>
-              AY {ay}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <motion.div variants={cardItem}>
+        <Select value={ayFilter} onValueChange={setAyFilter}>
+          <SelectTrigger className="w-38.75">
+            <SelectValue placeholder="All A.Y." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All A.Y.</SelectItem>
+            {academicYears.map((ay) => (
+              <SelectItem key={ay} value={ay}>
+                AY {ay}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </motion.div>
 
-      <Select value={statusFilter} onValueChange={handleStatusChange}>
-        <SelectTrigger className="w-37">
-          <SelectValue placeholder="All Statuses" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Statuses</SelectItem>
-          <SelectItem value="DRAFT">Draft</SelectItem>
-          <SelectItem value="PENDING">Pending Review</SelectItem>
-          <SelectItem value="APPROVED">Approved</SelectItem>
-          <SelectItem value="REVISION">Revision Needed</SelectItem>
-        </SelectContent>
-      </Select>
+      <motion.div variants={cardItem}>
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
+          <SelectTrigger className="w-37">
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="DRAFT">Draft</SelectItem>
+            <SelectItem value="PENDING">Pending Review</SelectItem>
+            <SelectItem value="APPROVED">Approved</SelectItem>
+            <SelectItem value="REVISION">Revision Needed</SelectItem>
+          </SelectContent>
+        </Select>
+      </motion.div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <motion.div variants={cardItem} className="ml-auto flex items-center gap-2">
         <Button variant="outline" size="sm">
           <IconUpload className="size-4" />
           Import
@@ -271,18 +282,28 @@ export function SyllabiDataTable({
             New Syllabus
           </Link>
         </Button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 
   return (
-    <DataTable
-      columns={columns}
-      data={filteredData}
-      toolbar={toolbar}
-      emptyLabel="No syllabi found."
-      pagination={pagination}
-      onPaginationChange={setPagination}
-    />
+    <motion.div
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+    >
+      <DataTable
+        columns={columns}
+        data={filteredData}
+        toolbar={toolbar}
+        emptyLabel="No syllabi found."
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        paginationLabel={(start, end, total) =>
+          `Showing ${start}-${end} of ${total} syllabi`
+        }
+        animateRows
+      />
+    </motion.div>
   );
 }

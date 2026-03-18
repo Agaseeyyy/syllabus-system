@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { Package } from "lucide-react";
 import { z } from "zod";
+import { motion, AnimatePresence } from "motion/react";
 import { ArchiveFilters } from "./ArchiveFilters";
 import { ArchiveCard } from "./ArchiveCard";
 import { DeprecatedTicker } from "./DeprecatedTicker";
+import { staggerContainer, fadeSlideUp } from "@/lib/animations";
+import { ArchiveItem } from "../types";
 
 export const apiArchiveItemSchema = z.object({
   id: z.string(),
@@ -139,7 +143,12 @@ export function ArchiveGrid({
   }, [normalized, search, academicYear, category, instructor, sortBy]);
 
   return (
-    <div className="flex flex-col flex-1">
+    <motion.div
+      className="flex flex-col flex-1"
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+    >
       <DeprecatedTicker items={normalized} />
 
       <ArchiveFilters
@@ -164,7 +173,7 @@ export function ArchiveGrid({
           <span>Sort By:</span>
           <button
             onClick={() => setSortBy(sortBy === "newest" ? "oldest" : "newest")}
-            className="font-semibold text-foreground flex items-center gap-0.5 hover:text-primary transition-colors"
+            className="font-semibold text-foreground flex items-center gap-0.5 hover:text-primary transition-colors cursor-pointer"
           >
             {sortBy === "newest" ? "Newest First" : "Oldest First"}
           </button>
@@ -172,22 +181,44 @@ export function ArchiveGrid({
       </div>
 
       <div className="px-4 lg:px-6 pb-6">
-        {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-            <span className="text-4xl mb-3">📭</span>
-            <p className="font-medium">No archived records found</p>
-            <p className="text-sm mt-1">
-              Try adjusting your filters or search term.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filtered.map((item) => (
-              <ArchiveCard key={item.id} item={item} />
-            ))}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {filtered.length === 0 ? (
+            <motion.div
+              key="empty"
+              variants={fadeSlideUp}
+              initial="hidden"
+              animate="visible"
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+              className="flex flex-col items-center justify-center py-20 text-muted-foreground"
+            >
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.1, duration: 0.3, ease: "easeOut" }}
+              >
+                <Package className="size-10 mb-3 opacity-30" />
+              </motion.div>
+              <p className="font-medium">No archived records found</p>
+              <p className="text-sm mt-1">
+                Try adjusting your filters or search term.
+              </p>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`grid-${filtered.length}-${search}-${academicYear}-${category}-${instructor}-${sortBy}`}
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            >
+              {filtered.map((item) => (
+                <ArchiveCard key={item.id} item={item} />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }

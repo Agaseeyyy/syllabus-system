@@ -1,10 +1,13 @@
-import { CalendarDays, Eye, GitCompare, FileEdit, Trash2 } from "lucide-react";
+"use client";
 
+import { motion } from "motion/react";
+import { CalendarDays, Eye, GitCompare, FileEdit, Trash2 } from "lucide-react";
 import { CourseCodeBadge, StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import { cn } from "@/lib/utils";
 import type { ArchiveItem } from "../types";
 import type { ActionMenuItem } from "@/components/action-menu";
+import { cardItem } from "@/lib/animations";
 
 // ─── Instructor avatar color map ──────────────────────────────────────────────
 
@@ -35,7 +38,13 @@ interface ArchiveCardProps {
 
 export function ArchiveCard({ item }: ArchiveCardProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+    <motion.div
+      variants={cardItem}
+      whileHover={{ y: -3, scale: 1.02, boxShadow: "0 8px 24px rgba(0,0,0,0.08)" }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs cursor-default"
+    >
       {/* ── Row 1: course code badge + action menu ── */}
       <div className="flex items-center justify-between gap-2">
         <CourseCodeBadge code={item.courseCode} />
@@ -67,6 +76,6 @@ export function ArchiveCard({ item }: ArchiveCardProps) {
 
         <StatusBadge status={item.status} />
       </div>
-    </div>
+    </motion.div>
   );
 }

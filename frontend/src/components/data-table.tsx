@@ -1,4 +1,6 @@
+"use client";
 import * as React from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   flexRender,
   getCoreRowModel,
@@ -40,6 +42,8 @@ export interface DataTableProps<TData> {
   onPaginationChange?: (p: { pageIndex: number; pageSize: number }) => void;
   /** Pagination summary text override (e.g. "Showing 1-4 of 12 templates") */
   paginationLabel?: (start: number, end: number, total: number) => string;
+  /** Enable staggered motion entrance/exit animations on table rows */
+  animateRows?: boolean;
 }
 
 export function DataTable<TData>({
@@ -51,6 +55,7 @@ export function DataTable<TData>({
   pagination: controlledPagination,
   onPaginationChange,
   paginationLabel,
+  animateRows = false,
 }: DataTableProps<TData>) {
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
@@ -134,32 +139,75 @@ export function DataTable<TData>({
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                  className="border-border hover:bg-accent/40 transition-colors"
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-4">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
+            {animateRows ? (
+              <AnimatePresence mode="wait">
+                {table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row, i) => (
+                    <motion.tr
+                      key={row.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, delay: i * 0.04, ease: "easeOut" }}
+                      data-state={row.getIsSelected() && "selected"}
+                      className="border-b border-border hover:bg-accent/40 transition-colors"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className="py-4">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </motion.tr>
+                  ))
+                ) : (
+                  <motion.tr
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                  >
+                    <TableCell
+                      colSpan={columns.length}
+                      className="h-32 text-center text-muted-foreground"
+                    >
+                      {emptyLabel}
                     </TableCell>
-                  ))}
-                </TableRow>
-              ))
+                  </motion.tr>
+                )}
+              </AnimatePresence>
             ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-32 text-center text-muted-foreground"
-                >
-                  {emptyLabel}
-                </TableCell>
-              </TableRow>
+              <>
+                {table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      className="border-border hover:bg-accent/40 transition-colors"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className="py-4">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columns.length}
+                      className="h-32 text-center text-muted-foreground"
+                    >
+                      {emptyLabel}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </>
             )}
           </TableBody>
         </Table>

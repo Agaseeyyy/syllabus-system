@@ -1,5 +1,6 @@
 import { QuickActions } from "./components/QuickActions";
 import { SyllabiTabs } from "./components/SyllabiTabs";
+import { DashboardAnimatedLayout } from "./components/DashboardAnimatedLayout";
 import { SYLLABI_CARDS, TAB_COUNTS } from "./data";
 
 export const metadata = {
@@ -8,23 +9,17 @@ export const metadata = {
 };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
+// Stays a Server Component — animation is delegated to DashboardAnimatedLayout
+// (client boundary) via explicit named props, avoiding RSC children iteration.
 
 export default function Page() {
   return (
     <div className="flex flex-1 flex-col">
       <div className="@container/main flex flex-1 flex-col gap-2">
-        <div className="flex flex-col gap-6 px-4 lg:px-6 md:py-6 mt-6">
-          {/* Quick Actions */}
-          <section className="flex flex-col gap-3">
-            <h1 className="text-lg font-bold text-foreground">Quick Actions</h1>
-            <QuickActions />
-          </section>
-
-          {/* Recent Syllabi — full width */}
-          <section>
-            <SyllabiTabs cards={SYLLABI_CARDS} counts={TAB_COUNTS} />
-          </section>
-        </div>
+        <DashboardAnimatedLayout
+          quickActions={<QuickActions />}
+          syllabiTabs={<SyllabiTabs cards={SYLLABI_CARDS} counts={TAB_COUNTS} />}
+        />
       </div>
     </div>
   );

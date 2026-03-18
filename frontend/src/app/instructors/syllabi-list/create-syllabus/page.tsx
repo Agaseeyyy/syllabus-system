@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import type { Easing } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
@@ -15,10 +17,31 @@ import type { SemesterValue, AiFlags } from "./types";
 import { COURSES } from "./data";
 import { usePathname, useRouter } from "next/navigation";
 
+// ─── Step slide direction ─────────────────────────────────────────────────────
+
+function getStepVariants(direction: 1 | -1) {
+  const easeOut: Easing = "easeOut";
+  const easeIn: Easing = "easeIn";
+  return {
+    hidden: { opacity: 0, x: direction * 40 },
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: 0.28, ease: easeOut },
+    },
+    exit: {
+      opacity: 0,
+      x: direction * -40,
+      transition: { duration: 0.18, ease: easeIn },
+    },
+  };
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function Page() {
   const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [year, setYear] = useState("24-25");
   const [semester, setSemester] = useState<SemesterValue>("1st Semester");
   const [selectedCourseId, setSelectedCourseId] = useState("");
@@ -45,34 +68,62 @@ export default function Page() {
 
   function handleBack() {
     if (step === 1) router.back();
-    else setStep((s) => s - 1);
+    else {
+      setDirection(-1);
+      setStep((s) => s - 1);
+    }
   }
 
   function handleNext() {
     const nextpath = currentPath.replace("/create-syllabus", "/draft-syllabus");
-    if (step < 3) setStep((s) => s + 1);
-    else router.push(nextpath);
+    if (step < 3) {
+      setDirection(1);
+      setStep((s) => s + 1);
+    } else router.push(nextpath);
   }
 
-  return (
-    <div className="flex h-full overflow-hidden bg-background">
-      {/* Draft Summary sidebar panel */}
-      <DraftSummary
-        step={step}
-        year={year}
-        semester={semester}
-        selectedCourse={selectedCourse}
-        aiEnabled={aiEnabled}
-        onGoToStep={setStep}
-      />
+  function handleGoToStep(s: number) {
+    setDirection(s > step ? 1 : -1);
+    setStep(s);
+  }
 
-      {/* Main wizard content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+  const stepVariants = getStepVariants(direction);
+
+  return (
+    <motion.div
+      className="flex h-full overflow-hidden bg-background"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3 }}
+    >
+      {/* Draft Summary sidebar — slides in from left */}
+      <motion.div
+        initial={{ x: -40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+      >
+        <DraftSummary
+          step={step}
+          year={year}
+          semester={semester}
+          selectedCourse={selectedCourse}
+          aiEnabled={aiEnabled}
+          onGoToStep={handleGoToStep}
+        />
+      </motion.div>
+
+      {/* Main wizard content — slides in from right */}
+      <motion.div
+        className="flex flex-col flex-1 overflow-hidden"
+        initial={{ x: 40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ duration: 0.35, ease: "easeOut", delay: 0.05 }}
+      >
         {/* Top bar */}
         <div className="flex items-center justify-between px-8 py-5 border-b border-border shrink-0">
           <button
             onClick={handleBack}
-            className="flex items-center gap-2 text-xl font-bold text-foreground hover:text-primary transition-colors"
+            className="flex items-center gap-2 text-xl font-bold text-foreground hover:text-primary transition-colors cursor-pointer"
           >
             <ArrowLeft className="size-5" />
             Create New Syllabus
@@ -84,36 +135,52 @@ export default function Page() {
         <div className="flex-1 overflow-y-auto px-8 py-6 space-y-6">
           <Stepper step={step} />
 
-          {step === 1 && (
-            <AcademicStep
-              year={year}
-              semester={semester}
-              onYearChange={setYear}
-              onSemesterChange={setSemester}
-            />
-          )}
-          {step === 2 && (
-            <CourseStep
-              selectedCourseId={selectedCourseId}
-              onSelectCourse={setSelectedCourseId}
-            />
-          )}
-          {step === 3 && (
-            <SettingsStep
-              aiEnabled={aiEnabled}
-              setAiEnabled={setAiEnabled}
-              template={template}
-              setTemplate={setTemplate}
-              aiFlags={aiFlags}
-              setAiFlags={setAiFlags}
-            />
-          )}
+          {/* Step content with directional slide transitions */}
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={step}
+              variants={stepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              {step === 1 && (
+                <AcademicStep
+                  year={year}
+                  semester={semester}
+                  onYearChange={setYear}
+                  onSemesterChange={setSemester}
+                />
+              )}
+              {step === 2 && (
+                <CourseStep
+                  selectedCourseId={selectedCourseId}
+                  onSelectCourse={setSelectedCourseId}
+                />
+              )}
+              {step === 3 && (
+                <SettingsStep
+                  aiEnabled={aiEnabled}
+                  setAiEnabled={setAiEnabled}
+                  template={template}
+                  setTemplate={setTemplate}
+                  aiFlags={aiFlags}
+                  setAiFlags={setAiFlags}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
 
           <div className="h-4" />
         </div>
 
         {/* Sticky footer nav */}
-        <div className="shrink-0 border-t border-border px-8 py-4 flex items-center justify-between bg-background">
+        <motion.div
+          className="shrink-0 border-t border-border px-8 py-4 flex items-center justify-between bg-background"
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
+        >
           <Button variant="outline" onClick={handleBack}>
             {step > 1 && <ArrowLeft className="size-4" />}
             {backLabel}
@@ -130,8 +197,8 @@ export default function Page() {
               Start Drafting Syllabus
             </Button>
           )}
-        </div>
-      </div>
-    </div>
+        </motion.div>
+      </motion.div>
+    </motion.div>
   );
 }

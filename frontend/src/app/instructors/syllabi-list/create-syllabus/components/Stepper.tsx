@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,19 +19,25 @@ function StepNode({
 }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div
-        className={cn(
-          "size-11 rounded-full grid place-items-center text-sm font-bold border-2 transition-colors",
-          done || active
-            ? "bg-primary border-primary text-primary-foreground shadow-md"
-            : "bg-muted border-border text-muted-foreground",
-        )}
+      <motion.div
+        animate={{
+          scale: active ? 1.1 : 1,
+          backgroundColor: done || active ? "var(--primary)" : "var(--muted)",
+          borderColor: done || active ? "var(--primary)" : "var(--border)",
+        }}
+        transition={{ type: "spring", stiffness: 400, damping: 25 }}
+        className="size-11 rounded-full grid place-items-center text-sm font-bold border-2"
       >
-        {done ? <Check className="size-5" strokeWidth={2.5} /> : index}
-      </div>
+        <motion.span
+          animate={{ color: done || active ? "var(--primary-foreground)" : "var(--muted-foreground)" }}
+          transition={{ duration: 0.15 }}
+        >
+          {done ? <Check className="size-5" strokeWidth={2.5} /> : index}
+        </motion.span>
+      </motion.div>
       <span
         className={cn(
-          "text-xs font-medium whitespace-nowrap",
+          "text-xs font-medium whitespace-nowrap transition-colors duration-200",
           active || done ? "text-primary" : "text-muted-foreground",
         )}
       >
@@ -49,11 +58,10 @@ export function Stepper({ step }: { step: number }) {
         done={step > 1}
         active={step === 1}
       />
-      <div
-        className={cn(
-          "h-0.5 w-24 mt-5 transition-colors",
-          step > 1 ? "bg-primary" : "bg-border",
-        )}
+      <motion.div
+        animate={{ backgroundColor: step > 1 ? "var(--primary)" : "var(--border)" }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="h-0.5 w-24 mt-5"
       />
       <StepNode
         label="Course Selection"
@@ -61,11 +69,10 @@ export function Stepper({ step }: { step: number }) {
         done={step > 2}
         active={step === 2}
       />
-      <div
-        className={cn(
-          "h-0.5 w-24 mt-5 transition-colors",
-          step > 2 ? "bg-primary" : "bg-border",
-        )}
+      <motion.div
+        animate={{ backgroundColor: step > 2 ? "var(--primary)" : "var(--border)" }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="h-0.5 w-24 mt-5"
       />
       <StepNode label="Settings & AI" index={3} active={step === 3} />
     </div>

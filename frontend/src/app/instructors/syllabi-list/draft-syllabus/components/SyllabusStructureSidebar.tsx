@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { Lock, Pencil, Plus } from "lucide-react";
 import {
   Sidebar,
@@ -70,102 +73,131 @@ export function SyllabusStructureSidebar({
       </SidebarHeader>
 
       <SidebarContent className="px-2 py-2">
-        {groups.map((group) => (
-          <SidebarGroup key={group.id} className="p-0 mb-1">
-            <SidebarGroupLabel className="flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-primary group/grouplabel">
-              {group.locked ? (
-                <Lock className="size-3 shrink-0" />
-              ) : (
-                <Pencil className="size-3 shrink-0" />
-              )}
+        {groups.map((group, groupIdx) => (
+          <motion.div
+            key={group.id}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, delay: groupIdx * 0.06, ease: "easeOut" }}
+          >
+            <SidebarGroup className="p-0 mb-1">
+              <SidebarGroupLabel className="flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-primary group/grouplabel">
+                {group.locked ? (
+                  <Lock className="size-3 shrink-0" />
+                ) : (
+                  <Pencil className="size-3 shrink-0" />
+                )}
 
-              {editingGroupId === group.id ? (
-                <Input
-                  autoFocus
-                  value={draftLabel}
-                  onChange={(e) => setDraftLabel(e.target.value)}
-                  onBlur={() => commitGroup(group.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") commitGroup(group.id);
-                    if (e.key === "Escape") setEditingGroupId(null);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="h-5 flex-1 min-w-0 bg-transparent border-0 border-b border-primary rounded-none px-0 text-[10px] uppercase tracking-widest shadow-none focus-visible:ring-0"
-                />
-              ) : (
-                <span
-                  className={cn("flex-1 truncate", !group.locked && "cursor-pointer")}
-                  onDoubleClick={() => startEditGroup(group)}
-                  title={!group.locked ? "Double-click to rename" : undefined}
-                >
-                  {group.label}
-                </span>
-              )}
+                {editingGroupId === group.id ? (
+                  <Input
+                    autoFocus
+                    value={draftLabel}
+                    onChange={(e) => setDraftLabel(e.target.value)}
+                    onBlur={() => commitGroup(group.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitGroup(group.id);
+                      if (e.key === "Escape") setEditingGroupId(null);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-5 flex-1 min-w-0 bg-transparent border-0 border-b border-primary rounded-none px-0 text-[10px] uppercase tracking-widest shadow-none focus-visible:ring-0"
+                  />
+                ) : (
+                  <span
+                    className={cn("flex-1 truncate", !group.locked && "cursor-pointer")}
+                    onDoubleClick={() => startEditGroup(group)}
+                    title={!group.locked ? "Double-click to rename" : undefined}
+                  >
+                    {group.label}
+                  </span>
+                )}
 
-              {!group.locked && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onAddItem(group.id)}
-                      className="size-4 opacity-0 group-hover/grouplabel:opacity-100 transition-opacity ml-auto text-primary hover:text-primary hover:bg-transparent shrink-0"
-                    >
-                      <Plus className="size-3" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Add section</TooltipContent>
-                </Tooltip>
-              )}
-            </SidebarGroupLabel>
-
-            <SidebarMenu>
-              {group.items.map((item) => {
-                const editKey = `${group.id}::${item.id}`;
-                return (
-                  <SidebarMenuItem key={item.id}>
-                    {editingItemKey === editKey ? (
-                      <div className="px-2 py-1">
-                        <Input
-                          autoFocus
-                          value={draftLabel}
-                          onChange={(e) => setDraftLabel(e.target.value)}
-                          onBlur={() => commitItem(group.id, item.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") commitItem(group.id, item.id);
-                            if (e.key === "Escape") setEditingItemKey(null);
-                          }}
-                          className="h-7 bg-transparent border-0 border-b border-primary rounded-none px-0 text-sm shadow-none focus-visible:ring-0"
-                        />
-                      </div>
-                    ) : (
-                      <SidebarMenuButton
-                        isActive={item.id === activeId}
-                        onClick={() => onSelect(item.id)}
-                        onDoubleClick={() =>
-                          !group.locked && startEditItem(group.id, item)
-                        }
-                        className="justify-between"
-                        title={!group.locked ? "Double-click to rename" : undefined}
+                {!group.locked && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onAddItem(group.id)}
+                        className="size-4 opacity-0 group-hover/grouplabel:opacity-100 transition-opacity ml-auto text-primary hover:text-primary hover:bg-transparent shrink-0 cursor-pointer"
                       >
-                        <span
-                          className={cn(
-                            "text-sm truncate",
-                            item.status === "empty"
-                              ? "text-sidebar-foreground/50"
-                              : "text-sidebar-foreground",
+                        <Plus className="size-3" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Add section</TooltipContent>
+                  </Tooltip>
+                )}
+              </SidebarGroupLabel>
+
+              <SidebarMenu>
+                {group.items.map((item, itemIdx) => {
+                  const editKey = `${group.id}::${item.id}`;
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.2,
+                        delay: groupIdx * 0.06 + itemIdx * 0.03,
+                        ease: "easeOut",
+                      }}
+                    >
+                      <SidebarMenuItem>
+                        <AnimatePresence mode="wait">
+                          {editingItemKey === editKey ? (
+                            <motion.div
+                              key="editing"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.1 }}
+                              className="px-2 py-1"
+                            >
+                              <Input
+                                autoFocus
+                                value={draftLabel}
+                                onChange={(e) => setDraftLabel(e.target.value)}
+                                onBlur={() => commitItem(group.id, item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") commitItem(group.id, item.id);
+                                  if (e.key === "Escape") setEditingItemKey(null);
+                                }}
+                                className="h-7 bg-transparent border-0 border-b border-primary rounded-none px-0 text-sm shadow-none focus-visible:ring-0"
+                              />
+                            </motion.div>
+                          ) : (
+                            <motion.div key="viewing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.1 }}>
+                              <SidebarMenuButton
+                                isActive={item.id === activeId}
+                                onClick={() => onSelect(item.id)}
+                                onDoubleClick={() =>
+                                  !group.locked && startEditItem(group.id, item)
+                                }
+                                className="justify-between cursor-pointer"
+                                title={!group.locked ? "Double-click to rename" : undefined}
+                              >
+                                <span
+                                  className={cn(
+                                    "text-sm truncate",
+                                    item.status === "empty"
+                                      ? "text-sidebar-foreground/50"
+                                      : "text-sidebar-foreground",
+                                  )}
+                                >
+                                  {item.label}
+                                </span>
+                                <StatusIcon status={item.status} />
+                              </SidebarMenuButton>
+                            </motion.div>
                           )}
-                        >
-                          {item.label}
-                        </span>
-                        <StatusIcon status={item.status} />
-                      </SidebarMenuButton>
-                    )}
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroup>
+                        </AnimatePresence>
+                      </SidebarMenuItem>
+                    </motion.div>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          </motion.div>
         ))}
       </SidebarContent>
     </Sidebar>

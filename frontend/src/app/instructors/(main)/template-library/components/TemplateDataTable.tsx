@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { Eye, Pencil, Copy, Download, Trash2 } from "lucide-react";
 import { z } from "zod";
+import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,9 @@ import { DataTable } from "@/components/data-table";
 import { StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import type { StatusVariant } from "@/components/status-badge";
+import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
+
+// ─── Schema ───────────────────────────────────────────────────────────────────
 
 export const templateSchema = z.object({
   id: z.string(),
@@ -40,6 +44,8 @@ type TemplateRow = TemplateItem & {
   modifiedBy: string;
   version: string;
 };
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 function TemplateIcon() {
   return (
@@ -66,6 +72,8 @@ function toStatusVariant(status: string): StatusVariant {
   if (s === "archived") return "Revision Needed";
   return "Pending Review";
 }
+
+
 
 const templateColumns: ColumnDef<TemplateRow>[] = [
   {
@@ -132,6 +140,8 @@ const templateColumns: ColumnDef<TemplateRow>[] = [
   },
 ];
 
+// ─── TemplateDataTable ────────────────────────────────────────────────────────
+
 export function TemplateDataTable({
   data: initialData,
 }: {
@@ -148,7 +158,6 @@ export function TemplateDataTable({
     () =>
       initialData.map((item) => ({
         ...item,
-        // Keep old style fields even if API doesn't provide them yet
         modifiedBy: "System",
         version: "v1.0",
       })),
@@ -187,8 +196,13 @@ export function TemplateDataTable({
   }
 
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="relative flex-1 min-w-56 max-w-sm">
+    <motion.div
+      className="flex flex-wrap items-center gap-3"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div variants={cardItem} className="relative flex-1 min-w-56 max-w-sm">
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Search templates..."
@@ -196,43 +210,52 @@ export function TemplateDataTable({
           value={search}
           onChange={handleSearchChange}
         />
-      </div>
+      </motion.div>
 
-      <Select value={statusFilter} onValueChange={handleStatusChange}>
-        <SelectTrigger className="w-42 gap-2">
-          <IconFilter className="size-4 text-muted-foreground shrink-0" />
-          <SelectValue placeholder="All Statuses" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Statuses</SelectItem>
-          <SelectItem value="active">Active</SelectItem>
-          <SelectItem value="draft">Draft</SelectItem>
-          <SelectItem value="archived">Archived</SelectItem>
-        </SelectContent>
-      </Select>
+      <motion.div variants={cardItem}>
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
+          <SelectTrigger className="w-42 gap-2">
+            <IconFilter className="size-4 text-muted-foreground shrink-0" />
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
+          </SelectContent>
+        </Select>
+      </motion.div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <motion.div variants={cardItem} className="ml-auto flex items-center gap-2">
         <Button size="sm" asChild>
           <a href="/create-template">
             <IconPlus className="size-4" />
             New Template
           </a>
         </Button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 
   return (
-    <DataTable
-      columns={templateColumns}
-      data={filteredData}
-      toolbar={toolbar}
-      emptyLabel="No templates found."
-      pagination={pagination}
-      onPaginationChange={setPagination}
-      paginationLabel={(start, end, total) =>
-        `Showing ${start}-${end} of ${total} templates`
-      }
-    />
+    <motion.div
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+    >
+      <DataTable
+        columns={templateColumns}
+        data={filteredData}
+        toolbar={toolbar}
+        emptyLabel="No templates found."
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        paginationLabel={(start, end, total) =>
+          `Showing ${start}-${end} of ${total} templates`
+        }
+        animateRows
+      />
+    </motion.div>
   );
 }
