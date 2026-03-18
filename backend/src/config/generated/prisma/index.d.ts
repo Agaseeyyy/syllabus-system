@@ -1698,10 +1698,12 @@ export namespace Prisma {
 
   export type SyllabusCountOutputType = {
     programs: number
+    instructors: number
   }
 
   export type SyllabusCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     programs?: boolean | SyllabusCountOutputTypeCountProgramsArgs
+    instructors?: boolean | SyllabusCountOutputTypeCountInstructorsArgs
   }
 
   // Custom InputTypes
@@ -1722,6 +1724,13 @@ export namespace Prisma {
     where?: ProgramWhereInput
   }
 
+  /**
+   * SyllabusCountOutputType without action
+   */
+  export type SyllabusCountOutputTypeCountInstructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UserWhereInput
+  }
+
 
   /**
    * Count Type UserCountOutputType
@@ -1730,11 +1739,13 @@ export namespace Prisma {
   export type UserCountOutputType = {
     sessions: number
     accounts: number
+    syllabus: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
     accounts?: boolean | UserCountOutputTypeCountAccountsArgs
+    syllabus?: boolean | UserCountOutputTypeCountSyllabusArgs
   }
 
   // Custom InputTypes
@@ -1760,6 +1771,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AccountWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountSyllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SyllabusWhereInput
   }
 
 
@@ -1788,7 +1806,7 @@ export namespace Prisma {
   }
 
   export type CoursesMinAggregateOutputType = {
-    code: string | null
+    courseCode: string | null
     title: string | null
     units: number | null
     createdAt: Date | null
@@ -1796,7 +1814,7 @@ export namespace Prisma {
   }
 
   export type CoursesMaxAggregateOutputType = {
-    code: string | null
+    courseCode: string | null
     title: string | null
     units: number | null
     createdAt: Date | null
@@ -1804,7 +1822,7 @@ export namespace Prisma {
   }
 
   export type CoursesCountAggregateOutputType = {
-    code: number
+    courseCode: number
     title: number
     units: number
     createdAt: number
@@ -1822,7 +1840,7 @@ export namespace Prisma {
   }
 
   export type CoursesMinAggregateInputType = {
-    code?: true
+    courseCode?: true
     title?: true
     units?: true
     createdAt?: true
@@ -1830,7 +1848,7 @@ export namespace Prisma {
   }
 
   export type CoursesMaxAggregateInputType = {
-    code?: true
+    courseCode?: true
     title?: true
     units?: true
     createdAt?: true
@@ -1838,7 +1856,7 @@ export namespace Prisma {
   }
 
   export type CoursesCountAggregateInputType = {
-    code?: true
+    courseCode?: true
     title?: true
     units?: true
     createdAt?: true
@@ -1933,7 +1951,7 @@ export namespace Prisma {
   }
 
   export type CoursesGroupByOutputType = {
-    code: string
+    courseCode: string
     title: string
     units: number
     createdAt: Date
@@ -1960,7 +1978,7 @@ export namespace Prisma {
 
 
   export type CoursesSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    code?: boolean
+    courseCode?: boolean
     title?: boolean
     units?: boolean
     createdAt?: boolean
@@ -1971,7 +1989,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    code?: boolean
+    courseCode?: boolean
     title?: boolean
     units?: boolean
     createdAt?: boolean
@@ -1979,7 +1997,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    code?: boolean
+    courseCode?: boolean
     title?: boolean
     units?: boolean
     createdAt?: boolean
@@ -1987,14 +2005,14 @@ export namespace Prisma {
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectScalar = {
-    code?: boolean
+    courseCode?: boolean
     title?: boolean
     units?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"code" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
+  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"courseCode" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
   export type CoursesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     classes?: boolean | Courses$classesArgs<ExtArgs>
     syllabi?: boolean | Courses$syllabiArgs<ExtArgs>
@@ -2010,7 +2028,7 @@ export namespace Prisma {
       syllabi: Prisma.$SyllabusPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
-      code: string
+      courseCode: string
       title: string
       units: number
       createdAt: Date
@@ -2098,8 +2116,8 @@ export namespace Prisma {
      * // Get first 10 Courses
      * const courses = await prisma.courses.findMany({ take: 10 })
      * 
-     * // Only select the `code`
-     * const coursesWithCodeOnly = await prisma.courses.findMany({ select: { code: true } })
+     * // Only select the `courseCode`
+     * const coursesWithCourseCodeOnly = await prisma.courses.findMany({ select: { courseCode: true } })
      * 
      */
     findMany<T extends CoursesFindManyArgs>(args?: SelectSubset<T, CoursesFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -2143,9 +2161,9 @@ export namespace Prisma {
      *   ]
      * })
      * 
-     * // Create many Courses and only return the `code`
-     * const coursesWithCodeOnly = await prisma.courses.createManyAndReturn({
-     *   select: { code: true },
+     * // Create many Courses and only return the `courseCode`
+     * const coursesWithCourseCodeOnly = await prisma.courses.createManyAndReturn({
+     *   select: { courseCode: true },
      *   data: [
      *     // ... provide data here
      *   ]
@@ -2234,9 +2252,9 @@ export namespace Prisma {
      *   ]
      * })
      * 
-     * // Update zero or more Courses and only return the `code`
-     * const coursesWithCodeOnly = await prisma.courses.updateManyAndReturn({
-     *   select: { code: true },
+     * // Update zero or more Courses and only return the `courseCode`
+     * const coursesWithCourseCodeOnly = await prisma.courses.updateManyAndReturn({
+     *   select: { courseCode: true },
      *   where: {
      *     // ... provide filter here
      *   },
@@ -2440,7 +2458,7 @@ export namespace Prisma {
    * Fields of the Courses model
    */
   interface CoursesFieldRefs {
-    readonly code: FieldRef<"Courses", 'String'>
+    readonly courseCode: FieldRef<"Courses", 'String'>
     readonly title: FieldRef<"Courses", 'String'>
     readonly units: FieldRef<"Courses", 'Int'>
     readonly createdAt: FieldRef<"Courses", 'DateTime'>
@@ -5050,14 +5068,25 @@ export namespace Prisma {
 
   export type AggregateSyllabus = {
     _count: SyllabusCountAggregateOutputType | null
+    _avg: SyllabusAvgAggregateOutputType | null
+    _sum: SyllabusSumAggregateOutputType | null
     _min: SyllabusMinAggregateOutputType | null
     _max: SyllabusMaxAggregateOutputType | null
+  }
+
+  export type SyllabusAvgAggregateOutputType = {
+    yearLevel: number | null
+  }
+
+  export type SyllabusSumAggregateOutputType = {
+    yearLevel: number | null
   }
 
   export type SyllabusMinAggregateOutputType = {
     id: string | null
     academicYear: string | null
     semester: string | null
+    yearLevel: number | null
     status: $Enums.SyllabusStatus | null
     archived: boolean | null
     deprecated: boolean | null
@@ -5075,6 +5104,7 @@ export namespace Prisma {
     id: string | null
     academicYear: string | null
     semester: string | null
+    yearLevel: number | null
     status: $Enums.SyllabusStatus | null
     archived: boolean | null
     deprecated: boolean | null
@@ -5092,9 +5122,11 @@ export namespace Prisma {
     id: number
     academicYear: number
     semester: number
+    yearLevel: number
     status: number
     archived: number
     deprecated: number
+    contents: number
     approvedAt: number
     approvedBy: number
     rejectedAt: number
@@ -5107,10 +5139,19 @@ export namespace Prisma {
   }
 
 
+  export type SyllabusAvgAggregateInputType = {
+    yearLevel?: true
+  }
+
+  export type SyllabusSumAggregateInputType = {
+    yearLevel?: true
+  }
+
   export type SyllabusMinAggregateInputType = {
     id?: true
     academicYear?: true
     semester?: true
+    yearLevel?: true
     status?: true
     archived?: true
     deprecated?: true
@@ -5128,6 +5169,7 @@ export namespace Prisma {
     id?: true
     academicYear?: true
     semester?: true
+    yearLevel?: true
     status?: true
     archived?: true
     deprecated?: true
@@ -5145,9 +5187,11 @@ export namespace Prisma {
     id?: true
     academicYear?: true
     semester?: true
+    yearLevel?: true
     status?: true
     archived?: true
     deprecated?: true
+    contents?: true
     approvedAt?: true
     approvedBy?: true
     rejectedAt?: true
@@ -5197,6 +5241,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: SyllabusAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: SyllabusSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: SyllabusMinAggregateInputType
@@ -5227,6 +5283,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: SyllabusCountAggregateInputType | true
+    _avg?: SyllabusAvgAggregateInputType
+    _sum?: SyllabusSumAggregateInputType
     _min?: SyllabusMinAggregateInputType
     _max?: SyllabusMaxAggregateInputType
   }
@@ -5235,9 +5293,11 @@ export namespace Prisma {
     id: string
     academicYear: string
     semester: string
+    yearLevel: number
     status: $Enums.SyllabusStatus
     archived: boolean | null
     deprecated: boolean | null
+    contents: JsonValue | null
     approvedAt: Date | null
     approvedBy: string | null
     rejectedAt: Date | null
@@ -5247,6 +5307,8 @@ export namespace Prisma {
     createdAt: Date
     updatedAt: Date
     _count: SyllabusCountAggregateOutputType | null
+    _avg: SyllabusAvgAggregateOutputType | null
+    _sum: SyllabusSumAggregateOutputType | null
     _min: SyllabusMinAggregateOutputType | null
     _max: SyllabusMaxAggregateOutputType | null
   }
@@ -5269,9 +5331,11 @@ export namespace Prisma {
     id?: boolean
     academicYear?: boolean
     semester?: boolean
+    yearLevel?: boolean
     status?: boolean
     archived?: boolean
     deprecated?: boolean
+    contents?: boolean
     approvedAt?: boolean
     approvedBy?: boolean
     rejectedAt?: boolean
@@ -5282,6 +5346,7 @@ export namespace Prisma {
     updatedAt?: boolean
     programs?: boolean | Syllabus$programsArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
+    instructors?: boolean | Syllabus$instructorsArgs<ExtArgs>
     _count?: boolean | SyllabusCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["syllabus"]>
 
@@ -5289,9 +5354,11 @@ export namespace Prisma {
     id?: boolean
     academicYear?: boolean
     semester?: boolean
+    yearLevel?: boolean
     status?: boolean
     archived?: boolean
     deprecated?: boolean
+    contents?: boolean
     approvedAt?: boolean
     approvedBy?: boolean
     rejectedAt?: boolean
@@ -5307,9 +5374,11 @@ export namespace Prisma {
     id?: boolean
     academicYear?: boolean
     semester?: boolean
+    yearLevel?: boolean
     status?: boolean
     archived?: boolean
     deprecated?: boolean
+    contents?: boolean
     approvedAt?: boolean
     approvedBy?: boolean
     rejectedAt?: boolean
@@ -5325,9 +5394,11 @@ export namespace Prisma {
     id?: boolean
     academicYear?: boolean
     semester?: boolean
+    yearLevel?: boolean
     status?: boolean
     archived?: boolean
     deprecated?: boolean
+    contents?: boolean
     approvedAt?: boolean
     approvedBy?: boolean
     rejectedAt?: boolean
@@ -5338,10 +5409,11 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "status" | "archived" | "deprecated" | "approvedAt" | "approvedBy" | "rejectedAt" | "rejectedBy" | "rejectionReason" | "courseCode" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
+  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "yearLevel" | "status" | "archived" | "deprecated" | "contents" | "approvedAt" | "approvedBy" | "rejectedAt" | "rejectedBy" | "rejectionReason" | "courseCode" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
   export type SyllabusInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     programs?: boolean | Syllabus$programsArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
+    instructors?: boolean | Syllabus$instructorsArgs<ExtArgs>
     _count?: boolean | SyllabusCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SyllabusIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5356,14 +5428,17 @@ export namespace Prisma {
     objects: {
       programs: Prisma.$ProgramPayload<ExtArgs>[]
       courses: Prisma.$CoursesPayload<ExtArgs>
+      instructors: Prisma.$UserPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       academicYear: string
       semester: string
+      yearLevel: number
       status: $Enums.SyllabusStatus
       archived: boolean | null
       deprecated: boolean | null
+      contents: Prisma.JsonValue | null
       approvedAt: Date | null
       approvedBy: string | null
       rejectedAt: Date | null
@@ -5768,6 +5843,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     programs<T extends Syllabus$programsArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$programsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     courses<T extends CoursesDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CoursesDefaultArgs<ExtArgs>>): Prisma__CoursesClient<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    instructors<T extends Syllabus$instructorsArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$instructorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5800,9 +5876,11 @@ export namespace Prisma {
     readonly id: FieldRef<"Syllabus", 'String'>
     readonly academicYear: FieldRef<"Syllabus", 'String'>
     readonly semester: FieldRef<"Syllabus", 'String'>
+    readonly yearLevel: FieldRef<"Syllabus", 'Int'>
     readonly status: FieldRef<"Syllabus", 'SyllabusStatus'>
     readonly archived: FieldRef<"Syllabus", 'Boolean'>
     readonly deprecated: FieldRef<"Syllabus", 'Boolean'>
+    readonly contents: FieldRef<"Syllabus", 'Json'>
     readonly approvedAt: FieldRef<"Syllabus", 'DateTime'>
     readonly approvedBy: FieldRef<"Syllabus", 'String'>
     readonly rejectedAt: FieldRef<"Syllabus", 'DateTime'>
@@ -6231,6 +6309,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
+  }
+
+  /**
+   * Syllabus.instructors
+   */
+  export type Syllabus$instructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+    orderBy?: UserOrderByWithRelationInput | UserOrderByWithRelationInput[]
+    cursor?: UserWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
   }
 
   /**
@@ -7458,6 +7560,7 @@ export namespace Prisma {
     updatedAt?: boolean
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
+    syllabus?: boolean | User$syllabusArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -7495,6 +7598,7 @@ export namespace Prisma {
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
+    syllabus?: boolean | User$syllabusArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -7505,6 +7609,7 @@ export namespace Prisma {
     objects: {
       sessions: Prisma.$SessionPayload<ExtArgs>[]
       accounts: Prisma.$AccountPayload<ExtArgs>[]
+      syllabus: Prisma.$SyllabusPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -7910,6 +8015,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     accounts<T extends User$accountsArgs<ExtArgs> = {}>(args?: Subset<T, User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    syllabus<T extends User$syllabusArgs<ExtArgs> = {}>(args?: Subset<T, User$syllabusArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8382,6 +8488,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AccountScalarFieldEnum | AccountScalarFieldEnum[]
+  }
+
+  /**
+   * User.syllabus
+   */
+  export type User$syllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Syllabus
+     */
+    select?: SyllabusSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Syllabus
+     */
+    omit?: SyllabusOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SyllabusInclude<ExtArgs> | null
+    where?: SyllabusWhereInput
+    orderBy?: SyllabusOrderByWithRelationInput | SyllabusOrderByWithRelationInput[]
+    cursor?: SyllabusWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
   }
 
   /**
@@ -11691,7 +11821,7 @@ export namespace Prisma {
 
 
   export const CoursesScalarFieldEnum: {
-    code: 'code',
+    courseCode: 'courseCode',
     title: 'title',
     units: 'units',
     createdAt: 'createdAt',
@@ -11725,9 +11855,11 @@ export namespace Prisma {
     id: 'id',
     academicYear: 'academicYear',
     semester: 'semester',
+    yearLevel: 'yearLevel',
     status: 'status',
     archived: 'archived',
     deprecated: 'deprecated',
+    contents: 'contents',
     approvedAt: 'approvedAt',
     approvedBy: 'approvedBy',
     rejectedAt: 'rejectedAt',
@@ -11820,6 +11952,31 @@ export namespace Prisma {
   export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+  export const NullableJsonNullValueInput: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull
+  };
+
+  export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+  export const JsonNullValueFilter: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull,
+    AnyNull: typeof AnyNull
+  };
+
+  export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+  export const QueryMode: {
+    default: 'default',
+    insensitive: 'insensitive'
+  };
+
+  export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
   export const NullsOrder: {
     first: 'first',
     last: 'last'
@@ -11876,6 +12033,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Json'
+   */
+  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+  /**
+   * Reference to a field of type 'QueryMode'
+   */
+  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -11889,7 +12060,7 @@ export namespace Prisma {
     AND?: CoursesWhereInput | CoursesWhereInput[]
     OR?: CoursesWhereInput[]
     NOT?: CoursesWhereInput | CoursesWhereInput[]
-    code?: StringFilter<"Courses"> | string
+    courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
     createdAt?: DateTimeFilter<"Courses"> | Date | string
@@ -11899,7 +12070,7 @@ export namespace Prisma {
   }
 
   export type CoursesOrderByWithRelationInput = {
-    code?: SortOrder
+    courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
     createdAt?: SortOrder
@@ -11909,7 +12080,7 @@ export namespace Prisma {
   }
 
   export type CoursesWhereUniqueInput = Prisma.AtLeast<{
-    code?: string
+    courseCode?: string
     AND?: CoursesWhereInput | CoursesWhereInput[]
     OR?: CoursesWhereInput[]
     NOT?: CoursesWhereInput | CoursesWhereInput[]
@@ -11919,10 +12090,10 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
     classes?: ClassComponentListRelationFilter
     syllabi?: SyllabusListRelationFilter
-  }, "code">
+  }, "courseCode">
 
   export type CoursesOrderByWithAggregationInput = {
-    code?: SortOrder
+    courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
     createdAt?: SortOrder
@@ -11938,7 +12109,7 @@ export namespace Prisma {
     AND?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
     OR?: CoursesScalarWhereWithAggregatesInput[]
     NOT?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
-    code?: StringWithAggregatesFilter<"Courses"> | string
+    courseCode?: StringWithAggregatesFilter<"Courses"> | string
     title?: StringWithAggregatesFilter<"Courses"> | string
     units?: IntWithAggregatesFilter<"Courses"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
@@ -12055,9 +12226,11 @@ export namespace Prisma {
     id?: StringFilter<"Syllabus"> | string
     academicYear?: StringFilter<"Syllabus"> | string
     semester?: StringFilter<"Syllabus"> | string
+    yearLevel?: IntFilter<"Syllabus"> | number
     status?: EnumSyllabusStatusFilter<"Syllabus"> | $Enums.SyllabusStatus
     archived?: BoolNullableFilter<"Syllabus"> | boolean | null
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
+    contents?: JsonNullableFilter<"Syllabus">
     approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     approvedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
@@ -12068,15 +12241,18 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
     programs?: ProgramListRelationFilter
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
+    instructors?: UserListRelationFilter
   }
 
   export type SyllabusOrderByWithRelationInput = {
     id?: SortOrder
     academicYear?: SortOrder
     semester?: SortOrder
+    yearLevel?: SortOrder
     status?: SortOrder
     archived?: SortOrderInput | SortOrder
     deprecated?: SortOrderInput | SortOrder
+    contents?: SortOrderInput | SortOrder
     approvedAt?: SortOrderInput | SortOrder
     approvedBy?: SortOrderInput | SortOrder
     rejectedAt?: SortOrderInput | SortOrder
@@ -12087,6 +12263,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     programs?: ProgramOrderByRelationAggregateInput
     courses?: CoursesOrderByWithRelationInput
+    instructors?: UserOrderByRelationAggregateInput
   }
 
   export type SyllabusWhereUniqueInput = Prisma.AtLeast<{
@@ -12096,9 +12273,11 @@ export namespace Prisma {
     NOT?: SyllabusWhereInput | SyllabusWhereInput[]
     academicYear?: StringFilter<"Syllabus"> | string
     semester?: StringFilter<"Syllabus"> | string
+    yearLevel?: IntFilter<"Syllabus"> | number
     status?: EnumSyllabusStatusFilter<"Syllabus"> | $Enums.SyllabusStatus
     archived?: BoolNullableFilter<"Syllabus"> | boolean | null
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
+    contents?: JsonNullableFilter<"Syllabus">
     approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     approvedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
@@ -12109,15 +12288,18 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
     programs?: ProgramListRelationFilter
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
+    instructors?: UserListRelationFilter
   }, "id">
 
   export type SyllabusOrderByWithAggregationInput = {
     id?: SortOrder
     academicYear?: SortOrder
     semester?: SortOrder
+    yearLevel?: SortOrder
     status?: SortOrder
     archived?: SortOrderInput | SortOrder
     deprecated?: SortOrderInput | SortOrder
+    contents?: SortOrderInput | SortOrder
     approvedAt?: SortOrderInput | SortOrder
     approvedBy?: SortOrderInput | SortOrder
     rejectedAt?: SortOrderInput | SortOrder
@@ -12127,8 +12309,10 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SyllabusCountOrderByAggregateInput
+    _avg?: SyllabusAvgOrderByAggregateInput
     _max?: SyllabusMaxOrderByAggregateInput
     _min?: SyllabusMinOrderByAggregateInput
+    _sum?: SyllabusSumOrderByAggregateInput
   }
 
   export type SyllabusScalarWhereWithAggregatesInput = {
@@ -12138,9 +12322,11 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"Syllabus"> | string
     academicYear?: StringWithAggregatesFilter<"Syllabus"> | string
     semester?: StringWithAggregatesFilter<"Syllabus"> | string
+    yearLevel?: IntWithAggregatesFilter<"Syllabus"> | number
     status?: EnumSyllabusStatusWithAggregatesFilter<"Syllabus"> | $Enums.SyllabusStatus
     archived?: BoolNullableWithAggregatesFilter<"Syllabus"> | boolean | null
     deprecated?: BoolNullableWithAggregatesFilter<"Syllabus"> | boolean | null
+    contents?: JsonNullableWithAggregatesFilter<"Syllabus">
     approvedAt?: DateTimeNullableWithAggregatesFilter<"Syllabus"> | Date | string | null
     approvedBy?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
     rejectedAt?: DateTimeNullableWithAggregatesFilter<"Syllabus"> | Date | string | null
@@ -12226,6 +12412,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
+    syllabus?: SyllabusListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -12238,6 +12425,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     sessions?: SessionOrderByRelationAggregateInput
     accounts?: AccountOrderByRelationAggregateInput
+    syllabus?: SyllabusOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -12253,6 +12441,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
+    syllabus?: SyllabusListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -12504,7 +12693,7 @@ export namespace Prisma {
   }
 
   export type CoursesCreateInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -12514,7 +12703,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedCreateInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -12524,7 +12713,7 @@ export namespace Prisma {
   }
 
   export type CoursesUpdateInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12534,7 +12723,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedUpdateInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12544,7 +12733,7 @@ export namespace Prisma {
   }
 
   export type CoursesCreateManyInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -12552,7 +12741,7 @@ export namespace Prisma {
   }
 
   export type CoursesUpdateManyMutationInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12560,7 +12749,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedUpdateManyInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12672,9 +12861,11 @@ export namespace Prisma {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -12684,15 +12875,18 @@ export namespace Prisma {
     updatedAt?: Date | string
     programs?: ProgramCreateNestedManyWithoutSyllabiInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
+    instructors?: UserCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUncheckedCreateInput = {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -12702,15 +12896,18 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
+    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12720,15 +12917,18 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     programs?: ProgramUpdateManyWithoutSyllabiNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
+    instructors?: UserUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12738,15 +12938,18 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusCreateManyInput = {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -12761,9 +12964,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12777,9 +12982,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12870,6 +13077,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -12882,6 +13090,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUpdateInput = {
@@ -12894,6 +13103,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -12906,6 +13116,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -13245,7 +13456,7 @@ export namespace Prisma {
   }
 
   export type CoursesCountOrderByAggregateInput = {
-    code?: SortOrder
+    courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
     createdAt?: SortOrder
@@ -13257,7 +13468,7 @@ export namespace Prisma {
   }
 
   export type CoursesMaxOrderByAggregateInput = {
-    code?: SortOrder
+    courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
     createdAt?: SortOrder
@@ -13265,7 +13476,7 @@ export namespace Prisma {
   }
 
   export type CoursesMinOrderByAggregateInput = {
-    code?: SortOrder
+    courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
     createdAt?: SortOrder
@@ -13411,6 +13622,24 @@ export namespace Prisma {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel> | null
     not?: NestedBoolNullableFilter<$PrismaModel> | boolean | null
   }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type DateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
@@ -13443,6 +13672,12 @@ export namespace Prisma {
     none?: ProgramWhereInput
   }
 
+  export type UserListRelationFilter = {
+    every?: UserWhereInput
+    some?: UserWhereInput
+    none?: UserWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -13452,13 +13687,19 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type UserOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type SyllabusCountOrderByAggregateInput = {
     id?: SortOrder
     academicYear?: SortOrder
     semester?: SortOrder
+    yearLevel?: SortOrder
     status?: SortOrder
     archived?: SortOrder
     deprecated?: SortOrder
+    contents?: SortOrder
     approvedAt?: SortOrder
     approvedBy?: SortOrder
     rejectedAt?: SortOrder
@@ -13469,10 +13710,15 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type SyllabusAvgOrderByAggregateInput = {
+    yearLevel?: SortOrder
+  }
+
   export type SyllabusMaxOrderByAggregateInput = {
     id?: SortOrder
     academicYear?: SortOrder
     semester?: SortOrder
+    yearLevel?: SortOrder
     status?: SortOrder
     archived?: SortOrder
     deprecated?: SortOrder
@@ -13490,6 +13736,7 @@ export namespace Prisma {
     id?: SortOrder
     academicYear?: SortOrder
     semester?: SortOrder
+    yearLevel?: SortOrder
     status?: SortOrder
     archived?: SortOrder
     deprecated?: SortOrder
@@ -13501,6 +13748,10 @@ export namespace Prisma {
     courseCode?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type SyllabusSumOrderByAggregateInput = {
+    yearLevel?: SortOrder
   }
 
   export type EnumSyllabusStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -13519,6 +13770,27 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedBoolNullableFilter<$PrismaModel>
     _max?: NestedBoolNullableFilter<$PrismaModel>
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -13926,10 +14198,22 @@ export namespace Prisma {
     connect?: CoursesWhereUniqueInput
   }
 
+  export type UserCreateNestedManyWithoutSyllabusInput = {
+    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+  }
+
   export type ProgramUncheckedCreateNestedManyWithoutSyllabiInput = {
     create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
     connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
     connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+  }
+
+  export type UserUncheckedCreateNestedManyWithoutSyllabusInput = {
+    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
   export type EnumSyllabusStatusFieldUpdateOperationsInput = {
@@ -13969,6 +14253,19 @@ export namespace Prisma {
     update?: XOR<XOR<CoursesUpdateToOneWithWhereWithoutSyllabiInput, CoursesUpdateWithoutSyllabiInput>, CoursesUncheckedUpdateWithoutSyllabiInput>
   }
 
+  export type UserUpdateManyWithoutSyllabusNestedInput = {
+    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutSyllabusInput | UserUpsertWithWhereUniqueWithoutSyllabusInput[]
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutSyllabusInput | UserUpdateWithWhereUniqueWithoutSyllabusInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutSyllabusInput | UserUpdateManyWithWhereWithoutSyllabusInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
   export type ProgramUncheckedUpdateManyWithoutSyllabiNestedInput = {
     create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
     connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
@@ -13980,6 +14277,19 @@ export namespace Prisma {
     update?: ProgramUpdateWithWhereUniqueWithoutSyllabiInput | ProgramUpdateWithWhereUniqueWithoutSyllabiInput[]
     updateMany?: ProgramUpdateManyWithWhereWithoutSyllabiInput | ProgramUpdateManyWithWhereWithoutSyllabiInput[]
     deleteMany?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+  }
+
+  export type UserUncheckedUpdateManyWithoutSyllabusNestedInput = {
+    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutSyllabusInput | UserUpsertWithWhereUniqueWithoutSyllabusInput[]
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutSyllabusInput | UserUpdateWithWhereUniqueWithoutSyllabusInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutSyllabusInput | UserUpdateManyWithWhereWithoutSyllabusInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
   }
 
   export type SessionCreateNestedManyWithoutUserInput = {
@@ -13996,6 +14306,12 @@ export namespace Prisma {
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
   }
 
+  export type SyllabusCreateNestedManyWithoutInstructorsInput = {
+    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+  }
+
   export type SessionUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<SessionCreateWithoutUserInput, SessionUncheckedCreateWithoutUserInput> | SessionCreateWithoutUserInput[] | SessionUncheckedCreateWithoutUserInput[]
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
@@ -14008,6 +14324,12 @@ export namespace Prisma {
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
     createMany?: AccountCreateManyUserInputEnvelope
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
+  }
+
+  export type SyllabusUncheckedCreateNestedManyWithoutInstructorsInput = {
+    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
   export type BoolFieldUpdateOperationsInput = {
@@ -14042,6 +14364,19 @@ export namespace Prisma {
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
   }
 
+  export type SyllabusUpdateManyWithoutInstructorsNestedInput = {
+    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
+    upsert?: SyllabusUpsertWithWhereUniqueWithoutInstructorsInput | SyllabusUpsertWithWhereUniqueWithoutInstructorsInput[]
+    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    update?: SyllabusUpdateWithWhereUniqueWithoutInstructorsInput | SyllabusUpdateWithWhereUniqueWithoutInstructorsInput[]
+    updateMany?: SyllabusUpdateManyWithWhereWithoutInstructorsInput | SyllabusUpdateManyWithWhereWithoutInstructorsInput[]
+    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
   export type SessionUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<SessionCreateWithoutUserInput, SessionUncheckedCreateWithoutUserInput> | SessionCreateWithoutUserInput[] | SessionUncheckedCreateWithoutUserInput[]
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
@@ -14068,6 +14403,19 @@ export namespace Prisma {
     update?: AccountUpdateWithWhereUniqueWithoutUserInput | AccountUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AccountUpdateManyWithWhereWithoutUserInput | AccountUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
+  }
+
+  export type SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput = {
+    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
+    upsert?: SyllabusUpsertWithWhereUniqueWithoutInstructorsInput | SyllabusUpsertWithWhereUniqueWithoutInstructorsInput[]
+    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    update?: SyllabusUpdateWithWhereUniqueWithoutInstructorsInput | SyllabusUpdateWithWhereUniqueWithoutInstructorsInput[]
+    updateMany?: SyllabusUpdateManyWithWhereWithoutInstructorsInput | SyllabusUpdateManyWithWhereWithoutInstructorsInput[]
+    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutSessionsInput = {
@@ -14274,6 +14622,24 @@ export namespace Prisma {
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
+  export type NestedJsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
@@ -14344,9 +14710,11 @@ export namespace Prisma {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -14355,15 +14723,18 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     programs?: ProgramCreateNestedManyWithoutSyllabiInput
+    instructors?: UserCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUncheckedCreateWithoutCoursesInput = {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -14372,6 +14743,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
+    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusCreateOrConnectWithoutCoursesInput = {
@@ -14432,9 +14804,11 @@ export namespace Prisma {
     id?: StringFilter<"Syllabus"> | string
     academicYear?: StringFilter<"Syllabus"> | string
     semester?: StringFilter<"Syllabus"> | string
+    yearLevel?: IntFilter<"Syllabus"> | number
     status?: EnumSyllabusStatusFilter<"Syllabus"> | $Enums.SyllabusStatus
     archived?: BoolNullableFilter<"Syllabus"> | boolean | null
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
+    contents?: JsonNullableFilter<"Syllabus">
     approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     approvedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
@@ -14446,7 +14820,7 @@ export namespace Prisma {
   }
 
   export type CoursesCreateWithoutClassesInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -14455,7 +14829,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedCreateWithoutClassesInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -14480,7 +14854,7 @@ export namespace Prisma {
   }
 
   export type CoursesUpdateWithoutClassesInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14489,7 +14863,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedUpdateWithoutClassesInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14501,9 +14875,11 @@ export namespace Prisma {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -14512,15 +14888,18 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     courses: CoursesCreateNestedOneWithoutSyllabiInput
+    instructors?: UserCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUncheckedCreateWithoutProgramsInput = {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -14529,6 +14908,7 @@ export namespace Prisma {
     courseCode: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusCreateOrConnectWithoutProgramsInput = {
@@ -14572,7 +14952,7 @@ export namespace Prisma {
   }
 
   export type CoursesCreateWithoutSyllabiInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -14581,7 +14961,7 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedCreateWithoutSyllabiInput = {
-    code?: string
+    courseCode?: string
     title: string
     units: number
     createdAt?: Date | string
@@ -14592,6 +14972,35 @@ export namespace Prisma {
   export type CoursesCreateOrConnectWithoutSyllabiInput = {
     where: CoursesWhereUniqueInput
     create: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
+  }
+
+  export type UserCreateWithoutSyllabusInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accounts?: AccountCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutSyllabusInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutSyllabusInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput>
   }
 
   export type ProgramUpsertWithWhereUniqueWithoutSyllabiInput = {
@@ -14632,7 +15041,7 @@ export namespace Prisma {
   }
 
   export type CoursesUpdateWithoutSyllabiInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14641,12 +15050,41 @@ export namespace Prisma {
   }
 
   export type CoursesUncheckedUpdateWithoutSyllabiInput = {
-    code?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+  }
+
+  export type UserUpsertWithWhereUniqueWithoutSyllabusInput = {
+    where: UserWhereUniqueInput
+    update: XOR<UserUpdateWithoutSyllabusInput, UserUncheckedUpdateWithoutSyllabusInput>
+    create: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput>
+  }
+
+  export type UserUpdateWithWhereUniqueWithoutSyllabusInput = {
+    where: UserWhereUniqueInput
+    data: XOR<UserUpdateWithoutSyllabusInput, UserUncheckedUpdateWithoutSyllabusInput>
+  }
+
+  export type UserUpdateManyWithWhereWithoutSyllabusInput = {
+    where: UserScalarWhereInput
+    data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutSyllabusInput>
+  }
+
+  export type UserScalarWhereInput = {
+    AND?: UserScalarWhereInput | UserScalarWhereInput[]
+    OR?: UserScalarWhereInput[]
+    NOT?: UserScalarWhereInput | UserScalarWhereInput[]
+    id?: StringFilter<"User"> | string
+    name?: StringFilter<"User"> | string
+    email?: StringFilter<"User"> | string
+    emailVerified?: BoolFilter<"User"> | boolean
+    image?: StringNullableFilter<"User"> | string | null
+    createdAt?: DateTimeFilter<"User"> | Date | string
+    updatedAt?: DateTimeFilter<"User"> | Date | string
   }
 
   export type SessionCreateWithoutUserInput = {
@@ -14717,6 +15155,51 @@ export namespace Prisma {
     data: AccountCreateManyUserInput | AccountCreateManyUserInput[]
   }
 
+  export type SyllabusCreateWithoutInstructorsInput = {
+    id?: string
+    academicYear: string
+    semester: string
+    yearLevel: number
+    status?: $Enums.SyllabusStatus
+    archived?: boolean | null
+    deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: Date | string | null
+    approvedBy?: string | null
+    rejectedAt?: Date | string | null
+    rejectedBy?: string | null
+    rejectionReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    programs?: ProgramCreateNestedManyWithoutSyllabiInput
+    courses: CoursesCreateNestedOneWithoutSyllabiInput
+  }
+
+  export type SyllabusUncheckedCreateWithoutInstructorsInput = {
+    id?: string
+    academicYear: string
+    semester: string
+    yearLevel: number
+    status?: $Enums.SyllabusStatus
+    archived?: boolean | null
+    deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: Date | string | null
+    approvedBy?: string | null
+    rejectedAt?: Date | string | null
+    rejectedBy?: string | null
+    rejectionReason?: string | null
+    courseCode: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
+  }
+
+  export type SyllabusCreateOrConnectWithoutInstructorsInput = {
+    where: SyllabusWhereUniqueInput
+    create: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput>
+  }
+
   export type SessionUpsertWithWhereUniqueWithoutUserInput = {
     where: SessionWhereUniqueInput
     update: XOR<SessionUpdateWithoutUserInput, SessionUncheckedUpdateWithoutUserInput>
@@ -14782,6 +15265,22 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Account"> | Date | string
   }
 
+  export type SyllabusUpsertWithWhereUniqueWithoutInstructorsInput = {
+    where: SyllabusWhereUniqueInput
+    update: XOR<SyllabusUpdateWithoutInstructorsInput, SyllabusUncheckedUpdateWithoutInstructorsInput>
+    create: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput>
+  }
+
+  export type SyllabusUpdateWithWhereUniqueWithoutInstructorsInput = {
+    where: SyllabusWhereUniqueInput
+    data: XOR<SyllabusUpdateWithoutInstructorsInput, SyllabusUncheckedUpdateWithoutInstructorsInput>
+  }
+
+  export type SyllabusUpdateManyWithWhereWithoutInstructorsInput = {
+    where: SyllabusScalarWhereInput
+    data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutInstructorsInput>
+  }
+
   export type UserCreateWithoutSessionsInput = {
     id: string
     name: string
@@ -14791,6 +15290,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -14802,6 +15302,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -14829,6 +15330,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -14840,6 +15342,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserCreateWithoutAccountsInput = {
@@ -14851,6 +15354,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -14862,6 +15366,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -14889,6 +15394,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -14900,6 +15406,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
   }
 
   export type ClassComponentCreateManyCourseInput = {
@@ -14912,9 +15419,11 @@ export namespace Prisma {
     id?: string
     academicYear: string
     semester: string
+    yearLevel: number
     status?: $Enums.SyllabusStatus
     archived?: boolean | null
     deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: Date | string | null
     approvedBy?: string | null
     rejectedAt?: Date | string | null
@@ -14946,9 +15455,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -14957,15 +15468,18 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     programs?: ProgramUpdateManyWithoutSyllabiNestedInput
+    instructors?: UserUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -14974,15 +15488,18 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateManyWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -14996,9 +15513,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15007,15 +15526,18 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
+    instructors?: UserUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateWithoutProgramsInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15024,15 +15546,18 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateManyWithoutProgramsInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
     status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
     archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
     approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15060,6 +15585,40 @@ export namespace Prisma {
   export type ProgramUncheckedUpdateManyWithoutSyllabiInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateManyWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15160,6 +15719,65 @@ export namespace Prisma {
     refreshTokenExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scope?: NullableStringFieldUpdateOperationsInput | string | null
     password?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SyllabusUpdateWithoutInstructorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    academicYear?: StringFieldUpdateOperationsInput | string
+    semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
+    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
+    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    programs?: ProgramUpdateManyWithoutSyllabiNestedInput
+    courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
+  }
+
+  export type SyllabusUncheckedUpdateWithoutInstructorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    academicYear?: StringFieldUpdateOperationsInput | string
+    semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
+    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
+    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    courseCode?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
+  }
+
+  export type SyllabusUncheckedUpdateManyWithoutInstructorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    academicYear?: StringFieldUpdateOperationsInput | string
+    semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
+    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
+    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    courseCode?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

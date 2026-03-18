@@ -118,7 +118,7 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 });
 
 exports.Prisma.CoursesScalarFieldEnum = {
-  code: 'code',
+  courseCode: 'courseCode',
   title: 'title',
   units: 'units',
   createdAt: 'createdAt',
@@ -143,9 +143,11 @@ exports.Prisma.SyllabusScalarFieldEnum = {
   id: 'id',
   academicYear: 'academicYear',
   semester: 'semester',
+  yearLevel: 'yearLevel',
   status: 'status',
   archived: 'archived',
   deprecated: 'deprecated',
+  contents: 'contents',
   approvedAt: 'approvedAt',
   approvedBy: 'approvedBy',
   rejectedAt: 'rejectedAt',
@@ -215,6 +217,22 @@ exports.Prisma.VerificationScalarFieldEnum = {
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
+};
+
+exports.Prisma.QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
 };
 
 exports.Prisma.NullsOrder = {

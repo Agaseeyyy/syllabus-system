@@ -27,13 +27,12 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { LayoutTemplateIcon, PencilLineIcon } from "lucide-react";
+import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+import { useTopLoader } from "nextjs-toploader";
 
 const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   navMain: [
     {
       title: "Dashboard",
@@ -151,6 +150,22 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const router = useRouter();
+  const loader = useTopLoader();
+  const { data: session } = authClient.useSession();
+  const user = {
+    name: session?.user.name ?? "",
+    email: session?.user.email ?? "",
+    avatar: session?.user.image ?? "",
+  };
+
+  async function handleLogout() {
+    await authClient.signOut();
+    loader.start();
+    router.refresh();
+    loader.done();
+  }
+
   return (
     <Sidebar
       collapsible={props.collapsible || "icon"}
@@ -162,7 +177,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
-              <a href="#">
+              <Link href="/">
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shrink-0">
                   <PencilLineIcon className="size-4" />
                 </div>
@@ -175,7 +190,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     SYLLABUS SYSTEM
                   </span>
                 </div>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -185,7 +200,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
       <SidebarFooter>
         <SidebarSeparator className="mb-10" />
-        <NavUser user={data.user} />
+        <NavUser user={user} logout={handleLogout} />
       </SidebarFooter>
     </Sidebar>
   );

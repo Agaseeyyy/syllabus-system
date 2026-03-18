@@ -1,13 +1,22 @@
 import { SyllabiDataTable } from "./components/SyllabiDataTable";
-import type { SyllabusItem } from "./components/SyllabiDataTable";
-import rawData from "./data.json";
 
-const data = rawData as unknown as SyllabusItem[];
+export default async function Page() {
+  let syllabi = [];
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/syllabus`,
+    );
+    if (!res.ok) {
+      throw new Error(`API error ${res.status}`);
+    }
+    syllabi = await res.json();
+  } catch (err) {
+    console.error(err);
+  }
 
-export default function Page() {
   return (
     <>
-      <SyllabiDataTable data={data} />
+      <SyllabiDataTable data={syllabi} />
     </>
   );
 }

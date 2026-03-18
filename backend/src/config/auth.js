@@ -11,7 +11,7 @@ const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  plugins: [jwt()],
+  // plugins: [jwt()],
 });
 
 module.exports = auth;

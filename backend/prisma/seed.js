@@ -1,7 +1,8 @@
-const { ClassType, SyllabusStatus } = require("@/config/generated/prisma");
-const { prisma } = require("@/config/db");
+const { ClassType, SyllabusStatus } = require("../src/config/generated/prisma");
+const { prisma } = require("../src/config/db");
 
 const PROGRAMS = ["BSIT", "BSCS", "BLIS", "BSIS"];
+const YEAR_LEVELS = [1, 2, 3, 4];
 
 const TEMPLATE_SEED = [
   {
@@ -27,7 +28,7 @@ const TEMPLATE_SEED = [
 const SUBJECTS = [
   "Computer Programming",
   "Data Structures and Algorithms",
-  "Discrete Mathematics", // Fixed typo: Descrete -> Discrete
+  "Discrete Mathematics",
   "Intro to Computing",
   "Application Development and Emerging Technologies",
   "Internet of Things",
@@ -65,7 +66,6 @@ function pickRandom(arr) {
 }
 
 function buildCourseCode(subject, i) {
-  // Safety check: ensure subject exists
   if (!subject) return `UNKWN${100 + i}`;
 
   const number = 100 + Math.floor(i / SUBJECTS.length) * 100 + (i % 100);
@@ -92,7 +92,6 @@ function buildClassComponents() {
 }
 
 async function cleanDatabase() {
-  // Order matters due to relations
   await prisma.syllabus.deleteMany();
   await prisma.classComponent.deleteMany();
   await prisma.courses.deleteMany();
@@ -104,9 +103,7 @@ async function seedPrograms() {
   const programRecords = [];
 
   for (const name of PROGRAMS) {
-    const program = await prisma.program.create({
-      data: { name },
-    });
+    const program = await prisma.program.create({ data: { name } });
     programRecords.push(program);
   }
 
@@ -114,23 +111,18 @@ async function seedPrograms() {
 }
 
 async function seedTemplates() {
-  await prisma.template.createMany({
-    data: TEMPLATE_SEED,
-  });
+  await prisma.template.createMany({ data: TEMPLATE_SEED });
 }
 
 async function seedCourses(total = 40) {
   const createdCourses = [];
 
-  // Fixed Loop: Iterate based on the actual subjects available or cycle them
   for (let i = 0; i < total; i++) {
-    // Use modulo % to cycle through subjects if total > SUBJECTS.length
     const subject = SUBJECTS[i % SUBJECTS.length];
 
     const course = await prisma.courses.create({
       data: {
-        // Pass i + 1 to keep your 1-based indexing logic for numbers
-        code: buildCourseCode(subject, i + 1),
+        courseCode: buildCourseCode(subject, i + 1),
         title: subject,
         units: randomInt(2, 3),
         classes: {
@@ -151,12 +143,16 @@ async function seedSyllabi(courses, programs) {
       .sort(() => 0.5 - Math.random())
       .slice(0, randomInt(1, Math.min(3, programs.length)));
 
+    const isArchived = Math.random() < 0.25; // 25% archived
+
     await prisma.syllabus.create({
       data: {
         academicYear: pickRandom(ACADEMIC_YEARS),
         semester: pickRandom(SEMESTERS),
+        yearLevel: pickRandom(YEAR_LEVELS),
         status: pickRandom(SYLLABUS_STATUSES),
-        courseCode: course.code,
+        archived: isArchived,
+        courseCode: course.courseCode,
         programs: {
           connect: linkedPrograms.map((p) => ({ id: p.id })),
         },
@@ -176,7 +172,6 @@ async function main() {
   await seedTemplates();
 
   console.log("Seeding courses...");
-  // This will now create 40 courses, reusing subjects if necessary
   const courses = await seedCourses(40);
 
   console.log("Seeding syllabi...");

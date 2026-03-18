@@ -22,23 +22,46 @@ import type { StatusVariant } from "@/components/status-badge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// ─── Schema ──────────────────────────────────────────────────────────────────
-
 export const schema = z.object({
-  id: z.number(),
-  courseCode: z.string(),
-  courseTitle: z.string(),
-  program: z.string(),
-  year: z.string(),
+  id: z.string(),
+  status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]),
+  updatedAt: z.string(),
+  academicYear: z.string(),
   semester: z.string(),
-  status: z.string(),
-  lastModified: z.string(),
-  modifiedBy: z.string(),
+  yearLevel: z.number().int().min(1).max(5),
+  programs: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+    }),
+  ),
+  courses: z.object({
+    courseCode: z.string(),
+    title: z.string(),
+  }),
 });
 
 export type SyllabusItem = z.infer<typeof schema>;
 
-// ─── Columns ─────────────────────────────────────────────────────────────────
+function toStatusVariant(status: SyllabusItem["status"]): StatusVariant {
+  const map: Record<SyllabusItem["status"], StatusVariant> = {
+    DRAFT: "Draft",
+    PENDING: "Pending Review",
+    APPROVED: "Approved",
+    REVISION: "Revision Needed",
+  };
+  return map[status];
+}
+
+function formatLastModified(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
 
 const columns: ColumnDef<SyllabusItem>[] = [
   {
@@ -68,28 +91,32 @@ const columns: ColumnDef<SyllabusItem>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: "courseCode",
+    id: "courseCode",
     header: "COURSE CODE",
     cell: ({ row }) => (
-      <CourseCodeBadge code={row.original.courseCode} color="secondary" />
+      <CourseCodeBadge
+        code={row.original.courses.courseCode}
+        color="secondary"
+      />
     ),
   },
   {
-    accessorKey: "courseTitle",
+    id: "courseTitle",
     header: "COURSE TITLE",
     cell: ({ row }) => (
       <div className="min-w-45">
         <div className="font-semibold text-foreground leading-snug">
-          {row.original.courseTitle}
+          {row.original.courses.title}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          {row.original.program} · {row.original.year}
+          {row.original.programs.map((p) => p.name).join(", ")} · Year{" "}
+          {row.original.yearLevel} · AY {row.original.academicYear}
         </div>
       </div>
     ),
   },
   {
-    accessorKey: "semester",
+    id: "semester",
     header: "SEMESTER",
     cell: ({ row }) => (
       <span className="text-sm text-foreground whitespace-nowrap">
@@ -98,23 +125,21 @@ const columns: ColumnDef<SyllabusItem>[] = [
     ),
   },
   {
-    accessorKey: "status",
+    id: "status",
     header: "STATUS",
     cell: ({ row }) => (
-      <StatusBadge status={row.original.status as StatusVariant} />
+      <StatusBadge status={toStatusVariant(row.original.status)} />
     ),
   },
   {
-    accessorKey: "lastModified",
+    id: "lastModified",
     header: "LAST MODIFIED",
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {row.original.lastModified}
+          {formatLastModified(row.original.updatedAt)}
         </div>
-        <div className="text-xs text-muted-foreground mt-0.5">
-          by {row.original.modifiedBy}
-        </div>
+        <div className="text-xs text-muted-foreground mt-0.5">by System</div>
       </div>
     ),
   },
@@ -142,37 +167,49 @@ const columns: ColumnDef<SyllabusItem>[] = [
   },
 ];
 
-// ─── SyllabiDataTable ─────────────────────────────────────────────────────────
-
 export function SyllabiDataTable({
   data: initialData,
 }: {
   data: SyllabusItem[];
 }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [ayFilter, setAyFilter] = useState("AY 2024-2025");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | SyllabusItem["status"]
+  >("all");
+  const [ayFilter, setAyFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 8,
   });
   const currentPath = usePathname();
 
+  const academicYears = useMemo(
+    () => Array.from(new Set(initialData.map((item) => item.academicYear))),
+    [initialData],
+  );
+
   const filteredData = useMemo(() => {
     let result = initialData;
+
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
         (item) =>
-          item.courseCode.toLowerCase().includes(q) ||
-          item.courseTitle.toLowerCase().includes(q),
+          item.courses.courseCode.toLowerCase().includes(q) ||
+          item.courses.title.toLowerCase().includes(q),
       );
     }
+
     if (statusFilter !== "all") {
       result = result.filter((item) => item.status === statusFilter);
     }
+
+    if (ayFilter !== "all") {
+      result = result.filter((item) => item.academicYear === ayFilter);
+    }
+
     return result;
-  }, [initialData, search, statusFilter]);
+  }, [initialData, search, statusFilter, ayFilter]);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     setSearch(e.target.value);
@@ -180,13 +217,12 @@ export function SyllabiDataTable({
   }
 
   function handleStatusChange(value: string) {
-    setStatusFilter(value);
+    setStatusFilter(value as "all" | SyllabusItem["status"]);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
   const toolbar = (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Search */}
       <div className="relative flex-1 min-w-50 max-w-xs">
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
@@ -197,29 +233,30 @@ export function SyllabiDataTable({
         />
       </div>
 
-      {/* Academic Year filter */}
       <Select value={ayFilter} onValueChange={setAyFilter}>
         <SelectTrigger className="w-38.75">
-          <SelectValue />
+          <SelectValue placeholder="All A.Y." />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="AY 2024-2025">AY 2024-2025</SelectItem>
-          <SelectItem value="AY 2023-2024">AY 2023-2024</SelectItem>
-          <SelectItem value="AY 2022-2023">AY 2022-2023</SelectItem>
+          <SelectItem value="all">All A.Y.</SelectItem>
+          {academicYears.map((ay) => (
+            <SelectItem key={ay} value={ay}>
+              AY {ay}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
 
-      {/* Status filter */}
       <Select value={statusFilter} onValueChange={handleStatusChange}>
         <SelectTrigger className="w-37">
           <SelectValue placeholder="All Statuses" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All Statuses</SelectItem>
-          <SelectItem value="Draft">Draft</SelectItem>
-          <SelectItem value="Pending Review">Pending Review</SelectItem>
-          <SelectItem value="Approved">Approved</SelectItem>
-          <SelectItem value="Revision Needed">Revision Needed</SelectItem>
+          <SelectItem value="DRAFT">Draft</SelectItem>
+          <SelectItem value="PENDING">Pending Review</SelectItem>
+          <SelectItem value="APPROVED">Approved</SelectItem>
+          <SelectItem value="REVISION">Revision Needed</SelectItem>
         </SelectContent>
       </Select>
 

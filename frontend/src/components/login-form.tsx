@@ -15,18 +15,36 @@ import Image from "next/image";
 import coverImage from "../../public/img/cspc.jpg";
 import { IconAlertCircle, IconBrandGoogleFilled } from "@tabler/icons-react";
 import { authClient } from "@/lib/auth-client";
-import { useState } from "react";
-import { AuthClient } from "better-auth/client";
-import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { useTopLoader } from "nextjs-toploader";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
   const [error, setError] = useState<string | undefined>("");
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const router = useRouter();
 
+  useEffect(() => {
+    toast.info("Demo Account.", {
+      id: "demo-account",
+      description: "Username: demo@example.com, Password: demo1234",
+      duration: 8000,
+      position: "top-center",
+      closeButton: true,
+      onAutoClose: () => {},
+    });
+  }, []);
+
+  const loader = useTopLoader();
   async function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
+    setIsSubmitting(true);
+    loader.start();
+
     const form = e.currentTarget as HTMLFormElement;
     const formData = new FormData(form);
     const email = formData.get("email") as string;
@@ -39,9 +57,15 @@ export function LoginForm({
       });
 
       if (response?.error) setError(response.error.message);
-      else redirect("/instructor/dashboard");
+      else {
+        router.refresh();
+        toast.dismiss("demo-account");
+      }
     } catch (error) {
       console.error(error);
+    } finally {
+      loader.done();
+      setIsSubmitting(false);
     }
   }
 
@@ -86,7 +110,9 @@ export function LoginForm({
                 <Input name="password" type="password" required />
               </Field>
               <Field>
-                <Button type="submit">Login</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Logging in..." : "Login"}
+                </Button>
               </Field>
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                 Or continue with
@@ -98,7 +124,18 @@ export function LoginForm({
                 </Button>
               </Field>
               <FieldDescription className="text-center">
-                Don&apos;t have an account? <a href="#">Sign up</a>
+                Don&apos;t have an account?{" "}
+                <Button
+                  onClick={() => {
+                    toast.error("Please use your CSPC Email to sign in!", {
+                      position: "top-center",
+                    });
+                  }}
+                  variant={"link"}
+                  className="p-0"
+                >
+                  Sign up
+                </Button>
               </FieldDescription>
             </FieldGroup>
           </form>
@@ -112,8 +149,18 @@ export function LoginForm({
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        By clicking continue, you agree to our{" "}
+        <a href="https://cspc.edu.ph/policies-and-manuals/" target="_blank">
+          Terms of Service
+        </a>{" "}
+        and{" "}
+        <a
+          href="https://cspc.edu.ph/governance/privacy-policy/"
+          target="_blank"
+        >
+          Privacy Policy
+        </a>
+        .
       </FieldDescription>
     </div>
   );

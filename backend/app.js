@@ -39,4 +39,28 @@ apiRouter.use("/repository", repositoryRouter);
 // Register API routes
 app.use("/api/v1", apiRouter);
 
+// Test routes
+app.get("/register-demo-account", async (req, res) => {
+  try {
+    await auth.api.signUpEmail({
+      body: {
+        name: "Demo User",
+        email: "demo@example.com",
+        password: "demo1234",
+      },
+    });
+
+    res.json({
+      success: true,
+      message: "Demo account created successfully",
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: "Failed to create demo account: " + error.message,
+    });
+    console.error(error);
+  }
+});
+
 module.exports = app;

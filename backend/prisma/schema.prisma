@@ -27,13 +27,13 @@ enum SyllabusStatus {
 }
 
 model Courses {
-  code      String           @id @default(cuid())
-  title     String
-  units     Int
-  classes   ClassComponent[]
-  syllabi   Syllabus[]
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  courseCode String           @id @default(cuid())
+  title      String
+  units      Int
+  classes    ClassComponent[]
+  syllabi    Syllabus[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 }
 
 model ClassComponent {
@@ -41,7 +41,7 @@ model ClassComponent {
   courseCode String
   type       ClassType
   hours      Int
-  course     Courses   @relation(fields: [courseCode], references: [code], onDelete: Cascade)
+  course     Courses   @relation(fields: [courseCode], references: [courseCode], onDelete: Cascade)
 
   @@unique([courseCode, type])
 }
@@ -58,9 +58,11 @@ model Syllabus {
   id           String         @id @default(cuid())
   academicYear String
   semester     String
+  yearLevel    Int
   status       SyllabusStatus @default(PENDING)
   archived     Boolean?
   deprecated   Boolean?
+  contents     Json?
 
   // Approval tracking
   approvedAt      DateTime?
@@ -69,11 +71,12 @@ model Syllabus {
   rejectedBy      String?
   rejectionReason String?
 
-  programs   Program[]
-  courseCode String
-  courses    Courses   @relation(fields: [courseCode], references: [code])
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  programs    Program[]
+  courseCode  String
+  courses     Courses   @relation(fields: [courseCode], references: [courseCode])
+  instructors User[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([status, academicYear])
 }
@@ -89,15 +92,16 @@ model Template {
 }
 
 model User {
-  id            String    @id
+  id            String     @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean    @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   sessions      Session[]
   accounts      Account[]
+  syllabus      Syllabus[]
 
   @@unique([email])
   @@map("user")

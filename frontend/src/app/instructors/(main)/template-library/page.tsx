@@ -1,24 +1,22 @@
-"use client";
-import * as React from "react";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SiteHeader } from "@/components/site-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import {
-  TemplateDataTable,
-  type TemplateItem,
-} from "./components/TemplateDataTable";
-import rawData from "./data.json";
+import { TemplateDataTable } from "./components/TemplateDataTable";
 
-const data = rawData as TemplateItem[];
-
-type PageProps = {
-  data: {};
-};
-
-export default function Page({ data: _pageData }: PageProps) {
+export default async function Page() {
+  let templateData = [];
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
+      {
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) throw new Error(`API error ${res.status}`);
+    templateData = await res.json();
+  } catch (err) {
+    console.error("Error loading template data:", err);
+  }
   return (
     <>
-      <TemplateDataTable data={data} />
+      <TemplateDataTable data={templateData} />
     </>
   );
 }

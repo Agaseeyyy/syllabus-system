@@ -1,3 +1,4 @@
+"use client";
 import * as React from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
@@ -23,21 +24,22 @@ import { StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import type { StatusVariant } from "@/components/status-badge";
 
-// ─── Schema ──────────────────────────────────────────────────────────────────
-
 export const templateSchema = z.object({
-  id: z.number(),
-  templateName: z.string(),
-  description: z.string(),
-  lastModified: z.string(),
-  modifiedBy: z.string(),
-  version: z.string(),
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
   status: z.string(),
+  path: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 });
 
 export type TemplateItem = z.infer<typeof templateSchema>;
 
-// ─── Template Icon ────────────────────────────────────────────────────────────
+type TemplateRow = TemplateItem & {
+  modifiedBy: string;
+  version: string;
+};
 
 function TemplateIcon() {
   return (
@@ -47,34 +49,50 @@ function TemplateIcon() {
   );
 }
 
-// ─── Columns ─────────────────────────────────────────────────────────────────
+function formatDate(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
 
-const templateColumns: ColumnDef<TemplateItem>[] = [
+function toStatusVariant(status: string): StatusVariant {
+  const s = status.toLowerCase();
+  if (s === "active") return "Active";
+  if (s === "draft") return "Draft";
+  if (s === "archived") return "Revision Needed";
+  return "Pending Review";
+}
+
+const templateColumns: ColumnDef<TemplateRow>[] = [
   {
     id: "templateName",
-    accessorKey: "templateName",
+    accessorKey: "name",
     header: "TEMPLATE NAME",
     cell: ({ row }) => (
       <div className="flex items-center gap-3 min-w-56">
         <TemplateIcon />
         <div className="flex flex-col">
           <span className="font-semibold text-foreground leading-snug">
-            {row.original.templateName}
+            {row.original.name}
           </span>
           <span className="text-xs text-muted-foreground mt-0.5">
-            {row.original.description}
+            {row.original.description || "No description provided"}
           </span>
         </div>
       </div>
     ),
   },
   {
-    accessorKey: "lastModified",
+    accessorKey: "updatedAt",
     header: "LAST MODIFIED",
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {row.original.lastModified}
+          {formatDate(row.original.updatedAt)}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
           by {row.original.modifiedBy}
@@ -83,25 +101,16 @@ const templateColumns: ColumnDef<TemplateItem>[] = [
     ),
   },
   {
-    accessorKey: "version",
-    header: "VER.",
-    cell: ({ row }) => (
-      <span className="text-sm font-mono text-foreground tracking-wide">
-        {row.original.version}
-      </span>
-    ),
-  },
-  {
     accessorKey: "status",
     header: "STATUS",
     cell: ({ row }) => (
-      <StatusBadge status={row.original.status as StatusVariant} shape="pill" />
+      <StatusBadge status={toStatusVariant(row.original.status)} shape="pill" />
     ),
   },
   {
     id: "actions",
     header: "ACTIONS",
-    cell: () => (
+    cell: ({ row }) => (
       <ActionMenu
         items={[
           { type: "item", label: "View Template", icon: Eye },
@@ -123,8 +132,6 @@ const templateColumns: ColumnDef<TemplateItem>[] = [
   },
 ];
 
-// ─── TemplateDataTable ────────────────────────────────────────────────────────
-
 export function TemplateDataTable({
   data: initialData,
 }: {
@@ -137,21 +144,37 @@ export function TemplateDataTable({
     pageSize: 4,
   });
 
+  const rows = React.useMemo<TemplateRow[]>(
+    () =>
+      initialData.map((item) => ({
+        ...item,
+        // Keep old style fields even if API doesn't provide them yet
+        modifiedBy: "System",
+        version: "v1.0",
+      })),
+    [initialData],
+  );
+
   const filteredData = React.useMemo(() => {
-    let result = initialData;
+    let result = rows;
+
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
         (item) =>
-          item.templateName.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q),
+          item.name.toLowerCase().includes(q) ||
+          (item.description ?? "").toLowerCase().includes(q),
       );
     }
+
     if (statusFilter !== "all") {
-      result = result.filter((item) => item.status === statusFilter);
+      result = result.filter(
+        (item) => item.status.toLowerCase() === statusFilter.toLowerCase(),
+      );
     }
+
     return result;
-  }, [initialData, search, statusFilter]);
+  }, [rows, search, statusFilter]);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     setSearch(e.target.value);
@@ -165,7 +188,6 @@ export function TemplateDataTable({
 
   const toolbar = (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Search */}
       <div className="relative flex-1 min-w-56 max-w-sm">
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
@@ -176,17 +198,16 @@ export function TemplateDataTable({
         />
       </div>
 
-      {/* Status filter */}
       <Select value={statusFilter} onValueChange={handleStatusChange}>
         <SelectTrigger className="w-42 gap-2">
           <IconFilter className="size-4 text-muted-foreground shrink-0" />
-          <SelectValue placeholder="Filter Status" />
+          <SelectValue placeholder="All Statuses" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All Statuses</SelectItem>
-          <SelectItem value="Active">Active</SelectItem>
-          <SelectItem value="Draft">Draft</SelectItem>
-          <SelectItem value="Archived">Archived</SelectItem>
+          <SelectItem value="active">Active</SelectItem>
+          <SelectItem value="draft">Draft</SelectItem>
+          <SelectItem value="archived">Archived</SelectItem>
         </SelectContent>
       </Select>
 
