@@ -1,5 +1,7 @@
 import { TemplateDataTable } from "./components/TemplateDataTable";
 
+export const dynamic = "force-dynamic";
+
 export default async function Page() {
   let templateData = [];
   try {

@@ -29,6 +29,8 @@ const progressToneMap: Record<SyllabiCard["color"], string> = {
     "[&_[data-slot=progress]]:bg-chart-4/20 [&_[data-slot=progress-indicator]]:bg-chart-4",
   secondary:
     "[&_[data-slot=progress]]:bg-secondary/20 [&_[data-slot=progress-indicator]]:bg-secondary",
+  destructive:
+    "[&_[data-slot=progress]]:bg-destructive/20 [&_[data-slot=progress-indicator]]:bg-destructive",
 };
 
 interface QuickActionsProps {

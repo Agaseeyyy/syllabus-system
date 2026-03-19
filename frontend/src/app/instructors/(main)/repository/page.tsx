@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { ArchiveGrid } from "./components/ArchiveGrid";
 
+export const dynamic = "force-dynamic";
+
 const repositoryItemSchema = z.object({
   id: z.string(),
   courses: z.object({

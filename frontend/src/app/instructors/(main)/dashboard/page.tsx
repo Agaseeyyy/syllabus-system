@@ -10,6 +10,8 @@ export const metadata = {
   description: "Overview of syllabus",
 };
 
+export const dynamic = "force-dynamic";
+
 const dashboardItemSchema = z.object({
   id: z.string(),
   status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]),
