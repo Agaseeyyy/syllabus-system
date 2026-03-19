@@ -9,30 +9,34 @@ import {
   CardFooter,
   CardAction,
 } from "@/components/ui/card";
-import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Progress } from "@/components/ui/progress";
-import { SYLLABI_CARDS } from "../data";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { staggerContainer, cardItem } from "@/lib/animations";
+import type { SyllabiCard } from "../types";
 
-// ─── Color map ────────────────────────────────────────────────────────────────
-
-const progressColorMap: Record<
-  "primary" | "chart-2" | "chart-3" | "chart-4" | "secondary",
-  string
-> = {
-  primary: "bg-primary",
-  "chart-2": "bg-chart-2",
-  "chart-3": "bg-chart-3",
-  "chart-4": "bg-chart-4",
-  secondary: "bg-secondary",
+const progressToneMap: Record<SyllabiCard["color"], string> = {
+  primary:
+    "[&_[data-slot=progress]]:bg-primary/20 [&_[data-slot=progress-indicator]]:bg-primary",
+  "chart-1":
+    "[&_[data-slot=progress]]:bg-chart-1/20 [&_[data-slot=progress-indicator]]:bg-chart-1",
+  "chart-2":
+    "[&_[data-slot=progress]]:bg-chart-2/20 [&_[data-slot=progress-indicator]]:bg-chart-2",
+  "chart-3":
+    "[&_[data-slot=progress]]:bg-chart-3/20 [&_[data-slot=progress-indicator]]:bg-chart-3",
+  "chart-4":
+    "[&_[data-slot=progress]]:bg-chart-4/20 [&_[data-slot=progress-indicator]]:bg-chart-4",
+  secondary:
+    "[&_[data-slot=progress]]:bg-secondary/20 [&_[data-slot=progress-indicator]]:bg-secondary",
 };
 
-// ─── QuickActions ─────────────────────────────────────────────────────────────
+interface QuickActionsProps {
+  cards: SyllabiCard[];
+}
 
-export function QuickActions() {
-  const lastDraft = SYLLABI_CARDS.find((c) => c.status === "Draft");
+export function QuickActions({ cards }: QuickActionsProps) {
+  const lastDraft = cards.find((c) => c.status === "Draft");
 
   return (
     <motion.div
@@ -41,9 +45,11 @@ export function QuickActions() {
       initial="hidden"
       animate="visible"
     >
-      {/* ── Draft New Syllabus ── */}
       <motion.div variants={cardItem}>
-        <Link href="/instructors/syllabi-list/create-syllabus" className="group block h-full">
+        <Link
+          href="/instructors/syllabi-list/create-syllabus"
+          className="group block h-full"
+        >
           <motion.div
             whileHover={{ scale: 1.02, y: -3 }}
             whileTap={{ scale: 0.98 }}
@@ -51,7 +57,7 @@ export function QuickActions() {
             className="h-full"
           >
             <Card className="@container/card bg-primary h-full min-h-44 cursor-pointer flex flex-col">
-              <CardHeader className="">
+              <CardHeader>
                 <CardDescription />
                 <CardTitle>
                   <div className="bg-primary-foreground/20 w-fit p-3 rounded-lg">
@@ -81,7 +87,6 @@ export function QuickActions() {
         </Link>
       </motion.div>
 
-      {/* ── Continue Last Draft ── */}
       <motion.div variants={cardItem}>
         {lastDraft ? (
           <a href="/instructors/draft-syllabus" className="group block h-full">
@@ -100,7 +105,7 @@ export function QuickActions() {
                   </CardTitle>
                   <CardAction>
                     <div className="ml-auto">
-                      <StatusBadge status="CS101" />
+                      <StatusBadge status={lastDraft.courseCode} />
                     </div>
                   </CardAction>
                 </CardHeader>
@@ -123,17 +128,19 @@ export function QuickActions() {
                         {lastDraft.completion}%
                       </span>
                     </div>
-                    <Progress
-                      value={lastDraft.completion}
-                      className={progressColorMap[lastDraft.color]}
-                    />
+                    <div className={progressToneMap[lastDraft.color]}>
+                      <Progress value={lastDraft.completion} />
+                    </div>
                   </div>
                 </CardFooter>
               </Card>
             </motion.div>
           </a>
         ) : (
-          <a href="/instructors/syllabi-list/create-syllabus" className="group block h-full">
+          <a
+            href="/instructors/syllabi-list/create-syllabus"
+            className="group block h-full"
+          >
             <motion.div
               whileHover={{ scale: 1.02, y: -3 }}
               whileTap={{ scale: 0.98 }}

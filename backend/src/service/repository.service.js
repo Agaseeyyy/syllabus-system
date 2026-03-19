@@ -1,4 +1,4 @@
-const { prisma } = require("../config/db");
+const { prisma } = require('../config/db');
 
 async function listRepository() {
   const repository = await prisma.syllabus.findMany({
@@ -29,7 +29,7 @@ async function listRepository() {
       },
     },
     where: {
-      archived: true,
+      OR: [{ archived: true }, { deprecated: true }],
     },
   });
 

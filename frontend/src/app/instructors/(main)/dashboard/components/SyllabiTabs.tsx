@@ -26,19 +26,30 @@ import { staggerContainer, cardItem, tabFade } from "@/lib/animations";
 // ─── Color maps ───────────────────────────────────────────────────────────────
 
 const progressColorMap: Record<SyllabiCard["color"], string> = {
-  primary: "bg-primary",
-  "chart-2": "bg-chart-2",
-  "chart-3": "bg-chart-3",
-  "chart-4": "bg-chart-4",
-  secondary: "bg-secondary",
+  primary:
+    "[&_[data-slot=progress]]:bg-primary/20 [&_[data-slot=progress-indicator]]:bg-primary",
+  "chart-1":
+    "[&_[data-slot=progress]]:bg-chart-1/20 [&_[data-slot=progress-indicator]]:bg-chart-1",
+  "chart-2":
+    "[&_[data-slot=progress]]:bg-chart-2/20 [&_[data-slot=progress-indicator]]:bg-chart-2",
+  "chart-3":
+    "[&_[data-slot=progress]]:bg-chart-3/20 [&_[data-slot=progress-indicator]]:bg-chart-3",
+  "chart-4":
+    "[&_[data-slot=progress]]:bg-chart-4/20 [&_[data-slot=progress-indicator]]:bg-chart-4",
+  secondary:
+    "[&_[data-slot=progress]]:bg-secondary/20 [&_[data-slot=progress-indicator]]:bg-secondary",
+  destructive:
+    "[&_[data-slot=progress]]:bg-destructive/20 [&_[data-slot=progress-indicator]]:bg-destructive",
 };
 
 const completionColorMap: Record<SyllabiCard["color"], string> = {
   primary: "text-primary",
+  "chart-1": "text-chart-1",
   "chart-2": "text-chart-2",
   "chart-3": "text-chart-3",
   "chart-4": "text-chart-4",
   secondary: "text-secondary-foreground",
+  destructive: "text-destructive-foreground",
 };
 
 // ─── Action label per status ──────────────────────────────────────────────────
@@ -104,7 +115,10 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           <CardAction>
             <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
           </CardAction>
-          <CardTitle className="text-base font-semibold tabular-nums @[250px]/card:text-lg">
+          <CardTitle
+            title={card.courseTitle}
+            className="text-base font-semibold tabular-nums @[250px]/card:text-lg truncate cursor-help"
+          >
             {card.courseTitle}
           </CardTitle>
           <CardDescription className="text-muted-foreground text-xs">
@@ -121,10 +135,9 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
               {card.completion}%
             </span>
           </div>
-          <Progress
-            value={card.completion}
-            className={progressColorMap[card.color]}
-          />
+          <div className={progressColorMap[card.color]}>
+            <Progress value={card.completion} />
+          </div>
         </CardContent>
 
         <Separator />
@@ -150,7 +163,13 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
 
 // ─── Animated card grid ───────────────────────────────────────────────────────
 
-function AnimatedCardGrid({ cards, emptyMessage }: { cards: SyllabiCard[]; emptyMessage: string }) {
+function AnimatedCardGrid({
+  cards,
+  emptyMessage,
+}: {
+  cards: SyllabiCard[];
+  emptyMessage: string;
+}) {
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -162,9 +181,7 @@ function AnimatedCardGrid({ cards, emptyMessage }: { cards: SyllabiCard[]; empty
         className="relative grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4"
       >
         {cards.length > 0 ? (
-          cards.map((card) => (
-            <SyllabiCardItem key={card.id} card={card} />
-          ))
+          cards.map((card) => <SyllabiCardItem key={card.id} card={card} />)
         ) : (
           <motion.p
             variants={tabFade}
@@ -218,7 +235,10 @@ export function SyllabiTabs({ cards, counts }: SyllabiTabsProps) {
 
       {/* Pending tab */}
       <TabsContent value="pending">
-        <AnimatedCardGrid cards={pending} emptyMessage="No syllabi pending review." />
+        <AnimatedCardGrid
+          cards={pending}
+          emptyMessage="No syllabi pending review."
+        />
       </TabsContent>
     </Tabs>
   );

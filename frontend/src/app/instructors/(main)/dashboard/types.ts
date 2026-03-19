@@ -14,7 +14,14 @@ export type SyllabiCard = {
   completion: number;
   status: SyllabiStatus;
   /** Color accent key used for the course code badge and progress bar */
-  color: "primary" | "chart-2" | "chart-3" | "chart-4" | "secondary";
+  color:
+    | "primary"
+    | "chart-1"
+    | "chart-2"
+    | "chart-3"
+    | "chart-4"
+    | "secondary"
+    | "destructive";
 };
 
 export type TabCounts = {

@@ -168,7 +168,14 @@ export function StatusBadge({
 export interface CourseCodeBadgeProps {
   code: string;
   /** Color accent. Defaults to "primary". */
-  color?: "primary" | "chart-2" | "chart-3" | "chart-4" | "secondary";
+  color?:
+    | "primary"
+    | "chart-1"
+    | "chart-2"
+    | "chart-3"
+    | "chart-4"
+    | "secondary"
+    | "destructive";
   className?: string;
 }
 
@@ -177,10 +184,13 @@ const courseCodeColorMap: Record<
   string
 > = {
   primary: "bg-primary/10 border-primary/30 text-primary font-bold",
+  "chart-1": "bg-chart-1/10 border-chart-1/30 text-chart-1 font-bold",
   "chart-2": "bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold",
   "chart-3": "bg-chart-3/10 border-chart-3/30 text-chart-3 font-bold",
   "chart-4": "bg-chart-4/10 border-chart-4/30 text-chart-4 font-bold",
   secondary: "bg-secondary border-border text-secondary-foreground font-bold",
+  destructive:
+    "bg-destructive/10 border-destructive/30 text-destructive font-bold",
 };
 
 export function CourseCodeBadge({
