@@ -1,16 +1,16 @@
-const express = require("express");
-const path = require("path");
-const cookieParser = require("cookie-parser");
-const logger = require("morgan");
-const cors = require("cors");
-const { toNodeHandler } = require("better-auth/node");
+const express = require('express');
+const path = require('path');
+const cookieParser = require('cookie-parser');
+const logger = require('morgan');
+const cors = require('cors');
+const { toNodeHandler } = require('better-auth/node');
 
-const indexRouter = require("./src/routes/index");
-const syllabusRouter = require("./src/routes/syllabus.router");
-const templateRouter = require("./src/routes/template.router");
-const repositoryRouter = require("./src/routes/repository.router");
-const dashboardRouter = require("./src/routes/dashboard.route");
-const auth = require("./src/config/auth");
+const indexRouter = require('./src/routes/index');
+const syllabusRouter = require('./src/routes/syllabus.router');
+const templateRouter = require('./src/routes/template.router');
+const repositoryRouter = require('./src/routes/repository.router');
+const dashboardRouter = require('./src/routes/dashboard.route');
+const auth = require('./src/config/auth');
 
 const app = express();
 const apiRouter = express.Router();
@@ -18,48 +18,48 @@ const apiRouter = express.Router();
 // Middleware
 app.use(
   cors({
-    origin: "http://localhost:3000",
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    origin: process.env.FRONTEND_URL,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     credentials: true,
-  }),
+  })
 );
-app.all("/api/auth/*splat", toNodeHandler(auth));
+app.all('/api/auth/*splat', toNodeHandler(auth));
 app.use(express.json());
-app.use(logger("dev"));
+app.use(logger('dev'));
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // View routes
-app.use("/", indexRouter);
+app.use('/', indexRouter);
 
 // API routes
-apiRouter.use("/syllabus", syllabusRouter);
-apiRouter.use("/templates", templateRouter);
-apiRouter.use("/repository", repositoryRouter);
-apiRouter.use("/dashboard", dashboardRouter);
+apiRouter.use('/syllabus', syllabusRouter);
+apiRouter.use('/templates', templateRouter);
+apiRouter.use('/repository', repositoryRouter);
+apiRouter.use('/dashboard', dashboardRouter);
 
 // Register API routes
-app.use("/api/v1", apiRouter);
+app.use('/api/v1', apiRouter);
 
 // Test routes
-app.get("/register-demo-account", async (req, res) => {
+app.get('/register-demo-account', async (req, res) => {
   try {
     await auth.api.signUpEmail({
       body: {
-        name: "Demo User",
-        email: "demo@example.com",
-        password: "demo1234",
+        name: 'Demo User',
+        email: 'demo@example.com',
+        password: 'demo1234',
       },
     });
 
     res.json({
       success: true,
-      message: "Demo account created successfully",
+      message: 'Demo account created successfully',
     });
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: "Failed to create demo account: " + error.message,
+      message: 'Failed to create demo account: ' + error.message,
     });
     console.error(error);
   }

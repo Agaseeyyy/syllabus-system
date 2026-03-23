@@ -93,10 +93,12 @@ export function SiteHeader() {
 
         {/* Page title + description */}
         <div>
-          <h1 className="font-bold dark:text-foreground text-2xl">
+          <h1 className="font-bold dark:text-foreground text-2xl line-clamp-1 max-md:text-xl">
             {pageTitle}
           </h1>
-          <p className="text-sm text-muted-foreground">{pageDescription}</p>
+          <p className="text-sm text-muted-foreground line-clamp-1 max-md:text-xs">
+            {pageDescription}
+          </p>
         </div>
 
         {/* Right side actions */}

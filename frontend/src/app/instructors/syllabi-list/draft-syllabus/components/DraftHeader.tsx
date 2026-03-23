@@ -28,7 +28,7 @@ export function DraftHeader() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <Link
-                className="text-base text-foreground font-bold truncate hover:text-muted-foreground transition-colors"
+                className="text-base text-foreground font-bold truncate hover:text-muted-foreground transition-colors line-clamp-1 max-md:max-w-28"
                 href="/instructors/syllabi-list"
               >
                 Web Systems and Technologies
@@ -59,7 +59,11 @@ export function DraftHeader() {
         </motion.div>
 
         <motion.div variants={cardItem}>
-          <Button variant="outline" size="sm" className="h-8 text-xs cursor-pointer">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs cursor-pointer"
+          >
             Preview
           </Button>
         </motion.div>

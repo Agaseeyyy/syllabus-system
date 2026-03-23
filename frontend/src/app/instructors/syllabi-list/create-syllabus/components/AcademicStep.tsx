@@ -19,10 +19,24 @@ interface AcademicStepProps {
 
 // ─── Semester config ──────────────────────────────────────────────────────────
 
-const SEMESTERS: { value: SemesterValue; label: string; short: string; range: string }[] = [
-  { value: "1st Semester", label: "1st Semester", short: "1st", range: "Aug – Dec" },
-  { value: "2nd Semester", label: "2nd Semester", short: "2nd", range: "Jan – May" },
-  { value: "Summer",       label: "Summer",       short: "sun", range: "Jun – Jul" },
+const SEMESTERS: {
+  value: SemesterValue;
+  label: string;
+  short: string;
+  range: string;
+}[] = [
+  {
+    value: "1st Semester",
+    label: "1st Semester",
+    short: "1st",
+    range: "Aug – Dec",
+  },
+  {
+    value: "2nd Semester",
+    label: "2nd Semester",
+    short: "2nd",
+    range: "Jan – May",
+  },
 ];
 
 const YEARS = ["23-24", "24-25", "25-26"] as const;
@@ -83,7 +97,9 @@ export function AcademicStep({
                   whileTap={{ scale: 0.97 }}
                   animate={{
                     borderColor: selected ? "var(--primary)" : "var(--border)",
-                    backgroundColor: selected ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "var(--card)",
+                    backgroundColor: selected
+                      ? "color-mix(in srgb, var(--primary) 8%, transparent)"
+                      : "var(--card)",
                   }}
                   transition={{ duration: 0.15 }}
                   className={cn(
@@ -103,11 +119,15 @@ export function AcademicStep({
                     {selected && <Check className="size-3" strokeWidth={3} />}
                   </div>
 
-                  <div className="text-2xl font-bold text-foreground mb-1">{y}</div>
+                  <div className="text-2xl font-bold text-foreground mb-1">
+                    {y}
+                  </div>
                   <div
                     className={cn(
                       "text-xs flex items-center gap-1",
-                      meta.current ? "text-chart-2 font-medium" : "text-muted-foreground",
+                      meta.current
+                        ? "text-chart-2 font-medium"
+                        : "text-muted-foreground",
                     )}
                   >
                     {meta.current && (
@@ -147,7 +167,9 @@ export function AcademicStep({
                   whileTap={{ scale: 0.97 }}
                   animate={{
                     borderColor: selected ? "var(--primary)" : "var(--border)",
-                    backgroundColor: selected ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "var(--card)",
+                    backgroundColor: selected
+                      ? "color-mix(in srgb, var(--primary) 8%, transparent)"
+                      : "var(--card)",
                   }}
                   transition={{ duration: 0.15 }}
                   className="rounded-xl border p-5 text-center flex flex-col items-center gap-2"
@@ -167,8 +189,12 @@ export function AcademicStep({
                     )}
                   </div>
                   <div>
-                    <div className="font-semibold text-sm text-foreground">{s.label}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">{s.range}</div>
+                    <div className="font-semibold text-sm text-foreground">
+                      {s.label}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {s.range}
+                    </div>
                   </div>
                 </motion.button>
               );
@@ -187,11 +213,13 @@ export function AcademicStep({
             <Sparkles className="size-4" />
           </div>
           <div>
-            <div className="font-semibold text-sm text-foreground">Context Awareness</div>
+            <div className="font-semibold text-sm text-foreground">
+              Context Awareness
+            </div>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Selecting a past academic year will default to archive mode where AI
-              suggestions are disabled to preserve historical accuracy. Future terms
-              may have tentative curriculum data.
+              Selecting a past academic year will default to archive mode where
+              AI suggestions are disabled to preserve historical accuracy.
+              Future terms may have tentative curriculum data.
             </p>
           </div>
         </motion.div>

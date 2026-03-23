@@ -4,7 +4,7 @@ const { prismaAdapter } = require("better-auth/adapters/prisma");
 const { prisma } = require("./db.js");
 
 const auth = betterAuth({
-  trustedOrigins: ["http://localhost:3000"],
+  trustedOrigins: [process.env.FRONTEND_URL],
   database: prismaAdapter(prisma, {
     provider: "sqlite",
   }),
