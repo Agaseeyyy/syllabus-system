@@ -1,5 +1,13 @@
 // ─── Dashboard types ──────────────────────────────────────────────────────────
 
+export type Syllabus = {
+  id: string;
+  status: "PENDING" | "DRAFT" | "REVISION" | "APPROVED";
+  updatedAt: string;
+  courseCode: string;
+  title: string;
+};
+
 export type SyllabiStatus =
   | "Draft"
   | "Pending Review"
@@ -9,7 +17,7 @@ export type SyllabiStatus =
 export type SyllabiCard = {
   id: string;
   courseCode: string;
-  courseTitle: string;
+  title: string;
   updatedAt: string;
   completion: number;
   status: SyllabiStatus;

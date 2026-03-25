@@ -23,7 +23,20 @@ async function listSyllabus() {
       },
     },
   });
-  return syllabus;
+  return syllabus.map((item) => {
+    return {
+      id: item.id,
+      status: item.status,
+      updatedAt: item.updatedAt,
+      academicYear: item.academicYear,
+      semester: item.semester,
+      yearLevel: item.yearLevel,
+      programId: item.programs.id,
+      programName: item.programs.name,
+      courseCode: item.courses.courseCode,
+      title: item.courses.title,
+    };
+  });
 }
 
 module.exports = {

@@ -3,7 +3,6 @@ import { useState, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
 import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
-import { z } from "zod";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -19,53 +18,26 @@ import {
 import { DataTable } from "@/components/data-table";
 import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
-import type { StatusVariant } from "@/components/status-badge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
+import { format } from "date-fns";
+import { getOrdinalSuffix, toUiSyllabusStatus } from "@/lib/utils";
 
-export const schema = z.object({
-  id: z.string(),
-  status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]),
-  updatedAt: z.string(),
-  academicYear: z.string(),
-  semester: z.string(),
-  yearLevel: z.number().int().min(1).max(5),
-  programs: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-    }),
-  ),
-  courses: z.object({
-    courseCode: z.string(),
-    title: z.string(),
-  }),
-});
+export type Syllabus = {
+  id: string;
+  status: "PENDING" | "DRAFT" | "REVISION" | "APPROVED";
+  updatedAt: string;
+  academicYear: string;
+  semester: string;
+  yearLevel: number;
+  programId: string;
+  programName: string;
+  courseCode: string;
+  title: string;
+};
 
-export type SyllabusItem = z.infer<typeof schema>;
-
-function toStatusVariant(status: SyllabusItem["status"]): StatusVariant {
-  const map: Record<SyllabusItem["status"], StatusVariant> = {
-    DRAFT: "Draft",
-    PENDING: "Pending Review",
-    APPROVED: "Approved",
-    REVISION: "Revision Needed",
-  };
-  return map[status];
-}
-
-function formatLastModified(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
-
-const columns: ColumnDef<SyllabusItem>[] = [
+const columns: ColumnDef<Syllabus>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -96,10 +68,7 @@ const columns: ColumnDef<SyllabusItem>[] = [
     id: "courseCode",
     header: "COURSE CODE",
     cell: ({ row }) => (
-      <CourseCodeBadge
-        code={row.original.courses.courseCode}
-        color="secondary"
-      />
+      <CourseCodeBadge code={row.original.courseCode} color="secondary" />
     ),
   },
   {
@@ -108,11 +77,12 @@ const columns: ColumnDef<SyllabusItem>[] = [
     cell: ({ row }) => (
       <div className="min-w-45">
         <div className="font-semibold text-foreground leading-snug">
-          {row.original.courses.title}
+          {row.original.title}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          {row.original.programs.map((p) => p.name).join(", ")} · Year{" "}
-          {row.original.yearLevel} · AY {row.original.academicYear}
+          {row.original.programName} · {row.original.yearLevel}
+          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
+          {row.original.academicYear}
         </div>
       </div>
     ),
@@ -130,7 +100,7 @@ const columns: ColumnDef<SyllabusItem>[] = [
     id: "status",
     header: "STATUS",
     cell: ({ row }) => (
-      <StatusBadge status={toStatusVariant(row.original.status)} />
+      <StatusBadge status={toUiSyllabusStatus(row.original.status)} />
     ),
   },
   {
@@ -139,7 +109,7 @@ const columns: ColumnDef<SyllabusItem>[] = [
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {formatLastModified(row.original.updatedAt)}
+          {format(row.original.updatedAt, "MMM d, yyyy")}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">by System</div>
       </div>
@@ -169,15 +139,11 @@ const columns: ColumnDef<SyllabusItem>[] = [
   },
 ];
 
-export function SyllabiDataTable({
-  data: initialData,
-}: {
-  data: SyllabusItem[];
-}) {
+export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | SyllabusItem["status"]
-  >("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | Syllabus["status"]>(
+    "all",
+  );
   const [ayFilter, setAyFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -197,8 +163,8 @@ export function SyllabiDataTable({
       const q = search.toLowerCase();
       result = result.filter(
         (item) =>
-          item.courses.courseCode.toLowerCase().includes(q) ||
-          item.courses.title.toLowerCase().includes(q),
+          item.courseCode.toLowerCase().includes(q) ||
+          item.title.toLowerCase().includes(q),
       );
     }
 
@@ -219,7 +185,7 @@ export function SyllabiDataTable({
   }
 
   function handleStatusChange(value: string) {
-    setStatusFilter(value as "all" | SyllabusItem["status"]);
+    setStatusFilter(value as "all" | Syllabus["status"]);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
@@ -230,7 +196,10 @@ export function SyllabiDataTable({
       initial="hidden"
       animate="visible"
     >
-      <motion.div variants={cardItem} className="relative flex-1 min-w-50 max-w-xs">
+      <motion.div
+        variants={cardItem}
+        className="relative flex-1 min-w-50 max-w-xs"
+      >
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Search by code or title..."
@@ -271,7 +240,10 @@ export function SyllabiDataTable({
         </Select>
       </motion.div>
 
-      <motion.div variants={cardItem} className="ml-auto flex items-center gap-2">
+      <motion.div
+        variants={cardItem}
+        className="ml-auto flex items-center gap-2"
+      >
         <Button variant="outline" size="sm">
           <IconUpload className="size-4" />
           Import
@@ -287,11 +259,7 @@ export function SyllabiDataTable({
   );
 
   return (
-    <motion.div
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-    >
+    <motion.div variants={fadeSlideUp} initial="hidden" animate="visible">
       <DataTable
         columns={columns}
         data={filteredData}

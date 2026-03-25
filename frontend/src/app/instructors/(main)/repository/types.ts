@@ -1,13 +1,35 @@
-// ─── ArchiveItem ──────────────────────────────────────────────────────────────
-
-export interface ArchiveItem {
+export type Repository = {
   id: string;
   courseCode: string;
-  courseTitle: string;
+  title: string;
   semester: string;
-  version: string;
-  status: "Archived" | "Deprecated" | "Finalized";
-  instructorInitials: string;
-  instructorColor: "primary" | "chart-2" | "chart-3" | "chart-4";
-  category: string;
-}
+  archived: boolean | null;
+  deprecated: boolean | null;
+  instructors: {
+    id: string;
+    name: string;
+    image?: string | null;
+  }[];
+  programs: {
+    id: string;
+    name: string;
+  }[];
+};
+
+export type RepositoryItem = {
+  id: string;
+  courseCode: string;
+  title: string;
+  semester: string;
+  archived: boolean | null;
+  deprecated: boolean | null;
+  status: "Deprecated" | "Archived" | "Finalized";
+  programs: Repository["programs"];
+  instructors: {
+    id: string;
+    name: string;
+    image?: string | null;
+    instructorInitials: string;
+    instructorColor: "primary" | "chart-2" | "chart-3" | "chart-4";
+  }[];
+};

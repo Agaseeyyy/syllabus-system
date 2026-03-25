@@ -16,26 +16,26 @@ type ArchiveFiltersProps = {
   onSearchChange: (v: string) => void;
   academicYear: string;
   onAcademicYearChange: (v: string) => void;
-  category: string;
-  onCategoryChange: (v: string) => void;
+  program: string;
+  onProgramChange: (v: string) => void;
   instructor: string;
   onInstructorChange: (v: string) => void;
   academicYears: string[];
-  categories: string[];
+  programs: string[];
   instructors: string[];
 };
 
-export function ArchiveFilters({
+export function RepositoryFilters({
   search,
   onSearchChange,
   academicYear,
   onAcademicYearChange,
-  category,
-  onCategoryChange,
+  program,
+  onProgramChange,
   instructor,
   onInstructorChange,
   academicYears,
-  categories,
+  programs,
   instructors,
 }: ArchiveFiltersProps) {
   return (
@@ -67,13 +67,13 @@ export function ArchiveFilters({
         </SelectContent>
       </Select>
 
-      {/* Category Select */}
-      <Select value={category} onValueChange={onCategoryChange}>
+      {/* Program Select */}
+      <Select value={program} onValueChange={onProgramChange}>
         <SelectTrigger className="w-[160px] bg-background text-foreground border-border">
-          <SelectValue placeholder="Category" />
+          <SelectValue placeholder="Program" />
         </SelectTrigger>
         <SelectContent>
-          {categories.map((cat) => (
+          {programs.map((cat) => (
             <SelectItem key={cat} value={cat}>
               {cat}
             </SelectItem>

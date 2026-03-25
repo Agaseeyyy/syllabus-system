@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import type { ArchiveItem } from "../types";
+import type { RepositoryItem } from "../types";
 
 interface DeprecatedTickerProps {
-  items: ArchiveItem[];
+  items: RepositoryItem[];
 }
 
 export function DeprecatedTicker({ items }: DeprecatedTickerProps) {
@@ -55,7 +55,7 @@ export function DeprecatedTicker({ items }: DeprecatedTickerProps) {
                   orientation="vertical"
                   className="h-3 bg-destructive/40"
                 />
-                <span className="text-destructive/80">{item.courseTitle}</span>
+                <span className="text-destructive/80">{item.title}</span>
                 <Separator
                   orientation="vertical"
                   className="h-3 bg-destructive/30"

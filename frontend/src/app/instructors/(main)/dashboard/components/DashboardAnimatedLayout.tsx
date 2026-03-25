@@ -5,9 +5,6 @@ import { sectionStagger, fadeSlideUp } from "@/lib/animations";
 import type { ReactNode } from "react";
 
 // ─── Animated layout wrapper for the dashboard page ───────────────────────────
-// "use client" boundary so page.tsx stays a pure Server Component.
-// Children are passed as RSC-rendered nodes — we wrap each one with a
-// motion.section for the staggered fade-slide-up entrance.
 
 interface DashboardAnimatedLayoutProps {
   quickActions: ReactNode;
@@ -30,9 +27,7 @@ export function DashboardAnimatedLayout({
         {quickActions}
       </motion.section>
 
-      <motion.section variants={fadeSlideUp}>
-        {syllabiTabs}
-      </motion.section>
+      <motion.section variants={fadeSlideUp}>{syllabiTabs}</motion.section>
     </motion.div>
   );
 }

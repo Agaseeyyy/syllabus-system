@@ -2,124 +2,41 @@
 
 import { useState, useMemo } from "react";
 import { Package } from "lucide-react";
-import { z } from "zod";
 import { motion, AnimatePresence } from "motion/react";
-import { ArchiveFilters } from "./ArchiveFilters";
-import { ArchiveCard } from "./ArchiveCard";
+import { RepositoryFilters } from "./RepositoryFilters";
+import { RepositoryCard } from "./RepositoryCard";
 import { DeprecatedTicker } from "./DeprecatedTicker";
 import { staggerContainer, fadeSlideUp } from "@/lib/animations";
-import { ArchiveItem } from "../types";
-
-export const apiArchiveItemSchema = z.object({
-  id: z.string(),
-  courses: z.object({
-    courseCode: z.string(),
-    title: z.string(),
-  }),
-  semester: z.string(),
-  status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]),
-  archived: z.boolean().nullable(),
-  deprecated: z.boolean().nullable(),
-  instructors: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string().nullable().optional(),
-      }),
-    )
-    .default([]),
-  programs: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-    }),
-  ),
-});
-
-export const apiArchiveSchema = z.array(apiArchiveItemSchema);
-export type ApiArchiveItem = z.infer<typeof apiArchiveItemSchema>;
+import type { RepositoryItem } from "../types";
 
 type Props = {
-  items: unknown[];
+  items: RepositoryItem[];
   academicYears: string[];
-  categories: string[];
+  programs: string[];
   instructors: string[];
 };
-
-function getInstructorInitials(name?: string) {
-  if (!name) return "NA";
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-function normalizeItem(item: ApiArchiveItem): ArchiveItem {
-  const firstInstructor = item.instructors?.[0];
-
-  const cardStatus =
-    item.deprecated === true
-      ? "Deprecated"
-      : item.archived === true
-        ? "Archived"
-        : "Finalized";
-
-  return {
-    id: item.id,
-    courseCode: item.courses.courseCode,
-    courseTitle: item.courses.title,
-    semester: item.semester,
-    version: "v 1.0",
-    status: cardStatus,
-    instructorInitials: getInstructorInitials(firstInstructor?.name),
-    instructorColor: "primary",
-    category: item.programs?.[0]?.name ?? "GEN",
-  };
-}
 
 export function ArchiveGrid({
   items,
   academicYears,
-  categories,
+  programs,
   instructors,
 }: Props) {
   const [search, setSearch] = useState("");
   const [academicYear, setAcademicYear] = useState("All Years");
-  const [category, setCategory] = useState("All Categories");
+  const [program, setProgram] = useState("All Programs");
   const [instructor, setInstructor] = useState("All Instructors");
   const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
 
-  const parsedItems = useMemo(() => {
-    const parsed = apiArchiveSchema.safeParse(items);
-    if (!parsed.success) {
-      console.error(
-        "ArchiveGrid input validation failed:",
-        parsed.error.flatten(),
-      );
-      return [] as ApiArchiveItem[];
-    }
-    return parsed.data;
-  }, [items]);
-
-  const normalized = useMemo(
-    () => parsedItems.map(normalizeItem),
-    [parsedItems],
-  );
-
   const filtered = useMemo(() => {
-    let result = normalized.filter(
-      (item) => item.status === "Archived" || item.status === "Deprecated",
-    );
+    let result = items;
 
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
         (item) =>
           item.courseCode.toLowerCase().includes(q) ||
-          item.courseTitle.toLowerCase().includes(q),
+          item.title.toLowerCase().includes(q),
       );
     }
 
@@ -127,12 +44,16 @@ export function ArchiveGrid({
       result = result.filter((item) => item.semester.includes(academicYear));
     }
 
-    if (category !== "All Categories") {
-      result = result.filter((item) => item.category === category);
+    if (program !== "All Programs") {
+      result = result.filter((item) =>
+        item.programs.some((p) => p.name === program),
+      );
     }
 
     if (instructor !== "All Instructors") {
-      result = result.filter((item) => item.instructorInitials === instructor);
+      result = result.filter((item) =>
+        item.instructors.some((i) => i.name === instructor),
+      );
     }
 
     result = [...result].sort((a, b) =>
@@ -140,7 +61,7 @@ export function ArchiveGrid({
     );
 
     return result;
-  }, [normalized, search, academicYear, category, instructor, sortBy]);
+  }, [items, search, academicYear, program, instructor, sortBy]);
 
   return (
     <motion.div
@@ -149,19 +70,19 @@ export function ArchiveGrid({
       initial="hidden"
       animate="visible"
     >
-      <DeprecatedTicker items={normalized} />
+      <DeprecatedTicker items={items} />
 
-      <ArchiveFilters
+      <RepositoryFilters
         search={search}
         onSearchChange={setSearch}
         academicYear={academicYear}
         onAcademicYearChange={setAcademicYear}
-        category={category}
-        onCategoryChange={setCategory}
+        program={program}
+        onProgramChange={setProgram}
         instructor={instructor}
         onInstructorChange={setInstructor}
         academicYears={academicYears}
-        categories={categories}
+        programs={programs}
         instructors={instructors}
       />
 
@@ -205,7 +126,7 @@ export function ArchiveGrid({
             </motion.div>
           ) : (
             <motion.div
-              key={`grid-${filtered.length}-${search}-${academicYear}-${category}-${instructor}-${sortBy}`}
+              key={`grid-${filtered.length}-${search}-${academicYear}-${program}-${instructor}-${sortBy}`}
               className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
               variants={staggerContainer}
               initial="hidden"
@@ -213,7 +134,7 @@ export function ArchiveGrid({
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
             >
               {filtered.map((item) => (
-                <ArchiveCard key={item.id} item={item} />
+                <RepositoryCard key={item.id} item={item} />
               ))}
             </motion.div>
           )}

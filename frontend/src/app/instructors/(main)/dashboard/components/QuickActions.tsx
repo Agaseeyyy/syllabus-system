@@ -15,23 +15,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { staggerContainer, cardItem } from "@/lib/animations";
 import type { SyllabiCard } from "../types";
-
-const progressToneMap: Record<SyllabiCard["color"], string> = {
-  primary:
-    "[&_[data-slot=progress]]:bg-primary/20 [&_[data-slot=progress-indicator]]:bg-primary",
-  "chart-1":
-    "[&_[data-slot=progress]]:bg-chart-1/20 [&_[data-slot=progress-indicator]]:bg-chart-1",
-  "chart-2":
-    "[&_[data-slot=progress]]:bg-chart-2/20 [&_[data-slot=progress-indicator]]:bg-chart-2",
-  "chart-3":
-    "[&_[data-slot=progress]]:bg-chart-3/20 [&_[data-slot=progress-indicator]]:bg-chart-3",
-  "chart-4":
-    "[&_[data-slot=progress]]:bg-chart-4/20 [&_[data-slot=progress-indicator]]:bg-chart-4",
-  secondary:
-    "[&_[data-slot=progress]]:bg-secondary/20 [&_[data-slot=progress-indicator]]:bg-secondary",
-  destructive:
-    "[&_[data-slot=progress]]:bg-destructive/20 [&_[data-slot=progress-indicator]]:bg-destructive",
-};
+import { completionColorMap, progressColorMap } from "../contants";
 
 interface QuickActionsProps {
   cards: SyllabiCard[];
@@ -117,7 +101,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                       Continue Last Draft
                     </p>
                     <p className="text-muted-foreground text-sm mt-1 line-clamp-1">
-                      {lastDraft.courseTitle}
+                      {lastDraft.title}
                     </p>
                   </div>
                   <div className="w-full space-y-1.5">
@@ -126,11 +110,13 @@ export function QuickActions({ cards }: QuickActionsProps) {
                         <ClockIcon className="size-3" />
                         {lastDraft.updatedAt}
                       </span>
-                      <span className="font-semibold text-foreground">
+                      <span
+                        className={`${completionColorMap[lastDraft.color]} ml-auto font-medium`}
+                      >
                         {lastDraft.completion}%
                       </span>
                     </div>
-                    <div className={progressToneMap[lastDraft.color]}>
+                    <div className={progressColorMap[lastDraft.color]}>
                       <Progress value={lastDraft.completion} />
                     </div>
                   </div>

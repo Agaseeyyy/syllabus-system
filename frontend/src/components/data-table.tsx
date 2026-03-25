@@ -140,7 +140,7 @@ export function DataTable<TData>({
           </TableHeader>
           <TableBody>
             {animateRows ? (
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="popLayout">
                 {table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row, i) => (
                     <motion.tr
@@ -148,7 +148,11 @@ export function DataTable<TData>({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.22, delay: i * 0.04, ease: "easeOut" }}
+                      transition={{
+                        duration: 0.22,
+                        delay: i * 0.04,
+                        ease: "easeOut",
+                      }}
                       data-state={row.getIsSelected() && "selected"}
                       className="border-b border-border hover:bg-accent/40 transition-colors"
                     >

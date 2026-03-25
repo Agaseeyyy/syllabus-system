@@ -8,7 +8,6 @@ import {
   IconLayoutGrid,
 } from "@tabler/icons-react";
 import { Eye, Pencil, Copy, Download, Trash2 } from "lucide-react";
-import { z } from "zod";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -25,24 +24,18 @@ import { StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import type { StatusVariant } from "@/components/status-badge";
 import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
+import { format } from "date-fns";
 
-// ─── Schema ───────────────────────────────────────────────────────────────────
-
-export const templateSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  status: z.string(),
-  path: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
-export type TemplateItem = z.infer<typeof templateSchema>;
-
-type TemplateRow = TemplateItem & {
+// ─── Types ───────────────────────────────────────────────────────────────────
+type Template = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: string;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
   modifiedBy: string;
-  version: string;
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -55,16 +48,6 @@ function TemplateIcon() {
   );
 }
 
-function formatDate(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
-
 function toStatusVariant(status: string): StatusVariant {
   const s = status.toLowerCase();
   if (s === "active") return "Active";
@@ -73,9 +56,7 @@ function toStatusVariant(status: string): StatusVariant {
   return "Pending Review";
 }
 
-
-
-const templateColumns: ColumnDef<TemplateRow>[] = [
+const templateColumns: ColumnDef<Template>[] = [
   {
     id: "templateName",
     accessorKey: "name",
@@ -100,10 +81,10 @@ const templateColumns: ColumnDef<TemplateRow>[] = [
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {formatDate(row.original.updatedAt)}
+          {format(row.original.updatedAt, "MMM d, yyyy")}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          by {row.original.modifiedBy}
+          by {row.original.modifiedBy || "Unknown"}
         </div>
       </div>
     ),
@@ -142,11 +123,7 @@ const templateColumns: ColumnDef<TemplateRow>[] = [
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
-export function TemplateDataTable({
-  data: initialData,
-}: {
-  data: TemplateItem[];
-}) {
+export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [pagination, setPagination] = React.useState({
@@ -154,18 +131,8 @@ export function TemplateDataTable({
     pageSize: 4,
   });
 
-  const rows = React.useMemo<TemplateRow[]>(
-    () =>
-      initialData.map((item) => ({
-        ...item,
-        modifiedBy: "System",
-        version: "v1.0",
-      })),
-    [initialData],
-  );
-
   const filteredData = React.useMemo(() => {
-    let result = rows;
+    let result = initialData;
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -183,7 +150,7 @@ export function TemplateDataTable({
     }
 
     return result;
-  }, [rows, search, statusFilter]);
+  }, [initialData, search, statusFilter]);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     setSearch(e.target.value);
@@ -202,7 +169,10 @@ export function TemplateDataTable({
       initial="hidden"
       animate="visible"
     >
-      <motion.div variants={cardItem} className="relative flex-1 min-w-56 max-w-sm">
+      <motion.div
+        variants={cardItem}
+        className="relative flex-1 min-w-56 max-w-sm"
+      >
         <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Search templates..."
@@ -227,7 +197,10 @@ export function TemplateDataTable({
         </Select>
       </motion.div>
 
-      <motion.div variants={cardItem} className="ml-auto flex items-center gap-2">
+      <motion.div
+        variants={cardItem}
+        className="ml-auto flex items-center gap-2"
+      >
         <Button size="sm" asChild>
           <a href="/create-template">
             <IconPlus className="size-4" />
@@ -239,11 +212,7 @@ export function TemplateDataTable({
   );
 
   return (
-    <motion.div
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-    >
+    <motion.div variants={fadeSlideUp} initial="hidden" animate="visible">
       <DataTable
         columns={templateColumns}
         data={filteredData}

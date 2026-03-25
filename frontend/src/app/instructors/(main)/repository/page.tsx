@@ -1,48 +1,8 @@
-import { z } from "zod";
-import { ArchiveGrid } from "./components/ArchiveGrid";
+import { getInstructorInitials } from "@/lib/utils";
+import { ArchiveGrid } from "./components/RepositoryGrid";
+import { Repository, RepositoryItem } from "./types";
 
 export const dynamic = "force-dynamic";
-
-const repositoryItemSchema = z.object({
-  id: z.string(),
-  courses: z.object({
-    courseCode: z.string(),
-    title: z.string(),
-  }),
-  semester: z.string(),
-  status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]),
-  archived: z.boolean().nullable(),
-  deprecated: z.boolean().nullable(),
-  instructors: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string().nullable().optional(),
-      }),
-    )
-    .optional()
-    .default([]),
-  programs: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-    }),
-  ),
-});
-
-const repositorySchema = z.array(repositoryItemSchema);
-export type RepositoryItem = z.infer<typeof repositoryItemSchema>;
-
-function getInitials(name?: string) {
-  if (!name) return "NA";
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export default async function RepositoryPage() {
   let repository: RepositoryItem[] = [];
@@ -58,16 +18,27 @@ export default async function RepositoryPage() {
     if (!res.ok) throw new Error(`API error ${res.status}`);
 
     const json = await res.json();
-    const parsed = repositorySchema.safeParse(json);
-
-    if (!parsed.success) {
-      console.error(
-        "Repository payload validation failed:",
-        parsed.error.flatten(),
-      );
-    } else {
-      repository = parsed.data;
-    }
+    repository = json.map((item: Repository): RepositoryItem => {
+      return {
+        id: item.id,
+        courseCode: item.courseCode,
+        title: item.title,
+        semester: item.semester,
+        archived: item.archived,
+        deprecated: item.deprecated,
+        status: item.deprecated
+          ? "Deprecated"
+          : item.archived
+            ? "Archived"
+            : "Finalized",
+        programs: item.programs,
+        instructors: item.instructors.map((instructor) => ({
+          ...instructor,
+          instructorInitials: getInstructorInitials(instructor?.name) ?? "NA",
+          instructorColor: "primary",
+        })),
+      };
+    });
   } catch (err) {
     console.error(err);
   }
@@ -83,8 +54,8 @@ export default async function RepositoryPage() {
     ),
   ];
 
-  const categories = [
-    "All Categories",
+  const programs = [
+    "All Programs",
     ...Array.from(
       new Set(repository.flatMap((r) => r.programs.map((p) => p.name))),
     ),
@@ -93,11 +64,7 @@ export default async function RepositoryPage() {
   const instructors = [
     "All Instructors",
     ...Array.from(
-      new Set(
-        repository.flatMap((r) =>
-          r.instructors.map((i) => getInitials(i.name)),
-        ),
-      ),
+      new Set(repository.flatMap((r) => r.instructors.map((i) => i.name))),
     ),
   ];
 
@@ -106,7 +73,7 @@ export default async function RepositoryPage() {
       <ArchiveGrid
         items={repository}
         academicYears={academicYears}
-        categories={categories}
+        programs={programs}
         instructors={instructors}
       />
     </div>

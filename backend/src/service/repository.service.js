@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma } = require("../config/db");
 
 async function listRepository() {
   const repository = await prisma.syllabus.findMany({
@@ -11,7 +11,6 @@ async function listRepository() {
         },
       },
       semester: true,
-      status: true,
       archived: true,
       deprecated: true,
       instructors: {
@@ -33,7 +32,16 @@ async function listRepository() {
     },
   });
 
-  return repository;
+  return repository.map((item) => ({
+    id: item.id,
+    courseCode: item.courses.courseCode,
+    title: item.courses.title,
+    semester: item.semester,
+    archived: item.archived,
+    deprecated: item.deprecated,
+    instructors: item.instructors,
+    programs: item.programs,
+  }));
 }
 
 module.exports = {
