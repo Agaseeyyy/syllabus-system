@@ -2,6 +2,15 @@
 
 import { motion } from "motion/react";
 import { CalendarDays, Eye, GitCompare, FileEdit, Trash2 } from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardAction,
+  CardFooter,
+} from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar";
 import { CourseCodeBadge, StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import { cn } from "@/lib/utils";
@@ -23,7 +32,7 @@ const avatarColorMap: Record<
 
 // ─── Menu items ───────────────────────────────────────────────────────────────
 
-const archiveMenuItems: ActionMenuItem[] = [
+const menuItems: ActionMenuItem[] = [
   { type: "item", label: "View", icon: Eye },
   { type: "item", label: "Compare", icon: GitCompare },
   { type: "item", label: "Use as Draft", icon: FileEdit },
@@ -50,53 +59,71 @@ export function RepositoryCard({ item }: RepositoryCardProps) {
       }}
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs cursor-default"
     >
-      {/* ── Row 1: course code badge + action menu ── */}
-      <div className="flex items-center justify-between gap-2">
-        <CourseCodeBadge code={item.courseCode} />
-        <ActionMenu items={archiveMenuItems} triggerClassName="size-6 -mr-1" />
-      </div>
+      <Card className="h-full">
+        {/* ── Header with badge and action menu ── */}
+        <CardHeader className="gap-3">
+          <CardDescription>
+            <CourseCodeBadge
+              code={item.courseCode}
+              color={item.status === "Deprecated" ? "destructive" : "chart-3"}
+            />
+          </CardDescription>
+          <CardAction>
+            <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
+          </CardAction>
 
-      {/* ── Course title ── */}
-      <h3 className="truncate text-base font-semibold text-foreground leading-snug">
-        {item.title}
-      </h3>
+          {/* ── Course title ── */}
+          <CardTitle
+            className="text-base font-semibold truncate cursor-help"
+            title={item.title}
+          >
+            {item.title}
+          </CardTitle>
 
-      {/* ── Semester ── */}
-      <div className="flex items-center gap-1.5">
-        <CalendarDays className="size-3 shrink-0 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">{item.semester}</span>
-      </div>
+          {/* ── Semester ── */}
+          <CardDescription className="flex items-center gap-1.5 text-xs">
+            <CalendarDays className="size-3 shrink-0" />
+            {item.semester}
+          </CardDescription>
+        </CardHeader>
 
-      {/* ── Row 2: instructor avatar + status badge ── */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center -space-x-1">
+        {/* ── Instructor avatars and status ── */}
+        <CardFooter className="flex items-center justify-between gap-2">
           {item.instructors.length > 0 ? (
-            item.instructors.map((instructor) => (
-              <div
-                key={instructor.id}
-                className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold uppercase leading-none ring-2 ring-card",
-                  avatarColorMap[instructor.instructorColor],
-                )}
-                aria-label={`Instructor initials: ${instructor.instructorInitials}`}
-                title={instructor.name}
-              >
-                {instructor.instructorInitials}
-              </div>
-            ))
+            <AvatarGroup>
+              {item.instructors.map((instructor) => (
+                <Avatar
+                  key={instructor.id}
+                  size="default"
+                  title={instructor.name}
+                  className="cursor-help"
+                >
+                  <AvatarFallback
+                    className={cn(
+                      "text-xs font-bold ring-2 ring-card",
+                      avatarColorMap[instructor.instructorColor],
+                    )}
+                    title={instructor.name}
+                  >
+                    {instructor.instructorInitials}
+                  </AvatarFallback>
+                </Avatar>
+              ))}
+            </AvatarGroup>
           ) : (
-            <div
-              className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold uppercase leading-none ring-2 ring-card bg-muted text-muted-foreground"
-              title="No instructor assigned"
-            >
-              NA
-            </div>
+            <Avatar size="default" className="cursor-help">
+              <AvatarFallback
+                className="text-xs font-bold ring-2 ring-card bg-muted text-muted-foreground"
+                title="No instructor assigned"
+              >
+                NA
+              </AvatarFallback>
+            </Avatar>
           )}
-        </div>
-        <StatusBadge status={item.status} />
-      </div>
+          <StatusBadge status={item.status} />
+        </CardFooter>
+      </Card>
     </motion.div>
   );
 }
