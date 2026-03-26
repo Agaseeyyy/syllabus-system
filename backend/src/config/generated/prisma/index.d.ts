@@ -6360,8 +6360,18 @@ export namespace Prisma {
 
   export type AggregateTemplate = {
     _count: TemplateCountAggregateOutputType | null
+    _avg: TemplateAvgAggregateOutputType | null
+    _sum: TemplateSumAggregateOutputType | null
     _min: TemplateMinAggregateOutputType | null
     _max: TemplateMaxAggregateOutputType | null
+  }
+
+  export type TemplateAvgAggregateOutputType = {
+    version: number | null
+  }
+
+  export type TemplateSumAggregateOutputType = {
+    version: number | null
   }
 
   export type TemplateMinAggregateOutputType = {
@@ -6370,6 +6380,7 @@ export namespace Prisma {
     description: string | null
     status: string | null
     path: string | null
+    version: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -6380,6 +6391,7 @@ export namespace Prisma {
     description: string | null
     status: string | null
     path: string | null
+    version: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -6390,11 +6402,20 @@ export namespace Prisma {
     description: number
     status: number
     path: number
+    version: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type TemplateAvgAggregateInputType = {
+    version?: true
+  }
+
+  export type TemplateSumAggregateInputType = {
+    version?: true
+  }
 
   export type TemplateMinAggregateInputType = {
     id?: true
@@ -6402,6 +6423,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    version?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -6412,6 +6434,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    version?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -6422,6 +6445,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    version?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -6465,6 +6489,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: TemplateAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TemplateSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: TemplateMinAggregateInputType
@@ -6495,6 +6531,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: TemplateCountAggregateInputType | true
+    _avg?: TemplateAvgAggregateInputType
+    _sum?: TemplateSumAggregateInputType
     _min?: TemplateMinAggregateInputType
     _max?: TemplateMaxAggregateInputType
   }
@@ -6505,9 +6543,12 @@ export namespace Prisma {
     description: string | null
     status: string
     path: string
+    version: number
     createdAt: Date
     updatedAt: Date
     _count: TemplateCountAggregateOutputType | null
+    _avg: TemplateAvgAggregateOutputType | null
+    _sum: TemplateSumAggregateOutputType | null
     _min: TemplateMinAggregateOutputType | null
     _max: TemplateMaxAggregateOutputType | null
   }
@@ -6532,6 +6573,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["template"]>
@@ -6542,6 +6584,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["template"]>
@@ -6552,6 +6595,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["template"]>
@@ -6562,11 +6606,12 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
+  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
 
   export type $TemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Template"
@@ -6577,6 +6622,7 @@ export namespace Prisma {
       description: string | null
       status: string
       path: string
+      version: number
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["template"]>
@@ -7007,6 +7053,7 @@ export namespace Prisma {
     readonly description: FieldRef<"Template", 'String'>
     readonly status: FieldRef<"Template", 'String'>
     readonly path: FieldRef<"Template", 'String'>
+    readonly version: FieldRef<"Template", 'Int'>
     readonly createdAt: FieldRef<"Template", 'DateTime'>
     readonly updatedAt: FieldRef<"Template", 'DateTime'>
   }
@@ -11879,6 +11926,7 @@ export namespace Prisma {
     description: 'description',
     status: 'status',
     path: 'path',
+    version: 'version',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -12346,6 +12394,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
   }
@@ -12356,6 +12405,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -12369,6 +12419,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
   }, "id">
@@ -12379,11 +12430,14 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: TemplateCountOrderByAggregateInput
+    _avg?: TemplateAvgOrderByAggregateInput
     _max?: TemplateMaxOrderByAggregateInput
     _min?: TemplateMinOrderByAggregateInput
+    _sum?: TemplateSumOrderByAggregateInput
   }
 
   export type TemplateScalarWhereWithAggregatesInput = {
@@ -12395,6 +12449,7 @@ export namespace Prisma {
     description?: StringNullableWithAggregatesFilter<"Template"> | string | null
     status?: StringWithAggregatesFilter<"Template"> | string
     path?: StringWithAggregatesFilter<"Template"> | string
+    version?: IntWithAggregatesFilter<"Template"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
   }
@@ -13003,6 +13058,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    version: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -13013,6 +13069,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    version: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -13023,6 +13080,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -13033,6 +13091,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -13043,6 +13102,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    version: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -13053,6 +13113,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -13063,6 +13124,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -13830,8 +13892,13 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type TemplateAvgOrderByAggregateInput = {
+    version?: SortOrder
   }
 
   export type TemplateMaxOrderByAggregateInput = {
@@ -13840,6 +13907,7 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -13850,8 +13918,13 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type TemplateSumOrderByAggregateInput = {
+    version?: SortOrder
   }
 
   export type BoolFilter<$PrismaModel = never> = {

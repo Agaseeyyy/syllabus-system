@@ -2,7 +2,30 @@
   "name": "@syllabus-system/shared",
   "version": "1.0.0",
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./schemas": {
+      "types": "./dist/schemas/schema.d.ts",
+      "import": "./dist/schemas/schema.js",
+      "require": "./dist/schemas/schema.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup index.ts schemas/schema.ts --format esm,cjs --dts --out-dir dist",
+    "dev": "tsup index.ts schemas/schema.ts --format esm,cjs --dts --watch --out-dir dist"
+  },
   "dependencies": {
     "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.9.3"
   }
 }

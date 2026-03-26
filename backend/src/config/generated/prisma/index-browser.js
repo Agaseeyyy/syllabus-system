@@ -164,6 +164,7 @@ exports.Prisma.TemplateScalarFieldEnum = {
   description: 'description',
   status: 'status',
   path: 'path',
+  version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

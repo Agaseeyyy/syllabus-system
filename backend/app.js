@@ -11,6 +11,7 @@ const templateRouter = require('./src/routes/template.router');
 const repositoryRouter = require('./src/routes/repository.router');
 const dashboardRouter = require('./src/routes/dashboard.route');
 const auth = require('./src/config/auth');
+const errorHandler = require('./src/middlewares/error.middleware');
 
 const app = express();
 const apiRouter = express.Router();
@@ -64,5 +65,7 @@ app.get('/register-demo-account', async (req, res) => {
     console.error(error);
   }
 });
+
+app.use(errorHandler);
 
 module.exports = app;
