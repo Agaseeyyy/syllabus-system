@@ -54,8 +54,35 @@ async function updateTemplate(id, data) {
   return template;
 }
 
+async function deleteTemplate(id) {
+  const isExisiting = await prisma.template.findFirst({ where: { id } });
+  if (!isExisiting) {
+    throw new Error('Template not found');
+  }
+
+  const template = await prisma.template.delete({
+    where: { id },
+  });
+
+  template.path &&
+    fs.unlink(template.path, (err) => {
+      if (err) {
+        console.error('Error deleting template file:', err);
+      }
+    });
+
+  return template;
+}
+
+function extractTemplateContents(template) {
+  fs.readFileSync(template.path);
+
+  return;
+}
+
 module.exports = {
   listTemplates,
   createTemplate,
   updateTemplate,
+  deleteTemplate,
 };

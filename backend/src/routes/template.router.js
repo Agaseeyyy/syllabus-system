@@ -10,6 +10,9 @@ router
 	.get(templateController.list)
 	.post(uploadSingleTemplate, templateController.store);
 
-router.route('/:id').put(uploadSingleTemplate, templateController.store);
+router
+	.route('/:id')
+	.put(uploadSingleTemplate, templateController.store)
+	.delete(templateController.destroy);
 
 module.exports = router;

@@ -11,7 +11,7 @@ module.exports = function uploadSingleTemplate(req, res, next) {
       next(err);
     }
 
-    if (!req.file) {
+    if (!req.file && req.method !== 'PUT') {
       return res.status(400).json({
         message: 'File is required',
       });

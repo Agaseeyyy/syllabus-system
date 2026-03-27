@@ -13,21 +13,23 @@ async function store(req, res, next) {
 		if (req.params.id || req.method === 'PUT') {
 			template = await templateService.updateTemplate(req.params.id, {
 				...req.body,
-				path: req.file.path,
+				path: req.file?.path,
 			});
 		} else {
 			template = await templateService.createTemplate({
 				...req.body,
-				path: req.file.path,
+				path: req.file?.path,
 			});
 		}
 
-		res.status(201).json({
+		res.json({
 			message: 'Template uploaded successfully',
 			resource: template,
 		});
 	} catch (err) {
 		setTimeout(() => {
+			if (!req.file || !req.file.path) return;
+
 			fs.unlink(req.file.path, (unlinkErr) => {
 				if (unlinkErr) {
 					console.error('Error deleting file:', unlinkErr);
@@ -39,7 +41,20 @@ async function store(req, res, next) {
 	}
 }
 
+async function destroy(req, res, next) {
+	try {
+		const template = await templateService.deleteTemplate(req.params.id);
+		res.json({
+			message: 'Template deleted successfully',
+			resource: template,
+		});
+	} catch (err) {
+		next(err);
+	}
+}
+
 module.exports = {
 	list,
 	store,
+	destroy,
 };
