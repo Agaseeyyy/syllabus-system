@@ -1,6 +1,8 @@
 import {
+  Syllabus,
   Template
-} from "../chunk-U3PY3TKE.js";
+} from "../chunk-VHESVXDY.js";
 export {
+  Syllabus,
   Template
 };

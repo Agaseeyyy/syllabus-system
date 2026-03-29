@@ -33,9 +33,9 @@ router.get('/templates/:id/structure', async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const template = await templateService.listTemplates().then((list) =>
-      list.find((t) => t.id === id)
-    );
+    const template = await templateService
+      .listTemplates()
+      .then((list) => list.find((t) => t.id === id));
 
     if (!template) {
       return res.status(404).json({ error: `Template not found: ${id}` });
@@ -88,7 +88,12 @@ router.post('/templates/:id/export', async (req, res, next) => {
       });
     }
 
-    const { buffer, template } = await templateService.generateTemplateDocument(id, testData);
+    console.log(testData);
+
+    const { buffer, template } = await templateService.generateTemplateDocument(
+      id,
+      testData
+    );
 
     const filename = `test-export-${template.name.replace(/\s+/g, '_')}-${Date.now()}.docx`;
 
@@ -108,7 +113,10 @@ router.post('/templates/:id/export', async (req, res, next) => {
 
     const statusCode = isValidationError ? 400 : 500;
 
-    console.error(`[test.controller] Export failed (${statusCode}):`, err.message);
+    console.error(
+      `[test.controller] Export failed (${statusCode}):`,
+      err.message
+    );
 
     res.status(statusCode).json({
       error: err.message,

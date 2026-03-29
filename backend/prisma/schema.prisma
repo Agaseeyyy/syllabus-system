@@ -13,6 +13,8 @@ datasource db {
   provider = "sqlite"
 }
 
+
+// Enums
 enum ClassType {
   ONLINE
   LAB
@@ -26,32 +28,45 @@ enum SyllabusStatus {
   APPROVED
 }
 
+// Models
+model Program {
+  id        String     @id 
+  name      String
+  courses   Courses[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Curriculum {
+  id        String     @id @default(cuid())
+  name      String
+  courses   Courses[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
 model Courses {
-  courseCode String           @id @default(cuid())
+  id         String           @id @default(cuid())
+  courseCode String        
   title      String
   units      Int
   classes    ClassComponent[]
+  curriculum Curriculum[]
+  programs    Program[]
   syllabi    Syllabus[]
+  instructors User[]
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 }
 
 model ClassComponent {
   id         String    @id @default(cuid())
-  courseCode String
+  courseId String
   type       ClassType
   hours      Int
-  course     Courses   @relation(fields: [courseCode], references: [courseCode], onDelete: Cascade)
+  course     Courses   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  @@unique([courseCode, type])
-}
-
-model Program {
-  id        String     @id @default(cuid())
-  name      String
-  syllabi   Syllabus[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  @@unique([courseId, type])
 }
 
 model Syllabus {
@@ -59,7 +74,7 @@ model Syllabus {
   academicYear String
   semester     String
   yearLevel    Int
-  status       SyllabusStatus @default(PENDING)
+  status       SyllabusStatus @default(DRAFT)
   archived     Boolean?
   deprecated   Boolean?
   contents     Json?
@@ -71,10 +86,10 @@ model Syllabus {
   rejectedBy      String?
   rejectionReason String?
 
-  programs    Program[]
-  courseCode  String
-  courses     Courses   @relation(fields: [courseCode], references: [courseCode])
-  instructors User[]
+  templateId String
+  template   Template @relation(fields: [templateId], references: [id])
+  courseId    String
+  courses     Courses   @relation(fields: [courseId], references: [id])
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -89,6 +104,7 @@ model Template {
   path        String
   structure   Json?
   version     Int
+  Syllabus      Syllabus[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -103,7 +119,7 @@ model User {
   updatedAt     DateTime   @updatedAt
   sessions      Session[]
   accounts      Account[]
-  syllabus      Syllabus[]
+  courses      Courses[]
 
   @@unique([email])
   @@map("user")

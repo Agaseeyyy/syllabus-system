@@ -1,55 +1,55 @@
-const { ClassType, SyllabusStatus } = require("../src/config/generated/prisma");
-const { prisma } = require("../src/config/db");
+const { ClassType, SyllabusStatus } = require('../src/config/generated/prisma');
+const { prisma } = require('../src/config/db');
 
-const PROGRAMS = ["BSIT", "BSCS", "BLIS", "BSIS"];
+const PROGRAMS = ['BSIT', 'BSCS', 'BLIS', 'BSIS'];
 const YEAR_LEVELS = [1, 2, 3, 4];
 
 const TEMPLATE_SEED = [
   {
-    name: "Syllabus Template v1",
-    description: "Default syllabus template for all undergraduate programs",
-    status: "active",
-    path: "/templates/syllabus-template-v1.docx",
+    name: 'Syllabus Template v1',
+    description: 'Default syllabus template for all undergraduate programs',
+    status: 'active',
+    path: '/templates/syllabus-template-v1.docx',
   },
   {
-    name: "Course Outline Template",
-    description: "Template for course outline and weekly topics",
-    status: "active",
-    path: "/templates/course-outline-template.docx",
+    name: 'Course Outline Template',
+    description: 'Template for course outline and weekly topics',
+    status: 'active',
+    path: '/templates/course-outline-template.docx',
   },
   {
-    name: "Assessment Plan Template",
-    description: "Template for assessment and grading breakdown",
-    status: "active",
-    path: "/templates/assessment-plan-template.docx",
+    name: 'Assessment Plan Template',
+    description: 'Template for assessment and grading breakdown',
+    status: 'active',
+    path: '/templates/assessment-plan-template.docx',
   },
 ];
 
 const SUBJECTS = [
-  "Computer Programming",
-  "Data Structures and Algorithms",
-  "Discrete Mathematics",
-  "Intro to Computing",
-  "Application Development and Emerging Technologies",
-  "Internet of Things",
-  "Object-Oriented Programming",
-  "Networks and Communication Technologies",
-  "Web Systems and Technologies",
-  "Mobile Technologies",
-  "Cybersecurity",
-  "Platform Security",
-  "English Proficiency",
-  "Quantitative Methods",
-  "Methods of Research in Computing",
-  "Advance Database Systems",
-  "Information Management",
-  "Artificial Intelligence",
-  "Integrative Programming",
-  "IT Project Management",
+  'Computer Programming',
+  'Data Structures and Algorithms',
+  'Discrete Mathematics',
+  'Intro to Computing',
+  'Application Development and Emerging Technologies',
+  'Internet of Things',
+  'Object-Oriented Programming',
+  'Networks and Communication Technologies',
+  'Web Systems and Technologies',
+  'Mobile Technologies',
+  'Cybersecurity',
+  'Platform Security',
+  'English Proficiency',
+  'Quantitative Methods',
+  'Methods of Research in Computing',
+  'Advance Database Systems',
+  'Information Management',
+  'Artificial Intelligence',
+  'Integrative Programming',
+  'IT Project Management',
 ];
 
-const ACADEMIC_YEARS = ["2024-2025", "2025-2026", "2026-2027"];
-const SEMESTERS = ["1st Semester", "2nd Semester"];
+const ACADEMIC_YEARS = ['2024-2025', '2025-2026', '2026-2027'];
+const SEMESTERS = ['1st Semester', '2nd Semester'];
 const SYLLABUS_STATUSES = [
   SyllabusStatus.PENDING,
   SyllabusStatus.DRAFT,
@@ -70,9 +70,9 @@ function buildCourseCode(subject, i) {
 
   const number = 100 + Math.floor(i / SUBJECTS.length) * 100 + (i % 100);
   const prefix = subject
-    .split(" ")
+    .split(' ')
     .map((w) => w[0])
-    .join("")
+    .join('')
     .slice(0, 4)
     .toUpperCase();
 
@@ -103,7 +103,9 @@ async function seedPrograms() {
   const programRecords = [];
 
   for (const name of PROGRAMS) {
-    const program = await prisma.program.create({ data: { name } });
+    const program = await prisma.program.create({
+      data: { id: name, name: name },
+    });
     programRecords.push(program);
   }
 
@@ -127,6 +129,9 @@ async function seedCourses(total = 40) {
         units: randomInt(2, 3),
         classes: {
           create: buildClassComponents(),
+        },
+        instructors: {
+          connect: [{ id: 'EPDHiMgfmtQ8Cmg4kaH37ItM0ZATeeZB' }],
         },
       },
     });
@@ -162,29 +167,29 @@ async function seedSyllabi(courses, programs) {
 }
 
 async function main() {
-  console.log("Cleaning database...");
+  console.log('Cleaning database...');
   await cleanDatabase();
 
-  console.log("Seeding programs...");
+  console.log('Seeding programs...');
   const programs = await seedPrograms();
 
-  console.log("Seeding templates...");
-  await seedTemplates();
+  // console.log('Seeding templates...');
+  // await seedTemplates();
 
-  console.log("Seeding courses...");
+  console.log('Seeding courses...');
   const courses = await seedCourses(40);
 
-  console.log("Seeding syllabi...");
-  await seedSyllabi(courses, programs);
+  // console.log('Seeding syllabi...');
+  // await seedSyllabi(courses, programs);
 
   console.log(
-    "Seeding complete: programs, templates, courses, class components, and syllabi.",
+    'Seeding complete: programs, templates, courses, class components, and syllabi.'
   );
 }
 
 main()
   .catch((e) => {
-    console.error("Seed failed:", e);
+    console.error('Seed failed:', e);
     process.exit(1);
   })
   .finally(async () => {

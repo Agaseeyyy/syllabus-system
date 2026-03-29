@@ -1,4 +1,11 @@
-const { prisma } = require("../config/db");
+const { AppError } = require('../utils/app-error.utils');
+const { prisma } = require('../config/db');
+const {
+  initializeSyllabusContent,
+  validateTemplateData,
+} = require('../utils/template.utils');
+const { SyllabusStatus } = require('../config/generated/prisma');
+const { Syllabus } = require('@syllabus-system/shared');
 
 async function listSyllabus() {
   const syllabus = await prisma.syllabus.findMany({
@@ -9,16 +16,18 @@ async function listSyllabus() {
       academicYear: true,
       semester: true,
       yearLevel: true,
-      programs: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
       courses: {
         select: {
           courseCode: true,
           title: true,
+          units: true,
+
+          programs: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
     },
@@ -31,14 +40,81 @@ async function listSyllabus() {
       academicYear: item.academicYear,
       semester: item.semester,
       yearLevel: item.yearLevel,
-      programId: item.programs.id,
-      programName: item.programs.name,
-      courseCode: item.courses.courseCode,
-      title: item.courses.title,
+      courses: item.courses.map((course) => ({
+        courseCode: course.courseCode,
+        title: course.title,
+        units: course.units,
+        programs: course.programs,
+      })),
     };
   });
 }
 
+async function createDraft(data) {
+  const parsedData = Syllabus.safeParse(data);
+  if (!parsedData.success) {
+    throw parsedData.error;
+  }
+
+  const template = await prisma.template.findFirst({
+    where: {
+      id: parsedData.data.templateId,
+    },
+  });
+
+  if (!template) throw new AppError('Template not found', 404);
+  if (!template.structure)
+    throw new AppError('Template has no structure extracted', 400);
+
+  const buildContent = initializeSyllabusContent(template.structure);
+
+  const syllabus = await prisma.syllabus.create({
+    data: {
+      ...parsedData.data,
+      contents: buildContent,
+    },
+  });
+
+  return syllabus;
+}
+
+async function updateDraft(id, data) {
+  const parsedData = Syllabus.partial().safeParse(data);
+  if (!parsedData.success) {
+    throw parsedData.error;
+  }
+
+  const existing = await prisma.syllabus.findUnique({
+    where: { id },
+    include: {
+      template: true,
+    },
+  });
+
+  if (!existing) throw new AppError('Syllabus not found', 404);
+  if (existing.status !== SyllabusStatus.DRAFT)
+    throw new AppError('Can only edit drafts', 400);
+
+  if (parsedData.data.contents) {
+    validateTemplateData(existing.template.structure, parsedData.data.contents);
+  }
+
+  const updated = await prisma.syllabus.update({
+    where: { id },
+    data: {
+      ...parsedData.data,
+    },
+    include: {
+      template: true,
+      courses: true,
+    },
+  });
+
+  return updated;
+}
+
 module.exports = {
   listSyllabus,
+  createDraft,
+  updateDraft,
 };

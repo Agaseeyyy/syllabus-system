@@ -14,6 +14,16 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 
 
 /**
+ * Model Program
+ * 
+ */
+export type Program = $Result.DefaultSelection<Prisma.$ProgramPayload>
+/**
+ * Model Curriculum
+ * 
+ */
+export type Curriculum = $Result.DefaultSelection<Prisma.$CurriculumPayload>
+/**
  * Model Courses
  * 
  */
@@ -23,11 +33,6 @@ export type Courses = $Result.DefaultSelection<Prisma.$CoursesPayload>
  * 
  */
 export type ClassComponent = $Result.DefaultSelection<Prisma.$ClassComponentPayload>
-/**
- * Model Program
- * 
- */
-export type Program = $Result.DefaultSelection<Prisma.$ProgramPayload>
 /**
  * Model Syllabus
  * 
@@ -100,8 +105,8 @@ export const SyllabusStatus: typeof $Enums.SyllabusStatus
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more Courses
- * const courses = await prisma.courses.findMany()
+ * // Fetch zero or more Programs
+ * const programs = await prisma.program.findMany()
  * ```
  *
  *
@@ -123,8 +128,8 @@ export class PrismaClient<
    * const prisma = new PrismaClient({
    *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
    * })
-   * // Fetch zero or more Courses
-   * const courses = await prisma.courses.findMany()
+   * // Fetch zero or more Programs
+   * const programs = await prisma.program.findMany()
    * ```
    *
    *
@@ -213,6 +218,26 @@ export class PrismaClient<
   }>>
 
       /**
+   * `prisma.program`: Exposes CRUD operations for the **Program** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Programs
+    * const programs = await prisma.program.findMany()
+    * ```
+    */
+  get program(): Prisma.ProgramDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.curriculum`: Exposes CRUD operations for the **Curriculum** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Curricula
+    * const curricula = await prisma.curriculum.findMany()
+    * ```
+    */
+  get curriculum(): Prisma.CurriculumDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.courses`: Exposes CRUD operations for the **Courses** model.
     * Example usage:
     * ```ts
@@ -231,16 +256,6 @@ export class PrismaClient<
     * ```
     */
   get classComponent(): Prisma.ClassComponentDelegate<ExtArgs, ClientOptions>;
-
-  /**
-   * `prisma.program`: Exposes CRUD operations for the **Program** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more Programs
-    * const programs = await prisma.program.findMany()
-    * ```
-    */
-  get program(): Prisma.ProgramDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.syllabus`: Exposes CRUD operations for the **Syllabus** model.
@@ -735,9 +750,10 @@ export namespace Prisma {
 
 
   export const ModelName: {
+    Program: 'Program',
+    Curriculum: 'Curriculum',
     Courses: 'Courses',
     ClassComponent: 'ClassComponent',
-    Program: 'Program',
     Syllabus: 'Syllabus',
     Template: 'Template',
     User: 'User',
@@ -759,10 +775,158 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "courses" | "classComponent" | "program" | "syllabus" | "template" | "user" | "session" | "account" | "verification"
+      modelProps: "program" | "curriculum" | "courses" | "classComponent" | "syllabus" | "template" | "user" | "session" | "account" | "verification"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
+      Program: {
+        payload: Prisma.$ProgramPayload<ExtArgs>
+        fields: Prisma.ProgramFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ProgramFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ProgramFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          findFirst: {
+            args: Prisma.ProgramFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ProgramFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          findMany: {
+            args: Prisma.ProgramFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
+          }
+          create: {
+            args: Prisma.ProgramCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          createMany: {
+            args: Prisma.ProgramCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ProgramCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
+          }
+          delete: {
+            args: Prisma.ProgramDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          update: {
+            args: Prisma.ProgramUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          deleteMany: {
+            args: Prisma.ProgramDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ProgramUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ProgramUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
+          }
+          upsert: {
+            args: Prisma.ProgramUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
+          }
+          aggregate: {
+            args: Prisma.ProgramAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateProgram>
+          }
+          groupBy: {
+            args: Prisma.ProgramGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ProgramGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ProgramCountArgs<ExtArgs>
+            result: $Utils.Optional<ProgramCountAggregateOutputType> | number
+          }
+        }
+      }
+      Curriculum: {
+        payload: Prisma.$CurriculumPayload<ExtArgs>
+        fields: Prisma.CurriculumFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CurriculumFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CurriculumFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          findFirst: {
+            args: Prisma.CurriculumFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CurriculumFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          findMany: {
+            args: Prisma.CurriculumFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>[]
+          }
+          create: {
+            args: Prisma.CurriculumCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          createMany: {
+            args: Prisma.CurriculumCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CurriculumCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>[]
+          }
+          delete: {
+            args: Prisma.CurriculumDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          update: {
+            args: Prisma.CurriculumUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          deleteMany: {
+            args: Prisma.CurriculumDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CurriculumUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CurriculumUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>[]
+          }
+          upsert: {
+            args: Prisma.CurriculumUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CurriculumPayload>
+          }
+          aggregate: {
+            args: Prisma.CurriculumAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCurriculum>
+          }
+          groupBy: {
+            args: Prisma.CurriculumGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CurriculumGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CurriculumCountArgs<ExtArgs>
+            result: $Utils.Optional<CurriculumCountAggregateOutputType> | number
+          }
+        }
+      }
       Courses: {
         payload: Prisma.$CoursesPayload<ExtArgs>
         fields: Prisma.CoursesFieldRefs
@@ -908,80 +1072,6 @@ export namespace Prisma {
           count: {
             args: Prisma.ClassComponentCountArgs<ExtArgs>
             result: $Utils.Optional<ClassComponentCountAggregateOutputType> | number
-          }
-        }
-      }
-      Program: {
-        payload: Prisma.$ProgramPayload<ExtArgs>
-        fields: Prisma.ProgramFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.ProgramFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.ProgramFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          findFirst: {
-            args: Prisma.ProgramFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.ProgramFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          findMany: {
-            args: Prisma.ProgramFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
-          }
-          create: {
-            args: Prisma.ProgramCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          createMany: {
-            args: Prisma.ProgramCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          createManyAndReturn: {
-            args: Prisma.ProgramCreateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
-          }
-          delete: {
-            args: Prisma.ProgramDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          update: {
-            args: Prisma.ProgramUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          deleteMany: {
-            args: Prisma.ProgramDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.ProgramUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateManyAndReturn: {
-            args: Prisma.ProgramUpdateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>[]
-          }
-          upsert: {
-            args: Prisma.ProgramUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ProgramPayload>
-          }
-          aggregate: {
-            args: Prisma.ProgramAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregateProgram>
-          }
-          groupBy: {
-            args: Prisma.ProgramGroupByArgs<ExtArgs>
-            result: $Utils.Optional<ProgramGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.ProgramCountArgs<ExtArgs>
-            result: $Utils.Optional<ProgramCountAggregateOutputType> | number
           }
         }
       }
@@ -1537,9 +1627,10 @@ export namespace Prisma {
     comments?: runtime.SqlCommenterPlugin[]
   }
   export type GlobalOmitConfig = {
+    program?: ProgramOmit
+    curriculum?: CurriculumOmit
     courses?: CoursesOmit
     classComponent?: ClassComponentOmit
-    program?: ProgramOmit
     syllabus?: SyllabusOmit
     template?: TemplateOmit
     user?: UserOmit
@@ -1622,17 +1713,85 @@ export namespace Prisma {
 
 
   /**
+   * Count Type ProgramCountOutputType
+   */
+
+  export type ProgramCountOutputType = {
+    courses: number
+  }
+
+  export type ProgramCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    courses?: boolean | ProgramCountOutputTypeCountCoursesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * ProgramCountOutputType without action
+   */
+  export type ProgramCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProgramCountOutputType
+     */
+    select?: ProgramCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * ProgramCountOutputType without action
+   */
+  export type ProgramCountOutputTypeCountCoursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CoursesWhereInput
+  }
+
+
+  /**
+   * Count Type CurriculumCountOutputType
+   */
+
+  export type CurriculumCountOutputType = {
+    courses: number
+  }
+
+  export type CurriculumCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    courses?: boolean | CurriculumCountOutputTypeCountCoursesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * CurriculumCountOutputType without action
+   */
+  export type CurriculumCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CurriculumCountOutputType
+     */
+    select?: CurriculumCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * CurriculumCountOutputType without action
+   */
+  export type CurriculumCountOutputTypeCountCoursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CoursesWhereInput
+  }
+
+
+  /**
    * Count Type CoursesCountOutputType
    */
 
   export type CoursesCountOutputType = {
     classes: number
+    curriculum: number
+    programs: number
     syllabi: number
+    instructors: number
   }
 
   export type CoursesCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     classes?: boolean | CoursesCountOutputTypeCountClassesArgs
+    curriculum?: boolean | CoursesCountOutputTypeCountCurriculumArgs
+    programs?: boolean | CoursesCountOutputTypeCountProgramsArgs
     syllabi?: boolean | CoursesCountOutputTypeCountSyllabiArgs
+    instructors?: boolean | CoursesCountOutputTypeCountInstructorsArgs
   }
 
   // Custom InputTypes
@@ -1656,79 +1815,60 @@ export namespace Prisma {
   /**
    * CoursesCountOutputType without action
    */
-  export type CoursesCountOutputTypeCountSyllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: SyllabusWhereInput
-  }
-
-
-  /**
-   * Count Type ProgramCountOutputType
-   */
-
-  export type ProgramCountOutputType = {
-    syllabi: number
-  }
-
-  export type ProgramCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    syllabi?: boolean | ProgramCountOutputTypeCountSyllabiArgs
-  }
-
-  // Custom InputTypes
-  /**
-   * ProgramCountOutputType without action
-   */
-  export type ProgramCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ProgramCountOutputType
-     */
-    select?: ProgramCountOutputTypeSelect<ExtArgs> | null
+  export type CoursesCountOutputTypeCountCurriculumArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CurriculumWhereInput
   }
 
   /**
-   * ProgramCountOutputType without action
+   * CoursesCountOutputType without action
    */
-  export type ProgramCountOutputTypeCountSyllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: SyllabusWhereInput
-  }
-
-
-  /**
-   * Count Type SyllabusCountOutputType
-   */
-
-  export type SyllabusCountOutputType = {
-    programs: number
-    instructors: number
-  }
-
-  export type SyllabusCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    programs?: boolean | SyllabusCountOutputTypeCountProgramsArgs
-    instructors?: boolean | SyllabusCountOutputTypeCountInstructorsArgs
-  }
-
-  // Custom InputTypes
-  /**
-   * SyllabusCountOutputType without action
-   */
-  export type SyllabusCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the SyllabusCountOutputType
-     */
-    select?: SyllabusCountOutputTypeSelect<ExtArgs> | null
-  }
-
-  /**
-   * SyllabusCountOutputType without action
-   */
-  export type SyllabusCountOutputTypeCountProgramsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+  export type CoursesCountOutputTypeCountProgramsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ProgramWhereInput
   }
 
   /**
-   * SyllabusCountOutputType without action
+   * CoursesCountOutputType without action
    */
-  export type SyllabusCountOutputTypeCountInstructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+  export type CoursesCountOutputTypeCountSyllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SyllabusWhereInput
+  }
+
+  /**
+   * CoursesCountOutputType without action
+   */
+  export type CoursesCountOutputTypeCountInstructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: UserWhereInput
+  }
+
+
+  /**
+   * Count Type TemplateCountOutputType
+   */
+
+  export type TemplateCountOutputType = {
+    Syllabus: number
+  }
+
+  export type TemplateCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Syllabus?: boolean | TemplateCountOutputTypeCountSyllabusArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * TemplateCountOutputType without action
+   */
+  export type TemplateCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TemplateCountOutputType
+     */
+    select?: TemplateCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * TemplateCountOutputType without action
+   */
+  export type TemplateCountOutputTypeCountSyllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SyllabusWhereInput
   }
 
 
@@ -1739,13 +1879,13 @@ export namespace Prisma {
   export type UserCountOutputType = {
     sessions: number
     accounts: number
-    syllabus: number
+    courses: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
     accounts?: boolean | UserCountOutputTypeCountAccountsArgs
-    syllabus?: boolean | UserCountOutputTypeCountSyllabusArgs
+    courses?: boolean | UserCountOutputTypeCountCoursesArgs
   }
 
   // Custom InputTypes
@@ -1776,14 +1916,2134 @@ export namespace Prisma {
   /**
    * UserCountOutputType without action
    */
-  export type UserCountOutputTypeCountSyllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: SyllabusWhereInput
+  export type UserCountOutputTypeCountCoursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CoursesWhereInput
   }
 
 
   /**
    * Models
    */
+
+  /**
+   * Model Program
+   */
+
+  export type AggregateProgram = {
+    _count: ProgramCountAggregateOutputType | null
+    _min: ProgramMinAggregateOutputType | null
+    _max: ProgramMaxAggregateOutputType | null
+  }
+
+  export type ProgramMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProgramMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProgramCountAggregateOutputType = {
+    id: number
+    name: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ProgramMinAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProgramMaxAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProgramCountAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ProgramAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Program to aggregate.
+     */
+    where?: ProgramWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Programs to fetch.
+     */
+    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ProgramWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Programs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Programs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Programs
+    **/
+    _count?: true | ProgramCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ProgramMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ProgramMaxAggregateInputType
+  }
+
+  export type GetProgramAggregateType<T extends ProgramAggregateArgs> = {
+        [P in keyof T & keyof AggregateProgram]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateProgram[P]>
+      : GetScalarType<T[P], AggregateProgram[P]>
+  }
+
+
+
+
+  export type ProgramGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProgramWhereInput
+    orderBy?: ProgramOrderByWithAggregationInput | ProgramOrderByWithAggregationInput[]
+    by: ProgramScalarFieldEnum[] | ProgramScalarFieldEnum
+    having?: ProgramScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ProgramCountAggregateInputType | true
+    _min?: ProgramMinAggregateInputType
+    _max?: ProgramMaxAggregateInputType
+  }
+
+  export type ProgramGroupByOutputType = {
+    id: string
+    name: string
+    createdAt: Date
+    updatedAt: Date
+    _count: ProgramCountAggregateOutputType | null
+    _min: ProgramMinAggregateOutputType | null
+    _max: ProgramMaxAggregateOutputType | null
+  }
+
+  type GetProgramGroupByPayload<T extends ProgramGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ProgramGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ProgramGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ProgramGroupByOutputType[P]>
+            : GetScalarType<T[P], ProgramGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ProgramSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    courses?: boolean | Program$coursesArgs<ExtArgs>
+    _count?: boolean | ProgramCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["program"]>
+
+  export type ProgramSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["program"]>
+
+  export type ProgramSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["program"]>
+
+  export type ProgramSelectScalar = {
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ProgramOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["program"]>
+  export type ProgramInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    courses?: boolean | Program$coursesArgs<ExtArgs>
+    _count?: boolean | ProgramCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type ProgramIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type ProgramIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $ProgramPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Program"
+    objects: {
+      courses: Prisma.$CoursesPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["program"]>
+    composites: {}
+  }
+
+  type ProgramGetPayload<S extends boolean | null | undefined | ProgramDefaultArgs> = $Result.GetResult<Prisma.$ProgramPayload, S>
+
+  type ProgramCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ProgramFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ProgramCountAggregateInputType | true
+    }
+
+  export interface ProgramDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Program'], meta: { name: 'Program' } }
+    /**
+     * Find zero or one Program that matches the filter.
+     * @param {ProgramFindUniqueArgs} args - Arguments to find a Program
+     * @example
+     * // Get one Program
+     * const program = await prisma.program.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ProgramFindUniqueArgs>(args: SelectSubset<T, ProgramFindUniqueArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Program that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ProgramFindUniqueOrThrowArgs} args - Arguments to find a Program
+     * @example
+     * // Get one Program
+     * const program = await prisma.program.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ProgramFindUniqueOrThrowArgs>(args: SelectSubset<T, ProgramFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Program that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramFindFirstArgs} args - Arguments to find a Program
+     * @example
+     * // Get one Program
+     * const program = await prisma.program.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ProgramFindFirstArgs>(args?: SelectSubset<T, ProgramFindFirstArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Program that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramFindFirstOrThrowArgs} args - Arguments to find a Program
+     * @example
+     * // Get one Program
+     * const program = await prisma.program.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ProgramFindFirstOrThrowArgs>(args?: SelectSubset<T, ProgramFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Programs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Programs
+     * const programs = await prisma.program.findMany()
+     * 
+     * // Get first 10 Programs
+     * const programs = await prisma.program.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const programWithIdOnly = await prisma.program.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ProgramFindManyArgs>(args?: SelectSubset<T, ProgramFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Program.
+     * @param {ProgramCreateArgs} args - Arguments to create a Program.
+     * @example
+     * // Create one Program
+     * const Program = await prisma.program.create({
+     *   data: {
+     *     // ... data to create a Program
+     *   }
+     * })
+     * 
+     */
+    create<T extends ProgramCreateArgs>(args: SelectSubset<T, ProgramCreateArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Programs.
+     * @param {ProgramCreateManyArgs} args - Arguments to create many Programs.
+     * @example
+     * // Create many Programs
+     * const program = await prisma.program.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ProgramCreateManyArgs>(args?: SelectSubset<T, ProgramCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Programs and returns the data saved in the database.
+     * @param {ProgramCreateManyAndReturnArgs} args - Arguments to create many Programs.
+     * @example
+     * // Create many Programs
+     * const program = await prisma.program.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Programs and only return the `id`
+     * const programWithIdOnly = await prisma.program.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ProgramCreateManyAndReturnArgs>(args?: SelectSubset<T, ProgramCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Program.
+     * @param {ProgramDeleteArgs} args - Arguments to delete one Program.
+     * @example
+     * // Delete one Program
+     * const Program = await prisma.program.delete({
+     *   where: {
+     *     // ... filter to delete one Program
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ProgramDeleteArgs>(args: SelectSubset<T, ProgramDeleteArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Program.
+     * @param {ProgramUpdateArgs} args - Arguments to update one Program.
+     * @example
+     * // Update one Program
+     * const program = await prisma.program.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ProgramUpdateArgs>(args: SelectSubset<T, ProgramUpdateArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Programs.
+     * @param {ProgramDeleteManyArgs} args - Arguments to filter Programs to delete.
+     * @example
+     * // Delete a few Programs
+     * const { count } = await prisma.program.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ProgramDeleteManyArgs>(args?: SelectSubset<T, ProgramDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Programs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Programs
+     * const program = await prisma.program.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ProgramUpdateManyArgs>(args: SelectSubset<T, ProgramUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Programs and returns the data updated in the database.
+     * @param {ProgramUpdateManyAndReturnArgs} args - Arguments to update many Programs.
+     * @example
+     * // Update many Programs
+     * const program = await prisma.program.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Programs and only return the `id`
+     * const programWithIdOnly = await prisma.program.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ProgramUpdateManyAndReturnArgs>(args: SelectSubset<T, ProgramUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Program.
+     * @param {ProgramUpsertArgs} args - Arguments to update or create a Program.
+     * @example
+     * // Update or create a Program
+     * const program = await prisma.program.upsert({
+     *   create: {
+     *     // ... data to create a Program
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Program we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ProgramUpsertArgs>(args: SelectSubset<T, ProgramUpsertArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Programs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramCountArgs} args - Arguments to filter Programs to count.
+     * @example
+     * // Count the number of Programs
+     * const count = await prisma.program.count({
+     *   where: {
+     *     // ... the filter for the Programs we want to count
+     *   }
+     * })
+    **/
+    count<T extends ProgramCountArgs>(
+      args?: Subset<T, ProgramCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ProgramCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Program.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ProgramAggregateArgs>(args: Subset<T, ProgramAggregateArgs>): Prisma.PrismaPromise<GetProgramAggregateType<T>>
+
+    /**
+     * Group by Program.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProgramGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ProgramGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ProgramGroupByArgs['orderBy'] }
+        : { orderBy?: ProgramGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ProgramGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProgramGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Program model
+   */
+  readonly fields: ProgramFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Program.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ProgramClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    courses<T extends Program$coursesArgs<ExtArgs> = {}>(args?: Subset<T, Program$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Program model
+   */
+  interface ProgramFieldRefs {
+    readonly id: FieldRef<"Program", 'String'>
+    readonly name: FieldRef<"Program", 'String'>
+    readonly createdAt: FieldRef<"Program", 'DateTime'>
+    readonly updatedAt: FieldRef<"Program", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Program findUnique
+   */
+  export type ProgramFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter, which Program to fetch.
+     */
+    where: ProgramWhereUniqueInput
+  }
+
+  /**
+   * Program findUniqueOrThrow
+   */
+  export type ProgramFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter, which Program to fetch.
+     */
+    where: ProgramWhereUniqueInput
+  }
+
+  /**
+   * Program findFirst
+   */
+  export type ProgramFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter, which Program to fetch.
+     */
+    where?: ProgramWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Programs to fetch.
+     */
+    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Programs.
+     */
+    cursor?: ProgramWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Programs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Programs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Programs.
+     */
+    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
+  }
+
+  /**
+   * Program findFirstOrThrow
+   */
+  export type ProgramFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter, which Program to fetch.
+     */
+    where?: ProgramWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Programs to fetch.
+     */
+    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Programs.
+     */
+    cursor?: ProgramWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Programs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Programs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Programs.
+     */
+    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
+  }
+
+  /**
+   * Program findMany
+   */
+  export type ProgramFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter, which Programs to fetch.
+     */
+    where?: ProgramWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Programs to fetch.
+     */
+    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Programs.
+     */
+    cursor?: ProgramWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Programs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Programs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Programs.
+     */
+    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
+  }
+
+  /**
+   * Program create
+   */
+  export type ProgramCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Program.
+     */
+    data: XOR<ProgramCreateInput, ProgramUncheckedCreateInput>
+  }
+
+  /**
+   * Program createMany
+   */
+  export type ProgramCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Programs.
+     */
+    data: ProgramCreateManyInput | ProgramCreateManyInput[]
+  }
+
+  /**
+   * Program createManyAndReturn
+   */
+  export type ProgramCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * The data used to create many Programs.
+     */
+    data: ProgramCreateManyInput | ProgramCreateManyInput[]
+  }
+
+  /**
+   * Program update
+   */
+  export type ProgramUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Program.
+     */
+    data: XOR<ProgramUpdateInput, ProgramUncheckedUpdateInput>
+    /**
+     * Choose, which Program to update.
+     */
+    where: ProgramWhereUniqueInput
+  }
+
+  /**
+   * Program updateMany
+   */
+  export type ProgramUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Programs.
+     */
+    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyInput>
+    /**
+     * Filter which Programs to update
+     */
+    where?: ProgramWhereInput
+    /**
+     * Limit how many Programs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Program updateManyAndReturn
+   */
+  export type ProgramUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * The data used to update Programs.
+     */
+    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyInput>
+    /**
+     * Filter which Programs to update
+     */
+    where?: ProgramWhereInput
+    /**
+     * Limit how many Programs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Program upsert
+   */
+  export type ProgramUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Program to update in case it exists.
+     */
+    where: ProgramWhereUniqueInput
+    /**
+     * In case the Program found by the `where` argument doesn't exist, create a new Program with this data.
+     */
+    create: XOR<ProgramCreateInput, ProgramUncheckedCreateInput>
+    /**
+     * In case the Program was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ProgramUpdateInput, ProgramUncheckedUpdateInput>
+  }
+
+  /**
+   * Program delete
+   */
+  export type ProgramDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    /**
+     * Filter which Program to delete.
+     */
+    where: ProgramWhereUniqueInput
+  }
+
+  /**
+   * Program deleteMany
+   */
+  export type ProgramDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Programs to delete
+     */
+    where?: ProgramWhereInput
+    /**
+     * Limit how many Programs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Program.courses
+   */
+  export type Program$coursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Courses
+     */
+    select?: CoursesSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Courses
+     */
+    omit?: CoursesOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CoursesInclude<ExtArgs> | null
+    where?: CoursesWhereInput
+    orderBy?: CoursesOrderByWithRelationInput | CoursesOrderByWithRelationInput[]
+    cursor?: CoursesWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CoursesScalarFieldEnum | CoursesScalarFieldEnum[]
+  }
+
+  /**
+   * Program without action
+   */
+  export type ProgramDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Curriculum
+   */
+
+  export type AggregateCurriculum = {
+    _count: CurriculumCountAggregateOutputType | null
+    _min: CurriculumMinAggregateOutputType | null
+    _max: CurriculumMaxAggregateOutputType | null
+  }
+
+  export type CurriculumMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CurriculumMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CurriculumCountAggregateOutputType = {
+    id: number
+    name: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type CurriculumMinAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CurriculumMaxAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CurriculumCountAggregateInputType = {
+    id?: true
+    name?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type CurriculumAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Curriculum to aggregate.
+     */
+    where?: CurriculumWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Curricula to fetch.
+     */
+    orderBy?: CurriculumOrderByWithRelationInput | CurriculumOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CurriculumWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Curricula from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Curricula.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Curricula
+    **/
+    _count?: true | CurriculumCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CurriculumMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CurriculumMaxAggregateInputType
+  }
+
+  export type GetCurriculumAggregateType<T extends CurriculumAggregateArgs> = {
+        [P in keyof T & keyof AggregateCurriculum]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCurriculum[P]>
+      : GetScalarType<T[P], AggregateCurriculum[P]>
+  }
+
+
+
+
+  export type CurriculumGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CurriculumWhereInput
+    orderBy?: CurriculumOrderByWithAggregationInput | CurriculumOrderByWithAggregationInput[]
+    by: CurriculumScalarFieldEnum[] | CurriculumScalarFieldEnum
+    having?: CurriculumScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CurriculumCountAggregateInputType | true
+    _min?: CurriculumMinAggregateInputType
+    _max?: CurriculumMaxAggregateInputType
+  }
+
+  export type CurriculumGroupByOutputType = {
+    id: string
+    name: string
+    createdAt: Date
+    updatedAt: Date
+    _count: CurriculumCountAggregateOutputType | null
+    _min: CurriculumMinAggregateOutputType | null
+    _max: CurriculumMaxAggregateOutputType | null
+  }
+
+  type GetCurriculumGroupByPayload<T extends CurriculumGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CurriculumGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CurriculumGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CurriculumGroupByOutputType[P]>
+            : GetScalarType<T[P], CurriculumGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CurriculumSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    courses?: boolean | Curriculum$coursesArgs<ExtArgs>
+    _count?: boolean | CurriculumCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["curriculum"]>
+
+  export type CurriculumSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["curriculum"]>
+
+  export type CurriculumSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["curriculum"]>
+
+  export type CurriculumSelectScalar = {
+    id?: boolean
+    name?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type CurriculumOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["curriculum"]>
+  export type CurriculumInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    courses?: boolean | Curriculum$coursesArgs<ExtArgs>
+    _count?: boolean | CurriculumCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type CurriculumIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type CurriculumIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $CurriculumPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Curriculum"
+    objects: {
+      courses: Prisma.$CoursesPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["curriculum"]>
+    composites: {}
+  }
+
+  type CurriculumGetPayload<S extends boolean | null | undefined | CurriculumDefaultArgs> = $Result.GetResult<Prisma.$CurriculumPayload, S>
+
+  type CurriculumCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CurriculumFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CurriculumCountAggregateInputType | true
+    }
+
+  export interface CurriculumDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Curriculum'], meta: { name: 'Curriculum' } }
+    /**
+     * Find zero or one Curriculum that matches the filter.
+     * @param {CurriculumFindUniqueArgs} args - Arguments to find a Curriculum
+     * @example
+     * // Get one Curriculum
+     * const curriculum = await prisma.curriculum.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CurriculumFindUniqueArgs>(args: SelectSubset<T, CurriculumFindUniqueArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Curriculum that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CurriculumFindUniqueOrThrowArgs} args - Arguments to find a Curriculum
+     * @example
+     * // Get one Curriculum
+     * const curriculum = await prisma.curriculum.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CurriculumFindUniqueOrThrowArgs>(args: SelectSubset<T, CurriculumFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Curriculum that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumFindFirstArgs} args - Arguments to find a Curriculum
+     * @example
+     * // Get one Curriculum
+     * const curriculum = await prisma.curriculum.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CurriculumFindFirstArgs>(args?: SelectSubset<T, CurriculumFindFirstArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Curriculum that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumFindFirstOrThrowArgs} args - Arguments to find a Curriculum
+     * @example
+     * // Get one Curriculum
+     * const curriculum = await prisma.curriculum.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CurriculumFindFirstOrThrowArgs>(args?: SelectSubset<T, CurriculumFindFirstOrThrowArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Curricula that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Curricula
+     * const curricula = await prisma.curriculum.findMany()
+     * 
+     * // Get first 10 Curricula
+     * const curricula = await prisma.curriculum.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const curriculumWithIdOnly = await prisma.curriculum.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CurriculumFindManyArgs>(args?: SelectSubset<T, CurriculumFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Curriculum.
+     * @param {CurriculumCreateArgs} args - Arguments to create a Curriculum.
+     * @example
+     * // Create one Curriculum
+     * const Curriculum = await prisma.curriculum.create({
+     *   data: {
+     *     // ... data to create a Curriculum
+     *   }
+     * })
+     * 
+     */
+    create<T extends CurriculumCreateArgs>(args: SelectSubset<T, CurriculumCreateArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Curricula.
+     * @param {CurriculumCreateManyArgs} args - Arguments to create many Curricula.
+     * @example
+     * // Create many Curricula
+     * const curriculum = await prisma.curriculum.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CurriculumCreateManyArgs>(args?: SelectSubset<T, CurriculumCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Curricula and returns the data saved in the database.
+     * @param {CurriculumCreateManyAndReturnArgs} args - Arguments to create many Curricula.
+     * @example
+     * // Create many Curricula
+     * const curriculum = await prisma.curriculum.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Curricula and only return the `id`
+     * const curriculumWithIdOnly = await prisma.curriculum.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CurriculumCreateManyAndReturnArgs>(args?: SelectSubset<T, CurriculumCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Curriculum.
+     * @param {CurriculumDeleteArgs} args - Arguments to delete one Curriculum.
+     * @example
+     * // Delete one Curriculum
+     * const Curriculum = await prisma.curriculum.delete({
+     *   where: {
+     *     // ... filter to delete one Curriculum
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CurriculumDeleteArgs>(args: SelectSubset<T, CurriculumDeleteArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Curriculum.
+     * @param {CurriculumUpdateArgs} args - Arguments to update one Curriculum.
+     * @example
+     * // Update one Curriculum
+     * const curriculum = await prisma.curriculum.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CurriculumUpdateArgs>(args: SelectSubset<T, CurriculumUpdateArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Curricula.
+     * @param {CurriculumDeleteManyArgs} args - Arguments to filter Curricula to delete.
+     * @example
+     * // Delete a few Curricula
+     * const { count } = await prisma.curriculum.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CurriculumDeleteManyArgs>(args?: SelectSubset<T, CurriculumDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Curricula.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Curricula
+     * const curriculum = await prisma.curriculum.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CurriculumUpdateManyArgs>(args: SelectSubset<T, CurriculumUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Curricula and returns the data updated in the database.
+     * @param {CurriculumUpdateManyAndReturnArgs} args - Arguments to update many Curricula.
+     * @example
+     * // Update many Curricula
+     * const curriculum = await prisma.curriculum.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Curricula and only return the `id`
+     * const curriculumWithIdOnly = await prisma.curriculum.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CurriculumUpdateManyAndReturnArgs>(args: SelectSubset<T, CurriculumUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Curriculum.
+     * @param {CurriculumUpsertArgs} args - Arguments to update or create a Curriculum.
+     * @example
+     * // Update or create a Curriculum
+     * const curriculum = await prisma.curriculum.upsert({
+     *   create: {
+     *     // ... data to create a Curriculum
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Curriculum we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CurriculumUpsertArgs>(args: SelectSubset<T, CurriculumUpsertArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Curricula.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumCountArgs} args - Arguments to filter Curricula to count.
+     * @example
+     * // Count the number of Curricula
+     * const count = await prisma.curriculum.count({
+     *   where: {
+     *     // ... the filter for the Curricula we want to count
+     *   }
+     * })
+    **/
+    count<T extends CurriculumCountArgs>(
+      args?: Subset<T, CurriculumCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CurriculumCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Curriculum.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CurriculumAggregateArgs>(args: Subset<T, CurriculumAggregateArgs>): Prisma.PrismaPromise<GetCurriculumAggregateType<T>>
+
+    /**
+     * Group by Curriculum.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CurriculumGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CurriculumGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CurriculumGroupByArgs['orderBy'] }
+        : { orderBy?: CurriculumGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CurriculumGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCurriculumGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Curriculum model
+   */
+  readonly fields: CurriculumFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Curriculum.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CurriculumClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    courses<T extends Curriculum$coursesArgs<ExtArgs> = {}>(args?: Subset<T, Curriculum$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Curriculum model
+   */
+  interface CurriculumFieldRefs {
+    readonly id: FieldRef<"Curriculum", 'String'>
+    readonly name: FieldRef<"Curriculum", 'String'>
+    readonly createdAt: FieldRef<"Curriculum", 'DateTime'>
+    readonly updatedAt: FieldRef<"Curriculum", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Curriculum findUnique
+   */
+  export type CurriculumFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter, which Curriculum to fetch.
+     */
+    where: CurriculumWhereUniqueInput
+  }
+
+  /**
+   * Curriculum findUniqueOrThrow
+   */
+  export type CurriculumFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter, which Curriculum to fetch.
+     */
+    where: CurriculumWhereUniqueInput
+  }
+
+  /**
+   * Curriculum findFirst
+   */
+  export type CurriculumFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter, which Curriculum to fetch.
+     */
+    where?: CurriculumWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Curricula to fetch.
+     */
+    orderBy?: CurriculumOrderByWithRelationInput | CurriculumOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Curricula.
+     */
+    cursor?: CurriculumWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Curricula from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Curricula.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Curricula.
+     */
+    distinct?: CurriculumScalarFieldEnum | CurriculumScalarFieldEnum[]
+  }
+
+  /**
+   * Curriculum findFirstOrThrow
+   */
+  export type CurriculumFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter, which Curriculum to fetch.
+     */
+    where?: CurriculumWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Curricula to fetch.
+     */
+    orderBy?: CurriculumOrderByWithRelationInput | CurriculumOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Curricula.
+     */
+    cursor?: CurriculumWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Curricula from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Curricula.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Curricula.
+     */
+    distinct?: CurriculumScalarFieldEnum | CurriculumScalarFieldEnum[]
+  }
+
+  /**
+   * Curriculum findMany
+   */
+  export type CurriculumFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter, which Curricula to fetch.
+     */
+    where?: CurriculumWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Curricula to fetch.
+     */
+    orderBy?: CurriculumOrderByWithRelationInput | CurriculumOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Curricula.
+     */
+    cursor?: CurriculumWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Curricula from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Curricula.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Curricula.
+     */
+    distinct?: CurriculumScalarFieldEnum | CurriculumScalarFieldEnum[]
+  }
+
+  /**
+   * Curriculum create
+   */
+  export type CurriculumCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Curriculum.
+     */
+    data: XOR<CurriculumCreateInput, CurriculumUncheckedCreateInput>
+  }
+
+  /**
+   * Curriculum createMany
+   */
+  export type CurriculumCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Curricula.
+     */
+    data: CurriculumCreateManyInput | CurriculumCreateManyInput[]
+  }
+
+  /**
+   * Curriculum createManyAndReturn
+   */
+  export type CurriculumCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * The data used to create many Curricula.
+     */
+    data: CurriculumCreateManyInput | CurriculumCreateManyInput[]
+  }
+
+  /**
+   * Curriculum update
+   */
+  export type CurriculumUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Curriculum.
+     */
+    data: XOR<CurriculumUpdateInput, CurriculumUncheckedUpdateInput>
+    /**
+     * Choose, which Curriculum to update.
+     */
+    where: CurriculumWhereUniqueInput
+  }
+
+  /**
+   * Curriculum updateMany
+   */
+  export type CurriculumUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Curricula.
+     */
+    data: XOR<CurriculumUpdateManyMutationInput, CurriculumUncheckedUpdateManyInput>
+    /**
+     * Filter which Curricula to update
+     */
+    where?: CurriculumWhereInput
+    /**
+     * Limit how many Curricula to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Curriculum updateManyAndReturn
+   */
+  export type CurriculumUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * The data used to update Curricula.
+     */
+    data: XOR<CurriculumUpdateManyMutationInput, CurriculumUncheckedUpdateManyInput>
+    /**
+     * Filter which Curricula to update
+     */
+    where?: CurriculumWhereInput
+    /**
+     * Limit how many Curricula to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Curriculum upsert
+   */
+  export type CurriculumUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Curriculum to update in case it exists.
+     */
+    where: CurriculumWhereUniqueInput
+    /**
+     * In case the Curriculum found by the `where` argument doesn't exist, create a new Curriculum with this data.
+     */
+    create: XOR<CurriculumCreateInput, CurriculumUncheckedCreateInput>
+    /**
+     * In case the Curriculum was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CurriculumUpdateInput, CurriculumUncheckedUpdateInput>
+  }
+
+  /**
+   * Curriculum delete
+   */
+  export type CurriculumDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    /**
+     * Filter which Curriculum to delete.
+     */
+    where: CurriculumWhereUniqueInput
+  }
+
+  /**
+   * Curriculum deleteMany
+   */
+  export type CurriculumDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Curricula to delete
+     */
+    where?: CurriculumWhereInput
+    /**
+     * Limit how many Curricula to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Curriculum.courses
+   */
+  export type Curriculum$coursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Courses
+     */
+    select?: CoursesSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Courses
+     */
+    omit?: CoursesOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CoursesInclude<ExtArgs> | null
+    where?: CoursesWhereInput
+    orderBy?: CoursesOrderByWithRelationInput | CoursesOrderByWithRelationInput[]
+    cursor?: CoursesWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CoursesScalarFieldEnum | CoursesScalarFieldEnum[]
+  }
+
+  /**
+   * Curriculum without action
+   */
+  export type CurriculumDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+  }
+
 
   /**
    * Model Courses
@@ -1806,6 +4066,7 @@ export namespace Prisma {
   }
 
   export type CoursesMinAggregateOutputType = {
+    id: string | null
     courseCode: string | null
     title: string | null
     units: number | null
@@ -1814,6 +4075,7 @@ export namespace Prisma {
   }
 
   export type CoursesMaxAggregateOutputType = {
+    id: string | null
     courseCode: string | null
     title: string | null
     units: number | null
@@ -1822,6 +4084,7 @@ export namespace Prisma {
   }
 
   export type CoursesCountAggregateOutputType = {
+    id: number
     courseCode: number
     title: number
     units: number
@@ -1840,6 +4103,7 @@ export namespace Prisma {
   }
 
   export type CoursesMinAggregateInputType = {
+    id?: true
     courseCode?: true
     title?: true
     units?: true
@@ -1848,6 +4112,7 @@ export namespace Prisma {
   }
 
   export type CoursesMaxAggregateInputType = {
+    id?: true
     courseCode?: true
     title?: true
     units?: true
@@ -1856,6 +4121,7 @@ export namespace Prisma {
   }
 
   export type CoursesCountAggregateInputType = {
+    id?: true
     courseCode?: true
     title?: true
     units?: true
@@ -1951,6 +4217,7 @@ export namespace Prisma {
   }
 
   export type CoursesGroupByOutputType = {
+    id: string
     courseCode: string
     title: string
     units: number
@@ -1978,17 +4245,22 @@ export namespace Prisma {
 
 
   export type CoursesSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
     courseCode?: boolean
     title?: boolean
     units?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     classes?: boolean | Courses$classesArgs<ExtArgs>
+    curriculum?: boolean | Courses$curriculumArgs<ExtArgs>
+    programs?: boolean | Courses$programsArgs<ExtArgs>
     syllabi?: boolean | Courses$syllabiArgs<ExtArgs>
+    instructors?: boolean | Courses$instructorsArgs<ExtArgs>
     _count?: boolean | CoursesCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
     courseCode?: boolean
     title?: boolean
     units?: boolean
@@ -1997,6 +4269,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
     courseCode?: boolean
     title?: boolean
     units?: boolean
@@ -2005,6 +4278,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["courses"]>
 
   export type CoursesSelectScalar = {
+    id?: boolean
     courseCode?: boolean
     title?: boolean
     units?: boolean
@@ -2012,10 +4286,13 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"courseCode" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
+  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
   export type CoursesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     classes?: boolean | Courses$classesArgs<ExtArgs>
+    curriculum?: boolean | Courses$curriculumArgs<ExtArgs>
+    programs?: boolean | Courses$programsArgs<ExtArgs>
     syllabi?: boolean | Courses$syllabiArgs<ExtArgs>
+    instructors?: boolean | Courses$instructorsArgs<ExtArgs>
     _count?: boolean | CoursesCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CoursesIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2025,9 +4302,13 @@ export namespace Prisma {
     name: "Courses"
     objects: {
       classes: Prisma.$ClassComponentPayload<ExtArgs>[]
+      curriculum: Prisma.$CurriculumPayload<ExtArgs>[]
+      programs: Prisma.$ProgramPayload<ExtArgs>[]
       syllabi: Prisma.$SyllabusPayload<ExtArgs>[]
+      instructors: Prisma.$UserPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
+      id: string
       courseCode: string
       title: string
       units: number
@@ -2116,8 +4397,8 @@ export namespace Prisma {
      * // Get first 10 Courses
      * const courses = await prisma.courses.findMany({ take: 10 })
      * 
-     * // Only select the `courseCode`
-     * const coursesWithCourseCodeOnly = await prisma.courses.findMany({ select: { courseCode: true } })
+     * // Only select the `id`
+     * const coursesWithIdOnly = await prisma.courses.findMany({ select: { id: true } })
      * 
      */
     findMany<T extends CoursesFindManyArgs>(args?: SelectSubset<T, CoursesFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -2161,9 +4442,9 @@ export namespace Prisma {
      *   ]
      * })
      * 
-     * // Create many Courses and only return the `courseCode`
-     * const coursesWithCourseCodeOnly = await prisma.courses.createManyAndReturn({
-     *   select: { courseCode: true },
+     * // Create many Courses and only return the `id`
+     * const coursesWithIdOnly = await prisma.courses.createManyAndReturn({
+     *   select: { id: true },
      *   data: [
      *     // ... provide data here
      *   ]
@@ -2252,9 +4533,9 @@ export namespace Prisma {
      *   ]
      * })
      * 
-     * // Update zero or more Courses and only return the `courseCode`
-     * const coursesWithCourseCodeOnly = await prisma.courses.updateManyAndReturn({
-     *   select: { courseCode: true },
+     * // Update zero or more Courses and only return the `id`
+     * const coursesWithIdOnly = await prisma.courses.updateManyAndReturn({
+     *   select: { id: true },
      *   where: {
      *     // ... provide filter here
      *   },
@@ -2428,7 +4709,10 @@ export namespace Prisma {
   export interface Prisma__CoursesClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     classes<T extends Courses$classesArgs<ExtArgs> = {}>(args?: Subset<T, Courses$classesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassComponentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    curriculum<T extends Courses$curriculumArgs<ExtArgs> = {}>(args?: Subset<T, Courses$curriculumArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    programs<T extends Courses$programsArgs<ExtArgs> = {}>(args?: Subset<T, Courses$programsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     syllabi<T extends Courses$syllabiArgs<ExtArgs> = {}>(args?: Subset<T, Courses$syllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    instructors<T extends Courses$instructorsArgs<ExtArgs> = {}>(args?: Subset<T, Courses$instructorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2458,6 +4742,7 @@ export namespace Prisma {
    * Fields of the Courses model
    */
   interface CoursesFieldRefs {
+    readonly id: FieldRef<"Courses", 'String'>
     readonly courseCode: FieldRef<"Courses", 'String'>
     readonly title: FieldRef<"Courses", 'String'>
     readonly units: FieldRef<"Courses", 'Int'>
@@ -2878,6 +5163,54 @@ export namespace Prisma {
   }
 
   /**
+   * Courses.curriculum
+   */
+  export type Courses$curriculumArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Curriculum
+     */
+    select?: CurriculumSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Curriculum
+     */
+    omit?: CurriculumOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CurriculumInclude<ExtArgs> | null
+    where?: CurriculumWhereInput
+    orderBy?: CurriculumOrderByWithRelationInput | CurriculumOrderByWithRelationInput[]
+    cursor?: CurriculumWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CurriculumScalarFieldEnum | CurriculumScalarFieldEnum[]
+  }
+
+  /**
+   * Courses.programs
+   */
+  export type Courses$programsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Program
+     */
+    select?: ProgramSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Program
+     */
+    omit?: ProgramOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProgramInclude<ExtArgs> | null
+    where?: ProgramWhereInput
+    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
+    cursor?: ProgramWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
+  }
+
+  /**
    * Courses.syllabi
    */
   export type Courses$syllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2899,6 +5232,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
+  }
+
+  /**
+   * Courses.instructors
+   */
+  export type Courses$instructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+    orderBy?: UserOrderByWithRelationInput | UserOrderByWithRelationInput[]
+    cursor?: UserWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
   }
 
   /**
@@ -2942,21 +5299,21 @@ export namespace Prisma {
 
   export type ClassComponentMinAggregateOutputType = {
     id: string | null
-    courseCode: string | null
+    courseId: string | null
     type: $Enums.ClassType | null
     hours: number | null
   }
 
   export type ClassComponentMaxAggregateOutputType = {
     id: string | null
-    courseCode: string | null
+    courseId: string | null
     type: $Enums.ClassType | null
     hours: number | null
   }
 
   export type ClassComponentCountAggregateOutputType = {
     id: number
-    courseCode: number
+    courseId: number
     type: number
     hours: number
     _all: number
@@ -2973,21 +5330,21 @@ export namespace Prisma {
 
   export type ClassComponentMinAggregateInputType = {
     id?: true
-    courseCode?: true
+    courseId?: true
     type?: true
     hours?: true
   }
 
   export type ClassComponentMaxAggregateInputType = {
     id?: true
-    courseCode?: true
+    courseId?: true
     type?: true
     hours?: true
   }
 
   export type ClassComponentCountAggregateInputType = {
     id?: true
-    courseCode?: true
+    courseId?: true
     type?: true
     hours?: true
     _all?: true
@@ -3081,7 +5438,7 @@ export namespace Prisma {
 
   export type ClassComponentGroupByOutputType = {
     id: string
-    courseCode: string
+    courseId: string
     type: $Enums.ClassType
     hours: number
     _count: ClassComponentCountAggregateOutputType | null
@@ -3107,7 +5464,7 @@ export namespace Prisma {
 
   export type ClassComponentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    courseCode?: boolean
+    courseId?: boolean
     type?: boolean
     hours?: boolean
     course?: boolean | CoursesDefaultArgs<ExtArgs>
@@ -3115,7 +5472,7 @@ export namespace Prisma {
 
   export type ClassComponentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    courseCode?: boolean
+    courseId?: boolean
     type?: boolean
     hours?: boolean
     course?: boolean | CoursesDefaultArgs<ExtArgs>
@@ -3123,7 +5480,7 @@ export namespace Prisma {
 
   export type ClassComponentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    courseCode?: boolean
+    courseId?: boolean
     type?: boolean
     hours?: boolean
     course?: boolean | CoursesDefaultArgs<ExtArgs>
@@ -3131,12 +5488,12 @@ export namespace Prisma {
 
   export type ClassComponentSelectScalar = {
     id?: boolean
-    courseCode?: boolean
+    courseId?: boolean
     type?: boolean
     hours?: boolean
   }
 
-  export type ClassComponentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "type" | "hours", ExtArgs["result"]["classComponent"]>
+  export type ClassComponentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseId" | "type" | "hours", ExtArgs["result"]["classComponent"]>
   export type ClassComponentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     course?: boolean | CoursesDefaultArgs<ExtArgs>
   }
@@ -3154,7 +5511,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
-      courseCode: string
+      courseId: string
       type: $Enums.ClassType
       hours: number
     }, ExtArgs["result"]["classComponent"]>
@@ -3582,7 +5939,7 @@ export namespace Prisma {
    */
   interface ClassComponentFieldRefs {
     readonly id: FieldRef<"ClassComponent", 'String'>
-    readonly courseCode: FieldRef<"ClassComponent", 'String'>
+    readonly courseId: FieldRef<"ClassComponent", 'String'>
     readonly type: FieldRef<"ClassComponent", 'ClassType'>
     readonly hours: FieldRef<"ClassComponent", 'Int'>
   }
@@ -4003,1066 +6360,6 @@ export namespace Prisma {
 
 
   /**
-   * Model Program
-   */
-
-  export type AggregateProgram = {
-    _count: ProgramCountAggregateOutputType | null
-    _min: ProgramMinAggregateOutputType | null
-    _max: ProgramMaxAggregateOutputType | null
-  }
-
-  export type ProgramMinAggregateOutputType = {
-    id: string | null
-    name: string | null
-    createdAt: Date | null
-    updatedAt: Date | null
-  }
-
-  export type ProgramMaxAggregateOutputType = {
-    id: string | null
-    name: string | null
-    createdAt: Date | null
-    updatedAt: Date | null
-  }
-
-  export type ProgramCountAggregateOutputType = {
-    id: number
-    name: number
-    createdAt: number
-    updatedAt: number
-    _all: number
-  }
-
-
-  export type ProgramMinAggregateInputType = {
-    id?: true
-    name?: true
-    createdAt?: true
-    updatedAt?: true
-  }
-
-  export type ProgramMaxAggregateInputType = {
-    id?: true
-    name?: true
-    createdAt?: true
-    updatedAt?: true
-  }
-
-  export type ProgramCountAggregateInputType = {
-    id?: true
-    name?: true
-    createdAt?: true
-    updatedAt?: true
-    _all?: true
-  }
-
-  export type ProgramAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which Program to aggregate.
-     */
-    where?: ProgramWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Programs to fetch.
-     */
-    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: ProgramWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Programs from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Programs.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned Programs
-    **/
-    _count?: true | ProgramCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: ProgramMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: ProgramMaxAggregateInputType
-  }
-
-  export type GetProgramAggregateType<T extends ProgramAggregateArgs> = {
-        [P in keyof T & keyof AggregateProgram]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregateProgram[P]>
-      : GetScalarType<T[P], AggregateProgram[P]>
-  }
-
-
-
-
-  export type ProgramGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: ProgramWhereInput
-    orderBy?: ProgramOrderByWithAggregationInput | ProgramOrderByWithAggregationInput[]
-    by: ProgramScalarFieldEnum[] | ProgramScalarFieldEnum
-    having?: ProgramScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: ProgramCountAggregateInputType | true
-    _min?: ProgramMinAggregateInputType
-    _max?: ProgramMaxAggregateInputType
-  }
-
-  export type ProgramGroupByOutputType = {
-    id: string
-    name: string
-    createdAt: Date
-    updatedAt: Date
-    _count: ProgramCountAggregateOutputType | null
-    _min: ProgramMinAggregateOutputType | null
-    _max: ProgramMaxAggregateOutputType | null
-  }
-
-  type GetProgramGroupByPayload<T extends ProgramGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<ProgramGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof ProgramGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], ProgramGroupByOutputType[P]>
-            : GetScalarType<T[P], ProgramGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type ProgramSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    name?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-    syllabi?: boolean | Program$syllabiArgs<ExtArgs>
-    _count?: boolean | ProgramCountOutputTypeDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["program"]>
-
-  export type ProgramSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    name?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-  }, ExtArgs["result"]["program"]>
-
-  export type ProgramSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    name?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-  }, ExtArgs["result"]["program"]>
-
-  export type ProgramSelectScalar = {
-    id?: boolean
-    name?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-  }
-
-  export type ProgramOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["program"]>
-  export type ProgramInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    syllabi?: boolean | Program$syllabiArgs<ExtArgs>
-    _count?: boolean | ProgramCountOutputTypeDefaultArgs<ExtArgs>
-  }
-  export type ProgramIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
-  export type ProgramIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
-
-  export type $ProgramPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "Program"
-    objects: {
-      syllabi: Prisma.$SyllabusPayload<ExtArgs>[]
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      id: string
-      name: string
-      createdAt: Date
-      updatedAt: Date
-    }, ExtArgs["result"]["program"]>
-    composites: {}
-  }
-
-  type ProgramGetPayload<S extends boolean | null | undefined | ProgramDefaultArgs> = $Result.GetResult<Prisma.$ProgramPayload, S>
-
-  type ProgramCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<ProgramFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: ProgramCountAggregateInputType | true
-    }
-
-  export interface ProgramDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Program'], meta: { name: 'Program' } }
-    /**
-     * Find zero or one Program that matches the filter.
-     * @param {ProgramFindUniqueArgs} args - Arguments to find a Program
-     * @example
-     * // Get one Program
-     * const program = await prisma.program.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends ProgramFindUniqueArgs>(args: SelectSubset<T, ProgramFindUniqueArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one Program that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {ProgramFindUniqueOrThrowArgs} args - Arguments to find a Program
-     * @example
-     * // Get one Program
-     * const program = await prisma.program.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends ProgramFindUniqueOrThrowArgs>(args: SelectSubset<T, ProgramFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Program that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramFindFirstArgs} args - Arguments to find a Program
-     * @example
-     * // Get one Program
-     * const program = await prisma.program.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends ProgramFindFirstArgs>(args?: SelectSubset<T, ProgramFindFirstArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Program that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramFindFirstOrThrowArgs} args - Arguments to find a Program
-     * @example
-     * // Get one Program
-     * const program = await prisma.program.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends ProgramFindFirstOrThrowArgs>(args?: SelectSubset<T, ProgramFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more Programs that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all Programs
-     * const programs = await prisma.program.findMany()
-     * 
-     * // Get first 10 Programs
-     * const programs = await prisma.program.findMany({ take: 10 })
-     * 
-     * // Only select the `id`
-     * const programWithIdOnly = await prisma.program.findMany({ select: { id: true } })
-     * 
-     */
-    findMany<T extends ProgramFindManyArgs>(args?: SelectSubset<T, ProgramFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a Program.
-     * @param {ProgramCreateArgs} args - Arguments to create a Program.
-     * @example
-     * // Create one Program
-     * const Program = await prisma.program.create({
-     *   data: {
-     *     // ... data to create a Program
-     *   }
-     * })
-     * 
-     */
-    create<T extends ProgramCreateArgs>(args: SelectSubset<T, ProgramCreateArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many Programs.
-     * @param {ProgramCreateManyArgs} args - Arguments to create many Programs.
-     * @example
-     * // Create many Programs
-     * const program = await prisma.program.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends ProgramCreateManyArgs>(args?: SelectSubset<T, ProgramCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create many Programs and returns the data saved in the database.
-     * @param {ProgramCreateManyAndReturnArgs} args - Arguments to create many Programs.
-     * @example
-     * // Create many Programs
-     * const program = await prisma.program.createManyAndReturn({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Create many Programs and only return the `id`
-     * const programWithIdOnly = await prisma.program.createManyAndReturn({
-     *   select: { id: true },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    createManyAndReturn<T extends ProgramCreateManyAndReturnArgs>(args?: SelectSubset<T, ProgramCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Delete a Program.
-     * @param {ProgramDeleteArgs} args - Arguments to delete one Program.
-     * @example
-     * // Delete one Program
-     * const Program = await prisma.program.delete({
-     *   where: {
-     *     // ... filter to delete one Program
-     *   }
-     * })
-     * 
-     */
-    delete<T extends ProgramDeleteArgs>(args: SelectSubset<T, ProgramDeleteArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one Program.
-     * @param {ProgramUpdateArgs} args - Arguments to update one Program.
-     * @example
-     * // Update one Program
-     * const program = await prisma.program.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends ProgramUpdateArgs>(args: SelectSubset<T, ProgramUpdateArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more Programs.
-     * @param {ProgramDeleteManyArgs} args - Arguments to filter Programs to delete.
-     * @example
-     * // Delete a few Programs
-     * const { count } = await prisma.program.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends ProgramDeleteManyArgs>(args?: SelectSubset<T, ProgramDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Programs.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many Programs
-     * const program = await prisma.program.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends ProgramUpdateManyArgs>(args: SelectSubset<T, ProgramUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Programs and returns the data updated in the database.
-     * @param {ProgramUpdateManyAndReturnArgs} args - Arguments to update many Programs.
-     * @example
-     * // Update many Programs
-     * const program = await prisma.program.updateManyAndReturn({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Update zero or more Programs and only return the `id`
-     * const programWithIdOnly = await prisma.program.updateManyAndReturn({
-     *   select: { id: true },
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    updateManyAndReturn<T extends ProgramUpdateManyAndReturnArgs>(args: SelectSubset<T, ProgramUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Create or update one Program.
-     * @param {ProgramUpsertArgs} args - Arguments to update or create a Program.
-     * @example
-     * // Update or create a Program
-     * const program = await prisma.program.upsert({
-     *   create: {
-     *     // ... data to create a Program
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the Program we want to update
-     *   }
-     * })
-     */
-    upsert<T extends ProgramUpsertArgs>(args: SelectSubset<T, ProgramUpsertArgs<ExtArgs>>): Prisma__ProgramClient<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of Programs.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramCountArgs} args - Arguments to filter Programs to count.
-     * @example
-     * // Count the number of Programs
-     * const count = await prisma.program.count({
-     *   where: {
-     *     // ... the filter for the Programs we want to count
-     *   }
-     * })
-    **/
-    count<T extends ProgramCountArgs>(
-      args?: Subset<T, ProgramCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], ProgramCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a Program.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends ProgramAggregateArgs>(args: Subset<T, ProgramAggregateArgs>): Prisma.PrismaPromise<GetProgramAggregateType<T>>
-
-    /**
-     * Group by Program.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ProgramGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends ProgramGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: ProgramGroupByArgs['orderBy'] }
-        : { orderBy?: ProgramGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, ProgramGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProgramGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the Program model
-   */
-  readonly fields: ProgramFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for Program.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__ProgramClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    syllabi<T extends Program$syllabiArgs<ExtArgs> = {}>(args?: Subset<T, Program$syllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the Program model
-   */
-  interface ProgramFieldRefs {
-    readonly id: FieldRef<"Program", 'String'>
-    readonly name: FieldRef<"Program", 'String'>
-    readonly createdAt: FieldRef<"Program", 'DateTime'>
-    readonly updatedAt: FieldRef<"Program", 'DateTime'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * Program findUnique
-   */
-  export type ProgramFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter, which Program to fetch.
-     */
-    where: ProgramWhereUniqueInput
-  }
-
-  /**
-   * Program findUniqueOrThrow
-   */
-  export type ProgramFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter, which Program to fetch.
-     */
-    where: ProgramWhereUniqueInput
-  }
-
-  /**
-   * Program findFirst
-   */
-  export type ProgramFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter, which Program to fetch.
-     */
-    where?: ProgramWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Programs to fetch.
-     */
-    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for Programs.
-     */
-    cursor?: ProgramWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Programs from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Programs.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Programs.
-     */
-    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
-  }
-
-  /**
-   * Program findFirstOrThrow
-   */
-  export type ProgramFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter, which Program to fetch.
-     */
-    where?: ProgramWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Programs to fetch.
-     */
-    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for Programs.
-     */
-    cursor?: ProgramWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Programs from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Programs.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Programs.
-     */
-    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
-  }
-
-  /**
-   * Program findMany
-   */
-  export type ProgramFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter, which Programs to fetch.
-     */
-    where?: ProgramWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Programs to fetch.
-     */
-    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing Programs.
-     */
-    cursor?: ProgramWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Programs from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Programs.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Programs.
-     */
-    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
-  }
-
-  /**
-   * Program create
-   */
-  export type ProgramCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * The data needed to create a Program.
-     */
-    data: XOR<ProgramCreateInput, ProgramUncheckedCreateInput>
-  }
-
-  /**
-   * Program createMany
-   */
-  export type ProgramCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many Programs.
-     */
-    data: ProgramCreateManyInput | ProgramCreateManyInput[]
-  }
-
-  /**
-   * Program createManyAndReturn
-   */
-  export type ProgramCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelectCreateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * The data used to create many Programs.
-     */
-    data: ProgramCreateManyInput | ProgramCreateManyInput[]
-  }
-
-  /**
-   * Program update
-   */
-  export type ProgramUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * The data needed to update a Program.
-     */
-    data: XOR<ProgramUpdateInput, ProgramUncheckedUpdateInput>
-    /**
-     * Choose, which Program to update.
-     */
-    where: ProgramWhereUniqueInput
-  }
-
-  /**
-   * Program updateMany
-   */
-  export type ProgramUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update Programs.
-     */
-    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyInput>
-    /**
-     * Filter which Programs to update
-     */
-    where?: ProgramWhereInput
-    /**
-     * Limit how many Programs to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * Program updateManyAndReturn
-   */
-  export type ProgramUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelectUpdateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * The data used to update Programs.
-     */
-    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyInput>
-    /**
-     * Filter which Programs to update
-     */
-    where?: ProgramWhereInput
-    /**
-     * Limit how many Programs to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * Program upsert
-   */
-  export type ProgramUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * The filter to search for the Program to update in case it exists.
-     */
-    where: ProgramWhereUniqueInput
-    /**
-     * In case the Program found by the `where` argument doesn't exist, create a new Program with this data.
-     */
-    create: XOR<ProgramCreateInput, ProgramUncheckedCreateInput>
-    /**
-     * In case the Program was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<ProgramUpdateInput, ProgramUncheckedUpdateInput>
-  }
-
-  /**
-   * Program delete
-   */
-  export type ProgramDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    /**
-     * Filter which Program to delete.
-     */
-    where: ProgramWhereUniqueInput
-  }
-
-  /**
-   * Program deleteMany
-   */
-  export type ProgramDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which Programs to delete
-     */
-    where?: ProgramWhereInput
-    /**
-     * Limit how many Programs to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * Program.syllabi
-   */
-  export type Program$syllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Syllabus
-     */
-    select?: SyllabusSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Syllabus
-     */
-    omit?: SyllabusOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: SyllabusInclude<ExtArgs> | null
-    where?: SyllabusWhereInput
-    orderBy?: SyllabusOrderByWithRelationInput | SyllabusOrderByWithRelationInput[]
-    cursor?: SyllabusWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
-  }
-
-  /**
-   * Program without action
-   */
-  export type ProgramDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-  }
-
-
-  /**
    * Model Syllabus
    */
 
@@ -5095,7 +6392,8 @@ export namespace Prisma {
     rejectedAt: Date | null
     rejectedBy: string | null
     rejectionReason: string | null
-    courseCode: string | null
+    templateId: string | null
+    courseId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -5113,7 +6411,8 @@ export namespace Prisma {
     rejectedAt: Date | null
     rejectedBy: string | null
     rejectionReason: string | null
-    courseCode: string | null
+    templateId: string | null
+    courseId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -5132,7 +6431,8 @@ export namespace Prisma {
     rejectedAt: number
     rejectedBy: number
     rejectionReason: number
-    courseCode: number
+    templateId: number
+    courseId: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -5160,7 +6460,8 @@ export namespace Prisma {
     rejectedAt?: true
     rejectedBy?: true
     rejectionReason?: true
-    courseCode?: true
+    templateId?: true
+    courseId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -5178,7 +6479,8 @@ export namespace Prisma {
     rejectedAt?: true
     rejectedBy?: true
     rejectionReason?: true
-    courseCode?: true
+    templateId?: true
+    courseId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -5197,7 +6499,8 @@ export namespace Prisma {
     rejectedAt?: true
     rejectedBy?: true
     rejectionReason?: true
-    courseCode?: true
+    templateId?: true
+    courseId?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -5303,7 +6606,8 @@ export namespace Prisma {
     rejectedAt: Date | null
     rejectedBy: string | null
     rejectionReason: string | null
-    courseCode: string
+    templateId: string
+    courseId: string
     createdAt: Date
     updatedAt: Date
     _count: SyllabusCountAggregateOutputType | null
@@ -5341,13 +6645,12 @@ export namespace Prisma {
     rejectedAt?: boolean
     rejectedBy?: boolean
     rejectionReason?: boolean
-    courseCode?: boolean
+    templateId?: boolean
+    courseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    programs?: boolean | Syllabus$programsArgs<ExtArgs>
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
-    instructors?: boolean | Syllabus$instructorsArgs<ExtArgs>
-    _count?: boolean | SyllabusCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["syllabus"]>
 
   export type SyllabusSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -5364,9 +6667,11 @@ export namespace Prisma {
     rejectedAt?: boolean
     rejectedBy?: boolean
     rejectionReason?: boolean
-    courseCode?: boolean
+    templateId?: boolean
+    courseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["syllabus"]>
 
@@ -5384,9 +6689,11 @@ export namespace Prisma {
     rejectedAt?: boolean
     rejectedBy?: boolean
     rejectionReason?: boolean
-    courseCode?: boolean
+    templateId?: boolean
+    courseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["syllabus"]>
 
@@ -5404,31 +6711,31 @@ export namespace Prisma {
     rejectedAt?: boolean
     rejectedBy?: boolean
     rejectionReason?: boolean
-    courseCode?: boolean
+    templateId?: boolean
+    courseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "yearLevel" | "status" | "archived" | "deprecated" | "contents" | "approvedAt" | "approvedBy" | "rejectedAt" | "rejectedBy" | "rejectionReason" | "courseCode" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
+  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "yearLevel" | "status" | "archived" | "deprecated" | "contents" | "approvedAt" | "approvedBy" | "rejectedAt" | "rejectedBy" | "rejectionReason" | "templateId" | "courseId" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
   export type SyllabusInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    programs?: boolean | Syllabus$programsArgs<ExtArgs>
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
-    instructors?: boolean | Syllabus$instructorsArgs<ExtArgs>
-    _count?: boolean | SyllabusCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SyllabusIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
   }
   export type SyllabusIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
   }
 
   export type $SyllabusPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Syllabus"
     objects: {
-      programs: Prisma.$ProgramPayload<ExtArgs>[]
+      template: Prisma.$TemplatePayload<ExtArgs>
       courses: Prisma.$CoursesPayload<ExtArgs>
-      instructors: Prisma.$UserPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -5444,7 +6751,8 @@ export namespace Prisma {
       rejectedAt: Date | null
       rejectedBy: string | null
       rejectionReason: string | null
-      courseCode: string
+      templateId: string
+      courseId: string
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["syllabus"]>
@@ -5841,9 +7149,8 @@ export namespace Prisma {
    */
   export interface Prisma__SyllabusClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    programs<T extends Syllabus$programsArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$programsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    template<T extends TemplateDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TemplateDefaultArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     courses<T extends CoursesDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CoursesDefaultArgs<ExtArgs>>): Prisma__CoursesClient<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    instructors<T extends Syllabus$instructorsArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$instructorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5886,7 +7193,8 @@ export namespace Prisma {
     readonly rejectedAt: FieldRef<"Syllabus", 'DateTime'>
     readonly rejectedBy: FieldRef<"Syllabus", 'String'>
     readonly rejectionReason: FieldRef<"Syllabus", 'String'>
-    readonly courseCode: FieldRef<"Syllabus", 'String'>
+    readonly templateId: FieldRef<"Syllabus", 'String'>
+    readonly courseId: FieldRef<"Syllabus", 'String'>
     readonly createdAt: FieldRef<"Syllabus", 'DateTime'>
     readonly updatedAt: FieldRef<"Syllabus", 'DateTime'>
   }
@@ -6288,54 +7596,6 @@ export namespace Prisma {
   }
 
   /**
-   * Syllabus.programs
-   */
-  export type Syllabus$programsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Program
-     */
-    select?: ProgramSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Program
-     */
-    omit?: ProgramOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ProgramInclude<ExtArgs> | null
-    where?: ProgramWhereInput
-    orderBy?: ProgramOrderByWithRelationInput | ProgramOrderByWithRelationInput[]
-    cursor?: ProgramWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: ProgramScalarFieldEnum | ProgramScalarFieldEnum[]
-  }
-
-  /**
-   * Syllabus.instructors
-   */
-  export type Syllabus$instructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the User
-     */
-    select?: UserSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the User
-     */
-    omit?: UserOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: UserInclude<ExtArgs> | null
-    where?: UserWhereInput
-    orderBy?: UserOrderByWithRelationInput | UserOrderByWithRelationInput[]
-    cursor?: UserWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
-  }
-
-  /**
    * Syllabus without action
    */
   export type SyllabusDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6580,6 +7840,8 @@ export namespace Prisma {
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    Syllabus?: boolean | Template$SyllabusArgs<ExtArgs>
+    _count?: boolean | TemplateCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["template"]>
 
   export type TemplateSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -6619,10 +7881,18 @@ export namespace Prisma {
   }
 
   export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "structure" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
+  export type TemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Syllabus?: boolean | Template$SyllabusArgs<ExtArgs>
+    _count?: boolean | TemplateCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type TemplateIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type TemplateIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
 
   export type $TemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Template"
-    objects: {}
+    objects: {
+      Syllabus: Prisma.$SyllabusPayload<ExtArgs>[]
+    }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
@@ -7027,6 +8297,7 @@ export namespace Prisma {
    */
   export interface Prisma__TemplateClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    Syllabus<T extends Template$SyllabusArgs<ExtArgs> = {}>(args?: Subset<T, Template$SyllabusArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7082,6 +8353,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * Filter, which Template to fetch.
      */
     where: TemplateWhereUniqueInput
@@ -7100,6 +8375,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * Filter, which Template to fetch.
      */
     where: TemplateWhereUniqueInput
@@ -7117,6 +8396,10 @@ export namespace Prisma {
      * Omit specific fields from the Template
      */
     omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
     /**
      * Filter, which Template to fetch.
      */
@@ -7166,6 +8449,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * Filter, which Template to fetch.
      */
     where?: TemplateWhereInput
@@ -7213,6 +8500,10 @@ export namespace Prisma {
      * Omit specific fields from the Template
      */
     omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
     /**
      * Filter, which Templates to fetch.
      */
@@ -7262,6 +8553,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * The data needed to create a Template.
      */
     data: XOR<TemplateCreateInput, TemplateUncheckedCreateInput>
@@ -7307,6 +8602,10 @@ export namespace Prisma {
      * Omit specific fields from the Template
      */
     omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
     /**
      * The data needed to update a Template.
      */
@@ -7374,6 +8673,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * The filter to search for the Template to update in case it exists.
      */
     where: TemplateWhereUniqueInput
@@ -7400,6 +8703,10 @@ export namespace Prisma {
      */
     omit?: TemplateOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
+    /**
      * Filter which Template to delete.
      */
     where: TemplateWhereUniqueInput
@@ -7420,6 +8727,30 @@ export namespace Prisma {
   }
 
   /**
+   * Template.Syllabus
+   */
+  export type Template$SyllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Syllabus
+     */
+    select?: SyllabusSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Syllabus
+     */
+    omit?: SyllabusOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SyllabusInclude<ExtArgs> | null
+    where?: SyllabusWhereInput
+    orderBy?: SyllabusOrderByWithRelationInput | SyllabusOrderByWithRelationInput[]
+    cursor?: SyllabusWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
+  }
+
+  /**
    * Template without action
    */
   export type TemplateDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -7431,6 +8762,10 @@ export namespace Prisma {
      * Omit specific fields from the Template
      */
     omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TemplateInclude<ExtArgs> | null
   }
 
 
@@ -7616,7 +8951,7 @@ export namespace Prisma {
     updatedAt?: boolean
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
-    syllabus?: boolean | User$syllabusArgs<ExtArgs>
+    courses?: boolean | User$coursesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -7654,7 +8989,7 @@ export namespace Prisma {
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
-    syllabus?: boolean | User$syllabusArgs<ExtArgs>
+    courses?: boolean | User$coursesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -7665,7 +9000,7 @@ export namespace Prisma {
     objects: {
       sessions: Prisma.$SessionPayload<ExtArgs>[]
       accounts: Prisma.$AccountPayload<ExtArgs>[]
-      syllabus: Prisma.$SyllabusPayload<ExtArgs>[]
+      courses: Prisma.$CoursesPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -8071,7 +9406,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     accounts<T extends User$accountsArgs<ExtArgs> = {}>(args?: Subset<T, User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    syllabus<T extends User$syllabusArgs<ExtArgs> = {}>(args?: Subset<T, User$syllabusArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    courses<T extends User$coursesArgs<ExtArgs> = {}>(args?: Subset<T, User$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8547,27 +9882,27 @@ export namespace Prisma {
   }
 
   /**
-   * User.syllabus
+   * User.courses
    */
-  export type User$syllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+  export type User$coursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     /**
-     * Select specific fields to fetch from the Syllabus
+     * Select specific fields to fetch from the Courses
      */
-    select?: SyllabusSelect<ExtArgs> | null
+    select?: CoursesSelect<ExtArgs> | null
     /**
-     * Omit specific fields from the Syllabus
+     * Omit specific fields from the Courses
      */
-    omit?: SyllabusOmit<ExtArgs> | null
+    omit?: CoursesOmit<ExtArgs> | null
     /**
      * Choose, which related nodes to fetch as well
      */
-    include?: SyllabusInclude<ExtArgs> | null
-    where?: SyllabusWhereInput
-    orderBy?: SyllabusOrderByWithRelationInput | SyllabusOrderByWithRelationInput[]
-    cursor?: SyllabusWhereUniqueInput
+    include?: CoursesInclude<ExtArgs> | null
+    where?: CoursesWhereInput
+    orderBy?: CoursesOrderByWithRelationInput | CoursesOrderByWithRelationInput[]
+    cursor?: CoursesWhereUniqueInput
     take?: number
     skip?: number
-    distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
+    distinct?: CoursesScalarFieldEnum | CoursesScalarFieldEnum[]
   }
 
   /**
@@ -11876,7 +13211,28 @@ export namespace Prisma {
   export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+  export const ProgramScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ProgramScalarFieldEnum = (typeof ProgramScalarFieldEnum)[keyof typeof ProgramScalarFieldEnum]
+
+
+  export const CurriculumScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type CurriculumScalarFieldEnum = (typeof CurriculumScalarFieldEnum)[keyof typeof CurriculumScalarFieldEnum]
+
+
   export const CoursesScalarFieldEnum: {
+    id: 'id',
     courseCode: 'courseCode',
     title: 'title',
     units: 'units',
@@ -11889,22 +13245,12 @@ export namespace Prisma {
 
   export const ClassComponentScalarFieldEnum: {
     id: 'id',
-    courseCode: 'courseCode',
+    courseId: 'courseId',
     type: 'type',
     hours: 'hours'
   };
 
   export type ClassComponentScalarFieldEnum = (typeof ClassComponentScalarFieldEnum)[keyof typeof ClassComponentScalarFieldEnum]
-
-
-  export const ProgramScalarFieldEnum: {
-    id: 'id',
-    name: 'name',
-    createdAt: 'createdAt',
-    updatedAt: 'updatedAt'
-  };
-
-  export type ProgramScalarFieldEnum = (typeof ProgramScalarFieldEnum)[keyof typeof ProgramScalarFieldEnum]
 
 
   export const SyllabusScalarFieldEnum: {
@@ -11921,7 +13267,8 @@ export namespace Prisma {
     rejectedAt: 'rejectedAt',
     rejectedBy: 'rejectedBy',
     rejectionReason: 'rejectionReason',
-    courseCode: 'courseCode',
+    templateId: 'templateId',
+    courseId: 'courseId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -12056,16 +13403,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
+   * Reference to a field of type 'DateTime'
    */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
     
 
 
   /**
-   * Reference to a field of type 'DateTime'
+   * Reference to a field of type 'Int'
    */
-  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
     
 
 
@@ -12114,119 +13461,6 @@ export namespace Prisma {
    */
 
 
-  export type CoursesWhereInput = {
-    AND?: CoursesWhereInput | CoursesWhereInput[]
-    OR?: CoursesWhereInput[]
-    NOT?: CoursesWhereInput | CoursesWhereInput[]
-    courseCode?: StringFilter<"Courses"> | string
-    title?: StringFilter<"Courses"> | string
-    units?: IntFilter<"Courses"> | number
-    createdAt?: DateTimeFilter<"Courses"> | Date | string
-    updatedAt?: DateTimeFilter<"Courses"> | Date | string
-    classes?: ClassComponentListRelationFilter
-    syllabi?: SyllabusListRelationFilter
-  }
-
-  export type CoursesOrderByWithRelationInput = {
-    courseCode?: SortOrder
-    title?: SortOrder
-    units?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    classes?: ClassComponentOrderByRelationAggregateInput
-    syllabi?: SyllabusOrderByRelationAggregateInput
-  }
-
-  export type CoursesWhereUniqueInput = Prisma.AtLeast<{
-    courseCode?: string
-    AND?: CoursesWhereInput | CoursesWhereInput[]
-    OR?: CoursesWhereInput[]
-    NOT?: CoursesWhereInput | CoursesWhereInput[]
-    title?: StringFilter<"Courses"> | string
-    units?: IntFilter<"Courses"> | number
-    createdAt?: DateTimeFilter<"Courses"> | Date | string
-    updatedAt?: DateTimeFilter<"Courses"> | Date | string
-    classes?: ClassComponentListRelationFilter
-    syllabi?: SyllabusListRelationFilter
-  }, "courseCode">
-
-  export type CoursesOrderByWithAggregationInput = {
-    courseCode?: SortOrder
-    title?: SortOrder
-    units?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    _count?: CoursesCountOrderByAggregateInput
-    _avg?: CoursesAvgOrderByAggregateInput
-    _max?: CoursesMaxOrderByAggregateInput
-    _min?: CoursesMinOrderByAggregateInput
-    _sum?: CoursesSumOrderByAggregateInput
-  }
-
-  export type CoursesScalarWhereWithAggregatesInput = {
-    AND?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
-    OR?: CoursesScalarWhereWithAggregatesInput[]
-    NOT?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
-    courseCode?: StringWithAggregatesFilter<"Courses"> | string
-    title?: StringWithAggregatesFilter<"Courses"> | string
-    units?: IntWithAggregatesFilter<"Courses"> | number
-    createdAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
-    updatedAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
-  }
-
-  export type ClassComponentWhereInput = {
-    AND?: ClassComponentWhereInput | ClassComponentWhereInput[]
-    OR?: ClassComponentWhereInput[]
-    NOT?: ClassComponentWhereInput | ClassComponentWhereInput[]
-    id?: StringFilter<"ClassComponent"> | string
-    courseCode?: StringFilter<"ClassComponent"> | string
-    type?: EnumClassTypeFilter<"ClassComponent"> | $Enums.ClassType
-    hours?: IntFilter<"ClassComponent"> | number
-    course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
-  }
-
-  export type ClassComponentOrderByWithRelationInput = {
-    id?: SortOrder
-    courseCode?: SortOrder
-    type?: SortOrder
-    hours?: SortOrder
-    course?: CoursesOrderByWithRelationInput
-  }
-
-  export type ClassComponentWhereUniqueInput = Prisma.AtLeast<{
-    id?: string
-    courseCode_type?: ClassComponentCourseCodeTypeCompoundUniqueInput
-    AND?: ClassComponentWhereInput | ClassComponentWhereInput[]
-    OR?: ClassComponentWhereInput[]
-    NOT?: ClassComponentWhereInput | ClassComponentWhereInput[]
-    courseCode?: StringFilter<"ClassComponent"> | string
-    type?: EnumClassTypeFilter<"ClassComponent"> | $Enums.ClassType
-    hours?: IntFilter<"ClassComponent"> | number
-    course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
-  }, "id" | "courseCode_type">
-
-  export type ClassComponentOrderByWithAggregationInput = {
-    id?: SortOrder
-    courseCode?: SortOrder
-    type?: SortOrder
-    hours?: SortOrder
-    _count?: ClassComponentCountOrderByAggregateInput
-    _avg?: ClassComponentAvgOrderByAggregateInput
-    _max?: ClassComponentMaxOrderByAggregateInput
-    _min?: ClassComponentMinOrderByAggregateInput
-    _sum?: ClassComponentSumOrderByAggregateInput
-  }
-
-  export type ClassComponentScalarWhereWithAggregatesInput = {
-    AND?: ClassComponentScalarWhereWithAggregatesInput | ClassComponentScalarWhereWithAggregatesInput[]
-    OR?: ClassComponentScalarWhereWithAggregatesInput[]
-    NOT?: ClassComponentScalarWhereWithAggregatesInput | ClassComponentScalarWhereWithAggregatesInput[]
-    id?: StringWithAggregatesFilter<"ClassComponent"> | string
-    courseCode?: StringWithAggregatesFilter<"ClassComponent"> | string
-    type?: EnumClassTypeWithAggregatesFilter<"ClassComponent"> | $Enums.ClassType
-    hours?: IntWithAggregatesFilter<"ClassComponent"> | number
-  }
-
   export type ProgramWhereInput = {
     AND?: ProgramWhereInput | ProgramWhereInput[]
     OR?: ProgramWhereInput[]
@@ -12235,7 +13469,7 @@ export namespace Prisma {
     name?: StringFilter<"Program"> | string
     createdAt?: DateTimeFilter<"Program"> | Date | string
     updatedAt?: DateTimeFilter<"Program"> | Date | string
-    syllabi?: SyllabusListRelationFilter
+    courses?: CoursesListRelationFilter
   }
 
   export type ProgramOrderByWithRelationInput = {
@@ -12243,7 +13477,7 @@ export namespace Prisma {
     name?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-    syllabi?: SyllabusOrderByRelationAggregateInput
+    courses?: CoursesOrderByRelationAggregateInput
   }
 
   export type ProgramWhereUniqueInput = Prisma.AtLeast<{
@@ -12254,7 +13488,7 @@ export namespace Prisma {
     name?: StringFilter<"Program"> | string
     createdAt?: DateTimeFilter<"Program"> | Date | string
     updatedAt?: DateTimeFilter<"Program"> | Date | string
-    syllabi?: SyllabusListRelationFilter
+    courses?: CoursesListRelationFilter
   }, "id">
 
   export type ProgramOrderByWithAggregationInput = {
@@ -12277,6 +13511,183 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Program"> | Date | string
   }
 
+  export type CurriculumWhereInput = {
+    AND?: CurriculumWhereInput | CurriculumWhereInput[]
+    OR?: CurriculumWhereInput[]
+    NOT?: CurriculumWhereInput | CurriculumWhereInput[]
+    id?: StringFilter<"Curriculum"> | string
+    name?: StringFilter<"Curriculum"> | string
+    createdAt?: DateTimeFilter<"Curriculum"> | Date | string
+    updatedAt?: DateTimeFilter<"Curriculum"> | Date | string
+    courses?: CoursesListRelationFilter
+  }
+
+  export type CurriculumOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    courses?: CoursesOrderByRelationAggregateInput
+  }
+
+  export type CurriculumWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CurriculumWhereInput | CurriculumWhereInput[]
+    OR?: CurriculumWhereInput[]
+    NOT?: CurriculumWhereInput | CurriculumWhereInput[]
+    name?: StringFilter<"Curriculum"> | string
+    createdAt?: DateTimeFilter<"Curriculum"> | Date | string
+    updatedAt?: DateTimeFilter<"Curriculum"> | Date | string
+    courses?: CoursesListRelationFilter
+  }, "id">
+
+  export type CurriculumOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CurriculumCountOrderByAggregateInput
+    _max?: CurriculumMaxOrderByAggregateInput
+    _min?: CurriculumMinOrderByAggregateInput
+  }
+
+  export type CurriculumScalarWhereWithAggregatesInput = {
+    AND?: CurriculumScalarWhereWithAggregatesInput | CurriculumScalarWhereWithAggregatesInput[]
+    OR?: CurriculumScalarWhereWithAggregatesInput[]
+    NOT?: CurriculumScalarWhereWithAggregatesInput | CurriculumScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Curriculum"> | string
+    name?: StringWithAggregatesFilter<"Curriculum"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"Curriculum"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Curriculum"> | Date | string
+  }
+
+  export type CoursesWhereInput = {
+    AND?: CoursesWhereInput | CoursesWhereInput[]
+    OR?: CoursesWhereInput[]
+    NOT?: CoursesWhereInput | CoursesWhereInput[]
+    id?: StringFilter<"Courses"> | string
+    courseCode?: StringFilter<"Courses"> | string
+    title?: StringFilter<"Courses"> | string
+    units?: IntFilter<"Courses"> | number
+    createdAt?: DateTimeFilter<"Courses"> | Date | string
+    updatedAt?: DateTimeFilter<"Courses"> | Date | string
+    classes?: ClassComponentListRelationFilter
+    curriculum?: CurriculumListRelationFilter
+    programs?: ProgramListRelationFilter
+    syllabi?: SyllabusListRelationFilter
+    instructors?: UserListRelationFilter
+  }
+
+  export type CoursesOrderByWithRelationInput = {
+    id?: SortOrder
+    courseCode?: SortOrder
+    title?: SortOrder
+    units?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    classes?: ClassComponentOrderByRelationAggregateInput
+    curriculum?: CurriculumOrderByRelationAggregateInput
+    programs?: ProgramOrderByRelationAggregateInput
+    syllabi?: SyllabusOrderByRelationAggregateInput
+    instructors?: UserOrderByRelationAggregateInput
+  }
+
+  export type CoursesWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CoursesWhereInput | CoursesWhereInput[]
+    OR?: CoursesWhereInput[]
+    NOT?: CoursesWhereInput | CoursesWhereInput[]
+    courseCode?: StringFilter<"Courses"> | string
+    title?: StringFilter<"Courses"> | string
+    units?: IntFilter<"Courses"> | number
+    createdAt?: DateTimeFilter<"Courses"> | Date | string
+    updatedAt?: DateTimeFilter<"Courses"> | Date | string
+    classes?: ClassComponentListRelationFilter
+    curriculum?: CurriculumListRelationFilter
+    programs?: ProgramListRelationFilter
+    syllabi?: SyllabusListRelationFilter
+    instructors?: UserListRelationFilter
+  }, "id">
+
+  export type CoursesOrderByWithAggregationInput = {
+    id?: SortOrder
+    courseCode?: SortOrder
+    title?: SortOrder
+    units?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CoursesCountOrderByAggregateInput
+    _avg?: CoursesAvgOrderByAggregateInput
+    _max?: CoursesMaxOrderByAggregateInput
+    _min?: CoursesMinOrderByAggregateInput
+    _sum?: CoursesSumOrderByAggregateInput
+  }
+
+  export type CoursesScalarWhereWithAggregatesInput = {
+    AND?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
+    OR?: CoursesScalarWhereWithAggregatesInput[]
+    NOT?: CoursesScalarWhereWithAggregatesInput | CoursesScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Courses"> | string
+    courseCode?: StringWithAggregatesFilter<"Courses"> | string
+    title?: StringWithAggregatesFilter<"Courses"> | string
+    units?: IntWithAggregatesFilter<"Courses"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
+  }
+
+  export type ClassComponentWhereInput = {
+    AND?: ClassComponentWhereInput | ClassComponentWhereInput[]
+    OR?: ClassComponentWhereInput[]
+    NOT?: ClassComponentWhereInput | ClassComponentWhereInput[]
+    id?: StringFilter<"ClassComponent"> | string
+    courseId?: StringFilter<"ClassComponent"> | string
+    type?: EnumClassTypeFilter<"ClassComponent"> | $Enums.ClassType
+    hours?: IntFilter<"ClassComponent"> | number
+    course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
+  }
+
+  export type ClassComponentOrderByWithRelationInput = {
+    id?: SortOrder
+    courseId?: SortOrder
+    type?: SortOrder
+    hours?: SortOrder
+    course?: CoursesOrderByWithRelationInput
+  }
+
+  export type ClassComponentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    courseId_type?: ClassComponentCourseIdTypeCompoundUniqueInput
+    AND?: ClassComponentWhereInput | ClassComponentWhereInput[]
+    OR?: ClassComponentWhereInput[]
+    NOT?: ClassComponentWhereInput | ClassComponentWhereInput[]
+    courseId?: StringFilter<"ClassComponent"> | string
+    type?: EnumClassTypeFilter<"ClassComponent"> | $Enums.ClassType
+    hours?: IntFilter<"ClassComponent"> | number
+    course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
+  }, "id" | "courseId_type">
+
+  export type ClassComponentOrderByWithAggregationInput = {
+    id?: SortOrder
+    courseId?: SortOrder
+    type?: SortOrder
+    hours?: SortOrder
+    _count?: ClassComponentCountOrderByAggregateInput
+    _avg?: ClassComponentAvgOrderByAggregateInput
+    _max?: ClassComponentMaxOrderByAggregateInput
+    _min?: ClassComponentMinOrderByAggregateInput
+    _sum?: ClassComponentSumOrderByAggregateInput
+  }
+
+  export type ClassComponentScalarWhereWithAggregatesInput = {
+    AND?: ClassComponentScalarWhereWithAggregatesInput | ClassComponentScalarWhereWithAggregatesInput[]
+    OR?: ClassComponentScalarWhereWithAggregatesInput[]
+    NOT?: ClassComponentScalarWhereWithAggregatesInput | ClassComponentScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ClassComponent"> | string
+    courseId?: StringWithAggregatesFilter<"ClassComponent"> | string
+    type?: EnumClassTypeWithAggregatesFilter<"ClassComponent"> | $Enums.ClassType
+    hours?: IntWithAggregatesFilter<"ClassComponent"> | number
+  }
+
   export type SyllabusWhereInput = {
     AND?: SyllabusWhereInput | SyllabusWhereInput[]
     OR?: SyllabusWhereInput[]
@@ -12294,12 +13705,12 @@ export namespace Prisma {
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
-    courseCode?: StringFilter<"Syllabus"> | string
+    templateId?: StringFilter<"Syllabus"> | string
+    courseId?: StringFilter<"Syllabus"> | string
     createdAt?: DateTimeFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
-    programs?: ProgramListRelationFilter
+    template?: XOR<TemplateScalarRelationFilter, TemplateWhereInput>
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
-    instructors?: UserListRelationFilter
   }
 
   export type SyllabusOrderByWithRelationInput = {
@@ -12316,12 +13727,12 @@ export namespace Prisma {
     rejectedAt?: SortOrderInput | SortOrder
     rejectedBy?: SortOrderInput | SortOrder
     rejectionReason?: SortOrderInput | SortOrder
-    courseCode?: SortOrder
+    templateId?: SortOrder
+    courseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-    programs?: ProgramOrderByRelationAggregateInput
+    template?: TemplateOrderByWithRelationInput
     courses?: CoursesOrderByWithRelationInput
-    instructors?: UserOrderByRelationAggregateInput
   }
 
   export type SyllabusWhereUniqueInput = Prisma.AtLeast<{
@@ -12341,12 +13752,12 @@ export namespace Prisma {
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
-    courseCode?: StringFilter<"Syllabus"> | string
+    templateId?: StringFilter<"Syllabus"> | string
+    courseId?: StringFilter<"Syllabus"> | string
     createdAt?: DateTimeFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
-    programs?: ProgramListRelationFilter
+    template?: XOR<TemplateScalarRelationFilter, TemplateWhereInput>
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
-    instructors?: UserListRelationFilter
   }, "id">
 
   export type SyllabusOrderByWithAggregationInput = {
@@ -12363,7 +13774,8 @@ export namespace Prisma {
     rejectedAt?: SortOrderInput | SortOrder
     rejectedBy?: SortOrderInput | SortOrder
     rejectionReason?: SortOrderInput | SortOrder
-    courseCode?: SortOrder
+    templateId?: SortOrder
+    courseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SyllabusCountOrderByAggregateInput
@@ -12390,7 +13802,8 @@ export namespace Prisma {
     rejectedAt?: DateTimeNullableWithAggregatesFilter<"Syllabus"> | Date | string | null
     rejectedBy?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
     rejectionReason?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
-    courseCode?: StringWithAggregatesFilter<"Syllabus"> | string
+    templateId?: StringWithAggregatesFilter<"Syllabus"> | string
+    courseId?: StringWithAggregatesFilter<"Syllabus"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Syllabus"> | Date | string
   }
@@ -12408,6 +13821,7 @@ export namespace Prisma {
     version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
+    Syllabus?: SyllabusListRelationFilter
   }
 
   export type TemplateOrderByWithRelationInput = {
@@ -12420,6 +13834,7 @@ export namespace Prisma {
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    Syllabus?: SyllabusOrderByRelationAggregateInput
   }
 
   export type TemplateWhereUniqueInput = Prisma.AtLeast<{
@@ -12435,6 +13850,7 @@ export namespace Prisma {
     version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
+    Syllabus?: SyllabusListRelationFilter
   }, "id">
 
   export type TemplateOrderByWithAggregationInput = {
@@ -12482,7 +13898,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
-    syllabus?: SyllabusListRelationFilter
+    courses?: CoursesListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -12495,7 +13911,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     sessions?: SessionOrderByRelationAggregateInput
     accounts?: AccountOrderByRelationAggregateInput
-    syllabus?: SyllabusOrderByRelationAggregateInput
+    courses?: CoursesOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -12511,7 +13927,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
-    syllabus?: SyllabusListRelationFilter
+    courses?: CoursesListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -12762,132 +14178,20 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Verification"> | Date | string
   }
 
-  export type CoursesCreateInput = {
-    courseCode?: string
-    title: string
-    units: number
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentCreateNestedManyWithoutCourseInput
-    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-  }
-
-  export type CoursesUncheckedCreateInput = {
-    courseCode?: string
-    title: string
-    units: number
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
-    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-  }
-
-  export type CoursesUpdateInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
-    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-  }
-
-  export type CoursesUncheckedUpdateInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
-    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-  }
-
-  export type CoursesCreateManyInput = {
-    courseCode?: string
-    title: string
-    units: number
-    createdAt?: Date | string
-    updatedAt?: Date | string
-  }
-
-  export type CoursesUpdateManyMutationInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type CoursesUncheckedUpdateManyInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ClassComponentCreateInput = {
-    id?: string
-    type: $Enums.ClassType
-    hours: number
-    course: CoursesCreateNestedOneWithoutClassesInput
-  }
-
-  export type ClassComponentUncheckedCreateInput = {
-    id?: string
-    courseCode: string
-    type: $Enums.ClassType
-    hours: number
-  }
-
-  export type ClassComponentUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
-    hours?: IntFieldUpdateOperationsInput | number
-    course?: CoursesUpdateOneRequiredWithoutClassesNestedInput
-  }
-
-  export type ClassComponentUncheckedUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    courseCode?: StringFieldUpdateOperationsInput | string
-    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
-    hours?: IntFieldUpdateOperationsInput | number
-  }
-
-  export type ClassComponentCreateManyInput = {
-    id?: string
-    courseCode: string
-    type: $Enums.ClassType
-    hours: number
-  }
-
-  export type ClassComponentUpdateManyMutationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
-    hours?: IntFieldUpdateOperationsInput | number
-  }
-
-  export type ClassComponentUncheckedUpdateManyInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    courseCode?: StringFieldUpdateOperationsInput | string
-    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
-    hours?: IntFieldUpdateOperationsInput | number
-  }
-
   export type ProgramCreateInput = {
-    id?: string
+    id: string
     name: string
     createdAt?: Date | string
     updatedAt?: Date | string
-    syllabi?: SyllabusCreateNestedManyWithoutProgramsInput
+    courses?: CoursesCreateNestedManyWithoutProgramsInput
   }
 
   export type ProgramUncheckedCreateInput = {
-    id?: string
+    id: string
     name: string
     createdAt?: Date | string
     updatedAt?: Date | string
-    syllabi?: SyllabusUncheckedCreateNestedManyWithoutProgramsInput
+    courses?: CoursesUncheckedCreateNestedManyWithoutProgramsInput
   }
 
   export type ProgramUpdateInput = {
@@ -12895,7 +14199,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    syllabi?: SyllabusUpdateManyWithoutProgramsNestedInput
+    courses?: CoursesUpdateManyWithoutProgramsNestedInput
   }
 
   export type ProgramUncheckedUpdateInput = {
@@ -12903,11 +14207,11 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    syllabi?: SyllabusUncheckedUpdateManyWithoutProgramsNestedInput
+    courses?: CoursesUncheckedUpdateManyWithoutProgramsNestedInput
   }
 
   export type ProgramCreateManyInput = {
-    id?: string
+    id: string
     name: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12927,6 +14231,190 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type CurriculumCreateInput = {
+    id?: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    courses?: CoursesCreateNestedManyWithoutCurriculumInput
+  }
+
+  export type CurriculumUncheckedCreateInput = {
+    id?: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    courses?: CoursesUncheckedCreateNestedManyWithoutCurriculumInput
+  }
+
+  export type CurriculumUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    courses?: CoursesUpdateManyWithoutCurriculumNestedInput
+  }
+
+  export type CurriculumUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    courses?: CoursesUncheckedUpdateManyWithoutCurriculumNestedInput
+  }
+
+  export type CurriculumCreateManyInput = {
+    id?: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CurriculumUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CurriculumUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CoursesCreateInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
+    programs?: ProgramCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
+    instructors?: UserCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesUncheckedCreateInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
+    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
+    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesCreateManyInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CoursesUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CoursesUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassComponentCreateInput = {
+    id?: string
+    type: $Enums.ClassType
+    hours: number
+    course: CoursesCreateNestedOneWithoutClassesInput
+  }
+
+  export type ClassComponentUncheckedCreateInput = {
+    id?: string
+    courseId: string
+    type: $Enums.ClassType
+    hours: number
+  }
+
+  export type ClassComponentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
+    hours?: IntFieldUpdateOperationsInput | number
+    course?: CoursesUpdateOneRequiredWithoutClassesNestedInput
+  }
+
+  export type ClassComponentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
+    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
+    hours?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type ClassComponentCreateManyInput = {
+    id?: string
+    courseId: string
+    type: $Enums.ClassType
+    hours: number
+  }
+
+  export type ClassComponentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
+    hours?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type ClassComponentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
+    type?: EnumClassTypeFieldUpdateOperationsInput | $Enums.ClassType
+    hours?: IntFieldUpdateOperationsInput | number
+  }
+
   export type SyllabusCreateInput = {
     id?: string
     academicYear: string
@@ -12943,9 +14431,8 @@ export namespace Prisma {
     rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    programs?: ProgramCreateNestedManyWithoutSyllabiInput
+    template: TemplateCreateNestedOneWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
-    instructors?: UserCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUncheckedCreateInput = {
@@ -12962,11 +14449,10 @@ export namespace Prisma {
     rejectedAt?: Date | string | null
     rejectedBy?: string | null
     rejectionReason?: string | null
-    courseCode: string
+    templateId: string
+    courseId: string
     createdAt?: Date | string
     updatedAt?: Date | string
-    programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
-    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusUpdateInput = {
@@ -12985,9 +14471,8 @@ export namespace Prisma {
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUpdateManyWithoutSyllabiNestedInput
+    template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
-    instructors?: UserUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateInput = {
@@ -13004,11 +14489,10 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
-    courseCode?: StringFieldUpdateOperationsInput | string
+    templateId?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusCreateManyInput = {
@@ -13025,7 +14509,8 @@ export namespace Prisma {
     rejectedAt?: Date | string | null
     rejectedBy?: string | null
     rejectionReason?: string | null
-    courseCode: string
+    templateId: string
+    courseId: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -13062,7 +14547,8 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
-    courseCode?: StringFieldUpdateOperationsInput | string
+    templateId?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -13077,6 +14563,7 @@ export namespace Prisma {
     version: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    Syllabus?: SyllabusCreateNestedManyWithoutTemplateInput
   }
 
   export type TemplateUncheckedCreateInput = {
@@ -13089,6 +14576,7 @@ export namespace Prisma {
     version: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    Syllabus?: SyllabusUncheckedCreateNestedManyWithoutTemplateInput
   }
 
   export type TemplateUpdateInput = {
@@ -13101,6 +14589,7 @@ export namespace Prisma {
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    Syllabus?: SyllabusUpdateManyWithoutTemplateNestedInput
   }
 
   export type TemplateUncheckedUpdateInput = {
@@ -13113,6 +14602,7 @@ export namespace Prisma {
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    Syllabus?: SyllabusUncheckedUpdateManyWithoutTemplateNestedInput
   }
 
   export type TemplateCreateManyInput = {
@@ -13161,7 +14651,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -13174,7 +14664,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUpdateInput = {
@@ -13187,7 +14677,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -13200,7 +14690,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -13497,17 +14987,6 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[]
-    notIn?: number[]
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[]
@@ -13519,159 +14998,14 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
-  export type ClassComponentListRelationFilter = {
-    every?: ClassComponentWhereInput
-    some?: ClassComponentWhereInput
-    none?: ClassComponentWhereInput
+  export type CoursesListRelationFilter = {
+    every?: CoursesWhereInput
+    some?: CoursesWhereInput
+    none?: CoursesWhereInput
   }
 
-  export type SyllabusListRelationFilter = {
-    every?: SyllabusWhereInput
-    some?: SyllabusWhereInput
-    none?: SyllabusWhereInput
-  }
-
-  export type ClassComponentOrderByRelationAggregateInput = {
+  export type CoursesOrderByRelationAggregateInput = {
     _count?: SortOrder
-  }
-
-  export type SyllabusOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
-  export type CoursesCountOrderByAggregateInput = {
-    courseCode?: SortOrder
-    title?: SortOrder
-    units?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type CoursesAvgOrderByAggregateInput = {
-    units?: SortOrder
-  }
-
-  export type CoursesMaxOrderByAggregateInput = {
-    courseCode?: SortOrder
-    title?: SortOrder
-    units?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type CoursesMinOrderByAggregateInput = {
-    courseCode?: SortOrder
-    title?: SortOrder
-    units?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type CoursesSumOrderByAggregateInput = {
-    units?: SortOrder
-  }
-
-  export type StringWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[]
-    notIn?: string[]
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[]
-    notIn?: number[]
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
-  }
-
-  export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[]
-    notIn?: Date[] | string[]
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
-  }
-
-  export type EnumClassTypeFilter<$PrismaModel = never> = {
-    equals?: $Enums.ClassType | EnumClassTypeFieldRefInput<$PrismaModel>
-    in?: $Enums.ClassType[]
-    notIn?: $Enums.ClassType[]
-    not?: NestedEnumClassTypeFilter<$PrismaModel> | $Enums.ClassType
-  }
-
-  export type CoursesScalarRelationFilter = {
-    is?: CoursesWhereInput
-    isNot?: CoursesWhereInput
-  }
-
-  export type ClassComponentCourseCodeTypeCompoundUniqueInput = {
-    courseCode: string
-    type: $Enums.ClassType
-  }
-
-  export type ClassComponentCountOrderByAggregateInput = {
-    id?: SortOrder
-    courseCode?: SortOrder
-    type?: SortOrder
-    hours?: SortOrder
-  }
-
-  export type ClassComponentAvgOrderByAggregateInput = {
-    hours?: SortOrder
-  }
-
-  export type ClassComponentMaxOrderByAggregateInput = {
-    id?: SortOrder
-    courseCode?: SortOrder
-    type?: SortOrder
-    hours?: SortOrder
-  }
-
-  export type ClassComponentMinOrderByAggregateInput = {
-    id?: SortOrder
-    courseCode?: SortOrder
-    type?: SortOrder
-    hours?: SortOrder
-  }
-
-  export type ClassComponentSumOrderByAggregateInput = {
-    hours?: SortOrder
-  }
-
-  export type EnumClassTypeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.ClassType | EnumClassTypeFieldRefInput<$PrismaModel>
-    in?: $Enums.ClassType[]
-    notIn?: $Enums.ClassType[]
-    not?: NestedEnumClassTypeWithAggregatesFilter<$PrismaModel> | $Enums.ClassType
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedEnumClassTypeFilter<$PrismaModel>
-    _max?: NestedEnumClassTypeFilter<$PrismaModel>
   }
 
   export type ProgramCountOrderByAggregateInput = {
@@ -13693,6 +15027,226 @@ export namespace Prisma {
     name?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type StringWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[]
+    notIn?: string[]
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[]
+    notIn?: Date[] | string[]
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type CurriculumCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CurriculumMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CurriculumMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type ClassComponentListRelationFilter = {
+    every?: ClassComponentWhereInput
+    some?: ClassComponentWhereInput
+    none?: ClassComponentWhereInput
+  }
+
+  export type CurriculumListRelationFilter = {
+    every?: CurriculumWhereInput
+    some?: CurriculumWhereInput
+    none?: CurriculumWhereInput
+  }
+
+  export type ProgramListRelationFilter = {
+    every?: ProgramWhereInput
+    some?: ProgramWhereInput
+    none?: ProgramWhereInput
+  }
+
+  export type SyllabusListRelationFilter = {
+    every?: SyllabusWhereInput
+    some?: SyllabusWhereInput
+    none?: SyllabusWhereInput
+  }
+
+  export type UserListRelationFilter = {
+    every?: UserWhereInput
+    some?: UserWhereInput
+    none?: UserWhereInput
+  }
+
+  export type ClassComponentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CurriculumOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ProgramOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SyllabusOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type UserOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CoursesCountOrderByAggregateInput = {
+    id?: SortOrder
+    courseCode?: SortOrder
+    title?: SortOrder
+    units?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CoursesAvgOrderByAggregateInput = {
+    units?: SortOrder
+  }
+
+  export type CoursesMaxOrderByAggregateInput = {
+    id?: SortOrder
+    courseCode?: SortOrder
+    title?: SortOrder
+    units?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CoursesMinOrderByAggregateInput = {
+    id?: SortOrder
+    courseCode?: SortOrder
+    title?: SortOrder
+    units?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CoursesSumOrderByAggregateInput = {
+    units?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type EnumClassTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.ClassType | EnumClassTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ClassType[]
+    notIn?: $Enums.ClassType[]
+    not?: NestedEnumClassTypeFilter<$PrismaModel> | $Enums.ClassType
+  }
+
+  export type CoursesScalarRelationFilter = {
+    is?: CoursesWhereInput
+    isNot?: CoursesWhereInput
+  }
+
+  export type ClassComponentCourseIdTypeCompoundUniqueInput = {
+    courseId: string
+    type: $Enums.ClassType
+  }
+
+  export type ClassComponentCountOrderByAggregateInput = {
+    id?: SortOrder
+    courseId?: SortOrder
+    type?: SortOrder
+    hours?: SortOrder
+  }
+
+  export type ClassComponentAvgOrderByAggregateInput = {
+    hours?: SortOrder
+  }
+
+  export type ClassComponentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    courseId?: SortOrder
+    type?: SortOrder
+    hours?: SortOrder
+  }
+
+  export type ClassComponentMinOrderByAggregateInput = {
+    id?: SortOrder
+    courseId?: SortOrder
+    type?: SortOrder
+    hours?: SortOrder
+  }
+
+  export type ClassComponentSumOrderByAggregateInput = {
+    hours?: SortOrder
+  }
+
+  export type EnumClassTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ClassType | EnumClassTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ClassType[]
+    notIn?: $Enums.ClassType[]
+    not?: NestedEnumClassTypeWithAggregatesFilter<$PrismaModel> | $Enums.ClassType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumClassTypeFilter<$PrismaModel>
+    _max?: NestedEnumClassTypeFilter<$PrismaModel>
   }
 
   export type EnumSyllabusStatusFilter<$PrismaModel = never> = {
@@ -13750,29 +15304,14 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
-  export type ProgramListRelationFilter = {
-    every?: ProgramWhereInput
-    some?: ProgramWhereInput
-    none?: ProgramWhereInput
-  }
-
-  export type UserListRelationFilter = {
-    every?: UserWhereInput
-    some?: UserWhereInput
-    none?: UserWhereInput
+  export type TemplateScalarRelationFilter = {
+    is?: TemplateWhereInput
+    isNot?: TemplateWhereInput
   }
 
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
-  }
-
-  export type ProgramOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
-  export type UserOrderByRelationAggregateInput = {
-    _count?: SortOrder
   }
 
   export type SyllabusCountOrderByAggregateInput = {
@@ -13789,7 +15328,8 @@ export namespace Prisma {
     rejectedAt?: SortOrder
     rejectedBy?: SortOrder
     rejectionReason?: SortOrder
-    courseCode?: SortOrder
+    templateId?: SortOrder
+    courseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -13811,7 +15351,8 @@ export namespace Prisma {
     rejectedAt?: SortOrder
     rejectedBy?: SortOrder
     rejectionReason?: SortOrder
-    courseCode?: SortOrder
+    templateId?: SortOrder
+    courseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -13829,7 +15370,8 @@ export namespace Prisma {
     rejectedAt?: SortOrder
     rejectedBy?: SortOrder
     rejectionReason?: SortOrder
-    courseCode?: SortOrder
+    templateId?: SortOrder
+    courseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -14126,11 +15668,107 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type CoursesCreateNestedManyWithoutProgramsInput = {
+    create?: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput> | CoursesCreateWithoutProgramsInput[] | CoursesUncheckedCreateWithoutProgramsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutProgramsInput | CoursesCreateOrConnectWithoutProgramsInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+  }
+
+  export type CoursesUncheckedCreateNestedManyWithoutProgramsInput = {
+    create?: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput> | CoursesCreateWithoutProgramsInput[] | CoursesUncheckedCreateWithoutProgramsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutProgramsInput | CoursesCreateOrConnectWithoutProgramsInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+  }
+
+  export type StringFieldUpdateOperationsInput = {
+    set?: string
+  }
+
+  export type DateTimeFieldUpdateOperationsInput = {
+    set?: Date | string
+  }
+
+  export type CoursesUpdateManyWithoutProgramsNestedInput = {
+    create?: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput> | CoursesCreateWithoutProgramsInput[] | CoursesUncheckedCreateWithoutProgramsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutProgramsInput | CoursesCreateOrConnectWithoutProgramsInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutProgramsInput | CoursesUpsertWithWhereUniqueWithoutProgramsInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutProgramsInput | CoursesUpdateWithWhereUniqueWithoutProgramsInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutProgramsInput | CoursesUpdateManyWithWhereWithoutProgramsInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+  }
+
+  export type CoursesUncheckedUpdateManyWithoutProgramsNestedInput = {
+    create?: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput> | CoursesCreateWithoutProgramsInput[] | CoursesUncheckedCreateWithoutProgramsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutProgramsInput | CoursesCreateOrConnectWithoutProgramsInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutProgramsInput | CoursesUpsertWithWhereUniqueWithoutProgramsInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutProgramsInput | CoursesUpdateWithWhereUniqueWithoutProgramsInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutProgramsInput | CoursesUpdateManyWithWhereWithoutProgramsInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+  }
+
+  export type CoursesCreateNestedManyWithoutCurriculumInput = {
+    create?: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput> | CoursesCreateWithoutCurriculumInput[] | CoursesUncheckedCreateWithoutCurriculumInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutCurriculumInput | CoursesCreateOrConnectWithoutCurriculumInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+  }
+
+  export type CoursesUncheckedCreateNestedManyWithoutCurriculumInput = {
+    create?: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput> | CoursesCreateWithoutCurriculumInput[] | CoursesUncheckedCreateWithoutCurriculumInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutCurriculumInput | CoursesCreateOrConnectWithoutCurriculumInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+  }
+
+  export type CoursesUpdateManyWithoutCurriculumNestedInput = {
+    create?: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput> | CoursesCreateWithoutCurriculumInput[] | CoursesUncheckedCreateWithoutCurriculumInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutCurriculumInput | CoursesCreateOrConnectWithoutCurriculumInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutCurriculumInput | CoursesUpsertWithWhereUniqueWithoutCurriculumInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutCurriculumInput | CoursesUpdateWithWhereUniqueWithoutCurriculumInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutCurriculumInput | CoursesUpdateManyWithWhereWithoutCurriculumInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+  }
+
+  export type CoursesUncheckedUpdateManyWithoutCurriculumNestedInput = {
+    create?: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput> | CoursesCreateWithoutCurriculumInput[] | CoursesUncheckedCreateWithoutCurriculumInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutCurriculumInput | CoursesCreateOrConnectWithoutCurriculumInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutCurriculumInput | CoursesUpsertWithWhereUniqueWithoutCurriculumInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutCurriculumInput | CoursesUpdateWithWhereUniqueWithoutCurriculumInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutCurriculumInput | CoursesUpdateManyWithWhereWithoutCurriculumInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+  }
+
   export type ClassComponentCreateNestedManyWithoutCourseInput = {
     create?: XOR<ClassComponentCreateWithoutCourseInput, ClassComponentUncheckedCreateWithoutCourseInput> | ClassComponentCreateWithoutCourseInput[] | ClassComponentUncheckedCreateWithoutCourseInput[]
     connectOrCreate?: ClassComponentCreateOrConnectWithoutCourseInput | ClassComponentCreateOrConnectWithoutCourseInput[]
     createMany?: ClassComponentCreateManyCourseInputEnvelope
     connect?: ClassComponentWhereUniqueInput | ClassComponentWhereUniqueInput[]
+  }
+
+  export type CurriculumCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput> | CurriculumCreateWithoutCoursesInput[] | CurriculumUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: CurriculumCreateOrConnectWithoutCoursesInput | CurriculumCreateOrConnectWithoutCoursesInput[]
+    connect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+  }
+
+  export type ProgramCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput> | ProgramCreateWithoutCoursesInput[] | ProgramUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: ProgramCreateOrConnectWithoutCoursesInput | ProgramCreateOrConnectWithoutCoursesInput[]
+    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
   }
 
   export type SyllabusCreateNestedManyWithoutCoursesInput = {
@@ -14140,11 +15778,29 @@ export namespace Prisma {
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
+  export type UserCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+  }
+
   export type ClassComponentUncheckedCreateNestedManyWithoutCourseInput = {
     create?: XOR<ClassComponentCreateWithoutCourseInput, ClassComponentUncheckedCreateWithoutCourseInput> | ClassComponentCreateWithoutCourseInput[] | ClassComponentUncheckedCreateWithoutCourseInput[]
     connectOrCreate?: ClassComponentCreateOrConnectWithoutCourseInput | ClassComponentCreateOrConnectWithoutCourseInput[]
     createMany?: ClassComponentCreateManyCourseInputEnvelope
     connect?: ClassComponentWhereUniqueInput | ClassComponentWhereUniqueInput[]
+  }
+
+  export type CurriculumUncheckedCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput> | CurriculumCreateWithoutCoursesInput[] | CurriculumUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: CurriculumCreateOrConnectWithoutCoursesInput | CurriculumCreateOrConnectWithoutCoursesInput[]
+    connect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+  }
+
+  export type ProgramUncheckedCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput> | ProgramCreateWithoutCoursesInput[] | ProgramUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: ProgramCreateOrConnectWithoutCoursesInput | ProgramCreateOrConnectWithoutCoursesInput[]
+    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
   }
 
   export type SyllabusUncheckedCreateNestedManyWithoutCoursesInput = {
@@ -14154,8 +15810,10 @@ export namespace Prisma {
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
-  export type StringFieldUpdateOperationsInput = {
-    set?: string
+  export type UserUncheckedCreateNestedManyWithoutCoursesInput = {
+    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
   export type IntFieldUpdateOperationsInput = {
@@ -14164,10 +15822,6 @@ export namespace Prisma {
     decrement?: number
     multiply?: number
     divide?: number
-  }
-
-  export type DateTimeFieldUpdateOperationsInput = {
-    set?: Date | string
   }
 
   export type ClassComponentUpdateManyWithoutCourseNestedInput = {
@@ -14184,6 +15838,32 @@ export namespace Prisma {
     deleteMany?: ClassComponentScalarWhereInput | ClassComponentScalarWhereInput[]
   }
 
+  export type CurriculumUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput> | CurriculumCreateWithoutCoursesInput[] | CurriculumUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: CurriculumCreateOrConnectWithoutCoursesInput | CurriculumCreateOrConnectWithoutCoursesInput[]
+    upsert?: CurriculumUpsertWithWhereUniqueWithoutCoursesInput | CurriculumUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    disconnect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    delete?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    connect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    update?: CurriculumUpdateWithWhereUniqueWithoutCoursesInput | CurriculumUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: CurriculumUpdateManyWithWhereWithoutCoursesInput | CurriculumUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: CurriculumScalarWhereInput | CurriculumScalarWhereInput[]
+  }
+
+  export type ProgramUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput> | ProgramCreateWithoutCoursesInput[] | ProgramUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: ProgramCreateOrConnectWithoutCoursesInput | ProgramCreateOrConnectWithoutCoursesInput[]
+    upsert?: ProgramUpsertWithWhereUniqueWithoutCoursesInput | ProgramUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    disconnect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    delete?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    update?: ProgramUpdateWithWhereUniqueWithoutCoursesInput | ProgramUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: ProgramUpdateManyWithWhereWithoutCoursesInput | ProgramUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+  }
+
   export type SyllabusUpdateManyWithoutCoursesNestedInput = {
     create?: XOR<SyllabusCreateWithoutCoursesInput, SyllabusUncheckedCreateWithoutCoursesInput> | SyllabusCreateWithoutCoursesInput[] | SyllabusUncheckedCreateWithoutCoursesInput[]
     connectOrCreate?: SyllabusCreateOrConnectWithoutCoursesInput | SyllabusCreateOrConnectWithoutCoursesInput[]
@@ -14196,6 +15876,19 @@ export namespace Prisma {
     update?: SyllabusUpdateWithWhereUniqueWithoutCoursesInput | SyllabusUpdateWithWhereUniqueWithoutCoursesInput[]
     updateMany?: SyllabusUpdateManyWithWhereWithoutCoursesInput | SyllabusUpdateManyWithWhereWithoutCoursesInput[]
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
+  export type UserUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutCoursesInput | UserUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutCoursesInput | UserUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutCoursesInput | UserUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
   }
 
   export type ClassComponentUncheckedUpdateManyWithoutCourseNestedInput = {
@@ -14212,6 +15905,32 @@ export namespace Prisma {
     deleteMany?: ClassComponentScalarWhereInput | ClassComponentScalarWhereInput[]
   }
 
+  export type CurriculumUncheckedUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput> | CurriculumCreateWithoutCoursesInput[] | CurriculumUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: CurriculumCreateOrConnectWithoutCoursesInput | CurriculumCreateOrConnectWithoutCoursesInput[]
+    upsert?: CurriculumUpsertWithWhereUniqueWithoutCoursesInput | CurriculumUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    disconnect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    delete?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    connect?: CurriculumWhereUniqueInput | CurriculumWhereUniqueInput[]
+    update?: CurriculumUpdateWithWhereUniqueWithoutCoursesInput | CurriculumUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: CurriculumUpdateManyWithWhereWithoutCoursesInput | CurriculumUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: CurriculumScalarWhereInput | CurriculumScalarWhereInput[]
+  }
+
+  export type ProgramUncheckedUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput> | ProgramCreateWithoutCoursesInput[] | ProgramUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: ProgramCreateOrConnectWithoutCoursesInput | ProgramCreateOrConnectWithoutCoursesInput[]
+    upsert?: ProgramUpsertWithWhereUniqueWithoutCoursesInput | ProgramUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    disconnect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    delete?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+    update?: ProgramUpdateWithWhereUniqueWithoutCoursesInput | ProgramUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: ProgramUpdateManyWithWhereWithoutCoursesInput | ProgramUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+  }
+
   export type SyllabusUncheckedUpdateManyWithoutCoursesNestedInput = {
     create?: XOR<SyllabusCreateWithoutCoursesInput, SyllabusUncheckedCreateWithoutCoursesInput> | SyllabusCreateWithoutCoursesInput[] | SyllabusUncheckedCreateWithoutCoursesInput[]
     connectOrCreate?: SyllabusCreateOrConnectWithoutCoursesInput | SyllabusCreateOrConnectWithoutCoursesInput[]
@@ -14224,6 +15943,19 @@ export namespace Prisma {
     update?: SyllabusUpdateWithWhereUniqueWithoutCoursesInput | SyllabusUpdateWithWhereUniqueWithoutCoursesInput[]
     updateMany?: SyllabusUpdateManyWithWhereWithoutCoursesInput | SyllabusUpdateManyWithWhereWithoutCoursesInput[]
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
+  export type UserUncheckedUpdateManyWithoutCoursesNestedInput = {
+    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutCoursesInput | UserUpsertWithWhereUniqueWithoutCoursesInput[]
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutCoursesInput | UserUpdateWithWhereUniqueWithoutCoursesInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutCoursesInput | UserUpdateManyWithWhereWithoutCoursesInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
   }
 
   export type CoursesCreateNestedOneWithoutClassesInput = {
@@ -14244,72 +15976,16 @@ export namespace Prisma {
     update?: XOR<XOR<CoursesUpdateToOneWithWhereWithoutClassesInput, CoursesUpdateWithoutClassesInput>, CoursesUncheckedUpdateWithoutClassesInput>
   }
 
-  export type SyllabusCreateNestedManyWithoutProgramsInput = {
-    create?: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput> | SyllabusCreateWithoutProgramsInput[] | SyllabusUncheckedCreateWithoutProgramsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutProgramsInput | SyllabusCreateOrConnectWithoutProgramsInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-  }
-
-  export type SyllabusUncheckedCreateNestedManyWithoutProgramsInput = {
-    create?: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput> | SyllabusCreateWithoutProgramsInput[] | SyllabusUncheckedCreateWithoutProgramsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutProgramsInput | SyllabusCreateOrConnectWithoutProgramsInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-  }
-
-  export type SyllabusUpdateManyWithoutProgramsNestedInput = {
-    create?: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput> | SyllabusCreateWithoutProgramsInput[] | SyllabusUncheckedCreateWithoutProgramsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutProgramsInput | SyllabusCreateOrConnectWithoutProgramsInput[]
-    upsert?: SyllabusUpsertWithWhereUniqueWithoutProgramsInput | SyllabusUpsertWithWhereUniqueWithoutProgramsInput[]
-    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    update?: SyllabusUpdateWithWhereUniqueWithoutProgramsInput | SyllabusUpdateWithWhereUniqueWithoutProgramsInput[]
-    updateMany?: SyllabusUpdateManyWithWhereWithoutProgramsInput | SyllabusUpdateManyWithWhereWithoutProgramsInput[]
-    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
-  }
-
-  export type SyllabusUncheckedUpdateManyWithoutProgramsNestedInput = {
-    create?: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput> | SyllabusCreateWithoutProgramsInput[] | SyllabusUncheckedCreateWithoutProgramsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutProgramsInput | SyllabusCreateOrConnectWithoutProgramsInput[]
-    upsert?: SyllabusUpsertWithWhereUniqueWithoutProgramsInput | SyllabusUpsertWithWhereUniqueWithoutProgramsInput[]
-    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    update?: SyllabusUpdateWithWhereUniqueWithoutProgramsInput | SyllabusUpdateWithWhereUniqueWithoutProgramsInput[]
-    updateMany?: SyllabusUpdateManyWithWhereWithoutProgramsInput | SyllabusUpdateManyWithWhereWithoutProgramsInput[]
-    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
-  }
-
-  export type ProgramCreateNestedManyWithoutSyllabiInput = {
-    create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
-    connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
-    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
+  export type TemplateCreateNestedOneWithoutSyllabusInput = {
+    create?: XOR<TemplateCreateWithoutSyllabusInput, TemplateUncheckedCreateWithoutSyllabusInput>
+    connectOrCreate?: TemplateCreateOrConnectWithoutSyllabusInput
+    connect?: TemplateWhereUniqueInput
   }
 
   export type CoursesCreateNestedOneWithoutSyllabiInput = {
     create?: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
     connectOrCreate?: CoursesCreateOrConnectWithoutSyllabiInput
     connect?: CoursesWhereUniqueInput
-  }
-
-  export type UserCreateNestedManyWithoutSyllabusInput = {
-    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-  }
-
-  export type ProgramUncheckedCreateNestedManyWithoutSyllabiInput = {
-    create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
-    connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
-    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-  }
-
-  export type UserUncheckedCreateNestedManyWithoutSyllabusInput = {
-    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
   export type EnumSyllabusStatusFieldUpdateOperationsInput = {
@@ -14328,17 +16004,12 @@ export namespace Prisma {
     set?: string | null
   }
 
-  export type ProgramUpdateManyWithoutSyllabiNestedInput = {
-    create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
-    connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
-    upsert?: ProgramUpsertWithWhereUniqueWithoutSyllabiInput | ProgramUpsertWithWhereUniqueWithoutSyllabiInput[]
-    set?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    disconnect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    delete?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    update?: ProgramUpdateWithWhereUniqueWithoutSyllabiInput | ProgramUpdateWithWhereUniqueWithoutSyllabiInput[]
-    updateMany?: ProgramUpdateManyWithWhereWithoutSyllabiInput | ProgramUpdateManyWithWhereWithoutSyllabiInput[]
-    deleteMany?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+  export type TemplateUpdateOneRequiredWithoutSyllabusNestedInput = {
+    create?: XOR<TemplateCreateWithoutSyllabusInput, TemplateUncheckedCreateWithoutSyllabusInput>
+    connectOrCreate?: TemplateCreateOrConnectWithoutSyllabusInput
+    upsert?: TemplateUpsertWithoutSyllabusInput
+    connect?: TemplateWhereUniqueInput
+    update?: XOR<XOR<TemplateUpdateToOneWithWhereWithoutSyllabusInput, TemplateUpdateWithoutSyllabusInput>, TemplateUncheckedUpdateWithoutSyllabusInput>
   }
 
   export type CoursesUpdateOneRequiredWithoutSyllabiNestedInput = {
@@ -14349,43 +16020,46 @@ export namespace Prisma {
     update?: XOR<XOR<CoursesUpdateToOneWithWhereWithoutSyllabiInput, CoursesUpdateWithoutSyllabiInput>, CoursesUncheckedUpdateWithoutSyllabiInput>
   }
 
-  export type UserUpdateManyWithoutSyllabusNestedInput = {
-    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
-    upsert?: UserUpsertWithWhereUniqueWithoutSyllabusInput | UserUpsertWithWhereUniqueWithoutSyllabusInput[]
-    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    update?: UserUpdateWithWhereUniqueWithoutSyllabusInput | UserUpdateWithWhereUniqueWithoutSyllabusInput[]
-    updateMany?: UserUpdateManyWithWhereWithoutSyllabusInput | UserUpdateManyWithWhereWithoutSyllabusInput[]
-    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  export type SyllabusCreateNestedManyWithoutTemplateInput = {
+    create?: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput> | SyllabusCreateWithoutTemplateInput[] | SyllabusUncheckedCreateWithoutTemplateInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutTemplateInput | SyllabusCreateOrConnectWithoutTemplateInput[]
+    createMany?: SyllabusCreateManyTemplateInputEnvelope
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
-  export type ProgramUncheckedUpdateManyWithoutSyllabiNestedInput = {
-    create?: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput> | ProgramCreateWithoutSyllabiInput[] | ProgramUncheckedCreateWithoutSyllabiInput[]
-    connectOrCreate?: ProgramCreateOrConnectWithoutSyllabiInput | ProgramCreateOrConnectWithoutSyllabiInput[]
-    upsert?: ProgramUpsertWithWhereUniqueWithoutSyllabiInput | ProgramUpsertWithWhereUniqueWithoutSyllabiInput[]
-    set?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    disconnect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    delete?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    connect?: ProgramWhereUniqueInput | ProgramWhereUniqueInput[]
-    update?: ProgramUpdateWithWhereUniqueWithoutSyllabiInput | ProgramUpdateWithWhereUniqueWithoutSyllabiInput[]
-    updateMany?: ProgramUpdateManyWithWhereWithoutSyllabiInput | ProgramUpdateManyWithWhereWithoutSyllabiInput[]
-    deleteMany?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+  export type SyllabusUncheckedCreateNestedManyWithoutTemplateInput = {
+    create?: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput> | SyllabusCreateWithoutTemplateInput[] | SyllabusUncheckedCreateWithoutTemplateInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutTemplateInput | SyllabusCreateOrConnectWithoutTemplateInput[]
+    createMany?: SyllabusCreateManyTemplateInputEnvelope
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
-  export type UserUncheckedUpdateManyWithoutSyllabusNestedInput = {
-    create?: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput> | UserCreateWithoutSyllabusInput[] | UserUncheckedCreateWithoutSyllabusInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutSyllabusInput | UserCreateOrConnectWithoutSyllabusInput[]
-    upsert?: UserUpsertWithWhereUniqueWithoutSyllabusInput | UserUpsertWithWhereUniqueWithoutSyllabusInput[]
-    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    update?: UserUpdateWithWhereUniqueWithoutSyllabusInput | UserUpdateWithWhereUniqueWithoutSyllabusInput[]
-    updateMany?: UserUpdateManyWithWhereWithoutSyllabusInput | UserUpdateManyWithWhereWithoutSyllabusInput[]
-    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  export type SyllabusUpdateManyWithoutTemplateNestedInput = {
+    create?: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput> | SyllabusCreateWithoutTemplateInput[] | SyllabusUncheckedCreateWithoutTemplateInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutTemplateInput | SyllabusCreateOrConnectWithoutTemplateInput[]
+    upsert?: SyllabusUpsertWithWhereUniqueWithoutTemplateInput | SyllabusUpsertWithWhereUniqueWithoutTemplateInput[]
+    createMany?: SyllabusCreateManyTemplateInputEnvelope
+    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    update?: SyllabusUpdateWithWhereUniqueWithoutTemplateInput | SyllabusUpdateWithWhereUniqueWithoutTemplateInput[]
+    updateMany?: SyllabusUpdateManyWithWhereWithoutTemplateInput | SyllabusUpdateManyWithWhereWithoutTemplateInput[]
+    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
+  export type SyllabusUncheckedUpdateManyWithoutTemplateNestedInput = {
+    create?: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput> | SyllabusCreateWithoutTemplateInput[] | SyllabusUncheckedCreateWithoutTemplateInput[]
+    connectOrCreate?: SyllabusCreateOrConnectWithoutTemplateInput | SyllabusCreateOrConnectWithoutTemplateInput[]
+    upsert?: SyllabusUpsertWithWhereUniqueWithoutTemplateInput | SyllabusUpsertWithWhereUniqueWithoutTemplateInput[]
+    createMany?: SyllabusCreateManyTemplateInputEnvelope
+    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+    update?: SyllabusUpdateWithWhereUniqueWithoutTemplateInput | SyllabusUpdateWithWhereUniqueWithoutTemplateInput[]
+    updateMany?: SyllabusUpdateManyWithWhereWithoutTemplateInput | SyllabusUpdateManyWithWhereWithoutTemplateInput[]
+    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
   }
 
   export type SessionCreateNestedManyWithoutUserInput = {
@@ -14402,10 +16076,10 @@ export namespace Prisma {
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
   }
 
-  export type SyllabusCreateNestedManyWithoutInstructorsInput = {
-    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+  export type CoursesCreateNestedManyWithoutInstructorsInput = {
+    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
   }
 
   export type SessionUncheckedCreateNestedManyWithoutUserInput = {
@@ -14422,10 +16096,10 @@ export namespace Prisma {
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
   }
 
-  export type SyllabusUncheckedCreateNestedManyWithoutInstructorsInput = {
-    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+  export type CoursesUncheckedCreateNestedManyWithoutInstructorsInput = {
+    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
   }
 
   export type BoolFieldUpdateOperationsInput = {
@@ -14460,17 +16134,17 @@ export namespace Prisma {
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
   }
 
-  export type SyllabusUpdateManyWithoutInstructorsNestedInput = {
-    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
-    upsert?: SyllabusUpsertWithWhereUniqueWithoutInstructorsInput | SyllabusUpsertWithWhereUniqueWithoutInstructorsInput[]
-    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    update?: SyllabusUpdateWithWhereUniqueWithoutInstructorsInput | SyllabusUpdateWithWhereUniqueWithoutInstructorsInput[]
-    updateMany?: SyllabusUpdateManyWithWhereWithoutInstructorsInput | SyllabusUpdateManyWithWhereWithoutInstructorsInput[]
-    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  export type CoursesUpdateManyWithoutInstructorsNestedInput = {
+    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutInstructorsInput | CoursesUpsertWithWhereUniqueWithoutInstructorsInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutInstructorsInput | CoursesUpdateWithWhereUniqueWithoutInstructorsInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutInstructorsInput | CoursesUpdateManyWithWhereWithoutInstructorsInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
   }
 
   export type SessionUncheckedUpdateManyWithoutUserNestedInput = {
@@ -14501,17 +16175,17 @@ export namespace Prisma {
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
   }
 
-  export type SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput = {
-    create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
-    upsert?: SyllabusUpsertWithWhereUniqueWithoutInstructorsInput | SyllabusUpsertWithWhereUniqueWithoutInstructorsInput[]
-    set?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    disconnect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    delete?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-    update?: SyllabusUpdateWithWhereUniqueWithoutInstructorsInput | SyllabusUpdateWithWhereUniqueWithoutInstructorsInput[]
-    updateMany?: SyllabusUpdateManyWithWhereWithoutInstructorsInput | SyllabusUpdateManyWithWhereWithoutInstructorsInput[]
-    deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  export type CoursesUncheckedUpdateManyWithoutInstructorsNestedInput = {
+    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
+    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
+    upsert?: CoursesUpsertWithWhereUniqueWithoutInstructorsInput | CoursesUpsertWithWhereUniqueWithoutInstructorsInput[]
+    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
+    update?: CoursesUpdateWithWhereUniqueWithoutInstructorsInput | CoursesUpdateWithWhereUniqueWithoutInstructorsInput[]
+    updateMany?: CoursesUpdateManyWithWhereWithoutInstructorsInput | CoursesUpdateManyWithWhereWithoutInstructorsInput[]
+    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutSessionsInput = {
@@ -14556,17 +16230,6 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
-  export type NestedIntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[]
-    notIn?: number[]
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[]
@@ -14595,6 +16258,31 @@ export namespace Prisma {
     _max?: NestedStringFilter<$PrismaModel>
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[]
+    notIn?: Date[] | string[]
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[]
@@ -14620,20 +16308,6 @@ export namespace Prisma {
     gt?: number | FloatFieldRefInput<$PrismaModel>
     gte?: number | FloatFieldRefInput<$PrismaModel>
     not?: NestedFloatFilter<$PrismaModel> | number
-  }
-
-  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[]
-    notIn?: Date[] | string[]
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
   export type NestedEnumClassTypeFilter<$PrismaModel = never> = {
@@ -14781,6 +16455,112 @@ export namespace Prisma {
     _max?: NestedBoolFilter<$PrismaModel>
   }
 
+  export type CoursesCreateWithoutProgramsInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
+    instructors?: UserCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesUncheckedCreateWithoutProgramsInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
+    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesCreateOrConnectWithoutProgramsInput = {
+    where: CoursesWhereUniqueInput
+    create: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput>
+  }
+
+  export type CoursesUpsertWithWhereUniqueWithoutProgramsInput = {
+    where: CoursesWhereUniqueInput
+    update: XOR<CoursesUpdateWithoutProgramsInput, CoursesUncheckedUpdateWithoutProgramsInput>
+    create: XOR<CoursesCreateWithoutProgramsInput, CoursesUncheckedCreateWithoutProgramsInput>
+  }
+
+  export type CoursesUpdateWithWhereUniqueWithoutProgramsInput = {
+    where: CoursesWhereUniqueInput
+    data: XOR<CoursesUpdateWithoutProgramsInput, CoursesUncheckedUpdateWithoutProgramsInput>
+  }
+
+  export type CoursesUpdateManyWithWhereWithoutProgramsInput = {
+    where: CoursesScalarWhereInput
+    data: XOR<CoursesUpdateManyMutationInput, CoursesUncheckedUpdateManyWithoutProgramsInput>
+  }
+
+  export type CoursesScalarWhereInput = {
+    AND?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+    OR?: CoursesScalarWhereInput[]
+    NOT?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+    id?: StringFilter<"Courses"> | string
+    courseCode?: StringFilter<"Courses"> | string
+    title?: StringFilter<"Courses"> | string
+    units?: IntFilter<"Courses"> | number
+    createdAt?: DateTimeFilter<"Courses"> | Date | string
+    updatedAt?: DateTimeFilter<"Courses"> | Date | string
+  }
+
+  export type CoursesCreateWithoutCurriculumInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentCreateNestedManyWithoutCourseInput
+    programs?: ProgramCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
+    instructors?: UserCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesUncheckedCreateWithoutCurriculumInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
+    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
+    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesCreateOrConnectWithoutCurriculumInput = {
+    where: CoursesWhereUniqueInput
+    create: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput>
+  }
+
+  export type CoursesUpsertWithWhereUniqueWithoutCurriculumInput = {
+    where: CoursesWhereUniqueInput
+    update: XOR<CoursesUpdateWithoutCurriculumInput, CoursesUncheckedUpdateWithoutCurriculumInput>
+    create: XOR<CoursesCreateWithoutCurriculumInput, CoursesUncheckedCreateWithoutCurriculumInput>
+  }
+
+  export type CoursesUpdateWithWhereUniqueWithoutCurriculumInput = {
+    where: CoursesWhereUniqueInput
+    data: XOR<CoursesUpdateWithoutCurriculumInput, CoursesUncheckedUpdateWithoutCurriculumInput>
+  }
+
+  export type CoursesUpdateManyWithWhereWithoutCurriculumInput = {
+    where: CoursesScalarWhereInput
+    data: XOR<CoursesUpdateManyMutationInput, CoursesUncheckedUpdateManyWithoutCurriculumInput>
+  }
+
   export type ClassComponentCreateWithoutCourseInput = {
     id?: string
     type: $Enums.ClassType
@@ -14802,6 +16582,44 @@ export namespace Prisma {
     data: ClassComponentCreateManyCourseInput | ClassComponentCreateManyCourseInput[]
   }
 
+  export type CurriculumCreateWithoutCoursesInput = {
+    id?: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CurriculumUncheckedCreateWithoutCoursesInput = {
+    id?: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CurriculumCreateOrConnectWithoutCoursesInput = {
+    where: CurriculumWhereUniqueInput
+    create: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput>
+  }
+
+  export type ProgramCreateWithoutCoursesInput = {
+    id: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProgramUncheckedCreateWithoutCoursesInput = {
+    id: string
+    name: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProgramCreateOrConnectWithoutCoursesInput = {
+    where: ProgramWhereUniqueInput
+    create: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput>
+  }
+
   export type SyllabusCreateWithoutCoursesInput = {
     id?: string
     academicYear: string
@@ -14818,8 +16636,7 @@ export namespace Prisma {
     rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    programs?: ProgramCreateNestedManyWithoutSyllabiInput
-    instructors?: UserCreateNestedManyWithoutSyllabusInput
+    template: TemplateCreateNestedOneWithoutSyllabusInput
   }
 
   export type SyllabusUncheckedCreateWithoutCoursesInput = {
@@ -14836,10 +16653,9 @@ export namespace Prisma {
     rejectedAt?: Date | string | null
     rejectedBy?: string | null
     rejectionReason?: string | null
+    templateId: string
     createdAt?: Date | string
     updatedAt?: Date | string
-    programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
-    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusCreateOrConnectWithoutCoursesInput = {
@@ -14849,6 +16665,35 @@ export namespace Prisma {
 
   export type SyllabusCreateManyCoursesInputEnvelope = {
     data: SyllabusCreateManyCoursesInput | SyllabusCreateManyCoursesInput[]
+  }
+
+  export type UserCreateWithoutCoursesInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accounts?: AccountCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutCoursesInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutCoursesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput>
   }
 
   export type ClassComponentUpsertWithWhereUniqueWithoutCourseInput = {
@@ -14872,9 +16717,61 @@ export namespace Prisma {
     OR?: ClassComponentScalarWhereInput[]
     NOT?: ClassComponentScalarWhereInput | ClassComponentScalarWhereInput[]
     id?: StringFilter<"ClassComponent"> | string
-    courseCode?: StringFilter<"ClassComponent"> | string
+    courseId?: StringFilter<"ClassComponent"> | string
     type?: EnumClassTypeFilter<"ClassComponent"> | $Enums.ClassType
     hours?: IntFilter<"ClassComponent"> | number
+  }
+
+  export type CurriculumUpsertWithWhereUniqueWithoutCoursesInput = {
+    where: CurriculumWhereUniqueInput
+    update: XOR<CurriculumUpdateWithoutCoursesInput, CurriculumUncheckedUpdateWithoutCoursesInput>
+    create: XOR<CurriculumCreateWithoutCoursesInput, CurriculumUncheckedCreateWithoutCoursesInput>
+  }
+
+  export type CurriculumUpdateWithWhereUniqueWithoutCoursesInput = {
+    where: CurriculumWhereUniqueInput
+    data: XOR<CurriculumUpdateWithoutCoursesInput, CurriculumUncheckedUpdateWithoutCoursesInput>
+  }
+
+  export type CurriculumUpdateManyWithWhereWithoutCoursesInput = {
+    where: CurriculumScalarWhereInput
+    data: XOR<CurriculumUpdateManyMutationInput, CurriculumUncheckedUpdateManyWithoutCoursesInput>
+  }
+
+  export type CurriculumScalarWhereInput = {
+    AND?: CurriculumScalarWhereInput | CurriculumScalarWhereInput[]
+    OR?: CurriculumScalarWhereInput[]
+    NOT?: CurriculumScalarWhereInput | CurriculumScalarWhereInput[]
+    id?: StringFilter<"Curriculum"> | string
+    name?: StringFilter<"Curriculum"> | string
+    createdAt?: DateTimeFilter<"Curriculum"> | Date | string
+    updatedAt?: DateTimeFilter<"Curriculum"> | Date | string
+  }
+
+  export type ProgramUpsertWithWhereUniqueWithoutCoursesInput = {
+    where: ProgramWhereUniqueInput
+    update: XOR<ProgramUpdateWithoutCoursesInput, ProgramUncheckedUpdateWithoutCoursesInput>
+    create: XOR<ProgramCreateWithoutCoursesInput, ProgramUncheckedCreateWithoutCoursesInput>
+  }
+
+  export type ProgramUpdateWithWhereUniqueWithoutCoursesInput = {
+    where: ProgramWhereUniqueInput
+    data: XOR<ProgramUpdateWithoutCoursesInput, ProgramUncheckedUpdateWithoutCoursesInput>
+  }
+
+  export type ProgramUpdateManyWithWhereWithoutCoursesInput = {
+    where: ProgramScalarWhereInput
+    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyWithoutCoursesInput>
+  }
+
+  export type ProgramScalarWhereInput = {
+    AND?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+    OR?: ProgramScalarWhereInput[]
+    NOT?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
+    id?: StringFilter<"Program"> | string
+    name?: StringFilter<"Program"> | string
+    createdAt?: DateTimeFilter<"Program"> | Date | string
+    updatedAt?: DateTimeFilter<"Program"> | Date | string
   }
 
   export type SyllabusUpsertWithWhereUniqueWithoutCoursesInput = {
@@ -14910,27 +16807,65 @@ export namespace Prisma {
     rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
     rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
     rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
-    courseCode?: StringFilter<"Syllabus"> | string
+    templateId?: StringFilter<"Syllabus"> | string
+    courseId?: StringFilter<"Syllabus"> | string
     createdAt?: DateTimeFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
   }
 
+  export type UserUpsertWithWhereUniqueWithoutCoursesInput = {
+    where: UserWhereUniqueInput
+    update: XOR<UserUpdateWithoutCoursesInput, UserUncheckedUpdateWithoutCoursesInput>
+    create: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput>
+  }
+
+  export type UserUpdateWithWhereUniqueWithoutCoursesInput = {
+    where: UserWhereUniqueInput
+    data: XOR<UserUpdateWithoutCoursesInput, UserUncheckedUpdateWithoutCoursesInput>
+  }
+
+  export type UserUpdateManyWithWhereWithoutCoursesInput = {
+    where: UserScalarWhereInput
+    data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutCoursesInput>
+  }
+
+  export type UserScalarWhereInput = {
+    AND?: UserScalarWhereInput | UserScalarWhereInput[]
+    OR?: UserScalarWhereInput[]
+    NOT?: UserScalarWhereInput | UserScalarWhereInput[]
+    id?: StringFilter<"User"> | string
+    name?: StringFilter<"User"> | string
+    email?: StringFilter<"User"> | string
+    emailVerified?: BoolFilter<"User"> | boolean
+    image?: StringNullableFilter<"User"> | string | null
+    createdAt?: DateTimeFilter<"User"> | Date | string
+    updatedAt?: DateTimeFilter<"User"> | Date | string
+  }
+
   export type CoursesCreateWithoutClassesInput = {
-    courseCode?: string
+    id?: string
+    courseCode: string
     title: string
     units: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
+    programs?: ProgramCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
+    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateWithoutClassesInput = {
-    courseCode?: string
+    id?: string
+    courseCode: string
     title: string
     units: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
+    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
+    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesCreateOrConnectWithoutClassesInput = {
@@ -14950,24 +16885,164 @@ export namespace Prisma {
   }
 
   export type CoursesUpdateWithoutClassesInput = {
+    id?: StringFieldUpdateOperationsInput | string
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateWithoutClassesInput = {
+    id?: StringFieldUpdateOperationsInput | string
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
-  export type SyllabusCreateWithoutProgramsInput = {
+  export type TemplateCreateWithoutSyllabusInput = {
+    id?: string
+    name: string
+    description?: string | null
+    status?: string
+    path: string
+    structure?: NullableJsonNullValueInput | InputJsonValue
+    version: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TemplateUncheckedCreateWithoutSyllabusInput = {
+    id?: string
+    name: string
+    description?: string | null
+    status?: string
+    path: string
+    structure?: NullableJsonNullValueInput | InputJsonValue
+    version: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TemplateCreateOrConnectWithoutSyllabusInput = {
+    where: TemplateWhereUniqueInput
+    create: XOR<TemplateCreateWithoutSyllabusInput, TemplateUncheckedCreateWithoutSyllabusInput>
+  }
+
+  export type CoursesCreateWithoutSyllabiInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
+    programs?: ProgramCreateNestedManyWithoutCoursesInput
+    instructors?: UserCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesUncheckedCreateWithoutSyllabiInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
+    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
+    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesCreateOrConnectWithoutSyllabiInput = {
+    where: CoursesWhereUniqueInput
+    create: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
+  }
+
+  export type TemplateUpsertWithoutSyllabusInput = {
+    update: XOR<TemplateUpdateWithoutSyllabusInput, TemplateUncheckedUpdateWithoutSyllabusInput>
+    create: XOR<TemplateCreateWithoutSyllabusInput, TemplateUncheckedCreateWithoutSyllabusInput>
+    where?: TemplateWhereInput
+  }
+
+  export type TemplateUpdateToOneWithWhereWithoutSyllabusInput = {
+    where?: TemplateWhereInput
+    data: XOR<TemplateUpdateWithoutSyllabusInput, TemplateUncheckedUpdateWithoutSyllabusInput>
+  }
+
+  export type TemplateUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TemplateUncheckedUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CoursesUpsertWithoutSyllabiInput = {
+    update: XOR<CoursesUpdateWithoutSyllabiInput, CoursesUncheckedUpdateWithoutSyllabiInput>
+    create: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
+    where?: CoursesWhereInput
+  }
+
+  export type CoursesUpdateToOneWithWhereWithoutSyllabiInput = {
+    where?: CoursesWhereInput
+    data: XOR<CoursesUpdateWithoutSyllabiInput, CoursesUncheckedUpdateWithoutSyllabiInput>
+  }
+
+  export type CoursesUpdateWithoutSyllabiInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateWithoutSyllabiInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type SyllabusCreateWithoutTemplateInput = {
     id?: string
     academicYear: string
     semester: string
@@ -14984,10 +17059,9 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     courses: CoursesCreateNestedOneWithoutSyllabiInput
-    instructors?: UserCreateNestedManyWithoutSyllabusInput
   }
 
-  export type SyllabusUncheckedCreateWithoutProgramsInput = {
+  export type SyllabusUncheckedCreateWithoutTemplateInput = {
     id?: string
     academicYear: string
     semester: string
@@ -15001,186 +17075,34 @@ export namespace Prisma {
     rejectedAt?: Date | string | null
     rejectedBy?: string | null
     rejectionReason?: string | null
-    courseCode: string
+    courseId: string
     createdAt?: Date | string
     updatedAt?: Date | string
-    instructors?: UserUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
-  export type SyllabusCreateOrConnectWithoutProgramsInput = {
+  export type SyllabusCreateOrConnectWithoutTemplateInput = {
     where: SyllabusWhereUniqueInput
-    create: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput>
+    create: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput>
   }
 
-  export type SyllabusUpsertWithWhereUniqueWithoutProgramsInput = {
+  export type SyllabusCreateManyTemplateInputEnvelope = {
+    data: SyllabusCreateManyTemplateInput | SyllabusCreateManyTemplateInput[]
+  }
+
+  export type SyllabusUpsertWithWhereUniqueWithoutTemplateInput = {
     where: SyllabusWhereUniqueInput
-    update: XOR<SyllabusUpdateWithoutProgramsInput, SyllabusUncheckedUpdateWithoutProgramsInput>
-    create: XOR<SyllabusCreateWithoutProgramsInput, SyllabusUncheckedCreateWithoutProgramsInput>
+    update: XOR<SyllabusUpdateWithoutTemplateInput, SyllabusUncheckedUpdateWithoutTemplateInput>
+    create: XOR<SyllabusCreateWithoutTemplateInput, SyllabusUncheckedCreateWithoutTemplateInput>
   }
 
-  export type SyllabusUpdateWithWhereUniqueWithoutProgramsInput = {
+  export type SyllabusUpdateWithWhereUniqueWithoutTemplateInput = {
     where: SyllabusWhereUniqueInput
-    data: XOR<SyllabusUpdateWithoutProgramsInput, SyllabusUncheckedUpdateWithoutProgramsInput>
+    data: XOR<SyllabusUpdateWithoutTemplateInput, SyllabusUncheckedUpdateWithoutTemplateInput>
   }
 
-  export type SyllabusUpdateManyWithWhereWithoutProgramsInput = {
+  export type SyllabusUpdateManyWithWhereWithoutTemplateInput = {
     where: SyllabusScalarWhereInput
-    data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutProgramsInput>
-  }
-
-  export type ProgramCreateWithoutSyllabiInput = {
-    id?: string
-    name: string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-  }
-
-  export type ProgramUncheckedCreateWithoutSyllabiInput = {
-    id?: string
-    name: string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-  }
-
-  export type ProgramCreateOrConnectWithoutSyllabiInput = {
-    where: ProgramWhereUniqueInput
-    create: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput>
-  }
-
-  export type CoursesCreateWithoutSyllabiInput = {
-    courseCode?: string
-    title: string
-    units: number
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentCreateNestedManyWithoutCourseInput
-  }
-
-  export type CoursesUncheckedCreateWithoutSyllabiInput = {
-    courseCode?: string
-    title: string
-    units: number
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
-  }
-
-  export type CoursesCreateOrConnectWithoutSyllabiInput = {
-    where: CoursesWhereUniqueInput
-    create: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
-  }
-
-  export type UserCreateWithoutSyllabusInput = {
-    id: string
-    name: string
-    email: string
-    emailVerified?: boolean
-    image?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    sessions?: SessionCreateNestedManyWithoutUserInput
-    accounts?: AccountCreateNestedManyWithoutUserInput
-  }
-
-  export type UserUncheckedCreateWithoutSyllabusInput = {
-    id: string
-    name: string
-    email: string
-    emailVerified?: boolean
-    image?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
-    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-  }
-
-  export type UserCreateOrConnectWithoutSyllabusInput = {
-    where: UserWhereUniqueInput
-    create: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput>
-  }
-
-  export type ProgramUpsertWithWhereUniqueWithoutSyllabiInput = {
-    where: ProgramWhereUniqueInput
-    update: XOR<ProgramUpdateWithoutSyllabiInput, ProgramUncheckedUpdateWithoutSyllabiInput>
-    create: XOR<ProgramCreateWithoutSyllabiInput, ProgramUncheckedCreateWithoutSyllabiInput>
-  }
-
-  export type ProgramUpdateWithWhereUniqueWithoutSyllabiInput = {
-    where: ProgramWhereUniqueInput
-    data: XOR<ProgramUpdateWithoutSyllabiInput, ProgramUncheckedUpdateWithoutSyllabiInput>
-  }
-
-  export type ProgramUpdateManyWithWhereWithoutSyllabiInput = {
-    where: ProgramScalarWhereInput
-    data: XOR<ProgramUpdateManyMutationInput, ProgramUncheckedUpdateManyWithoutSyllabiInput>
-  }
-
-  export type ProgramScalarWhereInput = {
-    AND?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
-    OR?: ProgramScalarWhereInput[]
-    NOT?: ProgramScalarWhereInput | ProgramScalarWhereInput[]
-    id?: StringFilter<"Program"> | string
-    name?: StringFilter<"Program"> | string
-    createdAt?: DateTimeFilter<"Program"> | Date | string
-    updatedAt?: DateTimeFilter<"Program"> | Date | string
-  }
-
-  export type CoursesUpsertWithoutSyllabiInput = {
-    update: XOR<CoursesUpdateWithoutSyllabiInput, CoursesUncheckedUpdateWithoutSyllabiInput>
-    create: XOR<CoursesCreateWithoutSyllabiInput, CoursesUncheckedCreateWithoutSyllabiInput>
-    where?: CoursesWhereInput
-  }
-
-  export type CoursesUpdateToOneWithWhereWithoutSyllabiInput = {
-    where?: CoursesWhereInput
-    data: XOR<CoursesUpdateWithoutSyllabiInput, CoursesUncheckedUpdateWithoutSyllabiInput>
-  }
-
-  export type CoursesUpdateWithoutSyllabiInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
-  }
-
-  export type CoursesUncheckedUpdateWithoutSyllabiInput = {
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
-  }
-
-  export type UserUpsertWithWhereUniqueWithoutSyllabusInput = {
-    where: UserWhereUniqueInput
-    update: XOR<UserUpdateWithoutSyllabusInput, UserUncheckedUpdateWithoutSyllabusInput>
-    create: XOR<UserCreateWithoutSyllabusInput, UserUncheckedCreateWithoutSyllabusInput>
-  }
-
-  export type UserUpdateWithWhereUniqueWithoutSyllabusInput = {
-    where: UserWhereUniqueInput
-    data: XOR<UserUpdateWithoutSyllabusInput, UserUncheckedUpdateWithoutSyllabusInput>
-  }
-
-  export type UserUpdateManyWithWhereWithoutSyllabusInput = {
-    where: UserScalarWhereInput
-    data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutSyllabusInput>
-  }
-
-  export type UserScalarWhereInput = {
-    AND?: UserScalarWhereInput | UserScalarWhereInput[]
-    OR?: UserScalarWhereInput[]
-    NOT?: UserScalarWhereInput | UserScalarWhereInput[]
-    id?: StringFilter<"User"> | string
-    name?: StringFilter<"User"> | string
-    email?: StringFilter<"User"> | string
-    emailVerified?: BoolFilter<"User"> | boolean
-    image?: StringNullableFilter<"User"> | string | null
-    createdAt?: DateTimeFilter<"User"> | Date | string
-    updatedAt?: DateTimeFilter<"User"> | Date | string
+    data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutTemplateInput>
   }
 
   export type SessionCreateWithoutUserInput = {
@@ -15251,49 +17173,35 @@ export namespace Prisma {
     data: AccountCreateManyUserInput | AccountCreateManyUserInput[]
   }
 
-  export type SyllabusCreateWithoutInstructorsInput = {
+  export type CoursesCreateWithoutInstructorsInput = {
     id?: string
-    academicYear: string
-    semester: string
-    yearLevel: number
-    status?: $Enums.SyllabusStatus
-    archived?: boolean | null
-    deprecated?: boolean | null
-    contents?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    programs?: ProgramCreateNestedManyWithoutSyllabiInput
-    courses: CoursesCreateNestedOneWithoutSyllabiInput
-  }
-
-  export type SyllabusUncheckedCreateWithoutInstructorsInput = {
-    id?: string
-    academicYear: string
-    semester: string
-    yearLevel: number
-    status?: $Enums.SyllabusStatus
-    archived?: boolean | null
-    deprecated?: boolean | null
-    contents?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     courseCode: string
+    title: string
+    units: number
     createdAt?: Date | string
     updatedAt?: Date | string
-    programs?: ProgramUncheckedCreateNestedManyWithoutSyllabiInput
+    classes?: ClassComponentCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
+    programs?: ProgramCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
   }
 
-  export type SyllabusCreateOrConnectWithoutInstructorsInput = {
-    where: SyllabusWhereUniqueInput
-    create: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput>
+  export type CoursesUncheckedCreateWithoutInstructorsInput = {
+    id?: string
+    courseCode: string
+    title: string
+    units: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
+    curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
+    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
+    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
+  }
+
+  export type CoursesCreateOrConnectWithoutInstructorsInput = {
+    where: CoursesWhereUniqueInput
+    create: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput>
   }
 
   export type SessionUpsertWithWhereUniqueWithoutUserInput = {
@@ -15361,20 +17269,20 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Account"> | Date | string
   }
 
-  export type SyllabusUpsertWithWhereUniqueWithoutInstructorsInput = {
-    where: SyllabusWhereUniqueInput
-    update: XOR<SyllabusUpdateWithoutInstructorsInput, SyllabusUncheckedUpdateWithoutInstructorsInput>
-    create: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput>
+  export type CoursesUpsertWithWhereUniqueWithoutInstructorsInput = {
+    where: CoursesWhereUniqueInput
+    update: XOR<CoursesUpdateWithoutInstructorsInput, CoursesUncheckedUpdateWithoutInstructorsInput>
+    create: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput>
   }
 
-  export type SyllabusUpdateWithWhereUniqueWithoutInstructorsInput = {
-    where: SyllabusWhereUniqueInput
-    data: XOR<SyllabusUpdateWithoutInstructorsInput, SyllabusUncheckedUpdateWithoutInstructorsInput>
+  export type CoursesUpdateWithWhereUniqueWithoutInstructorsInput = {
+    where: CoursesWhereUniqueInput
+    data: XOR<CoursesUpdateWithoutInstructorsInput, CoursesUncheckedUpdateWithoutInstructorsInput>
   }
 
-  export type SyllabusUpdateManyWithWhereWithoutInstructorsInput = {
-    where: SyllabusScalarWhereInput
-    data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutInstructorsInput>
+  export type CoursesUpdateManyWithWhereWithoutInstructorsInput = {
+    where: CoursesScalarWhereInput
+    data: XOR<CoursesUpdateManyMutationInput, CoursesUncheckedUpdateManyWithoutInstructorsInput>
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -15386,7 +17294,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -15398,7 +17306,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -15426,7 +17334,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -15438,7 +17346,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserCreateWithoutAccountsInput = {
@@ -15450,7 +17358,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -15462,7 +17370,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
-    syllabus?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -15490,7 +17398,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -15502,7 +17410,77 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
-    syllabus?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
+  }
+
+  export type CoursesUpdateWithoutProgramsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateWithoutProgramsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateManyWithoutProgramsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CoursesUpdateWithoutCurriculumInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
+    programs?: ProgramUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateWithoutCurriculumInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
+    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
+  }
+
+  export type CoursesUncheckedUpdateManyWithoutCurriculumInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ClassComponentCreateManyCourseInput = {
@@ -15525,6 +17503,7 @@ export namespace Prisma {
     rejectedAt?: Date | string | null
     rejectedBy?: string | null
     rejectionReason?: string | null
+    templateId: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -15547,6 +17526,48 @@ export namespace Prisma {
     hours?: IntFieldUpdateOperationsInput | number
   }
 
+  export type CurriculumUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CurriculumUncheckedUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CurriculumUncheckedUpdateManyWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProgramUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProgramUncheckedUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProgramUncheckedUpdateManyWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type SyllabusUpdateWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
@@ -15563,8 +17584,7 @@ export namespace Prisma {
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUpdateManyWithoutSyllabiNestedInput
-    instructors?: UserUpdateManyWithoutSyllabusNestedInput
+    template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateWithoutCoursesInput = {
@@ -15581,10 +17601,9 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    templateId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateManyWithoutCoursesInput = {
@@ -15601,11 +17620,65 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    templateId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type SyllabusUpdateWithoutProgramsInput = {
+  export type UserUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateManyWithoutCoursesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SyllabusCreateManyTemplateInput = {
+    id?: string
+    academicYear: string
+    semester: string
+    yearLevel: number
+    status?: $Enums.SyllabusStatus
+    archived?: boolean | null
+    deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    approvedAt?: Date | string | null
+    approvedBy?: string | null
+    rejectedAt?: Date | string | null
+    rejectedBy?: string | null
+    rejectionReason?: string | null
+    courseId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SyllabusUpdateWithoutTemplateInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
@@ -15622,10 +17695,9 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
-    instructors?: UserUpdateManyWithoutSyllabusNestedInput
   }
 
-  export type SyllabusUncheckedUpdateWithoutProgramsInput = {
+  export type SyllabusUncheckedUpdateWithoutTemplateInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
@@ -15639,13 +17711,12 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
-    courseCode?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    instructors?: UserUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
-  export type SyllabusUncheckedUpdateManyWithoutProgramsInput = {
+  export type SyllabusUncheckedUpdateManyWithoutTemplateInput = {
     id?: StringFieldUpdateOperationsInput | string
     academicYear?: StringFieldUpdateOperationsInput | string
     semester?: StringFieldUpdateOperationsInput | string
@@ -15659,62 +17730,7 @@ export namespace Prisma {
     rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
-    courseCode?: StringFieldUpdateOperationsInput | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ProgramUpdateWithoutSyllabiInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ProgramUncheckedUpdateWithoutSyllabiInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ProgramUncheckedUpdateManyWithoutSyllabiInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type UserUpdateWithoutSyllabusInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    sessions?: SessionUpdateManyWithoutUserNestedInput
-    accounts?: AccountUpdateManyWithoutUserNestedInput
-  }
-
-  export type UserUncheckedUpdateWithoutSyllabusInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
-    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-  }
-
-  export type UserUncheckedUpdateManyWithoutSyllabusInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
+    courseId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15819,61 +17835,37 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type SyllabusUpdateWithoutInstructorsInput = {
+  export type CoursesUpdateWithoutInstructorsInput = {
     id?: StringFieldUpdateOperationsInput | string
-    academicYear?: StringFieldUpdateOperationsInput | string
-    semester?: StringFieldUpdateOperationsInput | string
-    yearLevel?: IntFieldUpdateOperationsInput | number
-    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
-    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    contents?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUpdateManyWithoutSyllabiNestedInput
-    courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
+    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
   }
 
-  export type SyllabusUncheckedUpdateWithoutInstructorsInput = {
+  export type CoursesUncheckedUpdateWithoutInstructorsInput = {
     id?: StringFieldUpdateOperationsInput | string
-    academicYear?: StringFieldUpdateOperationsInput | string
-    semester?: StringFieldUpdateOperationsInput | string
-    yearLevel?: IntFieldUpdateOperationsInput | number
-    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
-    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    contents?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    programs?: ProgramUncheckedUpdateManyWithoutSyllabiNestedInput
+    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
+    curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
+    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
+    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
-  export type SyllabusUncheckedUpdateManyWithoutInstructorsInput = {
+  export type CoursesUncheckedUpdateManyWithoutInstructorsInput = {
     id?: StringFieldUpdateOperationsInput | string
-    academicYear?: StringFieldUpdateOperationsInput | string
-    semester?: StringFieldUpdateOperationsInput | string
-    yearLevel?: IntFieldUpdateOperationsInput | number
-    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
-    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
-    contents?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     courseCode?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    units?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

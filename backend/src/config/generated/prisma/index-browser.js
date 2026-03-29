@@ -117,7 +117,22 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
+exports.Prisma.ProgramScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.CurriculumScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.CoursesScalarFieldEnum = {
+  id: 'id',
   courseCode: 'courseCode',
   title: 'title',
   units: 'units',
@@ -127,16 +142,9 @@ exports.Prisma.CoursesScalarFieldEnum = {
 
 exports.Prisma.ClassComponentScalarFieldEnum = {
   id: 'id',
-  courseCode: 'courseCode',
+  courseId: 'courseId',
   type: 'type',
   hours: 'hours'
-};
-
-exports.Prisma.ProgramScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SyllabusScalarFieldEnum = {
@@ -153,7 +161,8 @@ exports.Prisma.SyllabusScalarFieldEnum = {
   rejectedAt: 'rejectedAt',
   rejectedBy: 'rejectedBy',
   rejectionReason: 'rejectionReason',
-  courseCode: 'courseCode',
+  templateId: 'templateId',
+  courseId: 'courseId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -255,9 +264,10 @@ exports.SyllabusStatus = exports.$Enums.SyllabusStatus = {
 };
 
 exports.Prisma.ModelName = {
+  Program: 'Program',
+  Curriculum: 'Curriculum',
   Courses: 'Courses',
   ClassComponent: 'ClassComponent',
-  Program: 'Program',
   Syllabus: 'Syllabus',
   Template: 'Template',
   User: 'User',
