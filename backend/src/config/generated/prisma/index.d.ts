@@ -351,8 +351,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.5.0
-   * Query Engine version: 280c870be64f457428992c43c1f6d557fab6e29e
+   * Prisma Client JS version: 7.6.0
+   * Query Engine version: 75cbdc1eb7150937890ad5465d861175c6624711
    */
   export type PrismaVersion = {
     client: string
@@ -6402,6 +6402,7 @@ export namespace Prisma {
     description: number
     status: number
     path: number
+    structure: number
     version: number
     createdAt: number
     updatedAt: number
@@ -6445,6 +6446,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    structure?: true
     version?: true
     createdAt?: true
     updatedAt?: true
@@ -6543,6 +6545,7 @@ export namespace Prisma {
     description: string | null
     status: string
     path: string
+    structure: JsonValue | null
     version: number
     createdAt: Date
     updatedAt: Date
@@ -6573,6 +6576,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    structure?: boolean
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6584,6 +6588,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    structure?: boolean
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6595,6 +6600,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    structure?: boolean
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6606,12 +6612,13 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    structure?: boolean
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
+  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "structure" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
 
   export type $TemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Template"
@@ -6622,6 +6629,7 @@ export namespace Prisma {
       description: string | null
       status: string
       path: string
+      structure: Prisma.JsonValue | null
       version: number
       createdAt: Date
       updatedAt: Date
@@ -7053,6 +7061,7 @@ export namespace Prisma {
     readonly description: FieldRef<"Template", 'String'>
     readonly status: FieldRef<"Template", 'String'>
     readonly path: FieldRef<"Template", 'String'>
+    readonly structure: FieldRef<"Template", 'Json'>
     readonly version: FieldRef<"Template", 'Int'>
     readonly createdAt: FieldRef<"Template", 'DateTime'>
     readonly updatedAt: FieldRef<"Template", 'DateTime'>
@@ -11926,6 +11935,7 @@ export namespace Prisma {
     description: 'description',
     status: 'status',
     path: 'path',
+    structure: 'structure',
     version: 'version',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -12394,6 +12404,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    structure?: JsonNullableFilter<"Template">
     version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
@@ -12405,6 +12416,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    structure?: SortOrderInput | SortOrder
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -12419,6 +12431,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    structure?: JsonNullableFilter<"Template">
     version?: IntFilter<"Template"> | number
     createdAt?: DateTimeFilter<"Template"> | Date | string
     updatedAt?: DateTimeFilter<"Template"> | Date | string
@@ -12430,6 +12443,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    structure?: SortOrderInput | SortOrder
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -12449,6 +12463,7 @@ export namespace Prisma {
     description?: StringNullableWithAggregatesFilter<"Template"> | string | null
     status?: StringWithAggregatesFilter<"Template"> | string
     path?: StringWithAggregatesFilter<"Template"> | string
+    structure?: JsonNullableWithAggregatesFilter<"Template">
     version?: IntWithAggregatesFilter<"Template"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
@@ -13058,6 +13073,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -13069,6 +13085,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -13080,6 +13097,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13091,6 +13109,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13102,6 +13121,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -13113,6 +13133,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13124,6 +13145,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    structure?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13892,6 +13914,7 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    structure?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder

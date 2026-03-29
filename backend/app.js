@@ -10,6 +10,7 @@ const syllabusRouter = require('./src/routes/syllabus.router');
 const templateRouter = require('./src/routes/template.router');
 const repositoryRouter = require('./src/routes/repository.router');
 const dashboardRouter = require('./src/routes/dashboard.route');
+const testController = require('./src/controllers/test.controller');
 const auth = require('./src/config/auth');
 const errorHandler = require('./src/middlewares/error.middleware');
 
@@ -38,6 +39,7 @@ apiRouter.use('/syllabus', syllabusRouter);
 apiRouter.use('/templates', templateRouter);
 apiRouter.use('/repository', repositoryRouter);
 apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/test', testController);
 
 // Register API routes
 app.use('/api/v1', apiRouter);

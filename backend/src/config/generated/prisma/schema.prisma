@@ -87,6 +87,7 @@ model Template {
   description String?
   status      String   @default("active")
   path        String
+  structure   Json?
   version     Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
