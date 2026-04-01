@@ -53,8 +53,39 @@ async function destroy(req, res, next) {
 	}
 }
 
+// PATCH /:id/structure
+// Admin sets which fields are locked and provides initial values for locked ones.
+async function configureStructure(req, res, next) {
+	try {
+		const { structure, lockedFields } = req.body;
+		const template = await templateService.configureStructure(req.params.id, {
+			structure,
+			lockedFields: lockedFields ?? {},
+		});
+		res.json({ message: 'Structure configured', resource: template });
+	} catch (err) {
+		next(err);
+	}
+}
+
+// PATCH /:id/locked-fields
+// Admin updates the stored values for locked fields without touching the structure config.
+async function updateLockedFields(req, res, next) {
+	try {
+		const template = await templateService.updateLockedFields(
+			req.params.id,
+			req.body
+		);
+		res.json({ message: 'Locked fields updated', resource: template });
+	} catch (err) {
+		next(err);
+	}
+}
+
 module.exports = {
 	list,
 	store,
 	destroy,
+	configureStructure,
+	updateLockedFields,
 };

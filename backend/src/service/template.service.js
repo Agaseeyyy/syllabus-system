@@ -111,7 +111,13 @@ async function generateTemplateDocument(id, data) {
 
   validateTemplateData(template.structure, data);
 
-  const processedData = processRichTextFields(data);
+  // Locked fields from DB always win — merged on top of user-provided data
+  const mergedData = {
+    ...data,
+    ...(template.lockedFields ?? {}),
+  };
+
+  const processedData = processRichTextFields(mergedData);
 
   const absolutePath = path.resolve(template.path);
   const fileContent = fs.readFileSync(absolutePath);
@@ -122,10 +128,36 @@ async function generateTemplateDocument(id, data) {
   return { buffer, template };
 }
 
+// Sets the locked/unlocked config for each field and saves initial locked values.
+// Called once after upload when admin decides which fields are system-managed.
+async function configureStructure(id, { structure, lockedFields }) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return prisma.template.update({
+    where: { id },
+    data: { structure, lockedFields },
+  });
+}
+
+// Updates only the stored values for locked fields — no structure change.
+// Admin uses this to edit locked content (e.g. update institution name) anytime.
+async function updateLockedFields(id, lockedFields) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return prisma.template.update({
+    where: { id },
+    data: { lockedFields },
+  });
+}
+
 module.exports = {
   listTemplates,
   createTemplate,
   updateTemplate,
   deleteTemplate,
   generateTemplateDocument,
+  configureStructure,
+  updateLockedFields,
 };

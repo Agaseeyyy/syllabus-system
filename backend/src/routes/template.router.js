@@ -15,4 +15,10 @@ router
 	.put(uploadSingleTemplate, templateController.store)
 	.delete(templateController.destroy);
 
+// Admin: configure which fields are locked + their initial stored values
+router.patch('/:id/structure', templateController.configureStructure);
+
+// Admin: update locked field values without touching the structure config
+router.patch('/:id/locked-fields', templateController.updateLockedFields);
+
 module.exports = router;

@@ -7,23 +7,26 @@ const { AppError } = require('./app-error.utils');
  * Initializes syllabus content with empty values based on the template structure.
  *  Returns an object with keys for each variable and loop field, all set to empty strings or empty arrays.
  */
-function initializeSyllabusContent(template) {
-  // build syllabus content json ready to be export based on easy-template-x can understand
-  let buildContent = {};
+function initializeSyllabusContent(structure) {
+  const buildContent = {};
+  const variables = structure.variables || [];
+  const loops = structure.loops || [];
 
-  const variables = template.variables || [];
-  const loops = template.loops || [];
-
-  variables.forEach((variable) => {
-    buildContent[variable] = '';
-  });
+  // Only initialize fields the instructor is supposed to fill in
+  variables
+    .filter((v) => !v.locked)
+    .forEach((v) => {
+      buildContent[v.name] = '';
+    });
 
   loops.forEach((loop) => {
     const emptyItem = {};
     const fields = loop.fields || [];
-    fields.forEach((field) => {
-      emptyItem[field] = '';
-    });
+    fields
+      .filter((f) => !f.locked)
+      .forEach((f) => {
+        emptyItem[f.name] = '';
+      });
     buildContent[loop.name] = [emptyItem];
   });
 
@@ -88,11 +91,18 @@ async function extractTemplateStructure(filePath) {
   }
 
   const loopFieldNames = new Set(loops.flatMap((l) => l.fields));
-  const variables = Array.from(allTags).filter(
+  const variableNames = Array.from(allTags).filter(
     (tag) => !loopNames.has(tag) && !loopFieldNames.has(tag)
   );
 
-  return { variables, loops };
+  // Return enriched structure — all fields start as unlocked (admin configures later)
+  return {
+    variables: variableNames.map((name) => ({ name, locked: false })),
+    loops: loops.map((loop) => ({
+      name: loop.name,
+      fields: loop.fields.map((name) => ({ name, locked: false })),
+    })),
+  };
 }
 
 /**
@@ -101,16 +111,15 @@ async function extractTemplateStructure(filePath) {
  */
 function validateTemplateData(structure, data) {
   if (!structure) {
-    // No structure extracted — issue a warning but allow through
-    console.warn(
-      '[template.service] Template has no extracted structure; skipping validation.'
-    );
+    console.warn('[template.utils] No structure on template — skipping validation.');
     return;
   }
 
-  for (const variable of structure.variables ?? []) {
-    if (data[variable] === undefined || data[variable] === null) {
-      throw new AppError(`Missing required variable: ${variable}`, 400);
+  // Only validate fields the instructor is responsible for (unlocked ones)
+  const editableVars = (structure.variables ?? []).filter((v) => !v.locked);
+  for (const variable of editableVars) {
+    if (data[variable.name] === undefined || data[variable.name] === null) {
+      throw new AppError(`Missing required variable: ${variable.name}`, 400);
     }
   }
 
