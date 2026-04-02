@@ -7,7 +7,7 @@ import {
   IconFilter,
   IconLayoutGrid,
 } from "@tabler/icons-react";
-import { Eye, Pencil, Copy, Download, Trash2 } from "lucide-react";
+import { Eye, Pencil, Copy, Download, Trash2, Settings2, Lock } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,12 @@ import { ActionMenu } from "@/components/action-menu";
 import type { StatusVariant } from "@/components/status-badge";
 import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
 import { format } from "date-fns";
+
+// New components
+import { UploadTemplateDialog } from "./UploadTemplateDialog";
+import { TemplateDetailSheet } from "./TemplateDetailSheet";
+import { LockedFieldsDrawer } from "./LockedFieldsDrawer";
+import { ConfigureStructureSheet } from "./ConfigureStructureSheet";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Template = {
@@ -56,71 +62,6 @@ function toStatusVariant(status: string): StatusVariant {
   return "Pending Review";
 }
 
-const templateColumns: ColumnDef<Template>[] = [
-  {
-    id: "templateName",
-    accessorKey: "name",
-    header: "TEMPLATE NAME",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3 min-w-56">
-        <TemplateIcon />
-        <div className="flex flex-col">
-          <span className="font-semibold text-foreground leading-snug">
-            {row.original.name}
-          </span>
-          <span className="text-xs text-muted-foreground mt-0.5">
-            {row.original.description || "No description provided"}
-          </span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "updatedAt",
-    header: "LAST MODIFIED",
-    cell: ({ row }) => (
-      <div className="whitespace-nowrap">
-        <div className="text-sm text-foreground">
-          {format(row.original.updatedAt, "MMM d, yyyy")}
-        </div>
-        <div className="text-xs text-muted-foreground mt-0.5">
-          by {row.original.modifiedBy || "Unknown"}
-        </div>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "status",
-    header: "STATUS",
-    cell: ({ row }) => (
-      <StatusBadge status={toStatusVariant(row.original.status)} shape="pill" />
-    ),
-  },
-  {
-    id: "actions",
-    header: "ACTIONS",
-    cell: ({ row }) => (
-      <ActionMenu
-        items={[
-          { type: "item", label: "View Template", icon: Eye },
-          { type: "item", label: "Edit Template", icon: Pencil },
-          { type: "item", label: "Duplicate", icon: Copy },
-          { type: "item", label: "Export", icon: Download },
-          { type: "separator" },
-          {
-            type: "item",
-            label: "Delete",
-            icon: Trash2,
-            variant: "destructive",
-          },
-        ]}
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-];
-
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
 export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
@@ -130,6 +71,104 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
     pageIndex: 0,
     pageSize: 4,
   });
+
+  // Action states
+  const [selectedTemplate, setSelectedTemplate] = React.useState<Template | null>(null);
+  const [detailOpen, setDetailOpen] = React.useState(false);
+  const [lockedFieldsOpen, setLockedFieldsOpen] = React.useState(false);
+  const [configOpen, setConfigOpen] = React.useState(false);
+
+  // We define columns inside useMemo to access the state handlers
+  const templateColumns = React.useMemo<ColumnDef<Template>[]>(() => [
+    {
+      id: "templateName",
+      accessorKey: "name",
+      header: "TEMPLATE NAME",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3 min-w-56">
+          <TemplateIcon />
+          <div className="flex flex-col">
+            <span className="font-semibold text-foreground leading-snug">
+              {row.original.name}
+            </span>
+            <span className="text-xs text-muted-foreground mt-0.5">
+              {row.original.description || "No description provided"}
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "updatedAt",
+      header: "LAST MODIFIED",
+      cell: ({ row }) => (
+        <div className="whitespace-nowrap">
+          <div className="text-sm text-foreground">
+            {format(new Date(row.original.updatedAt), "MMM d, yyyy")}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            by {row.original.modifiedBy || "Unknown"}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: "STATUS",
+      cell: ({ row }) => (
+        <StatusBadge status={toStatusVariant(row.original.status)} shape="pill" />
+      ),
+    },
+    {
+      id: "actions",
+      header: "ACTIONS",
+      cell: ({ row }) => (
+        <ActionMenu
+          items={[
+            { 
+              type: "item", 
+              label: "View Template", 
+              icon: Eye,
+              onClick: () => {
+                setSelectedTemplate(row.original);
+                setDetailOpen(true);
+              }
+            },
+            {
+              type: "item",
+              label: "Configure Structure",
+              icon: Settings2,
+              onClick: () => {
+                setSelectedTemplate(row.original);
+                setConfigOpen(true);
+              }
+            },
+            {
+              type: "item",
+              label: "Edit Locked Fields",
+              icon: Lock,
+              onClick: () => {
+                setSelectedTemplate(row.original);
+                setLockedFieldsOpen(true);
+              }
+            },
+            { type: "separator" },
+            { type: "item", label: "Duplicate", icon: Copy },
+            { type: "item", label: "Export", icon: Download },
+            { type: "separator" },
+            {
+              type: "item",
+              label: "Delete",
+              icon: Trash2,
+              variant: "destructive",
+            },
+          ]}
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+  ], []);
 
   const filteredData = React.useMemo(() => {
     let result = initialData;
@@ -201,12 +240,12 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         variants={cardItem}
         className="ml-auto flex items-center gap-2"
       >
-        <Button size="sm" asChild>
-          <a href="/create-template">
-            <IconPlus className="size-4" />
+        <UploadTemplateDialog>
+          <Button size="sm">
+            <IconPlus className="size-4 mr-1" />
             New Template
-          </a>
-        </Button>
+          </Button>
+        </UploadTemplateDialog>
       </motion.div>
     </motion.div>
   );
@@ -224,6 +263,30 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
           `Showing ${start}-${end} of ${total} templates`
         }
         animateRows
+      />
+
+      <TemplateDetailSheet 
+        open={detailOpen} 
+        onOpenChange={setDetailOpen} 
+        template={selectedTemplate} 
+        onConfigureClick={() => {
+          setDetailOpen(false);
+          // Small delay so drawer animation works smoothly
+          setTimeout(() => setConfigOpen(true), 300);
+        }}
+      />
+
+      <ConfigureStructureSheet 
+        open={configOpen} 
+        onOpenChange={setConfigOpen} 
+        templateName={selectedTemplate?.name || ""} 
+      />
+
+      <LockedFieldsDrawer 
+        open={lockedFieldsOpen} 
+        onOpenChange={setLockedFieldsOpen} 
+        templateName={selectedTemplate?.name || ""}
+        lockedFields={{ institutionName: "University of Santo Tomas" }} // mock
       />
     </motion.div>
   );
