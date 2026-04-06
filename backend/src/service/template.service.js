@@ -11,9 +11,27 @@ const {
 } = require('../utils/template.utils');
 
 async function listTemplates() {
-  const templates = await prisma.template.findMany();
+  const templates = await prisma.template.findMany({
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      version: true,
+      createdAt: true,
+      updatedAt: true,
+      status: true,
+    },
+  });
 
   return templates;
+}
+
+async function findTemplateById(id) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) {
+    throw new AppError(`Template not found: ${id}`, 404);
+  }
+  return template;
 }
 
 async function createTemplate(data) {
@@ -128,6 +146,26 @@ async function generateTemplateDocument(id, data) {
   return { buffer, template };
 }
 
+async function findLockedFields(id) {
+  const template = await prisma.template.findUnique({
+    where: { id },
+    select: { lockedFields: true },
+  });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return template;
+}
+
+async function findStructureAndLockedFields(id) {
+  const template = await prisma.template.findUnique({
+    where: { id },
+    select: { structure: true, lockedFields: true },
+  });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return template;
+}
+
 // Sets the locked/unlocked config for each field and saves initial locked values.
 // Called once after upload when admin decides which fields are system-managed.
 async function configureStructure(id, { structure, lockedFields }) {
@@ -148,16 +186,19 @@ async function updateLockedFields(id, lockedFields) {
 
   return prisma.template.update({
     where: { id },
-    data: { lockedFields },
+    data: lockedFields,
   });
 }
 
 module.exports = {
   listTemplates,
+  findTemplateById,
   createTemplate,
   updateTemplate,
   deleteTemplate,
   generateTemplateDocument,
+  findLockedFields,
+  findStructureAndLockedFields,
   configureStructure,
   updateLockedFields,
 };

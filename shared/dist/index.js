@@ -1,8 +1,12 @@
 import {
   Syllabus,
-  Template
-} from "./chunk-VHESVXDY.js";
+  Template,
+  TemplateConfigurationSchema,
+  TemplateStructureSchema
+} from "./chunk-EAP3EL4Q.js";
 export {
   Syllabus,
-  Template
+  Template,
+  TemplateConfigurationSchema,
+  TemplateStructureSchema
 };

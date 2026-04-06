@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import * as React from "react";
+import { Fragment, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -8,31 +8,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-
-type Structure = {
-  variables: { name: string; locked: boolean }[];
-  loops: {
-    name: string;
-    fields: { name: string; locked: boolean }[];
-  }[];
-};
-
-type StructureConfigPanelProps = {
-  structure: Structure;
-  lockedFields: Record<string, string>;
-};
+} from '@/components/ui/table';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { type TemplateConfiguration, type TemplateStructure } from '../type';
 
 export function StructureConfigPanel({
   structure: initialStructure,
   lockedFields: initialLockedFields,
-}: StructureConfigPanelProps) {
-  // We keep mock state so the UI responds
-  const [structure, setStructure] = React.useState<Structure>(initialStructure);
-  const [lockedFields, setLockedFields] = React.useState<Record<string, string>>(initialLockedFields);
+}: TemplateConfiguration) {
+  const [structure, setStructure] =
+    useState<TemplateStructure>(initialStructure);
+  const [lockedFields, setLockedFields] =
+    useState<Record<string, string>>(initialLockedFields);
 
   const toggleVariableLock = (varName: string, locked: boolean) => {
     setStructure((prev) => ({
@@ -56,6 +45,12 @@ export function StructureConfigPanel({
 
   return (
     <div className="rounded-md border bg-card">
+      <input type="hidden" name="structure" value={JSON.stringify(structure)} />
+      <input
+        type="hidden"
+        name="lockedFields"
+        value={JSON.stringify(lockedFields)}
+      />
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -72,7 +67,10 @@ export function StructureConfigPanel({
                 {v.name}
               </TableCell>
               <TableCell className="align-middle">
-                <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground uppercase">
+                <Badge
+                  variant="outline"
+                  className="font-mono text-[10px] text-muted-foreground uppercase"
+                >
                   Text
                 </Badge>
               </TableCell>
@@ -87,8 +85,10 @@ export function StructureConfigPanel({
                 {v.locked ? (
                   <Input
                     placeholder="Enter value..."
-                    value={lockedFields[v.name] || ""}
-                    onChange={(e) => handleFieldValueChange(v.name, e.target.value)}
+                    value={lockedFields[v.name] || ''}
+                    onChange={(e) =>
+                      handleFieldValueChange(v.name, e.target.value)
+                    }
                     className="h-8 shadow-none"
                   />
                 ) : (
@@ -101,17 +101,26 @@ export function StructureConfigPanel({
           ))}
 
           {structure.loops.map((loop) => (
-            <React.Fragment key={loop.name}>
+            <Fragment key={loop.name}>
               <TableRow className="bg-muted/30">
                 <TableCell className="font-medium">
-                  {loop.name} <span className="text-muted-foreground text-xs ml-1">(loop)</span>
+                  {loop.name}{' '}
+                  <span className="text-muted-foreground text-xs ml-1">
+                    (loop)
+                  </span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground uppercase">
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-[10px] text-muted-foreground uppercase"
+                  >
                     Loop
                   </Badge>
                 </TableCell>
-                <TableCell colSpan={2} className="text-muted-foreground text-xs italic align-middle">
+                <TableCell
+                  colSpan={2}
+                  className="text-muted-foreground text-xs italic align-middle"
+                >
                   Content handled via syllabus editor
                 </TableCell>
               </TableRow>
@@ -121,16 +130,22 @@ export function StructureConfigPanel({
                     └─ {f.name}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground uppercase">
+                    <Badge
+                      variant="outline"
+                      className="font-mono text-[10px] text-muted-foreground uppercase"
+                    >
                       Text
                     </Badge>
                   </TableCell>
-                  <TableCell colSpan={2} className="text-muted-foreground text-sm align-middle">
+                  <TableCell
+                    colSpan={2}
+                    className="text-muted-foreground text-sm align-middle"
+                  >
                     —
                   </TableCell>
                 </TableRow>
               ))}
-            </React.Fragment>
+            </Fragment>
           ))}
         </TableBody>
       </Table>

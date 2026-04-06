@@ -1,15 +1,19 @@
 import { z } from 'zod';
 
 export const Template = z.object({
+  id: z.string().optional(),
   name: z
     .string('Name is required')
     .min(4, 'Name must be at least 4 characters')
     .max(100, 'Name must be less than 100 characters'),
   description: z.string().optional(),
   status: z.enum(['active', 'archived', 'deprecated']).optional(),
-  path: z.string('Path is required'),
+  path: z.string('Path is required').optional(),
   version: z.number().optional(),
   structure: z.json().optional(),
+  lockedFields: z.json().optional(),
+  createdAt: z.iso.datetime().optional(),
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export const Syllabus = z.object({
@@ -38,4 +42,29 @@ export const Syllabus = z.object({
   courseId: z.string('Course code is required'),
   createdAt: z.iso.datetime().optional(),
   updatedAt: z.iso.datetime().optional(),
+});
+
+export const TemplateStructureSchema = z.object({
+  variables: z.array(
+    z.object({
+      name: z.string(),
+      locked: z.boolean(),
+    })
+  ),
+  loops: z.array(
+    z.object({
+      name: z.string(),
+      fields: z.array(
+        z.object({
+          name: z.string(),
+          locked: z.boolean(),
+        })
+      ),
+    })
+  ),
+});
+
+export const TemplateConfigurationSchema = z.object({
+  structure: TemplateStructureSchema,
+  lockedFields: z.record(z.string(), z.string()),
 });

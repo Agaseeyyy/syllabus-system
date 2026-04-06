@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 declare const Template: z.ZodObject<{
+    id: z.ZodOptional<z.ZodString>;
     name: z.ZodString;
     description: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodEnum<{
@@ -8,9 +9,12 @@ declare const Template: z.ZodObject<{
         archived: "archived";
         deprecated: "deprecated";
     }>>;
-    path: z.ZodString;
+    path: z.ZodOptional<z.ZodString>;
     version: z.ZodOptional<z.ZodNumber>;
     structure: z.ZodOptional<z.ZodJSONSchema>;
+    lockedFields: z.ZodOptional<z.ZodJSONSchema>;
+    createdAt: z.ZodOptional<z.ZodISODateTime>;
+    updatedAt: z.ZodOptional<z.ZodISODateTime>;
 }, z.core.$strip>;
 declare const Syllabus: z.ZodObject<{
     academicYear: z.ZodString;
@@ -38,5 +42,34 @@ declare const Syllabus: z.ZodObject<{
     createdAt: z.ZodOptional<z.ZodISODateTime>;
     updatedAt: z.ZodOptional<z.ZodISODateTime>;
 }, z.core.$strip>;
+declare const TemplateStructureSchema: z.ZodObject<{
+    variables: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        locked: z.ZodBoolean;
+    }, z.core.$strip>>;
+    loops: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        fields: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            locked: z.ZodBoolean;
+        }, z.core.$strip>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+declare const TemplateConfigurationSchema: z.ZodObject<{
+    structure: z.ZodObject<{
+        variables: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            locked: z.ZodBoolean;
+        }, z.core.$strip>>;
+        loops: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            fields: z.ZodArray<z.ZodObject<{
+                name: z.ZodString;
+                locked: z.ZodBoolean;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>;
+    lockedFields: z.ZodRecord<z.ZodString, z.ZodString>;
+}, z.core.$strip>;
 
-export { Syllabus, Template };
+export { Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema };

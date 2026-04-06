@@ -1,18 +1,20 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { format } from "date-fns";
-import { Settings2 } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { format } from 'date-fns';
+import { Settings2 } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+} from '@/components/ui/sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { getStructureAndLockedFields, getTemplateById } from '../action';
+import { TemplateStructure } from '../type';
 
 // Reusing the type from TemplateDataTable for the mock type
 type TemplateDetailSheetProps = {
@@ -26,27 +28,8 @@ type TemplateDetailSheetProps = {
     createdAt: string;
     updatedAt: string;
     modifiedBy: string;
-  } | null;
+  };
   onConfigureClick: () => void;
-};
-
-// Mock structure data matching the one from our feature
-const MOCK_STRUCTURE = {
-  variables: [
-    { name: "institutionName", locked: true },
-    { name: "collegeName", locked: false },
-    { name: "courseTitle", locked: false },
-    { name: "instructor", locked: false },
-  ],
-  loops: [
-    {
-      name: "topics",
-      fields: [
-        { name: "title", locked: false },
-        { name: "hours", locked: false },
-      ],
-    },
-  ],
 };
 
 export function TemplateDetailSheet({
@@ -55,7 +38,27 @@ export function TemplateDetailSheet({
   template,
   onConfigureClick,
 }: TemplateDetailSheetProps) {
+  const [loading, setLoading] = useState(false);
+  const [structure, setStructure] = useState<TemplateStructure>({
+    variables: [],
+    loops: [],
+  });
   if (!template) return null;
+
+  useEffect(() => {
+    async function loadTemplate() {
+      setLoading(true);
+      try {
+        const result = await getStructureAndLockedFields(template.id);
+
+        if (result.success) setStructure(result.structure);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadTemplate();
+  }, [template?.id, open]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -66,7 +69,7 @@ export function TemplateDetailSheet({
               <SheetTitle className="text-xl">{template.name}</SheetTitle>
             </div>
             <SheetDescription>
-              {template.description || "No description provided."}
+              {template.description || 'No description provided.'}
             </SheetDescription>
           </SheetHeader>
         </div>
@@ -77,20 +80,34 @@ export function TemplateDetailSheet({
           {/* Metadata Section */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Status</p>
-              <Badge variant="secondary" className="capitalize">{template.status}</Badge>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Status
+              </p>
+              <Badge variant="secondary" className="capitalize">
+                {template.status}
+              </Badge>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Last Modified</p>
-              <p className="text-sm">{format(new Date(template.updatedAt), "MMM d, yyyy")}</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Last Modified
+              </p>
+              <p className="text-sm">
+                {format(new Date(template.updatedAt), 'MMM d, yyyy')}
+              </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Created</p>
-              <p className="text-sm">{format(new Date(template.createdAt), "MMM d, yyyy")}</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Created
+              </p>
+              <p className="text-sm">
+                {format(new Date(template.createdAt), 'MMM d, yyyy')}
+              </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Modified By</p>
-              <p className="text-sm">{template.modifiedBy || "Unknown"}</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Modified By
+              </p>
+              <p className="text-sm">{template.modifiedBy || 'Unknown'}</p>
             </div>
           </div>
 
@@ -101,52 +118,76 @@ export function TemplateDetailSheet({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h4 className="text-sm font-semibold">Template Structure</h4>
-                <p className="text-xs text-muted-foreground mt-0.5">Extracted variables and configuration</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Extracted variables and configuration
+                </p>
               </div>
-              <Button size="sm" variant="outline" onClick={onConfigureClick} className="gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onConfigureClick}
+                className="gap-2"
+              >
                 <Settings2 className="size-3.5" />
                 Configure
               </Button>
             </div>
 
-            <div className="bg-muted/30 border rounded-md p-4 space-y-4">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Variables</p>
-                <div className="flex flex-wrap gap-2">
-                  {MOCK_STRUCTURE.variables.map((v) => (
-                    <Badge 
-                      key={v.name} 
-                      variant={v.locked ? "default" : "secondary"}
-                      className="font-mono text-[11px] font-normal"
-                    >
-                      {v.name} {v.locked && <span className="opacity-50 ml-1">(locked)</span>}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              {MOCK_STRUCTURE.loops.length > 0 && (
+            {loading ? (
+              <div>Loading configuration...</div>
+            ) : structure ? (
+              <div className="bg-muted/30 border rounded-md p-4 space-y-4">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Loops</p>
-                  <div className="space-y-2">
-                    {MOCK_STRUCTURE.loops.map((loop) => (
-                      <div key={loop.name} className="flex gap-2">
-                        <Badge variant="secondary" className="font-mono text-[11px] font-normal border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-                          #{loop.name}
-                        </Badge>
-                        <div className="flex flex-wrap gap-1.5 items-center">
-                          {loop.fields.map(f => (
-                            <span key={f.name} className="text-xs font-mono text-muted-foreground bg-background border px-1.5 py-0.5 rounded">
-                              {f.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                  <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
+                    Variables
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {structure.variables.map((v) => (
+                      <Badge
+                        key={v.name}
+                        variant={v.locked ? 'default' : 'secondary'}
+                        className="font-mono text-[11px] font-normal"
+                      >
+                        {v.name}{' '}
+                        {v.locked && (
+                          <span className="opacity-50 ml-1">(locked)</span>
+                        )}
+                      </Badge>
                     ))}
                   </div>
                 </div>
-              )}
-            </div>
+
+                {structure.loops.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
+                      Loops
+                    </p>
+                    <div className="space-y-2">
+                      {structure.loops.map((loop) => (
+                        <div key={loop.name} className="flex gap-2">
+                          <Badge
+                            variant="secondary"
+                            className="font-mono text-[11px] font-normal border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          >
+                            #{loop.name}
+                          </Badge>
+                          <div className="flex flex-wrap gap-1.5 items-center">
+                            {loop.fields.map((f) => (
+                              <span
+                                key={f.name}
+                                className="text-xs font-mono text-muted-foreground bg-background border px-1.5 py-0.5 rounded"
+                              >
+                                {f.name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       </SheetContent>

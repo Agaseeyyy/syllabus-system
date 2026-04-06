@@ -1,2 +1,2 @@
-export { Syllabus, Template } from './schemas/schema.js';
+export { Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema } from './schemas/schema.js';
 import 'zod';

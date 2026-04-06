@@ -8,7 +8,7 @@ module.exports = function uploadSingleTemplate(req, res, next) {
     }
 
     if (err) {
-      next(err);
+      return next(err);
     }
 
     if (!req.file && req.method !== 'PUT') {

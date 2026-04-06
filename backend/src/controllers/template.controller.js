@@ -6,11 +6,20 @@ async function list(req, res, next) {
 	res.json(templates);
 }
 
+async function getTemplateById(req, res, next) {
+	try {
+		const template = await templateService.findTemplateById(req.params.id);
+		res.json(template);
+	} catch (err) {
+		next(err);
+	}
+}
+
 async function store(req, res, next) {
 	let template;
 
 	try {
-		if (req.params.id || req.method === 'PUT') {
+		if (req.params.id || req.method === 'PUT' || req.method === 'PATCH') {
 			template = await templateService.updateTemplate(req.params.id, {
 				...req.body,
 				path: req.file?.path,
@@ -53,6 +62,25 @@ async function destroy(req, res, next) {
 	}
 }
 
+async function getLockedFields(req, res, next) {
+	try {
+		const lockedFields = await templateService.findLockedFields(req.params.id);
+		res.json({ lockedFields });
+	} catch (err) {
+		next(err);
+	}
+}
+
+async function getStructureAndLockedFields(req, res, next) {
+	try {
+		const { structure, lockedFields } =
+			await templateService.findStructureAndLockedFields(req.params.id);
+		res.json({ structure, lockedFields });
+	} catch (err) {
+		next(err);
+	}
+}
+
 // PATCH /:id/structure
 // Admin sets which fields are locked and provides initial values for locked ones.
 async function configureStructure(req, res, next) {
@@ -84,8 +112,11 @@ async function updateLockedFields(req, res, next) {
 
 module.exports = {
 	list,
+	getTemplateById,
 	store,
 	destroy,
+	getLockedFields,
+	getStructureAndLockedFields,
 	configureStructure,
 	updateLockedFields,
 };

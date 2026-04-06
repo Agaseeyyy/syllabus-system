@@ -12,13 +12,20 @@ router
 
 router
 	.route('/:id')
+	.get(templateController.getTemplateById)
 	.put(uploadSingleTemplate, templateController.store)
 	.delete(templateController.destroy);
 
 // Admin: configure which fields are locked + their initial stored values
-router.patch('/:id/structure', templateController.configureStructure);
+router
+	.route('/:id/structure')
+	.get(templateController.getStructureAndLockedFields)
+	.patch(templateController.configureStructure);
 
 // Admin: update locked field values without touching the structure config
-router.patch('/:id/locked-fields', templateController.updateLockedFields);
+router
+	.route('/:id/locked-fields')
+	.get(templateController.getLockedFields)
+	.patch(templateController.updateLockedFields);
 
 module.exports = router;
