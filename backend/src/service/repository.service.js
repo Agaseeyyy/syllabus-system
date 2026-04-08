@@ -4,28 +4,30 @@ async function listRepository() {
   const repository = await prisma.syllabus.findMany({
     select: {
       id: true,
+      semester: true,
+      archived: true,
+      deprecated: true,
       courses: {
         select: {
           courseCode: true,
           title: true,
+          instructors: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+            },
+          },
+          programs: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
-      semester: true,
-      archived: true,
-      deprecated: true,
-      instructors: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-        },
-      },
-      programs: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
+     
     },
     where: {
       OR: [{ archived: true }, { deprecated: true }],
@@ -39,8 +41,8 @@ async function listRepository() {
     semester: item.semester,
     archived: item.archived,
     deprecated: item.deprecated,
-    instructors: item.instructors,
-    programs: item.programs,
+    instructors: item.courses.instructors,
+    programs: item.courses.programs,
   }));
 }
 

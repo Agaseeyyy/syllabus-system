@@ -40,12 +40,12 @@ async function listSyllabus() {
       academicYear: item.academicYear,
       semester: item.semester,
       yearLevel: item.yearLevel,
-      courses: item.courses.map((course) => ({
-        courseCode: course.courseCode,
-        title: course.title,
-        units: course.units,
-        programs: course.programs,
-      })),
+      courses: {
+        courseCode: item.courses.courseCode,
+        title: item.courses.title,
+        units: item.courses.units,
+      },
+      programs: item.courses.programs,
     };
   });
 }

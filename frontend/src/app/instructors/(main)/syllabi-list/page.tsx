@@ -1,6 +1,6 @@
-import { SyllabiDataTable } from "./components/SyllabiDataTable";
+import { SyllabiDataTable } from './components/SyllabiDataTable';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export default async function Page() {
   let syllabi = [];
@@ -8,8 +8,8 @@ export default async function Page() {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/syllabus`,
       {
-        cache: "no-store",
-      },
+        cache: 'no-store',
+      }
     );
     if (!res.ok) {
       throw new Error(`API error ${res.status}`);

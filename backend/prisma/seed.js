@@ -1,168 +1,613 @@
 const { ClassType, SyllabusStatus } = require('../src/config/generated/prisma');
 const { prisma } = require('../src/config/db');
+const {
+  initializeSyllabusContent,
+} = require('../src/utils/template.utils');
 
-const PROGRAMS = ['BSIT', 'BSCS', 'BLIS', 'BSIS'];
-const YEAR_LEVELS = [1, 2, 3, 4];
+const PROGRAMS = [
+  { id: 'BSIT', name: 'Bachelor of Science in Information Technology' },
+  { id: 'BSCS', name: 'Bachelor of Science in Computer Science' },
+  { id: 'BSIS', name: 'Bachelor of Science in Information Systems' },
+  { id: 'BLIS', name: 'Bachelor of Library and Information Science' },
+];
+
+const CURRICULA = [
+  { name: 'CMO 25 Series 2015' },
+  { name: 'Outcomes-Based Curriculum 2024' },
+];
+
+const INSTRUCTORS = [
+  {
+    id: 'usr_instructor_anna_reyes',
+    name: 'Anna Reyes',
+    email: 'anna.reyes@syllabus.local',
+    image: null,
+  },
+  {
+    id: 'usr_instructor_miguel_santos',
+    name: 'Miguel Santos',
+    email: 'miguel.santos@syllabus.local',
+    image: null,
+  },
+  {
+    id: 'usr_instructor_lara_cruz',
+    name: 'Lara Cruz',
+    email: 'lara.cruz@syllabus.local',
+    image: null,
+  },
+];
 
 const TEMPLATE_SEED = [
   {
-    name: 'Syllabus Template v1',
-    description: 'Default syllabus template for all undergraduate programs',
+    key: 'obe_v1',
+    name: 'Standard OBE Syllabus (2024)',
+    description:
+      'Default instructor-facing syllabus template with course overview, CLOs, weekly plan, assessment, and references.',
     status: 'active',
-    path: '/templates/syllabus-template-v1.docx',
+    path: '/templates/standard-obe-syllabus-2024.docx',
+    version: 1,
+    structure: {
+      variables: [
+        { name: 'course_title', locked: true },
+        { name: 'course_code', locked: true },
+        { name: 'units', locked: true },
+        { name: 'semester', locked: true },
+        { name: 'academic_year', locked: true },
+        { name: 'year_level', locked: true },
+        { name: 'program_name', locked: true },
+        { name: 'curriculum_name', locked: true },
+        { name: 'instructor_name', locked: true },
+        { name: 'institution_name', locked: true },
+        { name: 'department_name', locked: true },
+        { name: 'consultation_schedule', locked: false },
+        { name: 'consultation_room', locked: false },
+        { name: 'course_description', locked: false },
+        { name: 'course_requirements', locked: false },
+        { name: 'grading_policy', locked: false },
+      ],
+      loops: [
+        {
+          name: 'course_learning_outcomes',
+          fields: [
+            { name: 'code', locked: false },
+            { name: 'statement', locked: false },
+          ],
+        },
+        {
+          name: 'weekly_plan',
+          fields: [
+            { name: 'week', locked: false },
+            { name: 'topics', locked: false },
+            { name: 'activities', locked: false },
+            { name: 'assessment', locked: false },
+          ],
+        },
+        {
+          name: 'references',
+          fields: [
+            { name: 'citation', locked: false },
+          ],
+        },
+      ],
+    },
+    lockedFields: {
+      institution_name: 'Camarines Sur Polytechnic Colleges',
+      department_name: 'College of Computer Studies',
+    },
   },
   {
-    name: 'Course Outline Template',
-    description: 'Template for course outline and weekly topics',
+    key: 'lab_v1',
+    name: 'Laboratory-Enhanced Syllabus (2024)',
+    description:
+      'Template for courses with lecture and laboratory components, including equipment and safety notes.',
     status: 'active',
-    path: '/templates/course-outline-template.docx',
+    path: '/templates/laboratory-enhanced-syllabus-2024.docx',
+    version: 1,
+    structure: {
+      variables: [
+        { name: 'course_title', locked: true },
+        { name: 'course_code', locked: true },
+        { name: 'units', locked: true },
+        { name: 'semester', locked: true },
+        { name: 'academic_year', locked: true },
+        { name: 'program_name', locked: true },
+        { name: 'instructor_name', locked: true },
+        { name: 'institution_name', locked: true },
+        { name: 'laboratory_supervisor', locked: true },
+        { name: 'laboratory_rules', locked: false },
+        { name: 'required_software', locked: false },
+        { name: 'hardware_requirements', locked: false },
+      ],
+      loops: [
+        {
+          name: 'laboratory_exercises',
+          fields: [
+            { name: 'title', locked: false },
+            { name: 'tool', locked: false },
+            { name: 'output', locked: false },
+          ],
+        },
+        {
+          name: 'references',
+          fields: [
+            { name: 'citation', locked: false },
+          ],
+        },
+      ],
+    },
+    lockedFields: {
+      institution_name: 'Camarines Sur Polytechnic Colleges',
+      laboratory_supervisor: 'College Laboratory Coordinator',
+    },
+  },
+];
+
+const COURSE_SEED = [
+  {
+    courseCode: 'IT 101',
+    title: 'Introduction to Computing',
+    units: 3,
+    classComponents: [
+      { type: ClassType.LECTURE, hours: 2 },
+      { type: ClassType.LAB, hours: 3 },
+    ],
+    programs: ['BSIT', 'BSCS', 'BSIS'],
+    curriculum: 'Outcomes-Based Curriculum 2024',
+    instructors: ['usr_instructor_anna_reyes'],
+    syllabi: [
+      {
+        academicYear: '2024-2025',
+        semester: '1st Semester',
+        yearLevel: 1,
+        status: SyllabusStatus.DRAFT,
+        templateKey: 'obe_v1',
+        contentSeed: {
+          consultation_schedule: 'Tuesdays and Thursdays, 1:00 PM to 3:00 PM',
+          consultation_room: 'CCS Faculty Room 2',
+          course_description:
+            'Introduces core computing concepts, problem solving, digital systems, and responsible use of computing technologies.',
+          course_requirements:
+            'Attendance, quizzes, laboratory outputs, midterm exam, and final project.',
+          grading_policy:
+            'Class standing 60%, major examinations 20%, final project 20%.',
+          course_learning_outcomes: [
+            {
+              code: 'CLO1',
+              statement:
+                'Explain fundamental computing concepts and how computer systems process data.',
+            },
+            {
+              code: 'CLO2',
+              statement:
+                'Apply structured problem-solving steps to simple computing tasks.',
+            },
+          ],
+          weekly_plan: [
+            {
+              week: 'Week 1',
+              topics: 'Orientation and overview of computing disciplines',
+              activities: 'Course orientation, syllabus discussion, diagnostic activity',
+              assessment: 'Diagnostic quiz',
+            },
+            {
+              week: 'Week 2',
+              topics: 'Computer hardware, software, and data representation',
+              activities: 'Lecture discussion and laboratory familiarization',
+              assessment: 'Worksheet and lab check',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Brookshear, J. G. Computer Science: An Overview. Pearson.',
+            },
+          ],
+        },
+      },
+      {
+        academicYear: '2024-2025',
+        semester: '2nd Semester',
+        yearLevel: 1,
+        status: SyllabusStatus.APPROVED,
+        templateKey: 'obe_v1',
+        approvedBy: 'Program Chair',
+        approvedAt: new Date('2025-01-10T08:00:00.000Z'),
+        contentSeed: {
+          consultation_schedule: 'Wednesdays, 10:00 AM to 12:00 PM',
+          consultation_room: 'CCS Faculty Room 1',
+          course_description:
+            'Builds student readiness for computing majors through essential terminology, devices, and digital work habits.',
+          course_requirements:
+            'Quizzes, recitation, laboratory activities, and a practical exam.',
+          grading_policy:
+            'Lecture 40%, laboratory 40%, major exams 20%.',
+          course_learning_outcomes: [
+            {
+              code: 'CLO1',
+              statement:
+                'Describe the major parts of a computer system and their functions.',
+            },
+          ],
+          weekly_plan: [
+            {
+              week: 'Week 1',
+              topics: 'Computer system overview',
+              activities: 'Interactive lecture',
+              assessment: 'Reflection paper',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Evans, A. Technology in Action. Pearson.',
+            },
+          ],
+        },
+      },
+    ],
   },
   {
-    name: 'Assessment Plan Template',
-    description: 'Template for assessment and grading breakdown',
-    status: 'active',
-    path: '/templates/assessment-plan-template.docx',
+    courseCode: 'IT 112',
+    title: 'Computer Programming 1',
+    units: 3,
+    classComponents: [
+      { type: ClassType.LECTURE, hours: 2 },
+      { type: ClassType.LAB, hours: 3 },
+    ],
+    programs: ['BSIT', 'BSIS'],
+    curriculum: 'Outcomes-Based Curriculum 2024',
+    instructors: ['usr_instructor_miguel_santos'],
+    syllabi: [
+      {
+        academicYear: '2025-2026',
+        semester: '1st Semester',
+        yearLevel: 1,
+        status: SyllabusStatus.PENDING,
+        templateKey: 'lab_v1',
+        contentSeed: {
+          laboratory_rules:
+            'Observe workstation care, proper file organization, and no food or drinks inside the laboratory.',
+          required_software: 'VS Code, Git, Node.js LTS',
+          hardware_requirements: 'Desktop workstation with 8GB RAM minimum',
+          laboratory_exercises: [
+            {
+              title: 'Console Input and Output',
+              tool: 'Node.js',
+              output: 'Interactive console application',
+            },
+            {
+              title: 'Selection and Iteration Exercises',
+              tool: 'VS Code',
+              output: 'Solved programming worksheet',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Downey, A. Think Java. O’Reilly Media.',
+            },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    courseCode: 'CS 201',
+    title: 'Data Structures and Algorithms',
+    units: 3,
+    classComponents: [
+      { type: ClassType.LECTURE, hours: 2 },
+      { type: ClassType.LAB, hours: 2 },
+    ],
+    programs: ['BSCS', 'BSIT'],
+    curriculum: 'CMO 25 Series 2015',
+    instructors: ['usr_instructor_miguel_santos', 'usr_instructor_lara_cruz'],
+    syllabi: [
+      {
+        academicYear: '2025-2026',
+        semester: '2nd Semester',
+        yearLevel: 2,
+        status: SyllabusStatus.REVISION,
+        templateKey: 'obe_v1',
+        rejectedBy: 'Curriculum Committee',
+        rejectedAt: new Date('2026-02-04T02:30:00.000Z'),
+        rejectionReason:
+          'Revise CLO-to-assessment alignment and add updated references.',
+        contentSeed: {
+          consultation_schedule: 'Mondays, 9:00 AM to 11:00 AM',
+          consultation_room: 'Faculty Cubicle 4',
+          course_description:
+            'Covers abstract data types, analysis of algorithms, and practical implementation of fundamental data structures.',
+          course_requirements:
+            'Problem sets, coding drills, machine problems, and departmental exams.',
+          grading_policy:
+            'Coding outputs 35%, problem sets 25%, exams 25%, project 15%.',
+          course_learning_outcomes: [
+            {
+              code: 'CLO1',
+              statement:
+                'Select appropriate data structures for given computational problems.',
+            },
+            {
+              code: 'CLO2',
+              statement:
+                'Analyze the efficiency of common algorithms using asymptotic notation.',
+            },
+          ],
+          weekly_plan: [
+            {
+              week: 'Week 1',
+              topics: 'Abstract data types and complexity analysis',
+              activities: 'Lecture and worked examples',
+              assessment: 'Seatwork',
+            },
+            {
+              week: 'Week 2',
+              topics: 'Stacks and queues',
+              activities: 'Coding laboratory',
+              assessment: 'Machine problem 1',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Goodrich, M. Data Structures and Algorithms in Java. Wiley.',
+            },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    courseCode: 'IS 205',
+    title: 'Information Management',
+    units: 3,
+    classComponents: [
+      { type: ClassType.LECTURE, hours: 2 },
+      { type: ClassType.LAB, hours: 2 },
+      { type: ClassType.ONLINE, hours: 1 },
+    ],
+    programs: ['BSIS', 'BSIT'],
+    curriculum: 'Outcomes-Based Curriculum 2024',
+    instructors: ['usr_instructor_lara_cruz'],
+    syllabi: [
+      {
+        academicYear: '2024-2025',
+        semester: '2nd Semester',
+        yearLevel: 2,
+        status: SyllabusStatus.APPROVED,
+        templateKey: 'obe_v1',
+        approvedBy: 'Dean',
+        approvedAt: new Date('2025-03-18T09:15:00.000Z'),
+        archived: true,
+        contentSeed: {
+          consultation_schedule: 'Fridays, 8:00 AM to 10:00 AM',
+          consultation_room: 'Faculty Cubicle 2',
+          course_description:
+            'Introduces data modeling, relational databases, SQL, and data governance practices.',
+          course_requirements:
+            'Database design exercises, laboratory tasks, exams, and a mini project.',
+          grading_policy:
+            'Lecture 30%, laboratory 40%, exams 20%, project 10%.',
+          course_learning_outcomes: [
+            {
+              code: 'CLO1',
+              statement:
+                'Design normalized relational database schemas for organizational scenarios.',
+            },
+          ],
+          weekly_plan: [
+            {
+              week: 'Week 1',
+              topics: 'Data, information, and database systems',
+              activities: 'Lecture discussion',
+              assessment: 'Quiz 1',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Coronel, C. Database Systems: Design, Implementation, & Management. Cengage.',
+            },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    courseCode: 'LIS 210',
+    title: 'Organization of Information',
+    units: 3,
+    classComponents: [
+      { type: ClassType.LECTURE, hours: 3 },
+    ],
+    programs: ['BLIS'],
+    curriculum: 'CMO 25 Series 2015',
+    instructors: ['usr_instructor_anna_reyes'],
+    syllabi: [
+      {
+        academicYear: '2023-2024',
+        semester: '2nd Semester',
+        yearLevel: 2,
+        status: SyllabusStatus.APPROVED,
+        templateKey: 'obe_v1',
+        approvedBy: 'College Secretary',
+        approvedAt: new Date('2024-03-12T03:00:00.000Z'),
+        deprecated: true,
+        contentSeed: {
+          consultation_schedule: 'Mondays, 1:00 PM to 2:00 PM',
+          consultation_room: 'Library Sciences Office',
+          course_description:
+            'Examines principles of classification, cataloging, subject analysis, and access points for information resources.',
+          course_requirements:
+            'Cataloging exercises, classification drills, and final portfolio.',
+          grading_policy:
+            'Exercises 50%, exams 30%, portfolio 20%.',
+          course_learning_outcomes: [
+            {
+              code: 'CLO1',
+              statement:
+                'Apply standard organization principles to print and digital information resources.',
+            },
+          ],
+          weekly_plan: [
+            {
+              week: 'Week 1',
+              topics: 'Introduction to organization of information',
+              activities: 'Lecture discussion',
+              assessment: 'Recitation',
+            },
+          ],
+          references: [
+            {
+              citation:
+                'Taylor, A. G. Introduction to Cataloging and Classification. Libraries Unlimited.',
+            },
+          ],
+        },
+      },
+    ],
   },
 ];
 
-const SUBJECTS = [
-  'Computer Programming',
-  'Data Structures and Algorithms',
-  'Discrete Mathematics',
-  'Intro to Computing',
-  'Application Development and Emerging Technologies',
-  'Internet of Things',
-  'Object-Oriented Programming',
-  'Networks and Communication Technologies',
-  'Web Systems and Technologies',
-  'Mobile Technologies',
-  'Cybersecurity',
-  'Platform Security',
-  'English Proficiency',
-  'Quantitative Methods',
-  'Methods of Research in Computing',
-  'Advance Database Systems',
-  'Information Management',
-  'Artificial Intelligence',
-  'Integrative Programming',
-  'IT Project Management',
-];
+function buildSyllabusContents(structure, contentSeed) {
+  const contents = initializeSyllabusContent(structure);
 
-const ACADEMIC_YEARS = ['2024-2025', '2025-2026', '2026-2027'];
-const SEMESTERS = ['1st Semester', '2nd Semester'];
-const SYLLABUS_STATUSES = [
-  SyllabusStatus.PENDING,
-  SyllabusStatus.DRAFT,
-  SyllabusStatus.REVISION,
-  SyllabusStatus.APPROVED,
-];
+  for (const [key, value] of Object.entries(contentSeed)) {
+    contents[key] = value;
+  }
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function pickRandom(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-function buildCourseCode(subject, i) {
-  if (!subject) return `UNKWN${100 + i}`;
-
-  const number = 100 + Math.floor(i / SUBJECTS.length) * 100 + (i % 100);
-  const prefix = subject
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 4)
-    .toUpperCase();
-
-  return `${prefix}${number}-${i}`;
-}
-
-function buildClassComponents() {
-  return [
-    { type: ClassType.LECTURE, hours: randomInt(2, 4) },
-    ...(Math.random() > 0.5
-      ? [{ type: ClassType.LAB, hours: randomInt(2, 3) }]
-      : []),
-    ...(Math.random() > 0.7
-      ? [{ type: ClassType.ONLINE, hours: randomInt(1, 2) }]
-      : []),
-  ];
+  return contents;
 }
 
 async function cleanDatabase() {
   await prisma.syllabus.deleteMany();
   await prisma.classComponent.deleteMany();
   await prisma.courses.deleteMany();
+  await prisma.curriculum.deleteMany();
   await prisma.program.deleteMany();
   await prisma.template.deleteMany();
 }
 
 async function seedPrograms() {
-  const programRecords = [];
+  const programs = {};
 
-  for (const name of PROGRAMS) {
-    const program = await prisma.program.create({
-      data: { id: name, name: name },
+  for (const program of PROGRAMS) {
+    programs[program.id] = await prisma.program.upsert({
+      where: { id: program.id },
+      update: { name: program.name },
+      create: program,
     });
-    programRecords.push(program);
   }
 
-  return programRecords;
+  return programs;
+}
+
+async function seedCurricula() {
+  const curricula = {};
+
+  for (const curriculum of CURRICULA) {
+    const record = await prisma.curriculum.create({
+      data: curriculum,
+    });
+    curricula[record.name] = record;
+  }
+
+  return curricula;
+}
+
+async function seedInstructors() {
+  const instructors = {};
+
+  for (const instructor of INSTRUCTORS) {
+    instructors[instructor.id] = await prisma.user.upsert({
+      where: { id: instructor.id },
+      update: {
+        name: instructor.name,
+        email: instructor.email,
+        image: instructor.image,
+      },
+      create: instructor,
+    });
+  }
+
+  return instructors;
 }
 
 async function seedTemplates() {
-  await prisma.template.createMany({ data: TEMPLATE_SEED });
-}
+  const templates = {};
 
-async function seedCourses(total = 40) {
-  const createdCourses = [];
-
-  for (let i = 0; i < total; i++) {
-    const subject = SUBJECTS[i % SUBJECTS.length];
-
-    const course = await prisma.courses.create({
-      data: {
-        courseCode: buildCourseCode(subject, i + 1),
-        title: subject,
-        units: randomInt(2, 3),
-        classes: {
-          create: buildClassComponents(),
-        },
-        instructors: {
-          connect: [{ id: 'EPDHiMgfmtQ8Cmg4kaH37ItM0ZATeeZB' }],
-        },
-      },
-    });
-
-    createdCourses.push(course);
+  for (const template of TEMPLATE_SEED) {
+    const { key, ...data } = template;
+    const record = await prisma.template.create({ data });
+    templates[key] = record;
   }
 
-  return createdCourses;
+  return templates;
 }
 
-async function seedSyllabi(courses, programs) {
-  for (const course of courses) {
-    const linkedPrograms = programs
-      .sort(() => 0.5 - Math.random())
-      .slice(0, randomInt(1, Math.min(3, programs.length)));
+async function seedCourses({ curricula }) {
+  const courses = {};
 
-    const isArchived = Math.random() < 0.25; // 25% archived
-
-    await prisma.syllabus.create({
+  for (const course of COURSE_SEED) {
+    const record = await prisma.courses.create({
       data: {
-        academicYear: pickRandom(ACADEMIC_YEARS),
-        semester: pickRandom(SEMESTERS),
-        yearLevel: pickRandom(YEAR_LEVELS),
-        status: pickRandom(SYLLABUS_STATUSES),
-        archived: isArchived,
         courseCode: course.courseCode,
+        title: course.title,
+        units: course.units,
+        classes: {
+          create: course.classComponents,
+        },
         programs: {
-          connect: linkedPrograms.map((p) => ({ id: p.id })),
+          connect: course.programs.map((id) => ({ id })),
+        },
+        curriculum: {
+          connect: [{ id: curricula[course.curriculum].id }],
+        },
+        instructors: {
+          connect: course.instructors.map((id) => ({ id })),
         },
       },
     });
+
+    courses[course.courseCode] = record;
+  }
+
+  return courses;
+}
+
+async function seedSyllabi({ courses, templates }) {
+  for (const course of COURSE_SEED) {
+    for (const syllabus of course.syllabi) {
+      const template = templates[syllabus.templateKey];
+      const contents = buildSyllabusContents(
+        template.structure,
+        syllabus.contentSeed
+      );
+
+      await prisma.syllabus.create({
+        data: {
+          academicYear: syllabus.academicYear,
+          semester: syllabus.semester,
+          yearLevel: syllabus.yearLevel,
+          status: syllabus.status,
+          archived: syllabus.archived ?? false,
+          deprecated: syllabus.deprecated ?? false,
+          approvedAt: syllabus.approvedAt ?? null,
+          approvedBy: syllabus.approvedBy ?? null,
+          rejectedAt: syllabus.rejectedAt ?? null,
+          rejectedBy: syllabus.rejectedBy ?? null,
+          rejectionReason: syllabus.rejectionReason ?? null,
+          contents,
+          template: {
+            connect: { id: template.id },
+          },
+          courses: {
+            connect: { id: courses[course.courseCode].id },
+          },
+        },
+      });
+    }
   }
 }
 
@@ -173,23 +618,35 @@ async function main() {
   console.log('Seeding programs...');
   const programs = await seedPrograms();
 
-  // console.log('Seeding templates...');
-  // await seedTemplates();
+  console.log('Seeding curricula...');
+  const curricula = await seedCurricula();
+
+  console.log('Seeding instructors...');
+  const instructors = await seedInstructors();
+
+  console.log('Seeding templates...');
+  const templates = await seedTemplates();
 
   console.log('Seeding courses...');
-  const courses = await seedCourses(40);
+  const courses = await seedCourses({ curricula });
 
-  // console.log('Seeding syllabi...');
-  // await seedSyllabi(courses, programs);
+  console.log('Seeding syllabi...');
+  await seedSyllabi({ courses, templates });
 
   console.log(
-    'Seeding complete: programs, templates, courses, class components, and syllabi.'
+    `Seeding complete: ${Object.keys(programs).length} programs, ${Object.keys(
+      curricula
+    ).length} curricula, ${Object.keys(instructors).length} instructors, ${
+      Object.keys(templates).length
+    } templates, ${Object.keys(courses).length} courses, and ${
+      COURSE_SEED.reduce((total, course) => total + course.syllabi.length, 0)
+    } syllabi.`
   );
 }
 
 main()
-  .catch((e) => {
-    console.error('Seed failed:', e);
+  .catch((error) => {
+    console.error('Seed failed:', error);
     process.exit(1);
   })
   .finally(async () => {

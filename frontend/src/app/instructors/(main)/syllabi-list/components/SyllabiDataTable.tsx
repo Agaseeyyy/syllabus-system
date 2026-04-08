@@ -1,51 +1,57 @@
-"use client";
-import { useState, useMemo } from "react";
-import { type ColumnDef } from "@tanstack/react-table";
-import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
-import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
-import { motion } from "motion/react";
+'use client';
+import { useState, useMemo } from 'react';
+import { type ColumnDef } from '@tanstack/react-table';
+import { IconSearch, IconPlus, IconUpload } from '@tabler/icons-react';
+import { Eye, Pencil, FileDown, Trash2 } from 'lucide-react';
+import { motion } from 'motion/react';
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { DataTable } from "@/components/data-table";
-import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
-import { ActionMenu } from "@/components/action-menu";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
-import { format } from "date-fns";
-import { getOrdinalSuffix, toUiSyllabusStatus } from "@/lib/utils";
+} from '@/components/ui/select';
+import { DataTable } from '@/components/data-table';
+import { StatusBadge, CourseCodeBadge } from '@/components/status-badge';
+import { ActionMenu } from '@/components/action-menu';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { fadeSlideUp, staggerContainer, cardItem } from '@/lib/animations';
+import { format } from 'date-fns';
+import { getOrdinalSuffix, toUiSyllabusStatus } from '@/lib/utils';
 
 export type Syllabus = {
   id: string;
-  status: "PENDING" | "DRAFT" | "REVISION" | "APPROVED";
+  status: 'PENDING' | 'DRAFT' | 'REVISION' | 'APPROVED';
   updatedAt: string;
   academicYear: string;
   semester: string;
   yearLevel: number;
-  programId: string;
-  programName: string;
-  courseCode: string;
-  title: string;
+  courses: {
+    courseCode: string;
+    title: string;
+  };
+  programs: [
+    {
+      id: string;
+      name: string;
+    },
+  ];
 };
 
 const columns: ColumnDef<Syllabus>[] = [
   {
-    id: "select",
+    id: 'select',
     header: ({ table }) => (
       <div className="flex items-center justify-center">
         <Checkbox
           checked={
             table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
+            (table.getIsSomePageRowsSelected() && 'indeterminate')
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
@@ -65,31 +71,35 @@ const columns: ColumnDef<Syllabus>[] = [
     enableHiding: false,
   },
   {
-    id: "courseCode",
-    header: "COURSE CODE",
+    id: 'courseCode',
+    header: 'COURSE CODE',
     cell: ({ row }) => (
-      <CourseCodeBadge code={row.original.courseCode} color="secondary" />
+      <CourseCodeBadge
+        code={row.original.courses.courseCode}
+        color="secondary"
+      />
     ),
   },
   {
-    id: "courseTitle",
-    header: "COURSE TITLE",
+    id: 'courseTitle',
+    header: 'COURSE TITLE',
     cell: ({ row }) => (
       <div className="min-w-45">
         <div className="font-semibold text-foreground leading-snug">
-          {row.original.title}
+          {row.original.courses.title}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          {row.original.programName} · {row.original.yearLevel}
-          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
+          {row.original.programs.map((p) => p.id).join(', ')} ·{' '}
+          {row.original.yearLevel}
+          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{' '}
           {row.original.academicYear}
         </div>
       </div>
     ),
   },
   {
-    id: "semester",
-    header: "SEMESTER",
+    id: 'semester',
+    header: 'SEMESTER',
     cell: ({ row }) => (
       <span className="text-sm text-foreground whitespace-nowrap">
         {row.original.semester}
@@ -97,39 +107,39 @@ const columns: ColumnDef<Syllabus>[] = [
     ),
   },
   {
-    id: "status",
-    header: "STATUS",
+    id: 'status',
+    header: 'STATUS',
     cell: ({ row }) => (
       <StatusBadge status={toUiSyllabusStatus(row.original.status)} />
     ),
   },
   {
-    id: "lastModified",
-    header: "LAST MODIFIED",
+    id: 'lastModified',
+    header: 'LAST MODIFIED',
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {format(row.original.updatedAt, "MMM d, yyyy")}
+          {format(row.original.updatedAt, 'MMM d, yyyy')}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">by System</div>
       </div>
     ),
   },
   {
-    id: "actions",
-    header: "ACTIONS",
+    id: 'actions',
+    header: 'ACTIONS',
     cell: () => (
       <ActionMenu
         items={[
-          { type: "item", label: "View Details", icon: Eye },
-          { type: "item", label: "Edit", icon: Pencil },
-          { type: "item", label: "Download PDF", icon: FileDown },
-          { type: "separator" },
+          { type: 'item', label: 'View Details', icon: Eye },
+          { type: 'item', label: 'Edit', icon: Pencil },
+          { type: 'item', label: 'Download PDF', icon: FileDown },
+          { type: 'separator' },
           {
-            type: "item",
-            label: "Delete",
+            type: 'item',
+            label: 'Delete',
             icon: Trash2,
-            variant: "destructive",
+            variant: 'destructive',
           },
         ]}
       />
@@ -140,11 +150,11 @@ const columns: ColumnDef<Syllabus>[] = [
 ];
 
 export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | Syllabus["status"]>(
-    "all",
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | Syllabus['status']>(
+    'all'
   );
-  const [ayFilter, setAyFilter] = useState("all");
+  const [ayFilter, setAyFilter] = useState('all');
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 8,
@@ -153,7 +163,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
 
   const academicYears = useMemo(
     () => Array.from(new Set(initialData.map((item) => item.academicYear))),
-    [initialData],
+    [initialData]
   );
 
   const filteredData = useMemo(() => {
@@ -163,16 +173,16 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
       const q = search.toLowerCase();
       result = result.filter(
         (item) =>
-          item.courseCode.toLowerCase().includes(q) ||
-          item.title.toLowerCase().includes(q),
+          item.courses.courseCode.toLowerCase().includes(q) ||
+          item.courses.title.toLowerCase().includes(q)
       );
     }
 
-    if (statusFilter !== "all") {
+    if (statusFilter !== 'all') {
       result = result.filter((item) => item.status === statusFilter);
     }
 
-    if (ayFilter !== "all") {
+    if (ayFilter !== 'all') {
       result = result.filter((item) => item.academicYear === ayFilter);
     }
 
@@ -185,7 +195,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   }
 
   function handleStatusChange(value: string) {
-    setStatusFilter(value as "all" | Syllabus["status"]);
+    setStatusFilter(value as 'all' | Syllabus['status']);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
