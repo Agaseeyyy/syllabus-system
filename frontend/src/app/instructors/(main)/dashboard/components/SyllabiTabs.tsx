@@ -14,7 +14,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
@@ -111,8 +110,6 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
             <Progress value={card.completion} />
           </div>
         </CardContent>
-
-        <Separator />
 
         <CardFooter className="flex-row items-center justify-between text-sm">
           <StatusBadge status={card.status} />

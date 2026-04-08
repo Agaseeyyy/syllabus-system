@@ -59,7 +59,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                   </div>
                 </CardAction>
               </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5">
+              <CardFooter className="flex-col items-start gap-1.5 bg-primary border-0">
                 <p className="font-bold text-2xl text-primary-foreground">
                   Draft New Syllabus
                 </p>
@@ -95,7 +95,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                     </div>
                   </CardAction>
                 </CardHeader>
-                <CardFooter className="flex-col items-start gap-3">
+                <CardFooter className="flex-col items-start gap-3 bg-sidebar border-0">
                   <div>
                     <p className="font-bold text-2xl text-foreground">
                       Continue Last Draft
@@ -144,7 +144,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                     </div>
                   </CardTitle>
                 </CardHeader>
-                <CardFooter className="flex-col items-start gap-1.5">
+                <CardFooter className="flex-col items-start gap-1.5 bg-sidebar border-0">
                   <p className="font-bold text-2xl text-foreground">
                     No Drafts Yet
                   </p>
