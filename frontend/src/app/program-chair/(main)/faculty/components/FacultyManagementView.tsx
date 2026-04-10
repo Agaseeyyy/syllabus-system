@@ -7,19 +7,18 @@ import { IconArrowsSort, IconFilter, IconSearch } from '@tabler/icons-react';
 import { DownloadIcon } from 'lucide-react';
 
 import { cardItem, staggerContainer } from '@/lib/animations';
-import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/data-table';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { ProgramChairFacultyIdentity } from '@/components/program-chair-faculty-identity';
+import { ProgramChairSubmissionProgress } from '@/components/program-chair-submission-progress';
+import { ProgramChairTableCard } from '@/components/program-chair-table-card';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group';
-import { Progress } from '@/components/ui/progress';
 
 type FacultyMember = {
   id: string;
@@ -94,38 +93,6 @@ const FACULTY_MEMBERS: FacultyMember[] = [
   },
 ];
 
-function getProgressStyles(progress: number) {
-  if (progress === 100) {
-    return {
-      track:
-        '[&_[data-slot=progress]]:bg-chart-2/15 [&_[data-slot=progress-indicator]]:bg-chart-2',
-      text: 'text-chart-2',
-    };
-  }
-
-  if (progress >= 60) {
-    return {
-      track:
-        '[&_[data-slot=progress]]:bg-chart-3/15 [&_[data-slot=progress-indicator]]:bg-chart-3',
-      text: 'text-chart-3',
-    };
-  }
-
-  if (progress > 0) {
-    return {
-      track:
-        '[&_[data-slot=progress]]:bg-chart-1/15 [&_[data-slot=progress-indicator]]:bg-chart-1',
-      text: 'text-chart-1',
-    };
-  }
-
-  return {
-    track:
-      '[&_[data-slot=progress]]:bg-destructive/15 [&_[data-slot=progress-indicator]]:bg-destructive',
-    text: 'text-destructive',
-  };
-}
-
 function FacultyCourses({
   assignedCourses,
   hiddenCourseCount,
@@ -149,26 +116,6 @@ function FacultyCourses({
           +{hiddenCourseCount} more
         </Badge>
       ) : null}
-    </div>
-  );
-}
-
-function FacultyProgress(member: FacultyMember) {
-  const styles = getProgressStyles(member.progress);
-
-  return (
-    <div className="flex min-w-44 flex-col gap-2">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="font-medium text-muted-foreground">
-          {member.completedCourses}/{member.totalCourses} Completed
-        </span>
-        <span className={cn('font-semibold tabular-nums', styles.text)}>
-          {member.progress}%
-        </span>
-      </div>
-      <div className={styles.track}>
-        <Progress value={member.progress} className="h-2" />
-      </div>
     </div>
   );
 }
@@ -199,22 +146,13 @@ export function FacultyManagementView() {
       id: 'facultyMember',
       header: 'Faculty Member',
       cell: ({ row }) => (
-        <div className="flex min-w-56 items-center gap-3">
-          <Avatar className="size-11 border border-border/60 bg-muted/60">
-            <AvatarFallback className="bg-muted text-sm font-semibold text-muted-foreground">
-              {row.original.initials}
-            </AvatarFallback>
-          </Avatar>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {row.original.name}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {row.original.email}
-            </p>
-          </div>
-        </div>
+        <ProgramChairFacultyIdentity
+          initials={row.original.initials}
+          name={row.original.name}
+          secondaryText={row.original.email}
+          avatarClassName="size-11 border border-border/60 bg-muted/60"
+          nameClassName="font-semibold"
+        />
       ),
     },
     {
@@ -239,7 +177,13 @@ export function FacultyManagementView() {
     {
       id: 'overallProgress',
       header: 'Overall Progress',
-      cell: ({ row }) => <FacultyProgress {...row.original} />,
+      cell: ({ row }) => (
+        <ProgramChairSubmissionProgress
+          completed={row.original.completedCourses}
+          total={row.original.totalCourses}
+          percentage={row.original.progress}
+        />
+      ),
     },
     {
       id: 'action',
@@ -311,26 +255,20 @@ export function FacultyManagementView() {
       className="flex flex-col gap-4"
     >
       <motion.div variants={cardItem}>
-        <Card className="border border-border/70 bg-card/95 py-0 shadow-lg">
-          <CardHeader className="border-b border-border/70 py-6">
-            {toolbar}
-          </CardHeader>
-
-          <CardContent className="px-0">
-            <DataTable
-              columns={columns}
-              data={filteredFaculty}
-              pageSize={5}
-              pagination={pagination}
-              onPaginationChange={setPagination}
-              emptyLabel="No faculty members found."
-              paginationLabel={(start, end, total) =>
-                `Showing ${start} to ${end} of ${total} faculty`
-              }
-              animateRows
-            />
-          </CardContent>
-        </Card>
+        <ProgramChairTableCard headerContent={toolbar}>
+          <DataTable
+            columns={columns}
+            data={filteredFaculty}
+            pageSize={5}
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            emptyLabel="No faculty members found."
+            paginationLabel={(start, end, total) =>
+              `Showing ${start} to ${end} of ${total} faculty`
+            }
+            animateRows
+          />
+        </ProgramChairTableCard>
       </motion.div>
     </motion.div>
   );

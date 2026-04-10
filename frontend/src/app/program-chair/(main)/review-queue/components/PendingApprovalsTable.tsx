@@ -3,19 +3,17 @@
 import { motion } from "motion/react";
 import { cardItem } from "@/lib/animations";
 import {
-  Card,
-  CardContent,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DataTable } from "@/components/data-table";
+import { ProgramChairTableCard } from "@/components/program-chair-table-card";
 import { type ColumnDef } from "@tanstack/react-table";
 import { IconFilter, IconRefresh } from "@tabler/icons-react";
 import { ArrowRightIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/status-badge";
 import Link from "next/link";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -124,20 +122,6 @@ const DEFAULT_ITEMS: ReviewQueueItem[] = [
   },
 ];
 
-// ─── Status config ────────────────────────────────────────────────────────────
-
-const statusConfig: Record<ReviewQueueStatus, { className: string }> = {
-  "Pending Review": {
-    className: "bg-chart-3/10 border-chart-3/30 text-chart-3",
-  },
-  "Re-submission": {
-    className: "bg-primary/10 border-primary/30 text-primary",
-  },
-  Escalated: {
-    className: "bg-destructive/10 border-destructive/30 text-destructive",
-  },
-};
-
 // ─── Column definitions ───────────────────────────────────────────────────────
 
 const columns: ColumnDef<ReviewQueueItem>[] = [
@@ -189,19 +173,7 @@ const columns: ColumnDef<ReviewQueueItem>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => {
-      const status = row.original.status;
-      const config = statusConfig[status];
-      return (
-        <Badge
-          variant="outline"
-          className={cn("font-medium text-xs gap-1.5 whitespace-nowrap", config.className)}
-        >
-          <span className="size-1.5 rounded-full bg-current shrink-0" />
-          {status}
-        </Badge>
-      );
-    },
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
     id: "action",
@@ -231,8 +203,8 @@ export function PendingApprovalsTable({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <Card className="border border-border/70 bg-card/95 py-0 shadow-lg">
-        <CardHeader className="border-b border-border/70 py-6">
+      <ProgramChairTableCard
+        headerContent={
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-3">
@@ -241,7 +213,7 @@ export function PendingApprovalsTable({
                 </CardTitle>
                 <Badge
                   variant="outline"
-                  className="rounded-full bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3 border-chart-3/30"
+                  className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3"
                 >
                   {newCount} New
                 </Badge>
@@ -257,19 +229,17 @@ export function PendingApprovalsTable({
               </div>
             </div>
           </div>
-        </CardHeader>
-
-        <CardContent className="p-0">
-          <DataTable
-            columns={columns}
-            data={items}
-            emptyLabel="No pending approvals."
-            pageSize={5}
-            animateRows
-            paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
-          />
-        </CardContent>
-      </Card>
+        }
+      >
+        <DataTable
+          columns={columns}
+          data={items}
+          emptyLabel="No pending approvals."
+          pageSize={5}
+          animateRows
+          paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
+        />
+      </ProgramChairTableCard>
     </motion.div>
   );
 }

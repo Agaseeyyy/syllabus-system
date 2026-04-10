@@ -24,6 +24,9 @@ export type StatusVariant =
   // ── Syllabus workflow ──
   | "Approved"
   | "Pending Review"
+  | "Re-submission"
+  | "Escalated"
+  | "Revision Req."
   | "Revision Needed"
   | "Draft"
   // ── Archive statuses ──
@@ -66,6 +69,21 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
     icon: <IconClockHour4 className="size-3 shrink-0" />,
     className: "bg-chart-3/10 border-chart-3/30 text-chart-3",
     label: "Pending Review",
+  },
+  "Re-submission": {
+    icon: <IconPencil className="size-3 shrink-0" />,
+    className: "bg-primary/10 border-primary/30 text-primary",
+    label: "Re-submission",
+  },
+  Escalated: {
+    icon: <IconAlertCircle className="size-3 shrink-0" />,
+    className: "bg-destructive/10 border-destructive/30 text-destructive",
+    label: "Escalated",
+  },
+  "Revision Req.": {
+    icon: <IconAlertCircle className="size-3 shrink-0" />,
+    className: "bg-destructive/10 border-destructive/30 text-destructive",
+    label: "Revision Req.",
   },
   "Revision Needed": {
     icon: <IconAlertCircle className="size-3 shrink-0" />,

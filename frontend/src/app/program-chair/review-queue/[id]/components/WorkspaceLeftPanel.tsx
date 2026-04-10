@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -74,14 +75,10 @@ export function WorkspacePanelContent({
             {checkedCount}/{CHECKLIST_ITEMS.length} Checked
           </p>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-primary transition-all"
-            style={{
-              width: `${(checkedCount / CHECKLIST_ITEMS.length) * 100}%`,
-            }}
-          />
-        </div>
+        <Progress
+          value={(checkedCount / CHECKLIST_ITEMS.length) * 100}
+          className="h-1.5"
+        />
       </div>
 
       <ScrollArea className="min-h-0 flex-1">

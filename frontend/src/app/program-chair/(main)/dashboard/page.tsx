@@ -4,6 +4,7 @@ import { ProgramComplianceCard } from "./components/ProgramComplianceCard";
 import { FacultySubmissionCard } from "./components/FacultySubmissionCard";
 import { RecentRevisionsTable } from "./components/RecentRevisionsTable";
 import { DashboardAnimatedLayout } from "./components/DashboardAnimatedLayout";
+import { ProgramChairPageShell } from "@/components/program-chair-page-shell";
 
 export const metadata: Metadata = {
   title: "Dashboard | Program Chair",
@@ -13,15 +14,13 @@ export const metadata: Metadata = {
 
 export default function ProgramChairDashboardPage() {
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="@container/main flex flex-1 flex-col gap-4 p-4 lg:p-6">
-        <DashboardAnimatedLayout
-          repositoryCard={<CourseRepositoryCard />}
-          complianceCard={<ProgramComplianceCard />}
-          facultyCard={<FacultySubmissionCard />}
-          revisionsTable={<RecentRevisionsTable />}
-        />
-      </div>
-    </div>
+    <ProgramChairPageShell>
+      <DashboardAnimatedLayout
+        repositoryCard={<CourseRepositoryCard />}
+        complianceCard={<ProgramComplianceCard />}
+        facultyCard={<FacultySubmissionCard />}
+        revisionsTable={<RecentRevisionsTable />}
+      />
+    </ProgramChairPageShell>
   );
 }

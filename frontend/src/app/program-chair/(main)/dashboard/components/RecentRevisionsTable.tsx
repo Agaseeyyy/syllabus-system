@@ -3,17 +3,14 @@
 import { motion } from "motion/react";
 import { cardItem } from "@/lib/animations";
 import {
-  Card,
-  CardContent,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable } from "@/components/data-table";
 import { type ColumnDef } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
+import { ProgramChairTableCard } from "@/components/program-chair-table-card";
+import { StatusBadge } from "@/components/status-badge";
 import Link from "next/link";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -84,20 +81,6 @@ const DEFAULT_REVISIONS: SyllabusRevision[] = [
   },
 ];
 
-// ─── Status badge config ──────────────────────────────────────────────────────
-
-const statusConfig: Record<RevisionStatus, { className: string }> = {
-  "Pending Review": {
-    className: "bg-chart-3/10 border-chart-3/30 text-chart-3",
-  },
-  "Revision Req.": {
-    className: "bg-destructive/10 border-destructive/30 text-destructive",
-  },
-  Approved: {
-    className: "bg-chart-2/10 border-chart-2/30 text-chart-2",
-  },
-};
-
 // ─── Column definitions ───────────────────────────────────────────────────────
 
 const columns: ColumnDef<SyllabusRevision>[] = [
@@ -131,18 +114,9 @@ const columns: ColumnDef<SyllabusRevision>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => {
-      const status = row.getValue("status") as RevisionStatus;
-      const config = statusConfig[status];
-      return (
-        <Badge
-          variant="outline"
-          className={cn("font-medium text-xs whitespace-nowrap", config.className)}
-        >
-          {status}
-        </Badge>
-      );
-    },
+    cell: ({ row }) => (
+      <StatusBadge status={row.getValue("status") as RevisionStatus} />
+    ),
   },
   {
     id: "action",
@@ -171,9 +145,9 @@ export function RecentRevisionsTable({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <Card className="border border-border/70 bg-card/95 py-0 shadow-lg">
-        <Tabs defaultValue="pending">
-          <CardHeader className="border-b border-border/70 py-6">
+      <Tabs defaultValue="pending">
+        <ProgramChairTableCard
+          headerContent={
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <CardTitle className="text-base font-semibold text-foreground">
                 Recent Syllabus Revisions
@@ -187,37 +161,35 @@ export function RecentRevisionsTable({
                 </TabsTrigger>
               </TabsList>
             </div>
-          </CardHeader>
+          }
+        >
+          <TabsContent value="pending" className="m-0">
+            <DataTable
+              columns={columns}
+              data={pending}
+              emptyLabel="No pending revisions."
+              pageSize={5}
+              animateRows
+              paginationLabel={(s, e, t) =>
+                `Showing ${s}–${e} of ${t} pending`
+              }
+            />
+          </TabsContent>
 
-          <CardContent className="p-0">
-            <TabsContent value="pending" className="m-0">
-              <DataTable
-                columns={columns}
-                data={pending}
-                emptyLabel="No pending revisions."
-                pageSize={5}
-                animateRows
-                paginationLabel={(s, e, t) =>
-                  `Showing ${s}–${e} of ${t} pending`
-                }
-              />
-            </TabsContent>
-
-            <TabsContent value="approved" className="m-0">
-              <DataTable
-                columns={columns}
-                data={approved}
-                emptyLabel="No recently approved syllabi."
-                pageSize={5}
-                animateRows
-                paginationLabel={(s, e, t) =>
-                  `Showing ${s}–${e} of ${t} approved`
-                }
-              />
-            </TabsContent>
-          </CardContent>
-        </Tabs>
-      </Card>
+          <TabsContent value="approved" className="m-0">
+            <DataTable
+              columns={columns}
+              data={approved}
+              emptyLabel="No recently approved syllabi."
+              pageSize={5}
+              animateRows
+              paginationLabel={(s, e, t) =>
+                `Showing ${s}–${e} of ${t} approved`
+              }
+            />
+          </TabsContent>
+        </ProgramChairTableCard>
+      </Tabs>
     </motion.div>
   );
 }
