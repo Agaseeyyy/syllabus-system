@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -12,16 +14,28 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { IconCircleCheckFilled } from "@tabler/icons-react";
-import { ZoomOut, ZoomIn, Printer, PanelLeftOpen } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  ChevronLeftIcon,
+  DownloadIcon,
+  PanelLeftOpen,
+  PrinterIcon,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { WorkspacePanelContent } from "./WorkspaceLeftPanel";
 
 interface WorkspaceHeaderProps {
   courseCode?: string;
   courseTitle?: string;
+  submittedBy?: string;
   draftVersion?: string;
-  status?: string;
-  // Mobile sheet state — lifted from WorkspaceLayout
   checkedItems: string[];
   rejectReason: string;
   onToggleItem: (id: string) => void;
@@ -29,106 +43,141 @@ interface WorkspaceHeaderProps {
 }
 
 export function WorkspaceHeader({
-  courseCode = "CS 302",
-  courseTitle = "AI Ethics & Society",
-  draftVersion = "Draft v2.4",
-  status = "PC APPROVED",
+  courseCode = "ITE 304",
+  courseTitle = "Software Engineering I",
+  submittedBy = "Prof. A. Santos",
+  draftVersion = "v1.2",
   checkedItems,
   rejectReason,
   onToggleItem,
   onRejectReasonChange,
 }: WorkspaceHeaderProps) {
   const [zoom, setZoom] = useState(100);
-  const documentTitle = `${courseCode}: ${courseTitle} — ${draftVersion}`;
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4 gap-4">
-      {/* Left: sidebar trigger + approval status + document title */}
-      <div className="flex items-center gap-2 min-w-0">
-        {/* App sidebar trigger (collapses the nav sidebar) */}
-        <SidebarTrigger className="-ml-1 shrink-0" />
+    <TooltipProvider>
+      <header className="sticky top-0 flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-card px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
-        {/* Mobile panel trigger — only visible on small screens */}
-        <Sheet>
-          <SheetTrigger asChild>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 md:hidden"
+                aria-label="Open review panel"
+              >
+                <PanelLeftOpen />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-80 p-0">
+              <SheetHeader className="sr-only">
+                <SheetTitle>Review Requirements</SheetTitle>
+              </SheetHeader>
+              <WorkspacePanelContent
+                checkedItems={checkedItems}
+                rejectReason={rejectReason}
+                onToggleItem={onToggleItem}
+                onRejectReasonChange={onRejectReasonChange}
+              />
+            </SheetContent>
+          </Sheet>
+
+          <Button variant="ghost" className="shrink-0" asChild>
+            <Link href="/program-chair/review-queue">
+              <ChevronLeftIcon data-icon="inline-start" />
+              Back
+            </Link>
+          </Button>
+
+          <div className="flex min-w-0 items-center gap-2">
+            <Badge
+              variant="outline"
+              className="hidden border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
+            >
+              {courseCode}
+            </Badge>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+                {courseTitle}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                Submitted by {submittedBy} • {draftVersion}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <ButtonGroup className="hidden sm:flex">
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 shrink-0 md:hidden"
-              aria-label="Open review panel"
+              onClick={() => setZoom((value) => Math.max(50, value - 10))}
+              aria-label="Zoom out"
             >
-              <PanelLeftOpen className="size-4" />
+              <ZoomOut />
             </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0 flex flex-col">
-            <SheetHeader className="sr-only">
-              <SheetTitle>Review Panel</SheetTitle>
-            </SheetHeader>
-            <WorkspacePanelContent
-              checkedItems={checkedItems}
-              rejectReason={rejectReason}
-              onToggleItem={onToggleItem}
-              onRejectReasonChange={onRejectReasonChange}
-            />
-          </SheetContent>
-        </Sheet>
+            <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+              {zoom}%
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setZoom((value) => Math.min(200, value + 10))}
+              aria-label="Zoom in"
+            >
+              <ZoomIn />
+            </Button>
+          </ButtonGroup>
 
-        <Separator
-          orientation="vertical"
-          className="data-[orientation=vertical]:h-4 shrink-0"
-        />
+          <div className="hidden items-center sm:flex">
+            <Avatar className="size-7">
+              <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
+                SL
+              </AvatarFallback>
+            </Avatar>
+            <Badge className="-ml-2 rounded-full px-2">AI</Badge>
+          </div>
 
-        <Badge
-          variant="outline"
-          className="bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-[11px] px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap hidden sm:flex"
-        >
-          <IconCircleCheckFilled className="size-3 shrink-0" />
-          {status}
-        </Badge>
+          <Separator
+            orientation="vertical"
+            className="hidden data-[orientation=vertical]:h-5 sm:block"
+          />
 
-        <Separator
-          orientation="vertical"
-          className="data-[orientation=vertical]:h-4 shrink-0 hidden sm:block"
-        />
-
-        <span className="text-sm font-medium text-foreground truncate">
-          {documentTitle}
-        </span>
-      </div>
-
-      {/* Right: zoom control + preview button */}
-      <div className="flex items-center gap-2 shrink-0">
-        {/* Zoom controls — hidden on very small screens */}
-        <div className="hidden sm:flex items-center rounded-md border border-border bg-background overflow-hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-none border-r border-border hover:bg-accent"
-            onClick={() => setZoom((z) => Math.max(50, z - 10))}
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="size-3.5" />
-          </Button>
-          <span className="text-xs font-medium text-foreground w-12 text-center tabular-nums select-none px-1">
-            {zoom}%
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-none border-l border-border hover:bg-accent"
-            onClick={() => setZoom((z) => Math.min(200, z + 10))}
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="size-3.5" />
-          </Button>
+          <ButtonGroup>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Print">
+                  <PrinterIcon />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>Print</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Download">
+                  <DownloadIcon />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>Download</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Open review panel"
+                >
+                  <PanelLeftOpen />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>Review Panel</TooltipContent>
+            </Tooltip>
+          </ButtonGroup>
         </div>
-
-        <Button size="sm" className="gap-2 font-semibold">
-          <Printer className="size-4" />
-          <span className="hidden sm:inline">Preview PDF</span>
-          <span className="sm:hidden">PDF</span>
-        </Button>
-      </div>
-    </header>
+      </header>
+    </TooltipProvider>
   );
 }

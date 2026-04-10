@@ -43,7 +43,7 @@ export const headerConfig: Record<
     description: "Master syllabi files for all courses in your program.",
   },
   "/program-chair/faculty": {
-    title: "Faculty",
-    description: "Monitor faculty submission progress and assignments.",
+    title: "Faculty Management",
+    description: "Manage faculty members, assignments, and progress.",
   },
 };

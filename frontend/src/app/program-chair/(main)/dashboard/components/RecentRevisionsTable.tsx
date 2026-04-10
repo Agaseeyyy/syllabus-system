@@ -4,9 +4,9 @@ import { motion } from "motion/react";
 import { cardItem } from "@/lib/animations";
 import {
   Card,
+  CardContent,
   CardHeader,
   CardTitle,
-  CardContent,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,12 +149,7 @@ const columns: ColumnDef<SyllabusRevision>[] = [
     header: () => <span className="flex justify-end">Action</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-primary hover:text-primary/80 font-semibold text-sm px-2"
-          asChild
-        >
+        <Button variant="ghost" asChild>
           <Link href={row.original.actionHref}>{row.original.actionLabel}</Link>
         </Button>
       </div>
@@ -176,10 +171,10 @@ export function RecentRevisionsTable({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <Card>
+      <Card className="border border-border/70 bg-card/95 py-0 shadow-lg">
         <Tabs defaultValue="pending">
-          <CardHeader>
-            <div className="flex items-center justify-between gap-4 flex-wrap">
+          <CardHeader className="border-b border-border/70 py-6">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <CardTitle className="text-base font-semibold text-foreground">
                 Recent Syllabus Revisions
               </CardTitle>

@@ -4,9 +4,9 @@ import { motion } from "motion/react";
 import { cardItem } from "@/lib/animations";
 import {
   Card,
+  CardContent,
   CardHeader,
   CardTitle,
-  CardContent,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -208,7 +208,7 @@ const columns: ColumnDef<ReviewQueueItem>[] = [
     header: () => <span className="flex justify-end pr-2">Action</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <Button size="sm" className="gap-1.5 font-semibold" asChild>
+        <Button asChild>
           <Link href={`/program-chair/review-queue/${row.original.id}`}>
             Review
             <ArrowRightIcon className="size-3.5" />
@@ -231,40 +231,30 @@ export function PendingApprovalsTable({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            {/* Title + "N New" badge */}
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-base font-semibold text-foreground">
-                Pending Approvals
-              </CardTitle>
-              <Badge
-                variant="outline"
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-chart-3/10 border-chart-3/30 text-chart-3"
-              >
-                {newCount} New
-              </Badge>
-            </div>
+      <Card className="border border-border/70 bg-card/95 py-0 shadow-lg">
+        <CardHeader className="border-b border-border/70 py-6">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-3">
+                <CardTitle className="text-base font-semibold text-foreground">
+                  Pending Approvals
+                </CardTitle>
+                <Badge
+                  variant="outline"
+                  className="rounded-full bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3 border-chart-3/30"
+                >
+                  {newCount} New
+                </Badge>
+              </div>
 
-            {/* Filter + Refresh icon buttons */}
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                aria-label="Filter"
-              >
-                <IconFilter className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                aria-label="Refresh"
-              >
-                <IconRefresh className="size-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon" aria-label="Filter">
+                  <IconFilter />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Refresh">
+                  <IconRefresh />
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>

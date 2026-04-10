@@ -2,36 +2,46 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { PrinterIcon, XCircleIcon } from "lucide-react";
-import Link from "next/link";
-import { ArrowLeftIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CheckCircle2Icon, CircleIcon, LightbulbIcon } from "lucide-react";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
 export const CHECKLIST_ITEMS = [
   {
-    id: "margins",
-    label: "ISO Standard Margins",
-    description: 'Left: 1.5", Top/Bottom/Right: 1.0"',
+    id: "institutional",
+    label: "Institutional Information",
+    description:
+      "Vision, Mission, and Core Values match current academic year standards.",
   },
   {
-    id: "font",
-    label: "Font Consistency",
-    description: "Arial 11pt body text, Arial 12pt bold headings",
+    id: "course",
+    label: "Course Information",
+    description: "Course code, title, and prerequisites are valid against curriculum map.",
   },
   {
-    id: "signatory",
-    label: "Signatory Alignment",
-    description: "Verify spacing for Faculty, Chair, and Dean",
+    id: "outcomes",
+    label: "Learning Outcomes",
+    description: "3 outcomes flagged for revision. Taxonomy levels may be too low for 3rd year.",
+    action: "Review Suggestions",
+    badge: "AI CHECK",
   },
   {
-    id: "metadata",
-    label: "Metadata Verification",
-    description: "Header Control No. and Effective Date",
+    id: "curriculum",
+    label: "Curriculum Matrix",
+    description: "Alignment between outcomes and assessment methods is consistent.",
+  },
+  {
+    id: "references",
+    label: "References",
+    description: "Bibliography includes at least 3 sources from the last 5 years.",
+  },
+  {
+    id: "grading",
+    label: "Grading System",
+    description: "Pending verification of percentage breakdown.",
   },
 ];
 
@@ -50,128 +60,103 @@ export function WorkspacePanelContent({
   checkedItems,
   rejectReason,
   onToggleItem,
-  onRejectReasonChange,
 }: PanelContentProps) {
+  const checkedCount = checkedItems.length;
+
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto min-w-0 h-full">
-      {/* Header */}
-      <div className="px-4 py-4 border-b border-border shrink-0">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1.5 -ml-2 text-muted-foreground hover:text-foreground mb-2 h-7"
-          asChild
-        >
-          <Link href="/program-chair/review-queue">
-            <ArrowLeftIcon className="size-3.5" />
-            Workspace
-          </Link>
-        </Button>
-        <p className="text-xs text-muted-foreground leading-snug">
-          CS 302 — AI Ethics &amp; Society
-        </p>
-      </div>
-
-      {/* Formatting Checklist */}
-      <div className="flex flex-col gap-2 px-4 py-4 shrink-0">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-          Formatting Checklist
-        </p>
-        {CHECKLIST_ITEMS.map((item) => (
-          <div
-            key={item.id}
-            role="button"
-            tabIndex={0}
-            className="flex items-start gap-3 rounded-lg border border-border bg-card p-3 cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => onToggleItem(item.id)}
-            onKeyDown={(e) => e.key === "Enter" && onToggleItem(item.id)}
-          >
-            <Checkbox
-              id={item.id}
-              checked={checkedItems.includes(item.id)}
-              onCheckedChange={() => onToggleItem(item.id)}
-              className="mt-0.5 shrink-0"
-              onClick={(e) => e.stopPropagation()}
-            />
-            <div className="min-w-0">
-              <label
-                htmlFor={item.id}
-                className="text-sm font-medium text-foreground cursor-pointer leading-none"
-              >
-                {item.label}
-              </label>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                {item.description}
-              </p>
-            </div>
+    <div className="flex h-full min-w-0 flex-1 flex-col bg-sidebar">
+      <div className="sticky top-0 border-b border-sidebar-border bg-sidebar px-4 py-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-base font-semibold text-foreground">Requirements</p>
           </div>
-        ))}
+          <p className="text-xs font-medium text-muted-foreground">
+            {checkedCount}/{CHECKLIST_ITEMS.length} Checked
+          </p>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{
+              width: `${(checkedCount / CHECKLIST_ITEMS.length) * 100}%`,
+            }}
+          />
+        </div>
       </div>
 
-      <Separator />
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="flex flex-col gap-3 px-4 py-4">
+          {CHECKLIST_ITEMS.map((item) => (
+            <div
+              key={item.id}
+              role="button"
+              tabIndex={0}
+              className={cn(
+                "cursor-pointer rounded-xl border p-4 transition-colors",
+                checkedItems.includes(item.id)
+                  ? "border-sidebar-border bg-card"
+                  : "border-sidebar-border bg-card/70 hover:border-primary/30",
+              )}
+              onClick={() => onToggleItem(item.id)}
+              onKeyDown={(e) => e.key === "Enter" && onToggleItem(item.id)}
+            >
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 shrink-0">
+                  {checkedItems.includes(item.id) ? (
+                    <CheckCircle2Icon className="text-chart-2" />
+                  ) : (
+                    <CircleIcon className="text-muted-foreground" />
+                  )}
+                </div>
 
-      {/* Signatures */}
-      <div className="flex flex-col gap-3 px-4 py-4 shrink-0">
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Signatures
-          </p>
-          <Badge
-            variant="outline"
-            className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-chart-2/10 border-chart-2/30 text-chart-2"
-          >
-            Ready to sign
-          </Badge>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.label}
+                    </p>
+                    {item.badge ? (
+                      <Badge
+                        variant="outline"
+                        className="border-primary/30 bg-primary/10 text-primary"
+                      >
+                        {item.badge}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">
+                    {item.description}
+                  </p>
+                  {item.action ? (
+                    <Button variant="secondary" className="mt-3 w-full">
+                      <LightbulbIcon data-icon="inline-start" />
+                      {item.action}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="flex items-center gap-2">
-          <Avatar className="size-8 shrink-0">
-            <AvatarFallback className="text-xs font-semibold bg-muted text-muted-foreground">
-              RA
+      </ScrollArea>
+
+      <div className="sticky bottom-0 mt-auto border-t border-sidebar-border bg-sidebar px-4 py-4">
+        <div className="flex items-center gap-3">
+          <Avatar className="size-9">
+            <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
+              SL
             </AvatarFallback>
           </Avatar>
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border">
-            <span className="text-[10px] font-bold text-muted-foreground">
-              +2
-            </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              Review Status
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {rejectReason.trim()
+                ? rejectReason
+                : "Action required on Outcomes & References"}
+            </p>
           </div>
         </div>
-      </div>
-
-      <Separator />
-
-      {/* Watermark & Print */}
-      <div className="flex flex-col gap-2 px-4 py-4 shrink-0">
-        <Button className="w-full gap-2 font-semibold">
-          <PrinterIcon className="size-4" />
-          Watermark &amp; Print Final Syllabus
-        </Button>
-        <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
-          Applies &quot;CONTROLLED COPY&quot; watermarks, locks editing, and
-          records ISO release date.
-        </p>
-      </div>
-
-      <Separator />
-
-      {/* Reject & Return */}
-      <div className="flex flex-col gap-3 px-4 py-4">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Return to Program Chair
-        </p>
-        <Textarea
-          value={rejectReason}
-          onChange={(e) => onRejectReasonChange(e.target.value)}
-          placeholder="Detailed reason for rejection..."
-          className="resize-none text-sm min-h-20"
-        />
-        <Button
-          variant="destructive"
-          className="w-full gap-2 font-semibold"
-          disabled={!rejectReason.trim()}
-        >
-          <XCircleIcon className="size-4" />
-          Reject &amp; Return
-        </Button>
       </div>
     </div>
   );
@@ -181,7 +166,7 @@ export function WorkspacePanelContent({
 
 export function WorkspaceLeftPanel(props: PanelContentProps) {
   return (
-    <aside className="hidden md:flex h-full w-80 shrink-0 flex-col border-r border-border bg-sidebar overflow-hidden">
+    <aside className="hidden h-full w-80 shrink-0 flex-col border-r border-border/70 bg-sidebar md:flex">
       <WorkspacePanelContent {...props} />
     </aside>
   );
