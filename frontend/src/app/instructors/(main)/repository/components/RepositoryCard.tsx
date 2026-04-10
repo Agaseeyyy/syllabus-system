@@ -11,12 +11,14 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { CourseCodeBadge, StatusBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import { cn } from "@/lib/utils";
 import type { RepositoryItem } from "../types";
 import type { ActionMenuItem } from "@/components/action-menu";
 import { cardItem } from "@/lib/animations";
+import { Separator } from "@/components/ui/separator";
 
 // ─── Instructor avatar color map ──────────────────────────────────────────────
 
@@ -60,7 +62,7 @@ export function RepositoryCard({ item }: RepositoryCardProps) {
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <Card className="h-full">
+      <Card className={cn("h-full border-t-8 ", item.status === "Deprecated" ? "border-t-destructive" : "border-t-chart-3")}>
         {/* ── Header with badge and action menu ── */}
         <CardHeader className="gap-3">
           <CardDescription>
@@ -84,12 +86,13 @@ export function RepositoryCard({ item }: RepositoryCardProps) {
           {/* ── Semester ── */}
           <CardDescription className="flex items-center gap-1.5 text-xs">
             <CalendarDays className="size-3 shrink-0" />
-            {item.semester}
+            {item.semester}, {item.academicYear}
           </CardDescription>
         </CardHeader>
 
+        <Separator className="mx-4" />
         {/* ── Instructor avatars and status ── */}
-        <CardFooter className="flex items-center justify-between gap-2">
+        <CardFooter className="flex items-center justify-between gap-2 bg-sidebar border-0 py-0">
           {item.instructors.length > 0 ? (
             <AvatarGroup>
               {item.instructors.map((instructor) => (
@@ -122,6 +125,24 @@ export function RepositoryCard({ item }: RepositoryCardProps) {
             </Avatar>
           )}
           <StatusBadge status={item.status} />
+        </CardFooter>
+
+        {/* ── View/Compare buttons ── */}
+        <CardFooter className="gap-2">
+          <Button
+            variant="outline"
+            className="flex-1 hover:bg-muted/50 gap-2 text-muted-foreground hover:text-primary"
+          >
+            <Eye className="size-4" />
+            <span className="text-xs font-semibold">View</span>
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1 hover:bg-muted/50 gap-2 text-muted-foreground hover:text-primary"
+          >
+            <GitCompare className="size-4" />
+            <span className="text-xs font-semibold">Compare</span>
+          </Button>
         </CardFooter>
       </Card>
     </motion.div>

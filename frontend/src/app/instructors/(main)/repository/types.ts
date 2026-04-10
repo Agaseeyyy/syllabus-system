@@ -3,6 +3,7 @@ export type Repository = {
   courseCode: string;
   title: string;
   semester: string;
+  academicYear: string;
   archived: boolean | null;
   deprecated: boolean | null;
   instructors: {
@@ -21,6 +22,7 @@ export type RepositoryItem = {
   courseCode: string;
   title: string;
   semester: string;
+  academicYear: string;
   archived: boolean | null;
   deprecated: boolean | null;
   status: "Deprecated" | "Archived" | "Finalized";

@@ -2,6 +2,7 @@ export const headerConfig: Record<
   string,
   { title: string; description: string }
 > = {
+  // ─── Instructor routes ─────────────────────────────────────────────────────
   "/instructors/dashboard": {
     title: "Dashboard",
     description: "Overview of your syllabus activity.",
@@ -26,5 +27,23 @@ export const headerConfig: Record<
     title: "Historical Syllabus Archive",
     description:
       "Browse and retrieve past syllabi records for accreditation and review.",
+  },
+
+  // ─── Program Chair routes ──────────────────────────────────────────────────
+  "/program-chair/dashboard": {
+    title: "Dashboard Overview",
+    description: "Here's what's happening today.",
+  },
+  "/program-chair/review-queue": {
+    title: "Review Queue",
+    description: "Syllabi awaiting your review and approval.",
+  },
+  "/program-chair/repository": {
+    title: "Course Repository",
+    description: "Master syllabi files for all courses in your program.",
+  },
+  "/program-chair/faculty": {
+    title: "Faculty",
+    description: "Monitor faculty submission progress and assignments.",
   },
 };

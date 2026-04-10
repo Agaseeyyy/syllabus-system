@@ -7,6 +7,7 @@ async function listRepository() {
       semester: true,
       archived: true,
       deprecated: true,
+      academicYear: true,
       courses: {
         select: {
           courseCode: true,
@@ -39,6 +40,7 @@ async function listRepository() {
     courseCode: item.courses.courseCode,
     title: item.courses.title,
     semester: item.semester,
+    academicYear: item.academicYear,
     archived: item.archived,
     deprecated: item.deprecated,
     instructors: item.courses.instructors,

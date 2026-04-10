@@ -22,6 +22,7 @@ import type { SyllabiCard, TabCounts } from "../types";
 import { motion, AnimatePresence } from "motion/react";
 import { staggerContainer, cardItem, tabFade } from "@/lib/animations";
 import { completionColorMap, progressColorMap } from "../contants";
+import Link from "next/link";
 
 // ─── Action label per status ──────────────────────────────────────────────────
 
@@ -107,22 +108,22 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
             </span>
           </div>
           <div className={progressColorMap[card.color]}>
-            <Progress value={card.completion} />
+            <Progress value={card.completion} className="h-2" />
           </div>
         </CardContent>
 
         <CardFooter className="flex-row items-center justify-between text-sm">
           <StatusBadge status={card.status} />
           <Button
-            variant="link"
+            variant="ghost"
             size="sm"
-            className="font-semibold text-muted-foreground"
+            className="font-semibold text-muted-foreground hover:text-primary p-4"
             asChild
           >
-            <a href={action.href}>
+            <Link href={action.href}>
               {action.label}
               {card.status === "Draft" && <ArrowRightIcon className="size-3" />}
-            </a>
+            </Link>
           </Button>
         </CardFooter>
       </Card>

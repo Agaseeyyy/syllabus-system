@@ -24,6 +24,7 @@ export default async function RepositoryPage() {
         courseCode: item.courseCode,
         title: item.title,
         semester: item.semester,
+        academicYear: item.academicYear,
         archived: item.archived,
         deprecated: item.deprecated,
         status: item.deprecated

@@ -117,7 +117,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                       </span>
                     </div>
                     <div className={progressColorMap[lastDraft.color]}>
-                      <Progress value={lastDraft.completion} />
+                      <Progress value={lastDraft.completion} className="h-2" />
                     </div>
                   </div>
                 </CardFooter>
