@@ -36,6 +36,7 @@ const data = {
       title: "Review Queue",
       url: "/program-chair/review-queue",
       icon: IconClipboardList,
+      badge: 12,
     },
     {
       title: "Repository",
