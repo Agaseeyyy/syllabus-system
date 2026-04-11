@@ -5,9 +5,11 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { CircleCheck, FileText, Pencil, Sparkles } from "lucide-react";
+import { CircleCheck, FileText, Sparkles } from "lucide-react";
 import type { SemesterValue, Course } from "../types";
+import { SummaryStepCard } from "./SummaryStepCard";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -25,13 +27,13 @@ interface DraftSummaryProps {
 function StepDivider({ active }: { active: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-px border-t border-dashed border-border/60" />
+      <Separator className="flex-1 border-t border-dashed border-border/60 bg-transparent" />
       {active && (
         <span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
           Current Step
         </span>
       )}
-      <div className="flex-1 h-px border-t border-dashed border-border/60" />
+      <Separator className="flex-1 border-t border-dashed border-border/60 bg-transparent" />
     </div>
   );
 }
@@ -61,17 +63,10 @@ export function DraftSummary({
         {/* ── Step 1: Academic Context ── */}
         <StepDivider active={step === 1} />
 
-        <div
-          className={cn(
-            "rounded-xl border p-4 space-y-3 transition-colors",
-            step === 1
-              ? "border-primary/60 bg-primary/5"
-              : step > 1
-                ? "border-border bg-card/40"
-                : "border-border bg-card/20 opacity-60",
-          )}
-        >
-          <div className="flex items-center justify-between">
+        <SummaryStepCard
+          state={step === 1 ? "active" : step > 1 ? "completed" : "pending"}
+          onEdit={step > 1 ? () => onGoToStep(1) : undefined}
+          heading={
             <div className="flex items-center gap-1.5">
               {step > 1 && (
                 <CircleCheck className="size-3.5 text-chart-2 shrink-0" />
@@ -89,16 +84,8 @@ export function DraftSummary({
                 {step > 1 ? "Academic Context" : "Step 1: Context"}
               </span>
             </div>
-            {step > 1 && (
-              <button
-                onClick={() => onGoToStep(1)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Pencil className="size-3.5" />
-              </button>
-            )}
-          </div>
-
+          }
+        >
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
@@ -117,22 +104,15 @@ export function DraftSummary({
               </div>
             </div>
           </div>
-        </div>
+        </SummaryStepCard>
 
         {/* ── Step 2: Course Selection ── */}
         <StepDivider active={step === 2} />
 
-        <div
-          className={cn(
-            "rounded-xl border p-4 space-y-3 transition-colors",
-            step === 2
-              ? "border-primary/60 bg-primary/5"
-              : step > 2
-                ? "border-border bg-card/40"
-                : "border-border bg-card/20 opacity-50",
-          )}
-        >
-          <div className="flex items-center justify-between">
+        <SummaryStepCard
+          state={step === 2 ? "active" : step > 2 ? "completed" : "pending"}
+          onEdit={step > 2 ? () => onGoToStep(2) : undefined}
+          heading={
             <div className="flex items-center gap-1.5">
               {step > 2 && (
                 <CircleCheck className="size-3.5 text-chart-2 shrink-0" />
@@ -150,16 +130,8 @@ export function DraftSummary({
                 {step > 2 ? "Selected Course" : "Step 2: Course"}
               </span>
             </div>
-            {step > 2 && (
-              <button
-                onClick={() => onGoToStep(2)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Pencil className="size-3.5" />
-              </button>
-            )}
-          </div>
-
+          }
+        >
           {selectedCourse ? (
             <div className="flex items-start gap-3">
               <div className="rounded-md border border-border bg-secondary px-2 py-1 text-xs font-mono font-bold text-secondary-foreground shrink-0 leading-none text-center">
@@ -179,20 +151,15 @@ export function DraftSummary({
           ) : (
             <p className="text-sm text-muted-foreground">Pending selection…</p>
           )}
-        </div>
+        </SummaryStepCard>
 
         {/* ── Step 3: Settings & AI ── */}
         <StepDivider active={step === 3} />
 
-        <div
-          className={cn(
-            "rounded-xl border p-4 space-y-3 transition-colors",
-            step === 3
-              ? "border-primary/60 bg-primary/5"
-              : "border-border bg-card/20 opacity-50",
-          )}
-        >
-          <div className="flex items-center gap-1.5">
+        <SummaryStepCard
+          state={step === 3 ? "active" : "pending"}
+          heading={
+            <div className="flex items-center gap-1.5">
             <span
               className={cn(
                 "text-[11px] font-bold uppercase tracking-wider",
@@ -202,9 +169,10 @@ export function DraftSummary({
               {step === 3 ? "Settings & AI" : "Step 3: Settings"}
             </span>
           </div>
-
+          }
+        >
           {step === 3 ? (
-            <ul className="space-y-1.5">
+            <ul className="flex flex-col gap-1.5">
               <li className="flex items-center gap-2">
                 <FileText className="size-3.5 text-primary shrink-0" />
                 <span className="text-xs text-foreground truncate">
@@ -221,7 +189,7 @@ export function DraftSummary({
           ) : (
             <p className="text-sm text-muted-foreground">Pending selection…</p>
           )}
-        </div>
+        </SummaryStepCard>
 
         {/* ── Ready to initialize (step 3 only) ── */}
         {step === 3 && (
@@ -243,7 +211,7 @@ export function DraftSummary({
           <div className="size-8 rounded-md bg-primary/20 text-primary grid place-items-center shrink-0">
             <Sparkles className="size-4" />
           </div>
-          <div className="space-y-1.5 min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <h4 className="text-sm font-semibold text-foreground">
               AI Assistance Ready
             </h4>

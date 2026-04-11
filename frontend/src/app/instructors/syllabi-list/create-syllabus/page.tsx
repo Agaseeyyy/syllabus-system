@@ -121,18 +121,20 @@ export default function Page() {
       >
         {/* Top bar */}
         <div className="flex items-center justify-between px-8 py-5 border-b border-border shrink-0">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleBack}
-            className="flex items-center gap-2 text-xl font-bold text-foreground hover:text-primary transition-colors cursor-pointer"
+            className="px-0 text-xl font-bold text-foreground hover:text-primary"
           >
-            <ArrowLeft className="size-5" />
+            <ArrowLeft data-icon="inline-start" className="size-5" />
             Create New Syllabus
-          </button>
+          </Button>
           <StatusBadge status="Draft" shape="pill" />
         </div>
 
         {/* Scrollable step body */}
-        <div className="flex-1 overflow-y-auto px-8 py-6 space-y-6">
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-8 py-6">
           <Stepper step={step} />
 
           {/* Step content with directional slide transitions */}
@@ -182,18 +184,18 @@ export default function Page() {
           transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
         >
           <Button variant="outline" onClick={handleBack}>
-            {step > 1 && <ArrowLeft className="size-4" />}
+            {step > 1 && <ArrowLeft data-icon="inline-start" className="size-4" />}
             {backLabel}
           </Button>
 
           {step < 3 ? (
             <Button disabled={!canNext} onClick={handleNext}>
               {nextLabel}
-              <ArrowRight className="size-4" />
+              <ArrowRight data-icon="inline-end" className="size-4" />
             </Button>
           ) : (
             <Button onClick={handleNext}>
-              <SquarePen className="size-4" />
+              <SquarePen data-icon="inline-start" className="size-4" />
               Start Drafting Syllabus
             </Button>
           )}

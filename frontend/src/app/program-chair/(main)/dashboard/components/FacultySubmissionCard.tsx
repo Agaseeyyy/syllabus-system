@@ -1,18 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
 import { cardItem, staggerContainer } from "@/lib/animations";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardAction,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/components/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/components/program-chair-submission-progress";
 import Link from "next/link";
+import { ProgramChairDashboardCard } from "./ProgramChairDashboardCard";
+import { motion } from "motion/react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,30 +68,20 @@ export function FacultySubmissionCard({
   faculty = DEFAULT_FACULTY,
 }: FacultySubmissionCardProps) {
   return (
-    <motion.div
-      variants={cardItem}
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className="h-full"
+    <ProgramChairDashboardCard
+      title="Faculty Submission Progress"
+      action={
+        <Button
+          variant="ghost"
+          size="sm"
+          className="px-0 text-xs font-medium text-primary hover:text-primary/80"
+          asChild
+        >
+          <Link href="/program-chair/faculty">View All</Link>
+        </Button>
+      }
+      contentClassName="flex flex-1 flex-col gap-0 pb-4"
     >
-      <Card className="h-full flex flex-col">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">
-            Faculty Submission Progress
-          </CardTitle>
-          <CardAction>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs text-primary hover:text-primary/80 font-medium px-0"
-              asChild
-            >
-              <Link href="/program-chair/faculty">View All</Link>
-            </Button>
-          </CardAction>
-        </CardHeader>
-
-        <CardContent className="flex-1 flex flex-col gap-0 pb-4">
           <motion.div
             variants={staggerContainer}
             initial="hidden"
@@ -108,9 +92,7 @@ export function FacultySubmissionCard({
               <FacultySubmissionRow key={member.id} member={member} />
             ))}
           </motion.div>
-        </CardContent>
-      </Card>
-    </motion.div>
+    </ProgramChairDashboardCard>
   );
 }
 

@@ -5,6 +5,7 @@ import { DashboardAnimatedLayout } from "./components/DashboardAnimatedLayout";
 import type { Syllabus, SyllabiCard, TabCounts } from "./types";
 import { Metadata } from "next";
 import { toUiSyllabusStatus } from "@/lib/utils";
+import { AppPageShell } from "@/components/app-page-shell";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -67,13 +68,11 @@ export default async function Page() {
   };
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="@container/main flex flex-1 flex-col gap-2">
-        <DashboardAnimatedLayout
-          quickActions={<QuickActions cards={cards} />}
-          syllabiTabs={<SyllabiTabs cards={cards} counts={counts} />}
-        />
-      </div>
-    </div>
+    <AppPageShell>
+      <DashboardAnimatedLayout
+        quickActions={<QuickActions cards={cards} />}
+        syllabiTabs={<SyllabiTabs cards={cards} counts={counts} />}
+      />
+    </AppPageShell>
   );
 }

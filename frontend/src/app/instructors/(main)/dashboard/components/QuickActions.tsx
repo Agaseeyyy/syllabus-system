@@ -10,7 +10,8 @@ import {
   CardAction,
 } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
-import { Progress } from "@/components/ui/progress";
+import { InteractiveCard } from "@/components/interactive-card";
+import { ProgressSummary } from "@/components/progress-summary";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { staggerContainer, cardItem } from "@/lib/animations";
@@ -36,12 +37,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
           href="/instructors/syllabi-list/create-syllabus"
           className="group block h-full"
         >
-          <motion.div
-            whileHover={{ scale: 1.02, y: -3 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="h-full"
-          >
+          <InteractiveCard hoverY={-3} hoverScale={1.02}>
             <Card className="@container/card bg-primary h-full min-h-44 cursor-pointer flex flex-col">
               <CardHeader>
                 <CardDescription />
@@ -69,19 +65,14 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </p>
               </CardFooter>
             </Card>
-          </motion.div>
+          </InteractiveCard>
         </Link>
       </motion.div>
 
       <motion.div variants={cardItem}>
         {lastDraft ? (
-          <a href="/instructors/draft-syllabus" className="group block h-full">
-            <motion.div
-              whileHover={{ scale: 1.02, y: -3 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="h-full"
-            >
+          <Link href="/instructors/draft-syllabus" className="group block h-full">
+            <InteractiveCard hoverY={-3} hoverScale={1.02}>
               <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
                 <CardHeader className="flex-1">
                   <CardTitle>
@@ -104,37 +95,28 @@ export function QuickActions({ cards }: QuickActionsProps) {
                       {lastDraft.title}
                     </p>
                   </div>
-                  <div className="w-full space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                  <ProgressSummary
+                    value={lastDraft.completion}
+                    label={
                       <span className="flex items-center gap-1 text-muted-foreground">
                         <ClockIcon className="size-3" />
                         {lastDraft.updatedAt}
                       </span>
-                      <span
-                        className={`${completionColorMap[lastDraft.color]} ml-auto font-medium`}
-                      >
-                        {lastDraft.completion}%
-                      </span>
-                    </div>
-                    <div className={progressColorMap[lastDraft.color]}>
-                      <Progress value={lastDraft.completion} className="h-2" />
-                    </div>
-                  </div>
+                    }
+                    valueClassName={completionColorMap[lastDraft.color]}
+                    progressClassName={progressColorMap[lastDraft.color]}
+                    className="w-full"
+                  />
                 </CardFooter>
               </Card>
-            </motion.div>
-          </a>
+            </InteractiveCard>
+          </Link>
         ) : (
-          <a
+          <Link
             href="/instructors/syllabi-list/create-syllabus"
             className="group block h-full"
           >
-            <motion.div
-              whileHover={{ scale: 1.02, y: -3 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="h-full"
-            >
+            <InteractiveCard hoverY={-3} hoverScale={1.02}>
               <Card className="@container/card h-full min-h-44 cursor-pointer border-dashed flex flex-col">
                 <CardHeader className="flex-1">
                   <CardDescription />
@@ -153,8 +135,8 @@ export function QuickActions({ cards }: QuickActionsProps) {
                   </p>
                 </CardFooter>
               </Card>
-            </motion.div>
-          </a>
+            </InteractiveCard>
+          </Link>
         )}
       </motion.div>
     </motion.div>

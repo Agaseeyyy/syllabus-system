@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/data-table';
 import { ProgramChairFacultyIdentity } from '@/components/program-chair-faculty-identity';
 import { ProgramChairSubmissionProgress } from '@/components/program-chair-submission-progress';
-import { ProgramChairTableCard } from '@/components/program-chair-table-card';
+import { DataTableCard } from '@/components/data-table-card';
 import {
   InputGroup,
   InputGroupAddon,
@@ -255,7 +255,7 @@ export function FacultyManagementView() {
       className="flex flex-col gap-4"
     >
       <motion.div variants={cardItem}>
-        <ProgramChairTableCard headerContent={toolbar}>
+        <DataTableCard headerContent={toolbar}>
           <DataTable
             columns={columns}
             data={filteredFaculty}
@@ -268,7 +268,7 @@ export function FacultyManagementView() {
             }
             animateRows
           />
-        </ProgramChairTableCard>
+        </DataTableCard>
       </motion.div>
     </motion.div>
   );

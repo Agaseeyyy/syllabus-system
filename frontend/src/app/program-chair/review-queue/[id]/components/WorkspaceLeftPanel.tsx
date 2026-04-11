@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { SelectableCard } from "@/components/selectable-card";
 import { CheckCircle2Icon, CircleIcon, LightbulbIcon } from "lucide-react";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -84,54 +84,44 @@ export function WorkspacePanelContent({
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-3 px-4 py-4">
           {CHECKLIST_ITEMS.map((item) => (
-            <div
+            <SelectableCard
               key={item.id}
-              role="button"
-              tabIndex={0}
-              className={cn(
-                "cursor-pointer rounded-xl border p-4 transition-colors",
+              active={checkedItems.includes(item.id)}
+              title={item.label}
+              description={item.description}
+              indicator={
+                checkedItems.includes(item.id) ? (
+                  <CheckCircle2Icon className="text-chart-2" />
+                ) : (
+                  <CircleIcon className="text-muted-foreground" />
+                )
+              }
+              badge={
+                item.badge ? (
+                  <Badge
+                    variant="outline"
+                    className="border-primary/30 bg-primary/10 text-primary"
+                  >
+                    {item.badge}
+                  </Badge>
+                ) : undefined
+              }
+              action={
+                item.action ? (
+                  <Button variant="secondary" className="w-full">
+                    <LightbulbIcon data-icon="inline-start" />
+                    {item.action}
+                  </Button>
+                ) : undefined
+              }
+              className={
                 checkedItems.includes(item.id)
                   ? "border-sidebar-border bg-card"
-                  : "border-sidebar-border bg-card/70 hover:border-primary/30",
-              )}
-              onClick={() => onToggleItem(item.id)}
-              onKeyDown={(e) => e.key === "Enter" && onToggleItem(item.id)}
+                  : "border-sidebar-border bg-card/70 hover:border-primary/30"
+              }
+              onSelect={() => onToggleItem(item.id)}
             >
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 shrink-0">
-                  {checkedItems.includes(item.id) ? (
-                    <CheckCircle2Icon className="text-chart-2" />
-                  ) : (
-                    <CircleIcon className="text-muted-foreground" />
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm font-semibold text-foreground">
-                      {item.label}
-                    </p>
-                    {item.badge ? (
-                      <Badge
-                        variant="outline"
-                        className="border-primary/30 bg-primary/10 text-primary"
-                      >
-                        {item.badge}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                    {item.description}
-                  </p>
-                  {item.action ? (
-                    <Button variant="secondary" className="mt-3 w-full">
-                      <LightbulbIcon data-icon="inline-start" />
-                      {item.action}
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </div>
+            </SelectableCard>
           ))}
         </div>
       </ScrollArea>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useCallback } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -15,6 +15,12 @@ import { FormSubmitButton } from '@/components/form-submit-button';
 import { useActionFeedback } from '@/hooks/use-action-feedback';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { getLockedFields, updateLockedFields } from '../action';
+import {
+  TemplateSheetBody,
+  TemplateSheetEmptyState,
+  TemplateSheetLoadingState,
+} from './TemplateSheetState';
+import { useTemplateConfiguration } from './use-template-configuration';
 
 type LockedFieldsSheetProps = {
   open: boolean;
@@ -27,33 +33,26 @@ export function LockedFieldsDrawer({
   onOpenChange,
   template,
 }: LockedFieldsSheetProps) {
-  const [lockedFields, setLockedFields] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
-
   const updateLockedFieldsWithId = updateLockedFields.bind(null, template.id);
   const [state, action] = useActionState(updateLockedFieldsWithId, undefined);
 
+  const loadLockedFields = useCallback(async (templateId: string) => {
+    const result = await getLockedFields(templateId);
+    if (!result.success) return null;
+    return result.lockedFields.lockedFields;
+  }, []);
+
+  const { data, loading, setData } = useTemplateConfiguration<Record<string, string>>({
+    open,
+    templateId: template.id,
+    load: loadLockedFields,
+  });
+
+  const lockedFields = data ?? {};
+
   const handleValueChange = (key: string, value: string) => {
-    setLockedFields((prev) => ({ ...prev, [key]: value }));
+    setData((prev) => ({ ...(prev ?? {}), [key]: value }));
   };
-
-  useEffect(() => {
-    if (!open || !template.id) return;
-
-    async function loadTemplate() {
-      setLoading(true);
-      try {
-        const result = await getLockedFields(template.id);
-        if (result.success) {
-          setLockedFields(result.lockedFields.lockedFields);
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadTemplate();
-  }, [open, template.id]);
 
   useActionFeedback({
     state,
@@ -79,19 +78,14 @@ export function LockedFieldsDrawer({
             </SheetDescription>
           </SheetHeader>
 
-          <div className="px-4 h-full">
+          <TemplateSheetBody>
             {loading ? (
-              <div>Loading configuration...</div>
+              <TemplateSheetLoadingState />
             ) : lockedKeys.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-muted/30 rounded-lg border border-dashed">
-                <p className="text-sm font-medium text-foreground">
-                  No locked fields found
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  This template doesn&apos;t have any fields configured as
-                  locked.
-                </p>
-              </div>
+              <TemplateSheetEmptyState
+                title="No locked fields found"
+                description="This template doesn&apos;t have any fields configured as locked."
+              />
             ) : (
               <FieldGroup>
                 {lockedKeys.map((key) => (
@@ -106,7 +100,7 @@ export function LockedFieldsDrawer({
                 ))}
               </FieldGroup>
             )}
-          </div>
+          </TemplateSheetBody>
 
           {lockedKeys.length > 0 && (
             <SheetFooter className="mt-auto">

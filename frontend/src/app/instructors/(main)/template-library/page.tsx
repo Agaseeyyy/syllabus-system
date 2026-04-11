@@ -1,4 +1,5 @@
 import { TemplateDataTable } from "./components/TemplateDataTable";
+import { AppPageShell } from "@/components/app-page-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,8 @@ export default async function Page() {
     console.error("Error loading template data:", err);
   }
   return (
-    <>
+    <AppPageShell>
       <TemplateDataTable data={templateData} />
-    </>
+    </AppPageShell>
   );
 }

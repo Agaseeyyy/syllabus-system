@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-type ProgramChairTableCardProps = {
+type DataTableCardProps = {
   title?: React.ReactNode;
   headerContent?: React.ReactNode;
   children: React.ReactNode;
@@ -14,13 +14,13 @@ type ProgramChairTableCardProps = {
   contentClassName?: string;
 };
 
-export function ProgramChairTableCard({
+export function DataTableCard({
   title,
   headerContent,
   children,
   className,
   contentClassName,
-}: ProgramChairTableCardProps) {
+}: DataTableCardProps) {
   return (
     <Card
       className={cn(

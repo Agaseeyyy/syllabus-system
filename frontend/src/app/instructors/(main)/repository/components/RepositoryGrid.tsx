@@ -3,6 +3,13 @@
 import { useState, useMemo } from "react";
 import { Package } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { RepositoryFilters } from "./RepositoryFilters";
 import { RepositoryCard } from "./RepositoryCard";
 import { DeprecatedTicker } from "./DeprecatedTicker";
@@ -86,7 +93,7 @@ export function ArchiveGrid({
         instructors={instructors}
       />
 
-      <div className="flex items-center justify-between px-4 lg:px-6 py-3">
+      <div className="flex items-center justify-between py-3">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           {filtered.length} Archived Records Found
         </span>
@@ -101,7 +108,7 @@ export function ArchiveGrid({
         </div>
       </div>
 
-      <div className="px-4 lg:px-6 pb-6">
+      <div className="pb-6">
         <AnimatePresence mode="wait">
           {filtered.length === 0 ? (
             <motion.div
@@ -110,19 +117,25 @@ export function ArchiveGrid({
               initial="hidden"
               animate="visible"
               exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
-              className="flex flex-col items-center justify-center py-20 text-muted-foreground"
+              className="py-20"
             >
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.1, duration: 0.3, ease: "easeOut" }}
-              >
-                <Package className="size-10 mb-3 opacity-30" />
-              </motion.div>
-              <p className="font-medium">No archived records found</p>
-              <p className="text-sm mt-1">
-                Try adjusting your filters or search term.
-              </p>
+              <Empty className="border border-dashed border-border py-12">
+                <EmptyHeader>
+                  <motion.div
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.1, duration: 0.3, ease: "easeOut" }}
+                  >
+                    <EmptyMedia variant="icon">
+                      <Package className="size-4" />
+                    </EmptyMedia>
+                  </motion.div>
+                  <EmptyTitle>No archived records found</EmptyTitle>
+                  <EmptyDescription>
+                    Try adjusting your filters or search term.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </motion.div>
           ) : (
             <motion.div

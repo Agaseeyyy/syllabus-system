@@ -33,7 +33,7 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
   const items = block.content.split("\n").filter(Boolean);
   return (
     <motion.div
-      className="space-y-3"
+      className="flex flex-col gap-3"
       variants={fadeSlideUp}
       initial="hidden"
       animate="visible"
@@ -49,7 +49,7 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
           {block.content}
         </p>
       ) : (
-        <ul className="space-y-1.5 bg-muted/40 rounded-lg p-4 border border-border">
+        <ul className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-4">
           {items.map((item, i) => (
             <li key={i} className="flex items-start gap-2 text-sm text-foreground">
               <span className="mt-1.5 size-1.5 rounded-full bg-muted-foreground/60 shrink-0" />
@@ -80,13 +80,17 @@ function FieldBlockEditor({
 
   return (
     <motion.div
-      className="space-y-4"
+      className="flex flex-col gap-4"
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
     >
       {block.fields.map((field) => (
-        <motion.div key={field.key} variants={cardItem} className="space-y-1.5">
+        <motion.div
+          key={field.key}
+          variants={cardItem}
+          className="flex flex-col gap-1.5"
+        >
           <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {field.label}
           </Label>
@@ -137,7 +141,7 @@ function ListBlockEditor({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       <AnimatePresence initial={false}>
         {block.items.map((item, i) => (
           <motion.div
@@ -182,7 +186,7 @@ function ListBlockEditor({
           className="w-full mt-2 gap-1.5 text-xs border-dashed cursor-pointer"
           onClick={addItem}
         >
-          <Plus className="size-3.5" />
+          <Plus data-icon="inline-start" className="size-3.5" />
           Add item
         </Button>
       </motion.div>
@@ -215,7 +219,7 @@ function TableBlockEditor({
 
   return (
     <motion.div
-      className="space-y-3"
+      className="flex flex-col gap-3"
       variants={fadeSlideUp}
       initial="hidden"
       animate="visible"
@@ -281,7 +285,7 @@ function TableBlockEditor({
           className="w-full gap-1.5 text-xs border-dashed cursor-pointer"
           onClick={addRow}
         >
-          <Plus className="size-3.5" />
+          <Plus data-icon="inline-start" className="size-3.5" />
           Add row
         </Button>
       </motion.div>
@@ -316,12 +320,12 @@ function ApprovalBlockEditor({
         <motion.div
           key={i}
           variants={cardItem}
-          className="space-y-2 p-3 rounded-lg border border-border bg-muted/20"
+          className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3"
         >
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {f.role}
           </p>
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs text-muted-foreground">Name</Label>
             <Input
               value={f.name}
@@ -330,7 +334,7 @@ function ApprovalBlockEditor({
               placeholder="Full name…"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs text-muted-foreground">Designation</Label>
             <Input
               value={f.designation}
@@ -365,9 +369,9 @@ export function BlockCanvas({
       transition={{ duration: 0.25, ease: "easeOut" }}
     >
       <ScrollArea className="flex-1">
-        <div className="px-8 py-8 max-w-4xl mx-auto space-y-6">
+        <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-8">
           <motion.div
-            className="space-y-1"
+            className="flex flex-col gap-1"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}

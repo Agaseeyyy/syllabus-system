@@ -1,15 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
-import { cardItem } from "@/lib/animations";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { ProgramChairDashboardCard } from "./ProgramChairDashboardCard";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -114,23 +106,11 @@ export function ProgramComplianceCard({
   stats = DEFAULT_STATS,
 }: ProgramComplianceCardProps) {
   return (
-    <motion.div
-      variants={cardItem}
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className="h-full"
+    <ProgramChairDashboardCard
+      title="Program Compliance"
+      description="Current semester syllabus status overview."
+      contentClassName="flex flex-1 flex-col items-center justify-between gap-6 pb-6"
     >
-      <Card className="h-full flex flex-col">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">
-            Program Compliance
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            Current semester syllabus status overview.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="flex flex-1 flex-col items-center justify-between gap-6 pb-6">
           {/* Donut chart */}
           <ComplianceDonut percentage={compliancePercentage} />
 
@@ -152,8 +132,6 @@ export function ProgramComplianceCard({
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+    </ProgramChairDashboardCard>
   );
 }

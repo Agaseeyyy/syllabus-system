@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { ProgramChairPageShell } from "@/components/program-chair-page-shell";
+import { AppPageShell } from "@/components/app-page-shell";
 
 import { FacultyManagementView } from "./components/FacultyManagementView";
 
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function FacultyManagementPage() {
   return (
-    <ProgramChairPageShell>
+    <AppPageShell>
       <FacultyManagementView />
-    </ProgramChairPageShell>
+    </AppPageShell>
   );
 }

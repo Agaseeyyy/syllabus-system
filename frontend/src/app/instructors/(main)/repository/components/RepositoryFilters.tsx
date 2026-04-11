@@ -1,10 +1,17 @@
 "use client";
 
 import { Search, SlidersHorizontal, Bell } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { DataViewToolbar } from "@/components/data-view-toolbar";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -39,78 +46,87 @@ export function RepositoryFilters({
   instructors,
 }: ArchiveFiltersProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 lg:px-6 py-4 border-b border-border">
-      {/* Search Input */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-        <Input
-          value={search}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            onSearchChange(e.target.value)
-          }
-          placeholder="Search..."
-          className="pl-9 w-[220px] bg-background text-foreground border-border"
-        />
-      </div>
+    <div className="border-b border-border px-4 py-4 lg:px-6">
+      <DataViewToolbar
+        start={
+          <>
+            <div className="w-[220px]">
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>
+                    <Search />
+                  </InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  value={search}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onSearchChange(e.target.value)
+                  }
+                  placeholder="Search..."
+                />
+              </InputGroup>
+            </div>
 
-      {/* Academic Year Select */}
-      <Select value={academicYear} onValueChange={onAcademicYearChange}>
-        <SelectTrigger className="w-[160px] bg-background text-foreground border-border">
-          <SelectValue placeholder="Academic Year" />
-        </SelectTrigger>
-        <SelectContent>
-          {academicYears.map((year) => (
-            <SelectItem key={year} value={year}>
-              {year}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            <Select value={academicYear} onValueChange={onAcademicYearChange}>
+              <SelectTrigger className="w-[160px]">
+                <SelectValue placeholder="Academic Year" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {academicYears.map((year) => (
+                    <SelectItem key={year} value={year}>
+                      {year}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-      {/* Program Select */}
-      <Select value={program} onValueChange={onProgramChange}>
-        <SelectTrigger className="w-[160px] bg-background text-foreground border-border">
-          <SelectValue placeholder="Program" />
-        </SelectTrigger>
-        <SelectContent>
-          {programs.map((cat) => (
-            <SelectItem key={cat} value={cat}>
-              {cat}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            <Select value={program} onValueChange={onProgramChange}>
+              <SelectTrigger className="w-[160px]">
+                <SelectValue placeholder="Program" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {programs.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
 
-      {/* Instructor Select */}
-      <Select value={instructor} onValueChange={onInstructorChange}>
-        <SelectTrigger className="w-[160px] bg-background text-foreground border-border">
-          <SelectValue placeholder="Instructor" />
-        </SelectTrigger>
-        <SelectContent>
-          {instructors.map((inst) => (
-            <SelectItem key={inst} value={inst}>
-              {inst}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            <Select value={instructor} onValueChange={onInstructorChange}>
+              <SelectTrigger className="w-[160px]">
+                <SelectValue placeholder="Instructor" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {instructors.map((inst) => (
+                    <SelectItem key={inst} value={inst}>
+                      {inst}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </>
+        }
+        end={
+          <>
+            <Button variant="outline" size="sm">
+              <SlidersHorizontal data-icon="inline-start" />
+              More Filters
+            </Button>
 
-      {/* Right-side actions */}
-      <div className="ml-auto flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2 border-border text-foreground"
-        >
-          <SlidersHorizontal className="size-4" />
-          More Filters
-        </Button>
-
-        <Button variant="ghost" size="icon" className="text-foreground">
-          <Bell className="size-4" />
-          <span className="sr-only">Notifications</span>
-        </Button>
-      </div>
+            <Button variant="ghost" size="icon" className="text-foreground">
+              <Bell />
+              <span className="sr-only">Notifications</span>
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

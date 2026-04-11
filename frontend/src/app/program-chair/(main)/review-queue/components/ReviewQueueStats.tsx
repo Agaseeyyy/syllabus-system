@@ -2,13 +2,12 @@
 
 import { motion } from "motion/react";
 import { cardItem, staggerContainer } from "@/lib/animations";
-import { Card, CardContent } from "@/components/ui/card";
+import { StatCard } from "@/components/stat-card";
 import {
   IconHourglass,
   IconClipboardText,
   IconCircleCheck,
 } from "@tabler/icons-react";
-import { cn } from "@/lib/utils";
 
 // ─── Stat card config ─────────────────────────────────────────────────────────
 
@@ -75,26 +74,14 @@ export function ReviewQueueStats({
           whileHover={{ y: -2, scale: 1.01 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          <Card className={cn("border", config.cardClass)}>
-            <CardContent className="flex items-center gap-4 py-6">
-              <div
-                className={cn(
-                  "flex size-12 shrink-0 items-center justify-center rounded-xl",
-                  config.iconBgClass,
-                )}
-              >
-                <config.icon className={cn("size-6", config.iconColorClass)} />
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-foreground tabular-nums leading-none">
-                  {counts[i]}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {config.label}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard
+            value={counts[i]}
+            label={config.label}
+            icon={config.icon}
+            cardClassName={config.cardClass}
+            iconContainerClassName={config.iconBgClass}
+            iconClassName={config.iconColorClass}
+          />
         </motion.div>
       ))}
     </motion.div>

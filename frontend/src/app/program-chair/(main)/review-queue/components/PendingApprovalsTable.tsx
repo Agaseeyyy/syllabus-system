@@ -7,9 +7,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DataTable } from "@/components/data-table";
-import { ProgramChairTableCard } from "@/components/program-chair-table-card";
+import { DataTableCard } from "@/components/data-table-card";
+import { PersonAvatar } from "@/components/person-avatar";
 import { type ColumnDef } from "@tanstack/react-table";
 import { IconFilter, IconRefresh } from "@tabler/icons-react";
 import { ArrowRightIcon } from "lucide-react";
@@ -130,11 +130,11 @@ const columns: ColumnDef<ReviewQueueItem>[] = [
     header: "Faculty Name",
     cell: ({ row }) => (
       <div className="flex items-center gap-3">
-        <Avatar className="size-8 shrink-0">
-          <AvatarFallback className="text-xs font-semibold bg-muted text-muted-foreground">
-            {row.original.facultyInitials}
-          </AvatarFallback>
-        </Avatar>
+        <PersonAvatar
+          initials={row.original.facultyInitials}
+          title={row.original.facultyName}
+          className="size-8 shrink-0"
+        />
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground whitespace-nowrap">
             {row.original.facultyName}
@@ -203,7 +203,7 @@ export function PendingApprovalsTable({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
-      <ProgramChairTableCard
+      <DataTableCard
         headerContent={
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -239,7 +239,7 @@ export function PendingApprovalsTable({
           animateRows
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
         />
-      </ProgramChairTableCard>
+      </DataTableCard>
     </motion.div>
   );
 }

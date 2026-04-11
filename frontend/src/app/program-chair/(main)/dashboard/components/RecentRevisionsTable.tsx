@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable } from "@/components/data-table";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ProgramChairTableCard } from "@/components/program-chair-table-card";
+import { DataTableCard } from "@/components/data-table-card";
 import { StatusBadge } from "@/components/status-badge";
 import Link from "next/link";
 
@@ -146,7 +146,7 @@ export function RecentRevisionsTable({
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
       <Tabs defaultValue="pending">
-        <ProgramChairTableCard
+        <DataTableCard
           headerContent={
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <CardTitle className="text-base font-semibold text-foreground">
@@ -188,7 +188,7 @@ export function RecentRevisionsTable({
               }
             />
           </TabsContent>
-        </ProgramChairTableCard>
+        </DataTableCard>
       </Tabs>
     </motion.div>
   );

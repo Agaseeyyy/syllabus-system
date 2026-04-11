@@ -1,4 +1,5 @@
 import { getInstructorInitials } from "@/lib/utils";
+import { AppPageShell } from "@/components/app-page-shell";
 import { ArchiveGrid } from "./components/RepositoryGrid";
 import { Repository, RepositoryItem } from "./types";
 
@@ -70,13 +71,13 @@ export default async function RepositoryPage() {
   ];
 
   return (
-    <div className="flex flex-col flex-1">
+    <AppPageShell>
       <ArchiveGrid
         items={repository}
         academicYears={academicYears}
         programs={programs}
         instructors={instructors}
       />
-    </div>
+    </AppPageShell>
   );
 }

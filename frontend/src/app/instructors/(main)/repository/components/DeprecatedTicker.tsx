@@ -26,11 +26,11 @@ export function DeprecatedTicker({ items }: DeprecatedTickerProps) {
   return (
     <Alert
       variant="destructive"
-      className="rounded-none border-x-0 border-t-0 border-b border-destructive/30 bg-destructive/10 py-0 px-0 gap-0"
+      className="border-destructive/30 bg-destructive/10 p-0 gap-0"
     >
       <AlertDescription className="flex items-stretch w-full overflow-hidden text-destructive">
         {/* Fixed left label */}
-        <div className="flex items-center gap-2 shrink-0 px-3 py-2 bg-destructive/15 border-r border-destructive/30">
+        <div className="flex items-center gap-2 shrink-0 px-3 py-2 bg-destructive/15 border-r border-destructive/30 rounded-l-md">
           <AlertTriangle className="size-3.5 shrink-0 text-destructive" />
           <Badge
             variant="outline"
@@ -69,7 +69,7 @@ export function DeprecatedTicker({ items }: DeprecatedTickerProps) {
         </div>
 
         {/* Dismiss button */}
-        <AlertAction className="static flex items-center pr-2">
+        <AlertAction className="static flex items-center">
           <Button
             variant="ghost"
             size="icon"

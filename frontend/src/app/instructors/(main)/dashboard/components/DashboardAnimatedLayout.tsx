@@ -17,7 +17,7 @@ export function DashboardAnimatedLayout({
 }: DashboardAnimatedLayoutProps) {
   return (
     <motion.div
-      className="flex flex-col gap-6 px-4 lg:px-6 md:py-6 mt-6"
+      className="flex flex-col gap-6"
       variants={sectionStagger}
       initial="hidden"
       animate="visible"

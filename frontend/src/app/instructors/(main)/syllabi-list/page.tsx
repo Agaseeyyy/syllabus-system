@@ -1,4 +1,5 @@
 import { SyllabiDataTable } from './components/SyllabiDataTable';
+import { AppPageShell } from '@/components/app-page-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +21,8 @@ export default async function Page() {
   }
 
   return (
-    <>
+    <AppPageShell>
       <SyllabiDataTable data={syllabi} />
-    </>
+    </AppPageShell>
   );
 }

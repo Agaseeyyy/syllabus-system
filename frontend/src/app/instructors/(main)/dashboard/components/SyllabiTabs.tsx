@@ -13,11 +13,19 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import type { ActionMenuItem } from "@/components/action-menu";
+import { InteractiveCard } from "@/components/interactive-card";
+import { ProgressSummary } from "@/components/progress-summary";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import type { SyllabiCard, TabCounts } from "../types";
 import { motion, AnimatePresence } from "motion/react";
 import { staggerContainer, cardItem, tabFade } from "@/lib/animations";
@@ -73,12 +81,7 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
   const menuItems = getMenuItems(card.status);
 
   return (
-    <motion.div
-      variants={cardItem}
-      whileHover={{ y: -2, scale: 1.01 }}
-      whileTap={{ scale: 0.99 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-    >
+    <InteractiveCard variants={cardItem}>
       <Card className="@container/card py-3 gap-5 h-full">
         <CardHeader>
           <CardDescription>
@@ -99,17 +102,12 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
         </CardHeader>
 
         <CardContent className="text-xs">
-          <div className="flex items-center space-y-2">
-            <span className="text-foreground">Completion</span>
-            <span
-              className={`${completionColorMap[card.color]} ml-auto font-medium`}
-            >
-              {card.completion}%
-            </span>
-          </div>
-          <div className={progressColorMap[card.color]}>
-            <Progress value={card.completion} className="h-2" />
-          </div>
+          <ProgressSummary
+            value={card.completion}
+            label={<span className="text-foreground">Completion</span>}
+            valueClassName={completionColorMap[card.color]}
+            progressClassName={progressColorMap[card.color]}
+          />
         </CardContent>
 
         <CardFooter className="flex-row items-center justify-between text-sm">
@@ -117,17 +115,19 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           <Button
             variant="ghost"
             size="sm"
-            className="font-semibold text-muted-foreground hover:text-primary p-4"
+            className="font-semibold text-muted-foreground hover:text-primary"
             asChild
           >
             <Link href={action.href}>
               {action.label}
-              {card.status === "Draft" && <ArrowRightIcon className="size-3" />}
+              {card.status === "Draft" && (
+                <ArrowRightIcon data-icon="inline-end" className="size-3" />
+              )}
             </Link>
           </Button>
         </CardFooter>
       </Card>
-    </motion.div>
+    </InteractiveCard>
   );
 }
 
@@ -153,12 +153,23 @@ function AnimatedCardGrid({
         {cards.length > 0 ? (
           cards.map((card) => <SyllabiCardItem key={card.id} card={card} />)
         ) : (
-          <motion.p
+          <motion.div
             variants={tabFade}
-            className="col-span-full text-sm text-muted-foreground py-8 text-center"
+            className="col-span-full"
           >
-            {emptyMessage}
-          </motion.p>
+            <Empty className="border border-dashed border-border py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FileEdit className="size-4" />
+                </EmptyMedia>
+                <EmptyTitle>{emptyMessage}</EmptyTitle>
+                <EmptyDescription>
+                  Start a new syllabus or return later when drafts and reviews
+                  are available.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </motion.div>
         )}
       </motion.div>
     </AnimatePresence>

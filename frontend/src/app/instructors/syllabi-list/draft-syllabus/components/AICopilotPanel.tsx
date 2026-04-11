@@ -41,7 +41,7 @@ function AISuggestionCard({
       layout
     >
       <Card className="border-border bg-card shadow-none">
-        <CardHeader className="p-4 pb-2 space-y-0">
+        <CardHeader className="gap-0 p-4 pb-2">
           {suggestion.relevance && (
             <div className="flex justify-end mb-2">
               <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/30 text-[10px] font-semibold">
@@ -54,7 +54,7 @@ function AISuggestionCard({
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="px-4 pb-4 space-y-3">
+        <CardContent className="flex flex-col gap-3 px-4 pb-4">
           <AnimatePresence mode="wait">
             {editing ? (
               <motion.div
@@ -96,7 +96,7 @@ function AISuggestionCard({
                 )}
                 onClick={handleAccept}
               >
-                <Check className="size-3.5" />
+                <Check data-icon="inline-start" className="size-3.5" />
                 {accepted ? "Accepted" : "Accept"}
               </Button>
             </motion.div>
@@ -171,7 +171,7 @@ export function AICopilotPanel({
       {/* Suggestion cards */}
       <ScrollArea className="flex-1">
         <motion.div
-          className="px-3 py-3 space-y-3"
+          className="flex flex-col gap-3 px-3 py-3"
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
@@ -194,7 +194,7 @@ export function AICopilotPanel({
                   animate={{ rotate: suggestions === INITIAL_AI_SUGGESTIONS ? 0 : 360 }}
                   transition={{ duration: 0.4 }}
                 >
-                  <RefreshCw className="size-3" />
+                  <RefreshCw data-icon="inline-start" className="size-3" />
                 </motion.span>
                 Regenerate Ideas
               </Button>

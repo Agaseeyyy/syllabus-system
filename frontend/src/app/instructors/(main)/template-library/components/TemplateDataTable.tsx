@@ -12,15 +12,23 @@ import { motion } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import { Input } from '@/components/ui/input';
+import { DataViewToolbar } from '@/components/data-view-toolbar';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
 import { DataTable } from '@/components/data-table';
+import { DataTableCard } from '@/components/data-table-card';
 import { StatusBadge } from '@/components/status-badge';
 import { ActionMenu } from '@/components/action-menu';
 import type { StatusVariant } from '@/components/status-badge';
@@ -238,67 +246,80 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
 
   const toolbar = (
     <motion.div
-      className="flex flex-wrap items-center gap-3"
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
     >
-      <motion.div
-        variants={cardItem}
-        className="relative flex-1 min-w-56 max-w-sm"
-      >
-        <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-        <Input
-          placeholder="Search templates..."
-          className="pl-9"
-          value={search}
-          onChange={handleSearchChange}
-        />
-      </motion.div>
+      <DataViewToolbar
+        start={
+          <>
+            <motion.div variants={cardItem} className="min-w-56 flex-1 max-w-sm">
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>
+                    <IconSearch />
+                  </InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  placeholder="Search templates..."
+                  value={search}
+                  onChange={handleSearchChange}
+                />
+              </InputGroup>
+            </motion.div>
 
-      <motion.div variants={cardItem}>
-        <Select value={statusFilter} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-42 gap-2">
-            <IconFilter className="size-4 text-muted-foreground shrink-0" />
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="archived">Archived</SelectItem>
-          </SelectContent>
-        </Select>
-      </motion.div>
-
-      <motion.div
-        variants={cardItem}
-        className="ml-auto flex items-center gap-2"
-      >
-        <UploadTemplateDialog>
-          <Button size="sm">
-            <IconPlus className="size-4 mr-1" />
-            New Template
-          </Button>
-        </UploadTemplateDialog>
-      </motion.div>
+            <motion.div variants={cardItem}>
+              <Select value={statusFilter} onValueChange={handleStatusChange}>
+                <SelectTrigger className="w-42 gap-2">
+                  <IconFilter className="text-muted-foreground shrink-0" />
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </motion.div>
+          </>
+        }
+        end={
+          <motion.div variants={cardItem}>
+            <UploadTemplateDialog>
+              <Button size="sm">
+                <IconPlus data-icon="inline-start" />
+                New Template
+              </Button>
+            </UploadTemplateDialog>
+          </motion.div>
+        }
+      />
     </motion.div>
   );
 
   return (
-    <motion.div variants={fadeSlideUp} initial="hidden" animate="visible">
-      <DataTable
-        columns={templateColumns}
-        data={filteredData}
-        toolbar={toolbar}
-        emptyLabel="No templates found."
-        pagination={pagination}
-        onPaginationChange={setPagination}
-        paginationLabel={(start, end, total) =>
-          `Showing ${start}-${end} of ${total} templates`
-        }
-        animateRows
-      />
+    <motion.div
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+      className="flex flex-col gap-4"
+    >
+      <DataTableCard headerContent={toolbar}>
+        <DataTable
+          columns={templateColumns}
+          data={filteredData}
+          emptyLabel="No templates found."
+          pagination={pagination}
+          onPaginationChange={setPagination}
+          paginationLabel={(start, end, total) =>
+            `Showing ${start}-${end} of ${total} templates`
+          }
+          animateRows
+        />
+      </DataTableCard>
 
       {selectedTemplate ? (
         <TemplateDetailSheet

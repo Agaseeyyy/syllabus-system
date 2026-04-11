@@ -11,8 +11,14 @@ import { FormSubmitButton } from '@/components/form-submit-button';
 import { useActionFeedback } from '@/hooks/use-action-feedback';
 import { StructureConfigPanel } from './StructureConfigPanel';
 import { configureStructure, getStructureAndLockedFields } from '../action';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useCallback } from 'react';
 import { TemplateConfiguration } from '../type';
+import {
+  TemplateSheetBody,
+  TemplateSheetEmptyState,
+  TemplateSheetLoadingState,
+} from './TemplateSheetState';
+import { useTemplateConfiguration } from './use-template-configuration';
 
 type ConfigureStructureSheetProps = {
   open: boolean;
@@ -25,9 +31,6 @@ export function ConfigureStructureSheet({
   onOpenChange,
   template,
 }: ConfigureStructureSheetProps) {
-  const [config, setConfig] = useState<TemplateConfiguration | null>(null);
-  const [loading, setLoading] = useState(false);
-
   const configureStructureActionWithId = configureStructure.bind(
     null,
     template.id
@@ -37,30 +40,21 @@ export function ConfigureStructureSheet({
     undefined
   );
 
-  useEffect(() => {
-    if (!open || !template.id) return;
+  const loadTemplateConfiguration = useCallback(async (templateId: string) => {
+    const result = await getStructureAndLockedFields(templateId);
+    if (!result.success) return null;
 
-    async function loadTemplate() {
-      setLoading(true);
-      try {
-        const result = await getStructureAndLockedFields(template.id);
-        if (result.success) {
-          setConfig({
-            structure: result.structure,
-            lockedFields: result.lockedFields,
-          });
-          console.log({
-            structure: result.structure,
-            lockedFields: result.lockedFields,
-          });
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
+    return {
+      structure: result.structure,
+      lockedFields: result.lockedFields,
+    } satisfies TemplateConfiguration;
+  }, []);
 
-    loadTemplate();
-  }, [open, template.id]);
+  const { data: config, loading } = useTemplateConfiguration<TemplateConfiguration>({
+    open,
+    templateId: template.id,
+    load: loadTemplateConfiguration,
+  });
 
   useActionFeedback({
     state,
@@ -84,16 +78,21 @@ export function ConfigureStructureSheet({
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex-1 px-4">
+          <TemplateSheetBody>
             {loading ? (
-              <div>Loading configuration...</div>
+              <TemplateSheetLoadingState />
             ) : config ? (
               <StructureConfigPanel
                 structure={config.structure}
                 lockedFields={config.lockedFields}
               />
-            ) : null}
-          </div>
+            ) : (
+              <TemplateSheetEmptyState
+                title="No structure found"
+                description="This template has not been configured with editable structure yet."
+              />
+            )}
+          </TemplateSheetBody>
 
           <SheetFooter className="mt-auto">
             <Button

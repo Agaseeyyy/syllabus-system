@@ -7,15 +7,23 @@ import { motion } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { DataViewToolbar } from '@/components/data-view-toolbar';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
 import { DataTable } from '@/components/data-table';
+import { DataTableCard } from '@/components/data-table-card';
 import { StatusBadge, CourseCodeBadge } from '@/components/status-badge';
 import { ActionMenu } from '@/components/action-menu';
 import Link from 'next/link';
@@ -201,87 +209,106 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
 
   const toolbar = (
     <motion.div
-      className="flex flex-wrap items-center gap-3"
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
     >
-      <motion.div
-        variants={cardItem}
-        className="relative flex-1 min-w-50 max-w-xs"
-      >
-        <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-        <Input
-          placeholder="Search by code or title..."
-          className="pl-9"
-          value={search}
-          onChange={handleSearchChange}
-        />
-      </motion.div>
+      <DataViewToolbar
+        start={
+          <>
+            <motion.div variants={cardItem} className="min-w-50 max-w-xs flex-1">
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>
+                    <IconSearch />
+                  </InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  placeholder="Search by code or title..."
+                  value={search}
+                  onChange={handleSearchChange}
+                />
+              </InputGroup>
+            </motion.div>
 
-      <motion.div variants={cardItem}>
-        <Select value={ayFilter} onValueChange={setAyFilter}>
-          <SelectTrigger className="w-38.75">
-            <SelectValue placeholder="All A.Y." />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All A.Y.</SelectItem>
-            {academicYears.map((ay) => (
-              <SelectItem key={ay} value={ay}>
-                AY {ay}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </motion.div>
+            <motion.div variants={cardItem}>
+              <Select value={ayFilter} onValueChange={setAyFilter}>
+                <SelectTrigger className="w-38.75">
+                  <SelectValue placeholder="All A.Y." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All A.Y.</SelectItem>
+                    {academicYears.map((ay) => (
+                      <SelectItem key={ay} value={ay}>
+                        AY {ay}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </motion.div>
 
-      <motion.div variants={cardItem}>
-        <Select value={statusFilter} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-37">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="DRAFT">Draft</SelectItem>
-            <SelectItem value="PENDING">Pending Review</SelectItem>
-            <SelectItem value="APPROVED">Approved</SelectItem>
-            <SelectItem value="REVISION">Revision Needed</SelectItem>
-          </SelectContent>
-        </Select>
-      </motion.div>
-
-      <motion.div
-        variants={cardItem}
-        className="ml-auto flex items-center gap-2"
-      >
-        <Button variant="outline" size="sm">
-          <IconUpload className="size-4" />
-          Import
-        </Button>
-        <Button size="sm" asChild>
-          <Link href={`${currentPath}/create-syllabus`}>
-            <IconPlus className="size-4" />
-            New Syllabus
-          </Link>
-        </Button>
-      </motion.div>
+            <motion.div variants={cardItem}>
+              <Select value={statusFilter} onValueChange={handleStatusChange}>
+                <SelectTrigger className="w-37">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="DRAFT">Draft</SelectItem>
+                    <SelectItem value="PENDING">Pending Review</SelectItem>
+                    <SelectItem value="APPROVED">Approved</SelectItem>
+                    <SelectItem value="REVISION">Revision Needed</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </motion.div>
+          </>
+        }
+        end={
+          <>
+            <motion.div variants={cardItem}>
+              <Button variant="outline" size="sm">
+                <IconUpload data-icon="inline-start" />
+                Import
+              </Button>
+            </motion.div>
+            <motion.div variants={cardItem}>
+              <Button size="sm" asChild>
+                <Link href={`${currentPath}/create-syllabus`}>
+                  <IconPlus data-icon="inline-start" />
+                  New Syllabus
+                </Link>
+              </Button>
+            </motion.div>
+          </>
+        }
+      />
     </motion.div>
   );
 
   return (
-    <motion.div variants={fadeSlideUp} initial="hidden" animate="visible">
-      <DataTable
-        columns={columns}
-        data={filteredData}
-        toolbar={toolbar}
-        emptyLabel="No syllabi found."
-        pagination={pagination}
-        onPaginationChange={setPagination}
-        paginationLabel={(start, end, total) =>
-          `Showing ${start}-${end} of ${total} syllabi`
-        }
-        animateRows
-      />
+    <motion.div
+      variants={fadeSlideUp}
+      initial="hidden"
+      animate="visible"
+      className="flex flex-col gap-4"
+    >
+      <DataTableCard headerContent={toolbar}>
+        <DataTable
+          columns={columns}
+          data={filteredData}
+          emptyLabel="No syllabi found."
+          pagination={pagination}
+          onPaginationChange={setPagination}
+          paginationLabel={(start, end, total) =>
+            `Showing ${start}-${end} of ${total} syllabi`
+          }
+          animateRows
+        />
+      </DataTableCard>
     </motion.div>
   );
 }

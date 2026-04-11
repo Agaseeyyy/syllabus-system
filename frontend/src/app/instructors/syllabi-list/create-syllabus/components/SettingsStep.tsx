@@ -4,7 +4,8 @@ import * as React from "react";
 import { motion } from "motion/react";
 import { CircleAlert, FileText, Settings2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import type { AiFlags } from "../types";
 import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
+import { WizardStepCard } from "./WizardStepCard";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -63,29 +65,20 @@ export function SettingsStep({
   setAiFlags,
 }: SettingsStepProps) {
   return (
-    <Card className="border-border shadow-sm">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-3 text-2xl font-bold">
-          <div className="size-9 rounded-lg bg-primary/15 text-primary grid place-items-center shrink-0">
-            <Settings2 className="size-5" />
-          </div>
-          Settings & AI Preferences
-        </CardTitle>
-        <p className="text-muted-foreground text-sm leading-relaxed mt-1">
-          Finalize your document settings and configure how AI should assist you
-          in drafting this syllabus.
-        </p>
-      </CardHeader>
-
-      <CardContent className="grid xl:grid-cols-2 gap-5 pt-2">
+    <WizardStepCard
+      icon={<Settings2 className="size-5" />}
+      title="Settings & AI Preferences"
+      description="Finalize your document settings and configure how AI should assist you in drafting this syllabus."
+      contentClassName="grid gap-5 pt-2 xl:grid-cols-2"
+    >
         {/* ── Left column: Template settings ── */}
         <motion.div
-          className="space-y-4"
+          className="flex flex-col gap-4"
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
         >
-          <motion.div variants={cardItem} className="space-y-1.5">
+          <motion.div variants={cardItem} className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-foreground">
               Syllabus Template
             </label>
@@ -128,18 +121,15 @@ export function SettingsStep({
           </motion.div>
 
           {/* Disclaimer */}
-          <motion.div
-            variants={fadeSlideUp}
-            className="rounded-xl border border-primary/25 bg-primary/8 p-4 flex items-start gap-3"
-          >
-            <div className="size-7 rounded-full bg-primary/20 text-primary grid place-items-center shrink-0 mt-0.5">
-              <CircleAlert className="size-3.5" />
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              <span className="font-semibold text-foreground">Note: </span>
+          <motion.div variants={fadeSlideUp}>
+            <Alert className="border-primary/25 bg-primary/8">
+              <CircleAlert className="size-4 text-primary" />
+              <AlertTitle>Note</AlertTitle>
+              <AlertDescription>
               AI-generated content is a draft. You will be able to review and
               edit all content before finalizing.
-            </p>
+              </AlertDescription>
+            </Alert>
           </motion.div>
         </motion.div>
 
@@ -151,7 +141,7 @@ export function SettingsStep({
           transition={{ delay: 0.12 }}
         >
           <Card className="bg-primary/8 border-primary/25">
-            <CardContent className="p-5 space-y-5">
+            <CardContent className="flex flex-col gap-5 p-5">
               {/* Header row */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
@@ -176,7 +166,7 @@ export function SettingsStep({
 
               {/* Checkbox items */}
               <motion.div
-                className="space-y-2.5"
+                className="flex flex-col gap-2.5"
                 variants={staggerContainer}
                 initial="hidden"
                 animate="visible"
@@ -215,7 +205,6 @@ export function SettingsStep({
             </CardContent>
           </Card>
         </motion.div>
-      </CardContent>
-    </Card>
+    </WizardStepCard>
   );
 }

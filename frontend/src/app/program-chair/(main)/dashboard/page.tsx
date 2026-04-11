@@ -4,7 +4,7 @@ import { ProgramComplianceCard } from "./components/ProgramComplianceCard";
 import { FacultySubmissionCard } from "./components/FacultySubmissionCard";
 import { RecentRevisionsTable } from "./components/RecentRevisionsTable";
 import { DashboardAnimatedLayout } from "./components/DashboardAnimatedLayout";
-import { ProgramChairPageShell } from "@/components/program-chair-page-shell";
+import { AppPageShell } from "@/components/app-page-shell";
 
 export const metadata: Metadata = {
   title: "Dashboard | Program Chair",
@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 
 export default function ProgramChairDashboardPage() {
   return (
-    <ProgramChairPageShell>
+    <AppPageShell>
       <DashboardAnimatedLayout
         repositoryCard={<CourseRepositoryCard />}
         complianceCard={<ProgramComplianceCard />}
         facultyCard={<FacultySubmissionCard />}
         revisionsTable={<RecentRevisionsTable />}
       />
-    </ProgramChairPageShell>
+    </AppPageShell>
   );
 }
