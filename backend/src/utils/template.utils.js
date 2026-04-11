@@ -19,16 +19,23 @@ function initializeSyllabusContent(structure) {
       buildContent[v.name] = '';
     });
 
-  loops.forEach((loop) => {
-    const emptyItem = {};
-    const fields = loop.fields || [];
-    fields
-      .filter((f) => !f.locked)
-      .forEach((f) => {
-        emptyItem[f.name] = '';
+   loops.forEach((loop) => {
+      const editableFields = (loop.fields || []).filter((f) => !f.locked);
+
+      if (editableFields.length === 0) {
+        buildContent[loop.name] = [];
+        return;
+      }
+
+      const emptyItem = {};
+      editableFields.forEach((field) => {
+        emptyItem[field.name] = '';
       });
-    buildContent[loop.name] = [emptyItem];
-  });
+
+      buildContent[loop.name] = [emptyItem];
+    });
+
+
 
   return buildContent;
 }
@@ -124,14 +131,40 @@ function validateTemplateData(structure, data) {
   }
 
   for (const loop of structure.loops ?? []) {
-    if (!Array.isArray(data[loop.name])) {
-      throw new AppError(
-        `Field '${loop.name}' should be an array for loop processing`,
-        400
-      );
+      const editableFields = (loop.fields ?? []).filter((field) => !field.locked);
+
+      // If every field in the loop is locked, the loop can come entirely from lockedFields.
+      if (editableFields.length === 0) {
+        continue;
+      }
+
+      if (!Array.isArray(data[loop.name])) {
+        throw new AppError(
+          `Field '${loop.name}' should be an array for loop processing`,
+          400
+        );
+      }
+
+      data[loop.name].forEach((item, index) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new AppError(
+            `Loop '${loop.name}' item at index ${index} must be an object`,
+            400
+          );
+        }
+
+        for (const field of editableFields) {
+          if (item[field.name] === undefined || item[field.name] === null) {
+            throw new AppError(
+              `Missing required field '${field.name}' in loop '${loop.name}' at index ${index}`,
+              400
+            );
+          }
+        }
+      });
     }
   }
-}
+
 
 module.exports = {
   initializeSyllabusContent,

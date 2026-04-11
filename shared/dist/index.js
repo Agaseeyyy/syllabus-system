@@ -1,10 +1,14 @@
 import {
+  LockedFieldValueSchema,
+  LockedFieldsRecordSchema,
   Syllabus,
   Template,
   TemplateConfigurationSchema,
   TemplateStructureSchema
-} from "./chunk-EAP3EL4Q.js";
+} from "./chunk-LEYJM4AU.js";
 export {
+  LockedFieldValueSchema,
+  LockedFieldsRecordSchema,
   Syllabus,
   Template,
   TemplateConfigurationSchema,

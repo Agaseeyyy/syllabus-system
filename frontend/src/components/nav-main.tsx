@@ -57,7 +57,7 @@ export function NavMain({ items }: Props) {
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
                         tooltip={item.title}
-                        className="py-5"
+                        className="py-5 my-0.5"
                         isActive={isActive || !!hasActiveSubItem}
                       >
                         {item.icon && <item.icon />}
@@ -91,7 +91,7 @@ export function NavMain({ items }: Props) {
                 <SidebarMenuButton
                   asChild
                   tooltip={item.title}
-                  className="py-5"
+                  className="py-5 my-0.5"
                   isActive={isActive}
                 >
                   <Link href={item.url}>

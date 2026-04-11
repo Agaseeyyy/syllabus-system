@@ -64,7 +64,19 @@ export const TemplateStructureSchema = z.object({
   ),
 });
 
+export const LockedFieldValueSchema = z.union([
+  z.string(),
+  z.array(z.record(z.string(), z.string())),
+]);
+
+export const LockedFieldsRecordSchema = z.record(
+  z.string(),
+  LockedFieldValueSchema,
+);
+
+
+
 export const TemplateConfigurationSchema = z.object({
   structure: TemplateStructureSchema,
-  lockedFields: z.record(z.string(), z.string()),
+  lockedFields: LockedFieldsRecordSchema,
 });

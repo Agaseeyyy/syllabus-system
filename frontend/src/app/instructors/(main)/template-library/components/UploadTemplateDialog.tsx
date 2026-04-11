@@ -78,7 +78,10 @@ export function UploadTemplateDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(value) => {
+      setOpen(value);
+      setStep(1);
+    }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -95,8 +98,7 @@ export function UploadTemplateDialog({
         </DialogHeader>
 
         {step === 1 && (
-          <form action={createTemplateAction}>
-            <div className="grid gap-6 py-4">
+          <form action={createTemplateAction} className='flex flex-col gap-4'>
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="name">Template Name</FieldLabel>
@@ -149,7 +151,7 @@ export function UploadTemplateDialog({
                       </p>
                     </div>
                     {/**  file input **/}
-                    <input
+                    <Input
                       id="file"
                       name="file"
                       type="file"
@@ -163,7 +165,6 @@ export function UploadTemplateDialog({
                       variant="outline"
                       size="sm"
                       asChild
-                      className="mt-2"
                     >
                       <Label htmlFor="file" className="cursor-pointer">
                         {file ? file.name : 'Select File'}
@@ -191,13 +192,12 @@ export function UploadTemplateDialog({
                   pendingText="Uploading..."
                 />
               </DialogFooter>
-            </div>
           </form>
         )}
 
         {step === 2 && (
           <div className="grid gap-6 py-4">
-            <form action={configureStructureAction}>
+            <form action={configureStructureAction} className='flex flex-col gap-4'>
               <StructureConfigPanel
                 structure={extractedStructure}
                 lockedFields={{}}

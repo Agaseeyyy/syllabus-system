@@ -186,7 +186,7 @@ async function updateLockedFields(id, lockedFields) {
 
   return prisma.template.update({
     where: { id },
-    data: lockedFields,
+    data: { lockedFields },
   });
 }
 

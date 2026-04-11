@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useTopLoader } from 'nextjs-toploader';
 
@@ -25,10 +25,13 @@ export function useActionFeedback({
   onSettled,
 }: UseActionFeedbackOptions) {
   const loader = useTopLoader();
+  const lastHandledState = useRef<ActionFeedbackState>(undefined);
 
   useEffect(() => {
     if (!state) return;
+    if (state === lastHandledState.current) return;
 
+    lastHandledState.current = state;
     loader.done();
     onSettled?.();
 

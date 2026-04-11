@@ -20,6 +20,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // schemas/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
+  LockedFieldValueSchema: () => LockedFieldValueSchema,
+  LockedFieldsRecordSchema: () => LockedFieldsRecordSchema,
   Syllabus: () => Syllabus,
   Template: () => Template,
   TemplateConfigurationSchema: () => TemplateConfigurationSchema,
@@ -77,12 +79,22 @@ var TemplateStructureSchema = import_zod.z.object({
     })
   )
 });
+var LockedFieldValueSchema = import_zod.z.union([
+  import_zod.z.string(),
+  import_zod.z.array(import_zod.z.record(import_zod.z.string(), import_zod.z.string()))
+]);
+var LockedFieldsRecordSchema = import_zod.z.record(
+  import_zod.z.string(),
+  LockedFieldValueSchema
+);
 var TemplateConfigurationSchema = import_zod.z.object({
   structure: TemplateStructureSchema,
-  lockedFields: import_zod.z.record(import_zod.z.string(), import_zod.z.string())
+  lockedFields: LockedFieldsRecordSchema
 });
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  LockedFieldValueSchema,
+  LockedFieldsRecordSchema,
   Syllabus,
   Template,
   TemplateConfigurationSchema,

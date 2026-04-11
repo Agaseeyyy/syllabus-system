@@ -55,6 +55,8 @@ declare const TemplateStructureSchema: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
+declare const LockedFieldValueSchema: z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>;
+declare const LockedFieldsRecordSchema: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>>;
 declare const TemplateConfigurationSchema: z.ZodObject<{
     structure: z.ZodObject<{
         variables: z.ZodArray<z.ZodObject<{
@@ -69,7 +71,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             }, z.core.$strip>>;
         }, z.core.$strip>>;
     }, z.core.$strip>;
-    lockedFields: z.ZodRecord<z.ZodString, z.ZodString>;
+    lockedFields: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>>;
 }, z.core.$strip>;
 
-export { Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema };
+export { LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema };
