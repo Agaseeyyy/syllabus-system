@@ -227,4 +227,16 @@
   .animate-ticker:hover {
     animation-play-state: paused;
   }
+
+  .fluid-sm {
+    @apply text-[clamp(0.75rem,0.65rem+0.5vw,0.875rem)];
+  }
+
+  .fluid-base {
+    @apply text-[clamp(0.875rem,0.75rem+0.6vw,1rem)];
+  }
+
+  .fluid-lg {
+    @apply text-[clamp(1.125rem,0.5rem+1vw,1.5rem)];
+  }
 }

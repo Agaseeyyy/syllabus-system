@@ -252,6 +252,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
                   placeholder="Search templates..."
                   value={search}
                   onChange={handleSearchChange}
+                  className="fluid-sm"
                 />
               </InputGroup>
             </motion.div>

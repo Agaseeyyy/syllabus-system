@@ -56,10 +56,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 bg-primary border-0">
-                <p className="font-bold text-2xl text-primary-foreground">
+                <p className="font-bold fluid-lg text-primary-foreground">
                   Draft New Syllabus
                 </p>
-                <p className="text-primary-foreground/80 text-sm">
+                <p className="text-primary-foreground/80 fluid-sm">
                   Use AI to generate learning outcomes and course outlines in
                   seconds.
                 </p>
@@ -71,7 +71,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
 
       <motion.div variants={cardItem}>
         {lastDraft ? (
-          <Link href="/instructors/draft-syllabus" className="group block h-full">
+          <Link
+            href="/instructors/draft-syllabus"
+            className="group block h-full"
+          >
             <InteractiveCard hoverY={-3} hoverScale={1.02}>
               <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
                 <CardHeader className="flex-1">
@@ -88,10 +91,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </CardHeader>
                 <CardFooter className="flex-col items-start gap-3 bg-sidebar border-0">
                   <div>
-                    <p className="font-bold text-2xl text-foreground">
+                    <p className="font-bold fluid-lg text-foreground">
                       Continue Last Draft
                     </p>
-                    <p className="text-muted-foreground text-sm mt-1 line-clamp-1">
+                    <p className="text-muted-foreground fluid-xs mt-1 line-clamp-1">
                       {lastDraft.title}
                     </p>
                   </div>

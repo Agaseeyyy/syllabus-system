@@ -1,19 +1,19 @@
-'use client';
-import { useState, useMemo } from 'react';
-import { type ColumnDef } from '@tanstack/react-table';
-import { IconSearch, IconPlus, IconUpload } from '@tabler/icons-react';
-import { Eye, Pencil, FileDown, Trash2 } from 'lucide-react';
-import { motion } from 'motion/react';
+"use client";
+import { useState, useMemo } from "react";
+import { type ColumnDef } from "@tanstack/react-table";
+import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
+import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
+import { motion } from "motion/react";
 
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { DataViewToolbar } from '@/components/data-view-toolbar';
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DataViewToolbar } from "@/components/data-view-toolbar";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from '@/components/ui/input-group';
+} from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -21,20 +21,20 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { DataTable } from '@/components/data-table';
-import { DataTableCard } from '@/components/data-table-card';
-import { StatusBadge, CourseCodeBadge } from '@/components/status-badge';
-import { ActionMenu } from '@/components/action-menu';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { fadeSlideUp, staggerContainer, cardItem } from '@/lib/animations';
-import { format } from 'date-fns';
-import { getOrdinalSuffix, toUiSyllabusStatus } from '@/lib/utils';
+} from "@/components/ui/select";
+import { DataTable } from "@/components/data-table";
+import { DataTableCard } from "@/components/data-table-card";
+import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
+import { ActionMenu } from "@/components/action-menu";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
+import { format } from "date-fns";
+import { getOrdinalSuffix, toUiSyllabusStatus } from "@/lib/utils";
 
 export type Syllabus = {
   id: string;
-  status: 'PENDING' | 'DRAFT' | 'REVISION' | 'APPROVED';
+  status: "PENDING" | "DRAFT" | "REVISION" | "APPROVED";
   updatedAt: string;
   academicYear: string;
   semester: string;
@@ -53,13 +53,13 @@ export type Syllabus = {
 
 const columns: ColumnDef<Syllabus>[] = [
   {
-    id: 'select',
+    id: "select",
     header: ({ table }) => (
       <div className="flex items-center justify-center">
         <Checkbox
           checked={
             table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
+            (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
@@ -79,8 +79,8 @@ const columns: ColumnDef<Syllabus>[] = [
     enableHiding: false,
   },
   {
-    id: 'courseCode',
-    header: 'COURSE CODE',
+    id: "courseCode",
+    header: "COURSE CODE",
     cell: ({ row }) => (
       <CourseCodeBadge
         code={row.original.courses.courseCode}
@@ -89,25 +89,25 @@ const columns: ColumnDef<Syllabus>[] = [
     ),
   },
   {
-    id: 'courseTitle',
-    header: 'COURSE TITLE',
+    id: "courseTitle",
+    header: "COURSE TITLE",
     cell: ({ row }) => (
       <div className="min-w-45">
         <div className="font-semibold text-foreground leading-snug">
           {row.original.courses.title}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          {row.original.programs.map((p) => p.id).join(', ')} ·{' '}
+          {row.original.programs.map((p) => p.id).join(", ")} ·{" "}
           {row.original.yearLevel}
-          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{' '}
+          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
           {row.original.academicYear}
         </div>
       </div>
     ),
   },
   {
-    id: 'semester',
-    header: 'SEMESTER',
+    id: "semester",
+    header: "SEMESTER",
     cell: ({ row }) => (
       <span className="text-sm text-foreground whitespace-nowrap">
         {row.original.semester}
@@ -115,39 +115,39 @@ const columns: ColumnDef<Syllabus>[] = [
     ),
   },
   {
-    id: 'status',
-    header: 'STATUS',
+    id: "status",
+    header: "STATUS",
     cell: ({ row }) => (
       <StatusBadge status={toUiSyllabusStatus(row.original.status)} />
     ),
   },
   {
-    id: 'lastModified',
-    header: 'LAST MODIFIED',
+    id: "lastModified",
+    header: "LAST MODIFIED",
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="text-sm text-foreground">
-          {format(row.original.updatedAt, 'MMM d, yyyy')}
+          {format(row.original.updatedAt, "MMM d, yyyy")}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">by System</div>
       </div>
     ),
   },
   {
-    id: 'actions',
-    header: 'ACTIONS',
+    id: "actions",
+    header: "ACTIONS",
     cell: () => (
       <ActionMenu
         items={[
-          { type: 'item', label: 'View Details', icon: Eye },
-          { type: 'item', label: 'Edit', icon: Pencil },
-          { type: 'item', label: 'Download PDF', icon: FileDown },
-          { type: 'separator' },
+          { type: "item", label: "View Details", icon: Eye },
+          { type: "item", label: "Edit", icon: Pencil },
+          { type: "item", label: "Download PDF", icon: FileDown },
+          { type: "separator" },
           {
-            type: 'item',
-            label: 'Delete',
+            type: "item",
+            label: "Delete",
             icon: Trash2,
-            variant: 'destructive',
+            variant: "destructive",
           },
         ]}
       />
@@ -158,11 +158,11 @@ const columns: ColumnDef<Syllabus>[] = [
 ];
 
 export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | Syllabus['status']>(
-    'all'
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | Syllabus["status"]>(
+    "all",
   );
-  const [ayFilter, setAyFilter] = useState('all');
+  const [ayFilter, setAyFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 8,
@@ -171,7 +171,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
 
   const academicYears = useMemo(
     () => Array.from(new Set(initialData.map((item) => item.academicYear))),
-    [initialData]
+    [initialData],
   );
 
   const filteredData = useMemo(() => {
@@ -182,15 +182,15 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
       result = result.filter(
         (item) =>
           item.courses.courseCode.toLowerCase().includes(q) ||
-          item.courses.title.toLowerCase().includes(q)
+          item.courses.title.toLowerCase().includes(q),
       );
     }
 
-    if (statusFilter !== 'all') {
+    if (statusFilter !== "all") {
       result = result.filter((item) => item.status === statusFilter);
     }
 
-    if (ayFilter !== 'all') {
+    if (ayFilter !== "all") {
       result = result.filter((item) => item.academicYear === ayFilter);
     }
 
@@ -203,20 +203,19 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   }
 
   function handleStatusChange(value: string) {
-    setStatusFilter(value as 'all' | Syllabus['status']);
+    setStatusFilter(value as "all" | Syllabus["status"]);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
   const toolbar = (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <motion.div variants={staggerContainer} initial="hidden" animate="visible">
       <DataViewToolbar
         start={
           <>
-            <motion.div variants={cardItem} className="min-w-50 max-w-xs flex-1">
+            <motion.div
+              variants={cardItem}
+              className="min-w-50 max-w-xs flex-1"
+            >
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
@@ -224,6 +223,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
+                  className="fluid-sm"
                   placeholder="Search by code or title..."
                   value={search}
                   onChange={handleSearchChange}
@@ -237,7 +237,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
                   <SelectValue placeholder="All A.Y." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
+                  <SelectGroup className="text-xs">
                     <SelectItem value="all">All A.Y.</SelectItem>
                     {academicYears.map((ay) => (
                       <SelectItem key={ay} value={ay}>
@@ -268,7 +268,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
           </>
         }
         end={
-          <>
+          <div className="flex gap-2 flex-col sm:flex-row">
             <motion.div variants={cardItem}>
               <Button variant="outline" size="sm">
                 <IconUpload data-icon="inline-start" />
@@ -283,7 +283,7 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
                 </Link>
               </Button>
             </motion.div>
-          </>
+          </div>
         }
       />
     </motion.div>

@@ -92,7 +92,7 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           </CardAction>
           <CardTitle
             title={card.title}
-            className="text-base font-semibold tabular-nums @[250px]/card:text-lg truncate cursor-help"
+            className="text-base font-semibold tabular-nums fluid-lg truncate cursor-help"
           >
             {card.title}
           </CardTitle>
@@ -153,10 +153,7 @@ function AnimatedCardGrid({
         {cards.length > 0 ? (
           cards.map((card) => <SyllabiCardItem key={card.id} card={card} />)
         ) : (
-          <motion.div
-            variants={tabFade}
-            className="col-span-full"
-          >
+          <motion.div variants={tabFade} className="col-span-full">
             <Empty className="border border-dashed border-border py-8">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
