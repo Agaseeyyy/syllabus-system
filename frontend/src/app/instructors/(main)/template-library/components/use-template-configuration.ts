@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 export function useTemplateConfiguration<T>({
   open,
@@ -22,7 +22,7 @@ export function useTemplateConfiguration<T>({
     async function run() {
       setLoading(true);
       try {
-        const next = await load(templateId);
+        const next = await load(templateId ?? "");
         if (!cancelled) {
           setData(next);
         }

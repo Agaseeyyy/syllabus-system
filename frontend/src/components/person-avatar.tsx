@@ -6,7 +6,7 @@ type PersonAvatarProps = {
   title?: string;
   className?: string;
   fallbackClassName?: string;
-  size?: "default" | "sm" | "lg" | "icon";
+  size?: "default" | "sm" | "lg" | undefined;
 };
 
 export function PersonAvatar({
