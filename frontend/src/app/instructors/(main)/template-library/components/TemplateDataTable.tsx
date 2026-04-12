@@ -1,24 +1,24 @@
-'use client';
-import { useMemo, useState } from 'react';
-import { type ColumnDef } from '@tanstack/react-table';
+"use client";
+import { useMemo, useState } from "react";
+import { type ColumnDef } from "@tanstack/react-table";
 import {
   IconSearch,
   IconPlus,
   IconFilter,
   IconLayoutGrid,
-} from '@tabler/icons-react';
-import { Eye, Copy, Download, Trash2, Settings2, Lock } from 'lucide-react';
-import { motion } from 'motion/react';
+} from "@tabler/icons-react";
+import { Eye, Copy, Download, Trash2, Settings2 } from "lucide-react";
+import { motion } from "motion/react";
 
-import { Button } from '@/components/ui/button';
-import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import { DataViewToolbar } from '@/components/data-view-toolbar';
+import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { DataViewToolbar } from "@/components/data-view-toolbar";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from '@/components/ui/input-group';
+} from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -26,23 +26,22 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { DataTable } from '@/components/data-table';
-import { DataTableCard } from '@/components/data-table-card';
-import { StatusBadge } from '@/components/status-badge';
-import { ActionMenu } from '@/components/action-menu';
-import type { StatusVariant } from '@/components/status-badge';
-import { fadeSlideUp, staggerContainer, cardItem } from '@/lib/animations';
-import { format } from 'date-fns';
+} from "@/components/ui/select";
+import { DataTable } from "@/components/data-table";
+import { DataTableCard } from "@/components/data-table-card";
+import { StatusBadge } from "@/components/status-badge";
+import { ActionMenu } from "@/components/action-menu";
+import type { StatusVariant } from "@/components/status-badge";
+import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
+import { format } from "date-fns";
 
 // New components
-import { UploadTemplateDialog } from './UploadTemplateDialog';
-import { TemplateDetailSheet } from './TemplateDetailSheet';
-import { LockedFieldsDrawer } from './LockedFieldsDrawer';
-import { ConfigureStructureSheet } from './ConfigureStructureSheet';
-import { deleteTemplate } from '../action';
-import { useActionState } from 'react';
-import { useActionFeedback } from '@/hooks/use-action-feedback';
+import { UploadTemplateDialog } from "./UploadTemplateDialog";
+import { TemplateDetailSheet } from "./TemplateDetailSheet";
+import { ConfigureStructureSheet } from "./ConfigureStructureSheet";
+import { deleteTemplate } from "../action";
+import { useActionState } from "react";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Template = {
@@ -68,17 +67,17 @@ function TemplateIcon() {
 
 function toStatusVariant(status: string): StatusVariant {
   const s = status.toLowerCase();
-  if (s === 'active') return 'Active';
-  if (s === 'draft') return 'Draft';
-  if (s === 'archived') return 'Revision Needed';
-  return 'Pending Review';
+  if (s === "active") return "Active";
+  if (s === "draft") return "Draft";
+  if (s === "archived") return "Revision Needed";
+  return "Pending Review";
 }
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
 export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 4,
@@ -86,25 +85,24 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
 
   // Action states
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
-    null
+    null,
   );
   const [detailOpen, setDetailOpen] = useState(false);
-  const [lockedFieldsOpen, setLockedFieldsOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteTemplateWithId = deleteTemplate.bind(
     null,
-    selectedTemplate?.id ?? ''
+    selectedTemplate?.id ?? "",
   );
   const [deleteState, deleteAction] = useActionState(
     deleteTemplateWithId,
-    undefined
+    undefined,
   );
 
   useActionFeedback({
     state: deleteState,
-    successMessage: 'Template deleted successfully!',
-    errorMessage: 'Failed to delete template!',
+    successMessage: "Template deleted successfully!",
+    errorMessage: "Failed to delete template!",
     onSuccess: () => {
       setDeleteOpen(false);
       setSelectedTemplate(null);
@@ -115,9 +113,9 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   const templateColumns = useMemo<ColumnDef<Template>[]>(
     () => [
       {
-        id: 'templateName',
-        accessorKey: 'name',
-        header: 'TEMPLATE NAME',
+        id: "templateName",
+        accessorKey: "name",
+        header: "TEMPLATE NAME",
         cell: ({ row }) => (
           <div className="flex items-center gap-3 min-w-56">
             <TemplateIcon />
@@ -126,29 +124,29 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
                 {row.original.name}
               </span>
               <span className="text-xs text-muted-foreground mt-0.5">
-                {row.original.description || 'No description provided'}
+                {row.original.description || "No description provided"}
               </span>
             </div>
           </div>
         ),
       },
       {
-        accessorKey: 'updatedAt',
-        header: 'LAST MODIFIED',
+        accessorKey: "updatedAt",
+        header: "LAST MODIFIED",
         cell: ({ row }) => (
           <div className="whitespace-nowrap">
             <div className="text-sm text-foreground">
-              {format(new Date(row.original.updatedAt), 'MMM d, yyyy')}
+              {format(new Date(row.original.updatedAt), "MMM d, yyyy")}
             </div>
             <div className="text-xs text-muted-foreground mt-0.5">
-              by {row.original.modifiedBy || 'Unknown'}
+              by {row.original.modifiedBy || "Unknown"}
             </div>
           </div>
         ),
       },
       {
-        accessorKey: 'status',
-        header: 'STATUS',
+        accessorKey: "status",
+        header: "STATUS",
         cell: ({ row }) => (
           <StatusBadge
             status={toStatusVariant(row.original.status)}
@@ -157,14 +155,14 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         ),
       },
       {
-        id: 'actions',
-        header: 'ACTIONS',
+        id: "actions",
+        header: "ACTIONS",
         cell: ({ row }) => (
           <ActionMenu
             items={[
               {
-                type: 'item',
-                label: 'View Template',
+                type: "item",
+                label: "View Template",
                 icon: Eye,
                 onClick: () => {
                   setSelectedTemplate(row.original);
@@ -172,32 +170,23 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
                 },
               },
               {
-                type: 'item',
-                label: 'Configure Structure',
+                type: "item",
+                label: "Configure Structure",
                 icon: Settings2,
                 onClick: () => {
                   setSelectedTemplate(row.original);
                   setConfigOpen(true);
                 },
               },
+              { type: "separator" },
+              { type: "item", label: "Duplicate", icon: Copy },
+              { type: "item", label: "Export", icon: Download },
+              { type: "separator" },
               {
-                type: 'item',
-                label: 'Edit Locked Fields',
-                icon: Lock,
-                onClick: () => {
-                  setSelectedTemplate(row.original);
-                  setLockedFieldsOpen(true);
-                },
-              },
-              { type: 'separator' },
-              { type: 'item', label: 'Duplicate', icon: Copy },
-              { type: 'item', label: 'Export', icon: Download },
-              { type: 'separator' },
-              {
-                type: 'item',
-                label: 'Delete',
+                type: "item",
+                label: "Delete",
                 icon: Trash2,
-                variant: 'destructive',
+                variant: "destructive",
                 onClick: () => {
                   setSelectedTemplate(row.original);
                   setDeleteOpen(true);
@@ -210,7 +199,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         enableHiding: false,
       },
     ],
-    []
+    [],
   );
 
   const filteredData = useMemo(() => {
@@ -221,13 +210,13 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
       result = result.filter(
         (item) =>
           item.name.toLowerCase().includes(q) ||
-          (item.description ?? '').toLowerCase().includes(q)
+          (item.description ?? "").toLowerCase().includes(q),
       );
     }
 
-    if (statusFilter !== 'all') {
+    if (statusFilter !== "all") {
       result = result.filter(
-        (item) => item.status.toLowerCase() === statusFilter.toLowerCase()
+        (item) => item.status.toLowerCase() === statusFilter.toLowerCase(),
       );
     }
 
@@ -245,15 +234,14 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   }
 
   const toolbar = (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <motion.div variants={staggerContainer} initial="hidden" animate="visible">
       <DataViewToolbar
         start={
           <>
-            <motion.div variants={cardItem} className="min-w-56 flex-1 max-w-sm">
+            <motion.div
+              variants={cardItem}
+              className="min-w-56 flex-1 max-w-sm"
+            >
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
@@ -351,19 +339,6 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
       ) : null}
 
       {selectedTemplate ? (
-        <LockedFieldsDrawer
-          open={lockedFieldsOpen}
-          onOpenChange={(open) => {
-            setLockedFieldsOpen(open);
-            if (!open) {
-              setSelectedTemplate(null);
-            }
-          }}
-          template={{ name: selectedTemplate.name, id: selectedTemplate.id }}
-        />
-      ) : null}
-
-      {selectedTemplate ? (
         <ConfirmDeleteDialog
           open={deleteOpen}
           onOpenChange={(open) => {
@@ -375,7 +350,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
           title="Delete Template?"
           description={
             <>
-              This will permanently delete{' '}
+              This will permanently delete{" "}
               <span className="font-medium text-foreground">
                 {selectedTemplate.name}
               </span>
