@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  allowedDevOrigins: ['192.168.8.41'],
+  allowedDevOrigins: ['agatech.indevs.in'],
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',

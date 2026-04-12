@@ -3,7 +3,9 @@ import type { NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
   // 1. Get the session cookie from the request
-  const sessionToken = request.cookies.get("better-auth.session_token")?.value;
+  const sessionToken =
+    request.cookies.get("better-auth.session_token")?.value ??
+    request.cookies.get("__Secure-better-auth.session_token")?.value;
 
   const isAuthenticated = !!sessionToken;
   // Note: For maximum security, you might want to validate this token
