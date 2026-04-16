@@ -2,12 +2,10 @@ type AppPageShellProps = {
   children: React.ReactNode;
 };
 
-export function AppPageShell({
-  children,
-}: AppPageShellProps) {
+export function AppPageShell({ children }: AppPageShellProps) {
   return (
     <div className="flex flex-1 flex-col">
-      <div className="@container/main flex flex-1 flex-col gap-4 p-4 lg:p-6">
+      <div className="@container/main flex flex-1 flex-col gap-4 p-4 lg:p-6 bg-muted/40">
         {children}
       </div>
     </div>

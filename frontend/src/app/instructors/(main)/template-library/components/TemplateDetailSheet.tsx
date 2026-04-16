@@ -1,26 +1,26 @@
-'use client';
+"use client";
 
-import { useCallback } from 'react';
-import { format } from 'date-fns';
-import { Settings2 } from 'lucide-react';
+import { useCallback } from "react";
+import { format } from "date-fns";
+import { Settings2 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { getStructureAndLockedFields } from '../action';
-import { TemplateStructure } from '../type';
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { getStructureAndLockedFields } from "../action";
+import { TemplateStructure } from "../type";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
-} from './TemplateSheetState';
-import { useTemplateConfiguration } from './use-template-configuration';
+} from "./TemplateSheetState";
+import { useTemplateConfiguration } from "./use-template-configuration";
 
 // Reusing the type from TemplateDataTable for the mock type
 type TemplateDetailSheetProps = {
@@ -52,11 +52,12 @@ export function TemplateDetailSheet({
     return result.structure;
   }, []);
 
-  const { data: structure, loading } = useTemplateConfiguration<TemplateStructure>({
-    open,
-    templateId,
-    load: loadStructure,
-  });
+  const { data: structure, loading } =
+    useTemplateConfiguration<TemplateStructure>({
+      open,
+      templateId,
+      load: loadStructure,
+    });
 
   if (!template) return null;
 
@@ -69,7 +70,7 @@ export function TemplateDetailSheet({
               <SheetTitle className="text-xl">{template.name}</SheetTitle>
             </div>
             <SheetDescription>
-              {template.description || 'No description provided.'}
+              {template.description || "No description provided."}
             </SheetDescription>
           </SheetHeader>
         </div>
@@ -92,7 +93,7 @@ export function TemplateDetailSheet({
                 Last Modified
               </p>
               <p className="text-sm">
-                {format(new Date(template.updatedAt), 'MMM d, yyyy')}
+                {format(new Date(template.updatedAt), "MMM d, yyyy")}
               </p>
             </div>
             <div>
@@ -100,14 +101,14 @@ export function TemplateDetailSheet({
                 Created
               </p>
               <p className="text-sm">
-                {format(new Date(template.createdAt), 'MMM d, yyyy')}
+                {format(new Date(template.createdAt), "MMM d, yyyy")}
               </p>
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-1">
                 Modified By
               </p>
-              <p className="text-sm">{template.modifiedBy || 'Unknown'}</p>
+              <p className="text-sm">{template.modifiedBy || "Unknown"}</p>
             </div>
           </div>
 
@@ -123,7 +124,6 @@ export function TemplateDetailSheet({
                 </p>
               </div>
               <Button
-                size="sm"
                 variant="outline"
                 onClick={onConfigureClick}
                 className="gap-2"
@@ -146,10 +146,10 @@ export function TemplateDetailSheet({
                       {structure.variables.map((v) => (
                         <Badge
                           key={v.name}
-                          variant={v.locked ? 'default' : 'secondary'}
+                          variant={v.locked ? "default" : "secondary"}
                           className="font-mono text-[11px] font-normal"
                         >
-                          {v.name}{' '}
+                          {v.name}{" "}
                           {v.locked && (
                             <span className="ml-1 opacity-50">(locked)</span>
                           )}

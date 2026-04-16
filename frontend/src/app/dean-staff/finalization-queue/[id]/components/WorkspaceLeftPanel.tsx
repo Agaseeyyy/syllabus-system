@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/person-avatar";
+import { SelectableCard } from "@/components/selectable-card";
 import { PrinterIcon, XCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -89,33 +90,23 @@ export function WorkspacePanelContent({
                 Formatting Checklist
               </p>
               {CHECKLIST_ITEMS.map((item) => (
-                <div
+                <SelectableCard
                   key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/40"
-                  onClick={() => onToggleItem(item.id)}
-                  onKeyDown={(e) => e.key === "Enter" && onToggleItem(item.id)}
-                >
-                  <Checkbox
-                    id={item.id}
-                    checked={checkedItems.includes(item.id)}
-                    onCheckedChange={() => onToggleItem(item.id)}
-                    className="mt-0.5 shrink-0"
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                  <div className="min-w-0">
-                    <label
-                      htmlFor={item.id}
-                      className="cursor-pointer text-sm font-medium leading-none text-foreground"
-                    >
-                      {item.label}
-                    </label>
-                    <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
+                  active={checkedItems.includes(item.id)}
+                  title={item.label}
+                  description={item.description}
+                  className="border-border bg-card hover:border-primary/40"
+                  indicator={
+                    <Checkbox
+                      id={item.id}
+                      checked={checkedItems.includes(item.id)}
+                      onCheckedChange={() => onToggleItem(item.id)}
+                      className="mt-0.5 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  }
+                  onSelect={() => onToggleItem(item.id)}
+                />
               ))}
             </div>
 
@@ -134,11 +125,11 @@ export function WorkspacePanelContent({
                 </Badge>
               </div>
               <div className="flex items-center gap-2">
-                <Avatar className="size-8 shrink-0">
-                  <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
-                    RA
-                  </AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  initials="RA"
+                  className="size-8 shrink-0"
+                  fallbackClassName="bg-muted text-muted-foreground"
+                />
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border">
                   <span className="text-[10px] font-bold text-muted-foreground">
                     +2
@@ -154,10 +145,6 @@ export function WorkspacePanelContent({
                 <PrinterIcon className="size-4" />
                 Finalized &amp; Print Syllabus
               </Button>
-              <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                Applies &quot;CONTROLLED COPY&quot; watermarks, locks editing,
-                and records ISO release date.
-              </p>
             </div>
 
             <SidebarSeparator className="mx-0" />

@@ -6,14 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
 import {
   Tooltip,
   TooltipContent,
@@ -58,29 +52,17 @@ export function WorkspaceHeader({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 md:hidden"
-                aria-label="Open review panel"
-              >
-                <PanelLeftOpen />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-80 p-0">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Review Requirements</SheetTitle>
-              </SheetHeader>
-              <WorkspacePanelContent
-                checkedItems={checkedItems}
-                rejectReason={rejectReason}
-                onToggleItem={onToggleItem}
-                onRejectReasonChange={onRejectReasonChange}
-              />
-            </SheetContent>
-          </Sheet>
+          <WorkspacePanelSheet
+            title="Review Requirements"
+            triggerAriaLabel="Open review panel"
+          >
+            <WorkspacePanelContent
+              checkedItems={checkedItems}
+              rejectReason={rejectReason}
+              onToggleItem={onToggleItem}
+              onRejectReasonChange={onRejectReasonChange}
+            />
+          </WorkspacePanelSheet>
 
           <div className="flex min-w-0 items-center gap-2">
             <Badge

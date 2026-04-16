@@ -8,7 +8,9 @@
     "shared"
   ],
   "scripts": {
-    "dev": "bun run --cwd frontend dev & bun run --cwd backend dev"
+    "dev": "bun run --cwd frontend dev & bun run --cwd backend dev",
+    "build": "bun run --cwd frontend build & bun run --cwd shared build",
+    "start": "bun run --cwd frontend start & bun run --cwd backend start"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

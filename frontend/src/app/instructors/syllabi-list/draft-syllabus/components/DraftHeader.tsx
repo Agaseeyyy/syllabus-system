@@ -5,21 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import Link from "next/link";
-import { PanelLeftOpen } from "lucide-react";
+import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
 import { staggerContainer, cardItem } from "@/lib/animations";
 
 interface DraftHeaderProps {
@@ -32,24 +26,13 @@ export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
       <div className="flex items-center gap-2 min-w-0">
         <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 text-muted-foreground hover:text-foreground md:hidden"
-              aria-label="Open syllabus structure"
-            >
-              <PanelLeftOpen />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0">
-            <SheetHeader className="sr-only">
-              <SheetTitle>Syllabus Structure</SheetTitle>
-            </SheetHeader>
-            {sidebarContent}
-          </SheetContent>
-        </Sheet>
+        <WorkspacePanelSheet
+          title="Syllabus Structure"
+          triggerAriaLabel="Open syllabus structure"
+          triggerClassName="text-muted-foreground hover:text-foreground"
+        >
+          {sidebarContent}
+        </WorkspacePanelSheet>
 
         <Badge
           variant="outline"
@@ -61,12 +44,17 @@ export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <Link
-                className="text-base text-foreground font-bold truncate hover:text-muted-foreground transition-colors line-clamp-1 max-md:max-w-28"
-                href="/instructors/syllabi-list"
+              <BreadcrumbLink
+                asChild
+                className="line-clamp-1 max-md:max-w-28"
               >
-                Web Systems and Technologies
-              </Link>
+                <Link
+                  href="/instructors/syllabi-list"
+                  className="truncate text-base font-bold text-foreground transition-colors hover:text-muted-foreground"
+                >
+                  Web Systems and Technologies
+                </Link>
+              </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator>/</BreadcrumbSeparator>
             <BreadcrumbItem>

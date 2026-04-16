@@ -102,7 +102,7 @@ export function SiteHeader() {
 
         {/* Page title + description */}
         <div>
-          <h1 className="font-bold dark:text-foreground text-2xl line-clamp-1 max-md:text-xl">
+          <h1 className="font-bold dark:text-foreground line-clamp-1 fluid-lg">
             {pageTitle}
           </h1>
           <p className="text-sm text-muted-foreground line-clamp-1 max-md:text-xs">
@@ -138,7 +138,8 @@ export function SiteHeader() {
                 size="icon"
                 className={cn(
                   "relative text-muted-foreground hover:text-foreground",
-                  searchPlaceholder && "border-border/70 bg-card/70 hover:bg-accent",
+                  searchPlaceholder &&
+                    "border-border/70 bg-card/70 hover:bg-accent",
                 )}
               >
                 <Bell className="size-4" />
@@ -184,7 +185,6 @@ export function SiteHeader() {
               <div className="border-t border-border px-4 py-2.5">
                 <Button
                   variant="ghost"
-                  size="sm"
                   className="w-full text-xs text-muted-foreground hover:text-foreground"
                 >
                   View all activity

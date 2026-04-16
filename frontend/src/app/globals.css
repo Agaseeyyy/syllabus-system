@@ -236,7 +236,11 @@
     @apply text-[clamp(0.875rem,0.75rem+0.6vw,1rem)];
   }
 
+  .fluid-md {
+    @apply text-[clamp(1rem,0.8125rem+0.6vw,1.125rem)];
+  }
+
   .fluid-lg {
-    @apply text-[clamp(1.125rem,0.5rem+1vw,1.5rem)];
+    @apply text-[clamp(1.2rem,0.5rem+1vw,1.4rem)];
   }
 }

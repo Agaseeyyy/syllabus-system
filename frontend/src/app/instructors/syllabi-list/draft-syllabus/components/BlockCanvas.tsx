@@ -3,12 +3,19 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Lock, Plus, Trash2 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -38,20 +45,24 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
       initial="hidden"
       animate="visible"
     >
-      <div className="flex items-center gap-2">
-        <Lock className="size-3.5 text-muted-foreground shrink-0" />
-        <span className="text-xs text-muted-foreground font-medium">
-          Locked — set by institution
-        </span>
-      </div>
+      <Alert className="border-border bg-card">
+        <Lock className="text-muted-foreground" />
+        <AlertTitle>Locked</AlertTitle>
+        <AlertDescription>
+          Set by institution and not editable here.
+        </AlertDescription>
+      </Alert>
       {block.variant === "paragraph" ? (
-        <p className="text-sm text-foreground leading-relaxed bg-muted/40 rounded-lg p-4 border border-border">
+        <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
           {block.content}
         </p>
       ) : (
         <ul className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-4">
           {items.map((item, i) => (
-            <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+            <li
+              key={i}
+              className="flex items-start gap-2 text-sm text-foreground"
+            >
               <span className="mt-1.5 size-1.5 rounded-full bg-muted-foreground/60 shrink-0" />
               {item}
             </li>
@@ -85,34 +96,36 @@ function FieldBlockEditor({
       initial="hidden"
       animate="visible"
     >
-      {block.fields.map((field) => (
-        <motion.div
-          key={field.key}
-          variants={cardItem}
-          className="flex flex-col gap-1.5"
-        >
-          <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {field.label}
-          </Label>
-          {field.type === "multiline" ? (
-            <Textarea
-              value={field.value}
-              onChange={(e) => updateField(field.key, e.target.value)}
-              rows={3}
-              className="text-sm resize-none"
-              placeholder={`Enter ${field.label.toLowerCase()}…`}
-            />
-          ) : (
-            <Input
-              type={field.type === "number" ? "number" : "text"}
-              value={field.value}
-              onChange={(e) => updateField(field.key, e.target.value)}
-              className="text-sm"
-              placeholder={`Enter ${field.label.toLowerCase()}…`}
-            />
-          )}
-        </motion.div>
-      ))}
+      <FieldGroup>
+        {block.fields.map((field) => (
+          <motion.div key={field.key} variants={cardItem}>
+            <Field>
+              <FieldLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {field.label}
+              </FieldLabel>
+              <FieldContent>
+                {field.type === "multiline" ? (
+                  <Textarea
+                    value={field.value}
+                    onChange={(e) => updateField(field.key, e.target.value)}
+                    rows={3}
+                    className="text-sm resize-none"
+                    placeholder={`Enter ${field.label.toLowerCase()}…`}
+                  />
+                ) : (
+                  <Input
+                    type={field.type === "number" ? "number" : "text"}
+                    value={field.value}
+                    onChange={(e) => updateField(field.key, e.target.value)}
+                    className="text-sm"
+                    placeholder={`Enter ${field.label.toLowerCase()}…`}
+                  />
+                )}
+              </FieldContent>
+            </Field>
+          </motion.div>
+        ))}
+      </FieldGroup>
     </motion.div>
   );
 }
@@ -300,7 +313,11 @@ function ApprovalBlockEditor({
   block: ApprovalBlock;
   onChange: (block: ApprovalBlock) => void;
 }) {
-  function updateField(index: number, key: "name" | "designation", value: string) {
+  function updateField(
+    index: number,
+    key: "name" | "designation",
+    value: string,
+  ) {
     const fields = block.fields.map((f, i) =>
       i === index ? { ...f, [key]: value } : f,
     );
@@ -315,32 +332,46 @@ function ApprovalBlockEditor({
       animate="visible"
     >
       {block.fields.map((f, i) => (
-        <motion.div
-          key={i}
-          variants={cardItem}
-          className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3"
-        >
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {f.role}
-          </p>
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs text-muted-foreground">Name</Label>
-            <Input
-              value={f.name}
-              onChange={(e) => updateField(i, "name", e.target.value)}
-              className="text-sm h-8"
-              placeholder="Full name…"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs text-muted-foreground">Designation</Label>
-            <Input
-              value={f.designation}
-              onChange={(e) => updateField(i, "designation", e.target.value)}
-              className="text-sm h-8"
-              placeholder="Title / role…"
-            />
-          </div>
+        <motion.div key={i} variants={cardItem}>
+          <Card className="border-border bg-muted/20 shadow-none">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {f.role}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    Name
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      value={f.name}
+                      onChange={(e) => updateField(i, "name", e.target.value)}
+                      className="text-sm"
+                      placeholder="Full name…"
+                    />
+                  </FieldContent>
+                </Field>
+                <Field>
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    Designation
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      value={f.designation}
+                      onChange={(e) =>
+                        updateField(i, "designation", e.target.value)
+                      }
+                      className="text-sm"
+                      placeholder="Title / role…"
+                    />
+                  </FieldContent>
+                </Field>
+              </FieldGroup>
+            </CardContent>
+          </Card>
         </motion.div>
       ))}
     </motion.div>
@@ -360,7 +391,7 @@ export function BlockCanvas({
 }) {
   return (
     <motion.div
-      className="flex flex-1 flex-col overflow-hidden bg-muted/40"
+      className="flex flex-1 flex-col overflow-hidden"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
@@ -380,16 +411,28 @@ export function BlockCanvas({
 
           {block.kind === "locked" && <LockedBlockView block={block} />}
           {block.kind === "fields" && (
-            <FieldBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+            <FieldBlockEditor
+              block={block}
+              onChange={(b) => onUpdate(blockId, b)}
+            />
           )}
           {block.kind === "list" && (
-            <ListBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+            <ListBlockEditor
+              block={block}
+              onChange={(b) => onUpdate(blockId, b)}
+            />
           )}
           {block.kind === "table" && (
-            <TableBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+            <TableBlockEditor
+              block={block}
+              onChange={(b) => onUpdate(blockId, b)}
+            />
           )}
           {block.kind === "approval" && (
-            <ApprovalBlockEditor block={block} onChange={(b) => onUpdate(blockId, b)} />
+            <ApprovalBlockEditor
+              block={block}
+              onChange={(b) => onUpdate(blockId, b)}
+            />
           )}
         </div>
       </ScrollArea>

@@ -270,13 +270,13 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
         end={
           <div className="flex gap-2 flex-col sm:flex-row">
             <motion.div variants={cardItem}>
-              <Button variant="outline" size="sm">
+              <Button variant="outline">
                 <IconUpload data-icon="inline-start" />
                 Import
               </Button>
             </motion.div>
             <motion.div variants={cardItem}>
-              <Button size="sm" asChild>
+              <Button asChild>
                 <Link href={`${currentPath}/create-syllabus`}>
                   <IconPlus data-icon="inline-start" />
                   New Syllabus

@@ -278,7 +278,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         end={
           <motion.div variants={cardItem}>
             <UploadTemplateDialog>
-              <Button size="sm">
+              <Button>
                 <IconPlus data-icon="inline-start" />
                 New Template
               </Button>

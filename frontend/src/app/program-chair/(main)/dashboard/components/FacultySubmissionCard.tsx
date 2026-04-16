@@ -73,7 +73,6 @@ export function FacultySubmissionCard({
       action={
         <Button
           variant="ghost"
-          size="sm"
           className="px-0 text-xs font-medium text-primary hover:text-primary/80"
           asChild
         >
@@ -82,16 +81,16 @@ export function FacultySubmissionCard({
       }
       contentClassName="flex flex-1 flex-col gap-0 pb-4"
     >
-          <motion.div
-            variants={staggerContainer}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-col divide-y divide-border"
-          >
-            {faculty.map((member) => (
-              <FacultySubmissionRow key={member.id} member={member} />
-            ))}
-          </motion.div>
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+        className="flex flex-col divide-y divide-border"
+      >
+        {faculty.map((member) => (
+          <FacultySubmissionRow key={member.id} member={member} />
+        ))}
+      </motion.div>
     </ProgramChairDashboardCard>
   );
 }
@@ -109,7 +108,13 @@ function FacultySubmissionRow({ member }: { member: FacultyMember }) {
         avatarClassName="size-8"
       />
       <ProgramChairSubmissionProgress
-        completed={member.submissionPercentage === 0 ? 0 : Math.round((member.submissionPercentage / 100) * member.coursesAssigned)}
+        completed={
+          member.submissionPercentage === 0
+            ? 0
+            : Math.round(
+                (member.submissionPercentage / 100) * member.coursesAssigned,
+              )
+        }
         total={member.coursesAssigned}
         percentage={member.submissionPercentage}
         progressClassName="h-1.5"

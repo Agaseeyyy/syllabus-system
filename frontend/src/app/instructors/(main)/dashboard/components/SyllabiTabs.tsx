@@ -92,7 +92,7 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           </CardAction>
           <CardTitle
             title={card.title}
-            className="text-base font-semibold tabular-nums fluid-lg truncate cursor-help"
+            className="text-base font-semibold tabular-nums fluid-md truncate cursor-help"
           >
             {card.title}
           </CardTitle>
@@ -114,7 +114,6 @@ function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           <StatusBadge status={card.status} />
           <Button
             variant="ghost"
-            size="sm"
             className="font-semibold text-muted-foreground hover:text-primary"
             asChild
           >

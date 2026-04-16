@@ -5,15 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { IconCircleCheckFilled } from "@tabler/icons-react";
-import { ZoomOut, ZoomIn, Printer, PanelLeftOpen } from "lucide-react";
+import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
+import { ZoomOut, ZoomIn, Printer } from "lucide-react";
 import { WorkspacePanelContent } from "./WorkspaceLeftPanel";
 
 interface WorkspaceHeaderProps {
@@ -49,29 +43,19 @@ export function WorkspaceHeader({
         <SidebarTrigger className="-ml-1 shrink-0" />
 
         {/* Mobile panel trigger — only visible on small screens */}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 shrink-0 md:hidden"
-              aria-label="Open review panel"
-            >
-              <PanelLeftOpen className="size-4" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0 flex flex-col">
-            <SheetHeader className="sr-only">
-              <SheetTitle>Review Panel</SheetTitle>
-            </SheetHeader>
-            <WorkspacePanelContent
-              checkedItems={checkedItems}
-              rejectReason={rejectReason}
-              onToggleItem={onToggleItem}
-              onRejectReasonChange={onRejectReasonChange}
-            />
-          </SheetContent>
-        </Sheet>
+        <WorkspacePanelSheet
+          title="Review Panel"
+          triggerAriaLabel="Open review panel"
+          triggerClassName="size-7"
+          contentClassName="flex flex-col"
+        >
+          <WorkspacePanelContent
+            checkedItems={checkedItems}
+            rejectReason={rejectReason}
+            onToggleItem={onToggleItem}
+            onRejectReasonChange={onRejectReasonChange}
+          />
+        </WorkspacePanelSheet>
 
         <Separator
           orientation="vertical"

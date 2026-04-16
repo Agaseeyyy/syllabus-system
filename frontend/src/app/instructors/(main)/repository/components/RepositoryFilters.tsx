@@ -115,7 +115,7 @@ export function RepositoryFilters({
         }
         end={
           <>
-            <Button variant="outline" size="sm">
+            <Button variant="outline">
               <SlidersHorizontal data-icon="inline-start" />
               More Filters
             </Button>

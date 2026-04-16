@@ -123,7 +123,6 @@ export default function Page() {
         <div className="flex items-center justify-between px-8 py-5 border-b border-border shrink-0">
           <Button
             variant="ghost"
-            size="sm"
             onClick={handleBack}
             className="px-0 text-xl font-bold text-foreground hover:text-primary"
           >
@@ -184,7 +183,9 @@ export default function Page() {
           transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
         >
           <Button variant="outline" onClick={handleBack}>
-            {step > 1 && <ArrowLeft data-icon="inline-start" className="size-4" />}
+            {step > 1 && (
+              <ArrowLeft data-icon="inline-start" className="size-4" />
+            )}
             {backLabel}
           </Button>
 

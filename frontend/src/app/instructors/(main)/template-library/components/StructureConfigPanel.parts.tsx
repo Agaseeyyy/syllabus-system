@@ -1,29 +1,29 @@
-'use client';
+"use client";
 
-import { Braces, Code, Plus, Trash2 } from 'lucide-react';
+import { Braces, Code, Plus, Trash2 } from "lucide-react";
 
 import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
-import { type TemplateStructure } from '../type';
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { type TemplateStructure } from "../type";
 
 export type LockedLoopItem = Record<string, string>;
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
 
 export function createEmptyLoopItem(
-  fields: TemplateStructure['loops'][number]['fields'],
+  fields: TemplateStructure["loops"][number]["fields"],
 ) {
   return fields.reduce<LockedLoopItem>((item, field) => {
     if (field.locked) {
-      item[field.name] = '';
+      item[field.name] = "";
     }
 
     return item;
@@ -66,18 +66,18 @@ export function FieldRow({
   return (
     <div
       className={cn(
-        'p-4 transition-colors',
-        locked ? 'bg-primary/5' : 'hover:bg-muted/10',
+        "p-4 transition-colors",
+        locked ? "bg-primary/5" : "hover:bg-muted/10",
       )}
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              'shrink-0 rounded-md p-2 transition-colors',
+              "shrink-0 rounded-md p-2 transition-colors",
               locked
-                ? 'bg-primary/20 text-primary'
-                : 'bg-muted text-muted-foreground',
+                ? "bg-primary/20 text-primary"
+                : "bg-muted text-muted-foreground",
             )}
           >
             <Braces className="size-4" />
@@ -87,7 +87,7 @@ export function FieldRow({
               {name}
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {locked ? 'System Controlled' : 'User Editable'}
+              {locked ? "System Controlled" : "User Editable"}
             </span>
           </div>
         </div>
@@ -106,7 +106,7 @@ export function FieldRow({
             placeholder={
               isLoopField
                 ? `System path for ${name}...`
-                : 'Enter system value mapping...'
+                : "Enter system value mapping..."
             }
             value={systemValue}
             onChange={(event) => onValueChange(event.target.value)}
@@ -138,7 +138,7 @@ export function LoopItemEditor({
   loopName: string;
   item: LockedLoopItem;
   itemIndex: number;
-  lockedFields: TemplateStructure['loops'][number]['fields'];
+  lockedFields: TemplateStructure["loops"][number]["fields"];
   onValueChange: (
     loopName: string,
     itemIndex: number,
@@ -156,7 +156,6 @@ export function LoopItemEditor({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           onClick={() => onRemove(loopName, itemIndex)}
         >
           <Trash2 data-icon="inline-start" />
@@ -169,7 +168,7 @@ export function LoopItemEditor({
           <Field key={`${loopName}-${itemIndex}-${field.name}`}>
             <FieldLabel>{field.name}</FieldLabel>
             <Input
-              value={item[field.name] ?? ''}
+              value={item[field.name] ?? ""}
               onChange={(event) =>
                 onValueChange(
                   loopName,
@@ -196,9 +195,13 @@ export function LoopSection({
   onAddItem,
   onRemoveItem,
 }: {
-  loop: TemplateStructure['loops'][number];
+  loop: TemplateStructure["loops"][number];
   lockedFields: LockedFieldsState;
-  onToggleLocked: (loopName: string, fieldName: string, locked: boolean) => void;
+  onToggleLocked: (
+    loopName: string,
+    fieldName: string,
+    locked: boolean,
+  ) => void;
   onItemValueChange: (
     loopName: string,
     itemIndex: number,
@@ -267,7 +270,6 @@ export function LoopSection({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => onAddItem(loop.name)}
               >
                 <Plus data-icon="inline-start" />
