@@ -20,21 +20,23 @@ import { cn } from "@/lib/utils";
 import { StatusIcon } from "./StatusIcon";
 import type { SidebarGroup as SidebarGroupType, SidebarItem } from "../types";
 
-export function SyllabusStructureSidebar({
-  groups,
-  activeId,
-  onSelect,
-  onRenameItem,
-  onRenameGroup,
-  onAddItem,
-}: {
+interface StructureSidebarProps {
   groups: SidebarGroupType[];
   activeId: string;
   onSelect: (id: string) => void;
   onRenameItem: (groupId: string, itemId: string, label: string) => void;
   onRenameGroup: (groupId: string, label: string) => void;
   onAddItem: (groupId: string) => void;
-}) {
+}
+
+export function SyllabusStructureSidebarContent({
+  groups,
+  activeId,
+  onSelect,
+  onRenameItem,
+  onRenameGroup,
+  onAddItem,
+}: StructureSidebarProps) {
   const [editingItemKey, setEditingItemKey] = React.useState<string | null>(null);
   const [editingGroupId, setEditingGroupId] = React.useState<string | null>(null);
   const [draftLabel, setDraftLabel] = React.useState("");
@@ -61,11 +63,7 @@ export function SyllabusStructureSidebar({
   }
 
   return (
-    <Sidebar
-      collapsible="none"
-      className="hidden md:flex border-r border-sidebar-border"
-      style={{ width: "17rem" } as React.CSSProperties}
-    >
+    <>
       <SidebarHeader className="px-4 py-3 border-b border-sidebar-border">
         <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/60">
           Syllabus Structure
@@ -118,9 +116,9 @@ export function SyllabusStructureSidebar({
                         variant="ghost"
                         size="icon"
                         onClick={() => onAddItem(group.id)}
-                        className="size-4 opacity-0 group-hover/grouplabel:opacity-100 transition-opacity ml-auto text-primary hover:text-primary hover:bg-transparent shrink-0 cursor-pointer"
+                        className="opacity-0 group-hover/grouplabel:opacity-100 transition-opacity ml-auto text-primary hover:text-primary hover:bg-transparent shrink-0"
                       >
-                        <Plus className="size-3" />
+                        <Plus />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>Add section</TooltipContent>
@@ -173,7 +171,7 @@ export function SyllabusStructureSidebar({
                                 onDoubleClick={() =>
                                   !group.locked && startEditItem(group.id, item)
                                 }
-                                className="justify-between cursor-pointer"
+                                className="justify-between"
                                 title={!group.locked ? "Double-click to rename" : undefined}
                               >
                                 <span
@@ -200,6 +198,22 @@ export function SyllabusStructureSidebar({
           </motion.div>
         ))}
       </SidebarContent>
+    </>
+  );
+}
+
+export function SyllabusStructureSidebar(props: StructureSidebarProps) {
+  return (
+    <Sidebar
+      collapsible="none"
+      className="hidden h-full shrink-0 border-r border-sidebar-border bg-sidebar md:flex"
+      style={
+        {
+          "--sidebar-width": "17rem",
+        } as React.CSSProperties
+      }
+    >
+      <SyllabusStructureSidebarContent {...props} />
     </Sidebar>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import {
   FilePlus,
   FileEdit,
@@ -14,6 +14,12 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
@@ -77,8 +83,11 @@ function ActivityRow({ activity }: { activity: RecentActivity }) {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const pageTitle = headerConfig[pathname]?.title;
-  const pageDescription = headerConfig[pathname]?.description;
+  const pageHeader = headerConfig[pathname];
+  const pageTitle = pageHeader?.title;
+  const pageDescription = pageHeader?.description;
+  const searchPlaceholder = pageHeader?.searchPlaceholder;
+  const showSystemStatus = pageHeader?.showSystemStatus ?? true;
 
   const unreadCount = RECENT_ACTIVITIES.length;
 
@@ -103,15 +112,34 @@ export function SiteHeader() {
 
         {/* Right side actions */}
         <div className="ml-auto flex items-center gap-2">
-          <StatusBadge status="System Online" shape="pill" />
+          {searchPlaceholder ? (
+            <InputGroup className="hidden h-10 w-[min(24rem,36vw)] border-border/70 bg-card/70 shadow-xs lg:flex">
+              <InputGroupAddon align="inline-start">
+                <InputGroupText>
+                  <Search />
+                </InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+              />
+            </InputGroup>
+          ) : null}
+
+          {showSystemStatus ? (
+            <StatusBadge status="System Online" shape="pill" />
+          ) : null}
 
           {/* Activity bell popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant="ghost"
+                variant={searchPlaceholder ? "outline" : "ghost"}
                 size="icon"
-                className="relative text-muted-foreground hover:text-foreground"
+                className={cn(
+                  "relative text-muted-foreground hover:text-foreground",
+                  searchPlaceholder && "border-border/70 bg-card/70 hover:bg-accent",
+                )}
               >
                 <Bell className="size-4" />
                 {unreadCount > 0 && (

@@ -170,11 +170,11 @@ function ListBlockEditor({
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+              className="text-muted-foreground hover:text-destructive shrink-0"
               onClick={() => removeItem(i)}
               disabled={block.items.length === 1}
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 />
             </Button>
           </motion.div>
         ))}
@@ -182,11 +182,10 @@ function ListBlockEditor({
       <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
         <Button
           variant="outline"
-          size="sm"
-          className="w-full mt-2 gap-1.5 text-xs border-dashed cursor-pointer"
+          className="w-full mt-2 gap-1.5 text-xs border-dashed"
           onClick={addItem}
         >
-          <Plus data-icon="inline-start" className="size-3.5" />
+          <Plus data-icon="inline-start" />
           Add item
         </Button>
       </motion.div>
@@ -265,11 +264,11 @@ function TableBlockEditor({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={() => removeRow(ri)}
                       disabled={block.rows.length === 1}
                     >
-                      <Trash2 className="size-3" />
+                      <Trash2 />
                     </Button>
                   </TableCell>
                 </motion.tr>
@@ -281,11 +280,10 @@ function TableBlockEditor({
       <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
         <Button
           variant="outline"
-          size="sm"
-          className="w-full gap-1.5 text-xs border-dashed cursor-pointer"
+          className="w-full gap-1.5 text-xs border-dashed"
           onClick={addRow}
         >
-          <Plus data-icon="inline-start" className="size-3.5" />
+          <Plus data-icon="inline-start" />
           Add row
         </Button>
       </motion.div>
@@ -362,7 +360,7 @@ export function BlockCanvas({
 }) {
   return (
     <motion.div
-      className="flex-1 flex flex-col overflow-hidden"
+      className="flex flex-1 flex-col overflow-hidden bg-muted/40"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}

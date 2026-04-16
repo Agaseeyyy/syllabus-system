@@ -10,13 +10,47 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import Link from "next/link";
+import { PanelLeftOpen } from "lucide-react";
 import { staggerContainer, cardItem } from "@/lib/animations";
 
-export function DraftHeader() {
+interface DraftHeaderProps {
+  sidebarContent: React.ReactNode;
+}
+
+export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
       <div className="flex items-center gap-2 min-w-0">
+        <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
+
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground hover:text-foreground md:hidden"
+              aria-label="Open syllabus structure"
+            >
+              <PanelLeftOpen />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-80 p-0">
+            <SheetHeader className="sr-only">
+              <SheetTitle>Syllabus Structure</SheetTitle>
+            </SheetHeader>
+            {sidebarContent}
+          </SheetContent>
+        </Sheet>
+
         <Badge
           variant="outline"
           className="font-mono text-[10px] font-bold shrink-0 border-border text-muted-foreground"
@@ -59,17 +93,13 @@ export function DraftHeader() {
         </motion.div>
 
         <motion.div variants={cardItem}>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs cursor-pointer"
-          >
+          <Button variant="outline" className="text-xs">
             Preview
           </Button>
         </motion.div>
 
         <motion.div variants={cardItem}>
-          <Button size="sm" className="h-8 text-xs cursor-pointer">
+          <Button className="text-xs">
             Save Draft
           </Button>
         </motion.div>

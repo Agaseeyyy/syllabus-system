@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -22,7 +21,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  ChevronLeftIcon,
   DownloadIcon,
   PanelLeftOpen,
   PrinterIcon,
@@ -56,7 +54,7 @@ export function WorkspaceHeader({
 
   return (
     <TooltipProvider>
-      <header className="sticky top-0 flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-card px-3 sm:px-4">
+      <header className="sticky top-0 flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-background px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
@@ -83,13 +81,6 @@ export function WorkspaceHeader({
               />
             </SheetContent>
           </Sheet>
-
-          <Button variant="ghost" className="shrink-0" asChild>
-            <Link href="/program-chair/review-queue">
-              <ChevronLeftIcon data-icon="inline-start" />
-              Back
-            </Link>
-          </Button>
 
           <div className="flex min-w-0 items-center gap-2">
             <Badge

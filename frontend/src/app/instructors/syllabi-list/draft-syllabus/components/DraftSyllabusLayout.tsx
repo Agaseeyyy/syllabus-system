@@ -4,7 +4,10 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 
 import { DraftHeader } from "./DraftHeader";
-import { SyllabusStructureSidebar } from "./SyllabusStructureSidebar";
+import {
+  SyllabusStructureSidebar,
+  SyllabusStructureSidebarContent,
+} from "./SyllabusStructureSidebar";
 import { BlockCanvas } from "./BlockCanvas";
 import { AICopilotPanel } from "./AICopilotPanel";
 
@@ -103,9 +106,18 @@ export function DraftSyllabusLayout() {
     setActiveId(newId);
   }
 
+  const structureSidebarProps = {
+    groups,
+    activeId,
+    onSelect: setActiveId,
+    onRenameItem: handleRenameItem,
+    onRenameGroup: handleRenameGroup,
+    onAddItem: handleAddItem,
+  };
+
   return (
     <motion.div
-      className="flex flex-col h-full overflow-hidden"
+      className="flex h-svh flex-col overflow-hidden bg-background"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
@@ -116,10 +128,14 @@ export function DraftSyllabusLayout() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
       >
-        <DraftHeader />
+        <DraftHeader
+          sidebarContent={
+            <SyllabusStructureSidebarContent {...structureSidebarProps} />
+          }
+        />
       </motion.div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
         {/* Left sidebar slides in from left */}
         <motion.div
           initial={{ x: -32, opacity: 0 }}
@@ -127,14 +143,7 @@ export function DraftSyllabusLayout() {
           transition={{ duration: 0.35, delay: 0.05, ease: "easeOut" }}
           className="flex"
         >
-          <SyllabusStructureSidebar
-            groups={groups}
-            activeId={activeId}
-            onSelect={setActiveId}
-            onRenameItem={handleRenameItem}
-            onRenameGroup={handleRenameGroup}
-            onAddItem={handleAddItem}
-          />
+          <SyllabusStructureSidebar {...structureSidebarProps} />
         </motion.div>
 
         {/* Canvas cross-fades on section switch */}
@@ -152,7 +161,7 @@ export function DraftSyllabusLayout() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex-1 flex items-center justify-center text-muted-foreground text-sm"
+              className="flex flex-1 items-center justify-center text-sm text-muted-foreground"
             >
               Select a section to start editing.
             </motion.div>

@@ -3,10 +3,23 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SelectableCard } from "@/components/selectable-card";
 import { CheckCircle2Icon, CircleIcon, LightbulbIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -20,24 +33,28 @@ export const CHECKLIST_ITEMS = [
   {
     id: "course",
     label: "Course Information",
-    description: "Course code, title, and prerequisites are valid against curriculum map.",
+    description:
+      "Course code, title, and prerequisites are valid against curriculum map.",
   },
   {
     id: "outcomes",
     label: "Learning Outcomes",
-    description: "3 outcomes flagged for revision. Taxonomy levels may be too low for 3rd year.",
+    description:
+      "3 outcomes flagged for revision. Taxonomy levels may be too low for 3rd year.",
     action: "Review Suggestions",
     badge: "AI CHECK",
   },
   {
     id: "curriculum",
     label: "Curriculum Matrix",
-    description: "Alignment between outcomes and assessment methods is consistent.",
+    description:
+      "Alignment between outcomes and assessment methods is consistent.",
   },
   {
     id: "references",
     label: "References",
-    description: "Bibliography includes at least 3 sources from the last 5 years.",
+    description:
+      "Bibliography includes at least 3 sources from the last 5 years.",
   },
   {
     id: "grading",
@@ -65,11 +82,23 @@ export function WorkspacePanelContent({
   const checkedCount = checkedItems.length;
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-sidebar">
-      <div className="sticky top-0 border-b border-sidebar-border bg-sidebar px-4 py-5">
+    <>
+      <SidebarHeader className="gap-3 border-b border-border p-4">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild size="sm" className="-ml-2 w-fit">
+              <Link href="/program-chair/review-queue">
+                <ArrowLeftIcon />
+                <span>Workspace</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-foreground">Requirements</p>
+            <p className="text-base font-semibold text-foreground">
+              Requirements
+            </p>
           </div>
           <p className="text-xs font-medium text-muted-foreground">
             {checkedCount}/{CHECKLIST_ITEMS.length} Checked
@@ -79,54 +108,57 @@ export function WorkspacePanelContent({
           value={(checkedCount / CHECKLIST_ITEMS.length) * 100}
           className="h-1.5"
         />
-      </div>
+      </SidebarHeader>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-3 px-4 py-4">
-          {CHECKLIST_ITEMS.map((item) => (
-            <SelectableCard
-              key={item.id}
-              active={checkedItems.includes(item.id)}
-              title={item.label}
-              description={item.description}
-              indicator={
-                checkedItems.includes(item.id) ? (
-                  <CheckCircle2Icon className="text-chart-2" />
-                ) : (
-                  <CircleIcon className="text-muted-foreground" />
-                )
-              }
-              badge={
-                item.badge ? (
-                  <Badge
-                    variant="outline"
-                    className="border-primary/30 bg-primary/10 text-primary"
-                  >
-                    {item.badge}
-                  </Badge>
-                ) : undefined
-              }
-              action={
-                item.action ? (
-                  <Button variant="secondary" className="w-full">
-                    <LightbulbIcon data-icon="inline-start" />
-                    {item.action}
-                  </Button>
-                ) : undefined
-              }
-              className={
-                checkedItems.includes(item.id)
-                  ? "border-sidebar-border bg-card"
-                  : "border-sidebar-border bg-card/70 hover:border-primary/30"
-              }
-              onSelect={() => onToggleItem(item.id)}
-            >
-            </SelectableCard>
-          ))}
-        </div>
-      </ScrollArea>
+      <SidebarContent className="overflow-y-auto">
+        <SidebarGroup className="p-4">
+          <SidebarGroupContent className="flex flex-col gap-3">
+            {CHECKLIST_ITEMS.map((item) => (
+              <SelectableCard
+                key={item.id}
+                active={checkedItems.includes(item.id)}
+                title={item.label}
+                description={item.description}
+                indicator={
+                  checkedItems.includes(item.id) ? (
+                    <CheckCircle2Icon className="text-chart-2" />
+                  ) : (
+                    <CircleIcon className="text-muted-foreground" />
+                  )
+                }
+                badge={
+                  item.badge ? (
+                    <Badge
+                      variant="outline"
+                      className="border-primary/30 bg-primary/10 text-primary"
+                    >
+                      {item.badge}
+                    </Badge>
+                  ) : undefined
+                }
+                action={
+                  item.action ? (
+                    <Button variant="secondary" className="w-full">
+                      <LightbulbIcon data-icon="inline-start" />
+                      {item.action}
+                    </Button>
+                  ) : undefined
+                }
+                className={
+                  checkedItems.includes(item.id)
+                    ? "border-border bg-card"
+                    : "border-border bg-card/70 hover:border-primary/30"
+                }
+                onSelect={() => onToggleItem(item.id)}
+              ></SelectableCard>
+            ))}
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-      <div className="sticky bottom-0 mt-auto border-t border-sidebar-border bg-sidebar px-4 py-4">
+      <SidebarSeparator />
+
+      <SidebarFooter className="border-t border-border p-4">
         <div className="flex items-center gap-3">
           <Avatar className="size-9">
             <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
@@ -144,8 +176,8 @@ export function WorkspacePanelContent({
             </p>
           </div>
         </div>
-      </div>
-    </div>
+      </SidebarFooter>
+    </>
   );
 }
 
@@ -153,8 +185,16 @@ export function WorkspacePanelContent({
 
 export function WorkspaceLeftPanel(props: PanelContentProps) {
   return (
-    <aside className="hidden h-full w-80 shrink-0 flex-col border-r border-border/70 bg-sidebar md:flex">
+    <Sidebar
+      collapsible="none"
+      className="hidden h-full shrink-0 border-r border-border bg-sidebar md:flex"
+      style={
+        {
+          "--sidebar-width": "20rem",
+        } as React.CSSProperties
+      }
+    >
       <WorkspacePanelContent {...props} />
-    </aside>
+    </Sidebar>
   );
 }

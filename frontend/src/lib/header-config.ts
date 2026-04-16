@@ -1,6 +1,11 @@
 export const headerConfig: Record<
   string,
-  { title: string; description: string }
+  {
+    title: string;
+    description: string;
+    searchPlaceholder?: string;
+    showSystemStatus?: boolean;
+  }
 > = {
   // ─── Instructor routes ─────────────────────────────────────────────────────
   "/instructors/dashboard": {
@@ -45,5 +50,20 @@ export const headerConfig: Record<
   "/program-chair/faculty": {
     title: "Faculty Management",
     description: "Manage faculty members, assignments, and progress.",
+  },
+
+  // ─── Dean's Staff routes ───────────────────────────────────────────────────
+  "/dean-staff/dashboard": {
+    title: "Dean Staff Dashboard",
+    description: "Final document control and syllabus workflow management.",
+    searchPlaceholder: "Search by course or faculty...",
+    showSystemStatus: false,
+  },
+  "/dean-staff/finalization-queue": {
+    title: "Finalization Queue",
+    description:
+      "Process PC-approved syllabi for final formatting and watermarking.",
+    searchPlaceholder: "Search course code or faculty...",
+    showSystemStatus: false,
   },
 };

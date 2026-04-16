@@ -24,13 +24,11 @@ export default function RootLayout({
           showSpinner={true}
           initialPosition={0.08}
           shadow="0 0 10px #2563eb,0 0 5px #2563eb"
-          height={1}
+          height={2}
           color="#2563eb"
         />
         <Toaster />
-        <TooltipProvider>
-          {children}
-        </TooltipProvider>
+        <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>
   );
