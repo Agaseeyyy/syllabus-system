@@ -6,7 +6,7 @@ async function betterAuthMiddleware(req, res, next) {
   try {
     if (!authHandler) {
       // Load both ESM modules only once when the first request hits
-      const authModule = await import("../config/auth.js");
+      const authModule = await import("../config/auth.mjs");
       const { toNodeHandler } = await import("better-auth/node");
 
       authInstance = authModule.auth;
@@ -24,7 +24,7 @@ async function betterAuthMiddleware(req, res, next) {
 // helper function to get the raw auth object for your custom routes
 const getAuth = async () => {
   if (!authInstance) {
-    const authModule = await import("../config/auth.js");
+    const authModule = await import("../config/auth.mjs");
     authInstance = authModule.auth;
   }
   return authInstance;
