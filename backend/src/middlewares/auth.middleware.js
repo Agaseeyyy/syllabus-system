@@ -1,0 +1,36 @@
+let authInstance = null;
+let authHandler = null;
+
+// middleware function to handle the /api/auth/* routes
+async function betterAuthMiddleware(req, res, next) {
+  try {
+    if (!authHandler) {
+      // Load both ESM modules only once when the first request hits
+      const authModule = await import("../config/auth.js");
+      const { toNodeHandler } = await import("better-auth/node");
+
+      authInstance = authModule.auth;
+      authHandler = toNodeHandler(authInstance);
+    }
+
+    // Let better-auth handle the request
+    return await authHandler(req, res);
+  } catch (error) {
+    console.error("Better Auth Wrapper Error:", error);
+    next(error);
+  }
+}
+
+// helper function to get the raw auth object for your custom routes
+const getAuth = async () => {
+  if (!authInstance) {
+    const authModule = await import("../config/auth.js");
+    authInstance = authModule.auth;
+  }
+  return authInstance;
+};
+
+module.exports = {
+  betterAuthMiddleware,
+  getAuth,
+};

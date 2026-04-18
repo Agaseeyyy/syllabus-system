@@ -3,7 +3,6 @@ const path = require("path");
 const cookieParser = require("cookie-parser");
 const logger = require("morgan");
 const cors = require("cors");
-const { toNodeHandler } = require("better-auth/node");
 
 const indexRouter = require("./src/routes/index");
 const syllabusRouter = require("./src/routes/syllabus.router");
@@ -11,7 +10,10 @@ const templateRouter = require("./src/routes/template.router");
 const repositoryRouter = require("./src/routes/repository.router");
 const dashboardRouter = require("./src/routes/dashboard.route");
 const testController = require("./src/controllers/test.controller");
-const auth = require("./src/config/auth");
+const {
+  betterAuthMiddleware,
+  getAuth,
+} = require("./src/middlewares/auth.middleware");
 const errorHandler = require("./src/middlewares/error.middleware");
 
 const app = express();
@@ -25,7 +27,7 @@ app.use(
     credentials: true,
   }),
 );
-app.all("/api/auth/*splat", toNodeHandler(auth));
+app.all("/api/auth/*splat", betterAuthMiddleware);
 app.use(express.json());
 app.use(logger("dev"));
 app.use(cookieParser());
@@ -47,6 +49,8 @@ app.use("/api/v1", apiRouter);
 // Test routes
 app.get("/register-demo-account", async (req, res) => {
   try {
+    const auth = await getAuth();
+
     await auth.api.signUpEmail({
       body: {
         name: "Demo User",
