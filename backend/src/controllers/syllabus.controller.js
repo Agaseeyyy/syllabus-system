@@ -1,4 +1,4 @@
-const syllabusService = require('../service/syllabus.service');
+const syllabusService = require("../service/syllabus.service");
 
 async function listSyllabus(req, res, next) {
   const syllabus = await syllabusService.listSyllabus();
@@ -7,10 +7,12 @@ async function listSyllabus(req, res, next) {
 
 async function createDraft(req, res, next) {
   try {
+    console.log(req.body);
+
     const syllabus = await syllabusService.createDraft(req.body);
 
     res.json({
-      message: 'Draft syllabus created successfully',
+      message: "Draft syllabus created successfully",
       resources: syllabus,
     });
   } catch (err) {
@@ -23,7 +25,7 @@ async function updateDraft(req, res, next) {
     const syllabus = await syllabusService.updateDraft(req.params.id, req.body);
 
     res.json({
-      message: 'Draft syllabus updated successfully',
+      message: "Draft syllabus updated successfully",
       resources: syllabus,
     });
   } catch (err) {

@@ -3,7 +3,6 @@
 import {
   IconDashboard,
   IconClipboardList,
-  IconDatabase,
   IconUsers,
 } from "@tabler/icons-react";
 
@@ -19,7 +18,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { PencilLineIcon } from "lucide-react";
+import { FolderKanban, PencilLineIcon } from "lucide-react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
@@ -41,7 +40,7 @@ const data = {
     {
       title: "Repository",
       url: "/program-chair/repository",
-      icon: IconDatabase,
+      icon: FolderKanban,
     },
     {
       title: "Faculty",

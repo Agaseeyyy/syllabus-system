@@ -5,3 +5,5 @@ shared/dist/schemas
 .codex
 .github
 .cursor
+.agents
+skills-lock.json

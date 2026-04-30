@@ -33,7 +33,7 @@ export function WorkspaceReviewFooter({
           <PencilIcon data-icon="inline-start" />
           Request Changes
         </Button>
-        <Button variant="outline">Escalate</Button>
+        {/*<Button variant="outline">Escalate</Button>*/}
         <Separator
           orientation="vertical"
           className="hidden data-[orientation=vertical]:h-8 lg:block"

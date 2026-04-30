@@ -92,7 +92,7 @@ export function DraftSummary({
                 Year
               </div>
               <div className="text-sm font-semibold text-foreground">
-                20{year.replace("-", " – 20")}
+                {year}
               </div>
             </div>
             <div>
@@ -135,9 +135,7 @@ export function DraftSummary({
           {selectedCourse ? (
             <div className="flex items-start gap-3">
               <div className="rounded-md border border-border bg-secondary px-2 py-1 text-xs font-mono font-bold text-secondary-foreground shrink-0 leading-none text-center">
-                {selectedCourse.code.split(" ")[0]}
-                <br />
-                {selectedCourse.code.split(" ")[1]}
+                {selectedCourse.code}
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground leading-tight">
@@ -160,15 +158,15 @@ export function DraftSummary({
           state={step === 3 ? "active" : "pending"}
           heading={
             <div className="flex items-center gap-1.5">
-            <span
-              className={cn(
-                "text-[11px] font-bold uppercase tracking-wider",
-                step === 3 ? "text-primary" : "text-muted-foreground",
-              )}
-            >
-              {step === 3 ? "Settings & AI" : "Step 3: Settings"}
-            </span>
-          </div>
+              <span
+                className={cn(
+                  "text-[11px] font-bold uppercase tracking-wider",
+                  step === 3 ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {step === 3 ? "Settings & AI" : "Step 3: Settings"}
+              </span>
+            </div>
           }
         >
           {step === 3 ? (

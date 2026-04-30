@@ -26,7 +26,7 @@ export const headerConfig: Record<
   },
   "/instructors/template-library": {
     title: "Template Library",
-    description: "Browse and use pre-built syllabus templates.",
+    description: "Manage and use template libraries for syllabus formatting.",
   },
   "/instructors/repository": {
     title: "Historical Syllabus Archive",
@@ -65,5 +65,9 @@ export const headerConfig: Record<
       "Process PC-approved syllabi for final formatting and watermarking.",
     searchPlaceholder: "Search course code or faculty...",
     showSystemStatus: false,
+  },
+  "/dean-staff/template-library": {
+    title: "Template Library",
+    description: "Manage and use template libraries for syllabus formatting.",
   },
 };

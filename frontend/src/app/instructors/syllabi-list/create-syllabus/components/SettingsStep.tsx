@@ -18,6 +18,7 @@ import {
 import type { AiFlags } from "../types";
 import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
 import { WizardStepCard } from "./WizardStepCard";
+import { Template } from "@/app/instructors/(main)/template-library/type";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,7 @@ interface SettingsStepProps {
   setTemplate: (v: string) => void;
   aiFlags: AiFlags;
   setAiFlags: React.Dispatch<React.SetStateAction<AiFlags>>;
+  templates: Template[];
 }
 
 // ─── AI checkbox items config ─────────────────────────────────────────────────
@@ -63,6 +65,7 @@ export function SettingsStep({
   setTemplate,
   aiFlags,
   setAiFlags,
+  templates,
 }: SettingsStepProps) {
   return (
     <WizardStepCard
@@ -71,140 +74,138 @@ export function SettingsStep({
       description="Finalize your document settings and configure how AI should assist you in drafting this syllabus."
       contentClassName="grid gap-5 pt-2 xl:grid-cols-2"
     >
-        {/* ── Left column: Template settings ── */}
-        <motion.div
-          className="flex flex-col gap-4"
-          variants={staggerContainer}
-          initial="hidden"
-          animate="visible"
-        >
-          <motion.div variants={cardItem} className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Syllabus Template
-            </label>
-            <Select value={template} onValueChange={setTemplate}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Standard OBE Syllabus (2024)">
-                  Standard OBE Syllabus (2024)
+      {/* ── Left column: Template settings ── */}
+      <motion.div
+        className="flex flex-col gap-4"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div variants={cardItem} className="flex flex-col gap-1.5">
+          {/*<label className="text-sm font-medium text-foreground">
+            Syllabus Template
+          </label>
+          <Select value={template} onValueChange={setTemplate}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {templates.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
                 </SelectItem>
-                <SelectItem value="CHED Outcomes-Based">
-                  CHED Outcomes-Based
-                </SelectItem>
-                <SelectItem value="Institutional Custom">
-                  Institutional Custom
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </motion.div>
-
-          {/* Template preview card */}
-          <motion.div variants={cardItem}>
-            <Card className="bg-card border-border">
-              <CardContent className="p-4 flex items-start gap-3">
-                <div className="size-11 rounded-md bg-secondary border border-border grid place-items-center text-muted-foreground shrink-0">
-                  <FileText className="size-5" />
-                </div>
-                <div>
-                  <div className="font-semibold text-sm text-foreground">
-                    Template Preview
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Includes standard CHED-compliant sections: Course Info,
-                    Learning Outcomes, Time Table, and Assessment Matrix.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Disclaimer */}
-          <motion.div variants={fadeSlideUp}>
-            <Alert className="border-primary/25 bg-primary/8">
-              <CircleAlert className="size-4 text-primary" />
-              <AlertTitle>Note</AlertTitle>
-              <AlertDescription>
-              AI-generated content is a draft. You will be able to review and
-              edit all content before finalizing.
-              </AlertDescription>
-            </Alert>
-          </motion.div>
+              ))}
+            </SelectContent>
+          </Select>*/}
         </motion.div>
 
-        {/* ── Right column: AI Preferences ── */}
-        <motion.div
-          variants={fadeSlideUp}
-          initial="hidden"
-          animate="visible"
-          transition={{ delay: 0.12 }}
-        >
-          <Card className="bg-primary/8 border-primary/25">
-            <CardContent className="flex flex-col gap-5 p-5">
-              {/* Header row */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2">
-                  <Sparkles className="size-5 text-primary mt-0.5 shrink-0" />
-                  <div>
-                    <h4 className="font-bold text-base text-foreground">
-                      AI Drafting Preferences
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      Select which sections you&apos;d like the AI to help generate
-                      based on the course description.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Switch checked={aiEnabled} onCheckedChange={setAiEnabled} />
-                  <span className="text-xs font-medium text-foreground">
-                    Enable AI
-                  </span>
-                </div>
+        {/* Template preview card */}
+        <motion.div variants={cardItem}>
+          <Card className="bg-card border-border">
+            <CardContent className="p-4 flex items-start gap-3">
+              <div className="size-11 rounded-md bg-secondary border border-border grid place-items-center text-muted-foreground shrink-0">
+                <FileText className="size-5" />
               </div>
-
-              {/* Checkbox items */}
-              <motion.div
-                className="flex flex-col gap-2.5"
-                variants={staggerContainer}
-                initial="hidden"
-                animate="visible"
-              >
-                {AI_CHECKBOX_ITEMS.map((item) => (
-                  <motion.label
-                    key={item.key}
-                    variants={cardItem}
-                    whileHover={aiEnabled ? { scale: 1.01 } : {}}
-                    className={cn(
-                      "flex items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors",
-                      !aiEnabled && "opacity-50 cursor-not-allowed",
-                      aiEnabled && "cursor-pointer",
-                      aiEnabled && aiFlags[item.key] && "border-primary/40 bg-primary/5",
-                    )}
-                  >
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={aiFlags[item.key]}
-                      onCheckedChange={(v) =>
-                        setAiFlags((prev) => ({ ...prev, [item.key]: !!v }))
-                      }
-                      disabled={!aiEnabled}
-                    />
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">
-                        {item.label}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {item.desc}
-                      </div>
-                    </div>
-                  </motion.label>
-                ))}
-              </motion.div>
+              <div>
+                <div className="font-semibold text-sm text-foreground">
+                  Template Preview
+                </div>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Includes standard CHED-compliant sections: Course Info,
+                  Learning Outcomes, Time Table, and Assessment Matrix.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* Disclaimer */}
+        <motion.div variants={fadeSlideUp}>
+          <Alert className="border-primary/25 bg-primary/8">
+            <CircleAlert className="size-4 text-primary" />
+            <AlertTitle>Note</AlertTitle>
+            <AlertDescription>
+              AI-generated content is a draft. You will be able to review and
+              edit all content before finalizing.
+            </AlertDescription>
+          </Alert>
+        </motion.div>
+      </motion.div>
+
+      {/* ── Right column: AI Preferences ── */}
+      <motion.div
+        variants={fadeSlideUp}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 0.12 }}
+      >
+        <Card className="bg-primary/8 border-primary/25">
+          <CardContent className="flex flex-col gap-5 p-5">
+            {/* Header row */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <Sparkles className="size-5 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <h4 className="font-bold text-base text-foreground">
+                    AI Drafting Preferences
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                    Select which sections you&apos;d like the AI to help
+                    generate based on the course description.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Switch checked={aiEnabled} onCheckedChange={setAiEnabled} />
+                <span className="text-xs font-medium text-foreground">
+                  Enable AI
+                </span>
+              </div>
+            </div>
+
+            {/* Checkbox items */}
+            <motion.div
+              className="flex flex-col gap-2.5"
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+            >
+              {AI_CHECKBOX_ITEMS.map((item) => (
+                <motion.label
+                  key={item.key}
+                  variants={cardItem}
+                  whileHover={aiEnabled ? { scale: 1.01 } : {}}
+                  className={cn(
+                    "flex items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors",
+                    !aiEnabled && "opacity-50 cursor-not-allowed",
+                    aiEnabled && "cursor-pointer",
+                    aiEnabled &&
+                      aiFlags[item.key] &&
+                      "border-primary/40 bg-primary/5",
+                  )}
+                >
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={aiFlags[item.key]}
+                    onCheckedChange={(v) =>
+                      setAiFlags((prev) => ({ ...prev, [item.key]: !!v }))
+                    }
+                    disabled={!aiEnabled}
+                  />
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">
+                      {item.label}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {item.desc}
+                    </div>
+                  </div>
+                </motion.label>
+              ))}
+            </motion.div>
+          </CardContent>
+        </Card>
+      </motion.div>
     </WizardStepCard>
   );
 }

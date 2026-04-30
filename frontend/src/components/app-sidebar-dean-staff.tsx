@@ -46,7 +46,7 @@ const data = {
     },
     {
       title: "Templates",
-      url: "#",
+      url: "/dean-staff/template-library",
       icon: LayoutTemplate,
     },
   ],
@@ -89,7 +89,7 @@ export function AppSidebarDeanStaff({
 
                 <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-semibold text-foreground">
-                    Syllabi<span className="text-primary">Pilot</span>
+                    Syllabus<span className="text-primary">Pilot</span>
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     SYLLABUS SYSTEM
@@ -108,7 +108,11 @@ export function AppSidebarDeanStaff({
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Settings" className="py-5 my-0.5">
+            <SidebarMenuButton
+              asChild
+              tooltip="Settings"
+              className="py-5 my-0.5"
+            >
               <Link href="#">
                 <Settings />
                 <span>Settings</span>

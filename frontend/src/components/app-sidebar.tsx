@@ -8,7 +8,6 @@ import {
   IconFileDescription,
   IconFileWord,
   IconHelp,
-  IconListDetails,
   IconReport,
   IconSearch,
   IconSettings,
@@ -26,7 +25,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { LayoutTemplateIcon, PencilLineIcon } from "lucide-react";
+import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from "lucide-react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
@@ -54,15 +53,15 @@ const data = {
         },
       ],
     },
-    {
-      title: "Templates",
-      url: "/instructors/template-library",
-      icon: LayoutTemplateIcon,
-    },
+    // {
+    //   title: "Templates",
+    //   url: "/instructors/template-library",
+    //   icon: LayoutTemplateIcon,
+    // },
     {
       title: "Repository",
       url: "/instructors/repository",
-      icon: IconListDetails,
+      icon: FolderKanban,
     },
   ],
   navClouds: [

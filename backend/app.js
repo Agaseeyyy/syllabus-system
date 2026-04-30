@@ -9,6 +9,8 @@ const syllabusRouter = require("./src/routes/syllabus.router");
 const templateRouter = require("./src/routes/template.router");
 const repositoryRouter = require("./src/routes/repository.router");
 const dashboardRouter = require("./src/routes/dashboard.route");
+const coursesRouter = require("./src/routes/courses.route");
+
 const testController = require("./src/controllers/test.controller");
 const {
   betterAuthMiddleware,
@@ -42,6 +44,7 @@ apiRouter.use("/templates", templateRouter);
 apiRouter.use("/repository", repositoryRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/test", testController);
+apiRouter.use("/courses", coursesRouter);
 
 // Register API routes
 app.use("/api/v1", apiRouter);

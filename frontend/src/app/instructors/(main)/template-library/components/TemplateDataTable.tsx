@@ -42,18 +42,7 @@ import { ConfigureStructureSheet } from "./ConfigureStructureSheet";
 import { deleteTemplate } from "../action";
 import { useActionState } from "react";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-type Template = {
-  id: string;
-  name: string;
-  description: string | null;
-  status: string;
-  path: string;
-  createdAt: string;
-  updatedAt: string;
-  modifiedBy: string;
-};
+import { Template } from "../type";
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 

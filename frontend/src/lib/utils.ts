@@ -40,3 +40,27 @@ export function getOrdinalSuffix(num: number): string {
   if (j === 3 && k !== 13) return "rd";
   return "th";
 }
+
+export function getDynamicAcademicYear() {
+  const now = new Date();
+  const currentFullYear = now.getFullYear();
+  // If we are before August (month 7), we are still in the cycle that started last year
+  const baseYear = now.getMonth() < 7 ? currentFullYear - 1 : currentFullYear;
+
+  const generateYear = (start: number) => {
+    const end = start + 1;
+    const id = `${start % 100}-${end % 100}`; // Returns "25-26"
+    const full = `${start}-${end}`; // Returns "2025-2026"
+    return { id, full, start, end };
+  };
+
+  return [
+    {
+      ...generateYear(baseYear - 1),
+      label: "Previous (Archive)",
+      current: false,
+    },
+    { ...generateYear(baseYear), label: "Current Year", current: true },
+    { ...generateYear(baseYear + 1), label: "Upcoming Year", current: false },
+  ];
+}
