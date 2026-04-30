@@ -4,6 +4,8 @@ import type { Course } from "./types";
 import { getTemplates } from "../../(main)/template-library/action";
 import { Template } from "../../(main)/template-library/type";
 
+export const dynamic = "force-dynamic";
+
 export default async function CreateSyllabusPage() {
   let courses = [];
   const { templates }: { templates: Template[] } = (await getTemplates()) || {
