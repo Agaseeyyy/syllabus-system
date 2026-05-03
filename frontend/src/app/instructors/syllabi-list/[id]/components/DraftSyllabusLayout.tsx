@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { DraftHeader } from "./DraftHeader";
@@ -11,6 +10,7 @@ import {
 } from "./SyllabusStructureSidebar";
 import { SyllabusDocumentCanvas } from "./BlockCanvas";
 import { AICopilotPanel } from "./AICopilotPanel";
+import { DraftLayoutSkeleton } from "./DraftSkeleton";
 
 import type { SyllabusBlock, SidebarGroup } from "../types";
 import { flattenSidebarSectionIds } from "@/utils/syllabus.utils";
@@ -23,17 +23,9 @@ export function DraftSyllabusLayout({
   syllabi: Record<string, unknown>;
 }) {
   return (
-    <Suspense fallback={<DraftSyllabusLayoutFallback />}>
+    <Suspense fallback={<DraftLayoutSkeleton />}>
       <DraftSyllabusLayoutInner syllabi={syllabi} />
     </Suspense>
-  );
-}
-
-function DraftSyllabusLayoutFallback() {
-  return (
-    <div className="flex h-svh flex-col items-center justify-center bg-background text-sm text-muted-foreground">
-      Loading syllabus…
-    </div>
   );
 }
 
@@ -306,34 +298,18 @@ function DraftSyllabusLayoutInner({
   };
 
   return (
-    <motion.div
-      className="flex h-svh flex-col overflow-hidden bg-background"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-    >
-      <motion.div
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-      >
-        <DraftHeader
-          sidebarContent={
-            <SyllabusStructureSidebarContent {...structureSidebarNav} />
-          }
-          course={syllabi.course as Record<string, string>}
-        />
-      </motion.div>
+    <div className="flex h-svh flex-col overflow-hidden bg-background">
+      <DraftHeader
+        sidebarContent={
+          <SyllabusStructureSidebarContent {...structureSidebarNav} />
+        }
+        course={syllabi.course as Record<string, string>}
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
-        <motion.div
-          initial={{ x: -32, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.35, delay: 0.05, ease: "easeOut" }}
-          className="flex"
-        >
+        <div className="flex">
           <SyllabusStructureSidebar {...structureSidebarNav} />
-        </motion.div>
+        </div>
 
         <SyllabusDocumentCanvas
           sectionOrder={sectionOrder}
@@ -343,15 +319,10 @@ function DraftSyllabusLayoutInner({
           reportScrollViewport={assignScrollViewport}
         />
 
-        <motion.div
-          initial={{ x: 32, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
-          className="flex"
-        >
+        <div className="flex">
           <AICopilotPanel onInject={handleInject} />
-        </motion.div>
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -14,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import Link from "next/link";
 import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
-import { staggerContainer, cardItem } from "@/lib/animations";
 
 interface DraftHeaderProps {
   sidebarContent: React.ReactNode;
@@ -64,30 +62,18 @@ export function DraftHeader({ sidebarContent, course }: DraftHeaderProps) {
         </Breadcrumb>
       </div>
 
-      {/* Action buttons stagger in */}
-      <motion.div
-        className="flex items-center gap-2 shrink-0"
-        variants={staggerContainer}
-        initial="hidden"
-        animate="visible"
-      >
-        <motion.div variants={cardItem}>
-          <Badge className="bg-chart-2/15 text-chart-2 border-chart-2/30 gap-1.5 text-xs font-medium hidden sm:flex">
-            <span className="size-1.5 rounded-full bg-chart-2 inline-block animate-pulse" />
-            AI Analysis Active
-          </Badge>
-        </motion.div>
+      <div className="flex items-center gap-2 shrink-0">
+        <Badge className="bg-chart-2/15 text-chart-2 border-chart-2/30 gap-1.5 text-xs font-medium hidden sm:flex">
+          <span className="size-1.5 rounded-full bg-chart-2 inline-block animate-pulse" />
+          AI Analysis Active
+        </Badge>
 
-        <motion.div variants={cardItem}>
-          <Button variant="outline" className="text-xs">
-            Preview
-          </Button>
-        </motion.div>
+        <Button variant="outline" className="text-xs">
+          Preview
+        </Button>
 
-        <motion.div variants={cardItem}>
-          <Button className="text-xs">Save Draft</Button>
-        </motion.div>
-      </motion.div>
+        <Button className="text-xs">Save Draft</Button>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,18 +30,13 @@ import type {
   TableBlock,
   ApprovalBlock,
 } from "../types";
-import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
+
 
 // ─── Locked Block ─────────────────────────────────────────────────────────────
 
 function LockedBlockView({ block }: { block: LockedBlock }) {
   return (
-    <motion.div
-      className="flex flex-col gap-3"
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="flex flex-col gap-3">
       <Alert className="border-border bg-card">
         <Lock className="text-muted-foreground" />
         <AlertTitle>Locked</AlertTitle>
@@ -106,7 +100,7 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
           </Table>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -127,15 +121,10 @@ function FieldBlockEditor({
   }
 
   return (
-    <motion.div
-      className="flex flex-col gap-4"
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="flex flex-col gap-4">
       <FieldGroup>
         {block.fields.map((field) => (
-          <motion.div key={field.key} variants={cardItem}>
+          <div key={field.key}>
             <Field>
               <FieldLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {field.label}
@@ -160,10 +149,10 @@ function FieldBlockEditor({
                 )}
               </FieldContent>
             </Field>
-          </motion.div>
+          </div>
         ))}
       </FieldGroup>
-    </motion.div>
+    </div>
   );
 }
 
@@ -192,16 +181,8 @@ function ListBlockEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <AnimatePresence initial={false}>
         {block.items.map((item, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="flex items-center gap-2 overflow-hidden"
-          >
+          <div key={i} className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground w-5 shrink-0 text-right font-mono">
               {block.ordered ? `${i + 1}.` : "•"}
             </span>
@@ -226,19 +207,16 @@ function ListBlockEditor({
             >
               <Trash2 />
             </Button>
-          </motion.div>
+          </div>
         ))}
-      </AnimatePresence>
-      <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
-        <Button
-          variant="outline"
-          className="w-full mt-2 gap-1.5 text-xs border-dashed"
-          onClick={addItem}
-        >
-          <Plus data-icon="inline-start" />
-          Add item
-        </Button>
-      </motion.div>
+      <Button
+        variant="outline"
+        className="w-full mt-2 gap-1.5 text-xs border-dashed"
+        onClick={addItem}
+      >
+        <Plus data-icon="inline-start" />
+        Add item
+      </Button>
     </div>
   );
 }
@@ -268,12 +246,7 @@ function TableBlockEditor({
   }
 
   return (
-    <motion.div
-      className="flex flex-col gap-3"
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="flex flex-col gap-3">
       <div className="rounded-lg border border-border overflow-hidden">
         <Table>
           <TableHeader>
@@ -295,16 +268,8 @@ function TableBlockEditor({
             </TableRow>
           </TableHeader>
           <TableBody>
-            <AnimatePresence initial={false}>
               {block.rows.map((row, ri) => (
-                <motion.tr
-                  key={ri}
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.15 }}
-                  className="align-top border-b border-border"
-                >
+                <tr key={ri} className="align-top border-b border-border">
                   {row.map((cell, ci) => (
                     <TableCell key={ci} className="p-1.5 align-top">
                       {block.columnLocked?.[ci] ? (
@@ -333,13 +298,12 @@ function TableBlockEditor({
                       <Trash2 />
                     </Button>
                   </TableCell>
-                </motion.tr>
+                </tr>
               ))}
-            </AnimatePresence>
           </TableBody>
         </Table>
       </div>
-      <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+      <div>
         <Button
           variant="outline"
           className="w-full gap-1.5 text-xs border-dashed"
@@ -348,8 +312,8 @@ function TableBlockEditor({
           <Plus data-icon="inline-start" />
           Add row
         </Button>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -374,14 +338,9 @@ function ApprovalBlockEditor({
   }
 
   return (
-    <motion.div
-      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {block.fields.map((f, i) => (
-        <motion.div key={i} variants={cardItem}>
+        <div key={i}>
           <Card className="border-border bg-muted/20 shadow-none">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -421,9 +380,9 @@ function ApprovalBlockEditor({
               </FieldGroup>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
       ))}
-    </motion.div>
+    </div>
   );
 }
 
