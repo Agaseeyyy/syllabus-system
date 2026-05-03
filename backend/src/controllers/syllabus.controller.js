@@ -33,8 +33,19 @@ async function updateDraft(req, res, next) {
   }
 }
 
+async function findSyllabusById(req, res, next) {
+  try {
+    const syllabus = await syllabusService.findSyllabusById(req.params.id);
+
+    res.json(syllabus);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
   updateDraft,
+  findSyllabusById,
 };

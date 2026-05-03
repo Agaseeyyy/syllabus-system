@@ -18,9 +18,10 @@ import { staggerContainer, cardItem } from "@/lib/animations";
 
 interface DraftHeaderProps {
   sidebarContent: React.ReactNode;
+  course: Record<string, string>;
 }
 
-export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
+export function DraftHeader({ sidebarContent, course }: DraftHeaderProps) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
       <div className="flex items-center gap-2 min-w-0">
@@ -38,21 +39,18 @@ export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
           variant="outline"
           className="font-mono text-[10px] font-bold shrink-0 border-border text-muted-foreground"
         >
-          ITEC 321
+          {course.courseCode}
         </Badge>
 
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink
-                asChild
-                className="line-clamp-1 max-md:max-w-28"
-              >
+              <BreadcrumbLink asChild className="line-clamp-1 max-md:max-w-28">
                 <Link
                   href="/instructors/syllabi-list"
                   className="truncate text-base font-bold text-foreground transition-colors hover:text-muted-foreground"
                 >
-                  Web Systems and Technologies
+                  {course.title}
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -87,9 +85,7 @@ export function DraftHeader({ sidebarContent }: DraftHeaderProps) {
         </motion.div>
 
         <motion.div variants={cardItem}>
-          <Button className="text-xs">
-            Save Draft
-          </Button>
+          <Button className="text-xs">Save Draft</Button>
         </motion.div>
       </motion.div>
     </div>

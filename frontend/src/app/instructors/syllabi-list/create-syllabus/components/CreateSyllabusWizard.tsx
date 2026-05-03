@@ -73,7 +73,7 @@ export function CreateSyllabusWizard({
     successMessage: "Successfully created syllabus",
     errorMessage: "Failed to create syllabus",
     onSuccess: () => {
-      router.push("/instructors/syllabi-list/draft-syllabus");
+      router.push(`/instructors/syllabi-list/${state?.syllabusId}`);
     },
   });
 

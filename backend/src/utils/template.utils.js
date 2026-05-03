@@ -1,7 +1,7 @@
-const fs = require('fs');
-const PizZip = require('pizzip');
-const Docxtemplater = require('docxtemplater');
-const { AppError } = require('./app-error.utils');
+const fs = require("fs");
+const PizZip = require("pizzip");
+const Docxtemplater = require("docxtemplater");
+const { AppError } = require("./app-error.utils");
 
 /**
  * Initializes syllabus content with empty values based on the template structure.
@@ -16,26 +16,24 @@ function initializeSyllabusContent(structure) {
   variables
     .filter((v) => !v.locked)
     .forEach((v) => {
-      buildContent[v.name] = '';
+      buildContent[v.name] = "";
     });
 
-   loops.forEach((loop) => {
-      const editableFields = (loop.fields || []).filter((f) => !f.locked);
+  loops.forEach((loop) => {
+    const editableFields = (loop.fields || []).filter((f) => !f.locked);
 
-      if (editableFields.length === 0) {
-        buildContent[loop.name] = [];
-        return;
-      }
+    if (editableFields.length === 0) {
+      buildContent[loop.name] = [];
+      return;
+    }
 
-      const emptyItem = {};
-      editableFields.forEach((field) => {
-        emptyItem[field.name] = '';
-      });
-
-      buildContent[loop.name] = [emptyItem];
+    const emptyItem = {};
+    editableFields.forEach((field) => {
+      emptyItem[field.name] = "";
     });
 
-
+    buildContent[loop.name] = [emptyItem];
+  });
 
   return buildContent;
 }
@@ -45,25 +43,25 @@ function initializeSyllabusContent(structure) {
  * Returns: { variables: string[], loops: { name: string, fields: string[] }[] }
  */
 async function extractTemplateStructure(filePath) {
-  const content = fs.readFileSync(filePath, 'binary');
+  const content = fs.readFileSync(filePath, "binary");
   const zip = new PizZip(content);
 
   const doc = new Docxtemplater(zip, {
     paragraphLoop: true,
     linebreaks: true,
     // Collect tags only — do not render
-    delimiters: { start: '{', end: '}' },
+    delimiters: { start: "{", end: "}" },
   });
 
   const fullText = doc.getFullText();
   // Re-read raw XML to extract tags reliably
-  const xmlContent = zip.files['word/document.xml'].asText();
+  const xmlContent = zip.files["word/document.xml"].asText();
 
   // Extract loop names: {#loopName} ... {/loopName}
   const loopNames = new Set();
   const loopStartRegex = /\{#([\w]+)\}/g;
   let match;
-  while ((match = loopStartRegex.exec(xmlContent)) !== null) {
+  while ((match = loopStartRegex.exec(fullText)) !== null) {
     loopNames.add(match[1]);
   }
 
@@ -73,11 +71,11 @@ async function extractTemplateStructure(filePath) {
     // Match content between loop delimiters (greedy across newlines)
     const innerRegex = new RegExp(
       `\\{#${loopName}\\}([\\s\\S]*?)\\{\/${loopName}\\}`,
-      'g'
+      "g",
     );
     const fields = new Set();
     let innerMatch;
-    while ((innerMatch = innerRegex.exec(xmlContent)) !== null) {
+    while ((innerMatch = innerRegex.exec(fullText)) !== null) {
       const innerContent = innerMatch[1];
       // Find simple {fieldName} tags (not loop tags)
       const fieldRegex = /\{([\w]+)\}/g;
@@ -93,13 +91,13 @@ async function extractTemplateStructure(filePath) {
   const allTagRegex = /\{([\w]+)\}/g;
   const allTags = new Set();
   let tagMatch;
-  while ((tagMatch = allTagRegex.exec(xmlContent)) !== null) {
+  while ((tagMatch = allTagRegex.exec(fullText)) !== null) {
     allTags.add(tagMatch[1]);
   }
 
   const loopFieldNames = new Set(loops.flatMap((l) => l.fields));
   const variableNames = Array.from(allTags).filter(
-    (tag) => !loopNames.has(tag) && !loopFieldNames.has(tag)
+    (tag) => !loopNames.has(tag) && !loopFieldNames.has(tag),
   );
 
   // Return enriched structure — all fields start as unlocked (admin configures later)
@@ -118,7 +116,9 @@ async function extractTemplateStructure(filePath) {
  */
 function validateTemplateData(structure, data) {
   if (!structure) {
-    console.warn('[template.utils] No structure on template — skipping validation.');
+    console.warn(
+      "[template.utils] No structure on template — skipping validation.",
+    );
     return;
   }
 
@@ -131,40 +131,39 @@ function validateTemplateData(structure, data) {
   }
 
   for (const loop of structure.loops ?? []) {
-      const editableFields = (loop.fields ?? []).filter((field) => !field.locked);
+    const editableFields = (loop.fields ?? []).filter((field) => !field.locked);
 
-      // If every field in the loop is locked, the loop can come entirely from lockedFields.
-      if (editableFields.length === 0) {
-        continue;
-      }
+    // If every field in the loop is locked, the loop can come entirely from lockedFields.
+    if (editableFields.length === 0) {
+      continue;
+    }
 
-      if (!Array.isArray(data[loop.name])) {
+    if (!Array.isArray(data[loop.name])) {
+      throw new AppError(
+        `Field '${loop.name}' should be an array for loop processing`,
+        400,
+      );
+    }
+
+    data[loop.name].forEach((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
         throw new AppError(
-          `Field '${loop.name}' should be an array for loop processing`,
-          400
+          `Loop '${loop.name}' item at index ${index} must be an object`,
+          400,
         );
       }
 
-      data[loop.name].forEach((item, index) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      for (const field of editableFields) {
+        if (item[field.name] === undefined || item[field.name] === null) {
           throw new AppError(
-            `Loop '${loop.name}' item at index ${index} must be an object`,
-            400
+            `Missing required field '${field.name}' in loop '${loop.name}' at index ${index}`,
+            400,
           );
         }
-
-        for (const field of editableFields) {
-          if (item[field.name] === undefined || item[field.name] === null) {
-            throw new AppError(
-              `Missing required field '${field.name}' in loop '${loop.name}' at index ${index}`,
-              400
-            );
-          }
-        }
-      });
-    }
+      }
+    });
   }
-
+}
 
 module.exports = {
   initializeSyllabusContent,

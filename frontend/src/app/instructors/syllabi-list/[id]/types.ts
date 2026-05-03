@@ -1,9 +1,24 @@
-export type LockedBlock = {
-  kind: "locked";
-  label: string;
-  variant: "paragraph" | "list";
-  content: string;
-};
+/** Read-only syllabus section; mirrors editable shapes where useful (e.g. table). */
+export type LockedBlock =
+  | {
+      kind: "locked";
+      label: string;
+      variant: "paragraph";
+      content: string;
+    }
+  | {
+      kind: "locked";
+      label: string;
+      variant: "list";
+      content: string;
+    }
+  | {
+      kind: "locked";
+      label: string;
+      variant: "table";
+      columns: string[];
+      rows: string[][];
+    };
 
 export type FieldBlock = {
   kind: "fields";
@@ -28,6 +43,8 @@ export type TableBlock = {
   label: string;
   columns: string[];
   rows: string[][];
+  /** Same length as `columns`; `true` = read-only (from template `fields[].locked`) */
+  columnLocked?: boolean[];
 };
 
 export type ApprovalBlock = {

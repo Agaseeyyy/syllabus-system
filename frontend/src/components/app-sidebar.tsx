@@ -1,4 +1,4 @@
-"use client";
+'use client';
 import {
   IconCamera,
   IconChartBar,
@@ -11,10 +11,10 @@ import {
   IconReport,
   IconSearch,
   IconSettings,
-} from "@tabler/icons-react";
+} from '@tabler/icons-react';
 
-import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
+import { NavMain } from '@/components/nav-main';
+import { NavUser } from '@/components/nav-user';
 import {
   Sidebar,
   SidebarContent,
@@ -24,125 +24,125 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-} from "@/components/ui/sidebar";
-import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from "lucide-react";
-import Link from "next/link";
-import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
-import { useTopLoader } from "nextjs-toploader";
+} from '@/components/ui/sidebar';
+import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from 'lucide-react';
+import Link from 'next/link';
+import { authClient } from '@/lib/auth-client';
+import { useRouter } from 'next/navigation';
+import { useTopLoader } from 'nextjs-toploader';
 
 const data = {
   navMain: [
     {
-      title: "Dashboard",
-      url: "/instructors/dashboard",
+      title: 'Dashboard',
+      url: '/instructors/dashboard',
       icon: IconDashboard,
     },
     {
-      title: "My Syllabi",
-      url: "/instructors/syllabi",
+      title: 'My Syllabi',
+      url: '/instructors/syllabi',
       icon: IconChartBar,
       subItems: [
         {
-          title: "Syllabi List",
-          url: "/instructors/syllabi-list",
+          title: 'Syllabi List',
+          url: '/instructors/syllabi-list',
         },
         {
-          title: "Create Syllabus",
-          url: "/instructors/syllabi-list/create-syllabus",
+          title: 'Create Syllabus',
+          url: '/instructors/syllabi-list/create-syllabus',
         },
       ],
     },
-    // {
-    //   title: "Templates",
-    //   url: "/instructors/template-library",
-    //   icon: LayoutTemplateIcon,
-    // },
     {
-      title: "Repository",
-      url: "/instructors/repository",
+      title: 'Templates',
+      url: '/instructors/template-library',
+      icon: LayoutTemplateIcon,
+    },
+    {
+      title: 'Repository',
+      url: '/instructors/repository',
       icon: FolderKanban,
     },
   ],
   navClouds: [
     {
-      title: "Capture",
+      title: 'Capture',
       icon: IconCamera,
       isActive: true,
-      url: "#",
+      url: '#',
       items: [
         {
-          title: "Active Proposals",
-          url: "#",
+          title: 'Active Proposals',
+          url: '#',
         },
         {
-          title: "Archived",
-          url: "#",
+          title: 'Archived',
+          url: '#',
         },
       ],
     },
     {
-      title: "Proposal",
+      title: 'Proposal',
       icon: IconFileDescription,
-      url: "#",
+      url: '#',
       items: [
         {
-          title: "Active Proposals",
-          url: "#",
+          title: 'Active Proposals',
+          url: '#',
         },
         {
-          title: "Archived",
-          url: "#",
+          title: 'Archived',
+          url: '#',
         },
       ],
     },
     {
-      title: "Prompts",
+      title: 'Prompts',
       icon: IconFileAi,
-      url: "#",
+      url: '#',
       items: [
         {
-          title: "Active Proposals",
-          url: "#",
+          title: 'Active Proposals',
+          url: '#',
         },
         {
-          title: "Archived",
-          url: "#",
+          title: 'Archived',
+          url: '#',
         },
       ],
     },
   ],
   navSecondary: [
     {
-      title: "Settings",
-      url: "#",
+      title: 'Settings',
+      url: '#',
       icon: IconSettings,
     },
     {
-      title: "Get Help",
-      url: "#",
+      title: 'Get Help',
+      url: '#',
       icon: IconHelp,
     },
     {
-      title: "Search",
-      url: "#",
+      title: 'Search',
+      url: '#',
       icon: IconSearch,
     },
   ],
   documents: [
     {
-      name: "Data Library",
-      url: "#",
+      name: 'Data Library',
+      url: '#',
       icon: IconDatabase,
     },
     {
-      name: "Reports",
-      url: "#",
+      name: 'Reports',
+      url: '#',
       icon: IconReport,
     },
     {
-      name: "Word Assistant",
-      url: "#",
+      name: 'Word Assistant',
+      url: '#',
       icon: IconFileWord,
     },
   ],
@@ -153,9 +153,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const loader = useTopLoader();
   const { data: session } = authClient.useSession();
   const user = {
-    name: session?.user.name ?? "",
-    email: session?.user.email ?? "",
-    avatar: session?.user.image ?? "",
+    name: session?.user.name ?? '',
+    email: session?.user.email ?? '',
+    avatar: session?.user.image ?? '',
   };
 
   async function handleLogout() {
@@ -167,7 +167,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar
-      collapsible={props.collapsible || "icon"}
+      collapsible={props.collapsible || 'icon'}
       {...props}
       className="bg-background group-data-[variant=sidebar]:p-0!"
       variant="sidebar"

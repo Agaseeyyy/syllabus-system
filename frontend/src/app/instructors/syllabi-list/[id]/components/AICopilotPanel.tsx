@@ -199,7 +199,10 @@ export function AICopilotPanel({
               </AnimatePresence>
 
               <div className="flex justify-center pt-1">
-                <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
+                <motion.div
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                >
                   <Button
                     variant="ghost"
                     onClick={() => setSuggestions(INITIAL_AI_SUGGESTIONS)}
@@ -207,7 +210,8 @@ export function AICopilotPanel({
                   >
                     <motion.span
                       animate={{
-                        rotate: suggestions === INITIAL_AI_SUGGESTIONS ? 0 : 360,
+                        rotate:
+                          suggestions === INITIAL_AI_SUGGESTIONS ? 0 : 360,
                       }}
                       transition={{ duration: 0.4 }}
                     >

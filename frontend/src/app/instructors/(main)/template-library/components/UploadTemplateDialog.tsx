@@ -194,7 +194,7 @@ export function UploadTemplateDialog({
         )}
 
         {step === 2 && (
-          <div className="grid gap-6 py-4">
+          <div className="grid gap-6">
             <form
               action={configureStructureAction}
               className="flex flex-col gap-4"

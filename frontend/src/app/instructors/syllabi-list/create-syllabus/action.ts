@@ -66,7 +66,7 @@ export async function createSyllabusAction(
 
     return {
       success: true,
-      contents: data.contents,
+      syllabusId: data.resources.id,
     };
   } catch (error) {
     console.error("Error creating syllabus:", error);

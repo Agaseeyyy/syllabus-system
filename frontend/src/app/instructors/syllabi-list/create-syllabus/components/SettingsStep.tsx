@@ -1,24 +1,24 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion } from "motion/react";
-import { CircleAlert, FileText, Settings2, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
+import * as React from 'react';
+import { motion } from 'motion/react';
+import { CircleAlert, FileText, Settings2, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Card, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import type { AiFlags } from "../types";
-import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
-import { WizardStepCard } from "./WizardStepCard";
-import { Template } from "@/app/instructors/(main)/template-library/type";
+} from '@/components/ui/select';
+import type { AiFlags } from '../types';
+import { staggerContainer, cardItem, fadeSlideUp } from '@/lib/animations';
+import { WizardStepCard } from './WizardStepCard';
+import { Template } from '@/app/instructors/(main)/template-library/type';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -40,19 +40,19 @@ const AI_CHECKBOX_ITEMS: {
   desc: string;
 }[] = [
   {
-    key: "clo",
-    label: "Suggest Course Outcomes",
-    desc: "Generates CLOs aligned with program goals",
+    key: 'clo',
+    label: 'Suggest Course Outcomes',
+    desc: 'Generates CLOs aligned with program goals',
   },
   {
-    key: "matrix",
-    label: "Populate Learning Matrix",
-    desc: "Drafts weekly topics and teaching activities",
+    key: 'matrix',
+    label: 'Populate Learning Matrix',
+    desc: 'Drafts weekly topics and teaching activities',
   },
   {
-    key: "refs",
-    label: "Verify References",
-    desc: "Checks for latest edition textbooks online",
+    key: 'refs',
+    label: 'Verify References',
+    desc: 'Checks for latest edition textbooks online',
   },
 ];
 
@@ -82,7 +82,7 @@ export function SettingsStep({
         animate="visible"
       >
         <motion.div variants={cardItem} className="flex flex-col gap-1.5">
-          {/*<label className="text-sm font-medium text-foreground">
+          <label className="text-sm font-medium text-foreground">
             Syllabus Template
           </label>
           <Select value={template} onValueChange={setTemplate}>
@@ -96,7 +96,7 @@ export function SettingsStep({
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>*/}
+          </Select>
         </motion.div>
 
         {/* Template preview card */}
@@ -176,12 +176,12 @@ export function SettingsStep({
                   variants={cardItem}
                   whileHover={aiEnabled ? { scale: 1.01 } : {}}
                   className={cn(
-                    "flex items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors",
-                    !aiEnabled && "opacity-50 cursor-not-allowed",
-                    aiEnabled && "cursor-pointer",
+                    'flex items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors',
+                    !aiEnabled && 'opacity-50 cursor-not-allowed',
+                    aiEnabled && 'cursor-pointer',
                     aiEnabled &&
                       aiFlags[item.key] &&
-                      "border-primary/40 bg-primary/5",
+                      'border-primary/40 bg-primary/5'
                   )}
                 >
                   <Checkbox

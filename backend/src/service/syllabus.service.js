@@ -1,11 +1,11 @@
-const { AppError } = require('../utils/app-error.utils');
-const { prisma } = require('../config/db');
+const { AppError } = require("../utils/app-error.utils");
+const { prisma } = require("../config/db");
 const {
   initializeSyllabusContent,
   validateTemplateData,
-} = require('../utils/template.utils');
-const { SyllabusStatus } = require('../config/generated/prisma');
-const { Syllabus } = require('@syllabus-system/shared');
+} = require("../utils/template.utils");
+const { SyllabusStatus } = require("../config/generated/prisma");
+const { Syllabus } = require("@syllabus-system/shared");
 
 async function listSyllabus() {
   const syllabus = await prisma.syllabus.findMany({
@@ -62,9 +62,9 @@ async function createDraft(data) {
     },
   });
 
-  if (!template) throw new AppError('Template not found', 404);
+  if (!template) throw new AppError("Template not found", 404);
   if (!template.structure)
-    throw new AppError('Template has no structure extracted', 400);
+    throw new AppError("Template has no structure extracted", 400);
 
   const buildContent = initializeSyllabusContent(template.structure);
 
@@ -91,9 +91,9 @@ async function updateDraft(id, data) {
     },
   });
 
-  if (!existing) throw new AppError('Syllabus not found', 404);
+  if (!existing) throw new AppError("Syllabus not found", 404);
   if (existing.status !== SyllabusStatus.DRAFT)
-    throw new AppError('Can only edit drafts', 400);
+    throw new AppError("Can only edit drafts", 400);
 
   if (parsedData.data.contents) {
     validateTemplateData(existing.template.structure, parsedData.data.contents);
@@ -113,8 +113,47 @@ async function updateDraft(id, data) {
   return updated;
 }
 
+async function findSyllabusById(id) {
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      status: true,
+      contents: true,
+      courses: {
+        select: {
+          courseCode: true,
+          title: true,
+        },
+      },
+      template: {
+        select: {
+          structure: true,
+          lockedFields: true,
+        },
+      },
+    },
+  });
+
+  if (!syllabus) throw new AppError("Syllabus not found", 404);
+
+  return {
+    id: syllabus.id,
+    status: syllabus.status,
+    courses: syllabus.courses,
+    template: {
+      structure: syllabus.template.structure,
+    },
+    contents: {
+      ...syllabus.contents,
+      ...syllabus.template.lockedFields,
+    },
+  };
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
   updateDraft,
+  findSyllabusById,
 };

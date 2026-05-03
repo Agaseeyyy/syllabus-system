@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,7 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type {
-  SyllabusBlock,
   LockedBlock,
   FieldBlock,
   ListBlock,
@@ -37,7 +36,6 @@ import { staggerContainer, cardItem, fadeSlideUp } from "@/lib/animations";
 // ─── Locked Block ─────────────────────────────────────────────────────────────
 
 function LockedBlockView({ block }: { block: LockedBlock }) {
-  const items = block.content.split("\n").filter(Boolean);
   return (
     <motion.div
       className="flex flex-col gap-3"
@@ -56,9 +54,9 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
         <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
           {block.content}
         </p>
-      ) : (
+      ) : block.variant === "list" ? (
         <ul className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-4">
-          {items.map((item, i) => (
+          {block.content.split("\n").filter(Boolean).map((item, i) => (
             <li
               key={i}
               className="flex items-start gap-2 text-sm text-foreground"
@@ -68,6 +66,45 @@ function LockedBlockView({ block }: { block: LockedBlock }) {
             </li>
           ))}
         </ul>
+      ) : (
+        <div className="rounded-lg border border-border overflow-hidden overflow-x-auto bg-muted/20">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                {block.columns.map((col, i) => (
+                  <TableHead
+                    key={i}
+                    className="text-xs font-semibold text-foreground py-2 px-3 whitespace-nowrap max-w-[16rem]"
+                  >
+                    {col}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {block.rows.length === 0 ? (
+                <TableRow className="border-b border-border">
+                  <TableCell
+                    colSpan={Math.max(1, block.columns.length)}
+                    className="p-6 text-center text-xs text-muted-foreground"
+                  >
+                    No rows
+                  </TableCell>
+                </TableRow>
+              ) : (
+                block.rows.map((row, ri) => (
+                  <TableRow key={ri} className="align-top border-b border-border">
+                    {row.map((cell, ci) => (
+                      <TableCell key={ci} className="p-2 px-3 text-xs align-top max-w-[16rem]">
+                        <span className="break-words text-foreground whitespace-pre-wrap">{cell}</span>
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </motion.div>
   );
@@ -216,6 +253,7 @@ function TableBlockEditor({
   onChange: (block: TableBlock) => void;
 }) {
   function updateCell(rowIndex: number, colIndex: number, value: string) {
+    if (block.columnLocked?.[colIndex]) return;
     const rows = block.rows.map((r) => [...r]);
     rows[rowIndex][colIndex] = value;
     onChange({ ...block, rows });
@@ -245,7 +283,12 @@ function TableBlockEditor({
                   key={i}
                   className="text-xs font-semibold text-foreground py-2 px-3 whitespace-nowrap"
                 >
-                  {col}
+                  <span className="inline-flex items-center gap-1.5">
+                    {block.columnLocked?.[i] ? (
+                      <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                    ) : null}
+                    <span>{col}</span>
+                  </span>
                 </TableHead>
               ))}
               <TableHead className="w-10" />
@@ -263,14 +306,20 @@ function TableBlockEditor({
                   className="align-top border-b border-border"
                 >
                   {row.map((cell, ci) => (
-                    <TableCell key={ci} className="p-1.5">
-                      <Textarea
-                        value={cell}
-                        onChange={(e) => updateCell(ri, ci, e.target.value)}
-                        rows={2}
-                        className="text-xs resize-none min-w-20 border-0 shadow-none focus-visible:ring-1 bg-transparent p-1"
-                        placeholder="—"
-                      />
+                    <TableCell key={ci} className="p-1.5 align-top">
+                      {block.columnLocked?.[ci] ? (
+                        <div className="min-h-[2.25rem] rounded-md bg-muted/40 px-2 py-1.5 text-xs leading-snug whitespace-pre-wrap break-words text-foreground">
+                          {cell || "—"}
+                        </div>
+                      ) : (
+                        <Textarea
+                          value={cell ?? ""}
+                          onChange={(e) => updateCell(ri, ci, e.target.value)}
+                          rows={2}
+                          className="text-xs resize-none min-w-20 border-0 shadow-none focus-visible:ring-1 bg-transparent p-1"
+                          placeholder="—"
+                        />
+                      )}
                     </TableCell>
                   ))}
                   <TableCell className="p-1.5 w-10">
@@ -378,64 +427,135 @@ function ApprovalBlockEditor({
   );
 }
 
-// ─── Block Canvas ─────────────────────────────────────────────────────────────
+// ─── Syllabus document (single scroll, one section per anchor) ────────────────
 
-export function BlockCanvas({
-  blockId,
+function BlockSection({
+  sectionId,
   block,
+  sectionRef,
   onUpdate,
 }: {
-  blockId: string;
-  block: SyllabusBlock;
-  onUpdate: (id: string, block: SyllabusBlock) => void;
+  sectionId: string;
+  block: Record<string, unknown>;
+  sectionRef?: (node: HTMLElement | null) => void;
+  onUpdate: (id: string, block: Record<string, unknown>) => void;
 }) {
   return (
-    <motion.div
-      className="flex flex-1 flex-col overflow-hidden"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
+    <article
+      ref={sectionRef}
+      data-section-id={sectionId}
+      className="flex scroll-mt-8 flex-col gap-6 border-b border-border/50 pb-12 last:border-b-0 last:pb-6"
     >
-      <ScrollArea className="flex-1">
-        <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-8">
-          <motion.div
-            className="flex flex-col gap-1"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            <h2 className="text-xl font-bold text-foreground">{block.label}</h2>
-            <Separator />
-          </motion.div>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-bold text-foreground">
+          {block.label as string}
+        </h2>
+        <Separator />
+      </div>
 
-          {block.kind === "locked" && <LockedBlockView block={block} />}
-          {block.kind === "fields" && (
-            <FieldBlockEditor
-              block={block}
-              onChange={(b) => onUpdate(blockId, b)}
-            />
-          )}
-          {block.kind === "list" && (
-            <ListBlockEditor
-              block={block}
-              onChange={(b) => onUpdate(blockId, b)}
-            />
-          )}
-          {block.kind === "table" && (
-            <TableBlockEditor
-              block={block}
-              onChange={(b) => onUpdate(blockId, b)}
-            />
-          )}
-          {block.kind === "approval" && (
-            <ApprovalBlockEditor
-              block={block}
-              onChange={(b) => onUpdate(blockId, b)}
-            />
-          )}
+      {block.kind === "locked" && (
+        <LockedBlockView block={block as LockedBlock} />
+      )}
+      {block.kind === "fields" && (
+        <FieldBlockEditor
+          block={block as FieldBlock}
+          onChange={(b) => onUpdate(sectionId, b)}
+        />
+      )}
+      {block.kind === "list" && (
+        <ListBlockEditor
+          block={block as ListBlock}
+          onChange={(b) => onUpdate(sectionId, b)}
+        />
+      )}
+      {block.kind === "table" && (
+        <TableBlockEditor
+          block={block as TableBlock}
+          onChange={(b) => onUpdate(sectionId, b)}
+        />
+      )}
+      {block.kind === "approval" && (
+        <ApprovalBlockEditor
+          block={block as ApprovalBlock}
+          onChange={(b) => onUpdate(sectionId, b)}
+        />
+      )}
+    </article>
+  );
+}
+
+export function SyllabusDocumentCanvas({
+  sectionOrder,
+  blocks,
+  onUpdate,
+  setSectionNode,
+  reportScrollViewport,
+}: {
+  sectionOrder: string[];
+  blocks: Record<string, unknown>;
+  onUpdate: (id: string, block: Record<string, unknown>) => void;
+  setSectionNode: (id: string, node: HTMLElement | null) => void;
+  /** Radix ScrollArea viewport; used by the layout for scroll-spy→URL sync */
+  reportScrollViewport?: (viewport: HTMLElement | null) => void;
+}) {
+  const scrollWrapRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (reportScrollViewport == null) return undefined;
+
+    const notify = reportScrollViewport;
+
+    let cancelled = false;
+    let frame = 0;
+
+    function publish() {
+      if (cancelled) return;
+      const radixViewport = scrollWrapRef.current?.querySelector<HTMLElement>(
+        '[data-slot="scroll-area-viewport"]',
+      );
+      notify(radixViewport ?? null);
+    }
+
+    publish();
+    frame = requestAnimationFrame(publish);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      notify(null);
+    };
+  }, [reportScrollViewport]);
+
+  return (
+    <div
+      ref={scrollWrapRef}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="mx-auto flex max-w-4xl flex-col px-8 py-10">
+          {sectionOrder.map((sectionId) => {
+            const block = blocks[sectionId];
+            if (
+              block === undefined ||
+              block === null ||
+              typeof block !== "object" ||
+              !("kind" in block)
+            ) {
+              return null;
+            }
+
+            return (
+              <BlockSection
+                key={sectionId}
+                sectionId={sectionId}
+                block={block as Record<string, unknown>}
+                sectionRef={(node) => setSectionNode(sectionId, node)}
+                onUpdate={onUpdate}
+              />
+            );
+          })}
         </div>
       </ScrollArea>
-    </motion.div>
+    </div>
   );
 }
