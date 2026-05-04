@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from '@/components/ui/empty';
+} from "@/components/ui/empty";
 
 export function TemplateSheetLoadingState() {
   return (
@@ -35,5 +35,7 @@ export function TemplateSheetEmptyState({
 }
 
 export function TemplateSheetBody({ children }: { children: ReactNode }) {
-  return <div className="flex-1 px-4">{children}</div>;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col px-4">{children}</div>
+  );
 }

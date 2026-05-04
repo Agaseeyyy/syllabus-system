@@ -18,3 +18,13 @@ export type Template = {
   updatedAt: string;
   modifiedBy: string;
 };
+
+export interface TemplateField {
+  name: string;
+  locked?: boolean;
+}
+
+export interface TemplateLoop {
+  name: string;
+  fields?: TemplateField[];
+}

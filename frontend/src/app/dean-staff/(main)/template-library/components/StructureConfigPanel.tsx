@@ -20,6 +20,7 @@ import {
   LoopSection,
   SectionHeading,
 } from "./StructureConfigPanel.parts";
+import { toHeaderCase } from "js-convert-case";
 
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
@@ -188,7 +189,7 @@ export function StructureConfigPanel({
   return (
     <div
       className={cn(
-        "flex flex-col gap-6 overflow-y-auto px-1 pb-4 max-h-[70svh]",
+        "flex min-h-0 flex-1 flex-col gap-6 pb-4 max-h-[70svh]",
         className,
       )}
     >
@@ -199,7 +200,7 @@ export function StructureConfigPanel({
         value={JSON.stringify(lockedFields)}
       />
 
-      <ScrollArea className="max-h-full">
+      <ScrollArea className="min-h-0 flex-1 px-3 -mx-3">
         <div className="flex flex-col gap-6">
           {hasVariables ? (
             <div className="flex flex-col gap-3">
@@ -211,7 +212,7 @@ export function StructureConfigPanel({
                     return (
                       <FieldRow
                         key={variable.name}
-                        name={variable.name}
+                        name={toHeaderCase(variable.name)}
                         locked={variable.locked}
                         systemValue={typeof value === "string" ? value : ""}
                         onLockChange={(locked) =>
