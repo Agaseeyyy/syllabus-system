@@ -15,6 +15,7 @@ const testController = require("./src/controllers/test.controller");
 const {
   betterAuthMiddleware,
   getAuth,
+  isAuthenticated,
 } = require("./src/middlewares/auth.middleware");
 const errorHandler = require("./src/middlewares/error.middleware");
 
@@ -34,9 +35,13 @@ app.use(express.json());
 app.use(logger("dev"));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "public")));
+app.use(isAuthenticated);
 
 // View routes
 app.use("/", indexRouter);
+
+// Register API routes
+app.use("/api/v1", apiRouter);
 
 // API routes
 apiRouter.use("/syllabus", syllabusRouter);
@@ -45,9 +50,6 @@ apiRouter.use("/repository", repositoryRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/test", testController);
 apiRouter.use("/courses", coursesRouter);
-
-// Register API routes
-app.use("/api/v1", apiRouter);
 
 // Test routes
 app.get("/register-demo-account", async (req, res) => {
@@ -72,6 +74,22 @@ app.get("/register-demo-account", async (req, res) => {
       message: "Failed to create demo account: " + error.message,
     });
     console.error(error);
+  }
+});
+
+app.post("/api/test/test-syllabus-ai", async (req, res) => {
+  const { generateSyllabusSuggestion } = require("./src/service/ai.service");
+  try {
+    const { courseTitle, courseDescription } = req.body;
+
+    const result = await generateSyllabusSuggestion({
+      courseTitle,
+      courseDescription,
+    });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error("AI Error:", error.message);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
