@@ -12,9 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
+import { cn, toSafeHeaderCase } from "@/lib/utils";
 import { type TemplateStructure } from "../type";
-import { toHeaderCase } from "js-convert-case";
 
 export type LockedLoopItem = Record<string, string>;
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
@@ -226,7 +225,7 @@ export function LoopSection({
             <Code className="size-4" />
           </div>
           <span className="text-sm font-semibold uppercase">
-            {toHeaderCase(loop.name)}
+            {toSafeHeaderCase(loop.name)}
           </span>
           <Badge
             variant="secondary"
@@ -242,7 +241,7 @@ export function LoopSection({
           {loop.fields.map((field) => (
             <FieldRow
               key={`${loop.name}-${field.name}`}
-              name={toHeaderCase(field.name)}
+              name={toSafeHeaderCase(field.name)}
               locked={field.locked}
               systemValue=""
               isLoopField

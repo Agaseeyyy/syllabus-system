@@ -20,12 +20,14 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // schemas/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
+  InstructorCourseFormSchema: () => InstructorCourseFormSchema,
   LockedFieldValueSchema: () => LockedFieldValueSchema,
   LockedFieldsRecordSchema: () => LockedFieldsRecordSchema,
   Syllabus: () => Syllabus,
   Template: () => Template,
   TemplateConfigurationSchema: () => TemplateConfigurationSchema,
-  TemplateStructureSchema: () => TemplateStructureSchema
+  TemplateStructureSchema: () => TemplateStructureSchema,
+  classesFromInstructorCourseForm: () => classesFromInstructorCourseForm
 });
 module.exports = __toCommonJS(schema_exports);
 var import_zod = require("zod");
@@ -91,12 +93,42 @@ var TemplateConfigurationSchema = import_zod.z.object({
   structure: TemplateStructureSchema,
   lockedFields: LockedFieldsRecordSchema
 });
+var InstructorCourseFormSchema = import_zod.z.object({
+  courseCode: import_zod.z.string().min(1, "Course code is required"),
+  title: import_zod.z.string().min(1, "Title is required"),
+  units: import_zod.z.coerce.number("Units must be a number").int("Units must be a whole number").min(1, "Units must be at least 1"),
+  programId: import_zod.z.string().min(1, "Program is required"),
+  lectureHours: import_zod.z.number().min(0),
+  labHours: import_zod.z.number().min(0),
+  onlineHours: import_zod.z.number().min(0)
+}).refine(
+  (d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0,
+  {
+    message: "Add at least one class type with hours greater than zero",
+    path: ["classes"]
+  }
+);
+function classesFromInstructorCourseForm(data) {
+  const classes = [];
+  if (data.lectureHours > 0) {
+    classes.push({ type: "LECTURE", hours: data.lectureHours });
+  }
+  if (data.labHours > 0) {
+    classes.push({ type: "LAB", hours: data.labHours });
+  }
+  if (data.onlineHours > 0) {
+    classes.push({ type: "ONLINE", hours: data.onlineHours });
+  }
+  return classes;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  InstructorCourseFormSchema,
   LockedFieldValueSchema,
   LockedFieldsRecordSchema,
   Syllabus,
   Template,
   TemplateConfigurationSchema,
-  TemplateStructureSchema
+  TemplateStructureSchema,
+  classesFromInstructorCourseForm
 });

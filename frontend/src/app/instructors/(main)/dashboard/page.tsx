@@ -6,6 +6,7 @@ import type { Syllabus, SyllabiCard, TabCounts } from "./types";
 import { Metadata } from "next";
 import { toUiSyllabusStatus } from "@/lib/utils";
 import { AppPageShell } from "@/components/app-page-shell";
+import { headers } from "next/headers";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -40,6 +41,7 @@ export default async function Page() {
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/dashboard`,
       {
         cache: "no-store",
+        headers: await headers(),
       },
     );
 

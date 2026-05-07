@@ -6,7 +6,7 @@ import type {
   LockedBlock,
   SidebarGroup,
 } from "@/app/instructors/syllabi-list/[id]/types";
-import { toHeaderCase } from "js-convert-case";
+import { toSafeHeaderCase } from "@/lib/utils";
 
 // --- Sidebar Helpers
 export function transformStructureToSidebar({
@@ -32,7 +32,7 @@ export function transformStructureToSidebar({
   const pushItem = (id: string, isLocked: boolean) => {
     sidebar[isLocked ? 0 : 1].items.push({
       id,
-      label: toHeaderCase(id),
+      label: toSafeHeaderCase(id),
       status: isLocked ? "done" : "empty",
     });
   };
@@ -71,7 +71,7 @@ export function deriveSectionLocksFromStructure(
 // --- Block Building Helpers
 /** Generate a block for simple text strings (Locked Paragraph or Editable Multiline) */
 function buildStringBlock(key: string, value: string, isLocked: boolean) {
-  const label = toHeaderCase(key);
+  const label = toSafeHeaderCase(key);
 
   if (isLocked) {
     return {
@@ -96,7 +96,7 @@ function buildArrayBlock(
   loopDef: TemplateLoop | undefined,
   isLocked: boolean,
 ) {
-  const label = toHeaderCase(key);
+  const label = toSafeHeaderCase(key);
 
   // If array is totally empty, return a safe empty table
   if (value.length === 0) {
@@ -128,7 +128,7 @@ function buildArrayBlock(
   }
 
   // Table
-  const headers = columns.map((col) => toHeaderCase(col));
+  const headers = columns.map((col) => toSafeHeaderCase(col));
   const rows = value.map((item) =>
     columns.map((col) => String(item?.[col] ?? "")),
   );

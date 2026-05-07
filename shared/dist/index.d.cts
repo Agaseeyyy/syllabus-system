@@ -1,2 +1,2 @@
-export { LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema } from './schemas/schema.cjs';
+export { InstructorCourseFormSchema, InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm } from './schemas/schema.cjs';
 import 'zod';

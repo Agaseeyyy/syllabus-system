@@ -1,6 +1,7 @@
 "use server";
 import { Template, TemplateConfigurationSchema } from "@syllabus-system/shared";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 export async function getTemplates() {
   try {
@@ -8,6 +9,7 @@ export async function getTemplates() {
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
       {
         cache: "no-store",
+        headers: await headers(),
       },
     );
     if (!res.ok) throw new Error(`API error ${res.status}`);
@@ -22,6 +24,9 @@ export async function getTemplateById(id: string) {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+      {
+        headers: await headers(),
+      },
     );
 
     if (!response.ok) {
@@ -79,6 +84,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
       {
         method: "POST",
+        headers: await headers(),
         body: apiFormData,
       },
     );
@@ -124,6 +130,7 @@ export async function deleteTemplate(id: string, prevState: unknown) {
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
       {
         method: "DELETE",
+        headers: await headers(),
       },
     );
 
@@ -159,6 +166,9 @@ export async function getLockedFields(id: string) {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/locked-fields`,
+      {
+        headers: await headers(),
+      },
     );
 
     if (!response.ok) {
@@ -189,6 +199,9 @@ export async function getStructureAndLockedFields(id: string) {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/structure`,
+      {
+        headers: await headers(),
+      },
     );
 
     if (!response.ok) {
@@ -238,7 +251,10 @@ export async function updateLockedFields(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/locked-fields`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: (await headers()).get("cookie") ?? "",
+        },
         body: JSON.stringify({
           lockedFields: validatedData.data.lockedFields,
         }),
@@ -287,7 +303,10 @@ export async function configureStructure(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/structure`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: (await headers()).get("cookie") ?? "",
+        },
         body: JSON.stringify({
           structure: validatedData.data.structure,
           lockedFields: validatedData.data.lockedFields,

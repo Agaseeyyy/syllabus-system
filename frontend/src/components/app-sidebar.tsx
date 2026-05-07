@@ -1,5 +1,6 @@
 'use client';
 import {
+  IconBook,
   IconCamera,
   IconChartBar,
   IconDashboard,
@@ -57,6 +58,11 @@ const data = {
       title: 'Templates',
       url: '/instructors/template-library',
       icon: LayoutTemplateIcon,
+    },
+    {
+      title: 'Courses',
+      url: '/instructors/courses',
+      icon: IconBook,
     },
     {
       title: 'Repository',

@@ -1,8 +1,16 @@
 const { Router } = require("express");
-const { getCoursesByInstructor } = require("../controllers/courses.controller");
+const {
+  getCourses,
+  getCoursesByInstructor,
+  createNewCourse,
+  updateCourse,
+  deleteCourse,
+} = require("../controllers/courses.controller");
 
 const router = Router();
 
 router.get("/instructor", getCoursesByInstructor);
+router.route("/").get(getCourses).post(createNewCourse);
+router.route("/:id").patch(updateCourse).delete(deleteCourse);
 
 module.exports = router;

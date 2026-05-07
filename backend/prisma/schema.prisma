@@ -61,7 +61,7 @@ model Courses {
 model ClassComponent {
   id       String    @id @default(cuid())
   courseId String
-  type     ClassType
+  type     ClassType // online, lab, lecture
   hours    Int
   course   Courses   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 

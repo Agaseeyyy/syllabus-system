@@ -4,6 +4,7 @@ import type {
   Syllabus,
   SyllabiCard,
 } from "@/app/instructors/(main)/dashboard/types";
+import { toHeaderCase } from "js-convert-case";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -63,4 +64,11 @@ export function getDynamicAcademicYear() {
     { ...generateYear(baseYear), label: "Current Year", current: true },
     { ...generateYear(baseYear + 1), label: "Upcoming Year", current: false },
   ];
+}
+
+export function toSafeHeaderCase(str: string): string {
+  const hasConsecutiveUppercase = /[A-Z]{2,}/.test(str);
+
+  if (hasConsecutiveUppercase) return str;
+  return toHeaderCase(str);
 }

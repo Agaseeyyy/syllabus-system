@@ -10,7 +10,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { cn, toSafeHeaderCase } from "@/lib/utils";
 import { type TemplateConfiguration, type TemplateStructure } from "../type";
 import {
   createEmptyLoopItem,
@@ -20,7 +20,6 @@ import {
   LoopSection,
   SectionHeading,
 } from "./StructureConfigPanel.parts";
-import { toHeaderCase } from "js-convert-case";
 
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
@@ -212,7 +211,7 @@ export function StructureConfigPanel({
                     return (
                       <FieldRow
                         key={variable.name}
-                        name={toHeaderCase(variable.name)}
+                        name={toSafeHeaderCase(variable.name)}
                         locked={variable.locked}
                         systemValue={typeof value === "string" ? value : ""}
                         onLockChange={(locked) =>

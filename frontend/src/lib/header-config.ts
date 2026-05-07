@@ -33,6 +33,10 @@ export const headerConfig: Record<
     description:
       "Browse and retrieve past syllabi records for accreditation and review.",
   },
+  "/instructors/courses": {
+    title: "My Handle Courses",
+    description: "Manage courses you are teaching.",
+  },
 
   // ─── Program Chair routes ──────────────────────────────────────────────────
   "/program-chair/dashboard": {

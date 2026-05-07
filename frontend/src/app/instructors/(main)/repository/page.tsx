@@ -2,6 +2,7 @@ import { getInstructorInitials } from "@/lib/utils";
 import { AppPageShell } from "@/components/app-page-shell";
 import { ArchiveGrid } from "./components/RepositoryGrid";
 import { Repository, RepositoryItem } from "./types";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +10,15 @@ export default async function RepositoryPage() {
   let repository: RepositoryItem[] = [];
 
   try {
+    const headersList = await headers();
+    const cookieHeader = headersList.get("cookie") || "";
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/repository`,
       {
         cache: "no-store",
+        headers: {
+          Cookie: cookieHeader,
+        },
       },
     );
 

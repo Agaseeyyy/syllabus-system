@@ -73,5 +73,20 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
     }, z.core.$strip>;
     lockedFields: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>>;
 }, z.core.$strip>;
+/** Form payload for instructor course create/edit (server parses FormData into this shape). */
+declare const InstructorCourseFormSchema: z.ZodObject<{
+    courseCode: z.ZodString;
+    title: z.ZodString;
+    units: z.ZodCoercedNumber<unknown>;
+    programId: z.ZodString;
+    lectureHours: z.ZodNumber;
+    labHours: z.ZodNumber;
+    onlineHours: z.ZodNumber;
+}, z.core.$strip>;
+type InstructorCourseFormValues = z.infer<typeof InstructorCourseFormSchema>;
+declare function classesFromInstructorCourseForm(data: InstructorCourseFormValues): {
+    type: string;
+    hours: number;
+}[];
 
-export { LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema };
+export { InstructorCourseFormSchema, type InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm };

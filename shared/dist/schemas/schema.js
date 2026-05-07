@@ -62,11 +62,41 @@ var TemplateConfigurationSchema = z.object({
   structure: TemplateStructureSchema,
   lockedFields: LockedFieldsRecordSchema
 });
+var InstructorCourseFormSchema = z.object({
+  courseCode: z.string().min(1, "Course code is required"),
+  title: z.string().min(1, "Title is required"),
+  units: z.coerce.number("Units must be a number").int("Units must be a whole number").min(1, "Units must be at least 1"),
+  programId: z.string().min(1, "Program is required"),
+  lectureHours: z.number().min(0),
+  labHours: z.number().min(0),
+  onlineHours: z.number().min(0)
+}).refine(
+  (d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0,
+  {
+    message: "Add at least one class type with hours greater than zero",
+    path: ["classes"]
+  }
+);
+function classesFromInstructorCourseForm(data) {
+  const classes = [];
+  if (data.lectureHours > 0) {
+    classes.push({ type: "LECTURE", hours: data.lectureHours });
+  }
+  if (data.labHours > 0) {
+    classes.push({ type: "LAB", hours: data.labHours });
+  }
+  if (data.onlineHours > 0) {
+    classes.push({ type: "ONLINE", hours: data.onlineHours });
+  }
+  return classes;
+}
 export {
+  InstructorCourseFormSchema,
   LockedFieldValueSchema,
   LockedFieldsRecordSchema,
   Syllabus,
   Template,
   TemplateConfigurationSchema,
-  TemplateStructureSchema
+  TemplateStructureSchema,
+  classesFromInstructorCourseForm
 };
