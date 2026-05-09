@@ -1,5 +1,7 @@
 "use server";
 
+import { headers } from "next/headers";
+
 export type CreateSyllabusActionState =
   | null
   | {
@@ -46,6 +48,7 @@ export async function createSyllabusAction(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Cookie: (await headers()).get("cookie") ?? "",
         },
         body: JSON.stringify(body),
       },
@@ -57,7 +60,8 @@ export async function createSyllabusAction(
       return {
         success: false,
         errors: errorData.errors ||
-          errorData.message || { api: ["Failed to create template"] },
+          errorData.message ||
+          errorData.error || { api: [errorData] },
         formData: raw,
       };
     }

@@ -151,9 +151,25 @@ async function findSyllabusById(id) {
   };
 }
 
+async function deleteSyllabus({ ids }) {
+  const deleted = await prisma.syllabus.deleteMany({
+    where: {
+      id: {
+        in: [...ids],
+      },
+    },
+  });
+
+  if (deleted.count === 0)
+    throw new AppError("No syllabus found to delete", 404);
+
+  return deleted;
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
   updateDraft,
   findSyllabusById,
+  deleteSyllabus,
 };

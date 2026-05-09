@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { DraftHeader } from "./DraftHeader";
@@ -14,6 +21,8 @@ import { DraftLayoutSkeleton } from "./DraftSkeleton";
 
 import type { SyllabusBlock, SidebarGroup } from "../types";
 import { flattenSidebarSectionIds } from "@/utils/syllabus.utils";
+import { updateSyllabus } from "@/actions/syllabus.action";
+import { toast } from "sonner";
 
 const READER_LINE_INSET_PX = 72;
 
@@ -63,15 +72,14 @@ function DraftSyllabusLayoutInner({
   );
   const [blocks, setBlocks] = useState(contents);
 
+  const [isSaving, setIsSaving] = useState(false);
+
   const sectionOrder = useMemo(
     () => flattenSidebarSectionIds(groups),
     [groups],
   );
 
-  const validSectionIds = useMemo(
-    () => new Set(sectionOrder),
-    [sectionOrder],
-  );
+  const validSectionIds = useMemo(() => new Set(sectionOrder), [sectionOrder]);
 
   const sectionOrderKey = useMemo(
     () => sectionOrder.join("\0"),
@@ -87,7 +95,9 @@ function DraftSyllabusLayoutInner({
     sectionRefs.current[id] = node;
   }, []);
 
-  const [scrollViewport, setScrollViewport] = useState<HTMLElement | null>(null);
+  const [scrollViewport, setScrollViewport] = useState<HTMLElement | null>(
+    null,
+  );
   const assignScrollViewport = useCallback((node: HTMLElement | null) => {
     setScrollViewport((prev) => (prev === node ? prev : node));
   }, []);
@@ -110,13 +120,7 @@ function DraftSyllabusLayoutInner({
     const next = new URLSearchParams(searchParams.toString());
     next.set("section", fallback);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-  }, [
-    pathname,
-    router,
-    searchParams,
-    sectionOrder,
-    validSectionIds,
-  ]);
+  }, [pathname, router, searchParams, sectionOrder, validSectionIds]);
 
   /** Restore scroll position on route/sidebar shape change — not triggered by spy-driven query updates alone */
   useEffect(() => {
@@ -128,8 +132,7 @@ function DraftSyllabusLayoutInner({
       typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("section")
         : null;
-    const target =
-      param && validIds.has(param) ? param : (order[0] ?? "");
+    const target = param && validIds.has(param) ? param : (order[0] ?? "");
 
     let cancelled = false;
     const scroll = () => {
@@ -260,7 +263,11 @@ function DraftSyllabusLayoutInner({
   function handleInject(text: string) {
     const activeId = resolvedSectionId || sectionOrder[0] || "";
     const blockRecord = blocks[activeId];
-    if (!blockRecord || typeof blockRecord !== "object" || blockRecord === null) {
+    if (
+      !blockRecord ||
+      typeof blockRecord !== "object" ||
+      blockRecord === null
+    ) {
       return;
     }
     const block = blockRecord as Record<string, unknown>;
@@ -278,16 +285,79 @@ function DraftSyllabusLayoutInner({
         value: string;
         label: string;
       }[];
-      const idx =
-        rawFields?.map((f) => f.type).lastIndexOf("multiline") ?? -1;
+      const idx = rawFields?.map((f) => f.type).lastIndexOf("multiline") ?? -1;
       if (idx === -1) return;
 
       handleBlockUpdate(activeId, {
         ...block,
         fields: rawFields.map((f, i) =>
-          i === idx ? { ...f, value: f.value ? `${f.value}\n${text}` : text } : f,
+          i === idx
+            ? { ...f, value: f.value ? `${f.value}\n${text}` : text }
+            : f,
         ),
       } as SyllabusBlock);
+    }
+  }
+
+  async function handleSave() {
+    setIsSaving(true);
+    try {
+      const newContents: Record<string, unknown> = {};
+
+      for (const [key, blockRaw] of Object.entries(blocks)) {
+        const block = blockRaw as SyllabusBlock;
+
+        const originalContents = syllabi.rawContents as Record<string, unknown>;
+        const original = originalContents[key];
+
+        if (!block) continue;
+
+        if (block.kind === "locked") {
+          // Locked blocks don't change, pass the original DB value back
+          newContents[key] = original;
+        } else if (block.kind === "fields") {
+          // Fields block (like course_description) reverts to a string
+          newContents[key] = block.fields[0]?.value || "";
+        } else if (block.kind === "list") {
+          // List block reverts to array of single-key objects
+          let colName = "Data";
+          if (Array.isArray(original) && original.length > 0 && original[0]) {
+            colName = Object.keys(original[0])[0] || "Data";
+          }
+          newContents[key] = block.items.map((item) => ({ [colName]: item }));
+        } else if (block.kind === "table") {
+          // Table block reverts to array of objects using original keys
+          let originalKeys: string[] = [];
+          if (Array.isArray(original) && original.length > 0 && original[0]) {
+            originalKeys = Object.keys(original[0]);
+          } else {
+            originalKeys = block.columns; // fallback if original was empty
+          }
+          newContents[key] = block.rows.map((row) => {
+            const obj: Record<string, string> = {};
+            row.forEach((cell, i) => {
+              const colKey = originalKeys[i] || block.columns[i];
+              obj[colKey] = cell;
+            });
+            return obj;
+          });
+        } else {
+          newContents[key] = original;
+        }
+      }
+
+      // Prepare payload exactly as backend expects
+      console.log("frontend: ", newContents);
+      const formData = new FormData();
+      formData.append("contents", JSON.stringify(newContents));
+      console.log("frontend: ", formData);
+
+      await updateSyllabus(syllabi.id as string, null, formData);
+    } catch (e) {
+      console.error("Failed to save syllabus:", e);
+    } finally {
+      setIsSaving(false);
+      toast.success("Syllabus saved successfully");
     }
   }
 
@@ -304,6 +374,8 @@ function DraftSyllabusLayoutInner({
           <SyllabusStructureSidebarContent {...structureSidebarNav} />
         }
         course={syllabi.course as Record<string, string>}
+        onSave={handleSave}
+        isSaving={isSaving}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
@@ -314,7 +386,12 @@ function DraftSyllabusLayoutInner({
         <SyllabusDocumentCanvas
           sectionOrder={sectionOrder}
           blocks={blocks}
-          onUpdate={handleBlockUpdate as (id: string, b: Record<string, unknown>) => void}
+          onUpdate={
+            handleBlockUpdate as (
+              id: string,
+              b: Record<string, unknown>,
+            ) => void
+          }
           setSectionNode={setSectionNode}
           reportScrollViewport={assignScrollViewport}
         />

@@ -31,31 +31,49 @@ import { motion, AnimatePresence } from "motion/react";
 import { staggerContainer, cardItem, tabFade } from "@/lib/animations";
 import { completionColorMap, progressColorMap } from "../contants";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 // ─── Action label per status ──────────────────────────────────────────────────
 
-function getCardAction(status: SyllabiCard["status"]): {
+function getCardAction(
+  status: SyllabiCard["status"],
+  id: string,
+): {
   label: string;
   href: string;
 } {
   switch (status) {
     case "Draft":
-      return { label: "Continue", href: "/draft-syllabus" };
+      return { label: "Continue", href: `/instructors/syllabi-list/${id}` };
     case "Pending Review":
-      return { label: "View Details", href: "/syllabi-list" };
+      return { label: "View Details", href: `/instructors/syllabi-list/${id}` };
     case "Approved":
       return { label: "Download PDF", href: "/syllabi-list" };
     case "Revision Needed":
-      return { label: "Revise", href: "/draft-syllabus" };
+      return { label: "Revise", href: `/instructors/draft-syllabus/${id}` };
   }
 }
 
 // ─── Menu items per status ────────────────────────────────────────────────────
 
-function getMenuItems(status: SyllabiCard["status"]): ActionMenuItem[] {
+function getMenuItems(
+  status: SyllabiCard["status"],
+  id: string,
+): ActionMenuItem[] {
+  const router = useRouter();
   const base: ActionMenuItem[] = [
-    { type: "item", label: "View Details", icon: Eye },
-    { type: "item", label: "Edit", icon: FileEdit },
+    {
+      type: "item",
+      label: "View Details",
+      icon: Eye,
+      onClick: () => router.push(`/instructors/syllabi-list/${id}`),
+    },
+    {
+      type: "item",
+      label: "Edit",
+      icon: FileEdit,
+      onClick: () => router.push(`/instructors/syllabi-list/${id}`),
+    },
   ];
 
   if (status === "Approved") {
@@ -63,13 +81,13 @@ function getMenuItems(status: SyllabiCard["status"]): ActionMenuItem[] {
   }
 
   if (status === "Revision Needed") {
-    base.push({ type: "item", label: "Revise", icon: RotateCcw });
+    base.push({
+      type: "item",
+      label: "Revise",
+      icon: RotateCcw,
+      onClick: () => router.push(`/instructors/syllabi-list/${id}`),
+    });
   }
-
-  base.push(
-    { type: "separator" },
-    { type: "item", label: "Delete", icon: Trash2, variant: "destructive" },
-  );
 
   return base;
 }
@@ -77,8 +95,8 @@ function getMenuItems(status: SyllabiCard["status"]): ActionMenuItem[] {
 // ─── SyllabiCardItem ──────────────────────────────────────────────────────────
 
 function SyllabiCardItem({ card }: { card: SyllabiCard }) {
-  const action = getCardAction(card.status);
-  const menuItems = getMenuItems(card.status);
+  const action = getCardAction(card.status, card.id);
+  const menuItems = getMenuItems(card.status, card.id);
 
   return (
     <InteractiveCard variants={cardItem}>

@@ -27,7 +27,7 @@ export default function RootLayout({
           height={2}
           color="#2563eb"
         />
-        <Toaster richColors />
+        <Toaster richColors position="top-right" closeButton />
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

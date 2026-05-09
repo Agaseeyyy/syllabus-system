@@ -72,7 +72,11 @@ export function QuickActions({ cards }: QuickActionsProps) {
       <motion.div variants={cardItem}>
         {lastDraft ? (
           <Link
-            href="/instructors/draft-syllabus"
+            href={
+              lastDraft
+                ? `/instructors/syllabi-list/${lastDraft.id}`
+                : "/instructors/create-syllabus"
+            }
             className="group block h-full"
           >
             <InteractiveCard hoverY={-3} hoverScale={1.02}>

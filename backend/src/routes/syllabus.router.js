@@ -6,12 +6,12 @@ const router = Router();
 router
   .route("/")
   .get(syllabusController.listSyllabus)
-  .post(syllabusController.createDraft);
+  .post(syllabusController.createDraft)
+  .delete(syllabusController.deleteSyllabus);
 
 router
   .route("/:id")
-  .put(syllabusController.updateDraft)
-  .get(syllabusController.findSyllabusById)
-  .delete(syllabusController.updateDraft); // TO DO: implement deleteDraft in controller and service
+  .patch(syllabusController.updateDraft)
+  .get(syllabusController.findSyllabusById);
 
 module.exports = router;

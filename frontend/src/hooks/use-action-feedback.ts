@@ -1,13 +1,15 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
-import { useTopLoader } from 'nextjs-toploader';
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { useTopLoader } from "nextjs-toploader";
 
-type ActionFeedbackState = {
-  success?: boolean;
-  errors?: string | Record<string, unknown>;
-} | undefined;
+type ActionFeedbackState =
+  | {
+      success?: boolean;
+      errors?: string | Record<string, unknown>;
+    }
+  | undefined;
 
 type UseActionFeedbackOptions = {
   state: ActionFeedbackState;
@@ -39,16 +41,19 @@ export function useActionFeedback({
       onSuccess?.();
       toast.success(successMessage, {
         closeButton: true,
-        position: 'top-right',
+        position: "top-right",
       });
       return;
     }
 
-    if (typeof state.errors === 'string') {
+    if (typeof state.errors === "string" || typeof state.errors === "object") {
       toast.error(errorMessage, {
         closeButton: true,
-        position: 'top-right',
-        description: state.errors || 'Unknown error occurred.',
+        position: "top-right",
+        description:
+          state.errors instanceof Object
+            ? Object.values(state.errors).join(", ")
+            : state.errors || "Unknown error occurred.",
       });
     }
   }, [state, loader, onSettled, onSuccess, successMessage, errorMessage]);

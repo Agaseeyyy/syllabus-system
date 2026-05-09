@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { type ColumnDef } from "@tanstack/react-table";
+import { RowSelectionState, type ColumnDef } from "@tanstack/react-table";
 import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
 import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
@@ -27,10 +27,12 @@ import { DataTableCard } from "@/components/data-table-card";
 import { StatusBadge, CourseCodeBadge } from "@/components/status-badge";
 import { ActionMenu } from "@/components/action-menu";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { fadeSlideUp, staggerContainer, cardItem } from "@/lib/animations";
 import { format } from "date-fns";
 import { getOrdinalSuffix, toUiSyllabusStatus } from "@/lib/utils";
+import { deleteSyllabus } from "@/actions/syllabus.action";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 
 export type Syllabus = {
   id: string;
@@ -51,112 +53,6 @@ export type Syllabus = {
   ];
 };
 
-const columns: ColumnDef<Syllabus>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-  {
-    id: "courseCode",
-    header: "COURSE CODE",
-    cell: ({ row }) => (
-      <CourseCodeBadge
-        code={row.original.courses.courseCode}
-        color="secondary"
-      />
-    ),
-  },
-  {
-    id: "courseTitle",
-    header: "COURSE TITLE",
-    cell: ({ row }) => (
-      <div className="min-w-45">
-        <div className="font-semibold text-foreground leading-snug">
-          {row.original.courses.title}
-        </div>
-        <div className="text-xs text-muted-foreground mt-0.5">
-          {row.original.programs.map((p) => p.id).join(", ")} ·{" "}
-          {row.original.yearLevel}
-          {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
-          {row.original.academicYear}
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "semester",
-    header: "SEMESTER",
-    cell: ({ row }) => (
-      <span className="text-sm text-foreground whitespace-nowrap">
-        {row.original.semester}
-      </span>
-    ),
-  },
-  {
-    id: "status",
-    header: "STATUS",
-    cell: ({ row }) => (
-      <StatusBadge status={toUiSyllabusStatus(row.original.status)} />
-    ),
-  },
-  {
-    id: "lastModified",
-    header: "LAST MODIFIED",
-    cell: ({ row }) => (
-      <div className="whitespace-nowrap">
-        <div className="text-sm text-foreground">
-          {format(row.original.updatedAt, "MMM d, yyyy")}
-        </div>
-        <div className="text-xs text-muted-foreground mt-0.5">by System</div>
-      </div>
-    ),
-  },
-  {
-    id: "actions",
-    header: "ACTIONS",
-    cell: () => (
-      <ActionMenu
-        items={[
-          { type: "item", label: "View Details", icon: Eye },
-          { type: "item", label: "Edit", icon: Pencil },
-          { type: "item", label: "Download PDF", icon: FileDown },
-          { type: "separator" },
-          {
-            type: "item",
-            label: "Delete",
-            icon: Trash2,
-            variant: "destructive",
-          },
-        ]}
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-];
-
 export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | Syllabus["status"]>(
@@ -167,7 +63,11 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
     pageIndex: 0,
     pageSize: 8,
   });
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
   const currentPath = usePathname();
+  const router = useRouter();
 
   const academicYears = useMemo(
     () => Array.from(new Set(initialData.map((item) => item.academicYear))),
@@ -206,6 +106,152 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
     setStatusFilter(value as "all" | Syllabus["status"]);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
+
+  async function handleBulkDeleteClick() {
+    const selectedIndices = Object.keys(rowSelection).map(Number);
+    const selectedIds = selectedIndices.map((index) => filteredData[index].id);
+    setIdsToDelete(selectedIds);
+    setDeleteDialogOpen(true);
+  }
+
+  async function handleDeleteAction(formData: FormData) {
+    await deleteSyllabus(idsToDelete);
+    setRowSelection({});
+    setDeleteDialogOpen(false);
+    router.refresh();
+  }
+
+  const columns: ColumnDef<Syllabus>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Select all"
+          />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      id: "courseCode",
+      header: "COURSE CODE",
+      cell: ({ row }) => (
+        <CourseCodeBadge
+          code={row.original.courses.courseCode}
+          color="secondary"
+        />
+      ),
+    },
+    {
+      id: "courseTitle",
+      header: "COURSE TITLE",
+      cell: ({ row }) => (
+        <div className="min-w-45">
+          <div className="font-semibold text-foreground leading-snug">
+            {row.original.courses.title}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            {row.original.programs.map((p) => p.id).join(", ")} ·{" "}
+            {row.original.yearLevel}
+            {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
+            {row.original.academicYear}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "semester",
+      header: "SEMESTER",
+      cell: ({ row }) => (
+        <span className="text-sm text-foreground whitespace-nowrap">
+          {row.original.semester}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: "STATUS",
+      cell: ({ row }) => (
+        <StatusBadge status={toUiSyllabusStatus(row.original.status)} />
+      ),
+    },
+    {
+      id: "lastModified",
+      header: "LAST MODIFIED",
+      cell: ({ row }) => (
+        <div className="whitespace-nowrap">
+          <div className="text-sm text-foreground">
+            {format(row.original.updatedAt, "MMM d, yyyy")}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">by System</div>
+        </div>
+      ),
+    },
+    {
+      id: "actions",
+      header: "ACTIONS",
+      cell: ({ row }) => {
+        const router = useRouter();
+        return (
+          <ActionMenu
+            items={[
+              {
+                type: "item",
+                label: "View Details",
+                icon: Eye,
+                onClick: () =>
+                  router.push(`/instructors/syllabi-list/${row.original.id}`),
+              },
+              {
+                type: "item",
+                label: "Edit",
+                icon: Pencil,
+                onClick: () =>
+                  router.push(`/instructors/syllabi-list/${row.original.id}`),
+              },
+              {
+                type: "item",
+                label: "Download PDF",
+                icon: FileDown,
+                onClick: () => {}, // To do
+              },
+              { type: "separator" },
+              {
+                type: "item",
+                label: "Delete",
+                icon: Trash2,
+                variant: "destructive",
+                onClick: () => {
+                  setIdsToDelete([row.original.id]);
+                  setDeleteDialogOpen(true);
+                },
+              },
+            ]}
+          />
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+  ];
 
   const toolbar = (
     <motion.div variants={staggerContainer} initial="hidden" animate="visible">
@@ -269,6 +315,14 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
         }
         end={
           <div className="flex gap-2 flex-col sm:flex-row">
+            {Object.keys(rowSelection).length > 0 && (
+              <motion.div variants={cardItem}>
+                <Button variant="destructive" onClick={handleBulkDeleteClick}>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Selected
+                </Button>
+              </motion.div>
+            )}
             <motion.div variants={cardItem}>
               <Button variant="outline">
                 <IconUpload data-icon="inline-start" />
@@ -290,25 +344,45 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   );
 
   return (
-    <motion.div
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-      className="flex flex-col gap-4"
-    >
-      <DataTableCard headerContent={toolbar}>
-        <DataTable
-          columns={columns}
-          data={filteredData}
-          emptyLabel="No syllabi found."
-          pagination={pagination}
-          onPaginationChange={setPagination}
-          paginationLabel={(start, end, total) =>
-            `Showing ${start}-${end} of ${total} syllabi`
-          }
-          animateRows
-        />
-      </DataTableCard>
-    </motion.div>
+    <>
+      <motion.div
+        variants={fadeSlideUp}
+        initial="hidden"
+        animate="visible"
+        className="flex flex-col gap-4"
+      >
+        <DataTableCard headerContent={toolbar}>
+          <DataTable
+            columns={columns}
+            data={filteredData}
+            emptyLabel="No syllabi found."
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            paginationLabel={(start, end, total) =>
+              `Showing ${start}-${end} of ${total} syllabi`
+            }
+            animateRows
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+          />
+        </DataTableCard>
+      </motion.div>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={
+          idsToDelete.length > 1
+            ? "Delete Multiple Syllabi?"
+            : "Delete Syllabus?"
+        }
+        description={`Are you sure you want to delete ${
+          idsToDelete.length > 1
+            ? `these ${idsToDelete.length} syllabi`
+            : "this syllabus"
+        }? This action cannot be undone.`}
+        formAction={handleDeleteAction}
+      />
+    </>
   );
 }

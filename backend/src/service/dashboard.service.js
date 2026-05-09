@@ -1,3 +1,4 @@
+const { calculateContentCompletion } = require("../utils/dashboard.util");
 const { prisma } = require("../config/db");
 
 async function instructorDashboard() {
@@ -6,6 +7,7 @@ async function instructorDashboard() {
       id: true,
       status: true,
       updatedAt: true,
+      contents: true,
       courses: {
         select: {
           courseCode: true,
@@ -15,7 +17,7 @@ async function instructorDashboard() {
     },
     where: {
       updatedAt: {
-        gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
+        gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 2000), // Last 30 days
       },
       OR: [
         { archived: null },
@@ -33,7 +35,7 @@ async function instructorDashboard() {
       updatedAt: "desc",
     },
     take: 5,
-    skip: 5,
+    // skip: 5,
   });
 
   return recentSyllabus.map((item) => ({
@@ -42,6 +44,7 @@ async function instructorDashboard() {
     updatedAt: item.updatedAt.toISOString(),
     courseCode: item.courses.courseCode,
     title: item.courses.title,
+    completionPercentage: calculateContentCompletion(item.contents),
   }));
 }
 

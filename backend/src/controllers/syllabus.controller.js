@@ -7,8 +7,6 @@ async function listSyllabus(req, res, next) {
 
 async function createDraft(req, res, next) {
   try {
-    console.log(req.body);
-
     const syllabus = await syllabusService.createDraft(req.body);
 
     res.json({
@@ -29,6 +27,7 @@ async function updateDraft(req, res, next) {
       resources: syllabus,
     });
   } catch (err) {
+    console.error(err);
     next(err);
   }
 }
@@ -43,9 +42,23 @@ async function findSyllabusById(req, res, next) {
   }
 }
 
+async function deleteSyllabus(req, res, next) {
+  try {
+    const deleted = await syllabusService.deleteSyllabus({ ids: req.body });
+
+    res.json({
+      message: "Syllabus deleted successfully",
+      resources: deleted,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
   updateDraft,
   findSyllabusById,
+  deleteSyllabus,
 };

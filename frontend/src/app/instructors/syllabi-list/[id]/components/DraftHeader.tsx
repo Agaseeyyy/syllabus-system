@@ -17,9 +17,16 @@ import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
 interface DraftHeaderProps {
   sidebarContent: React.ReactNode;
   course: Record<string, string>;
+  onSave?: () => void;
+  isSaving?: boolean;
 }
 
-export function DraftHeader({ sidebarContent, course }: DraftHeaderProps) {
+export function DraftHeader({
+  sidebarContent,
+  course,
+  onSave,
+  isSaving,
+}: DraftHeaderProps) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
       <div className="flex items-center gap-2 min-w-0">
@@ -72,7 +79,9 @@ export function DraftHeader({ sidebarContent, course }: DraftHeaderProps) {
           Preview
         </Button>
 
-        <Button className="text-xs">Save Draft</Button>
+        <Button className="text-xs" onClick={onSave} disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save Draft"}
+        </Button>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { SemesterValue } from "@/app/instructors/syllabi-list/create-syllabus/types";
 import { getDynamicAcademicYear } from "./utils";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL + "/api";
 
 export const SEMESTERS: {
   value: SemesterValue;

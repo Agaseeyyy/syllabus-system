@@ -15,14 +15,6 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// TODO: Since the API doesn't return a completion percentage, we use a fallback based on status for now.
-function completionFallback(status: Syllabus["status"]) {
-  if (status === "APPROVED") return 100;
-  if (status === "PENDING") return 90;
-  if (status === "REVISION") return 65;
-  return 40; // DRAFT
-}
-
 function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
   const map: Record<Syllabus["status"], SyllabiCard["color"]> = {
     DRAFT: "chart-1",
@@ -55,7 +47,7 @@ export default async function Page() {
         courseCode: item.courseCode,
         title: item.title,
         updatedAt: `Updated ${formatDistanceToNowStrict(new Date(item.updatedAt), { addSuffix: true })}`,
-        completion: completionFallback(item.status),
+        completion: item.completionPercentage ?? 0,
         status: toUiSyllabusStatus(item.status),
         color: colorFromStatus(item.status),
       };

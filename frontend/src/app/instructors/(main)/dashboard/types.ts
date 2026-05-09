@@ -6,6 +6,7 @@ export type Syllabus = {
   updatedAt: string;
   courseCode: string;
   title: string;
+  completionPercentage: number;
 };
 
 export type SyllabiStatus =

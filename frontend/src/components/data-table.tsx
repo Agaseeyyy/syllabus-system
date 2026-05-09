@@ -7,6 +7,7 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  RowSelectionState,
   useReactTable,
   type ColumnDef,
   type ColumnFiltersState,
@@ -44,6 +45,10 @@ export interface DataTableProps<TData> {
   paginationLabel?: (start: number, end: number, total: number) => string;
   /** Enable staggered motion entrance/exit animations on table rows */
   animateRows?: boolean;
+  rowSelection?: RowSelectionState;
+  onRowSelectionChange?: React.Dispatch<
+    React.SetStateAction<RowSelectionState>
+  >;
 }
 
 export function DataTable<TData>({
@@ -56,8 +61,13 @@ export function DataTable<TData>({
   onPaginationChange,
   paginationLabel,
   animateRows = false,
+  rowSelection: controlledRowSelection,
+  onRowSelectionChange,
 }: DataTableProps<TData>) {
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [internalRowSelection, setInternalRowSelection] =
+    React.useState<RowSelectionState>({});
+  const rowSelection = controlledRowSelection ?? internalRowSelection;
+  const setRowSelection = onRowSelectionChange ?? setInternalRowSelection;
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(

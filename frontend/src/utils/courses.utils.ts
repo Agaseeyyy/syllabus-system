@@ -1,4 +1,5 @@
 import { InstructorCourse } from "@/app/instructors/(main)/courses/types";
+import { toHeaderCase } from "js-convert-case";
 
 export function hoursByType(classes: InstructorCourse["classes"] | undefined) {
   const out = { lecture: "3", lab: "0", online: "0" };
