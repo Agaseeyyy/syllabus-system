@@ -10,6 +10,7 @@ const templateRouter = require("./src/routes/template.router");
 const repositoryRouter = require("./src/routes/repository.router");
 const dashboardRouter = require("./src/routes/dashboard.route");
 const coursesRouter = require("./src/routes/courses.route");
+const aiRouter = require("./src/routes/ai.route");
 
 const testController = require("./src/controllers/test.controller");
 const {
@@ -50,6 +51,7 @@ apiRouter.use("/repository", repositoryRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/test", testController);
 apiRouter.use("/courses", coursesRouter);
+apiRouter.use("/ai", aiRouter);
 
 // Test routes
 app.get("/register-demo-account", async (req, res) => {
@@ -74,22 +76,6 @@ app.get("/register-demo-account", async (req, res) => {
       message: "Failed to create demo account: " + error.message,
     });
     console.error(error);
-  }
-});
-
-app.post("/api/test/test-syllabus-ai", async (req, res) => {
-  const { generateSyllabusSuggestion } = require("./src/service/ai.service");
-  try {
-    const { courseTitle, courseDescription } = req.body;
-
-    const result = await generateSyllabusSuggestion({
-      courseTitle,
-      courseDescription,
-    });
-    res.json({ success: true, data: result });
-  } catch (error) {
-    console.error("AI Error:", error.message);
-    res.status(500).json({ success: false, error: error.message });
   }
 });
 

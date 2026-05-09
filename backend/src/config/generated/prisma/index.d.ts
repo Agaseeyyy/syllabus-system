@@ -209,7 +209,7 @@ export class PrismaClient<
    * 
    * Read more in our [docs](https://www.prisma.io/docs/orm/prisma-client/queries/transactions).
    */
-  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
+  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
 
   $transaction<R>(fn: (prisma: Omit<PrismaClient, runtime.ITXClientDenyList>) => $Utils.JsPromise<R>, options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<R>
 
@@ -366,8 +366,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.6.0
-   * Query Engine version: 75cbdc1eb7150937890ad5465d861175c6624711
+   * Prisma Client JS version: 7.8.0
+   * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
    */
   export type PrismaVersion = {
     client: string
@@ -4070,6 +4070,8 @@ export namespace Prisma {
     courseCode: string | null
     title: string | null
     units: number | null
+    prerequisites: string | null
+    courseDescription: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4079,6 +4081,8 @@ export namespace Prisma {
     courseCode: string | null
     title: string | null
     units: number | null
+    prerequisites: string | null
+    courseDescription: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4088,6 +4092,8 @@ export namespace Prisma {
     courseCode: number
     title: number
     units: number
+    prerequisites: number
+    courseDescription: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -4107,6 +4113,8 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
+    prerequisites?: true
+    courseDescription?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4116,6 +4124,8 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
+    prerequisites?: true
+    courseDescription?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4125,6 +4135,8 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
+    prerequisites?: true
+    courseDescription?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -4221,6 +4233,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites: string | null
+    courseDescription: string | null
     createdAt: Date
     updatedAt: Date
     _count: CoursesCountAggregateOutputType | null
@@ -4249,6 +4263,8 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
+    prerequisites?: boolean
+    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     classes?: boolean | Courses$classesArgs<ExtArgs>
@@ -4264,6 +4280,8 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
+    prerequisites?: boolean
+    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["courses"]>
@@ -4273,6 +4291,8 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
+    prerequisites?: boolean
+    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["courses"]>
@@ -4282,11 +4302,13 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
+    prerequisites?: boolean
+    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
+  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "title" | "units" | "prerequisites" | "courseDescription" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
   export type CoursesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     classes?: boolean | Courses$classesArgs<ExtArgs>
     curriculum?: boolean | Courses$curriculumArgs<ExtArgs>
@@ -4312,6 +4334,8 @@ export namespace Prisma {
       courseCode: string
       title: string
       units: number
+      prerequisites: string | null
+      courseDescription: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["courses"]>
@@ -4746,6 +4770,8 @@ export namespace Prisma {
     readonly courseCode: FieldRef<"Courses", 'String'>
     readonly title: FieldRef<"Courses", 'String'>
     readonly units: FieldRef<"Courses", 'Int'>
+    readonly prerequisites: FieldRef<"Courses", 'String'>
+    readonly courseDescription: FieldRef<"Courses", 'String'>
     readonly createdAt: FieldRef<"Courses", 'DateTime'>
     readonly updatedAt: FieldRef<"Courses", 'DateTime'>
   }
@@ -13245,6 +13271,8 @@ export namespace Prisma {
     courseCode: 'courseCode',
     title: 'title',
     units: 'units',
+    prerequisites: 'prerequisites',
+    courseDescription: 'courseDescription',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -13375,6 +13403,14 @@ export namespace Prisma {
   export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
+  export const NullsOrder: {
+    first: 'first',
+    last: 'last'
+  };
+
+  export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
   export const JsonNullValueFilter: {
     DbNull: typeof DbNull,
     JsonNull: typeof JsonNull,
@@ -13390,14 +13426,6 @@ export namespace Prisma {
   };
 
   export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
-
-
-  export const NullsOrder: {
-    first: 'first',
-    last: 'last'
-  };
-
-  export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
   /**
@@ -13579,6 +13607,8 @@ export namespace Prisma {
     courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
+    prerequisites?: StringNullableFilter<"Courses"> | string | null
+    courseDescription?: StringNullableFilter<"Courses"> | string | null
     createdAt?: DateTimeFilter<"Courses"> | Date | string
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
     classes?: ClassComponentListRelationFilter
@@ -13593,6 +13623,8 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
+    prerequisites?: SortOrderInput | SortOrder
+    courseDescription?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     classes?: ClassComponentOrderByRelationAggregateInput
@@ -13610,6 +13642,8 @@ export namespace Prisma {
     courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
+    prerequisites?: StringNullableFilter<"Courses"> | string | null
+    courseDescription?: StringNullableFilter<"Courses"> | string | null
     createdAt?: DateTimeFilter<"Courses"> | Date | string
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
     classes?: ClassComponentListRelationFilter
@@ -13624,6 +13658,8 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
+    prerequisites?: SortOrderInput | SortOrder
+    courseDescription?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: CoursesCountOrderByAggregateInput
@@ -13641,6 +13677,8 @@ export namespace Prisma {
     courseCode?: StringWithAggregatesFilter<"Courses"> | string
     title?: StringWithAggregatesFilter<"Courses"> | string
     units?: IntWithAggregatesFilter<"Courses"> | number
+    prerequisites?: StringNullableWithAggregatesFilter<"Courses"> | string | null
+    courseDescription?: StringNullableWithAggregatesFilter<"Courses"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
   }
@@ -14304,6 +14342,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
@@ -14318,6 +14358,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
@@ -14332,6 +14374,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
@@ -14346,6 +14390,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
@@ -14360,6 +14406,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -14369,6 +14417,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -14378,6 +14428,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15114,6 +15166,20 @@ export namespace Prisma {
     not?: NestedIntFilter<$PrismaModel> | number
   }
 
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | null
+    notIn?: string[] | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
   export type ClassComponentListRelationFilter = {
     every?: ClassComponentWhereInput
     some?: ClassComponentWhereInput
@@ -15144,6 +15210,11 @@ export namespace Prisma {
     none?: UserWhereInput
   }
 
+  export type SortOrderInput = {
+    sort: SortOrder
+    nulls?: NullsOrder
+  }
+
   export type ClassComponentOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -15169,6 +15240,8 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
+    prerequisites?: SortOrder
+    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -15182,6 +15255,8 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
+    prerequisites?: SortOrder
+    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -15191,6 +15266,8 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
+    prerequisites?: SortOrder
+    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -15213,6 +15290,23 @@ export namespace Prisma {
     _sum?: NestedIntFilter<$PrismaModel>
     _min?: NestedIntFilter<$PrismaModel>
     _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | null
+    notIn?: string[] | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type EnumClassTypeFilter<$PrismaModel = never> = {
@@ -15312,28 +15406,9 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
-  export type StringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | null
-    notIn?: string[] | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
-  }
-
   export type TemplateScalarRelationFilter = {
     is?: TemplateWhereInput
     isNot?: TemplateWhereInput
-  }
-
-  export type SortOrderInput = {
-    sort: SortOrder
-    nulls?: NullsOrder
   }
 
   export type SyllabusCountOrderByAggregateInput = {
@@ -15453,23 +15528,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
-
-  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | null
-    notIn?: string[] | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type TemplateCountOrderByAggregateInput = {
@@ -15847,6 +15905,10 @@ export namespace Prisma {
     divide?: number
   }
 
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
+  }
+
   export type ClassComponentUpdateManyWithoutCourseNestedInput = {
     create?: XOR<ClassComponentCreateWithoutCourseInput, ClassComponentUncheckedCreateWithoutCourseInput> | ClassComponentCreateWithoutCourseInput[] | ClassComponentUncheckedCreateWithoutCourseInput[]
     connectOrCreate?: ClassComponentCreateOrConnectWithoutCourseInput | ClassComponentCreateOrConnectWithoutCourseInput[]
@@ -16021,10 +16083,6 @@ export namespace Prisma {
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
     set?: Date | string | null
-  }
-
-  export type NullableStringFieldUpdateOperationsInput = {
-    set?: string | null
   }
 
   export type TemplateUpdateOneRequiredWithoutSyllabusNestedInput = {
@@ -16306,6 +16364,20 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type NestedStringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | null
+    notIn?: string[] | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[]
@@ -16331,6 +16403,34 @@ export namespace Prisma {
     gt?: number | FloatFieldRefInput<$PrismaModel>
     gte?: number | FloatFieldRefInput<$PrismaModel>
     not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
+  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | null
+    notIn?: string[] | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | null
+    notIn?: number[] | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
   export type NestedEnumClassTypeFilter<$PrismaModel = never> = {
@@ -16373,20 +16473,6 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
-  export type NestedStringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | null
-    notIn?: string[] | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
-  }
-
   export type NestedEnumSyllabusStatusWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.SyllabusStatus | EnumSyllabusStatusFieldRefInput<$PrismaModel>
     in?: $Enums.SyllabusStatus[]
@@ -16403,17 +16489,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedBoolNullableFilter<$PrismaModel>
     _max?: NestedBoolNullableFilter<$PrismaModel>
-  }
-
-  export type NestedIntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | null
-    notIn?: number[] | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
   export type NestedJsonNullableFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -16448,23 +16523,6 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
-  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | null
-    notIn?: string[] | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-  }
-
   export type NestedBoolFilter<$PrismaModel = never> = {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel>
     not?: NestedBoolFilter<$PrismaModel> | boolean
@@ -16483,6 +16541,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
@@ -16496,6 +16556,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
@@ -16533,6 +16595,8 @@ export namespace Prisma {
     courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
+    prerequisites?: StringNullableFilter<"Courses"> | string | null
+    courseDescription?: StringNullableFilter<"Courses"> | string | null
     createdAt?: DateTimeFilter<"Courses"> | Date | string
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
   }
@@ -16542,6 +16606,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
@@ -16555,6 +16621,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
@@ -16870,6 +16938,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     curriculum?: CurriculumCreateNestedManyWithoutCoursesInput
@@ -16883,6 +16953,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     curriculum?: CurriculumUncheckedCreateNestedManyWithoutCoursesInput
@@ -16912,6 +16984,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     curriculum?: CurriculumUpdateManyWithoutCoursesNestedInput
@@ -16925,6 +16999,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     curriculum?: CurriculumUncheckedUpdateManyWithoutCoursesNestedInput
@@ -16969,6 +17045,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
@@ -16982,6 +17060,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
@@ -17048,6 +17128,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
@@ -17061,6 +17143,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
@@ -17205,6 +17289,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
@@ -17218,6 +17304,8 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
+    prerequisites?: string | null
+    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
@@ -17445,6 +17533,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
@@ -17458,6 +17548,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
@@ -17471,6 +17563,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -17480,6 +17574,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
@@ -17493,6 +17589,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
@@ -17506,6 +17604,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -17867,6 +17967,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
@@ -17880,6 +17982,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
@@ -17893,6 +17997,8 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
+    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

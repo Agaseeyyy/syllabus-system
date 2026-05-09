@@ -45,17 +45,19 @@ model Curriculum {
 }
 
 model Courses {
-  id          String           @id @default(cuid())
-  courseCode  String
-  title       String
-  units       Int
-  classes     ClassComponent[]
-  curriculum  Curriculum[]
-  programs    Program[]
-  syllabi     Syllabus[]
-  instructors User[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id                String           @id @default(cuid())
+  courseCode        String
+  title             String
+  units             Int
+  prerequisites     String?
+  courseDescription String?
+  classes           ClassComponent[]
+  curriculum        Curriculum[]
+  programs          Program[]
+  syllabi           Syllabus[]
+  instructors       User[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 }
 
 model ClassComponent {

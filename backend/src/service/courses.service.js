@@ -8,6 +8,8 @@ async function findCourses() {
       courseCode: true,
       title: true,
       units: true,
+      prerequisites: true,
+      courseDescription: true,
       classes: {
         select: {
           type: true,
@@ -34,6 +36,8 @@ async function findCoursesAsLookup({ instructorId }) {
       courseCode: true,
       title: true,
       units: true,
+      prerequisites: true,
+      courseDescription: true,
       classes: {
         select: {
           type: true,
@@ -62,6 +66,8 @@ async function createCourse({
   courseCode,
   title,
   units,
+  prerequisites,
+  courseDescription,
   instructorId,
   programId,
   classes,
@@ -71,6 +77,8 @@ async function createCourse({
       courseCode,
       title,
       units,
+      prerequisites: prerequisites,
+      courseDescription: courseDescription,
       instructors: {
         connect: {
           id: instructorId,

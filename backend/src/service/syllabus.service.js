@@ -119,17 +119,26 @@ async function findSyllabusById(id) {
     select: {
       id: true,
       status: true,
+      academicYear: true,
+      semester: true,
+      yearLevel: true,
       contents: true,
       courses: {
         select: {
           courseCode: true,
           title: true,
+          units: true,
+          programs: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
       template: {
         select: {
           structure: true,
-          lockedFields: true,
         },
       },
     },
@@ -140,14 +149,14 @@ async function findSyllabusById(id) {
   return {
     id: syllabus.id,
     status: syllabus.status,
+    academicYear: syllabus.academicYear,
+    semester: syllabus.semester,
+    yearLevel: syllabus.yearLevel,
     courses: syllabus.courses,
     template: {
       structure: syllabus.template.structure,
     },
-    contents: {
-      ...syllabus.contents,
-      ...syllabus.template.lockedFields,
-    },
+    contents: syllabus.contents ?? {},
   };
 }
 

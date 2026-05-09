@@ -3,6 +3,8 @@ const { streamText, Output, stepCountIs } = require("ai");
 const { google } = require("@ai-sdk/google");
 const { z } = require("zod");
 const { getSystemPrompt, getSyllabusPrompt } = require("../utils/ai.utils");
+const { prisma } = require("../config/db");
+const { AppError } = require("../utils/app-error.utils");
 
 const aiModel = google("gemini-2.5-flash");
 const syllabusSchema = z.object({
@@ -27,18 +29,33 @@ const syllabusSchema = z.object({
   resources: z.array(z.string()),
 });
 
-async function generateSyllabusSuggestion({ courseTitle, courseDescription }) {
+async function generateSyllabusSuggestion({ courseId, courseDescription }) {
   const currentYear = new Date().getFullYear();
   const mock_curriculum = {
     weeks: 18,
     program: "BSIT",
     yearlevel: 3,
   };
+
+  const course = await prisma.courses.findUnique({
+    where: {
+      id: courseId,
+    },
+    select: {
+      title: true,
+      courseDescription: true,
+    },
+  });
+
+  if (!course) {
+    throw new AppError("Course not found", 404);
+  }
+
   const systemPrompt = getSystemPrompt({ mock_curriculum, currentYear });
   const syllabusPrompt = getSyllabusPrompt({
     mock_curriculum,
-    courseTitle,
-    courseDescription,
+    courseTitle: course.title,
+    courseDescription: courseDescription ?? course.courseDescription,
   });
   const tools = {
     google_search: google.tools.googleSearch({}),
@@ -48,7 +65,7 @@ async function generateSyllabusSuggestion({ courseTitle, courseDescription }) {
     model: aiModel,
     system: systemPrompt,
     prompt: syllabusPrompt,
-    // tools,
+    tools,
     output: Output.object({
       schema: syllabusSchema,
     }),
