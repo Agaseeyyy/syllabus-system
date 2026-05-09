@@ -1,14 +1,14 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const Template = z.object({
   id: z.string().optional(),
   name: z
-    .string('Name is required')
-    .min(4, 'Name must be at least 4 characters')
-    .max(100, 'Name must be less than 100 characters'),
+    .string("Name is required")
+    .min(4, "Name must be at least 4 characters")
+    .max(100, "Name must be less than 100 characters"),
   description: z.string().optional(),
-  status: z.enum(['active', 'archived', 'deprecated']).optional(),
-  path: z.string('Path is required').optional(),
+  status: z.enum(["active", "archived", "deprecated"]).optional(),
+  path: z.string("Path is required").optional(),
   version: z.number().optional(),
   structure: z.json().optional(),
   lockedFields: z.json().optional(),
@@ -18,18 +18,18 @@ export const Template = z.object({
 
 export const Syllabus = z.object({
   academicYear: z
-    .string('Academic year is required')
-    .regex(/^\d{4}-\d{4}$/, 'Academic year must be in the format YYYY-YYYY'),
-  semester: z.enum(['1st Semester', '2nd Semester']),
+    .string("Academic year is required")
+    .regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY"),
+  semester: z.enum(["1st Semester", "2nd Semester"]),
   yearLevel: z
-    .number('Year level is required')
-    .int('Year level must be an integer')
+    .number("Year level is required")
+    .int("Year level must be an integer")
     .min(1)
-    .max(4, 'Year level must be between 1 and 4'),
-  status: z.enum(['PENDING', 'DRAFT', 'REVISION', 'APPROVED']).optional(),
+    .max(4, "Year level must be between 1 and 4"),
+  status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]).optional(),
   archived: z.boolean().optional(),
   deprecated: z.boolean().optional(),
-  contents: z.json('Contents must be a valid JSON object').optional(),
+  contents: z.json("Contents must be a valid JSON object").optional(),
 
   // approval tracking
   approvedAt: z.iso.datetime().optional(),
@@ -38,8 +38,8 @@ export const Syllabus = z.object({
   rejectedBy: z.string().optional(),
   rejectionReason: z.string().optional(),
 
-  templateId: z.string('Template ID is required'),
-  courseId: z.string('Course code is required'),
+  templateId: z.string("Template ID is required"),
+  courseId: z.string("Course code is required"),
   createdAt: z.iso.datetime().optional(),
   updatedAt: z.iso.datetime().optional(),
 });
@@ -49,7 +49,7 @@ export const TemplateStructureSchema = z.object({
     z.object({
       name: z.string(),
       locked: z.boolean(),
-    })
+    }),
   ),
   loops: z.array(
     z.object({
@@ -58,9 +58,9 @@ export const TemplateStructureSchema = z.object({
         z.object({
           name: z.string(),
           locked: z.boolean(),
-        })
+        }),
       ),
-    })
+    }),
   ),
 });
 
@@ -73,8 +73,6 @@ export const LockedFieldsRecordSchema = z.record(
   z.string(),
   LockedFieldValueSchema,
 );
-
-
 
 export const TemplateConfigurationSchema = z.object({
   structure: TemplateStructureSchema,
@@ -91,17 +89,23 @@ export const InstructorCourseFormSchema = z
       .int("Units must be a whole number")
       .min(1, "Units must be at least 1"),
     programId: z.string().min(1, "Program is required"),
+    /** Plain-text catalog prerequisites (optional). */
+    prerequisites: z
+      .string()
+      .max(200, "Prerequisites must be at most 200 characters")
+      .optional(),
+    courseDescription: z
+      .string()
+      .max(1000, "Course description must be at most 1000 characters")
+      .optional(),
     lectureHours: z.number().min(0),
     labHours: z.number().min(0),
     onlineHours: z.number().min(0),
   })
-  .refine(
-    (d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0,
-    {
-      message: "Add at least one class type with hours greater than zero",
-      path: ["classes"],
-    },
-  );
+  .refine((d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0, {
+    message: "Add at least one class type with hours greater than zero",
+    path: ["classes"],
+  });
 
 export type InstructorCourseFormValues = z.infer<
   typeof InstructorCourseFormSchema

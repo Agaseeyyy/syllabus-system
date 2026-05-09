@@ -11,22 +11,34 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
+import type { SyllabusCourseMetadata } from "../../types";
 
 interface DraftHeaderProps {
   sidebarContent: React.ReactNode;
-  course: Record<string, string>;
+  course: SyllabusCourseMetadata;
+  academicYear: string;
+  semester: string;
+  yearLevel: number;
   onSave?: () => void;
   isSaving?: boolean;
+  hasChanges?: boolean;
 }
 
 export function DraftHeader({
   sidebarContent,
   course,
+  academicYear,
+  semester,
+  yearLevel,
   onSave,
   isSaving,
+  hasChanges,
 }: DraftHeaderProps) {
+  const programNames = course.programs?.map((program) => program.id).join(", ");
+
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
       <div className="flex items-center gap-2 min-w-0">
@@ -70,9 +82,22 @@ export function DraftHeader({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <Badge className="bg-chart-2/15 text-chart-2 border-chart-2/30 gap-1.5 text-xs font-medium hidden sm:flex">
-          <span className="size-1.5 rounded-full bg-chart-2 inline-block animate-pulse" />
-          AI Analysis Active
+        <Badge
+          variant="outline"
+          className="hidden max-w-64 truncate text-xs font-medium xl:flex"
+          title={programNames}
+        >
+          {programNames || "No program"}
+          {course.units ? ` · ${course.units} units` : ""}
+        </Badge>
+
+        <Badge
+          variant="secondary"
+          className="hidden gap-1.5 text-xs font-medium lg:flex"
+        >
+          {academicYear || "No year"}
+          {semester ? ` · ${semester}` : ""}
+          {yearLevel ? ` · Year ${yearLevel}` : ""}
         </Badge>
 
         <Button variant="outline" className="text-xs">
@@ -80,7 +105,8 @@ export function DraftHeader({
         </Button>
 
         <Button className="text-xs" onClick={onSave} disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save Draft"}
+          {isSaving ? <Spinner data-icon="inline-start" /> : null}
+          {isSaving ? "Saving..." : hasChanges ? "Save Changes" : "Save Draft"}
         </Button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { Circle, CircleCheck } from "lucide-react";
-import type { SectionStatus } from "../types";
+import type { SectionStatus } from "../../types";
 
 export function StatusIcon({ status }: { status: SectionStatus }) {
   if (status === "done")

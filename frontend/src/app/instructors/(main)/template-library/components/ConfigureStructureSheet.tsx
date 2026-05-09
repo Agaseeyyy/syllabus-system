@@ -19,6 +19,7 @@ import {
   TemplateSheetLoadingState,
 } from "./TemplateSheetState";
 import { useTemplateConfiguration } from "./use-template-configuration";
+import { cn } from "@/lib/utils";
 
 type ConfigureStructureSheetProps = {
   open: boolean;
@@ -66,11 +67,8 @@ export function ConfigureStructureSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-2xl">
-        <form
-          action={action}
-          className="flex min-h-0 flex-1 flex-col gap-6"
-        >
+      <SheetContent className="sm:max-w-2xl!">
+        <form action={action} className="flex min-h-0 flex-1 flex-col gap-6">
           <SheetHeader className="text-left">
             <SheetTitle>Configure Structure</SheetTitle>
             <SheetDescription>

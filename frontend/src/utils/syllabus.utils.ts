@@ -1,170 +1,188 @@
-import {
+import type {
+  EditableSyllabusSection,
+  SectionProgress,
+  SyllabusContents,
+  SyllabusLoopRow,
   TemplateLoop,
   TemplateStructure,
-} from "@/app/instructors/(main)/template-library/type";
-import type {
-  LockedBlock,
-  SidebarGroup,
 } from "@/app/instructors/syllabi-list/[id]/types";
 import { toSafeHeaderCase } from "@/lib/utils";
 
-// --- Sidebar Helpers
-export function transformStructureToSidebar({
-  structure,
-}: {
-  structure: TemplateStructure;
-}) {
-  const sidebar: SidebarGroup[] = [
-    {
-      id: "locked_sections",
-      label: "Locked Sections",
-      locked: true,
-      items: [],
-    },
-    {
-      id: "editable_sections",
-      label: "Editable Sections",
-      locked: false,
-      items: [],
-    },
-  ];
+export const FIXED_LOOP_LENGTHS: Record<string, number> = {
+  TLM: 18,
+};
 
-  const pushItem = (id: string, isLocked: boolean) => {
-    sidebar[isLocked ? 0 : 1].items.push({
-      id,
-      label: toSafeHeaderCase(id),
-      status: isLocked ? "done" : "empty",
-    });
-  };
+export const MIN_LOOP_LENGTHS: Record<string, number> = {
+  references: 10,
+};
 
-  structure?.variables?.forEach((v) => pushItem(v.name, !!v.locked));
-  structure?.loops?.forEach((l) => {
-    const isLocked = !!l.fields?.length && l.fields.every((f) => f.locked);
-    pushItem(l.name, isLocked);
-  });
-
-  return sidebar;
-}
-
-/** Section order follows the sidebar: groups top-to-bottom, items within each group */
-export function flattenSidebarSectionIds(groups: SidebarGroup[]): string[] {
-  return groups.flatMap((g) => g.items.map((item) => item.id));
-}
-
-// --- Section Locking Helpers
-export function deriveSectionLocksFromStructure(
+export function getEditableSections(
   structure: TemplateStructure,
-): Record<string, boolean> {
-  const locks: Record<string, boolean> = {};
+): EditableSyllabusSection[] {
+  const variableSections =
+    structure.variables
+      ?.filter((field) => !field.locked)
+      .map((field) => ({
+        id: field.name,
+        label: toSafeHeaderCase(field.name),
+        kind: "variable" as const,
+        field,
+      })) ?? [];
 
-  structure.variables?.forEach((variable) => {
-    locks[variable.name] = !!variable.locked;
-  });
+  const loopSections =
+    structure.loops?.flatMap((loop) => {
+      const fields = getEditableLoopFields(loop);
+      if (fields.length === 0) return [];
 
-  structure.loops?.forEach((loop) => {
-    locks[loop.name] =
-      loop.fields?.length > 0 && loop.fields.every((field) => field.locked);
-  });
-  return locks;
+      return [
+        {
+          id: loop.name,
+          label: toSafeHeaderCase(loop.name),
+          kind: "loop" as const,
+          fields,
+          fixedLength: FIXED_LOOP_LENGTHS[loop.name],
+          minLength: MIN_LOOP_LENGTHS[loop.name],
+        },
+      ];
+    }) ?? [];
+
+  return [...variableSections, ...loopSections];
 }
 
-// --- Block Building Helpers
-/** Generate a block for simple text strings (Locked Paragraph or Editable Multiline) */
-function buildStringBlock(key: string, value: string, isLocked: boolean) {
-  const label = toSafeHeaderCase(key);
-
-  if (isLocked) {
-    return {
-      kind: "locked",
-      label,
-      variant: "paragraph",
-      content: value,
-    } as LockedBlock;
-  }
-
-  return {
-    kind: "fields",
-    label,
-    fields: [{ key, label, type: "multiline", value }],
-  };
+export function getEditableLoopFields(loop: TemplateLoop) {
+  return loop.fields?.filter((field) => !field.locked) ?? [];
 }
 
-/** Generate a block for arrays (Locked List/Table or Editable List/Table) */
-function buildArrayBlock(
-  key: string,
-  value: any[],
-  loopDef: TemplateLoop | undefined,
-  isLocked: boolean,
-) {
-  const label = toSafeHeaderCase(key);
-
-  // If array is totally empty, return a safe empty table
-  if (value.length === 0) {
-    return isLocked
-      ? { kind: "locked", label, variant: "paragraph", content: "" }
-      : { kind: "table", label, columns: ["Data"], rows: [] };
-  }
-
-  // Determine columns from the template definition OR infer from the data itself
-  const columns =
-    loopDef?.fields?.map((f) => f.name) || Object.keys(value[0] || {});
-  const columnLocks =
-    loopDef?.fields?.map((f) => !!f.locked) || columns.map(() => false);
-  const hasPartialLocks = columnLocks.some(Boolean);
-
-  // List
-  if (columns.length === 1) {
-    const colName = columns[0];
-    const items = value.map((item) => String(item?.[colName] ?? ""));
-
-    return isLocked
-      ? {
-          kind: "locked",
-          label,
-          variant: "list",
-          content: items.filter(Boolean).join("\n"),
-        }
-      : { kind: "list", label, ordered: true, items };
-  }
-
-  // Table
-  const headers = columns.map((col) => toSafeHeaderCase(col));
-  const rows = value.map((item) =>
-    columns.map((col) => String(item?.[col] ?? "")),
-  );
-
-  return isLocked
-    ? { kind: "locked", label, variant: "table", columns: headers, rows }
-    : {
-        kind: "table",
-        label,
-        columns: headers,
-        rows,
-        ...(hasPartialLocks ? { columnLocked: columnLocks } : {}),
-      };
-}
-
-// --- Main Transformer
-export function transformContentsToBlocks({
+export function normalizeDraftContents({
   contents,
   structure,
 }: {
-  contents: Record<string, any>;
+  contents: Record<string, unknown>;
   structure: TemplateStructure;
-}) {
-  const locks = deriveSectionLocksFromStructure(structure);
-  const blocks: Record<string, unknown> = {};
+}): SyllabusContents {
+  const normalized: SyllabusContents = {};
 
-  for (const [key, value] of Object.entries(contents)) {
-    const isLocked = !!locks[key];
-
-    if (typeof value === "string") {
-      blocks[key] = buildStringBlock(key, value, isLocked);
-    } else if (Array.isArray(value)) {
-      const loopDef = structure?.loops?.find((l) => l.name === key);
-      blocks[key] = buildArrayBlock(key, value, loopDef, isLocked);
-    }
+  for (const variable of structure.variables ?? []) {
+    if (variable.locked) continue;
+    normalized[variable.name] = toStringValue(contents[variable.name]);
   }
 
-  return blocks;
+  for (const loop of structure.loops ?? []) {
+    const editableFields = getEditableLoopFields(loop);
+    if (editableFields.length === 0) continue;
+
+    const rows = Array.isArray(contents[loop.name])
+      ? (contents[loop.name] as unknown[])
+      : [];
+
+    const normalizedRows = rows.map((row) =>
+      normalizeLoopRow(
+        row,
+        editableFields.map((field) => field.name),
+      ),
+    );
+
+    const fixedLength = FIXED_LOOP_LENGTHS[loop.name];
+    const minLength = MIN_LOOP_LENGTHS[loop.name];
+    const fieldNames = editableFields.map((field) => field.name);
+
+    if (typeof fixedLength === "number") {
+      normalized[loop.name] = resizeRows(
+        normalizedRows,
+        fixedLength,
+        fieldNames,
+      );
+      continue;
+    }
+
+    normalized[loop.name] =
+      typeof minLength === "number"
+        ? padRows(normalizedRows, minLength, fieldNames)
+        : normalizedRows;
+  }
+
+  return normalized;
+}
+
+export function buildEmptyLoopRow(fieldNames: string[]): SyllabusLoopRow {
+  return Object.fromEntries(fieldNames.map((name) => [name, ""]));
+}
+
+export function getSectionProgress(
+  section: EditableSyllabusSection,
+  contents: SyllabusContents,
+): SectionProgress {
+  if (section.kind === "variable") {
+    const completed = isFilled(contents[section.id]) ? 1 : 0;
+    return toProgress(completed, 1);
+  }
+
+  const rows = Array.isArray(contents[section.id])
+    ? (contents[section.id] as SyllabusLoopRow[])
+    : [];
+  const total = Math.max(1, rows.length * section.fields.length);
+  const completed = rows.reduce((count, row) => {
+    return (
+      count + section.fields.filter((field) => isFilled(row[field.name])).length
+    );
+  }, 0);
+
+  return toProgress(completed, total);
+}
+
+function normalizeLoopRow(row: unknown, fieldNames: string[]): SyllabusLoopRow {
+  const record =
+    row && typeof row === "object" && !Array.isArray(row)
+      ? (row as Record<string, unknown>)
+      : {};
+
+  return Object.fromEntries(
+    fieldNames.map((fieldName) => [
+      fieldName,
+      toStringValue(record[fieldName]),
+    ]),
+  );
+}
+
+function resizeRows(
+  rows: SyllabusLoopRow[],
+  length: number,
+  fieldNames: string[],
+) {
+  const resized = rows.slice(0, length);
+  while (resized.length < length) {
+    resized.push(buildEmptyLoopRow(fieldNames));
+  }
+  return resized;
+}
+
+function padRows(
+  rows: SyllabusLoopRow[],
+  minLength: number,
+  fieldNames: string[],
+) {
+  if (rows.length >= minLength) return rows;
+  return resizeRows(rows, minLength, fieldNames);
+}
+
+function toStringValue(value: unknown) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  return String(value);
+}
+
+function isFilled(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function toProgress(completed: number, total: number): SectionProgress {
+  if (completed === 0) {
+    return { completed, total, status: "empty" };
+  }
+
+  if (completed >= total) {
+    return { completed, total, status: "done" };
+  }
+
+  return { completed, total, status: "active" };
 }

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn, toSafeHeaderCase } from "@/lib/utils";
 import { type TemplateStructure } from "../type";
+import { Textarea } from "@/components/ui/textarea";
 
 export type LockedLoopItem = Record<string, string>;
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
@@ -102,7 +103,7 @@ export function FieldRow({
       {locked && !suppressInput ? (
         <Field className="mt-4">
           <FieldLabel className="sr-only">System Value</FieldLabel>
-          <Input
+          <Textarea
             placeholder={
               isLoopField
                 ? `System path for ${name}...`
@@ -110,7 +111,7 @@ export function FieldRow({
             }
             value={systemValue}
             onChange={(event) => onValueChange(event.target.value)}
-            className="h-9 bg-background text-sm"
+            className="min-h-0 max-w-prose bg-background text-sm resize-none"
           />
           <FieldDescription className="sr-only">
             System value for {name}
@@ -167,7 +168,7 @@ export function LoopItemEditor({
         {lockedFields.map((field) => (
           <Field key={`${loopName}-${itemIndex}-${field.name}`}>
             <FieldLabel>{field.name}</FieldLabel>
-            <Input
+            <Textarea
               value={item[field.name] ?? ""}
               onChange={(event) =>
                 onValueChange(
@@ -178,7 +179,7 @@ export function LoopItemEditor({
                 )
               }
               placeholder={`Enter value for ${field.name}...`}
-              className="h-9 bg-background text-sm"
+              className="min-h-0 max-w-prose bg-background text-sm"
             />
           </Field>
         ))}

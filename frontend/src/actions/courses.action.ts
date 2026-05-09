@@ -49,6 +49,8 @@ export async function getInstructorCourses(): Promise<{
         courseCode: string;
         title: string;
         units: number;
+        prerequisites?: string | null;
+        courseDescription?: string | null;
         classes?: { type: string; hours: number }[];
         programs?: { id: string; name: string }[];
       }) => ({
@@ -56,6 +58,8 @@ export async function getInstructorCourses(): Promise<{
         courseCode: c.courseCode,
         title: c.title,
         units: c.units,
+        prerequisites: c.prerequisites ?? null,
+        courseDescription: c.courseDescription ?? null,
         classes: c.classes ?? [],
         programs: c.programs ?? [],
       }),
@@ -97,6 +101,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
     courseCode: String(formData.get("courseCode") ?? "").trim(),
     title: String(formData.get("title") ?? "").trim(),
     units: String(formData.get("units") ?? "").trim(),
+    prerequisites: String(formData.get("prerequisites") ?? "").trim(),
+    courseDescription: String(formData.get("courseDescription") ?? ""),
     programId: String(formData.get("programId") ?? "").trim(),
     lectureHours: String(formData.get("lectureHours") ?? "").trim(),
     labHours: String(formData.get("labHours") ?? "").trim(),
@@ -109,9 +115,11 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
     title: raw.title,
     units: raw.units,
     programId: raw.programId,
-    lectureHours: hourFromFormEntry(formData.get("lectureHours")),
-    labHours: hourFromFormEntry(formData.get("labHours")),
-    onlineHours: hourFromFormEntry(formData.get("onlineHours")),
+    prerequisites: raw.prerequisites,
+    courseDescription: raw.courseDescription,
+    lectureHours: hourFromFormEntry(raw.lectureHours),
+    labHours: hourFromFormEntry(raw.labHours),
+    onlineHours: hourFromFormEntry(raw.onlineHours),
   };
 
   const validated = InstructorCourseFormSchema.safeParse(candidate);
@@ -149,6 +157,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
             courseCode: body.courseCode,
             title: body.title,
             units: body.units,
+            prerequisites: body.prerequisites ?? null,
+            courseDescription: body.courseDescription ?? null,
             programIds: [body.programId],
             classes,
           }),
@@ -191,6 +201,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
           courseCode: body.courseCode,
           title: body.title,
           units: body.units,
+          prerequisites: body.prerequisites ?? null,
+          courseDescription: body.courseDescription ?? null,
           programId: body.programId,
           classes,
         }),

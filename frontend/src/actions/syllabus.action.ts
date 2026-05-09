@@ -1,10 +1,11 @@
 "use server";
 
+import type {
+  SyllabusContents,
+  SyllabusDraft,
+} from "@/app/instructors/syllabi-list/[id]/types";
 import { API_BASE_URL } from "@/lib/contants";
-import {
-  transformContentsToBlocks,
-  transformStructureToSidebar,
-} from "@/utils/syllabus.utils";
+import { normalizeDraftContents } from "@/utils/syllabus.utils";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
@@ -12,7 +13,7 @@ export async function fetchSyllabi({
   id,
 }: {
   id: string;
-}): Promise<Record<string, unknown>> {
+}): Promise<SyllabusDraft> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
       headers: await headers(),
@@ -22,44 +23,44 @@ export async function fetchSyllabi({
     }
 
     const json = await res.json();
+    const structure = json.template?.structure ?? {};
 
-    const sidebar = transformStructureToSidebar({
-      structure: json.template.structure,
-    });
-    const blocks = transformContentsToBlocks({
-      contents: json.contents,
-      structure: json.template.structure,
-    });
-
-    const syllabi = {
+    return {
       id: json.id,
       status: json.status,
-      contents: blocks,
-      rawContents: json.contents,
+      academicYear: json.academicYear,
+      semester: json.semester,
+      yearLevel: json.yearLevel,
       course: json.courses,
-      contentsSidebar: sidebar,
+      contents: normalizeDraftContents({
+        contents: json.contents ?? {},
+        structure,
+      }),
+      template: {
+        structure,
+      },
     };
-
-    return syllabi;
   } catch (error) {
     console.error(error);
-    const syllabi = {
+    return {
+      id,
+      status: "DRAFT",
+      academicYear: "",
+      semester: "",
+      yearLevel: 0,
       contents: {},
-      rawContents: {},
-      contentsSidebar: [],
       course: { courseCode: "—", title: "Syllabus" },
+      template: {
+        structure: { variables: [], loops: [] },
+      },
     };
-    return syllabi;
   }
 }
 
 export async function updateSyllabus(
   id: string,
-  prevState: unknown,
-  formData: FormData,
-): Promise<void> {
-  const contentsStr = formData.get("contents") as string;
-
+  contents: SyllabusContents,
+): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
       method: "PATCH",
@@ -67,14 +68,21 @@ export async function updateSyllabus(
         "Content-Type": "application/json",
         Cookie: (await headers()).get("cookie") ?? "",
       },
-      body: JSON.stringify({ contents: JSON.parse(contentsStr) }),
+      body: JSON.stringify({ contents }),
     });
 
     if (!res.ok) {
-      throw new Error(`API Error: ${res.statusText}`);
+      return { ok: false, error: `API Error: ${res.statusText}` };
     }
+
+    revalidatePath(`/instructors/syllabi-list/${id}`);
+    return { ok: true };
   } catch (error) {
     console.error(error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Unable to save syllabus",
+    };
   }
 }
 
@@ -96,5 +104,5 @@ export async function deleteSyllabus(ids: string[]): Promise<void> {
     console.error(error);
   }
 
-  revalidatePath("/instructor/syllabi-list");
+  revalidatePath("/instructors/syllabi-list");
 }

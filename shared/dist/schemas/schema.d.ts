@@ -79,6 +79,8 @@ declare const InstructorCourseFormSchema: z.ZodObject<{
     title: z.ZodString;
     units: z.ZodCoercedNumber<unknown>;
     programId: z.ZodString;
+    prerequisites: z.ZodOptional<z.ZodString>;
+    courseDescription: z.ZodOptional<z.ZodString>;
     lectureHours: z.ZodNumber;
     labHours: z.ZodNumber;
     onlineHours: z.ZodNumber;

@@ -96,6 +96,7 @@ export function CoursesDataTable({
       (row) =>
         row.courseCode.toLowerCase().includes(q) ||
         row.title.toLowerCase().includes(q) ||
+        (row.prerequisites?.toLowerCase().includes(q) ?? false) ||
         row.programs.some(
           (p) =>
             p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q),
@@ -134,6 +135,26 @@ export function CoursesDataTable({
             {row.original.units}
           </span>
         ),
+      },
+      {
+        id: "prerequisites",
+        header: "PREREQUISITES",
+        cell: ({ row }) => {
+          const p = row.original.prerequisites?.trim();
+          if (!p) {
+            return (
+              <span className="text-muted-foreground text-sm">—</span>
+            );
+          }
+          return (
+            <p
+              className="max-w-xs text-sm leading-snug text-muted-foreground line-clamp-2"
+              title={p}
+            >
+              {p}
+            </p>
+          );
+        },
       },
       {
         id: "hours",
@@ -190,7 +211,7 @@ export function CoursesDataTable({
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
-                  placeholder="Search by code, title, or program ID…"
+                  placeholder="Search by code, title, prerequisites, or program ID…"
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -249,6 +270,7 @@ export function CoursesDataTable({
         mode={formMode}
         programs={programs}
         course={formCourse}
+        courseOptions={initialData}
       />
 
       {deleteTarget ? (

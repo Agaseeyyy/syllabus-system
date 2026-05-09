@@ -1,4 +1,4 @@
-import { DraftSyllabusLayout } from "./components/DraftSyllabusLayout";
+import { DraftSyllabusLayout } from "./_components/draft-syllabus-layout";
 
 import { fetchSyllabi } from "@/actions/syllabus.action";
 
@@ -17,6 +17,7 @@ export default async function Page({
 }) {
   const { id } = await params;
   const syllabi = await fetchSyllabi({ id });
+  console.dir(syllabi);
 
   return (
     <>

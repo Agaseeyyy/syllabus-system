@@ -84,7 +84,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
       {
         method: "POST",
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
         body: apiFormData,
       },
     );

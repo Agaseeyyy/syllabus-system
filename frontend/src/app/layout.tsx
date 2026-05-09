@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@aejkatappaja/phantom-ui/ssr.css";
 import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "@/components/ui/sonner";

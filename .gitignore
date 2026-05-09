@@ -6,4 +6,8 @@ shared/dist/schemas
 .github
 .cursor
 .agents
+.rtk
+AGENTS.md
+CLAUDE.md
+
 skills-lock.json

@@ -86,7 +86,7 @@ export function UploadTemplateDialog({
       }}
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className={cn(step === 2 && "sm:max-w-2xl!")}>
         <DialogHeader>
           <DialogTitle>
             {step === 1

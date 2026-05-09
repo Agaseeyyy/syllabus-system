@@ -4,7 +4,11 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { AlertCircleIcon } from "lucide-react";
 
 import { submitCourseForm } from "@/actions/courses.action";
-import type { InstructorCourse, ProgramOption } from "../types";
+import type {
+  CoursePrerequisiteOption,
+  InstructorCourse,
+  ProgramOption,
+} from "../types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +27,9 @@ import {
 } from "@/components/ui/field";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import MultiSelect from "@/components/ui/multi-select";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -33,13 +39,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { hoursByType } from "@/utils/courses.utils";
+import {
+  hoursByType,
+  parsePrerequisiteCourseCodes,
+} from "@/utils/courses.utils";
 
 type CourseFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   programs: ProgramOption[];
+  /** Instructor courses listed in the prerequisite multi-select (current row excluded when editing). */
+  courseOptions: CoursePrerequisiteOption[];
   course?: InstructorCourse;
 };
 
@@ -48,6 +59,7 @@ export function CourseFormDialog({
   onOpenChange,
   mode,
   programs,
+  courseOptions,
   course,
 }: CourseFormDialogProps) {
   const [formState, formAction] = useActionState(submitCourseForm, undefined);
@@ -63,16 +75,50 @@ export function CourseFormDialog({
       : (programs[0]?.id ?? "");
 
   const [programId, setProgramId] = useState(defaultProgramId);
+  const [selectedPrerequisiteCodes, setSelectedPrerequisiteCodes] = useState<
+    string[]
+  >([]);
+
+  const prerequisiteCatalog = useMemo(() => {
+    const excludeId = mode === "edit" ? course?.id : undefined;
+    return [...courseOptions]
+      .filter((row) => row.id !== excludeId)
+      .sort((a, b) =>
+        a.courseCode.localeCompare(b.courseCode, undefined, {
+          sensitivity: "base",
+        }),
+      );
+  }, [courseOptions, mode, course?.id]);
+
+  const prerequisiteMultiOptions = useMemo(
+    () =>
+      prerequisiteCatalog.map((row) => ({
+        id: row.id,
+        value: row.courseCode,
+        label: `${row.courseCode} — ${row.title}`,
+      })),
+    [prerequisiteCatalog],
+  );
 
   useEffect(() => {
     if (!open) return;
     setProgramId(defaultProgramId);
   }, [open, defaultProgramId]);
 
+  useEffect(() => {
+    if (!open) return;
+    const raw = mode === "edit" ? (course?.prerequisites ?? "") : "";
+    setSelectedPrerequisiteCodes(
+      parsePrerequisiteCourseCodes(raw, prerequisiteCatalog),
+    );
+  }, [open, mode, course?.id, course?.prerequisites, prerequisiteCatalog]);
+
   useActionFeedback({
     state: formState,
     successMessage:
-      mode === "create" ? "Course created successfully!" : "Course updated!",
+      mode === "create"
+        ? "Course created successfully!"
+        : "Course updated successfully!",
     errorMessage:
       mode === "create"
         ? "Failed to create course!"
@@ -118,7 +164,7 @@ export function CourseFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("sm:max-w-xl")}>
+      <DialogContent className={cn("sm:max-w-lg")}>
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Add a course" : "Edit course"}
@@ -126,7 +172,7 @@ export function CourseFormDialog({
           <DialogDescription>
             {mode === "create"
               ? "Creates a course and assigns it to you."
-              : "Update course details, program link, and weekly hours."}
+              : "Update course details, description, program link, prerequisites, and weekly hours."}
           </DialogDescription>
         </DialogHeader>
 
@@ -177,6 +223,63 @@ export function CourseFormDialog({
                 ) : null}
               </Field>
 
+              <Field className="sm:col-span-2">
+                <FieldLabel>Course description</FieldLabel>
+                <FieldDescription>
+                  Optional. Used for catalogs, syllabus context, and AI-assisted
+                  features (max 1000 characters).
+                </FieldDescription>
+                <Textarea
+                  name="courseDescription"
+                  rows={4}
+                  key={`cd-${course?.id}-${open}`}
+                  defaultValue={
+                    (formState?.formData?.courseDescription as string) ||
+                    (mode === "edit"
+                      ? (course?.courseDescription ?? "")
+                      : "") ||
+                    ""
+                  }
+                  aria-invalid={!!formState?.errors?.courseDescription}
+                  className="min-h-24 resize-y"
+                />
+                {formState?.errors?.courseDescription ? (
+                  <FieldDescription className="text-destructive">
+                    {formState.errors.courseDescription.join(", ")}
+                  </FieldDescription>
+                ) : null}
+              </Field>
+
+              <Field className="sm:col-span-2">
+                <FieldLabel>Prerequisites</FieldLabel>
+                {prerequisiteCatalog.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    No other courses yet. Create another course first to pick
+                    prerequisites.
+                  </p>
+                ) : (
+                  <>
+                    <input
+                      type="hidden"
+                      name="prerequisites"
+                      value={selectedPrerequisiteCodes.join(", ")}
+                    />
+                    <MultiSelect
+                      options={prerequisiteMultiOptions}
+                      value={selectedPrerequisiteCodes}
+                      onChange={setSelectedPrerequisiteCodes}
+                      placeholder="Select prerequisite courses…"
+                      aria-invalid={!!formState?.errors?.prerequisites}
+                    />
+                  </>
+                )}
+                {formState?.errors?.prerequisites ? (
+                  <FieldDescription className="text-destructive">
+                    {formState.errors.prerequisites.join(", ")}
+                  </FieldDescription>
+                ) : null}
+              </Field>
+
               <Field>
                 <FieldLabel>Units</FieldLabel>
                 <Input
@@ -188,7 +291,7 @@ export function CourseFormDialog({
                   defaultValue={
                     (formState?.formData?.units as string) ||
                     (mode === "edit" ? String(course?.units ?? "") : "") ||
-                    ""
+                    3
                   }
                   aria-invalid={!!formState?.errors?.units}
                 />

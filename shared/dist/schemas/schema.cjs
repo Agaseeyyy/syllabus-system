@@ -98,16 +98,16 @@ var InstructorCourseFormSchema = import_zod.z.object({
   title: import_zod.z.string().min(1, "Title is required"),
   units: import_zod.z.coerce.number("Units must be a number").int("Units must be a whole number").min(1, "Units must be at least 1"),
   programId: import_zod.z.string().min(1, "Program is required"),
+  /** Plain-text catalog prerequisites (optional). */
+  prerequisites: import_zod.z.string().max(200, "Prerequisites must be at most 200 characters").optional(),
+  courseDescription: import_zod.z.string().max(1e3, "Course description must be at most 1000 characters").optional(),
   lectureHours: import_zod.z.number().min(0),
   labHours: import_zod.z.number().min(0),
   onlineHours: import_zod.z.number().min(0)
-}).refine(
-  (d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0,
-  {
-    message: "Add at least one class type with hours greater than zero",
-    path: ["classes"]
-  }
-);
+}).refine((d) => d.lectureHours > 0 || d.labHours > 0 || d.onlineHours > 0, {
+  message: "Add at least one class type with hours greater than zero",
+  path: ["classes"]
+});
 function classesFromInstructorCourseForm(data) {
   const classes = [];
   if (data.lectureHours > 0) {

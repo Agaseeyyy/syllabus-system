@@ -12,66 +12,73 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Lock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { StatusIcon } from "./StatusIcon";
-import type { SidebarGroup as SidebarGroupType, SidebarItem } from "../types";
+import { StatusIcon } from "../status-icon";
+import type {
+  EditableSyllabusSection,
+  SectionProgress,
+} from "../../types";
 
 export interface StructureSidebarNavProps {
-  groups: SidebarGroupType[];
+  sections: EditableSyllabusSection[];
   activeId: string;
+  progressBySection: Record<string, SectionProgress>;
   onNavigate: (sectionId: string) => void;
 }
 
 export function SyllabusStructureSidebarContent({
-  groups,
+  sections,
   activeId,
+  progressBySection,
   onNavigate,
 }: StructureSidebarNavProps) {
   return (
     <>
       <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
         <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/60">
-          Syllabus Structure
+          Draft Sections
         </p>
       </SidebarHeader>
 
       <SidebarContent className="px-2 py-2">
-        {groups.map((group) => (
-          <SidebarGroup key={group.id} className="mb-1 p-0">
-            <SidebarGroupLabel className="flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-primary">
-              {group.locked ? (
-                <Lock className="size-3 shrink-0" />
-              ) : null}
-              <span className="min-w-0 flex-1 truncate">{group.label}</span>
-            </SidebarGroupLabel>
+        <SidebarGroup className="p-0">
+          <SidebarGroupLabel className="flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <span>Editable Fields</span>
+            <Badge variant="outline" className="text-[10px]">
+              {sections.length}
+            </Badge>
+          </SidebarGroupLabel>
 
-            <SidebarMenu>
-              {group.items.map((item: SidebarItem) => (
-                <SidebarMenuItem key={item.id}>
+          <SidebarMenu>
+            {sections.map((section) => {
+              const progress = progressBySection[section.id];
+
+              return (
+                <SidebarMenuItem key={section.id}>
                   <SidebarMenuButton
-                    isActive={item.id === activeId}
-                    onClick={() => onNavigate(item.id)}
+                    isActive={section.id === activeId}
+                    onClick={() => onNavigate(section.id)}
                     type="button"
                     className="justify-between gap-2"
                   >
                     <span
                       className={cn(
                         "truncate text-sm",
-                        item.status === "empty"
+                        progress?.status === "empty"
                           ? "text-sidebar-foreground/50"
                           : "text-sidebar-foreground",
                       )}
                     >
-                      {item.label}
+                      {section.label}
                     </span>
-                    <StatusIcon status={item.status} />
+                    <StatusIcon status={progress?.status ?? "empty"} />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+              );
+            })}
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
     </>
   );
