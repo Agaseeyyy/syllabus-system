@@ -7,7 +7,14 @@ import {
   IconFilter,
   IconLayoutGrid,
 } from "@tabler/icons-react";
-import { Eye, Copy, Download, Trash2, Settings2 } from "lucide-react";
+import {
+  Eye,
+  Copy,
+  Download,
+  Trash2,
+  Settings2,
+  Upload,
+} from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -79,6 +86,9 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const [templateForReplace, setTemplateForReplace] =
+    useState<Template | null>(null);
   const deleteTemplateWithId = deleteTemplate.bind(
     null,
     selectedTemplate?.id ?? "",
@@ -167,8 +177,23 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
                   setConfigOpen(true);
                 },
               },
+              {
+                type: "item",
+                label: "Replace file",
+                icon: Upload,
+                onClick: () => {
+                  setTemplateForReplace(row.original);
+                  setReplaceOpen(true);
+                },
+              },
               { type: "separator" },
-              { type: "item", label: "Duplicate", icon: Copy },
+              {
+                type: "item",
+                label: "Duplicate",
+                icon: Copy,
+                disabled: true,
+                title: "Currently not available yet",
+              },
               { type: "item", label: "Export", icon: Download },
               { type: "separator" },
               {
@@ -324,6 +349,21 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
           template={{
             name: selectedTemplate.name,
             id: selectedTemplate.id,
+          }}
+        />
+      ) : null}
+
+      {templateForReplace ? (
+        <UploadTemplateDialog
+          existingTemplate={{
+            id: templateForReplace.id,
+            name: templateForReplace.name,
+            description: templateForReplace.description,
+          }}
+          open={replaceOpen}
+          onOpenChange={(open) => {
+            setReplaceOpen(open);
+            if (!open) setTemplateForReplace(null);
           }}
         />
       ) : null}

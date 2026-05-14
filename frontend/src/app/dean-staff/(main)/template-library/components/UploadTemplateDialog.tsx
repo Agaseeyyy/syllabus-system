@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Upload } from "lucide-react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,12 +20,16 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { FileUploadDropzone5 } from "@/components/file-upload-dropzone-5";
 import { StructureConfigPanel } from "./StructureConfigPanel";
-import { Label } from "@/components/ui/label";
+import type { LockedFieldsState } from "./StructureConfigPanel.parts";
 import { configureStructure, createTemplate } from "../action";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { cn } from "@/lib/utils";
 import { type TemplateStructure } from "../type";
+
+const DOCX_ACCEPT =
+  ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
 
 export function UploadTemplateDialog({
   children,
@@ -36,10 +39,22 @@ export function UploadTemplateDialog({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
 
-  // Real form state
-  const [file, setFile] = useState<File | null>(null);
+  const [templateFiles, setTemplateFiles] = useState<File[]>([]);
+  const selectedFileRef = useRef<File | null>(null);
+
+  const templateUploadAction = useCallback(
+    async (prevState: unknown, formData: FormData) => {
+      const file = selectedFileRef.current;
+      if (file) {
+        formData.set("file", file);
+      }
+      return createTemplate(prevState, formData);
+    },
+    [],
+  );
+
   const [createTemplateState, createTemplateAction] = useActionState(
-    createTemplate,
+    templateUploadAction,
     undefined,
   );
   const configureStructureActionWithId = configureStructure.bind(
@@ -52,18 +67,36 @@ export function UploadTemplateDialog({
   );
   const [extractedStructure, setExtractedStructure] =
     useState<TemplateStructure>({ variables: [], loops: [] });
+  const [extractedLockedFields, setExtractedLockedFields] =
+    useState<LockedFieldsState>({});
+
+  function resetFileState() {
+    setTemplateFiles([]);
+    selectedFileRef.current = null;
+  }
+
+  function resetWizardPayload() {
+    setExtractedStructure({ variables: [], loops: [] });
+    setExtractedLockedFields({});
+  }
 
   useActionFeedback({
     state: createTemplateState,
     successMessage: "Template uploaded successfully!",
     errorMessage: "Failed to upload template!",
     onSuccess: () => {
-      setFile(null);
-      setExtractedStructure(createTemplateState?.structure);
+      resetFileState();
+      setExtractedStructure(
+        createTemplateState?.structure ?? { variables: [], loops: [] },
+      );
+      setExtractedLockedFields(
+        (createTemplateState?.lockedFields as LockedFieldsState | undefined) ??
+          {},
+      );
       setStep(2);
     },
     onSettled: () => {
-      setFile(null);
+      resetFileState();
     },
   });
 
@@ -74,6 +107,7 @@ export function UploadTemplateDialog({
     onSuccess: () => {
       setOpen(false);
       setStep(1);
+      resetWizardPayload();
     },
   });
 
@@ -83,6 +117,10 @@ export function UploadTemplateDialog({
       onOpenChange={(value) => {
         setOpen(value);
         setStep(1);
+        if (!value) {
+          resetFileState();
+          resetWizardPayload();
+        }
       }}
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -134,46 +172,28 @@ export function UploadTemplateDialog({
 
               <Field>
                 <FieldLabel>Template File (.docx)</FieldLabel>
-                <div
-                  className={cn(
-                    "border-2 border-dashed border-muted-foreground/25 rounded-lg p-10 flex flex-col items-center justify-center gap-3 transition-colors hover:bg-muted/50",
-                    createTemplateState?.errors?.file &&
-                      "border-destructive text-destructive bg-destructive/10 hover:bg-destructive/20",
-                  )}
-                >
-                  <div className="rounded-full bg-primary/10 p-3 text-primary">
-                    <Upload className="size-5" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-medium text-foreground">
-                      Click to upload or drag and drop
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Word Documents (.docx) only. Max 10MB.
-                    </p>
-                  </div>
-                  {/**  file input **/}
-                  <Input
-                    id="file"
-                    name="file"
-                    type="file"
-                    className="hidden"
-                    accept=".docx"
-                    onChange={(e) => {
-                      setFile(e.target.files?.[0] ?? null);
-                    }}
-                  />
-                  <Button variant="outline" asChild>
-                    <Label htmlFor="file" className="cursor-pointer">
-                      {file ? file.name : "Select File"}
-                    </Label>
-                  </Button>
-                  {createTemplateState?.errors?.file && (
-                    <FieldDescription className="text-destructive">
-                      {createTemplateState?.errors?.file?.join(", ")}
-                    </FieldDescription>
-                  )}
-                </div>
+                <FileUploadDropzone5
+                  className="max-w-none"
+                  accept={DOCX_ACCEPT}
+                  maxSize={MAX_TEMPLATE_BYTES}
+                  invalid={!!createTemplateState?.errors?.file}
+                  label="Template DOCX upload"
+                  heading="Drop syllabus template here"
+                  subheading="Word (.docx) only. Max 10MB."
+                  browseLabel="Select file"
+                  value={templateFiles}
+                  onValueChange={(files) => {
+                    const last = files.at(-1);
+                    const next = last ? [last] : [];
+                    setTemplateFiles(next);
+                    selectedFileRef.current = last ?? null;
+                  }}
+                />
+                {createTemplateState?.errors?.file && (
+                  <FieldDescription className="text-destructive">
+                    {createTemplateState?.errors?.file?.join(", ")}
+                  </FieldDescription>
+                )}
               </Field>
             </FieldGroup>
 
@@ -200,8 +220,9 @@ export function UploadTemplateDialog({
               className="flex flex-col gap-4"
             >
               <StructureConfigPanel
+                key={createTemplateState?.templateId ?? "pending"}
                 structure={extractedStructure}
-                lockedFields={{}}
+                lockedFields={extractedLockedFields}
               />
               <DialogFooter>
                 <FormSubmitButton

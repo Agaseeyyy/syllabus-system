@@ -218,7 +218,7 @@ export function LoopSection({
   return (
     <AccordionItem
       value={loop.name}
-      className="overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="overflow-hidden rounded-xl  bg-card"
     >
       <AccordionTrigger className="px-4 py-3 hover:bg-muted/30 hover:no-underline">
         <div className="flex items-center gap-3">

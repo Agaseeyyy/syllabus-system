@@ -120,8 +120,6 @@ async function exportSyllabus(req, res, next) {
       throw new AppError("Invalid syllabus data", 400);
     }
 
-    console.log(syllabus);
-
     const { buffer, template } = await templateService.generateTemplateDocument(
       id,
       syllabus,

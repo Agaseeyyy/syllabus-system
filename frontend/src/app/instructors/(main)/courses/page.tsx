@@ -7,6 +7,12 @@ import {
 import { CoursesDataTable } from "./_components/courses-data-table";
 import { AppPageShell } from "@/components/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Courses",
+  description: "Manage your courses to create syllabi",
+};
 
 export const dynamic = "force-dynamic";
 

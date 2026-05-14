@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CreateSyllabusWizard } from "./components/CreateSyllabusWizard";
 import { getTemplates } from "../../(main)/template-library/action";
 import { Template } from "../../(main)/template-library/type";
+
+export const metadata: Metadata = {
+  title: "Create Syllabus",
+  description: "Create a new syllabus using templates uploaded",
+};
 
 export const dynamic = "force-dynamic";
 

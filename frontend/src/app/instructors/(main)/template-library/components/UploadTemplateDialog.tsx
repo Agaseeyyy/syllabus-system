@@ -1,7 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Upload } from "lucide-react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,49 +27,118 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { FileUploadDropzone5 } from "@/components/file-upload-dropzone-5";
 import { StructureConfigPanel } from "./StructureConfigPanel";
-import { Label } from "@/components/ui/label";
-import { configureStructure, createTemplate } from "../action";
+import type { LockedFieldsState } from "./StructureConfigPanel.parts";
+import { configureStructure, uploadTemplate } from "../action";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { cn } from "@/lib/utils";
-import { type TemplateStructure } from "../type";
+import type { Template, TemplateStructure } from "../type";
+
+type ExistingTemplate = Pick<Template, "id" | "name" | "description">;
+
+const DOCX_ACCEPT =
+  ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
 
 export function UploadTemplateDialog({
   children,
+  existingTemplate,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: {
   children?: React.ReactNode;
+  existingTemplate?: ExistingTemplate | null;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const isReplace = Boolean(existingTemplate?.id);
+  const isControlled = controlledOpen !== undefined;
+
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (next: boolean) => {
+    controlledOnOpenChange?.(next);
+    if (!isControlled) setInternalOpen(next);
+  };
+
   const [step, setStep] = useState<1 | 2>(1);
 
-  // Real form state
-  const [file, setFile] = useState<File | null>(null);
-  const [createTemplateState, createTemplateAction] = useActionState(
-    createTemplate,
+  const [templateFiles, setTemplateFiles] = useState<File[]>([]);
+  const selectedFileRef = useRef<File | null>(null);
+
+  const templateUploadAction = useCallback(
+    async (prevState: unknown, formData: FormData) => {
+      const file = selectedFileRef.current;
+      if (file) {
+        formData.set("file", file);
+      }
+      return uploadTemplate(prevState, formData);
+    },
+    [],
+  );
+
+  const [uploadState, uploadAction] = useActionState(
+    templateUploadAction,
     undefined,
   );
-  const configureStructureActionWithId = configureStructure.bind(
-    null,
-    createTemplateState?.templateId,
+
+  const structureTemplateId =
+    existingTemplate?.id ?? uploadState?.templateId ?? "";
+
+  const configureStructureActionWithId = useMemo(
+    () => configureStructure.bind(null, structureTemplateId),
+    [structureTemplateId],
   );
+
   const [configureStructureState, configureStructureAction] = useActionState(
     configureStructureActionWithId,
     undefined,
   );
+
   const [extractedStructure, setExtractedStructure] =
     useState<TemplateStructure>({ variables: [], loops: [] });
+  const [extractedLockedFields, setExtractedLockedFields] =
+    useState<LockedFieldsState>({});
+
+  function resetFileState() {
+    setTemplateFiles([]);
+    selectedFileRef.current = null;
+  }
+
+  function resetWizardPayload() {
+    setExtractedStructure({ variables: [], loops: [] });
+    setExtractedLockedFields({});
+  }
+
+  useEffect(() => {
+    if (open && isReplace) {
+      setStep(1);
+      resetFileState();
+      resetWizardPayload();
+    }
+  }, [open, isReplace, existingTemplate?.id]);
 
   useActionFeedback({
-    state: createTemplateState,
-    successMessage: "Template uploaded successfully!",
-    errorMessage: "Failed to upload template!",
+    state: uploadState,
+    successMessage: isReplace
+      ? "Template file replaced!"
+      : "Template uploaded successfully!",
+    errorMessage: isReplace
+      ? "Failed to replace template file!"
+      : "Failed to upload template!",
     onSuccess: () => {
-      setFile(null);
-      setExtractedStructure(createTemplateState?.structure);
+      resetFileState();
+      setExtractedStructure(
+        uploadState?.structure ?? { variables: [], loops: [] },
+      );
+      setExtractedLockedFields(
+        (uploadState?.lockedFields as LockedFieldsState | undefined) ?? {},
+      );
       setStep(2);
     },
     onSettled: () => {
-      setFile(null);
+      resetFileState();
     },
   });
 
@@ -74,48 +149,76 @@ export function UploadTemplateDialog({
     onSuccess: () => {
       setOpen(false);
       setStep(1);
+      resetWizardPayload();
     },
   });
+
+  const formKey =
+    isReplace && existingTemplate ? `replace-${existingTemplate.id}` : "create";
 
   return (
     <Dialog
       open={open}
       onOpenChange={(value) => {
         setOpen(value);
-        setStep(1);
+        if (!value) {
+          setStep(1);
+          resetFileState();
+          resetWizardPayload();
+        }
       }}
     >
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {!isControlled && children ? (
+        <DialogTrigger asChild>{children}</DialogTrigger>
+      ) : null}
       <DialogContent className={cn(step === 2 && "sm:max-w-2xl!")}>
         <DialogHeader>
           <DialogTitle>
             {step === 1
-              ? "Upload New Template"
+              ? isReplace
+                ? "Replace template file"
+                : "Upload New Template"
               : "Configure Template Structure"}
           </DialogTitle>
           <DialogDescription>
             {step === 1
-              ? "Upload a .docx file and provide basic details."
+              ? isReplace
+                ? "Upload a new .docx to replace the stored file. Version increments and field locks stay until you save structure below."
+                : "Upload a .docx file and provide basic details."
               : "Review the extracted structure. Lock fields that should be auto-filled by the system."}
           </DialogDescription>
         </DialogHeader>
 
         {step === 1 && (
-          <form action={createTemplateAction} className="flex flex-col gap-4">
+          <form
+            key={formKey}
+            action={uploadAction}
+            className="flex flex-col gap-4"
+          >
+            {existingTemplate?.id ? (
+              <input
+                type="hidden"
+                name="templateId"
+                value={existingTemplate.id}
+              />
+            ) : null}
+
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="name">Template Name</FieldLabel>
                 <Input
                   name="name"
                   defaultValue={
-                    (createTemplateState?.formData?.name as string) || ""
+                    (uploadState?.formData?.name as string) ||
+                    existingTemplate?.name ||
+                    ""
                   }
                   placeholder="e.g. CICS Standard Syllabus"
-                  aria-invalid={!!createTemplateState?.errors?.name}
+                  aria-invalid={!!uploadState?.errors?.name}
                 />
-                {createTemplateState?.errors?.name && (
+                {uploadState?.errors?.name && (
                   <FieldDescription className="text-destructive">
-                    {createTemplateState?.errors?.name?.join(", ")}
+                    {uploadState?.errors?.name?.join(", ")}
                   </FieldDescription>
                 )}
               </Field>
@@ -125,7 +228,9 @@ export function UploadTemplateDialog({
                 <Textarea
                   name="description"
                   defaultValue={
-                    (createTemplateState?.formData?.description as string) || ""
+                    (uploadState?.formData?.description as string) ||
+                    existingTemplate?.description ||
+                    ""
                   }
                   placeholder="Optional context for this template..."
                   className="min-h-[80px]"
@@ -134,46 +239,36 @@ export function UploadTemplateDialog({
 
               <Field>
                 <FieldLabel>Template File (.docx)</FieldLabel>
-                <div
-                  className={cn(
-                    "border-2 border-dashed border-muted-foreground/25 rounded-lg p-10 flex flex-col items-center justify-center gap-3 transition-colors hover:bg-muted/50",
-                    createTemplateState?.errors?.file &&
-                      "border-destructive text-destructive bg-destructive/10 hover:bg-destructive/20",
-                  )}
-                >
-                  <div className="rounded-full bg-primary/10 p-3 text-primary">
-                    <Upload className="size-5" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-medium text-foreground">
-                      Click to upload or drag and drop
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Word Documents (.docx) only. Max 10MB.
-                    </p>
-                  </div>
-                  {/**  file input **/}
-                  <Input
-                    id="file"
-                    name="file"
-                    type="file"
-                    className="hidden"
-                    accept=".docx"
-                    onChange={(e) => {
-                      setFile(e.target.files?.[0] ?? null);
-                    }}
-                  />
-                  <Button variant="outline" asChild>
-                    <Label htmlFor="file" className="cursor-pointer">
-                      {file ? file.name : "Select File"}
-                    </Label>
-                  </Button>
-                  {createTemplateState?.errors?.file && (
-                    <FieldDescription className="text-destructive">
-                      {createTemplateState?.errors?.file?.join(", ")}
-                    </FieldDescription>
-                  )}
-                </div>
+                <FileUploadDropzone5
+                  className="max-w-none"
+                  accept={DOCX_ACCEPT}
+                  maxSize={MAX_TEMPLATE_BYTES}
+                  invalid={!!uploadState?.errors?.file}
+                  label={
+                    isReplace ? "Replace template DOCX" : "Template DOCX upload"
+                  }
+                  heading={
+                    isReplace
+                      ? "Drop replacement template here"
+                      : "Drop syllabus template here"
+                  }
+                  subheading="Word (.docx) only. Max 10MB."
+                  browseLabel="Select file"
+                  value={templateFiles}
+                  onValueChange={(files) => {
+                    const last = files.at(-1);
+                    const next = last ? [last] : [];
+                    setTemplateFiles(next);
+                    selectedFileRef.current = last ?? null;
+                  }}
+                />
+                {uploadState?.errors?.file && (
+                  <FieldDescription className="text-destructive">
+                    {Array.isArray(uploadState.errors.file)
+                      ? uploadState.errors.file.join(", ")
+                      : String(uploadState.errors.file)}
+                  </FieldDescription>
+                )}
               </Field>
             </FieldGroup>
 
@@ -186,8 +281,10 @@ export function UploadTemplateDialog({
                 Cancel
               </Button>
               <FormSubmitButton
-                idleText="Upload & Continue"
-                pendingText="Uploading..."
+                idleText={
+                  isReplace ? "Replace & continue" : "Upload & continue"
+                }
+                pendingText={isReplace ? "Replacing..." : "Uploading..."}
               />
             </DialogFooter>
           </form>
@@ -197,15 +294,16 @@ export function UploadTemplateDialog({
           <div className="grid gap-6">
             <form
               action={configureStructureAction}
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-4 max-h-[80svh]"
             >
               <StructureConfigPanel
+                key={structureTemplateId || "pending"}
                 structure={extractedStructure}
-                lockedFields={{}}
+                lockedFields={extractedLockedFields}
               />
               <DialogFooter>
                 <FormSubmitButton
-                  idleText="Save Configuration"
+                  idleText="Save configuration"
                   pendingText="Saving..."
                 />
               </DialogFooter>

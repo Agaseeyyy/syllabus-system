@@ -100,6 +100,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
     return {
       success: true,
       structure: responseData.resource.structure,
+      lockedFields: responseData.resource.lockedFields ?? {},
       templateId: responseData.resource.id,
     };
   } catch (err) {

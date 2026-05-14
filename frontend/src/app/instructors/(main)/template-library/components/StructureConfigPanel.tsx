@@ -186,12 +186,7 @@ export function StructureConfigPanel({
   }
 
   return (
-    <div
-      className={cn(
-        "flex min-h-0 flex-1 flex-col gap-6 pb-4 max-h-[70svh]",
-        className,
-      )}
-    >
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-6 pb-4", className)}>
       <input type="hidden" name="structure" value={JSON.stringify(structure)} />
       <input
         type="hidden"
@@ -204,7 +199,7 @@ export function StructureConfigPanel({
           {hasVariables ? (
             <div className="flex flex-col gap-3">
               <SectionHeading title="Global Variables" />
-              <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+              <div className="overflow-hidden rounded-xl bg-card">
                 <div className="divide-y">
                   {structure.variables.map((variable) => {
                     const value = lockedFields[variable.name];

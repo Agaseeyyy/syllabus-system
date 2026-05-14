@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { getInstructorInitials } from "@/lib/utils";
 import { AppPageShell } from "@/components/app-page-shell";
 import { ArchiveGrid } from "./components/RepositoryGrid";
 import { Repository, RepositoryItem } from "./types";
 import { headers } from "next/headers";
+
+export const metadata: Metadata = {
+  title: "Repository",
+  description: "View all past syllabi for reference",
+};
 
 export const dynamic = "force-dynamic";
 

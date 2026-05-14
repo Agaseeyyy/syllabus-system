@@ -8,6 +8,7 @@ const { AppError } = require("../utils/app-error.utils");
 const {
   validateTemplateData,
   extractTemplateStructure,
+  reconcileExtractedStructureWithLockedFields,
 } = require("../utils/template.utils");
 
 async function listTemplates() {
@@ -40,7 +41,6 @@ async function createTemplate(data) {
     throw result.error;
   }
 
-  // Auto-extract structure from uploaded DOCX
   let structure = null;
   if (data.path) {
     try {
@@ -79,18 +79,41 @@ async function updateTemplate(id, data) {
     throw result.error;
   }
 
+  const payload = { ...result.data };
+  const newPath = payload.path;
+  if (newPath && newPath !== existing.path) {
+    try {
+      payload.structure = await extractTemplateStructure(newPath);
+
+      if (payload.structure) {
+        const reconciled = reconcileExtractedStructureWithLockedFields(
+          payload.structure,
+          existing.lockedFields,
+        );
+        payload.structure = reconciled.structure;
+        payload.lockedFields = reconciled.lockedFields;
+      }
+    } catch (err) {
+      console.error(
+        "[template.service] Failed to extract structure on replace (non-fatal):",
+        err.message,
+      );
+    }
+  }
+
   const template = await prisma.template.update({
     where: { id },
     data: {
-      ...result.data,
+      ...payload,
       version: { increment: 1 },
     },
   });
 
-  if (existing.path !== data.path) {
+  if (newPath && existing.path && existing.path !== newPath) {
     fs.unlink(existing.path, (err) => {
       if (err) {
         console.error("Error deleting old template file:", err);
+        throw new AppError("Failed to delete old template file", 500);
       }
     });
   }
@@ -112,6 +135,7 @@ async function deleteTemplate(id) {
     fs.unlink(template.path, (err) => {
       if (err) {
         console.error("Error deleting template file:", err);
+        throw new AppError("Failed to delete template file", 500);
       }
     });
 
@@ -129,8 +153,6 @@ async function generateTemplateDocument(id, data) {
 
   validateTemplateData(template.structure, data);
 
-  // Locked fields from DB always win — merged on top of user-provided data
-  // Locked fields from DB always win — merged on top of user-provided data
   const mergedData = { ...data };
   const lockedFields = template.lockedFields ?? {};
 
@@ -191,8 +213,6 @@ async function findStructureAndLockedFields(id) {
   return template;
 }
 
-// Sets the locked/unlocked config for each field and saves initial locked values.
-// Called once after upload when admin decides which fields are system-managed.
 async function configureStructure(id, { structure, lockedFields }) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
@@ -203,8 +223,6 @@ async function configureStructure(id, { structure, lockedFields }) {
   });
 }
 
-// Updates only the stored values for locked fields — no structure change.
-// Admin uses this to edit locked content (e.g. update institution name) anytime.
 async function updateLockedFields(id, lockedFields) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);

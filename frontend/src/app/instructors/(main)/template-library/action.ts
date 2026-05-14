@@ -53,6 +53,95 @@ export async function getTemplateById(id: string) {
   }
 }
 
+export async function updateTemplate(
+  id: string,
+  prevState: unknown,
+  formData: FormData,
+) {
+  if (!id) {
+    return {
+      success: false,
+      errors: { api: ["Template id is required"] },
+    };
+  }
+
+  const raw = {
+    name: formData.get("name"),
+    description: formData.get("description"),
+  };
+
+  const validatedData = Template.pick({
+    name: true,
+    description: true,
+  }).safeParse(raw);
+
+  if (!validatedData.success) {
+    return { errors: validatedData.error.flatten().fieldErrors, formData: raw };
+  }
+
+  const file = formData.get("file");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return {
+      errors: { file: ["A new .docx file is required to replace this template"] },
+      formData: raw,
+    };
+  }
+
+  const apiFormData = new FormData();
+  apiFormData.append("name", validatedData.data.name);
+  apiFormData.append("description", validatedData.data.description || "");
+  apiFormData.append("file", file);
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+      {
+        method: "PUT",
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        body: apiFormData,
+      },
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("API error:", errorData);
+      return {
+        success: false,
+        errors: errorData.errors ||
+          errorData.message || { api: ["Failed to update template"] },
+        formData: raw,
+      };
+    }
+
+    const responseData = await response.json();
+    revalidatePath("/instructors/template-library");
+
+    return {
+      success: true,
+      structure: responseData.resource?.structure,
+      lockedFields: responseData.resource?.lockedFields ?? {},
+      templateId: responseData.resource?.id ?? id,
+    };
+  } catch (err) {
+    console.error("Network error:", err);
+    return {
+      success: false,
+      errors: { network: ["Network error occurred"], formData: raw },
+    };
+  }
+}
+
+export async function uploadTemplate(prevState: unknown, formData: FormData) {
+  const rawId = formData.get("templateId");
+  const id =
+    typeof rawId === "string" && rawId.trim() !== "" ? rawId.trim() : undefined;
+  if (id) {
+    return updateTemplate(id, prevState, formData);
+  }
+  return createTemplate(prevState, formData);
+}
+
 export async function createTemplate(prevState: unknown, formData: FormData) {
   const raw = {
     name: formData.get("name"),
@@ -106,6 +195,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
     return {
       success: true,
       structure: responseData.resource.structure,
+      lockedFields: responseData.resource.lockedFields ?? {},
       templateId: responseData.resource.id,
     };
   } catch (err) {

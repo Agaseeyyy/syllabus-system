@@ -7,8 +7,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
   title: {
-    default: "Syllabus System",
-    template: "%s | Syllabus System",
+    default: "Syllabus Assistant Manager",
+    template: "%s | SAM",
   },
   description: "Manage your syllabus with ease",
 };

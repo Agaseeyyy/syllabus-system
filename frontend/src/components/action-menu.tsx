@@ -21,6 +21,8 @@ export type ActionMenuItem =
       icon?: LucideIcon;
       variant?: "default" | "destructive";
       onClick?: () => void;
+      title?: string;
+      disabled?: boolean;
     }
   | { type: "separator" };
 
@@ -34,6 +36,7 @@ export interface ActionMenuProps {
   align?: "start" | "center" | "end";
   /** Width of the dropdown panel. Defaults to "w-44". */
   contentClassName?: string;
+  disabled?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -75,11 +78,15 @@ export function ActionMenu({
             <DropdownMenuItem
               key={`${item.label}-${index}`}
               onClick={item.onClick}
+              title={item.title ? item.title : undefined}
               className={cn(
                 "gap-2 cursor-pointer",
                 isDestructive &&
                   "text-destructive focus:text-destructive focus:bg-destructive/10",
+                item.disabled === true &&
+                  "opacity-50 cursor-not-allowed pointer-events-auto!",
               )}
+              disabled={item.disabled}
             >
               {Icon && (
                 <Icon

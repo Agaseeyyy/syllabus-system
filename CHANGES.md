@@ -27,6 +27,13 @@ This section summarizes instructor-facing work from the latest iteration: syllab
 - **Course step** — Clear messaging when only one course applies; strong selected state; **Next** only when a course is selected; optional auto-select when exactly one unlocked course exists on step 2.
 - **Program outcomes step** — Sticky selected count; clearer selected-row styling; submit CTA **Create Draft Workspace**.
 
+### Template library upload wizard (`lockedFields` hydration)
+
+- **Issue:** The upload API returns **`resource.lockedFields`** (e.g. reconciled **`curriculum_framework`** system copy), but Step 2 **Save configuration** could persist empty **`lockedFields`** because the wizard only stored **`structure`** and passed **`lockedFields={{}}`** into **`StructureConfigPanel`**.
+- **Fix:** **`createTemplate`** / **`updateTemplate`** success payloads now include **`lockedFields: resource.lockedFields ?? {}`**. **`UploadTemplateDialog`** keeps **`extractedLockedFields`**, sets it from the upload **`onSuccess`** payload, passes **`lockedFields={extractedLockedFields}`** into **`StructureConfigPanel`**, clears structure + locked payload when the dialog closes, on replace-open, and after configure-structure success, and uses a **`StructureConfigPanel`** **`key`** tied to the template id so the panel remounts with the correct locks.
+- **Scopes:** Same behavior for **`instructors/(main)/template-library`** and **`dean-staff/(main)/template-library`**.
+- **Files:** `frontend/src/app/instructors/(main)/template-library/action.ts`, `frontend/src/app/instructors/(main)/template-library/components/UploadTemplateDialog.tsx`, `frontend/src/app/dean-staff/(main)/template-library/action.ts`, `frontend/src/app/dean-staff/(main)/template-library/components/UploadTemplateDialog.tsx`.
+
 ### Files most involved (non-exhaustive)
 
 - `frontend/src/app/instructors/syllabi-list/[id]/_components/draft-syllabus-layout/index.tsx`
@@ -65,6 +72,7 @@ High-level themes from commits on this line of development (newest first in git;
 
 - **Backend** — Template **upload**, **versioning**, **delete**, and utilities for managing template files and metadata.
 - **Frontend (dean/admin)** — Template configuration UI: locked-field management, structure panels, **`StructureConfigPanel`** modularization, upload/configure flows (`ConfigureStructureSheet`, `UploadTemplateDialog`, `TemplateSheetState`), shared types between dean-staff and instructor template library where applicable.
+- **Upload wizard** — **`lockedFields`** from the upload response are hydrated into **`StructureConfigPanel`** so **Save configuration** keeps reconciled locked values (instructors + dean-staff); see **Recent session — Template library upload wizard**.
 
 ### Instructor experience (outside the live draft editor)
 
@@ -199,6 +207,7 @@ The sections below (**AI Syllabus Integration Plan** through **shadcn / Componen
 
 ## Validation Run
 
+- `rtk npx tsc --noEmit -p frontend` passed after template-library **`lockedFields`** hydration wiring.
 - `rtk npx tsc --noEmit` (frontend) passed after curriculum-collapse wiring.
 - `pnpm --dir shared build` passed.
 - `pnpm --dir backend exec prisma generate` passed.

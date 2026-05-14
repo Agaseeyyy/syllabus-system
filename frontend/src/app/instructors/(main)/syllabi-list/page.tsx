@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { SyllabiDataTable } from "./components/SyllabiDataTable";
 import { AppPageShell } from "@/components/app-page-shell";
+
+export const metadata: Metadata = {
+  title: "Syllabi List",
+  description: "List of syllabi",
+};
 
 export const dynamic = "force-dynamic";
 
