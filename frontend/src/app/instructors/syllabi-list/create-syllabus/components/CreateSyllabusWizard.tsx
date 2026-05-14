@@ -1,27 +1,28 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Easing } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, ArrowRight, SquarePen } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { Stepper } from "./Stepper";
 import { DraftSummary } from "./DraftSummary";
 import { AcademicStep } from "./AcademicStep";
 import { CourseStep } from "./CourseStep";
-import { SettingsStep } from "./SettingsStep";
+import { ProgramOutcomesStep } from "./program-outcomes-step";
+import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
+import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
 
-import type { SemesterValue, AiFlags, Course } from "../types";
-import { usePathname, useRouter } from "next/navigation";
+import type { SemesterValue, Course } from "../types";
+import { useRouter } from "next/navigation";
 import { GET_CURRENT_YEAR } from "@/lib/contants";
 import { Template } from "@/app/instructors/(main)/template-library/type";
 import { createSyllabusAction } from "../action";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { success } from "zod";
-import { set } from "date-fns";
+import { PROGRAM_OUTCOMES } from "@/lib/program-outcomes";
 
 function getStepVariants(direction: 1 | -1) {
   const easeOut: Easing = "easeOut";
@@ -52,21 +53,19 @@ export function CreateSyllabusWizard({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [year, setYear] = useState(GET_CURRENT_YEAR?.full || "");
   const [semester, setSemester] = useState<SemesterValue>("1st Semester");
+  const [yearLevel, setYearLevel] = useState(1);
   const [selectedCourseId, setSelectedCourseId] = useState("");
-  const [template, setTemplate] = useState(templates[0].id);
-  const [aiEnabled, setAiEnabled] = useState(true);
-  const [aiFlags, setAiFlags] = useState<AiFlags>({
-    clo: true,
-    matrix: true,
-    refs: false,
-  });
+  const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
+  const [template, setTemplate] = useState(templates[0]?.id ?? "");
   const router = useRouter();
-  const currentPath = usePathname();
   const [state, action, isPending] = useActionState(
     createSyllabusAction,
     undefined,
   );
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
+  const selectedProgramOutcomes = PROGRAM_OUTCOMES.filter((outcome) =>
+    selectedOutcomeIds.includes(outcome.id),
+  );
 
   useActionFeedback({
     state: state,
@@ -77,13 +76,20 @@ export function CreateSyllabusWizard({
     },
   });
 
+  useEffect(() => {
+    if (step !== 2) return;
+    const unlocked = courses.filter((course) => !course.locked);
+    if (unlocked.length !== 1) return;
+    setSelectedCourseId((current) => current || unlocked[0].id);
+  }, [step, courses]);
+
   const canNext =
-    (step === 1 && !!year && !!semester) ||
+    (step === 1 && !!year && !!semester && !!yearLevel && !!template) ||
     (step === 2 && !!selectedCourseId) ||
-    step === 3;
+    (step === 3 && selectedOutcomeIds.length > 0);
 
   const nextLabel =
-    step === 1 ? "Next: Course Selection" : "Next: Settings & AI";
+    step === 1 ? "Next: Course Selection" : "Next: Program Outcomes";
   const backLabel = step === 1 ? "Cancel" : "Back";
 
   function handleBack() {
@@ -95,11 +101,10 @@ export function CreateSyllabusWizard({
   }
 
   function handleNext() {
-    const nextpath = currentPath.replace("/create-syllabus", "/draft-syllabus");
     if (step < 3) {
       setDirection(1);
       setStep((s) => s + 1);
-    } else router.push(nextpath);
+    }
   }
 
   function handleGoToStep(s: number) {
@@ -111,7 +116,7 @@ export function CreateSyllabusWizard({
 
   return (
     <motion.div
-      className="flex h-full overflow-hidden bg-background"
+      className="flex h-screen overflow-hidden bg-background"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
@@ -126,7 +131,7 @@ export function CreateSyllabusWizard({
           year={year}
           semester={semester}
           selectedCourse={selectedCourse}
-          aiEnabled={aiEnabled}
+          selectedOutcomeCount={selectedOutcomeIds.length}
           onGoToStep={handleGoToStep}
         />
       </motion.div>
@@ -149,7 +154,7 @@ export function CreateSyllabusWizard({
           <StatusBadge status="Draft" shape="pill" />
         </div>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-8 py-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 py-6">
           <Stepper step={step} />
 
           <AnimatePresence mode="wait" custom={direction}>
@@ -159,13 +164,19 @@ export function CreateSyllabusWizard({
               initial="hidden"
               animate="visible"
               exit="exit"
+              className="min-h-0 flex-1"
             >
               {step === 1 && (
                 <AcademicStep
                   year={year}
                   semester={semester}
+                  yearLevel={yearLevel}
+                  template={template}
+                  templates={templates}
                   onYearChange={setYear}
                   onSemesterChange={setSemester}
+                  onYearLevelChange={setYearLevel}
+                  onTemplateChange={setTemplate}
                 />
               )}
               {step === 2 && (
@@ -176,20 +187,13 @@ export function CreateSyllabusWizard({
                 />
               )}
               {step === 3 && (
-                <SettingsStep
-                  aiEnabled={aiEnabled}
-                  setAiEnabled={setAiEnabled}
-                  template={template}
-                  setTemplate={setTemplate}
-                  aiFlags={aiFlags}
-                  setAiFlags={setAiFlags}
-                  templates={templates}
+                <ProgramOutcomesStep
+                  selectedOutcomeIds={selectedOutcomeIds}
+                  onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
                 />
               )}
             </motion.div>
           </AnimatePresence>
-
-          <div className="h-4" />
         </div>
 
         <motion.div
@@ -211,38 +215,21 @@ export function CreateSyllabusWizard({
               <ArrowRight data-icon="inline-end" className="size-4" />
             </Button>
           ) : (
-            <form action={action}>
-              <input type="hidden" name="academicYear" value={year} />
-              <input type="hidden" name="semester" value={semester} />
-              <input type="hidden" name="courseId" value={selectedCourseId} />
-              <input type="hidden" name="templateId" value={template} />
-              {/* Shared Syllabus schema requires yearLevel 1–4; wire a real control when the wizard collects it. */}
-              <input type="hidden" name="yearLevel" value={1} />
-              {/*<input type="hidden" name="aiEnabled" value={String(aiEnabled)} />*/}
-              {/*<input
-                type="hidden"
-                name="aiFlags.clo"
-                value={String(aiFlags.clo)}
-              />
-              <input
-                type="hidden"
-                name="aiFlags.matrix"
-                value={String(aiFlags.matrix)}
-              />*/}
-              <input
-                type="hidden"
-                name="aiFlags.refs"
-                value={String(aiFlags.refs)}
-              />
-
-              <Button type="submit" disabled={isPending}>
-                <SquarePen data-icon="inline-start" className="size-4" />
-                Start Drafting Syllabus
-              </Button>
-            </form>
+            <CreateSyllabusSubmitForm
+              action={action}
+              year={year}
+              semester={semester}
+              courseId={selectedCourseId}
+              templateId={template}
+              yearLevel={yearLevel}
+              selectedProgramOutcomes={selectedProgramOutcomes}
+              disabled={isPending || !canNext}
+            />
           )}
         </motion.div>
       </motion.div>
+
+      <DraftCreationLoadingOverlay open={isPending} />
     </motion.div>
   );
 }

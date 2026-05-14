@@ -15,6 +15,7 @@ import {
   buildPageIndices,
   fixedLoopEntryLabel,
   getRowCompletedCount,
+  loopRowPositionLine,
 } from "./helpers";
 import { LoopRowFields } from "./loop-row-fields";
 import type { LoopRowsProps } from "./types";
@@ -62,6 +63,9 @@ export function PaginatedLoopFields({
   const safeIndex = Math.min(pageIndex, rows.length - 1);
   const pageItems = buildPageIndices(safeIndex, rows.length);
   const entryLabel = fixedLoopEntryLabel(section.id, safeIndex);
+  const atRowCap =
+    typeof section.maxLength === "number" &&
+    rows.length >= section.maxLength;
 
   return (
     <div className="flex flex-col gap-0 overflow-hidden rounded-lg border">
@@ -69,7 +73,7 @@ export function PaginatedLoopFields({
         <div className="flex min-w-0 flex-col gap-1">
           <p className="truncate text-sm font-medium">{entryLabel}</p>
           <p className="text-xs text-muted-foreground">
-            {safeIndex + 1} of {rows.length}
+            {loopRowPositionLine(section.id, safeIndex, rows.length)}
           </p>
         </div>
         <Badge variant="secondary" className="w-fit shrink-0">
@@ -98,7 +102,7 @@ export function PaginatedLoopFields({
           pageItems={pageItems}
           onPageChange={setPageIndex}
         />
-        {!fixed ? (
+        {!fixed && !section.hideAddRow ? (
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -114,6 +118,7 @@ export function PaginatedLoopFields({
               type="button"
               variant="outline"
               size="sm"
+              disabled={atRowCap}
               onClick={onAddRow}
             >
               <Plus data-icon="inline-start" />

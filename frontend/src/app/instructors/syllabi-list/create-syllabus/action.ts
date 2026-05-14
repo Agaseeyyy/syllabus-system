@@ -13,6 +13,7 @@ export type CreateSyllabusActionState =
         semester: FormDataEntryValue | null;
         courseId: FormDataEntryValue | null;
         yearLevel: FormDataEntryValue | null;
+        selectedProgramOutcomes: FormDataEntryValue | null;
       };
     }
   | {
@@ -31,7 +32,11 @@ export async function createSyllabusAction(
     semester: formData.get("semester"),
     courseId: formData.get("courseId"),
     yearLevel: formData.get("yearLevel"),
+    selectedProgramOutcomes: formData.get("selectedProgramOutcomes"),
   };
+  const selectedProgramOutcomes = parseSelectedProgramOutcomes(
+    raw.selectedProgramOutcomes,
+  );
 
   const body = {
     academicYear: raw.academicYear,
@@ -39,6 +44,7 @@ export async function createSyllabusAction(
     yearLevel: Number(raw.yearLevel),
     templateId: raw.templateId,
     courseId: raw.courseId,
+    selectedProgramOutcomes,
   };
 
   try {
@@ -79,5 +85,16 @@ export async function createSyllabusAction(
       errors: { network: [String(error)] },
       formData: raw,
     };
+  }
+}
+
+function parseSelectedProgramOutcomes(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
 }

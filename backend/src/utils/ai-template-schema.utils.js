@@ -1,0 +1,223 @@
+const { z } = require("zod");
+
+/**
+ * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
+ * (draft editor row counts / reference minimums).
+ *
+ * FIXED_LOOP_LENGTHS: loops pinned to an exact AI/output row count (optional).
+ */
+const FIXED_LOOP_LENGTHS = {};
+
+const MIN_LOOP_LENGTHS = {
+  references: 10,
+  resources: 10,
+};
+
+const DEFAULT_LOOP_MIN = 1;
+const DEFAULT_LOOP_MAX = 40;
+
+function getLoopArrayBounds(loopName) {
+  if (loopName === "TLM") {
+    return { minItems: 8, maxItems: 12 };
+  }
+
+  const fixed = FIXED_LOOP_LENGTHS[loopName];
+  if (typeof fixed === "number") {
+    return { minItems: fixed, maxItems: fixed };
+  }
+
+  const minConfigured = MIN_LOOP_LENGTHS[loopName];
+  if (typeof minConfigured === "number") {
+    return {
+      minItems: minConfigured,
+      maxItems: Math.max(minConfigured + 25, 30),
+    };
+  }
+
+  const ln = String(loopName).toLowerCase();
+
+  if (ln.includes("requirement")) {
+    return { minItems: 1, maxItems: 6 };
+  }
+
+  if (
+    ln.includes("framework") ||
+    ln.includes("curriculum") ||
+    ln.includes("outcome")
+  ) {
+    return { minItems: 3, maxItems: 12 };
+  }
+
+  return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
+}
+
+function editableVariableNames(structure) {
+  return (structure.variables ?? [])
+    .filter((v) => v && !v.locked)
+    .map((v) => v.name);
+}
+
+function editableLoops(structure) {
+  return (structure.loops ?? []).flatMap((loop) => {
+    const fields = (loop.fields ?? []).filter((f) => f && !f.locked);
+    if (!loop?.name || fields.length === 0) return [];
+    return [{ name: loop.name, fields: fields.map((f) => f.name) }];
+  });
+}
+
+function buildJsonShapeGuide(structure) {
+  const lines = [];
+
+  for (const name of editableVariableNames(structure)) {
+    lines.push(`- "${name}" (string)`);
+  }
+
+  for (const loop of editableLoops(structure)) {
+    const { minItems, maxItems } = getLoopArrayBounds(loop.name);
+    lines.push(
+      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")})`,
+    );
+  }
+
+  return lines.join("\n");
+}
+
+/**
+ * Send JSON Schema (with `$schema`) so @google/genai routes to `responseJsonSchema`.
+ * Use loose array items (no min/max/required on rows) — Zod enforces counts after parse.
+ *
+ * @param {object} structure - Template.structure from DB
+ * @param {{ mode: 'full' | 'section', targetSection?: string }} options
+ */
+function buildGeminiResponseSchema(structure, options) {
+  const { mode, targetSection } = options;
+  const properties = {};
+  const required = [];
+
+  const include = (key) => mode !== "section" || key === targetSection;
+
+  for (const name of editableVariableNames(structure)) {
+    if (!include(name)) continue;
+    properties[name] = { type: "string" };
+    required.push(name);
+  }
+
+  for (const loop of editableLoops(structure)) {
+    if (!include(loop.name)) continue;
+    const unique = [...new Set(loop.fields)];
+    properties[loop.name] = {
+      type: "array",
+      items: {
+        type: "object",
+        properties: Object.fromEntries(
+          unique.map((fieldName) => [fieldName, { type: "string" }]),
+        ),
+      },
+    };
+    required.push(loop.name);
+  }
+
+  return {
+    $schema: "http://json-schema.org/draft-07/schema#",
+    type: "object",
+    properties,
+    required,
+  };
+}
+
+function buildZodSchema(structure, options) {
+  const { mode, targetSection } = options;
+  const shape = {};
+
+  const include = (key) => mode !== "section" || key === targetSection;
+
+  for (const name of editableVariableNames(structure)) {
+    if (!include(name)) continue;
+    shape[name] = z.string();
+  }
+
+  for (const loop of editableLoops(structure)) {
+    if (!include(loop.name)) continue;
+    const { minItems, maxItems } = getLoopArrayBounds(loop.name);
+    const uniqueFields = [...new Set(loop.fields)];
+    const rowShape = Object.fromEntries(
+      uniqueFields.map((fieldName) => [fieldName, z.string()]),
+    );
+    let arr = z.array(z.object(rowShape));
+    if (minItems === maxItems) {
+      arr = arr.length(minItems);
+    } else {
+      arr = arr.min(minItems).max(maxItems);
+    }
+    shape[loop.name] = arr;
+  }
+
+  return z.object(shape).strict();
+}
+
+function assertSchemaNotEmpty(schema, mode, targetSection) {
+  const keys = Object.keys(schema.properties ?? {});
+  if (keys.length > 0) return;
+
+  if (mode === "section") {
+    throw new Error(
+      `No editable template fields match section target "${targetSection ?? ""}".`,
+    );
+  }
+
+  throw new Error("Template has no editable fields for AI generation.");
+}
+
+/**
+ * Gemini row schemas do not require every cell; omitted keys become undefined after
+ * JSON.parse. Fill missing/null values as empty strings before Zod (length bounds
+ * stay enforced by Zod only).
+ *
+ * @param {Record<string, unknown>} parsed
+ */
+function coerceAiStringsFromStructure(parsed, structure, options) {
+  const { mode, targetSection } = options;
+  const include = (key) => mode !== "section" || key === targetSection;
+  const src =
+    parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+
+  /** @type {Record<string, unknown>} */
+  const out = {};
+
+  for (const name of editableVariableNames(structure)) {
+    if (!include(name)) continue;
+    const v = src[name];
+    out[name] = v === undefined || v === null ? "" : String(v);
+  }
+
+  for (const loop of editableLoops(structure)) {
+    if (!include(loop.name)) continue;
+    const uniqueFields = [...new Set(loop.fields)];
+    const rawRows = Array.isArray(src[loop.name]) ? src[loop.name] : [];
+
+    out[loop.name] = rawRows.map((row) => {
+      const r =
+        row && typeof row === "object" && !Array.isArray(row) ? row : {};
+      const o = {};
+      for (const f of uniqueFields) {
+        const v = r[f];
+        o[f] = v === undefined || v === null ? "" : String(v);
+      }
+      return o;
+    });
+  }
+
+  return out;
+}
+
+module.exports = {
+  MIN_LOOP_LENGTHS,
+  FIXED_LOOP_LENGTHS,
+  buildGeminiResponseSchema,
+  buildJsonShapeGuide,
+  buildZodSchema,
+  assertSchemaNotEmpty,
+  coerceAiStringsFromStructure,
+};

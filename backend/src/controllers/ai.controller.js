@@ -1,14 +1,25 @@
+const { AppError } = require("../utils/app-error.utils");
 const aiService = require("../service/ai.service");
 
 async function generateSyllabusSuggestion(req, res, next) {
   try {
-    const { courseId, courseDescription } = req.body;
+    console.log("req.body", req.body);
     const result = await aiService.generateSyllabusSuggestion({
-      courseId,
-      courseDescription,
+      ...req.body,
     });
-    res.json(result);
+
+    res.status(200).json(result);
   } catch (error) {
+    if (
+      error.name === "AI_RetryError" ||
+      error.name === "AI_APICallError" ||
+      error.statusCode === 429
+    ) {
+      throw new AppError(
+        "AI quota exceeded. Retry after about 30–60 seconds.",
+        429,
+      );
+    }
     console.error(error);
     next(error);
   }

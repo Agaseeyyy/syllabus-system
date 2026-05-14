@@ -1,23 +1,6 @@
-import { MOCK_SUGGESTIONS } from "./data";
 import type { CopilotContext } from "./types";
 import type { EditableSyllabusSection } from "../../types";
-
-export function getSuggestions(
-  context: CopilotContext,
-  selectedOutcomeIds: string[],
-) {
-  const suggestions = MOCK_SUGGESTIONS[context];
-
-  if (context !== "framework" || selectedOutcomeIds.length === 0) {
-    return suggestions;
-  }
-
-  const matching = suggestions.filter((suggestion) =>
-    suggestion.tags.some((tag) => selectedOutcomeIds.includes(tag)),
-  );
-
-  return matching.length > 0 ? matching : suggestions;
-}
+import { isDraftLandingExcludedSection } from "@/utils/syllabus.utils";
 
 export function inferCopilotContext(
   section: EditableSyllabusSection | undefined,
@@ -30,17 +13,32 @@ export function inferCopilotContext(
     section.kind === "loop"
       ? section.fields.map((field) => field.name).join(" ")
       : section.field.name,
+    section.kind === "variable" ? section.field.name : undefined,
   ]
     .join(" ")
     .toLowerCase();
 
-  if (hasAny(searchable, ["requirement", "requirements"])) {
+  if (hasAny(searchable, ["requirement", "requirements", "requir"])) {
     return "requirements";
   }
 
   if (
     hasAny(searchable, [
+      "refer",
+      "reference",
+      "references",
+      "resource",
+      "resources",
+      "resour",
+    ])
+  ) {
+    return "resources";
+  }
+
+  if (
+    hasAny(searchable, [
       "tlm",
+      "TLM",
       "teaching learning",
       "teacher learning",
       "learning matrix",
@@ -59,8 +57,8 @@ export function inferCopilotContext(
       "framework",
       "program outcome",
       "course outcome",
-      "po",
-      "co",
+      "PO",
+      "CO",
       "outcome",
     ])
   ) {
@@ -68,6 +66,52 @@ export function inferCopilotContext(
   }
 
   return "unsupported";
+}
+
+/** Inline field AI (regenerate / accept) — same sections as legacy “generate section” copilot. */
+export function isInlineAiCopilotSection(
+  section: EditableSyllabusSection | undefined,
+): boolean {
+  return inferCopilotContext(section) !== "unsupported";
+}
+
+/** Prefer Curriculum Framework, then other AI-support contexts, then first non-metadata section. */
+export function getDraftLandingSectionIndex(
+  sections: EditableSyllabusSection[],
+): number {
+  if (sections.length === 0) return 0;
+
+  const excluded = new Set<number>();
+  sections.forEach((s, i) => {
+    if (isDraftLandingExcludedSection(s)) excluded.add(i);
+  });
+
+  const pick = (
+    predicate: (section: EditableSyllabusSection) => boolean,
+  ): number => {
+    const idx = sections.findIndex(
+      (s, i) => !excluded.has(i) && predicate(s),
+    );
+    return idx;
+  };
+
+  const contextOrder: CopilotContext[] = [
+    "framework",
+    "tlm",
+    "requirements",
+    "resources",
+  ];
+
+  for (const ctx of contextOrder) {
+    const idx = pick((s) => inferCopilotContext(s) === ctx);
+    if (idx !== -1) return idx;
+  }
+
+  const aiIdx = pick((s) => isInlineAiCopilotSection(s));
+  if (aiIdx !== -1) return aiIdx;
+
+  const fallback = sections.findIndex((_, i) => !excluded.has(i));
+  return fallback !== -1 ? fallback : 0;
 }
 
 function hasAny(value: string, keywords: string[]) {

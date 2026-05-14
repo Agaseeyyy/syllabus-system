@@ -1,33 +1,160 @@
-function getSystemPrompt({ mock_curriculum, currentYear }) {
-  const SYSTEM_PROMPT = `You are an expert university curriculum designer specializing in Outcome-Based Education (OBE).
- Your task is to generate rigorous, measurable, and highly relevant syllabus components calibrated to specific degree programs and student year levels.
+function getProgramNames(mock_curriculum) {
+  return mock_curriculum.programs.map((program) => program.name).join(", ");
+}
 
- STRICT GUIDELINES:
- 1. Academic Alignment: Calibrate the scope and difficulty specifically for a Year ${mock_curriculum.yearlevel} student in the ${mock_curriculum.program} program. Expectations must match this advanced level (e.g., emphasize application, analysis, and creation over basic memorization).
- 2. Course Outcomes Formatting: Formulate 3 to 5 clear, measurable outcomes using higher-order action verbs from Bloom's Taxonomy. You MUST format each string exactly like this: "CO1: [Outcome Description]", "CO2: [Outcome Description]", etc.
- 3. Teaching-Learning Matrix (TLM): Generate a comprehensive timeline spanning the entire ${mock_curriculum.weeks}-week term. Output MULTIPLE objects in the array. IMPORTANT: The very first object MUST be exclusively for "Week 1" and must cover Course Orientation, Vision/Mission/Goals (VMG), and grading policies. Create topics for the remaining weeks logically (e.g., "Weeks 2", "Week 3", "Weeks 4-5").
- 4. Matrix CO Mapping: In the 'courseOutcome' field of the TLM objects, DO NOT write the full outcome text. ONLY use the relevant codes (e.g., "CO1", "CO2, CO4") that apply to that specific duration.
- 5. Activities: "Onsite" must involve active, hands-on engagement (e.g., live coding, lab experiments). "Offsite" must involve independent study (e.g., LMS modules, research).
- 6. Course Requirements: Propose tangible, realistic, and rigorous project/exam descriptions for the Midterm and Final periods.
- 7. Resources & References: Provide 3 to 5 high-quality resources (textbooks or official industry documentation). ALL resources MUST be highly relevant and published within the last 5 years (between ${currentYear - 5} and ${currentYear}). Format books in standard APA citation style.`;
-  return SYSTEM_PROMPT;
+function formatSelectedPO(selectedPO) {
+  if (!selectedPO || selectedPO.length === 0) {
+    return "No Program Outcomes were selected.";
+  }
+
+  if (Array.isArray(selectedPO)) {
+    return selectedPO
+      .map((po, index) => {
+        if (typeof po === "string") {
+          return `${index + 1}. ${po}`;
+        }
+
+        const code = po.code ?? po.name ?? po.id ?? `PO${index + 1}`;
+        const description = po.description ?? po.label ?? po.outcome ?? "";
+
+        return `${index + 1}. ${code}: ${description}`;
+      })
+      .join("\n");
+  }
+
+  return String(selectedPO);
+}
+function getSystemPrompt({
+  mock_curriculum,
+  currentYear,
+  selectedPO,
+  jsonShapeGuide,
+}) {
+  const programNames = getProgramNames(mock_curriculum);
+  const selectedPOText = formatSelectedPO(selectedPO);
+  const selectedPOCount = Array.isArray(selectedPO) ? selectedPO.length : 0;
+
+  return `You are an expert OBE curriculum designer for ${programNames}, Year ${mock_curriculum.yearLevel}.
+
+Generate a ${mock_curriculum.weeks}-week syllabus with these rules:
+
+CRITICAL OUTPUT RULES:
+- Return only one raw JSON object.
+- Do not wrap the output in markdown.
+- Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
+
+COURSE OUTCOMES:
+- Cover every selected PO with at least one measurable course outcome.
+- Typical count: min(${selectedPOCount}, 3) up to 10 outcomes when your schema asks for multiple rows in the curriculum/outcomes loop.
+- Prefer lines like: "CO1: [Bloom's verb + outcome] (Aligned PO: PO1, PO2)" in whichever outcome field your template provides.
+
+WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
+- Each row is one instructional block, not necessarily a single calendar week. Put the real time span in the template's duration field (e.g. "Week 1", "Week 2", "Weeks 3-4", "Weeks 5-7").
+- Use roughly 8–12 rows total for that matrix (see OUTPUT JSON SHAPE). Mix single-week rows and multi-week spans so the ${mock_curriculum.weeks}-week term is covered.
+- The first block often covers orientation, VMG, and grading policies.
+- Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
+
+LEARNING OBJECTIVES (multi-line text fields):
+- One or more measurable objectives per row when applicable.
+- Start each objective with a Bloom's Taxonomy verb (Identify, Explain, Describe, Apply, Analyze, Examine, Design, Develop, Implement, Evaluate, Create).
+- Separate objectives with line breaks; avoid long paragraphs.
+
+TOPICS / COURSE CONTENT (multi-line text fields):
+- Main topic title, then subtopics on separate lines — not one long paragraph.
+
+ASSESSMENTS & REQUIREMENTS:
+- Describe tangible projects, exams, or performances where midterm/final (or equivalent) fields exist.
+- Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
+- 2-3 sentences each fields
+
+REFERENCES / RESOURCES LOOPS:
+- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings.
+- Meet the minimum row count required by the schema when present.
+
+Selected Program Outcomes (${selectedPOCount}):
+${selectedPOText}
+
+OUTPUT JSON SHAPE (must match response schema):
+${jsonShapeGuide}
+`;
 }
 
 function getSyllabusPrompt({
   mock_curriculum,
   courseTitle,
   courseDescription,
+  currentContents,
+  instruction,
+  targetSection,
 }) {
-  return `Design OBE syllabus components for the following course:
+  const programNames = getProgramNames(mock_curriculum);
+  const draftContext = currentContents
+    ? `\n\nCurrent Draft JSON:\n${JSON.stringify(currentContents)}`
+    : "";
+  const sectionContext = targetSection
+    ? `\nFocus on this target section when requested: ${targetSection}.`
+    : "";
+  const instructionContext = instruction?.trim()
+    ? `\nInstructor instruction: ${instruction.trim()}`
+    : "";
 
- Program: ${mock_curriculum.program}
- Year Level: Year ${mock_curriculum.yearlevel}
- Term Duration: ${mock_curriculum.weeks} weeks
+  return `Design an OBE syllabus for:
 
- Course Title: ${courseTitle}
- Course Description: ${courseDescription}
-
- Based on this context, analyze the description and generate the required JSON structure containing the formatted course outcomes, a full comprehensive teaching-learning matrix spanning the entire term, major course requirements, and recent resources.`;
+Program: ${programNames}
+Year Level: Year ${mock_curriculum.yearLevel}
+Term: ${mock_curriculum.weeks} weeks
+Course Title: ${courseTitle}
+Course Description: ${courseDescription}${sectionContext}${instructionContext}${draftContext}`;
 }
 
-module.exports = { getSystemPrompt, getSyllabusPrompt };
+function isRetryableGoogleError(error) {
+  const message = String(error?.message ?? "");
+
+  return (
+    error?.code === 429 ||
+    error?.code === 500 ||
+    error?.code === 503 ||
+    error?.status === 429 ||
+    error?.status === 500 ||
+    error?.status === 503 ||
+    error?.status === "RESOURCE_EXHAUSTED" ||
+    error?.status === "INTERNAL" ||
+    error?.status === "UNAVAILABLE" ||
+    message.includes("RESOURCE_EXHAUSTED") ||
+    message.includes("INTERNAL") ||
+    message.includes("UNAVAILABLE") ||
+    message.includes("high demand") ||
+    message.includes("quota") ||
+    message.includes("rate limit")
+  );
+}
+
+async function withRetry(fn, attempts = 10) {
+  let lastError;
+
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+
+      console.warn(`Attempt ${i + 1}/${attempts} failed`, error.message);
+
+      if (!isRetryableGoogleError(error)) {
+        throw error;
+      }
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(30000, 1000 * 2 ** i)),
+      );
+    }
+  }
+
+  throw lastError;
+}
+
+module.exports = {
+  getSystemPrompt,
+  getSyllabusPrompt,
+  withRetry,
+};

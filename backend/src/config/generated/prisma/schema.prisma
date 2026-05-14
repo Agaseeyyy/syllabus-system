@@ -37,27 +37,43 @@ model Program {
 }
 
 model Curriculum {
-  id        String    @id @default(cuid())
+  id        String             @id @default(cuid())
   name      String
-  courses   Courses[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  courses   CurriculumCourse[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 }
 
 model Courses {
-  id                String           @id @default(cuid())
+  id                String  @id @default(cuid())
   courseCode        String
   title             String
   units             Int
+  // To be removed
   prerequisites     String?
   courseDescription String?
-  classes           ClassComponent[]
-  curriculum        Curriculum[]
-  programs          Program[]
-  syllabi           Syllabus[]
-  instructors       User[]
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+
+  classes     ClassComponent[]
+  curriculum  CurriculumCourse[]
+  programs    Program[]
+  syllabi     Syllabus[]
+  instructors User[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model CurriculumCourse {
+  id                String  @id @default(cuid())
+  curriculumId      String
+  courseId          String
+  yearLevel         Int
+  semester          String
+  courseDescription String?
+
+  curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  course     Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([curriculumId, courseId])
 }
 
 model ClassComponent {
@@ -71,14 +87,15 @@ model ClassComponent {
 }
 
 model Syllabus {
-  id           String         @id @default(cuid())
-  academicYear String
-  semester     String
-  yearLevel    Int
-  status       SyllabusStatus @default(DRAFT)
-  archived     Boolean?
-  deprecated   Boolean?
-  contents     Json?
+  id                      String         @id @default(cuid())
+  academicYear            String
+  semester                String
+  yearLevel               Int
+  status                  SyllabusStatus @default(DRAFT)
+  archived                Boolean?
+  deprecated              Boolean?
+  contents                Json?
+  selectedProgramOutcomes Json?
 
   // Approval tracking
   approvedAt      DateTime?

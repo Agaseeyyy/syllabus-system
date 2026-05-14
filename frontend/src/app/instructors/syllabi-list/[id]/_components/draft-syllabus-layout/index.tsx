@@ -1,10 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
-import { updateSyllabus } from "@/actions/syllabus.action";
+import { generateSyllabusAiSuggestion, updateSyllabus } from "@/actions/syllabus.action";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -13,7 +25,11 @@ import {
 } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   getEditableSections,
   getSectionProgress,
@@ -26,22 +42,61 @@ import {
 } from "../syllabus-structure-sidebar";
 import { AICopilotPanel } from "../ai-copilot-panel";
 import { SyllabusSectionEditor } from "../syllabus-section-editor";
+import type { SectionAiBindings } from "../syllabus-section-editor/types";
+import {
+  filterSuggestionToInlineAiCopilotSections,
+  hasExistingAiTargets,
+  mergeAiSuggestion,
+  pickEditableSuggestionKeys,
+} from "./ai-suggestion-mapper";
+import { DraftNavigationFooter } from "./draft-navigation-footer";
+import { isInlineAiCopilotSection, getDraftLandingSectionIndex } from "../ai-copilot-panel/helpers";
 import type {
   SyllabusContents,
   SyllabusDraft,
   SyllabusDraftFormValues,
 } from "../../types";
 
+type ReplaceContentConfirm = {
+  title: string;
+  description: string;
+  onConfirm: () => void;
+};
+
 export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
   const structure = syllabi.template.structure;
   const sections = useMemo(() => getEditableSections(structure), [structure]);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const editableSectionIds = useMemo(
+    () => new Set(sections.map((section) => section.id)),
+    [sections],
+  );
+  const landingIndex = useMemo(
+    () => getDraftLandingSectionIndex(sections),
+    [sections],
+  );
+  const [activeIndex, setActiveIndex] = useState(landingIndex);
+  const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
+  const [fullDraftBannerCount, setFullDraftBannerCount] = useState<number | null>(
+    null,
+  );
+  const [generatingSectionId, setGeneratingSectionId] = useState<string | null>(
+    null,
+  );
+  const [isGeneratingFull, setIsGeneratingFull] = useState(false);
+  const [fullDraftInstruction, setFullDraftInstruction] = useState("");
+  const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(
+    null,
+  );
 
   const defaultValues = useMemo<SyllabusDraftFormValues>(
     () => ({
       contents: normalizeDraftContents({
         contents: syllabi.contents,
         structure,
+        course: syllabi.course,
+        academicYear: syllabi.academicYear,
+        semester: syllabi.semester,
+        yearLevel: syllabi.yearLevel,
       }),
     }),
     [structure, syllabi.contents],
@@ -89,10 +144,54 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     : undefined;
 
   useEffect(() => {
+    setActiveIndex(landingIndex);
+  }, [landingIndex]);
+
+  useEffect(() => {
     setActiveIndex((current) =>
       sections.length === 0 ? 0 : Math.min(current, sections.length - 1),
     );
   }, [sections.length]);
+
+  useEffect(() => {
+    setPendingByKey((prev) => {
+      const cleaned = filterSuggestionToInlineAiCopilotSections(prev, sections);
+      const prevKeys = Object.keys(prev).sort().join("|");
+      const nextKeys = Object.keys(cleaned).sort().join("|");
+      if (prevKeys !== nextKeys) return cleaned;
+      return prev;
+    });
+  }, [sections, pendingByKey]);
+
+  const pendingAiByKey = useMemo(
+    () => filterSuggestionToInlineAiCopilotSections(pendingByKey, sections),
+    [pendingByKey, sections],
+  );
+
+  useEffect(() => {
+    if (Object.keys(pendingAiByKey).length === 0) {
+      setFullDraftBannerCount(null);
+    }
+  }, [pendingAiByKey]);
+
+  const pendingSuggestionSectionIds = useMemo(
+    () => new Set(Object.keys(pendingAiByKey)),
+    [pendingAiByKey],
+  );
+
+  const dismissFullDraftBanner = useCallback(() => {
+    setFullDraftBannerCount(null);
+  }, []);
+
+  const reviewPendingSuggestions = useCallback(() => {
+    for (let i = 0; i < sections.length; i++) {
+      const id = sections[i].id;
+      if (pendingAiByKey[id] !== undefined) {
+        setActiveIndex(i);
+        return;
+      }
+    }
+  }, [pendingAiByKey, sections]);
 
   function navigateToSection(sectionId: string) {
     const nextIndex = sections.findIndex((section) => section.id === sectionId);
@@ -120,15 +219,267 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     toast.success("Syllabus saved successfully");
   }
 
+  const pendingSectionCount = Object.keys(pendingAiByKey).length;
+
+  const regenerateSection = useCallback(
+    async (sectionId: string, instruction: string) => {
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section || !isInlineAiCopilotSection(section)) {
+        toast.error("AI section generation isn't available for this part of the syllabus.");
+        return;
+      }
+
+      if (syllabi.selectedProgramOutcomes.length === 0) {
+        toast.error("Select at least one program outcome first");
+        return;
+      }
+
+      setGeneratingSectionId(sectionId);
+      const result = await generateSyllabusAiSuggestion({
+        syllabusId: syllabi.id,
+        mode: "section",
+        targetSection: sectionId,
+        currentContents: form.getValues("contents"),
+        instruction: instruction.trim() || undefined,
+      });
+      setGeneratingSectionId(null);
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      const picked = pickEditableSuggestionKeys(
+        result.data.suggestion,
+        editableSectionIds,
+      );
+      const scoped = filterSuggestionToInlineAiCopilotSections(picked, sections);
+      if (Object.keys(scoped).length === 0) {
+        toast.message("No editable suggestion returned for this section.");
+        return;
+      }
+
+      setPendingByKey((prev) => ({ ...prev, ...scoped }));
+      toast.success("Suggestion ready — review below.");
+    },
+    [
+      editableSectionIds,
+      form,
+      sections,
+      syllabi.id,
+      syllabi.selectedProgramOutcomes.length,
+    ],
+  );
+
+  const runFullDraftGenerate = useCallback(async (): Promise<boolean> => {
+    if (syllabi.selectedProgramOutcomes.length === 0) {
+      toast.error("Select at least one program outcome first");
+      return false;
+    }
+
+    setIsGeneratingFull(true);
+    const result = await generateSyllabusAiSuggestion({
+      syllabusId: syllabi.id,
+      mode: "full",
+      currentContents: form.getValues("contents"),
+      instruction: fullDraftInstruction.trim() || undefined,
+    });
+    setIsGeneratingFull(false);
+
+    if (!result.ok) {
+      toast.error(result.error);
+      return false;
+    }
+
+    const picked = pickEditableSuggestionKeys(
+      result.data.suggestion,
+      editableSectionIds,
+    );
+    const aiScoped = filterSuggestionToInlineAiCopilotSections(picked, sections);
+    const count = Object.keys(aiScoped).length;
+    if (count === 0) {
+      toast.message(
+        "No AI-assisted sections in the response (metadata fields were skipped).",
+      );
+      return false;
+    }
+
+    setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
+    setFullDraftBannerCount(count);
+    return true;
+  }, [
+    editableSectionIds,
+    form,
+    fullDraftInstruction,
+    syllabi.id,
+    syllabi.selectedProgramOutcomes.length,
+    sections,
+  ]);
+
+  const acceptPendingKey = useCallback(
+    (sectionId: string) => {
+      const sec = sections.find((s) => s.id === sectionId);
+      if (!sec || !isInlineAiCopilotSection(sec)) return;
+
+      const slice = pendingByKey[sectionId];
+      if (slice === undefined) return;
+
+      const payload = { [sectionId]: slice };
+
+      const apply = () => {
+        const current = form.getValues("contents");
+        const next = mergeAiSuggestion(current, payload, structure);
+        form.setValue("contents", next, {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        });
+        setPendingByKey((prev) => {
+          const nextPending = { ...prev };
+          delete nextPending[sectionId];
+          return nextPending;
+        });
+        toast.success("Applied — save the draft to persist.");
+      };
+
+      const current = form.getValues("contents");
+      if (hasExistingAiTargets(current, payload)) {
+        setReplaceConfirm({
+          title: "Replace existing content?",
+          description: `This will replace content in “${sectionId}” with the AI suggestion.`,
+          onConfirm: apply,
+        });
+        return;
+      }
+
+      apply();
+    },
+    [form, pendingByKey, sections, structure],
+  );
+
+  const rejectPendingKey = useCallback((sectionId: string) => {
+    setPendingByKey((prev) => {
+      const nextPending = { ...prev };
+      delete nextPending[sectionId];
+      return nextPending;
+    });
+  }, []);
+
+  const acceptAllPending = useCallback(() => {
+    if (pendingSectionCount === 0) return;
+
+    const apply = () => {
+      const current = form.getValues("contents");
+      const next = mergeAiSuggestion(current, pendingAiByKey, structure);
+      form.setValue("contents", next, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+      setPendingByKey((prev) => {
+        const nextPending = { ...prev };
+        for (const k of Object.keys(pendingAiByKey)) {
+          delete nextPending[k];
+        }
+        return nextPending;
+      });
+      toast.success("Applied all suggestions — save the draft to persist.");
+    };
+
+    const current = form.getValues("contents");
+    if (hasExistingAiTargets(current, pendingAiByKey)) {
+      setReplaceConfirm({
+        title: "Replace existing content?",
+        description:
+          "Some sections already have content. Replace those fields with all pending AI suggestions?",
+        onConfirm: apply,
+      });
+      return;
+    }
+
+    apply();
+  }, [form, pendingAiByKey, pendingSectionCount, structure]);
+
+  const copilotProps = {
+    activeSection,
+    selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
+    fullDraftInstruction,
+    onFullDraftInstructionChange: setFullDraftInstruction,
+    isGeneratingFull,
+    isInlineSectionGenerating: generatingSectionId !== null,
+    pendingSectionCount,
+    onGenerateFullDraft: runFullDraftGenerate,
+    onAcceptAllPending: acceptAllPending,
+    fullDraftReviewBannerCount: fullDraftBannerCount,
+    onDismissFullDraftBanner: dismissFullDraftBanner,
+    onReviewSuggestions: reviewPendingSuggestions,
+  };
+
+  const poCount = syllabi.selectedProgramOutcomes.length;
+
+  const activeSectionAi: SectionAiBindings | undefined =
+    activeSection && isInlineAiCopilotSection(activeSection)
+      ? {
+          pendingForSection: pendingAiByKey[activeSection.id],
+          isGeneratingThisSection: generatingSectionId === activeSection.id,
+          sectionAiDisabled:
+            (activeSection.kind === "variable" && activeSection.readOnly) ||
+            poCount === 0 ||
+            isGeneratingFull,
+          sectionAiDisabledHint:
+            isGeneratingFull
+              ? "Wait for the full syllabus draft to finish before regenerating this section."
+              : activeSection.kind === "variable" && activeSection.readOnly
+                ? "This field is fixed by the template."
+                : poCount === 0
+                  ? "This syllabus needs at least one program outcome before AI can run."
+                  : undefined,
+          onAcceptSectionPending: () => acceptPendingKey(activeSection.id),
+          onRejectSectionPending: () => rejectPendingKey(activeSection.id),
+          onRegenerateSection: (instruction: string) => {
+            void regenerateSection(activeSection.id, instruction);
+          },
+        }
+      : undefined;
+
   const structureSidebarNav = {
     sections,
     activeId: activeSection?.id ?? "",
     progressBySection,
+    pendingSuggestionSectionIds,
     onNavigate: navigateToSection,
   };
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
+      <AlertDialog
+        open={replaceConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setReplaceConfirm(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{replaceConfirm?.title ?? ""}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {replaceConfirm?.description ?? ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              onClick={() => {
+                replaceConfirm?.onConfirm();
+                setReplaceConfirm(null);
+              }}
+            >
+              Replace
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <DraftHeader
         sidebarContent={
           <SyllabusStructureSidebarContent {...structureSidebarNav} />
@@ -179,6 +530,7 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
                   section={activeSection}
                   control={form.control}
                   setValue={form.setValue}
+                  sectionAi={activeSectionAi}
                 />
               ) : (
                 <Empty>
@@ -194,40 +546,42 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
             </form>
           </ScrollArea>
 
-          <div className="border-t bg-background px-4 py-3">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={goToPreviousSection}
-                disabled={activeIndex === 0 || sections.length === 0}
-              >
-                Previous
-              </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={goToNextSection}
-                  disabled={
-                    sections.length === 0 || activeIndex >= sections.length - 1
-                  }
+          <DraftNavigationFooter
+            canGoPrevious={activeIndex > 0 && sections.length > 0}
+            canGoNext={sections.length > 0 && activeIndex < sections.length - 1}
+            isSaving={form.formState.isSubmitting}
+            onPrevious={goToPreviousSection}
+            onNext={goToNextSection}
+            onSave={form.handleSubmit(handleSave)}
+            assistantTrigger={
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 xl:hidden"
+                  >
+                    <Sparkles data-icon="inline-start" />
+                    Assistant
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="right"
+                  className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
                 >
-                  Next
-                </Button>
-                <Button
-                  type="button"
-                  onClick={form.handleSubmit(handleSave)}
-                  disabled={form.formState.isSubmitting}
-                >
-                  {form.formState.isSubmitting ? "Saving..." : "Save Draft"}
-                </Button>
-              </div>
-            </div>
-          </div>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <AICopilotPanel {...copilotProps} />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            }
+          />
         </main>
 
-        <AICopilotPanel activeSection={activeSection} />
+        <aside className="hidden h-full w-96 shrink-0 border-l bg-sidebar xl:flex">
+          <AICopilotPanel {...copilotProps} />
+        </aside>
       </div>
     </div>
   );

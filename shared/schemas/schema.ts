@@ -30,6 +30,7 @@ export const Syllabus = z.object({
   archived: z.boolean().optional(),
   deprecated: z.boolean().optional(),
   contents: z.json("Contents must be a valid JSON object").optional(),
+  selectedProgramOutcomes: z.json().optional(),
 
   // approval tracking
   approvedAt: z.iso.datetime().optional(),

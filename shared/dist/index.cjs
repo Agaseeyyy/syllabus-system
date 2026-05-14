@@ -53,6 +53,7 @@ var Syllabus = import_zod.z.object({
   archived: import_zod.z.boolean().optional(),
   deprecated: import_zod.z.boolean().optional(),
   contents: import_zod.z.json("Contents must be a valid JSON object").optional(),
+  selectedProgramOutcomes: import_zod.z.json().optional(),
   // approval tracking
   approvedAt: import_zod.z.iso.datetime().optional(),
   approvedBy: import_zod.z.string().optional(),

@@ -142,6 +142,15 @@ exports.Prisma.CoursesScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.CurriculumCourseScalarFieldEnum = {
+  id: 'id',
+  curriculumId: 'curriculumId',
+  courseId: 'courseId',
+  yearLevel: 'yearLevel',
+  semester: 'semester',
+  courseDescription: 'courseDescription'
+};
+
 exports.Prisma.ClassComponentScalarFieldEnum = {
   id: 'id',
   courseId: 'courseId',
@@ -158,6 +167,7 @@ exports.Prisma.SyllabusScalarFieldEnum = {
   archived: 'archived',
   deprecated: 'deprecated',
   contents: 'contents',
+  selectedProgramOutcomes: 'selectedProgramOutcomes',
   approvedAt: 'approvedAt',
   approvedBy: 'approvedBy',
   rejectedAt: 'rejectedAt',
@@ -270,6 +280,7 @@ exports.Prisma.ModelName = {
   Program: 'Program',
   Curriculum: 'Curriculum',
   Courses: 'Courses',
+  CurriculumCourse: 'CurriculumCourse',
   ClassComponent: 'ClassComponent',
   Syllabus: 'Syllabus',
   Template: 'Template',

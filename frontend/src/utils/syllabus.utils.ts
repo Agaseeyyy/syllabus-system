@@ -8,31 +8,220 @@ import type {
 } from "@/app/instructors/syllabi-list/[id]/types";
 import { toSafeHeaderCase } from "@/lib/utils";
 
-export const FIXED_LOOP_LENGTHS: Record<string, number> = {
-  TLM: 18,
-};
+/** Loops expanded to an exact row count in the draft editor (none by default). */
+export const FIXED_LOOP_LENGTHS: Record<string, number> = {};
 
 export const MIN_LOOP_LENGTHS: Record<string, number> = {
+  TLM: 8,
   references: 10,
+  resources: 10,
 };
+
+/** Optional upper bound on rows per loop (draft normalize + editor). */
+export const MAX_LOOP_LENGTHS: Record<string, number> = {
+  TLM: 12,
+};
+
+const COURSE_METADATA_FIELDS = new Set([
+  "course_title",
+  "courseTitle",
+  "title",
+  "course_code",
+  "courseCode",
+  "code",
+  "course_description",
+  "courseDescription",
+  "description",
+  "units",
+  "semester",
+  "academic_year",
+  "academicYear",
+  "year_level",
+  "yearLevel",
+  "program_name",
+  "programName",
+]);
+
+function normalizedMetaKey(name: string) {
+  return String(name ?? "")
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
+}
+
+function inferCourseMetadataByVariableName(
+  name: string,
+  meta: {
+    course?: {
+      courseCode?: string;
+      title?: string;
+      units?: number;
+      courseDescription?: string | null;
+      programs?: { name: string }[];
+    };
+    academicYear?: string;
+    semester?: string;
+    yearLevel?: number;
+  },
+): string | undefined {
+  if (!meta.course) return undefined;
+  const key = normalizedMetaKey(name);
+  const { course, academicYear, semester, yearLevel } = meta;
+
+  const titleMatch =
+    key === "title" ||
+    key === "coursename" ||
+    key === "coursetitle" ||
+    key === "nameofcourse" ||
+    key === "subject" ||
+    key === "subjecttitle" ||
+    key === "coursesubject" ||
+    (key.includes("course") && key.includes("title"));
+  if (titleMatch) return course.title ?? "";
+
+  const codeMatch =
+    key === "coursecode" ||
+    key === "code" ||
+    key === "subjectcode" ||
+    key === "catalognumber" ||
+    key === "coursesnumber" ||
+    (key.includes("course") && key.includes("code"));
+  if (codeMatch) return course.courseCode ?? "";
+
+  const unitsMatch =
+    key === "units" ||
+    key === "lecunits" ||
+    key === "creditunits" ||
+    key === "numberofunits" ||
+    key === "courseunits" ||
+    key.endsWith("units") ||
+    (key.includes("credit") && key.includes("unit"));
+  if (unitsMatch)
+    return course.units === undefined || course.units === null
+      ? ""
+      : String(course.units);
+
+  const descMatch =
+    key === "description" ||
+    key === "coursedescription" ||
+    key === "courseabstract" ||
+    key === "overview" ||
+    key === "courseoverview" ||
+    (key.includes("course") && key.includes("description"));
+  if (descMatch) return course.courseDescription ?? "";
+
+  if (key === "semester") return semester ?? "";
+
+  if (
+    key === "academicyear" ||
+    key === "schoolyear" ||
+    key === "schyear"
+  )
+    return academicYear ?? "";
+
+  if (
+    key === "yearlevel" ||
+    key === "gradelevel" ||
+    key === "studentyear" ||
+    key === "yearlvl"
+  )
+    return meta.yearLevel === undefined || meta.yearLevel === null
+      ? ""
+      : String(meta.yearLevel);
+
+  const programMatch =
+    key === "program" ||
+    key === "programs" ||
+    key === "programname" ||
+    key === "degreeprogram" ||
+    key === "courseprogram" ||
+    (key.includes("program") && key.includes("name"));
+  if (programMatch) {
+    const programs = course.programs ?? [];
+    return programs.map((p) => p.name).join(", ");
+  }
+
+  return undefined;
+}
+
+/** Detect metadata placeholders when course context is unavailable (e.g. sidebar section list). */
+function matchesCourseMetadataVariableName(name: string): boolean {
+  return (
+    inferCourseMetadataByVariableName(name, {
+      course: {
+        title: " ",
+        courseCode: " ",
+        units: 1,
+        courseDescription: " ",
+        programs: [{ name: " " }],
+      },
+      academicYear: " ",
+      semester: " ",
+      yearLevel: 1,
+    }) !== undefined
+  );
+}
+
+/** Source-of-truth / syllabus metadata variables — not initial landing targets. */
+export function isDraftLandingExcludedSection(
+  section: EditableSyllabusSection,
+): boolean {
+  if (section.kind !== "variable") return false;
+
+  const candidates = [section.id, section.field.name, section.label];
+  if (candidates.some((n) => matchesCourseMetadataVariableName(n))) return true;
+
+  const blob = normalizedMetaKey(candidates.join(" "));
+  if (blob.includes("instructoremail")) return true;
+  if (blob.includes("instructor") && blob.includes("email")) return true;
+
+  return false;
+}
+
+function isCourseMetadataLikeVariable(
+  name: string,
+  meta: {
+    course?: {
+      courseCode?: string;
+      title?: string;
+      units?: number;
+      courseDescription?: string | null;
+      programs?: { name: string }[];
+    };
+    academicYear?: string;
+    semester?: string;
+    yearLevel?: number;
+  },
+): boolean {
+  if (COURSE_METADATA_FIELDS.has(name)) return true;
+  if (!meta.course) return matchesCourseMetadataVariableName(name);
+  return inferCourseMetadataByVariableName(name, meta) !== undefined;
+}
 
 export function getEditableSections(
   structure: TemplateStructure,
 ): EditableSyllabusSection[] {
   const variableSections =
     structure.variables
-      ?.filter((field) => !field.locked)
+      ?.filter(
+        (field) =>
+          !field.locked ||
+          COURSE_METADATA_FIELDS.has(field.name) ||
+          matchesCourseMetadataVariableName(field.name),
+      )
       .map((field) => ({
         id: field.name,
         label: toSafeHeaderCase(field.name),
         kind: "variable" as const,
         field,
+        readOnly: !!field.locked,
       })) ?? [];
 
   const loopSections =
     structure.loops?.flatMap((loop) => {
       const fields = getEditableLoopFields(loop);
       if (fields.length === 0) return [];
+
+      const fieldNames = fields.map((field) => field.name);
 
       return [
         {
@@ -42,6 +231,8 @@ export function getEditableSections(
           fields,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
           minLength: MIN_LOOP_LENGTHS[loop.name],
+          maxLength: MAX_LOOP_LENGTHS[loop.name],
+          hideAddRow: isCurriculumPoCoMatrixLoop(loop.name, fieldNames),
         },
       ];
     }) ?? [];
@@ -56,14 +247,40 @@ export function getEditableLoopFields(loop: TemplateLoop) {
 export function normalizeDraftContents({
   contents,
   structure,
+  course,
+  academicYear,
+  semester,
+  yearLevel,
 }: {
   contents: Record<string, unknown>;
   structure: TemplateStructure;
+  course?: {
+    courseCode?: string;
+    title?: string;
+    units?: number;
+    courseDescription?: string | null;
+    programs?: { name: string }[];
+  };
+  academicYear?: string;
+  semester?: string;
+  yearLevel?: number;
 }): SyllabusContents {
   const normalized: SyllabusContents = {};
 
+  const metaCtx = {
+    course,
+    academicYear,
+    semester,
+    yearLevel,
+  };
+
   for (const variable of structure.variables ?? []) {
-    if (variable.locked) continue;
+    if (
+      variable.locked &&
+      !isCourseMetadataLikeVariable(variable.name, metaCtx)
+    ) {
+      continue;
+    }
     normalized[variable.name] = toStringValue(contents[variable.name]);
   }
 
@@ -82,30 +299,98 @@ export function normalizeDraftContents({
       ),
     );
 
+    const fieldNames = editableFields.map((field) => field.name);
+    const collapsedRows = collapseCurriculumPoCoLoopRows(
+      loop.name,
+      normalizedRows,
+      fieldNames,
+    );
+
     const fixedLength = FIXED_LOOP_LENGTHS[loop.name];
     const minLength = MIN_LOOP_LENGTHS[loop.name];
-    const fieldNames = editableFields.map((field) => field.name);
+    const maxLength = MAX_LOOP_LENGTHS[loop.name];
 
     if (typeof fixedLength === "number") {
       normalized[loop.name] = resizeRows(
-        normalizedRows,
+        collapsedRows,
         fixedLength,
         fieldNames,
       );
       continue;
     }
 
-    normalized[loop.name] =
+    let nextRows =
       typeof minLength === "number"
-        ? padRows(normalizedRows, minLength, fieldNames)
-        : normalizedRows;
+        ? padRows(collapsedRows, minLength, fieldNames)
+        : collapsedRows;
+
+    if (typeof maxLength === "number" && nextRows.length > maxLength) {
+      nextRows = nextRows.slice(0, maxLength);
+    }
+
+    normalized[loop.name] = nextRows;
   }
 
-  return normalized;
+  return populateCourseMetadata({
+    contents: normalized,
+    structure,
+    course,
+    academicYear,
+    semester,
+    yearLevel,
+  });
 }
 
 export function buildEmptyLoopRow(fieldNames: string[]): SyllabusLoopRow {
   return Object.fromEntries(fieldNames.map((name) => [name, ""]));
+}
+
+function normalizeTemplateFieldKey(name: string) {
+  return String(name ?? "")
+    .toLowerCase()
+    .replace(/_/g, "");
+}
+
+/** Curriculum map loops use one logical row (multiline PO / CO cells). */
+export function isCurriculumPoCoMatrixLoop(
+  loopName: string,
+  fieldNames: string[],
+): boolean {
+  if (!normalizeTemplateFieldKey(loopName).includes("curriculum")) return false;
+  const keys = new Set(fieldNames.map((n) => normalizeTemplateFieldKey(n)));
+  return keys.has("po") && keys.has("co");
+}
+
+/**
+ * PO/CO curriculum map loops are stored as an array in JSON (AI, imports),
+ * but edited as one row with newline-separated PO and CO columns so the draft UI
+ * does not paginate one matrix row per outcome pair.
+ */
+export function collapseCurriculumPoCoLoopRows(
+  loopName: string,
+  rows: SyllabusLoopRow[],
+  fieldNames: string[],
+): SyllabusLoopRow[] {
+  if (rows.length <= 1) return rows;
+
+  if (!isCurriculumPoCoMatrixLoop(loopName, fieldNames)) return rows;
+
+  const poKey = fieldNames.find((n) => normalizeTemplateFieldKey(n) === "po");
+  const coKey = fieldNames.find((n) => normalizeTemplateFieldKey(n) === "co");
+  if (!poKey || !coKey) return rows;
+
+  const poParts = rows
+    .map((r) => toStringValue(r[poKey]).trim())
+    .filter(Boolean);
+  const coParts = rows
+    .map((r) => toStringValue(r[coKey]).trim())
+    .filter(Boolean);
+
+  const merged = buildEmptyLoopRow(fieldNames);
+  merged[poKey] = poParts.join("\n\n");
+  merged[coKey] = coParts.join("\n\n");
+
+  return [merged];
 }
 
 export function getSectionProgress(
@@ -185,4 +470,83 @@ function toProgress(completed: number, total: number): SectionProgress {
   }
 
   return { completed, total, status: "active" };
+}
+
+function populateCourseMetadata({
+  contents,
+  structure,
+  course,
+  academicYear,
+  semester,
+  yearLevel,
+}: {
+  contents: SyllabusContents;
+  structure: TemplateStructure;
+  course?: {
+    courseCode?: string;
+    title?: string;
+    units?: number;
+    courseDescription?: string | null;
+    programs?: { name: string }[];
+  };
+  academicYear?: string;
+  semester?: string;
+  yearLevel?: number;
+}): SyllabusContents {
+  if (!course) return contents;
+
+  const metaCtx = { course, academicYear, semester, yearLevel };
+
+  const exactValues: Record<string, string> = {
+    course_title: course.title ?? "",
+    courseTitle: course.title ?? "",
+    title: course.title ?? "",
+    course_code: course.courseCode ?? "",
+    courseCode: course.courseCode ?? "",
+    code: course.courseCode ?? "",
+    course_description: course.courseDescription ?? "",
+    courseDescription: course.courseDescription ?? "",
+    description: course.courseDescription ?? "",
+    units:
+      course.units === undefined || course.units === null
+        ? ""
+        : String(course.units),
+    semester: semester ?? "",
+    academic_year: academicYear ?? "",
+    academicYear: academicYear ?? "",
+    year_level:
+      yearLevel === undefined || yearLevel === null ? "" : String(yearLevel),
+    yearLevel:
+      yearLevel === undefined || yearLevel === null ? "" : String(yearLevel),
+    program_name:
+      course.programs?.map((program) => program.name).join(", ") ?? "",
+    programName:
+      course.programs?.map((program) => program.name).join(", ") ?? "",
+  };
+
+  let next = Object.fromEntries(
+    Object.entries(contents).map(([key, value]) => [
+      key,
+      typeof value === "string" &&
+      value.trim() === "" &&
+      Object.prototype.hasOwnProperty.call(exactValues, key)
+        ? exactValues[key]
+        : value,
+    ]),
+  ) as SyllabusContents;
+
+  for (const variable of structure.variables ?? []) {
+    const cur = next[variable.name];
+    const empty =
+      cur === undefined ||
+      cur === null ||
+      (typeof cur === "string" && !cur.trim());
+    if (!empty) continue;
+    const inferred = inferCourseMetadataByVariableName(variable.name, metaCtx);
+    if (inferred !== undefined) {
+      next[variable.name] = inferred;
+    }
+  }
+
+  return next;
 }

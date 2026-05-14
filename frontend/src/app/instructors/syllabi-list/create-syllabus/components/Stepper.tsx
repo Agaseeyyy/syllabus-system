@@ -74,7 +74,7 @@ export function Stepper({ step }: { step: number }) {
         transition={{ duration: 0.3, ease: "easeOut" }}
         className="h-0.5 w-24 mt-5"
       />
-      <StepNode label="Settings & AI" index={3} active={step === 3} />
+      <StepNode label="Program Outcomes" index={3} active={step === 3} />
     </div>
   );
 }

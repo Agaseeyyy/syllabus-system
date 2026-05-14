@@ -113,7 +113,13 @@ async function updateCourse({ courseId, instructorId, data }) {
 
   const updatedPayload = {};
 
-  for (const key of ["courseCode", "title", "units"]) {
+  for (const key of [
+    "courseCode",
+    "title",
+    "units",
+    "prerequisites",
+    "courseDescription",
+  ]) {
     if (rest[key] !== undefined) {
       updatedPayload[key] = rest[key];
     }

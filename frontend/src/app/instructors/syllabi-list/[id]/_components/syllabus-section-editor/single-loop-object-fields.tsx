@@ -23,6 +23,26 @@ export function SingleLoopObjectFields({
             No entry yet. Add the first entry to start this section.
           </EmptyDescription>
         </Empty>
+        {!section.hideAddRow ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="border-dashed"
+            onClick={onAddRow}
+          >
+            <Plus data-icon="inline-start" />
+            Add entry
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <LoopRowFields section={section} control={control} rowIndex={0} />
+
+      {!section.hideAddRow ? (
         <Button
           type="button"
           variant="outline"
@@ -32,23 +52,7 @@ export function SingleLoopObjectFields({
           <Plus data-icon="inline-start" />
           Add entry
         </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <LoopRowFields section={section} control={control} rowIndex={0} />
-
-      <Button
-        type="button"
-        variant="outline"
-        className="border-dashed"
-        onClick={onAddRow}
-      >
-        <Plus data-icon="inline-start" />
-        Add entry
-      </Button>
+      ) : null}
     </div>
   );
 }

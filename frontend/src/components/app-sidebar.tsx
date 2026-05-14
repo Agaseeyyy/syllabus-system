@@ -1,4 +1,4 @@
-'use client';
+"use client";
 import {
   IconBook,
   IconCamera,
@@ -12,10 +12,10 @@ import {
   IconReport,
   IconSearch,
   IconSettings,
-} from '@tabler/icons-react';
+} from "@tabler/icons-react";
 
-import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -25,130 +25,131 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-} from '@/components/ui/sidebar';
-import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from 'lucide-react';
-import Link from 'next/link';
-import { authClient } from '@/lib/auth-client';
-import { useRouter } from 'next/navigation';
-import { useTopLoader } from 'nextjs-toploader';
+} from "@/components/ui/sidebar";
+import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from "lucide-react";
+import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+import { useTopLoader } from "nextjs-toploader";
+import Image from "next/image";
 
 const data = {
   navMain: [
     {
-      title: 'Dashboard',
-      url: '/instructors/dashboard',
+      title: "Dashboard",
+      url: "/instructors/dashboard",
       icon: IconDashboard,
     },
     {
-      title: 'My Syllabi',
-      url: '/instructors/syllabi',
+      title: "My Syllabi",
+      url: "/instructors/syllabi",
       icon: IconChartBar,
       subItems: [
         {
-          title: 'Syllabi List',
-          url: '/instructors/syllabi-list',
+          title: "Syllabi List",
+          url: "/instructors/syllabi-list",
         },
         {
-          title: 'Create Syllabus',
-          url: '/instructors/syllabi-list/create-syllabus',
+          title: "Create Syllabus",
+          url: "/instructors/syllabi-list/create-syllabus",
         },
       ],
     },
     {
-      title: 'Templates',
-      url: '/instructors/template-library',
+      title: "Templates",
+      url: "/instructors/template-library",
       icon: LayoutTemplateIcon,
     },
     {
-      title: 'Courses',
-      url: '/instructors/courses',
+      title: "Courses",
+      url: "/instructors/courses",
       icon: IconBook,
     },
     {
-      title: 'Repository',
-      url: '/instructors/repository',
+      title: "Repository",
+      url: "/instructors/repository",
       icon: FolderKanban,
     },
   ],
   navClouds: [
     {
-      title: 'Capture',
+      title: "Capture",
       icon: IconCamera,
       isActive: true,
-      url: '#',
+      url: "#",
       items: [
         {
-          title: 'Active Proposals',
-          url: '#',
+          title: "Active Proposals",
+          url: "#",
         },
         {
-          title: 'Archived',
-          url: '#',
+          title: "Archived",
+          url: "#",
         },
       ],
     },
     {
-      title: 'Proposal',
+      title: "Proposal",
       icon: IconFileDescription,
-      url: '#',
+      url: "#",
       items: [
         {
-          title: 'Active Proposals',
-          url: '#',
+          title: "Active Proposals",
+          url: "#",
         },
         {
-          title: 'Archived',
-          url: '#',
+          title: "Archived",
+          url: "#",
         },
       ],
     },
     {
-      title: 'Prompts',
+      title: "Prompts",
       icon: IconFileAi,
-      url: '#',
+      url: "#",
       items: [
         {
-          title: 'Active Proposals',
-          url: '#',
+          title: "Active Proposals",
+          url: "#",
         },
         {
-          title: 'Archived',
-          url: '#',
+          title: "Archived",
+          url: "#",
         },
       ],
     },
   ],
   navSecondary: [
     {
-      title: 'Settings',
-      url: '#',
+      title: "Settings",
+      url: "#",
       icon: IconSettings,
     },
     {
-      title: 'Get Help',
-      url: '#',
+      title: "Get Help",
+      url: "#",
       icon: IconHelp,
     },
     {
-      title: 'Search',
-      url: '#',
+      title: "Search",
+      url: "#",
       icon: IconSearch,
     },
   ],
   documents: [
     {
-      name: 'Data Library',
-      url: '#',
+      name: "Data Library",
+      url: "#",
       icon: IconDatabase,
     },
     {
-      name: 'Reports',
-      url: '#',
+      name: "Reports",
+      url: "#",
       icon: IconReport,
     },
     {
-      name: 'Word Assistant',
-      url: '#',
+      name: "Word Assistant",
+      url: "#",
       icon: IconFileWord,
     },
   ],
@@ -159,9 +160,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const loader = useTopLoader();
   const { data: session } = authClient.useSession();
   const user = {
-    name: session?.user.name ?? '',
-    email: session?.user.email ?? '',
-    avatar: session?.user.image ?? '',
+    name: session?.user.name ?? "",
+    email: session?.user.email ?? "",
+    avatar: session?.user.image ?? "",
   };
 
   async function handleLogout() {
@@ -173,7 +174,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar
-      collapsible={props.collapsible || 'icon'}
+      collapsible={props.collapsible || "icon"}
       {...props}
       className="bg-background group-data-[variant=sidebar]:p-0!"
       variant="sidebar"
@@ -183,16 +184,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
               <Link href="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shrink-0">
-                  <PencilLineIcon className="size-4" />
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <Image
+                    src={"/img/logo.png"}
+                    alt="logo"
+                    width={32}
+                    height={32}
+                    loading="lazy"
+                  />
                 </div>
 
                 <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-semibold text-foreground">
-                    Syllabus<span className="text-primary">Pilot</span>
+                    CSPC<span className="text-primary">SAM</span>
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    SYLLABUS SYSTEM
+                    SYLLABUS ASSISTANT MANAGER
                   </span>
                 </div>
               </Link>

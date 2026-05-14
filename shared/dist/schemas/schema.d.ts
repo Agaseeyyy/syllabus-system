@@ -32,6 +32,7 @@ declare const Syllabus: z.ZodObject<{
     archived: z.ZodOptional<z.ZodBoolean>;
     deprecated: z.ZodOptional<z.ZodBoolean>;
     contents: z.ZodOptional<z.ZodJSONSchema>;
+    selectedProgramOutcomes: z.ZodOptional<z.ZodJSONSchema>;
     approvedAt: z.ZodOptional<z.ZodISODateTime>;
     approvedBy: z.ZodOptional<z.ZodString>;
     rejectedAt: z.ZodOptional<z.ZodISODateTime>;

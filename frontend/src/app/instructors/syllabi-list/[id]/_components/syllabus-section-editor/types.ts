@@ -1,9 +1,20 @@
 import type { Control, Path, UseFormSetValue } from "react-hook-form";
 import type {
   EditableLoopSection,
+  SyllabusContents,
   SyllabusDraftFormValues,
   SyllabusLoopRow,
 } from "../../types";
+
+export type SectionAiBindings = {
+  pendingForSection: SyllabusContents[string] | undefined;
+  isGeneratingThisSection: boolean;
+  sectionAiDisabled: boolean;
+  sectionAiDisabledHint?: string;
+  onAcceptSectionPending: () => void;
+  onRejectSectionPending: () => void;
+  onRegenerateSection: (instruction: string) => void;
+};
 
 export type SectionControl = Control<SyllabusDraftFormValues>;
 

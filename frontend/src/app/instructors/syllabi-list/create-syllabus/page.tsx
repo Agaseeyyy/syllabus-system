@@ -1,10 +1,18 @@
 import { headers } from "next/headers";
 import { CreateSyllabusWizard } from "./components/CreateSyllabusWizard";
-import type { Course } from "./types";
 import { getTemplates } from "../../(main)/template-library/action";
 import { Template } from "../../(main)/template-library/type";
 
 export const dynamic = "force-dynamic";
+
+type ApiCourse = {
+  id: string;
+  courseCode: string;
+  title: string;
+  units: number;
+  courseDescription?: string | null;
+  classes: { type: string }[];
+};
 
 export default async function CreateSyllabusPage() {
   let courses = [];
@@ -30,11 +38,12 @@ export default async function CreateSyllabusPage() {
     }
 
     const json = await res.json();
-    courses = json.map((course: Course) => ({
+    courses = json.map((course: ApiCourse) => ({
       id: course.id,
       title: course.title,
-      code: course.code,
+      code: course.courseCode,
       units: course.units + " units",
+      courseDescription: course.courseDescription ?? null,
       classes: course.classes
         .map((classItem: { type: string }) =>
           classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),

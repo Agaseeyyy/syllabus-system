@@ -13,6 +13,7 @@ import type { LoopRowsProps, SyllabusPath } from "./types";
 
 type ListLoopFieldsProps = LoopRowsProps & {
   minLength: number;
+  maxLength?: number;
   onAddRow: () => void;
   onRemoveRow: (rowIndex: number) => void;
 };
@@ -22,6 +23,7 @@ export function ListLoopFields({
   control,
   rows,
   minLength,
+  maxLength,
   onAddRow,
   onRemoveRow,
 }: ListLoopFieldsProps) {
@@ -85,6 +87,7 @@ export function ListLoopFields({
         type="button"
         variant="outline"
         className="border-dashed"
+        disabled={typeof maxLength === "number" && rows.length >= maxLength}
         onClick={onAddRow}
       >
         <Plus data-icon="inline-start" />

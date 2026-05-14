@@ -1,150 +1,200 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { useMemo } from "react";
+import { BotIcon, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import { CONTEXT_COPY, PROGRAM_OUTCOMES } from "./data";
-import { getSuggestions, inferCopilotContext } from "./helpers";
-import { ProgramOutcomesTab } from "./program-outcomes-tab";
-import { PromptComposer } from "./prompt-composer";
-import { SuggestionsTab } from "./suggestions-tab";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { SidebarGroupLabel } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+
+import { CONTEXT_COPY } from "./data";
+import { inferCopilotContext } from "./helpers";
+import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import type { AICopilotPanelProps } from "./types";
 
-export function AICopilotPanel({ activeSection }: AICopilotPanelProps) {
+export function AICopilotPanel({
+  activeSection,
+  selectedProgramOutcomes,
+  fullDraftInstruction,
+  onFullDraftInstructionChange,
+  isGeneratingFull,
+  isInlineSectionGenerating,
+  pendingSectionCount,
+  onGenerateFullDraft,
+  onAcceptAllPending,
+  fullDraftReviewBannerCount,
+  onDismissFullDraftBanner,
+  onReviewSuggestions,
+}: AICopilotPanelProps) {
   const context = useMemo(
     () => inferCopilotContext(activeSection),
     [activeSection],
   );
-  const [selectedOutcomeIds, setSelectedOutcomeIds] = useState(["PO3", "PO4"]);
-  const [submittedOutcomeIds, setSubmittedOutcomeIds] = useState([
-    "PO3",
-    "PO4",
-  ]);
-  const [acceptedIds, setAcceptedIds] = useState<string[]>([]);
-  const [prompt, setPrompt] = useState("");
   const copy = CONTEXT_COPY[context];
-  const selectedOutcomes = PROGRAM_OUTCOMES.filter((outcome) =>
-    selectedOutcomeIds.includes(outcome.id),
-  );
-  const suggestions = useMemo(
-    () => getSuggestions(context, submittedOutcomeIds),
-    [context, submittedOutcomeIds],
-  );
-  const hasPendingOutcomeSelection =
-    selectedOutcomeIds.slice().sort().join(",") !==
-    submittedOutcomeIds.slice().sort().join(",");
+  const canUseAi = selectedProgramOutcomes.length > 0;
+  const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
 
-  function toggleOutcome(outcomeId: string) {
-    setSelectedOutcomeIds((current) =>
-      current.includes(outcomeId)
-        ? current.filter((id) => id !== outcomeId)
-        : [...current, outcomeId],
-    );
-  }
-
-  function acceptSuggestion(suggestionId: string) {
-    setAcceptedIds((current) =>
-      current.includes(suggestionId) ? current : [...current, suggestionId],
-    );
-    toast.success("Suggestion marked for review");
-  }
-
-  async function copySuggestion(text: string) {
-    await navigator.clipboard.writeText(text);
-    toast.success("Suggestion copied");
-  }
-
-  function sendPrompt() {
-    if (!prompt.trim()) return;
-    toast.info("Mock prompt captured");
-    setPrompt("");
-  }
-
-  function generateSuggestions() {
-    if (selectedOutcomeIds.length === 0) {
-      toast.error("Select at least one program outcome");
-      return;
-    }
-
-    setSubmittedOutcomeIds(selectedOutcomeIds);
-    setAcceptedIds([]);
-    toast.success("Suggestions generated from selected outcomes");
+  async function handleGenerateFullDraft() {
+    await onGenerateFullDraft();
   }
 
   return (
-    <aside className="hidden h-full w-96 shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground xl:flex">
-      <header className="flex flex-col gap-2 p-4">
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
+      <header className="flex shrink-0 flex-col gap-2 px-4 pb-3 pt-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <Sparkles data-icon="inline-start" />
-            <span className="truncate">Syllabus Assistant</span>
+          <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
+            <BotIcon
+              className="shrink-0 text-muted-foreground size-6"
+              aria-hidden
+            />
+            <span className="truncate text-sm">SAM</span>
           </h2>
-          <Badge variant="outline" className="max-w-32 truncate">
-            {activeSection?.label ?? "Idle"}
+          <Badge variant="outline" className="max-w-[40%] shrink-0 truncate">
+            {activeSection?.label ?? "—"}
           </Badge>
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {copy.description}
-        </p>
+        <p className="text-muted-foreground text-sm">{copy.description}</p>
       </header>
+
       <Separator />
 
-      <Tabs defaultValue="suggestions" className="min-h-0 flex-1 gap-0">
-        <div className="p-3">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="suggestions">Suggestions</TabsTrigger>
-            <TabsTrigger value="outcomes" disabled={context !== "framework"}>
-              Program Outcomes
-            </TabsTrigger>
-          </TabsList>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pb-2 pt-4">
+        <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+          Selected Program Outcomes (Reference)
+        </SidebarGroupLabel>
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="flex flex-col gap-3 pr-3 pb-2">
+            {selectedProgramOutcomes.length > 0 ? (
+              <ProgramOutcomesReference
+                selectedOutcomes={selectedProgramOutcomes}
+              />
+            ) : (
+              <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
+                <EmptyDescription>
+                  No program outcomes on this draft. They are set when the
+                  syllabus is created.
+                </EmptyDescription>
+              </Empty>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+
+      {fullDraftReviewBannerCount !== null && fullDraftReviewBannerCount > 0 ? (
+        <>
+          <div className="flex shrink-0 flex-col gap-3 px-4 py-3">
+            <Card className="border-primary/35 bg-primary/10" size="sm">
+              <CardHeader>
+                <CardTitle>
+                  {fullDraftReviewBannerCount} section suggestion
+                  {fullDraftReviewBannerCount === 1 ? "" : "s"} ready
+                </CardTitle>
+                <CardDescription>
+                  Review them in the section list or open each section to accept
+                  individually.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-0">
+                <Button type="button" onClick={onReviewSuggestions}>
+                  Review suggestions
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pendingSectionCount === 0}
+                  onClick={() => onAcceptAllPending()}
+                >
+                  Accept all
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-muted-foreground"
+                  onClick={onDismissFullDraftBanner}
+                >
+                  Dismiss notice
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      ) : null}
+
+      <section className="flex shrink-0 flex-col gap-4 px-4 pb-5 pt-4">
+        <div className="flex flex-col gap-2">
+          <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+            Full Syllabus Draft
+          </SidebarGroupLabel>
+          <p className="text-muted-foreground text-xs">
+            Generates suggestions for many sections at once. Nothing applies
+            until you accept each section inline (or use Accept all below).
+          </p>
         </div>
-        <Separator />
 
-        <TabsContent
-          value="suggestions"
-          className="min-h-0 data-[state=inactive]:hidden"
+        <Textarea
+          value={fullDraftInstruction}
+          rows={4}
+          disabled={!canUseAi || isGeneratingFull}
+          placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
+          className="max-h-32 max-w-prose resize-none scroll-auto"
+          onChange={(e) => onFullDraftInstructionChange(e.target.value)}
+        />
+
+        <Button
+          type="button"
+          className="w-full"
+          disabled={!canUseAi || fullDraftBusy}
+          onClick={() => void handleGenerateFullDraft()}
         >
-          <SuggestionsTab
-            title={copy.title}
-            contextIsFramework={context === "framework"}
-            submittedOutcomeCount={submittedOutcomeIds.length}
-            suggestions={suggestions}
-            acceptedIds={acceptedIds}
-            onAccept={acceptSuggestion}
-            onCopy={copySuggestion}
-          />
-        </TabsContent>
+          {isGeneratingFull ? (
+            <>
+              <Spinner data-icon="inline-start" />
+              Generating…
+            </>
+          ) : (
+            "Generate full draft"
+          )}
+        </Button>
 
-        <TabsContent
-          value="outcomes"
-          className="min-h-0 data-[state=inactive]:hidden"
-        >
-          <ProgramOutcomesTab
-            selectedOutcomeIds={selectedOutcomeIds}
-            selectedOutcomes={selectedOutcomes}
-            hasPendingSelection={hasPendingOutcomeSelection}
-            onToggleOutcome={toggleOutcome}
-            onGenerateSuggestions={generateSuggestions}
-          />
-        </TabsContent>
-      </Tabs>
+        {fullDraftReviewBannerCount === null ||
+        fullDraftReviewBannerCount === 0 ? (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-auto"
+              disabled={pendingSectionCount === 0}
+              onClick={() => onAcceptAllPending()}
+            >
+              Accept all pending ({pendingSectionCount})
+            </Button>
+          </div>
+        ) : null}
 
-      <PromptComposer
-        prompt={prompt}
-        showReset={acceptedIds.length > 0}
-        onPromptChange={setPrompt}
-        onResetReviews={() => setAcceptedIds([])}
-        onSendPrompt={sendPrompt}
-      />
-    </aside>
+        {!canUseAi ? (
+          <p className="text-center text-muted-foreground">
+            Select at least one program outcome on this syllabus to enable AI
+            generation.
+          </p>
+        ) : isInlineSectionGenerating ? (
+          <p className="text-center text-muted-foreground">
+            Finish the in-progress section regeneration before running a full
+            draft.
+          </p>
+        ) : null}
+      </section>
+    </div>
   );
 }

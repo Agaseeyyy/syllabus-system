@@ -10,20 +10,25 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { buildEmptyLoopRow } from "@/utils/syllabus.utils";
+import { toSafeHeaderCase } from "@/lib/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";
 import type { SyllabusLoopRow } from "../../types";
+import type { SectionAiBindings } from "./types";
+import { SectionAiInline } from "./section-ai-inline";
 import type { LoopEditorProps, SetSyllabusValue, SyllabusPath } from "./types";
 
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
+  sectionAi?: SectionAiBindings;
 };
 
 export function LoopSectionEditor({
   section,
   control,
   setValue,
+  sectionAi,
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
@@ -36,6 +41,7 @@ export function LoopSectionEditor({
   );
   const isFixed = typeof section.fixedLength === "number";
   const minLength = section.minLength ?? 0;
+  const maxLength = section.maxLength;
   const isSingleFieldLoop = section.fields.length === 1;
   const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 1);
 
@@ -58,10 +64,13 @@ export function LoopSectionEditor({
   }, [fieldNames, minLength, rows]);
 
   function addRow() {
+    if (section.hideAddRow) return;
+    if (typeof maxLength === "number" && rows.length >= maxLength) return;
     setRows([...rows, buildEmptyLoopRow(fieldNames)]);
   }
 
   function removeRow(rowIndex: number) {
+    if (section.hideAddRow) return;
     if (rows.length <= minLength) return;
     setRows(rows.filter((_, index) => index !== rowIndex));
   }
@@ -73,11 +82,23 @@ export function LoopSectionEditor({
           <div className="flex flex-col gap-1.5">
             <CardTitle>{section.label}</CardTitle>
             <CardDescription>
-              {getLoopSectionDescription(isFixed, isSingleFieldLoop, minLength)}
+              {getLoopSectionDescription(
+                isFixed,
+                isSingleFieldLoop,
+                minLength,
+                maxLength,
+                section.hideAddRow,
+              )}
             </CardDescription>
           </div>
           {isFixed ? (
-            <Badge variant="outline">{section.fixedLength} weeks</Badge>
+            <Badge variant="outline">{section.fixedLength} rows</Badge>
+          ) : typeof minLength === "number" &&
+            minLength > 0 &&
+            typeof maxLength === "number" ? (
+            <Badge variant="outline">
+              {minLength}–{maxLength} rows
+            </Badge>
           ) : minLength > 0 ? (
             <Badge variant="outline">Minimum {minLength}</Badge>
           ) : null}
@@ -90,6 +111,7 @@ export function LoopSectionEditor({
             control={control}
             rows={rows}
             minLength={minLength}
+            maxLength={maxLength}
             onAddRow={addRow}
             onRemoveRow={removeRow}
           />
@@ -110,6 +132,26 @@ export function LoopSectionEditor({
             onAddRow={addRow}
           />
         )}
+        {sectionAi ? (
+          <SectionAiInline
+            sectionId={section.id}
+            pending={
+              Array.isArray(sectionAi.pendingForSection)
+                ? sectionAi.pendingForSection
+                : undefined
+            }
+            loopPreviewColumns={section.fields.map((field) => ({
+              name: field.name,
+              label: toSafeHeaderCase(field.name),
+            }))}
+            isGenerating={sectionAi.isGeneratingThisSection}
+            disabled={sectionAi.sectionAiDisabled}
+            disabledHint={sectionAi.sectionAiDisabledHint}
+            onAccept={sectionAi.onAcceptSectionPending}
+            onReject={sectionAi.onRejectSectionPending}
+            onRegenerate={sectionAi.onRegenerateSection}
+          />
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -119,9 +161,19 @@ function getLoopSectionDescription(
   isFixed: boolean,
   isSingleFieldLoop: boolean,
   minLength: number,
+  maxLength: number | undefined,
+  hideAddRow?: boolean,
 ) {
-  if (isFixed) return "Complete the scheduled weeks.";
-  if (!isSingleFieldLoop) return "Add as many entries as this section needs.";
+  if (hideAddRow && !isFixed) {
+    return "Use one entry per section. Separate each PO or CO block with a blank line inside the field.";
+  }
+  if (isFixed) return "Complete every row in this fixed-length list.";
+  if (!isSingleFieldLoop) {
+    if (typeof maxLength === "number" && minLength > 0) {
+      return `Use ${minLength}–${maxLength} rows. Put week or multi-week spans in the duration field (e.g. Week 2 or Weeks 3–4), not in the row labels.`;
+    }
+    return "Add as many entries as this section needs.";
+  }
   return minLength > 0
     ? `Maintain at least ${minLength} entries in this list.`
     : "Add each item as a separate list entry.";

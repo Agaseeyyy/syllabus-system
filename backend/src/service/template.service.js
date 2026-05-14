@@ -1,14 +1,14 @@
-const { prisma } = require('../config/db');
-const { Template } = require('@syllabus-system/shared');
-const fs = require('fs');
-const path = require('path');
-const { TemplateHandler } = require('easy-template-x');
-const { processRichTextFields } = require('../utils/html-to-ooxml.util');
-const { AppError } = require('../utils/app-error.utils');
+const { prisma } = require("../config/db");
+const { Template } = require("@syllabus-system/shared");
+const fs = require("fs");
+const path = require("path");
+const { TemplateHandler } = require("easy-template-x");
+const { processRichTextFields } = require("../utils/html-to-ooxml.util");
+const { AppError } = require("../utils/app-error.utils");
 const {
   validateTemplateData,
   extractTemplateStructure,
-} = require('../utils/template.utils');
+} = require("../utils/template.utils");
 
 async function listTemplates() {
   const templates = await prisma.template.findMany({
@@ -46,13 +46,13 @@ async function createTemplate(data) {
     try {
       structure = await extractTemplateStructure(data.path);
       console.log(
-        '[template.service] Extracted structure:',
-        JSON.stringify(structure)
+        "[template.service] Extracted structure:",
+        JSON.stringify(structure),
       );
     } catch (err) {
       console.error(
-        '[template.service] Failed to extract structure (non-fatal):',
-        err.message
+        "[template.service] Failed to extract structure (non-fatal):",
+        err.message,
       );
     }
   }
@@ -71,7 +71,7 @@ async function createTemplate(data) {
 async function updateTemplate(id, data) {
   const existing = await prisma.template.findUnique({ where: { id } });
   if (!existing) {
-    throw new AppError('Existing template not found', 404);
+    throw new AppError("Existing template not found", 404);
   }
 
   const result = Template.partial().safeParse(data);
@@ -90,7 +90,7 @@ async function updateTemplate(id, data) {
   if (existing.path !== data.path) {
     fs.unlink(existing.path, (err) => {
       if (err) {
-        console.error('Error deleting old template file:', err);
+        console.error("Error deleting old template file:", err);
       }
     });
   }
@@ -101,7 +101,7 @@ async function updateTemplate(id, data) {
 async function deleteTemplate(id) {
   const isExisiting = await prisma.template.findFirst({ where: { id } });
   if (!isExisiting) {
-    throw new AppError('Template not found', 404);
+    throw new AppError("Template not found", 404);
   }
 
   const template = await prisma.template.delete({
@@ -111,7 +111,7 @@ async function deleteTemplate(id) {
   template.path &&
     fs.unlink(template.path, (err) => {
       if (err) {
-        console.error('Error deleting template file:', err);
+        console.error("Error deleting template file:", err);
       }
     });
 
@@ -124,16 +124,41 @@ async function generateTemplateDocument(id, data) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
   if (!template.path) {
-    throw new AppError('Template has no associated file path', 400);
+    throw new AppError("Template has no associated file path", 400);
   }
 
   validateTemplateData(template.structure, data);
 
   // Locked fields from DB always win — merged on top of user-provided data
-  const mergedData = {
-    ...data,
-    ...(template.lockedFields ?? {}),
-  };
+  // Locked fields from DB always win — merged on top of user-provided data
+  const mergedData = { ...data };
+  const lockedFields = template.lockedFields ?? {};
+
+  for (const [key, lockedValue] of Object.entries(lockedFields)) {
+    if (Array.isArray(lockedValue) && Array.isArray(mergedData[key])) {
+      const maxLength = Math.max(mergedData[key].length, lockedValue.length);
+      const newArr = [];
+      for (let i = 0; i < maxLength; i++) {
+        const dItem = mergedData[key][i] || {};
+        const lItem = lockedValue[i] || {};
+        if (
+          typeof dItem === "object" &&
+          typeof lItem === "object" &&
+          dItem !== null &&
+          lItem !== null
+        ) {
+          newArr.push({ ...dItem, ...lItem });
+        } else {
+          newArr.push(lItem !== undefined ? lItem : dItem);
+        }
+      }
+      mergedData[key] = newArr;
+    } else {
+      mergedData[key] = lockedValue;
+    }
+  }
+
+  console.log("merged: ", mergedData);
 
   const processedData = processRichTextFields(mergedData);
 

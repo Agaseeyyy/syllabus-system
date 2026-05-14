@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.68",
+    "@google/genai": "^2.0.1",
     "@prisma/adapter-better-sqlite3": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@prisma/client-runtime-utils": "^7.8.0",

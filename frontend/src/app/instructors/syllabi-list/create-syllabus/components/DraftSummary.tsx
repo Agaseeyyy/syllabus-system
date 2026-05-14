@@ -2,12 +2,10 @@ import { cn } from "@/lib/utils";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
-import { CircleCheck, FileText, Sparkles } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import type { SemesterValue, Course } from "../types";
 import { SummaryStepCard } from "./SummaryStepCard";
 
@@ -18,7 +16,7 @@ interface DraftSummaryProps {
   year: string;
   semester: SemesterValue;
   selectedCourse?: Course;
-  aiEnabled: boolean;
+  selectedOutcomeCount: number;
   onGoToStep: (s: number) => void;
 }
 
@@ -45,13 +43,13 @@ export function DraftSummary({
   year,
   semester,
   selectedCourse,
-  aiEnabled,
+  selectedOutcomeCount,
   onGoToStep,
 }: DraftSummaryProps) {
   return (
     <Sidebar
       collapsible="none"
-      className="hidden md:flex w-72! border-r border-sidebar-border"
+      className="sticky top-0 hidden h-svh w-72! border-r border-sidebar-border md:flex"
     >
       {/* Header */}
       <SidebarHeader className="border-b border-sidebar-border px-5 py-4 gap-0">
@@ -151,7 +149,7 @@ export function DraftSummary({
           )}
         </SummaryStepCard>
 
-        {/* ── Step 3: Settings & AI ── */}
+        {/* ── Step 3: Program Outcomes ── */}
         <StepDivider active={step === 3} />
 
         <SummaryStepCard
@@ -164,66 +162,20 @@ export function DraftSummary({
                   step === 3 ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                {step === 3 ? "Settings & AI" : "Step 3: Settings"}
+                Step 3: Outcomes
               </span>
             </div>
           }
         >
-          {step === 3 ? (
-            <ul className="flex flex-col gap-1.5">
-              <li className="flex items-center gap-2">
-                <FileText className="size-3.5 text-primary shrink-0" />
-                <span className="text-xs text-foreground truncate">
-                  Standard OBE
-                </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Sparkles className="size-3.5 text-primary shrink-0" />
-                <span className="text-xs text-foreground">
-                  {aiEnabled ? "AI Assisted" : "AI Disabled"}
-                </span>
-              </li>
-            </ul>
+          {selectedOutcomeCount > 0 ? (
+            <p className="text-sm font-semibold text-foreground">
+              {selectedOutcomeCount} selected
+            </p>
           ) : (
             <p className="text-sm text-muted-foreground">Pending selection…</p>
           )}
         </SummaryStepCard>
-
-        {/* ── Ready to initialize (step 3 only) ── */}
-        {step === 3 && (
-          <div className="rounded-xl border border-chart-2/40 bg-chart-2/10 p-4">
-            <div className="flex items-center gap-2 text-chart-2 font-semibold text-sm">
-              <CircleCheck className="size-4 shrink-0" />
-              Ready to Initialize
-            </div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              You have provided all necessary information.
-            </p>
-          </div>
-        )}
       </SidebarContent>
-
-      {/* AI footer */}
-      <SidebarFooter className="border-t border-sidebar-border p-4 gap-0">
-        <div className="flex items-start gap-3">
-          <div className="size-8 rounded-md bg-primary/20 text-primary grid place-items-center shrink-0">
-            <Sparkles className="size-4" />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <h4 className="text-sm font-semibold text-foreground">
-              AI Assistance Ready
-            </h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Once you select a course, our AI can draft 80% of your syllabus
-              content based on the latest curriculum standards.
-            </p>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground pt-0.5">
-              <Switch checked={aiEnabled} disabled size="sm" />
-              <span>Enable in next step</span>
-            </div>
-          </div>
-        </div>
-      </SidebarFooter>
     </Sidebar>
   );
 }

@@ -1,3 +1,5 @@
+import type { ProgramOutcome } from "@/lib/program-outcomes";
+
 export type TemplateField = {
   name: string;
   locked?: boolean;
@@ -21,6 +23,7 @@ export type SyllabusCourseMetadata = {
   courseCode: string;
   title: string;
   units?: number;
+  courseDescription?: string | null;
   programs?: { id: string; name: string }[];
 };
 
@@ -31,6 +34,7 @@ export type SyllabusDraft = {
   semester: string;
   yearLevel: number;
   course: SyllabusCourseMetadata;
+  selectedProgramOutcomes: ProgramOutcome[];
   contents: SyllabusContents;
   template: {
     structure: TemplateStructure;
@@ -42,6 +46,7 @@ export type EditableVariableSection = {
   label: string;
   kind: "variable";
   field: TemplateField;
+  readOnly?: boolean;
 };
 
 export type EditableLoopSection = {
@@ -51,6 +56,9 @@ export type EditableLoopSection = {
   fields: TemplateField[];
   fixedLength?: number;
   minLength?: number;
+  maxLength?: number;
+  /** Curriculum PO/CO matrix: one multiline row; do not offer extra loop rows. */
+  hideAddRow?: boolean;
 };
 
 export type EditableSyllabusSection =
@@ -67,4 +75,11 @@ export type SectionProgress = {
 
 export type SyllabusDraftFormValues = {
   contents: SyllabusContents;
+};
+
+export type SyllabusAiSuggestion = {
+  mode: "full" | "section";
+  targetSection?: string;
+  suggestion: Partial<SyllabusContents>;
+  sources?: { title: string; uri: string }[];
 };

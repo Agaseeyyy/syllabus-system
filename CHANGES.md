@@ -1,0 +1,220 @@
+# Changes Summary
+
+This document combines **(A)** the latest instructor-draft UX work (**Recent session**) with **(B)** cumulative milestones reflected on the feature branch (themes from `git log` and `main...HEAD` stats). Overlap between sections is intentional where both apply.
+
+## Recent session — Draft workspace & Syllabus Assistant (May 2026)
+
+This section summarizes instructor-facing work from the latest iteration: syllabus creation flow, draft landing behavior, the right-hand **Syllabus Assistant** rail, structure sidebar navigation, and how **full-draft AI** applies only to copilot-target sections (not course metadata).
+
+### Conversation arc (what we optimized)
+
+1. **Landing section** — Opening a draft focuses the first **meaningful** editable section (prefer curriculum framework, then TLM / requirements / resources), not source-of-truth metadata (course code, name, units, academic period, instructor email, etc.).
+2. **Full-draft AI scope** — Backend can return suggestions for every editable template key; the UI **filters** to sections where `inferCopilotContext` is supported so metadata does not get AI badges, pending cards, or bulk apply.
+3. **Assistant rail layout** — Single-column panel aligned with the reference design: title + active-section **Badge**, context copy, **Selected Program Outcomes (Reference)** (scrollable **Card** list per outcome), then **Full Syllabus Draft** with inline instructions **Textarea**, primary **Generate full draft**, and secondary **Accept all pending**. No modal for full draft.
+4. **shadcn alignment** — Assistant rail uses primitives (**Card**, **Empty**, **SidebarGroupLabel**, **Button**, **Textarea**, **Badge**, **Separator**, **ScrollArea**) with default typography where possible; outcome rows use **Card** (`size="sm"`) instead of custom shadows.
+5. **Structure sidebar** — **Hide filled metadata** filter: **Toggle** with **Eye** / **EyeOff**, **on by default**, tooltip carries the full label and explanation; hides completed metadata (`isDraftLandingExcludedSection` + `status === "done"`) while **always showing the active section**; **Editable Fields** count reflects the filtered list.
+
+### AI suggestion plumbing (frontend)
+
+- **`filterSuggestionToInlineAiCopilotSections`** (`ai-suggestion-mapper.ts`) — After `pickEditableSuggestionKeys`, strips keys that are not **inline copilot** sections (`isInlineAiCopilotSection`).
+- **Pending state** — Sidebar AI badges, banner counts, **Accept all**, and **Review suggestions** use the filtered pending map; accepting all merges only that slice.
+- **Effects** — When the set of pending keys changes (e.g. legacy metadata keys), state is cleaned so metadata does not stick in pending.
+- **`runFullDraftGenerate`** returns **`Promise<boolean>`** so the UI knows whether generation produced actionable suggestions.
+
+### Create syllabus wizard (same iteration)
+
+- **`DraftCreationLoadingOverlay`** — Rotating status lines while the server creates the draft workspace.
+- **Course step** — Clear messaging when only one course applies; strong selected state; **Next** only when a course is selected; optional auto-select when exactly one unlocked course exists on step 2.
+- **Program outcomes step** — Sticky selected count; clearer selected-row styling; submit CTA **Create Draft Workspace**.
+
+### Files most involved (non-exhaustive)
+
+- `frontend/src/app/instructors/syllabi-list/[id]/_components/draft-syllabus-layout/index.tsx`
+- `frontend/src/app/instructors/syllabi-list/[id]/_components/draft-syllabus-layout/ai-suggestion-mapper.ts`
+- `frontend/src/app/instructors/syllabi-list/[id]/_components/ai-copilot-panel/*`
+- `frontend/src/app/instructors/syllabi-list/[id]/_components/syllabus-structure-sidebar/index.tsx`
+- `frontend/src/app/instructors/syllabi-list/create-syllabus/components/*` (wizard, loading overlay, course / PO steps, submit form)
+- `frontend/src/utils/syllabus.utils.ts` (`isDraftLandingExcludedSection`, etc.)
+
+---
+
+## Cumulative project changes (earlier milestones & branch work)
+
+High-level themes from commits on this line of development (newest first in git; grouped by area). Not every file is listed—see `git log` / `git diff main...HEAD` for full detail.
+
+### Commits on this branch vs `main` (newest first)
+
+| Commit | Subject |
+| --- | --- |
+| `98ae528` | Interactive syllabus editor and Syllabus Assistant Manager (SAM) |
+| `3fa8d66` | AI syllabus endpoint and course catalog fields |
+| `2ce04bf` | Bulk deletion for syllabi + UI refinements |
+| `c502fad` | CRUD endpoints for courses |
+| `a0895cf` | Backend LLM service layer + temporary test endpoint |
+| `ea4efa0` | Template UI layouts + template types |
+| `223dd38` | Remove Framer Motion from AI panel; loading states for syllabus pages |
+| `3b3dc9c` | Syllabus GET route + dynamic draft routing |
+
+### Syllabus data model, shared schema & validation
+
+- **Draft lifecycle** — Introduced syllabus draft creation, template **`structure`** JSON, and shared validation for draft payloads (`shared/schemas/schema.ts` + built `dist/` artifacts kept in sync).
+- **Courses & programs** — Restructured syllabus/course shape for **multiple programs** and richer nested course metadata; seed data adjusted accordingly.
+- **Templates** — **`lockedFields`** (and related admin/template configuration) so structure and locking rules persist with each template version.
+
+### Template administration & uploads
+
+- **Backend** — Template **upload**, **versioning**, **delete**, and utilities for managing template files and metadata.
+- **Frontend (dean/admin)** — Template configuration UI: locked-field management, structure panels, **`StructureConfigPanel`** modularization, upload/configure flows (`ConfigureStructureSheet`, `UploadTemplateDialog`, `TemplateSheetState`), shared types between dean-staff and instructor template library where applicable.
+
+### Instructor experience (outside the live draft editor)
+
+- **Courses** — Instructor **courses** area with **CRUD** (`course-form-dialog`, `courses-data-table`, types, `courses.utils.ts`) backed by new/updated **course API** endpoints.
+- **Syllabus list** — **Bulk deletion**, redesigned **`SyllabiDataTable`**, list page wiring.
+- **Dashboard & repository** — Quick actions / syllabi tabs updates; repository page touched for consistency.
+- **Data fetching** — **Server-side** migration for template and course loading where previously client-driven; syllabus draft **dynamic `[id]` routing**, **GET** wiring, **`loading.tsx`**, and **`draft-skeleton`** for perceived performance.
+- **Legacy removal** — Old **`draft-syllabus`** route stack (**`BlockCanvas`**, monolithic **`DraftSyllabusLayout`**, mock **`data.ts`**) removed in favor of the **`syllabi-list/[id]`** editor shell.
+
+### Interactive syllabus draft editor (structural refactor)
+
+- **Layout** — **`DraftSyllabusLayout`**, **`DraftHeader`**, section chrome, save/dirty handling, navigation between editable sections.
+- **Editors** — **`SyllabusSectionEditor`** pipeline: **variables** (`variable-section-editor`), **loops** (`loop-section-editor`, **`PaginatedLoopFields`**, **`SingleLoopObjectFields`**, row/list helpers), readonly metadata behavior.
+- **Utilities** — Large expansion of **`syllabus.utils.ts`** (normalize contents, editable sections, progress, loop helpers, metadata inference, PO/CO collapse—see **Curriculum PO/CO matrix** below).
+- **Assistant iteration** — **`ai-copilot-panel`** introduced and iterated (types, helpers, data copy); older mock/tab variants were superseded by the integrated rail described in **Recent session**.
+- **Sidebar / status** — Initial **`syllabus-structure-sidebar`**, **`status-icon`** (legacy glyph helper; may be unused as glyphs moved inline).
+
+### AI generation & backend intelligence
+
+- **`/api/v1/ai`-style syllabus generation** — Syllabus-scoped generate endpoint and frontend server action wiring (full vs section modes, prompts, non-mutating responses).
+- **LLM layer** — Backend **LLM service** scaffolding and temporary endpoint for integration testing.
+- **Course catalog** — Additional **course catalog fields** to support syllabus/AI context.
+
+### Program chair dashboard & review workflow
+
+- **Shell** — Dashboard layout: sidebar, compliance/repository framing, notifications/badges.
+- **Review queue** — Queue page with animated layout and sidebar badge cues.
+- **Workspace** — Syllabus **review workspace** UI, modular components, progress/identity displays, **faculty** management touches.
+
+### Auth, deployment & cross-cutting frontend
+
+- **Auth** — **better-auth** hardening: **ESM** compatibility for serverless (**Vercel**), secure cookie usage, proxy configuration adjustments; frontend dependency alignment.
+- **Deploy / CI** — **`render.yaml`** and related packaging tweaks.
+- **Build tooling** — Shared package **tsup** splitting disabled to fix build errors; **pnpm lockfile** repairs.
+- **Networking** — Next **API rewrite** fix so `/api` destinations resolve correctly.
+- **Shell UI** — **`AppSidebar`** modularization, **`header-config`**, **`AppPageShell`** fluid typography, syllabus preview/workspace sheet standardization.
+- **Components** — **`multi-select`**, **`select`** adjustments, **`data-table`** polish, **`use-action-feedback`** hook improvements.
+- **Motion** — Reduced or removed **Framer Motion** in AI-adjacent flows; explicit **loading** states for syllabus views.
+
+### Packages & workspace
+
+- Root **`package.json`** / **`pnpm-lock.yaml`** churn from dependency and script updates across frontend, backend, and shared packages.
+
+---
+
+The sections below (**AI Syllabus Integration Plan** through **shadcn / Component Cleanup**) describe **accumulated** backend and frontend behavior on this branch—including draft editor mechanics, wizard flow, and AI wiring—not only the items called out in **Recent session**.
+
+## AI Syllabus Integration Plan
+
+- Planned a simple AI-assisted syllabus workflow:
+  - Select fixed Program Outcomes during syllabus creation.
+  - Generate a full syllabus draft from course title, description, year level, and selected POs.
+  - Regenerate only the active supported section by default.
+  - Keep AI output as a preview/apply action instead of directly saving to the database.
+- Chose not to add queues, AI history, streaming, or a Program Outcome database table for this pass.
+
+## Curriculum PO/CO matrix (design + behavior)
+
+- **Problem:** `curriculum_framework` is a template **loop** (array of row objects with `PO` / `CO`). AI and imports often emit **many rows**, which turned on **pagination** in the draft editor (`rows.length > 1`) and made the PO/CO map harder to scan than **one row with multiline cells**.
+- **Approach:** Keep storage as the same loop shape, but **normalize** multi-row PO/CO data into **one row**: join each column with blank lines (`\n\n`). Wizard-selected POs remain the seed for wording via create-time prefill; the draft text field stays the instructor-editable source unless we add explicit “sync from wizard” later.
+- **Wizard re-edit tradeoff:** True two-way sync between multiline draft text and checklist PO selection needs parsing or strict formatting. Simpler options are **create-only wizard**, **one-way replace PO cell from wizard** (with confirm if edited), or **no automatic sync** after create.
+
+## Backend Changes
+
+- Added `selectedProgramOutcomes` to the `Syllabus` model.
+- Updated shared syllabus validation to allow `selectedProgramOutcomes`.
+- Regenerated Prisma client and pushed the local SQLite schema.
+- Updated syllabus creation/fetching to include:
+  - selected Program Outcomes
+  - course description
+  - course metadata needed by the draft editor
+- Updated syllabus creation to prefill exposed template fields with course metadata when matching fields exist.
+- **Program outcomes → draft PO loop:** `template.utils.js` adds helpers (`normalizeStructureFieldKey`, `formatProgramOutcomesMultiline`, `prefillSelectedProgramOutcomesInContents`) so `createDraft` can fill an **unlocked** template column whose normalized name is **`po`** with **one row** of newline-separated `POx: …` lines from `selectedProgramOutcomes`, instead of leaving the matrix empty. Skips when PO is locked or not matched.
+- Fixed course update persistence for `courseDescription` and `prerequisites`.
+- Updated AI generation to support syllabus-based context:
+  - `syllabusId`
+  - `mode: "full" | "section"`
+  - `targetSection`
+  - current draft contents
+  - optional instructor prompt
+- Kept AI service non-mutating: it returns suggestions only; the frontend applies and saves through the existing draft save flow.
+- **Syllabus maintenance** — Bulk deletion path for syllabi (service/route aligned with instructor UI).
+- **Courses API** — CRUD endpoints backing instructor course catalog screens.
+
+## Frontend Draft Editor Changes
+
+- **Curriculum PO/CO loop collapse:** `syllabus.utils.ts` exports `collapseCurriculumPoCoLoopRows` and `isCurriculumPoCoMatrixLoop`. For loops whose name normalizes to include **`curriculum`** and whose editable fields include **`po`** and **`co`**, **multiple rows are merged into one** after normalization. Applied in **`normalizeDraftContents`** (load/fetch) and **`mergeAiSuggestion`** (`ai-suggestion-mapper.ts`) so AI-shaped `{ PO, CO }[]` payloads do not re-enable pagination.
+- **`hideAddRow`:** Same heuristic sets `hideAddRow` on editable loop sections so instructors use **newlines inside PO/CO fields**, not extra loop rows. `LoopSectionEditor` blocks add/remove row actions; `SingleLoopObjectFields` and `PaginatedLoopFields` hide row chrome when applicable; card copy explains single-entry / blank-line separation.
+- Replaced mock AI suggestions with real calls to `/api/v1/ai/generate-syllabus` through a server action.
+- **Syllabus Assistant rail** — Inline full-draft instructions and generate/accept flows; suggestion-ready banner with review / accept-all / dismiss; see **Recent session** above for layout and filtering rules.
+- **Structure sidebar** — Progress glyphs, optional AI badge for pending copilot suggestions, **Hide filled metadata** toggle (Eye / EyeOff), filtered section count; see **Recent session**.
+- **Draft landing** — `getDraftLandingSectionIndex` + `isDraftLandingExcludedSection` so the initial active section is not metadata-only.
+- Added an apply step so generated content updates form state first, then the instructor saves the draft.
+- Added overwrite confirmation when applying AI over existing generated-target content.
+- Added alias-aware AI mapping so output applies to real template fields:
+  - course outcomes
+  - TLM / weekly plan
+  - course requirements
+  - references / resources
+- Added references/resources section support.
+- Exposed locked course metadata fields in the editor as read-only when templates include them.
+
+## Create Syllabus Wizard Changes
+
+- Added Program Outcome selection during syllabus creation.
+- Added real year-level selection.
+- Moved syllabus template selection into the academic setup step.
+- Removed the separate “Settings & AI” step and deleted `SettingsStep.tsx`.
+- Simplified the flow to:
+  1. Academic context + template
+  2. Course selection
+  3. Program Outcomes
+- Made sidebar and footer stay fixed while step content scrolls.
+- Added `ScrollArea` inside each long step component:
+  - `AcademicStep.tsx`
+  - `CourseStep.tsx`
+  - `program-outcomes-step.tsx`
+- Split academic step internals into `academic-step-pickers.tsx` to keep component files below the 250-line guideline.
+- **Latest polish:** loading overlay on submit; course single-selection UX; program outcomes count + selected styling; submit label **Create Draft Workspace** (see **Recent session**).
+
+## shadcn / Component Cleanup
+
+- Replaced handmade UI patterns with shadcn components where relevant:
+  - `Skeleton`
+  - `Card`
+  - `Empty`
+  - `Field`
+  - `Separator`
+  - `Toggle` (structure sidebar metadata filter)
+  - `Tooltip`
+- Kept component files focused and under the requested max-length guideline after the latest refactors.
+
+## Validation Run
+
+- `rtk npx tsc --noEmit` (frontend) passed after curriculum-collapse wiring.
+- `pnpm --dir shared build` passed.
+- `pnpm --dir backend exec prisma generate` passed.
+- `pnpm --dir backend exec prisma db push` passed.
+- `pnpm --dir backend exec prisma validate` passed.
+- `pnpm --dir frontend exec tsc --noEmit --pretty false` passed after each major wiring/refactor pass.
+- Backend touched files passed `node --check`.
+- ESLint could not run because the repo currently fails before checking files with:
+  - `TypeError: expand is not a function`
+  - from the ESLint/minimatch config path.
+
+## Known Notes
+
+- Drafts already saved with **many** `curriculum_framework` rows **collapse to one row** on next load via `normalizeDraftContents`. Tabs that never refetch may still show multiple rows until reload.
+- PO prefill only targets an **unlocked** column that normalizes to **`po`**; unusual template labels may need extending `normalizeStructureFieldKey` / matching logic.
+- AI generation still depends on a valid course description; courses without one should be updated before expecting good AI output.
+- AI output is intentionally not saved automatically. The instructor must apply the suggestion and then save the draft.
+- Program Outcomes are still app-defined constants, not database-managed records.
+- **Hide filled metadata** only affects **listed** navigation rows; it does not remove fields from the template or block navigation to a hidden row via other means—the **active** section always remains visible in the list while selected.

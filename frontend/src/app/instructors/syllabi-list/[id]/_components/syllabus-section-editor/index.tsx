@@ -4,24 +4,32 @@ import type { Control, UseFormSetValue } from "react-hook-form";
 
 import { LoopSectionEditor } from "./loop-section-editor";
 import { VariableSectionEditor } from "./variable-section-editor";
-import type {
-  EditableSyllabusSection,
-  SyllabusDraftFormValues,
-} from "../../types";
+import type { EditableSyllabusSection, SyllabusDraftFormValues } from "../../types";
+import type { SectionAiBindings } from "./types";
+
+export type { SectionAiBindings };
 
 type SyllabusSectionEditorProps = {
   section: EditableSyllabusSection;
   control: Control<SyllabusDraftFormValues>;
   setValue: UseFormSetValue<SyllabusDraftFormValues>;
+  sectionAi?: SectionAiBindings;
 };
 
 export function SyllabusSectionEditor({
   section,
   control,
   setValue,
+  sectionAi,
 }: SyllabusSectionEditorProps) {
   if (section.kind === "variable") {
-    return <VariableSectionEditor section={section} control={control} />;
+    return (
+      <VariableSectionEditor
+        section={section}
+        control={control}
+        sectionAi={sectionAi}
+      />
+    );
   }
 
   return (
@@ -29,6 +37,7 @@ export function SyllabusSectionEditor({
       section={section}
       control={control}
       setValue={setValue}
+      sectionAi={sectionAi}
     />
   );
 }

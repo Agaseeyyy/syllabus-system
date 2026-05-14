@@ -3,6 +3,8 @@ const { prisma } = require("../config/db");
 const {
   initializeSyllabusContent,
   validateTemplateData,
+  prefillSelectedProgramOutcomesInContents,
+  applyCourseMetadataToContents,
 } = require("../utils/template.utils");
 const { SyllabusStatus } = require("../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
@@ -16,11 +18,13 @@ async function listSyllabus() {
       academicYear: true,
       semester: true,
       yearLevel: true,
+      selectedProgramOutcomes: true,
       courses: {
         select: {
           courseCode: true,
           title: true,
           units: true,
+          courseDescription: true,
 
           programs: {
             select: {
@@ -67,11 +71,38 @@ async function createDraft(data) {
     throw new AppError("Template has no structure extracted", 400);
 
   const buildContent = initializeSyllabusContent(template.structure);
+  const contentsWithPo = prefillSelectedProgramOutcomesInContents(
+    buildContent,
+    template.structure,
+    parsedData.data.selectedProgramOutcomes,
+  );
+
+  const course = await prisma.courses.findUnique({
+    where: { id: parsedData.data.courseId },
+    select: {
+      courseCode: true,
+      title: true,
+      units: true,
+      courseDescription: true,
+      programs: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  });
+
+  if (!course) throw new AppError("Course not found", 404);
 
   const syllabus = await prisma.syllabus.create({
     data: {
       ...parsedData.data,
-      contents: buildContent,
+      contents: applyCourseMetadataToContents(contentsWithPo, template.structure, {
+        course,
+        academicYear: parsedData.data.academicYear,
+        semester: parsedData.data.semester,
+        yearLevel: parsedData.data.yearLevel,
+      }),
     },
   });
 
@@ -122,12 +153,14 @@ async function findSyllabusById(id) {
       academicYear: true,
       semester: true,
       yearLevel: true,
+      selectedProgramOutcomes: true,
       contents: true,
       courses: {
         select: {
           courseCode: true,
           title: true,
           units: true,
+          courseDescription: true,
           programs: {
             select: {
               id: true,
@@ -152,6 +185,7 @@ async function findSyllabusById(id) {
     academicYear: syllabus.academicYear,
     semester: syllabus.semester,
     yearLevel: syllabus.yearLevel,
+    selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [],
     courses: syllabus.courses,
     template: {
       structure: syllabus.template.structure,

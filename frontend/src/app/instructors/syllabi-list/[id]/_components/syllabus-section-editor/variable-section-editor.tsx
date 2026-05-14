@@ -14,20 +14,20 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import type {
-  EditableVariableSection,
-  SyllabusDraftFormValues,
-} from "../../types";
-import type { SectionControl, SyllabusPath } from "./types";
+import type { EditableVariableSection } from "../../types";
+import type { SectionAiBindings, SectionControl, SyllabusPath } from "./types";
+import { SectionAiInline } from "./section-ai-inline";
 
 type VariableSectionEditorProps = {
   section: EditableVariableSection;
   control: SectionControl;
+  sectionAi?: SectionAiBindings;
 };
 
 export function VariableSectionEditor({
   section,
   control,
+  sectionAi,
 }: VariableSectionEditorProps) {
   const fieldName = `contents.${section.id}` as SyllabusPath;
 
@@ -52,11 +52,28 @@ export function VariableSectionEditor({
                   id={field.name}
                   value={String(field.value ?? "")}
                   aria-invalid={fieldState.invalid}
+                  readOnly={section.readOnly}
                   className="min-h-10 resize-none"
                   placeholder={`Enter ${section.label.toLowerCase()}`}
                 />
                 {fieldState.invalid ? (
                   <FieldError errors={[fieldState.error]} />
+                ) : null}
+                {sectionAi ? (
+                  <SectionAiInline
+                    sectionId={section.id}
+                    pending={
+                      typeof sectionAi.pendingForSection === "string"
+                        ? sectionAi.pendingForSection
+                        : undefined
+                    }
+                    isGenerating={sectionAi.isGeneratingThisSection}
+                    disabled={sectionAi.sectionAiDisabled}
+                    disabledHint={sectionAi.sectionAiDisabledHint}
+                    onAccept={sectionAi.onAcceptSectionPending}
+                    onReject={sectionAi.onRejectSectionPending}
+                    onRegenerate={sectionAi.onRegenerateSection}
+                  />
                 ) : null}
               </Field>
             )}

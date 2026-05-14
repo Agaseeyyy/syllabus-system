@@ -7,12 +7,7 @@ export type Course = {
   code: string;
   title: string;
   units: string;
-  classes: { type: string }[];
+  classes: string;
+  courseDescription?: string | null;
   locked?: boolean;
-};
-
-export type AiFlags = {
-  clo: boolean;
-  matrix: boolean;
-  refs: boolean;
 };

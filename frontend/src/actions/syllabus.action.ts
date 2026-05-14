@@ -1,6 +1,7 @@
 "use server";
 
 import type {
+  SyllabusAiSuggestion,
   SyllabusContents,
   SyllabusDraft,
 } from "@/app/instructors/syllabi-list/[id]/types";
@@ -32,9 +33,14 @@ export async function fetchSyllabi({
       semester: json.semester,
       yearLevel: json.yearLevel,
       course: json.courses,
+      selectedProgramOutcomes: json.selectedProgramOutcomes ?? [],
       contents: normalizeDraftContents({
         contents: json.contents ?? {},
         structure,
+        course: json.courses,
+        academicYear: json.academicYear,
+        semester: json.semester,
+        yearLevel: json.yearLevel,
       }),
       template: {
         structure,
@@ -50,10 +56,64 @@ export async function fetchSyllabi({
       yearLevel: 0,
       contents: {},
       course: { courseCode: "—", title: "Syllabus" },
+      selectedProgramOutcomes: [],
       template: {
         structure: { variables: [], loops: [] },
       },
     };
+  }
+}
+
+export async function generateSyllabusAiSuggestion({
+  syllabusId,
+  mode,
+  targetSection,
+  currentContents,
+  instruction,
+}: {
+  syllabusId: string;
+  mode: "full" | "section";
+  targetSection?: string;
+  currentContents: SyllabusContents;
+  instruction?: string;
+}): Promise<{ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify({
+        syllabusId,
+        mode,
+        targetSection,
+        currentContents,
+        instruction,
+      }),
+    });
+
+    if (!res.ok) {
+      const error = await readApiError(res);
+      return { ok: false, error };
+    }
+
+    return { ok: true, data: await res.json() };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "Unable to generate syllabus",
+    };
+  }
+}
+
+async function readApiError(res: Response) {
+  try {
+    const data = await res.json();
+    return data.message ?? data.error ?? `API Error: ${res.statusText}`;
+  } catch {
+    return `API Error: ${res.statusText}`;
   }
 }
 

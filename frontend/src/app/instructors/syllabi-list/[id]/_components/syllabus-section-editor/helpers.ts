@@ -1,7 +1,15 @@
 import type { EditableLoopSection, SyllabusLoopRow } from "../../types";
 
 export function fixedLoopEntryLabel(sectionId: string, index: number) {
-  return sectionId === "TLM" ? `Week ${index + 1}` : `Entry ${index + 1}`;
+  return sectionId === "TLM"
+    ? `Plan block ${index + 1}`
+    : `Entry ${index + 1}`;
+}
+
+export function loopRowPositionLine(sectionId: string, index: number, total: number) {
+  return sectionId === "TLM"
+    ? `Block ${index + 1} of ${total}`
+    : `Entry ${index + 1} of ${total}`;
 }
 
 export function buildPageIndices(currentIndex: number, total: number) {
