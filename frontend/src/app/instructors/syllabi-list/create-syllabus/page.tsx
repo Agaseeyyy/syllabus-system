@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CreateSyllabusWizard } from "./components/CreateSyllabusWizard";
-import { getTemplates } from "../../(main)/template-library/action";
 import { Template } from "../../(main)/template-library/type";
+import { getTemplates } from "@/data/templates/get-templates";
 
 export const metadata: Metadata = {
   title: "Create Syllabus",
   description: "Create a new syllabus using templates uploaded",
 };
-
-export const dynamic = "force-dynamic";
 
 type ApiCourse = {
   id: string;
@@ -44,7 +42,7 @@ export default async function CreateSyllabusPage() {
     }
 
     const json = await res.json();
-    courses = json.map((course: ApiCourse) => ({
+    courses = json.courses.map((course: ApiCourse) => ({
       id: course.id,
       title: course.title,
       code: course.courseCode,

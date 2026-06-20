@@ -1,7 +1,7 @@
 const { calculateContentCompletion } = require("../utils/dashboard.util");
 const { prisma } = require("../config/db");
 
-async function instructorDashboard() {
+async function instructorDashboard({ userId }) {
   const recentSyllabus = await prisma.syllabus.findMany({
     select: {
       id: true,
@@ -19,17 +19,19 @@ async function instructorDashboard() {
       updatedAt: {
         gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 2000), // Last 30 days
       },
+      courses: {
+        instructors: {
+          some: {
+            id: userId,
+          },
+        },
+      },
       OR: [
         { archived: null },
         { deprecated: null },
         { archived: false },
         { deprecated: false },
       ],
-      // instructors: {
-      // 	some: {
-      // 		id: 'sample_id', // TODO: Replace with dynamic instructor ID
-      // 	},
-      // },
     },
     orderBy: {
       updatedAt: "desc",

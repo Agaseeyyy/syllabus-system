@@ -1,8 +1,8 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useActionState } from "react";
 import { RowSelectionState, type ColumnDef } from "@tanstack/react-table";
 import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
-import { Eye, Pencil, FileDown, Trash2 } from "lucide-react";
+import { Eye, Pencil, FileDown, Trash2, ArchiveIcon } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ import { format } from "date-fns";
 import { getOrdinalSuffix, toUiSyllabusStatus } from "@/lib/utils";
 import { deleteSyllabus } from "@/actions/syllabus.action";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { addToRepository } from "@/actions/repository.action";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 
 export type Syllabus = {
   id: string;
@@ -66,6 +68,8 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [idsToArchive, setIdsToArchive] = useState<string[]>([]);
   const currentPath = usePathname();
   const router = useRouter();
 
@@ -120,6 +124,18 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
     setDeleteDialogOpen(false);
     router.refresh();
   }
+
+  const [archiveState, archiveAction, archivePending] = useActionState(
+    addToRepository,
+    undefined,
+  );
+
+  useActionFeedback({
+    state: archiveState,
+    successMessage: archiveState?.message,
+    onSuccess: () => router.refresh(),
+    onSettled: () => setArchiveDialogOpen(false),
+  });
 
   const columns: ColumnDef<Syllabus>[] = [
     {
@@ -234,6 +250,15 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
                 onClick: () => {}, // To do
               },
               { type: "separator" },
+              {
+                type: "item",
+                label: "Add to Repository",
+                icon: ArchiveIcon,
+                onClick: () => {
+                  setIdsToArchive([row.original.id]);
+                  setArchiveDialogOpen(true);
+                },
+              },
               {
                 type: "item",
                 label: "Delete",
@@ -383,6 +408,23 @@ export function SyllabiDataTable({ data: initialData }: { data: Syllabus[] }) {
         }? This action cannot be undone.`}
         formAction={handleDeleteAction}
       />
+
+      <ConfirmDeleteDialog
+        open={archiveDialogOpen}
+        onOpenChange={setArchiveDialogOpen}
+        title="Add to Syllabus Repository"
+        description="This will archive the selected syllabus into the repository. Are you sure you want to proceed?"
+        confirmText="Archive"
+        pendingText="Archiving..."
+        formAction={archiveAction}
+        icon={<ArchiveIcon className="size-5" />}
+        variant="default"
+        className="bg-primary/10 text-primary"
+      >
+        {idsToArchive.map((id) => (
+          <input key={id} type="hidden" name="ids" value={id} />
+        ))}
+      </ConfirmDeleteDialog>
     </>
   );
 }

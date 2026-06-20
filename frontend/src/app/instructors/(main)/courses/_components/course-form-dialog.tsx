@@ -339,6 +339,7 @@ export function CourseFormDialog({
                     name="lectureHours"
                     type="number"
                     min={0}
+                    max={2}
                     step={1}
                     key={`lh-${course?.id}-${open}`}
                     defaultValue={
@@ -353,6 +354,7 @@ export function CourseFormDialog({
                     name="labHours"
                     type="number"
                     min={0}
+                    max={3}
                     step={1}
                     key={`lb-${course?.id}-${open}`}
                     defaultValue={
@@ -366,6 +368,7 @@ export function CourseFormDialog({
                     name="onlineHours"
                     type="number"
                     min={0}
+                    max={2}
                     step={1}
                     key={`lo-${course?.id}-${open}`}
                     defaultValue={

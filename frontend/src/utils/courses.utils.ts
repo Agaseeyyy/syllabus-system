@@ -2,7 +2,7 @@ import { InstructorCourse } from "@/app/instructors/(main)/courses/types";
 import { toHeaderCase } from "js-convert-case";
 
 export function hoursByType(classes: InstructorCourse["classes"] | undefined) {
-  const out = { lecture: "3", lab: "0", online: "0" };
+  const out = { lecture: "2", lab: "3", online: "0" };
   if (!classes?.length) return out;
   for (const c of classes) {
     const t = c.type.toUpperCase();

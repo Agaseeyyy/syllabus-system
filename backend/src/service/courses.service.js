@@ -22,7 +22,6 @@ async function findCourses() {
           name: true,
         },
       },
-      // curriculum: true,
       createdAt: true,
     },
   });
@@ -59,7 +58,15 @@ async function findCoursesAsLookup({ instructorId }) {
       },
     },
   });
-  return courses;
+
+  const programs = await prisma.program.findMany({
+    select: {
+      id: true,
+      name: true,
+    },
+  });
+
+  return { courses, programs };
 }
 
 async function createCourse({

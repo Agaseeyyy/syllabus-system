@@ -3,56 +3,6 @@ import { Template, TemplateConfigurationSchema } from "@syllabus-system/shared";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
-export async function getTemplates() {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
-      {
-        cache: "no-store",
-        headers: await headers(),
-      },
-    );
-    if (!res.ok) throw new Error(`API error ${res.status}`);
-    const templateData = await res.json();
-    return { templates: templateData };
-  } catch (err) {
-    console.error("Error loading template data:", err);
-  }
-}
-
-export async function getTemplateById(id: string) {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
-      {
-        headers: await headers(),
-      },
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error("API error:", errorData);
-      return {
-        success: false,
-        errors: errorData.errors ||
-          errorData.message || { api: ["Failed to fetch template"] },
-      };
-    }
-
-    const responseData = await response.json();
-    return {
-      success: true,
-      template: responseData,
-    };
-  } catch (err) {
-    console.error("Network error:", err);
-    return {
-      success: false,
-      errors: { network: ["Network error occurred"] },
-    };
-  }
-}
-
 export async function updateTemplate(
   id: string,
   prevState: unknown,
@@ -83,7 +33,9 @@ export async function updateTemplate(
 
   if (!(file instanceof File) || file.size === 0) {
     return {
-      errors: { file: ["A new .docx file is required to replace this template"] },
+      errors: {
+        file: ["A new .docx file is required to replace this template"],
+      },
       formData: raw,
     };
   }

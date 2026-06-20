@@ -1,21 +1,20 @@
-import { formatDistanceToNowStrict } from "date-fns";
 import { QuickActions } from "./components/QuickActions";
 import { SyllabiTabs } from "./components/SyllabiTabs";
 import { DashboardAnimatedLayout } from "./components/DashboardAnimatedLayout";
 import type { Syllabus, SyllabiCard, TabCounts } from "./types";
 import { Metadata } from "next";
-import { toUiSyllabusStatus } from "@/lib/utils";
 import { AppPageShell } from "@/components/app-page-shell";
-import { headers } from "next/headers";
+
+import { getInstructorDashboard } from "@/data/dashboard/get-instructor-dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "Overview of syllabus",
 };
 
-export const dynamic = "force-dynamic";
-
-function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
+export function colorFromStatus(
+  status: Syllabus["status"],
+): SyllabiCard["color"] {
   const map: Record<Syllabus["status"], SyllabiCard["color"]> = {
     DRAFT: "chart-1",
     PENDING: "chart-3",
@@ -28,33 +27,7 @@ function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
 export default async function Page() {
   let cards: SyllabiCard[] = [];
 
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/dashboard`,
-      {
-        cache: "no-store",
-        headers: await headers(),
-      },
-    );
-
-    if (!res.ok) throw new Error(`API error ${res.status}`);
-
-    const json = await res.json();
-
-    cards = json.map((item: Syllabus): SyllabiCard => {
-      return {
-        id: item.id,
-        courseCode: item.courseCode,
-        title: item.title,
-        updatedAt: `Updated ${formatDistanceToNowStrict(new Date(item.updatedAt), { addSuffix: true })}`,
-        completion: item.completionPercentage ?? 0,
-        status: toUiSyllabusStatus(item.status),
-        color: colorFromStatus(item.status),
-      };
-    });
-  } catch (err) {
-    console.error(err);
-  }
+  cards = await getInstructorDashboard();
 
   const counts: TabCounts = {
     drafts: cards.filter((c) => c.status === "Draft").length,
