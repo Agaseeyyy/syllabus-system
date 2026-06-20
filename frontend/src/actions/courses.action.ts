@@ -24,78 +24,6 @@ function hourFromFormEntry(v: FormDataEntryValue | null): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
-export async function getInstructorCourses(): Promise<{
-  courses: InstructorCourse[];
-  error: string | null;
-}> {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/courses/instructor`,
-      {
-        cache: "no-store",
-        headers: await headers(),
-      },
-    );
-    if (!res.ok) {
-      return {
-        courses: [],
-        error: `Could not load courses (${res.status})`,
-      };
-    }
-    const json = await res.json();
-    const courses = json.map(
-      (c: {
-        id: string;
-        courseCode: string;
-        title: string;
-        units: number;
-        prerequisites?: string | null;
-        courseDescription?: string | null;
-        classes?: { type: string; hours: number }[];
-        programs?: { id: string; name: string }[];
-      }) => ({
-        id: c.id,
-        courseCode: c.courseCode,
-        title: c.title,
-        units: c.units,
-        prerequisites: c.prerequisites ?? null,
-        courseDescription: c.courseDescription ?? null,
-        classes: c.classes ?? [],
-        programs: c.programs ?? [],
-      }),
-    );
-    return { courses, error: null };
-  } catch (e) {
-    console.error(e);
-    return { courses: [], error: String(e) };
-  }
-}
-
-export async function fetchProgramsForCourses(): Promise<ProgramOption[]> {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/courses`,
-      {
-        cache: "no-store",
-        headers: await headers(),
-      },
-    );
-    if (!res.ok) return [];
-    const courses = await res.json();
-    const map = new Map<string, string>();
-    for (const course of courses) {
-      for (const program of course.programs ?? []) {
-        map.set(program.id, program.name);
-      }
-    }
-    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-  } catch {
-    return [];
-  }
-}
-
 export async function submitCourseForm(prevState: unknown, formData: FormData) {
   const raw = {
     courseCode: String(formData.get("courseCode") ?? "").trim(),
@@ -239,6 +167,7 @@ export async function deleteCourseByIdAction(
   if (!courseId) {
     return { success: false, errors: "Missing course id" };
   }
+  console.log("courseId", courseId);
 
   try {
     const res = await fetch(
@@ -248,6 +177,8 @@ export async function deleteCourseByIdAction(
         headers: await headers(),
       },
     );
+
+    console.log(res);
 
     if (!res.ok) {
       const errorData = await res.json();

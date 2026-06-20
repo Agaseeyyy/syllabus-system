@@ -43,6 +43,7 @@ export async function fetchSyllabi({
         yearLevel: json.yearLevel,
       }),
       template: {
+        id: json.template?.id ?? "",
         structure,
       },
     };
@@ -58,6 +59,7 @@ export async function fetchSyllabi({
       course: { courseCode: "—", title: "Syllabus" },
       selectedProgramOutcomes: [],
       template: {
+        id: "",
         structure: { variables: [], loops: [] },
       },
     };
