@@ -6,10 +6,12 @@ const {
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
 } = require("../utils/template.utils");
+const { convertDocxBufferToPdf } = require("../utils/document-converter.utils");
 const { SyllabusStatus } = require("../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
+const templateService = require("./template.service");
 
-async function listSyllabus() {
+async function listSyllabus({ userId }) {
   const syllabus = await prisma.syllabus.findMany({
     select: {
       id: true,
@@ -34,6 +36,16 @@ async function listSyllabus() {
           },
         },
       },
+    },
+    where: {
+      courses: {
+        instructors: {
+          some: {
+            id: userId,
+          },
+        },
+      },
+      OR: [{ archived: null }, { archived: false }],
     },
   });
   return syllabus.map((item) => {
@@ -97,12 +109,16 @@ async function createDraft(data) {
   const syllabus = await prisma.syllabus.create({
     data: {
       ...parsedData.data,
-      contents: applyCourseMetadataToContents(contentsWithPo, template.structure, {
-        course,
-        academicYear: parsedData.data.academicYear,
-        semester: parsedData.data.semester,
-        yearLevel: parsedData.data.yearLevel,
-      }),
+      contents: applyCourseMetadataToContents(
+        contentsWithPo,
+        template.structure,
+        {
+          course,
+          academicYear: parsedData.data.academicYear,
+          semester: parsedData.data.semester,
+          yearLevel: parsedData.data.yearLevel,
+        },
+      ),
     },
   });
 
@@ -171,6 +187,7 @@ async function findSyllabusById(id) {
       },
       template: {
         select: {
+          id: true,
           structure: true,
         },
       },
@@ -188,9 +205,40 @@ async function findSyllabusById(id) {
     selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [],
     courses: syllabus.courses,
     template: {
+      id: syllabus.template.id,
       structure: syllabus.template.structure,
     },
     contents: syllabus.contents ?? {},
+  };
+}
+
+async function generateSyllabusPdfPreview(id, contents) {
+  if (!contents || typeof contents !== "object") {
+    throw new AppError("Invalid syllabus contents", 400);
+  }
+
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id },
+    select: {
+      templateId: true,
+      courses: {
+        select: {
+          courseCode: true,
+        },
+      },
+    },
+  });
+
+  if (!syllabus) throw new AppError("Syllabus not found", 404);
+
+  const { buffer } = await templateService.generateTemplateDocument(
+    syllabus.templateId,
+    contents,
+  );
+
+  return {
+    buffer: await convertDocxBufferToPdf(buffer),
+    filename: `${syllabus.courses.courseCode || "syllabus"}-preview.pdf`,
   };
 }
 
@@ -214,5 +262,6 @@ module.exports = {
   createDraft,
   updateDraft,
   findSyllabusById,
+  generateSyllabusPdfPreview,
   deleteSyllabus,
 };

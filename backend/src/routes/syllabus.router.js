@@ -14,4 +14,6 @@ router
   .patch(syllabusController.updateDraft)
   .get(syllabusController.findSyllabusById);
 
+router.route("/:id/preview-pdf").post(syllabusController.previewPdf);
+
 module.exports = router;

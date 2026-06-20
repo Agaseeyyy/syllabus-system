@@ -9,6 +9,16 @@ function normalizedMetaKey(name) {
     .replace(/[\s_-]/g, "");
 }
 
+function isTemplateControlField(name) {
+  return String(name ?? "").startsWith("show_");
+}
+
+function getEditableContentFields(fields = []) {
+  return fields.filter(
+    (field) => !field.locked && !isTemplateControlField(field.name),
+  );
+}
+
 /**
  * Map template variable names (often locked placeholders) to course / syllabus values.
  * Uses normalized matching so uploads like "Course Title" or "lec_units" still fill.
@@ -173,7 +183,7 @@ function initializeSyllabusContent(structure) {
   });
 
   loops.forEach((loop) => {
-    const editableFields = (loop.fields || []).filter((f) => !f.locked);
+    const editableFields = getEditableContentFields(loop.fields || []);
 
     if (editableFields.length === 0) {
       buildContent[loop.name] = [];
@@ -357,34 +367,29 @@ async function extractTemplateStructure(filePath) {
   // Re-read raw XML to extract tags reliably
   const xmlContent = zip.files["word/document.xml"].asText();
 
-  // Extract loop names: {#loopName} ... {/loopName}
-  const loopNames = new Set();
-  const loopStartRegex = /\{#([\w]+)\}/g;
-  let match;
-  while ((match = loopStartRegex.exec(fullText)) !== null) {
-    loopNames.add(match[1]);
-  }
+  const loopSpans = extractLoopSpans(fullText);
+  const topLevelLoops = loopSpans.filter((loop) => !loop.parentName);
 
-  // Extract fields inside loops: {loopName.field} or inner tags between {#loop} {/loop}
+  // Extract fields inside outer loops. Nested condition names are row fields,
+  // not separate template sections.
   const loops = [];
-  for (const loopName of loopNames) {
-    // Match content between loop delimiters (greedy across newlines)
-    const innerRegex = new RegExp(
-      `\\{#${loopName}\\}([\\s\\S]*?)\\{\/${loopName}\\}`,
-      "g",
-    );
+  for (const loop of topLevelLoops) {
     const fields = new Set();
-    let innerMatch;
-    while ((innerMatch = innerRegex.exec(fullText)) !== null) {
-      const innerContent = innerMatch[1];
-      // Find simple {fieldName} tags (not loop tags)
-      const fieldRegex = /\{([\w]+)\}/g;
-      let fieldMatch;
-      while ((fieldMatch = fieldRegex.exec(innerContent)) !== null) {
-        fields.add(fieldMatch[1]);
+
+    for (const nested of loopSpans) {
+      if (nested.parentName === loop.name) {
+        fields.add(nested.name);
       }
     }
-    loops.push({ name: loopName, fields: Array.from(fields) });
+
+    const innerContent = fullText.slice(loop.startTagEnd, loop.endTagStart);
+    const fieldRegex = /\{([\w]+)\}/g;
+    let fieldMatch;
+    while ((fieldMatch = fieldRegex.exec(innerContent)) !== null) {
+      fields.add(fieldMatch[1]);
+    }
+
+    loops.push({ name: loop.name, fields: Array.from(fields) });
   }
 
   // Extract top-level variables (exclude loop tags)
@@ -395,6 +400,7 @@ async function extractTemplateStructure(filePath) {
     allTags.add(tagMatch[1]);
   }
 
+  const loopNames = new Set(loopSpans.map((loop) => loop.name));
   const loopFieldNames = new Set(loops.flatMap((l) => l.fields));
   const variableNames = Array.from(allTags).filter(
     (tag) => !loopNames.has(tag) && !loopFieldNames.has(tag),
@@ -408,6 +414,39 @@ async function extractTemplateStructure(filePath) {
       fields: loop.fields.map((name) => ({ name, locked: false })),
     })),
   };
+}
+
+function extractLoopSpans(text) {
+  const tagRegex = /\{([#/])([\w]+)\}/g;
+  const stack = [];
+  const spans = [];
+  let match;
+
+  while ((match = tagRegex.exec(text)) !== null) {
+    const [, marker, name] = match;
+
+    if (marker === "#") {
+      stack.push({
+        name,
+        parentName: stack.at(-1)?.name,
+        startTagStart: match.index,
+        startTagEnd: tagRegex.lastIndex,
+      });
+      continue;
+    }
+
+    const openIndex = stack.findLastIndex((item) => item.name === name);
+    if (openIndex === -1) continue;
+
+    const [open] = stack.splice(openIndex, 1);
+    spans.push({
+      ...open,
+      endTagStart: match.index,
+      endTagEnd: tagRegex.lastIndex,
+    });
+  }
+
+  return spans.sort((a, b) => a.startTagStart - b.startTagStart);
 }
 
 /**
@@ -431,7 +470,7 @@ function validateTemplateData(structure, data) {
   }
 
   for (const loop of structure.loops ?? []) {
-    const editableFields = (loop.fields ?? []).filter((field) => !field.locked);
+    const editableFields = getEditableContentFields(loop.fields ?? []);
 
     // If every field in the loop is locked, the loop can come entirely from lockedFields.
     if (editableFields.length === 0) {
@@ -469,6 +508,7 @@ module.exports = {
   initializeSyllabusContent,
   extractTemplateStructure,
   validateTemplateData,
+  isTemplateControlField,
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
   reconcileExtractedStructureWithLockedFields,

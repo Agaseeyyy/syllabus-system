@@ -37,6 +37,7 @@ export type SyllabusDraft = {
   selectedProgramOutcomes: ProgramOutcome[];
   contents: SyllabusContents;
   template: {
+    id: string;
     structure: TemplateStructure;
   };
 };
@@ -54,6 +55,7 @@ export type EditableLoopSection = {
   label: string;
   kind: "loop";
   fields: TemplateField[];
+  supportsCareWeek?: boolean;
   fixedLength?: number;
   minLength?: number;
   maxLength?: number;

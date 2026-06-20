@@ -15,13 +15,18 @@ import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import { WorkspacePanelSheet } from "@/components/workspace-panel-sheet";
 import type { SyllabusCourseMetadata } from "../../types";
+import { DownloadMenu, type DownloadFormat } from "./download-menu";
 
 interface DraftHeaderProps {
-  sidebarContent: React.ReactNode;
+  sidebarContent?: React.ReactNode;
   course: SyllabusCourseMetadata;
   academicYear: string;
   semester: string;
   yearLevel: number;
+  onPreview?: () => void;
+  isPreviewing?: boolean;
+  onDownload?: (format: DownloadFormat) => void;
+  downloadingFormat?: DownloadFormat | null;
   onSave?: () => void;
   isSaving?: boolean;
   hasChanges?: boolean;
@@ -33,6 +38,10 @@ export function DraftHeader({
   academicYear,
   semester,
   yearLevel,
+  onPreview,
+  isPreviewing,
+  onDownload,
+  downloadingFormat,
   onSave,
   isSaving,
   hasChanges,
@@ -74,7 +83,7 @@ export function DraftHeader({
             <BreadcrumbSeparator>/</BreadcrumbSeparator>
             <BreadcrumbItem>
               <BreadcrumbPage className="text-sm text-muted-foreground">
-                Drafting
+                {isPreviewing ? "Previewing" : "Drafting"}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -100,14 +109,35 @@ export function DraftHeader({
           {yearLevel ? ` · Year ${yearLevel}` : ""}
         </Badge>
 
-        <Button variant="outline" className="text-xs">
-          Preview
-        </Button>
+        {onPreview ? (
+          <Button
+            variant="outline"
+            className="text-xs"
+            onClick={onPreview}
+            disabled={isPreviewing}
+          >
+            {isPreviewing ? <Spinner data-icon="inline-start" /> : null}
+            {isPreviewing ? "Previewing..." : "Preview"}
+          </Button>
+        ) : null}
 
-        <Button className="text-xs" onClick={onSave} disabled={isSaving}>
-          {isSaving ? <Spinner data-icon="inline-start" /> : null}
-          {isSaving ? "Saving..." : hasChanges ? "Save Changes" : "Save Draft"}
-        </Button>
+        {onDownload ? (
+          <DownloadMenu
+            onDownload={onDownload}
+            downloadingFormat={downloadingFormat}
+          />
+        ) : null}
+
+        {onSave ? (
+          <Button className="text-xs" onClick={onSave} disabled={isSaving}>
+            {isSaving ? <Spinner data-icon="inline-start" /> : null}
+            {isSaving
+              ? "Saving..."
+              : hasChanges
+                ? "Save Changes"
+                : "Save Draft"}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

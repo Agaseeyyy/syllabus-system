@@ -43,7 +43,11 @@ export function buildPageIndices(currentIndex: number, total: number) {
 export function getRowCompletedCount(
   section: EditableLoopSection,
   row: SyllabusLoopRow | undefined,
+  visibleFieldNames?: string[],
 ) {
   if (!row) return 0;
-  return section.fields.filter((field) => row[field.name]?.trim()).length;
+  const fields = visibleFieldNames
+    ? section.fields.filter((field) => visibleFieldNames.includes(field.name))
+    : section.fields;
+  return fields.filter((field) => row[field.name]?.trim()).length;
 }

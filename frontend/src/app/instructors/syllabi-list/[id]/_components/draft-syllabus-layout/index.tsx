@@ -41,6 +41,7 @@ import {
   SyllabusStructureSidebarContent,
 } from "../syllabus-structure-sidebar";
 import { AICopilotPanel } from "../ai-copilot-panel";
+import { PdfPreviewDialog } from "../pdf-preview-dialog";
 import { SyllabusSectionEditor } from "../syllabus-section-editor";
 import type { SectionAiBindings } from "../syllabus-section-editor/types";
 import {
@@ -56,6 +57,8 @@ import type {
   SyllabusDraft,
   SyllabusDraftFormValues,
 } from "../../types";
+import { downloadSyllabus } from "./download-syllabus";
+import type { DownloadFormat } from "../draft-header/download-menu";
 
 type ReplaceContentConfirm = {
   title: string;
@@ -83,6 +86,12 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     null,
   );
   const [isGeneratingFull, setIsGeneratingFull] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] =
+    useState<DownloadFormat | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(
     null,
@@ -174,6 +183,12 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     }
   }, [pendingAiByKey]);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   const pendingSuggestionSectionIds = useMemo(
     () => new Set(Object.keys(pendingAiByKey)),
     [pendingAiByKey],
@@ -217,6 +232,54 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
 
     form.reset(data);
     toast.success("Syllabus saved successfully");
+  }
+
+  async function handlePreview() {
+    setPreviewOpen(true);
+    setIsPreviewing(true);
+    setPreviewError(null);
+
+    try {
+      const response = await fetch(`/api/v1/syllabus/${syllabi.id}/preview-pdf`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ contents: watchedContents }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to generate PDF preview");
+      }
+
+      setPreviewUrl(URL.createObjectURL(await response.blob()));
+    } catch (error) {
+      setPreviewUrl(null);
+      setPreviewError(
+        error instanceof Error ? error.message : "Unable to generate PDF preview",
+      );
+    } finally {
+      setIsPreviewing(false);
+    }
+  }
+
+  async function handleDownload(format: DownloadFormat) {
+    setDownloadingFormat(format);
+
+    try {
+      await downloadSyllabus({
+        syllabusId: syllabi.id,
+        templateId: syllabi.template.id,
+        contents: watchedContents,
+        format,
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to download syllabus",
+      );
+    } finally {
+      setDownloadingFormat(null);
+    }
   }
 
   const pendingSectionCount = Object.keys(pendingAiByKey).length;
@@ -488,9 +551,21 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
         academicYear={syllabi.academicYear}
         semester={syllabi.semester}
         yearLevel={syllabi.yearLevel}
+        onPreview={handlePreview}
+        isPreviewing={isPreviewing}
+        onDownload={handleDownload}
+        downloadingFormat={downloadingFormat}
         onSave={form.handleSubmit(handleSave)}
         isSaving={form.formState.isSubmitting}
         hasChanges={form.formState.isDirty}
+      />
+
+      <PdfPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        fileUrl={previewUrl}
+        isLoading={isPreviewing}
+        error={previewError}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">

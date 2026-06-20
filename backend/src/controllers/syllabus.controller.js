@@ -1,7 +1,7 @@
 const syllabusService = require("../service/syllabus.service");
 
 async function listSyllabus(req, res, next) {
-  const syllabus = await syllabusService.listSyllabus();
+  const syllabus = await syllabusService.listSyllabus({ userId: req.user.id });
   res.json(syllabus);
 }
 
@@ -42,6 +42,22 @@ async function findSyllabusById(req, res, next) {
   }
 }
 
+async function previewPdf(req, res, next) {
+  try {
+    const { buffer, filename } =
+      await syllabusService.generateSyllabusPdfPreview(
+        req.params.id,
+        req.body.contents,
+      );
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    res.end(buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function deleteSyllabus(req, res, next) {
   try {
     const deleted = await syllabusService.deleteSyllabus({ ids: req.body });
@@ -60,5 +76,6 @@ module.exports = {
   createDraft,
   updateDraft,
   findSyllabusById,
+  previewPdf,
   deleteSyllabus,
 };

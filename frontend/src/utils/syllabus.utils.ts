@@ -22,6 +22,10 @@ export const MAX_LOOP_LENGTHS: Record<string, number> = {
   TLM: 12,
 };
 
+export const NORMAL_ROW_TYPE = "normal";
+export const CARE_WEEK_ROW_TYPE = "care_week";
+export const ROW_TYPE_FIELD = "row_type";
+
 const COURSE_METADATA_FIELDS = new Set([
   "course_title",
   "courseTitle",
@@ -41,6 +45,16 @@ const COURSE_METADATA_FIELDS = new Set([
   "program_name",
   "programName",
 ]);
+
+function isTemplateControlField(name: string) {
+  return String(name ?? "").startsWith("show_");
+}
+
+export function supportsCareWeekRows(loop: TemplateLoop) {
+  return (
+    loop.fields?.some((field) => field.name === "show_care_week") ?? false
+  );
+}
 
 function normalizedMetaKey(name: string) {
   return String(name ?? "")
@@ -229,6 +243,7 @@ export function getEditableSections(
           label: toSafeHeaderCase(loop.name),
           kind: "loop" as const,
           fields,
+          supportsCareWeek: supportsCareWeekRows(loop),
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
           minLength: MIN_LOOP_LENGTHS[loop.name],
           maxLength: MAX_LOOP_LENGTHS[loop.name],
@@ -241,7 +256,11 @@ export function getEditableSections(
 }
 
 export function getEditableLoopFields(loop: TemplateLoop) {
-  return loop.fields?.filter((field) => !field.locked) ?? [];
+  return (
+    loop.fields?.filter(
+      (field) => !field.locked && !isTemplateControlField(field.name),
+    ) ?? []
+  );
 }
 
 export function normalizeDraftContents({
@@ -296,10 +315,14 @@ export function normalizeDraftContents({
       normalizeLoopRow(
         row,
         editableFields.map((field) => field.name),
+        supportsCareWeekRows(loop),
       ),
     );
 
     const fieldNames = editableFields.map((field) => field.name);
+    const emptyRowOptions = supportsCareWeekRows(loop)
+      ? { rowType: NORMAL_ROW_TYPE }
+      : undefined;
     const collapsedRows = collapseCurriculumPoCoLoopRows(
       loop.name,
       normalizedRows,
@@ -315,13 +338,14 @@ export function normalizeDraftContents({
         collapsedRows,
         fixedLength,
         fieldNames,
+        emptyRowOptions,
       );
       continue;
     }
 
     let nextRows =
       typeof minLength === "number"
-        ? padRows(collapsedRows, minLength, fieldNames)
+        ? padRows(collapsedRows, minLength, fieldNames, emptyRowOptions)
         : collapsedRows;
 
     if (typeof maxLength === "number" && nextRows.length > maxLength) {
@@ -341,8 +365,15 @@ export function normalizeDraftContents({
   });
 }
 
-export function buildEmptyLoopRow(fieldNames: string[]): SyllabusLoopRow {
-  return Object.fromEntries(fieldNames.map((name) => [name, ""]));
+export function buildEmptyLoopRow(
+  fieldNames: string[],
+  options?: { rowType?: string },
+): SyllabusLoopRow {
+  const row = Object.fromEntries(fieldNames.map((name) => [name, ""]));
+  if (options?.rowType) {
+    row[ROW_TYPE_FIELD] = options.rowType;
+  }
+  return row;
 }
 
 function normalizeTemplateFieldKey(name: string) {
@@ -405,38 +436,71 @@ export function getSectionProgress(
   const rows = Array.isArray(contents[section.id])
     ? (contents[section.id] as SyllabusLoopRow[])
     : [];
-  const total = Math.max(1, rows.length * section.fields.length);
+  const total = Math.max(
+    1,
+    rows.reduce((count, row) => count + getVisibleFields(section, row).length, 0),
+  );
   const completed = rows.reduce((count, row) => {
     return (
-      count + section.fields.filter((field) => isFilled(row[field.name])).length
+      count +
+      getVisibleFields(section, row).filter((field) => isFilled(row[field.name]))
+        .length
     );
   }, 0);
 
   return toProgress(completed, total);
 }
 
-function normalizeLoopRow(row: unknown, fieldNames: string[]): SyllabusLoopRow {
+function getVisibleFields(
+  section: Extract<EditableSyllabusSection, { kind: "loop" }>,
+  row: SyllabusLoopRow,
+) {
+  if (
+    section.supportsCareWeek &&
+    row[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE
+  ) {
+    return section.fields.filter((field) => field.name === "duration");
+  }
+
+  return section.fields;
+}
+
+function normalizeLoopRow(
+  row: unknown,
+  fieldNames: string[],
+  preserveRowType = false,
+): SyllabusLoopRow {
   const record =
     row && typeof row === "object" && !Array.isArray(row)
       ? (row as Record<string, unknown>)
       : {};
 
-  return Object.fromEntries(
+  const normalized = Object.fromEntries(
     fieldNames.map((fieldName) => [
       fieldName,
       toStringValue(record[fieldName]),
     ]),
   );
+
+  if (preserveRowType) {
+    normalized[ROW_TYPE_FIELD] =
+      record[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE
+        ? CARE_WEEK_ROW_TYPE
+        : NORMAL_ROW_TYPE;
+  }
+
+  return normalized;
 }
 
 function resizeRows(
   rows: SyllabusLoopRow[],
   length: number,
   fieldNames: string[],
+  emptyRowOptions?: { rowType?: string },
 ) {
   const resized = rows.slice(0, length);
   while (resized.length < length) {
-    resized.push(buildEmptyLoopRow(fieldNames));
+    resized.push(buildEmptyLoopRow(fieldNames, emptyRowOptions));
   }
   return resized;
 }
@@ -445,9 +509,10 @@ function padRows(
   rows: SyllabusLoopRow[],
   minLength: number,
   fieldNames: string[],
+  emptyRowOptions?: { rowType?: string },
 ) {
   if (rows.length >= minLength) return rows;
-  return resizeRows(rows, minLength, fieldNames);
+  return resizeRows(rows, minLength, fieldNames, emptyRowOptions);
 }
 
 function toStringValue(value: unknown) {

@@ -10,11 +10,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, toSafeHeaderCase } from "@/lib/utils";
@@ -242,7 +238,7 @@ function PendingLoopList({
                 <div key={key}>
                   <dt className="text-xs text-muted-foreground">{label}</dt>
                   <dd className="break-words whitespace-pre-wrap">
-                    {String(row[key] ?? "").trim() || "—"}
+                    {toSafeHeaderCase(String(row[key]) ?? "").trim() || "—"}
                   </dd>
                 </div>
               ),

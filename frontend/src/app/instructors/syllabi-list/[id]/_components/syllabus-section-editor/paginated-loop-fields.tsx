@@ -17,8 +17,10 @@ import {
   getRowCompletedCount,
   loopRowPositionLine,
 } from "./helpers";
+import { CareWeekToggle } from "./care-week-toggle";
 import { LoopRowFields } from "./loop-row-fields";
 import type { LoopRowsProps } from "./types";
+import { CARE_WEEK_ROW_TYPE } from "@/utils/syllabus.utils";
 
 type PaginatedLoopFieldsProps = LoopRowsProps & {
   fixed: boolean;
@@ -63,6 +65,10 @@ export function PaginatedLoopFields({
   const safeIndex = Math.min(pageIndex, rows.length - 1);
   const pageItems = buildPageIndices(safeIndex, rows.length);
   const entryLabel = fixedLoopEntryLabel(section.id, safeIndex);
+  const rowType = rows[safeIndex]?.row_type;
+  const isCareWeek = section.supportsCareWeek && rowType === CARE_WEEK_ROW_TYPE;
+  const visibleFieldNames = isCareWeek ? ["duration"] : undefined;
+  const visibleFieldCount = visibleFieldNames?.length ?? section.fields.length;
   const atRowCap =
     typeof section.maxLength === "number" &&
     rows.length >= section.maxLength;
@@ -77,18 +83,26 @@ export function PaginatedLoopFields({
           </p>
         </div>
         <Badge variant="secondary" className="w-fit shrink-0">
-          {getRowCompletedCount(section, rows[safeIndex])}/
-          {section.fields.length} fields
+          {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/
+          {visibleFieldCount} fields
         </Badge>
       </div>
 
       <Separator />
 
-      <div ref={panelRef} className="p-4">
+      <div ref={panelRef} className="flex flex-col gap-4 p-4">
+        {section.supportsCareWeek ? (
+          <CareWeekToggle
+            control={control}
+            sectionId={section.id}
+            rowIndex={safeIndex}
+          />
+        ) : null}
         <LoopRowFields
           section={section}
           control={control}
           rowIndex={safeIndex}
+          visibleFieldNames={visibleFieldNames}
         />
       </div>
 

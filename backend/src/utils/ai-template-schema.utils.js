@@ -15,6 +15,19 @@ const MIN_LOOP_LENGTHS = {
 
 const DEFAULT_LOOP_MIN = 1;
 const DEFAULT_LOOP_MAX = 40;
+const ROW_TYPE_FIELD = "row_type";
+const NORMAL_ROW_TYPE = "normal";
+const CARE_WEEK_ROW_TYPE = "care_week";
+
+function isTemplateControlField(name) {
+  return String(name ?? "").startsWith("show_");
+}
+
+function supportsCareWeekRows(loop) {
+  return (
+    loop.fields?.some((field) => field?.name === "show_care_week") ?? false
+  );
+}
 
 function getLoopArrayBounds(loopName) {
   if (loopName === "TLM") {
@@ -59,9 +72,20 @@ function editableVariableNames(structure) {
 
 function editableLoops(structure) {
   return (structure.loops ?? []).flatMap((loop) => {
-    const fields = (loop.fields ?? []).filter((f) => f && !f.locked);
+    const fields = (loop.fields ?? []).filter(
+      (f) => f && !f.locked && !isTemplateControlField(f.name),
+    );
     if (!loop?.name || fields.length === 0) return [];
-    return [{ name: loop.name, fields: fields.map((f) => f.name) }];
+    const fieldNames = fields.map((f) => f.name);
+    return [
+      {
+        name: loop.name,
+        fields: supportsCareWeekRows(loop)
+          ? [...fieldNames, ROW_TYPE_FIELD]
+          : fieldNames,
+        supportsCareWeek: supportsCareWeekRows(loop),
+      },
+    ];
   });
 }
 
@@ -74,8 +98,11 @@ function buildJsonShapeGuide(structure) {
 
   for (const loop of editableLoops(structure)) {
     const { minItems, maxItems } = getLoopArrayBounds(loop.name);
+    const careWeekHint = loop.supportsCareWeek
+      ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`
+      : "";
     lines.push(
-      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")})`,
+      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")}${careWeekHint})`,
     );
   }
 
@@ -110,7 +137,15 @@ function buildGeminiResponseSchema(structure, options) {
       items: {
         type: "object",
         properties: Object.fromEntries(
-          unique.map((fieldName) => [fieldName, { type: "string" }]),
+          unique.map((fieldName) => [
+            fieldName,
+            fieldName === ROW_TYPE_FIELD
+              ? {
+                  type: "string",
+                  enum: [NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE],
+                }
+              : { type: "string" },
+          ]),
         ),
       },
     };
@@ -141,7 +176,12 @@ function buildZodSchema(structure, options) {
     const { minItems, maxItems } = getLoopArrayBounds(loop.name);
     const uniqueFields = [...new Set(loop.fields)];
     const rowShape = Object.fromEntries(
-      uniqueFields.map((fieldName) => [fieldName, z.string()]),
+      uniqueFields.map((fieldName) => [
+        fieldName,
+        fieldName === ROW_TYPE_FIELD
+          ? z.enum([NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE])
+          : z.string(),
+      ]),
     );
     let arr = z.array(z.object(rowShape));
     if (minItems === maxItems) {
@@ -203,7 +243,14 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
       const o = {};
       for (const f of uniqueFields) {
         const v = r[f];
-        o[f] = v === undefined || v === null ? "" : String(v);
+        o[f] =
+          f === ROW_TYPE_FIELD
+            ? v === CARE_WEEK_ROW_TYPE
+              ? CARE_WEEK_ROW_TYPE
+              : NORMAL_ROW_TYPE
+            : v === undefined || v === null
+              ? ""
+              : String(v);
       }
       return o;
     });
@@ -215,6 +262,9 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
 module.exports = {
   MIN_LOOP_LENGTHS,
   FIXED_LOOP_LENGTHS,
+  ROW_TYPE_FIELD,
+  NORMAL_ROW_TYPE,
+  CARE_WEEK_ROW_TYPE,
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
   buildZodSchema,

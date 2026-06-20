@@ -9,6 +9,7 @@ const {
   validateTemplateData,
   extractTemplateStructure,
   reconcileExtractedStructureWithLockedFields,
+  isTemplateControlField,
 } = require("../utils/template.utils");
 
 async function listTemplates() {
@@ -180,7 +181,7 @@ async function generateTemplateDocument(id, data) {
     }
   }
 
-  console.log("merged: ", mergedData);
+  applyTemplateControlFields(template.structure, mergedData);
 
   const processedData = processRichTextFields(mergedData);
 
@@ -191,6 +192,31 @@ async function generateTemplateDocument(id, data) {
   const buffer = await handler.process(fileContent, processedData);
 
   return { buffer, template };
+}
+
+function applyTemplateControlFields(structure, data) {
+  for (const loop of structure?.loops ?? []) {
+    const controlFields = (loop.fields ?? [])
+      .map((field) => field.name)
+      .filter(isTemplateControlField);
+
+    if (controlFields.length === 0 || !Array.isArray(data[loop.name])) {
+      continue;
+    }
+
+    data[loop.name] = data[loop.name].map((row) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+
+      const rowType = String(row.row_type ?? "normal");
+      const isCareWeek = rowType === "care_week";
+
+      return {
+        ...row,
+        show_normal_week: !isCareWeek,
+        show_care_week: isCareWeek,
+      };
+    });
+  }
 }
 
 async function findLockedFields(id) {

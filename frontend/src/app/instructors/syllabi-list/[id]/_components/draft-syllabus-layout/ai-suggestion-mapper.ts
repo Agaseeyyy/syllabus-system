@@ -7,11 +7,15 @@ import type {
 import { isInlineAiCopilotSection } from "../ai-copilot-panel/helpers";
 import {
   buildEmptyLoopRow,
+  CARE_WEEK_ROW_TYPE,
   collapseCurriculumPoCoLoopRows,
   FIXED_LOOP_LENGTHS,
   MAX_LOOP_LENGTHS,
   MIN_LOOP_LENGTHS,
+  NORMAL_ROW_TYPE,
+  ROW_TYPE_FIELD,
   getEditableLoopFields,
+  supportsCareWeekRows,
 } from "@/utils/syllabus.utils";
 
 /** Keys match template JSON output from the API (variable strings + loop row arrays). */
@@ -67,13 +71,14 @@ export function mergeAiSuggestion(
 
     if (Array.isArray(value)) {
       const fieldNames = fieldNamesForLoop(structure, key, contents);
+      const supportsCareWeek = loopSupportsCareWeek(structure, key);
       if (fieldNames.length === 0) {
         next[key] = value as SyllabusLoopRow[];
         continue;
       }
 
       const normalizedRows = value.map((row) =>
-        normalizeLoopRowFromAi(row, fieldNames),
+        normalizeLoopRowFromAi(row, fieldNames, supportsCareWeek),
       );
 
       const collapsedRows = collapseCurriculumPoCoLoopRows(
@@ -85,13 +90,26 @@ export function mergeAiSuggestion(
       const fixedLength = FIXED_LOOP_LENGTHS[key];
       const minLength = MIN_LOOP_LENGTHS[key];
       const maxLength = MAX_LOOP_LENGTHS[key];
+      const emptyRowOptions = supportsCareWeek
+        ? { rowType: NORMAL_ROW_TYPE }
+        : undefined;
 
       if (typeof fixedLength === "number") {
-        next[key] = resizeLoopRows(collapsedRows, fixedLength, fieldNames);
+        next[key] = resizeLoopRows(
+          collapsedRows,
+          fixedLength,
+          fieldNames,
+          emptyRowOptions,
+        );
       } else {
         let rows =
           typeof minLength === "number"
-            ? padLoopRows(collapsedRows, minLength, fieldNames)
+            ? padLoopRows(
+                collapsedRows,
+                minLength,
+                fieldNames,
+                emptyRowOptions,
+              )
             : collapsedRows;
         if (typeof maxLength === "number" && rows.length > maxLength) {
           rows = rows.slice(0, maxLength);
@@ -122,6 +140,11 @@ function getLoop(structure: TemplateStructure, name: string) {
   return structure.loops?.find((loop) => loop.name === name);
 }
 
+function loopSupportsCareWeek(structure: TemplateStructure, name: string) {
+  const loop = getLoop(structure, name);
+  return loop ? supportsCareWeekRows(loop) : false;
+}
+
 function fieldNamesForLoop(
   structure: TemplateStructure,
   loopName: string,
@@ -146,6 +169,7 @@ function fieldNamesForLoop(
 function normalizeLoopRowFromAi(
   row: unknown,
   fieldNames: string[],
+  supportsCareWeek = false,
 ): SyllabusLoopRow {
   const record =
     row && typeof row === "object" && !Array.isArray(row)
@@ -159,6 +183,13 @@ function normalizeLoopRowFromAi(
       raw === null || raw === undefined ? "" : String(raw);
   }
 
+  if (supportsCareWeek) {
+    base[ROW_TYPE_FIELD] =
+      record[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE
+        ? CARE_WEEK_ROW_TYPE
+        : NORMAL_ROW_TYPE;
+  }
+
   return base;
 }
 
@@ -166,11 +197,12 @@ function resizeLoopRows(
   rows: SyllabusLoopRow[],
   length: number,
   fieldNames: string[],
+  emptyRowOptions?: { rowType?: string },
 ): SyllabusLoopRow[] {
   const resized = rows.slice(0, length);
 
   while (resized.length < length) {
-    resized.push(buildEmptyLoopRow(fieldNames));
+    resized.push(buildEmptyLoopRow(fieldNames, emptyRowOptions));
   }
 
   return resized;
@@ -180,9 +212,10 @@ function padLoopRows(
   rows: SyllabusLoopRow[],
   minLength: number,
   fieldNames: string[],
+  emptyRowOptions?: { rowType?: string },
 ): SyllabusLoopRow[] {
   if (rows.length >= minLength) return rows;
-  return resizeLoopRows(rows, minLength, fieldNames);
+  return resizeLoopRows(rows, minLength, fieldNames, emptyRowOptions);
 }
 
 function existingHasContent(value: SyllabusContents[string] | undefined) {

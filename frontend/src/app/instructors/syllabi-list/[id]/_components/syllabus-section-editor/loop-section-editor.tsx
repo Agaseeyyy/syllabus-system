@@ -9,7 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { buildEmptyLoopRow } from "@/utils/syllabus.utils";
+import {
+  buildEmptyLoopRow,
+  NORMAL_ROW_TYPE,
+} from "@/utils/syllabus.utils";
 import { toSafeHeaderCase } from "@/lib/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
@@ -53,11 +56,18 @@ export function LoopSectionEditor({
     });
   }
 
+  function buildEmptyRow() {
+    return buildEmptyLoopRow(
+      fieldNames,
+      section.supportsCareWeek ? { rowType: NORMAL_ROW_TYPE } : undefined,
+    );
+  }
+
   useEffect(() => {
     if (minLength > 0 && rows.length < minLength) {
       const nextRows = [...rows];
       while (nextRows.length < minLength) {
-        nextRows.push(buildEmptyLoopRow(fieldNames));
+        nextRows.push(buildEmptyRow());
       }
       setRows(nextRows);
     }
@@ -66,7 +76,7 @@ export function LoopSectionEditor({
   function addRow() {
     if (section.hideAddRow) return;
     if (typeof maxLength === "number" && rows.length >= maxLength) return;
-    setRows([...rows, buildEmptyLoopRow(fieldNames)]);
+    setRows([...rows, buildEmptyRow()]);
   }
 
   function removeRow(rowIndex: number) {

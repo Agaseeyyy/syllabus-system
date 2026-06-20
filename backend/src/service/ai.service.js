@@ -21,7 +21,6 @@ const genai = new GoogleGenAI({
     retryOptions: {
       attempts: 10,
     },
-    timeout: 1000 * 60 * 2,
   },
 });
 
@@ -90,10 +89,8 @@ async function generateSyllabusSuggestion({
 
   const zodSchema = buildZodSchema(structure, schemaOptions);
   const jsonShapeGuide = buildJsonShapeGuide(structure);
-  console.log("responseSchema", responseSchema);
-  console.log("zodSchema", zodSchema);
-  console.log("jsonShapeGuide", jsonShapeGuide);
 
+  console.log("zodSchema", zodSchema, "jsonShapeGuide", jsonShapeGuide);
   const mock_curriculum = {
     weeks: 18,
     programs: course.programs.map((program) => ({
@@ -161,7 +158,7 @@ async function generateOnce({
       systemInstruction: systemPrompt,
       tools: [{ googleSearch: {} }],
       thinkingConfig: {
-        thinkingLevel: ThinkingLevel.HIGH,
+        thinkingLevel: ThinkingLevel.MINIMAL,
       },
       responseMimeType: "application/json",
       responseSchema,
@@ -199,7 +196,9 @@ async function generateOnce({
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    throw new AppError("AI returned invalid JSON", 502);
+    const err = new AppError("AI returned invalid JSON", 502);
+    err.status = "AI_INVALID_JSON";
+    throw err;
   }
 
   let validated;
@@ -216,10 +215,7 @@ async function generateOnce({
       throw new AppError(
         `AI output failed validation: ${error.issues
           .map((issue) =>
-            [
-              issue.path.length ? issue.path.join(".") : null,
-              issue.message,
-            ]
+            [issue.path.length ? issue.path.join(".") : null, issue.message]
               .filter(Boolean)
               .join(" — "),
           )

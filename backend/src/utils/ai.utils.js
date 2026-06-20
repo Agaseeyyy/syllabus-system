@@ -53,6 +53,9 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - Use roughly 8–12 rows total for that matrix (see OUTPUT JSON SHAPE). Mix single-week rows and multi-week spans so the ${mock_curriculum.weeks}-week term is covered.
 - The first block often covers orientation, VMG, and grading policies.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
+- If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks. Care-week rows should have a duration and no lesson content, topics, activities, or assessments.
+- Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
+- Week 9 (after midterms) and week 18 (after finals) should always be care week
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.
@@ -113,10 +116,13 @@ function isRetryableGoogleError(error) {
   return (
     error?.code === 429 ||
     error?.code === 500 ||
+    error?.code === 502 ||
     error?.code === 503 ||
     error?.status === 429 ||
     error?.status === 500 ||
+    error?.status === 502 ||
     error?.status === 503 ||
+    error?.status === "AI_INVALID_JSON" ||
     error?.status === "RESOURCE_EXHAUSTED" ||
     error?.status === "INTERNAL" ||
     error?.status === "UNAVAILABLE" ||

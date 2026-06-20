@@ -12,16 +12,22 @@ import type { LoopEditorProps, SyllabusPath } from "./types";
 
 type LoopRowFieldsProps = LoopEditorProps & {
   rowIndex: number;
+  visibleFieldNames?: string[];
 };
 
 export function LoopRowFields({
   section,
   control,
   rowIndex,
+  visibleFieldNames,
 }: LoopRowFieldsProps) {
+  const visibleFields = visibleFieldNames
+    ? section.fields.filter((field) => visibleFieldNames.includes(field.name))
+    : section.fields;
+
   return (
     <FieldGroup className="grid w-full grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-      {section.fields.map((templateField) => {
+      {visibleFields.map((templateField) => {
         const label = toSafeHeaderCase(templateField.name);
         const name =
           `contents.${section.id}.${rowIndex}.${templateField.name}` as SyllabusPath;
