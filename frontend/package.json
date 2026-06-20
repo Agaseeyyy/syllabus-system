@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "bun run next dev",
+    "build": "bun run next build",
+    "start": "bun run next start",
+    "lint": "bun run eslint"
   },
   "dependencies": {
     "@aejkatappaja/phantom-ui": "^0.10.1",
@@ -30,6 +30,7 @@
     "next": "16.1.6",
     "next-themes": "^0.4.6",
     "nextjs-toploader": "^3.9.17",
+    "pdfjs-dist-viewer-min": "^3.11.174",
     "radix-ui": "^1.4.3",
     "react": "19.2.3",
     "react-day-picker": "^9.14.0",
