@@ -13,7 +13,8 @@ const PROGRAM_OUTCOMES = [
   {
     id: "PO2",
     label: "Best practices and standards",
-    description: "Understand best practices and standards and their applications.",
+    description:
+      "Understand best practices and standards and their applications.",
   },
   {
     id: "PO3",

@@ -9,5 +9,7 @@ shared/dist/schemas
 .rtk
 AGENTS.md
 CLAUDE.md
+.mimocode
+frontend/public/pdfjs
 
 skills-lock.json

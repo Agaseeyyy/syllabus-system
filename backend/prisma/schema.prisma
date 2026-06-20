@@ -10,7 +10,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 // Enums
@@ -51,7 +51,7 @@ model Courses {
   units             Int
   // To be removed
   prerequisites     String?
-  courseDescription String?
+  courseDescription String? @db.Text
 
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]
@@ -68,7 +68,7 @@ model CurriculumCourse {
   courseId          String
   yearLevel         Int
   semester          String
-  courseDescription String?
+  courseDescription String? @db.Text
 
   curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   course     Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -87,14 +87,14 @@ model ClassComponent {
 }
 
 model Syllabus {
-  id           String         @id @default(cuid())
-  academicYear String
-  semester     String
-  yearLevel    Int
-  status       SyllabusStatus @default(DRAFT)
-  archived     Boolean?
-  deprecated   Boolean?
-  contents     Json?
+  id                      String         @id @default(cuid())
+  academicYear            String
+  semester                String
+  yearLevel               Int
+  status                  SyllabusStatus @default(DRAFT)
+  archived                Boolean?
+  deprecated              Boolean?
+  contents                Json?
   selectedProgramOutcomes Json?
 
   // Approval tracking
@@ -147,7 +147,7 @@ model User {
 model Session {
   id        String   @id
   expiresAt DateTime
-  token     String
+  token     String   @db.VarChar(255)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ipAddress String?
@@ -166,9 +166,9 @@ model Account {
   providerId            String
   userId                String
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
   accessTokenExpiresAt  DateTime?
   refreshTokenExpiresAt DateTime?
   scope                 String?
@@ -183,7 +183,7 @@ model Account {
 model Verification {
   id         String   @id
   identifier String
-  value      String
+  value      String   @db.Text
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
