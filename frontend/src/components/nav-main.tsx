@@ -1,11 +1,10 @@
 "use client";
-import {
-  TablerIcon,
-} from "@tabler/icons-react";
+import { TablerIcon } from "@tabler/icons-react";
 
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -38,6 +37,7 @@ export function NavMain({ items }: Props) {
 
   return (
     <SidebarGroup>
+      <SidebarGroupLabel className="font-bold">General</SidebarGroupLabel>
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) => {
@@ -52,6 +52,7 @@ export function NavMain({ items }: Props) {
                   key={item.title}
                   asChild
                   defaultOpen={!!hasActiveSubItem}
+                  className="group/collapsible"
                 >
                   <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
@@ -91,7 +92,7 @@ export function NavMain({ items }: Props) {
                 <SidebarMenuButton
                   asChild
                   tooltip={item.title}
-                  className="py-5 my-0.5"
+                  className="py-3 my-0.5"
                   isActive={isActive}
                 >
                   <Link href={item.url}>

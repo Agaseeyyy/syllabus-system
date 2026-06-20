@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 type PersonAvatarProps = {
@@ -7,6 +7,8 @@ type PersonAvatarProps = {
   className?: string;
   fallbackClassName?: string;
   size?: "default" | "sm" | "lg" | undefined;
+  src?: string | null;
+  name?: string;
 };
 
 export function PersonAvatar({
@@ -14,10 +16,15 @@ export function PersonAvatar({
   title,
   className,
   fallbackClassName,
+  src,
   size = "default",
+  name,
 }: PersonAvatarProps) {
+  console.log("src: ", src);
+
   return (
     <Avatar size={size} title={title} className={cn("cursor-help", className)}>
+      <AvatarImage src={src ?? ""} alt={name} loading="lazy" />
       <AvatarFallback
         className={cn(
           "bg-primary text-xs font-semibold text-foreground",

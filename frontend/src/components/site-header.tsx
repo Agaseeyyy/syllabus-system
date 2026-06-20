@@ -30,6 +30,7 @@ import { RECENT_ACTIVITIES, activityConfig } from "@/lib/activity";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { RecentActivity } from "@/lib/activity";
+import { Status, StatusIndicator, StatusLabel } from "./ui/status";
 
 // ─── Icon map ─────────────────────────────────────────────────────────────────
 
@@ -92,7 +93,7 @@ export function SiteHeader() {
   const unreadCount = RECENT_ACTIVITIES.length;
 
   return (
-    <header className="sticky top-0 z-50 bg-background flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height) py-8">
+    <header className="sticky top-0 z-50 bg-background flex h-12 h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height) py-8">
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
         <SidebarTrigger className="-ml-1 text-primary!" />
         <Separator orientation="vertical" className="mx-2" />
@@ -124,12 +125,20 @@ export function SiteHeader() {
           ) : null}
 
           {showSystemStatus ? (
-            <StatusBadge status="System Online" shape="pill" />
-          ) : null}
+            <Status variant="success">
+              <StatusIndicator />
+              <StatusLabel>System Online</StatusLabel>
+            </Status>
+          ) : (
+            <Status variant="error">
+              <StatusIndicator />
+              <StatusLabel>System Offline</StatusLabel>
+            </Status>
+          )}
 
           {/* Activity bell popover */}
-          <Popover>
-            <PopoverTrigger asChild>
+          {/*<Popover>*/}
+          {/*<PopoverTrigger asChild>
               <Button
                 variant={searchPlaceholder ? "outline" : "ghost"}
                 size="icon"
@@ -147,25 +156,25 @@ export function SiteHeader() {
                 )}
                 <span className="sr-only">Recent Activity</span>
               </Button>
-            </PopoverTrigger>
+            </PopoverTrigger>*/}
 
-            <PopoverContent
+          {/*<PopoverContent
               align="end"
               className="w-80 p-0 overflow-hidden"
               sideOffset={8}
-            >
-              {/* Popover header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            >*/}
+          {/* Popover header */}
+          {/*<div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <h3 className="font-semibold text-sm text-foreground">
                   Recent Activity
                 </h3>
                 <span className="text-xs text-muted-foreground">
                   {unreadCount} events
                 </span>
-              </div>
+              </div>*/}
 
-              {/* Activity list */}
-              {RECENT_ACTIVITIES.length === 0 ? (
+          {/* Activity list */}
+          {/*{RECENT_ACTIVITIES.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-2 text-muted-foreground">
                   <Bell className="size-8 opacity-30" />
                   <p className="text-sm">No recent activity.</p>
@@ -176,10 +185,10 @@ export function SiteHeader() {
                     <ActivityRow key={activity.id} activity={activity} />
                   ))}
                 </div>
-              )}
+              )}*/}
 
-              {/* Popover footer */}
-              <div className="border-t border-border px-4 py-2.5">
+          {/* Popover footer */}
+          {/*<div className="border-t border-border px-4 py-2.5">
                 <Button
                   variant="ghost"
                   className="w-full text-xs text-muted-foreground hover:text-foreground"
@@ -188,7 +197,7 @@ export function SiteHeader() {
                 </Button>
               </div>
             </PopoverContent>
-          </Popover>
+          </Popover>*/}
         </div>
       </div>
     </header>

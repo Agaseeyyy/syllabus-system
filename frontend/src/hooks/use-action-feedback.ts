@@ -14,7 +14,7 @@ type ActionFeedbackState =
 type UseActionFeedbackOptions = {
   state: ActionFeedbackState;
   successMessage: string;
-  errorMessage: string;
+  errorMessage?: string;
   onSuccess?: () => void;
   onSettled?: () => void;
 };

@@ -68,7 +68,8 @@ export function getDynamicAcademicYear() {
 
 export function toSafeHeaderCase(str: string): string {
   const hasConsecutiveUppercase = /[A-Z]{2,}/.test(str);
+  const hasSlash = /\//.test(str);
 
-  if (hasConsecutiveUppercase) return str;
+  if (hasConsecutiveUppercase || hasSlash) return str;
   return toHeaderCase(str);
 }

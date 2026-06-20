@@ -184,13 +184,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
               <Link href="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+                <div className="flex aspect-square w-auto items-center justify-center rounded-lg">
                   <Image
                     src={"/img/logo.png"}
                     alt="logo"
                     width={32}
                     height={32}
                     loading="lazy"
+                    style={{ width: "auto" }}
                   />
                 </div>
 

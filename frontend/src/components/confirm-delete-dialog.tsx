@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -10,8 +11,10 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { FormSubmitButton } from '@/components/form-submit-button';
+} from "@/components/ui/alert-dialog";
+import { FormSubmitButton } from "@/components/form-submit-button";
+import { Button } from "./ui/button";
+import { cn } from "@/lib/utils";
 
 type ConfirmDeleteDialogProps = {
   open: boolean;
@@ -21,38 +24,56 @@ type ConfirmDeleteDialogProps = {
   confirmText?: string;
   pendingText?: string;
   formAction: (formData: FormData) => void;
-};
+  children?: React.ReactNode;
+  icon?: React.ReactNode;
+} & Omit<React.ComponentProps<typeof AlertDialogAction>, "asChild" | "onClick">;
 
 export function ConfirmDeleteDialog({
   open,
   onOpenChange,
-  title = 'Delete Item?',
+  title = "Delete Item?",
   description,
-  confirmText = 'Delete',
-  pendingText = 'Deleting...',
+  confirmText = "Delete",
+  pendingText = "Deleting...",
   formAction,
+  children,
+  icon,
+  ...props
 }: ConfirmDeleteDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent size="sm">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
-            <Trash2 className="size-5" />
+          <AlertDialogMedia
+            className={cn(
+              "bg-destructive/10 text-destructive",
+              props.className,
+            )}
+          >
+            {icon ? icon : <Trash2 className="size-5" />}
           </AlertDialogMedia>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <button type="button">Cancel</button>
-          </AlertDialogCancel>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
           <form action={formAction}>
-            <FormSubmitButton
-              variant="destructive"
-              idleText={confirmText}
-              pendingText={pendingText}
-            />
+            {children}
+            <AlertDialogAction
+              variant={props.variant ?? "destructive"}
+              asChild
+              onClick={(e) => {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }}
+            >
+              <FormSubmitButton
+                variant={props.variant ?? "ghost"}
+                idleText={confirmText}
+                pendingText={pendingText}
+              />
+            </AlertDialogAction>
           </form>
         </AlertDialogFooter>
       </AlertDialogContent>

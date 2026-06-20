@@ -15,10 +15,10 @@ import Image from "next/image";
 import coverImage from "../../public/img/cspc.jpg";
 import { IconAlertCircle, IconBrandGoogleFilled } from "@tabler/icons-react";
 import { authClient } from "@/lib/auth-client";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
+import { toast } from "sonner";
 
 export function LoginForm({
   className,
@@ -27,17 +27,6 @@ export function LoginForm({
   const [error, setError] = useState<string | undefined>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const router = useRouter();
-
-  useEffect(() => {
-    toast.info("Demo Account.", {
-      id: "demo-account",
-      description: "Username: demo@example.com, Password: demo1234",
-      duration: 8000,
-      position: "top-center",
-      closeButton: true,
-      onAutoClose: () => {},
-    });
-  }, []);
 
   const loader = useTopLoader();
   async function handleSubmit(e: React.SubmitEvent) {
@@ -59,13 +48,25 @@ export function LoginForm({
       if (response?.error) setError(response.error.message);
       else {
         router.refresh();
-        toast.dismiss("demo-account");
       }
     } catch (error) {
       console.error(error);
     } finally {
       loader.done();
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleGoogleLogin() {
+    try {
+      const response = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/instructors/dashboard",
+      });
+
+      console.log(response);
+    } catch (error) {
+      console.error(error);
     }
   }
 
@@ -118,7 +119,11 @@ export function LoginForm({
                 Or continue with
               </FieldSeparator>
               <Field>
-                <Button variant="outline" type="button">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={handleGoogleLogin}
+                >
                   <IconBrandGoogleFilled className="size-4.5" />
                   Login with Google
                 </Button>
