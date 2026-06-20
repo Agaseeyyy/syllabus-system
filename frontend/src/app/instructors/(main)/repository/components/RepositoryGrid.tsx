@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/empty";
 import { RepositoryFilters } from "./RepositoryFilters";
 import { RepositoryCard } from "./RepositoryCard";
-import { DeprecatedTicker } from "./DeprecatedTicker";
 import { staggerContainer, fadeSlideUp } from "@/lib/animations";
 import type { RepositoryItem } from "../types";
 
@@ -77,8 +76,6 @@ export function ArchiveGrid({
       initial="hidden"
       animate="visible"
     >
-      <DeprecatedTicker items={items} />
-
       <RepositoryFilters
         search={search}
         onSearchChange={setSearch}
@@ -147,7 +144,7 @@ export function ArchiveGrid({
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
             >
               {filtered.map((item) => (
-                <RepositoryCard key={item.id} item={item} />
+                <RepositoryCard key={item.id} item={item} candidates={items} />
               ))}
             </motion.div>
           )}

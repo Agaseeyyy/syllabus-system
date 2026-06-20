@@ -1,9 +1,19 @@
+import type { SyllabusCourseMetadata } from "../../syllabi-list/[id]/types";
+
 export type Repository = {
   id: string;
+  repositoryId?: string;
   courseCode: string;
   title: string;
   semester: string;
   academicYear: string;
+  yearLevel: number;
+  course: SyllabusCourseMetadata;
+  buffer:
+    | {
+        data: ArrayLike<number>;
+      }
+    | ArrayLike<number>;
   archived: boolean | null;
   deprecated: boolean | null;
   instructors: {

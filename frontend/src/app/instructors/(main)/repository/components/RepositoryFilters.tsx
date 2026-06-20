@@ -68,7 +68,7 @@ export function RepositoryFilters({
             </div>
 
             <Select value={academicYear} onValueChange={onAcademicYearChange}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="max-w-40">
                 <SelectValue placeholder="Academic Year" />
               </SelectTrigger>
               <SelectContent>
@@ -83,7 +83,7 @@ export function RepositoryFilters({
             </Select>
 
             <Select value={program} onValueChange={onProgramChange}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="max-w-40">
                 <SelectValue placeholder="Program" />
               </SelectTrigger>
               <SelectContent>
@@ -98,7 +98,7 @@ export function RepositoryFilters({
             </Select>
 
             <Select value={instructor} onValueChange={onInstructorChange}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="max-w-40">
                 <SelectValue placeholder="Instructor" />
               </SelectTrigger>
               <SelectContent>
@@ -118,11 +118,6 @@ export function RepositoryFilters({
             <Button variant="outline">
               <SlidersHorizontal data-icon="inline-start" />
               More Filters
-            </Button>
-
-            <Button variant="ghost" size="icon" className="text-foreground">
-              <Bell />
-              <span className="sr-only">Notifications</span>
             </Button>
           </>
         }
