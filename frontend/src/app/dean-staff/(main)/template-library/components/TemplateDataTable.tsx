@@ -7,7 +7,7 @@ import {
   IconFilter,
   IconLayoutGrid,
 } from "@tabler/icons-react";
-import { Eye, Copy, Download, Trash2, Settings2 } from "lucide-react";
+import { Eye, Copy, Download, Trash2, Settings2, Upload } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -69,8 +69,9 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
-    pageSize: 4,
+    pageSize: 15,
   });
+  const [templateRefreshKey, setTemplateRefreshKey] = useState(0);
 
   // Action states
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
@@ -79,6 +80,9 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const [templateForReplace, setTemplateForReplace] =
+    useState<Template | null>(null);
   const deleteTemplateWithId = deleteTemplate.bind(
     null,
     selectedTemplate?.id ?? "",
@@ -165,6 +169,15 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
                 onClick: () => {
                   setSelectedTemplate(row.original);
                   setConfigOpen(true);
+                },
+              },
+              {
+                type: "item",
+                label: "Replace file",
+                icon: Upload,
+                onClick: () => {
+                  setTemplateForReplace(row.original);
+                  setReplaceOpen(true);
                 },
               },
               { type: "separator" },
@@ -303,6 +316,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         <TemplateDetailSheet
           open={detailOpen}
           onOpenChange={setDetailOpen}
+          refreshKey={templateRefreshKey}
           template={selectedTemplate}
           onConfigureClick={() => {
             setDetailOpen(false);
@@ -321,12 +335,25 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
               setSelectedTemplate(null);
             }
           }}
+          refreshKey={templateRefreshKey}
+          onSaved={() => setTemplateRefreshKey((value) => value + 1)}
           template={{
             name: selectedTemplate.name,
             id: selectedTemplate.id,
           }}
         />
       ) : null}
+
+      <UploadTemplateDialog
+        existingTemplate={templateForReplace}
+        open={replaceOpen}
+        onOpenChange={(open) => {
+          setReplaceOpen(open);
+          if (!open) {
+            setTemplateForReplace(null);
+          }
+        }}
+      />
 
       {selectedTemplate ? (
         <ConfirmDeleteDialog

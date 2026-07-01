@@ -12,15 +12,10 @@ import { toSafeHeaderCase } from "@/lib/utils";
 export const FIXED_LOOP_LENGTHS: Record<string, number> = {};
 
 export const MIN_LOOP_LENGTHS: Record<string, number> = {
-  TLM: 8,
-  references: 10,
-  resources: 10,
 };
 
 /** Optional upper bound on rows per loop (draft normalize + editor). */
-export const MAX_LOOP_LENGTHS: Record<string, number> = {
-  TLM: 12,
-};
+export const MAX_LOOP_LENGTHS: Record<string, number> = {};
 
 export const NORMAL_ROW_TYPE = "normal";
 export const CARE_WEEK_ROW_TYPE = "care_week";
@@ -480,7 +475,7 @@ function normalizeLoopRow(
       fieldName,
       toStringValue(record[fieldName]),
     ]),
-  );
+  ) as SyllabusLoopRow;
 
   if (preserveRowType) {
     normalized[ROW_TYPE_FIELD] =

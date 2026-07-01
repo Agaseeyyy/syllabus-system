@@ -1,0 +1,54 @@
+const SYSTEM_PROMPT = `You are a DOCX template structure analyst.
+
+Your job is to propose editable variables, repeatable loops, and replaceable system/locked values from the document map you receive.
+
+Rules:
+- Prefer the document's own labels and table headers. Do not rely on fixed syllabus field names.
+- Use snake_case names derived from the visible label/header text.
+- A variable is a single field that should be replaced by one value.
+- A loop is a repeating table row, numbered/bulleted list, or repeated paragraph/content block.
+- Locked fields are replaceable system-owned values that should be injected by the system.
+- Preserve complex static formatted blocks in the DOCX by default. Do not turn vision/mission/policy/objective text or other static formatted prose into locked fields unless the document clearly expects that content to be replaced.
+- If a line or table cell contains both a visible label and a value, target only the replaceable value. Preserve labels, numbering, punctuation, tabs, and surrounding static text.
+- For every suggested variable, include a source pointing to the exact paragraph or table cell.
+- For every table loop, include the table block ID and one prototype row index.
+- For every list or paragraph/content loop, include startBlockId, endBlockId, and loopOver.
+- If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.
+- Do not invent fields that are not supported by the document map.
+- Do not duplicate the same field as both a standalone variable and a loop field unless the document truly contains both separately.
+- Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.`;
+
+function buildTemplateAnalysisPrompt(semanticStructure) {
+  return `Analyze this DOCX document map and suggest template tags.
+
+${JSON.stringify(compactForPrompt(semanticStructure), null, 2)}
+
+Return JSON only.
+
+Important:
+1. Use the provided blockId/tableBlockId/rowIndex/cellIndex values exactly.
+2. Use names derived from the document text, not from a fixed backend schema.
+3. For tables, include all meaningful data columns. If a table has subheader rows, account for the visible subheaders in field names.
+4. For numbered or bulleted repeated content, create a loop with source.startBlockId, source.endBlockId, and source.loopOver="list" or "paragraph".
+5. Preserve static formatted institutional text as-is unless it is clearly a replaceable value.`;
+}
+
+function compactForPrompt(semanticStructure) {
+  return {
+    sections: (semanticStructure.sections ?? []).map(
+      ({ fullText, fullRows, xml, ...section }) => section,
+    ),
+    listGroups: (semanticStructure.listGroups ?? []).map(
+      ({ items, ...group }) => ({
+        ...group,
+        items: items.map(({ fullText, ...item }) => item),
+      }),
+    ),
+  };
+}
+
+module.exports = {
+  SYSTEM_PROMPT,
+  buildTemplateAnalysisPrompt,
+  compactForPrompt,
+};

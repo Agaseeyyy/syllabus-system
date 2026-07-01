@@ -188,6 +188,7 @@ exports.Prisma.TemplateScalarFieldEnum = {
   description: 'description',
   status: 'status',
   path: 'path',
+  originalPath: 'originalPath',
   structure: 'structure',
   lockedFields: 'lockedFields',
   version: 'version',
@@ -198,6 +199,7 @@ exports.Prisma.TemplateScalarFieldEnum = {
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  title: 'title',
   email: 'email',
   emailVerified: 'emailVerified',
   image: 'image',

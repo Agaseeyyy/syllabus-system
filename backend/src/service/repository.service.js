@@ -21,6 +21,7 @@ async function listRepository() {
               name: true,
               image: true,
               email: true,
+              title: true,
             },
           },
           programs: {
@@ -68,6 +69,7 @@ async function findRepositoryById(id) {
               name: true,
               image: true,
               email: true,
+              title: true,
             },
           },
           programs: {
@@ -112,6 +114,7 @@ async function previewRepositoryById(id) {
               name: true,
               image: true,
               email: true,
+              title: true,
             },
           },
           programs: {

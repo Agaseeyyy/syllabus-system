@@ -8,9 +8,9 @@
     "shared"
   ],
   "scripts": {
-    "dev": "npm run dev --prefix frontend & npm run dev --prefix backend",
-    "build": "npm run build --prefix frontend & npm run build --prefix shared",
-    "start": "npm run start --prefix frontend & npm run start --prefix backend"
+    "dev": "bun run --elide-lines=0 --filter frontend dev & bun run --elide-lines=0 --filter backend dev",
+    "build": "bun run --filter frontend build & bun run --filter shared build",
+    "start": "bun run --filter frontend start & bun run --filter backend start"
   },
   "devDependencies": {},
   "keywords": [],

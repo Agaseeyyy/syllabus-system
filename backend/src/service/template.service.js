@@ -11,6 +11,13 @@ const {
   reconcileExtractedStructureWithLockedFields,
   isTemplateControlField,
 } = require("../utils/template.utils");
+const { extractSemanticStructure } = require("../utils/docx-semantic-extractor");
+const { analyzeTemplateStructure } = require("./template-ai.service");
+const {
+  applyTagsToDocx,
+  buildCompiledPath,
+  generateTaggedStructure,
+} = require("../utils/docx-tag-applicator");
 
 async function listTemplates() {
   const templates = await prisma.template.findMany({
@@ -34,6 +41,21 @@ async function findTemplateById(id) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
   return template;
+}
+
+function getTemplateSourcePath(template) {
+  return template?.originalPath || template?.path || null;
+}
+
+function getTemplateActivePath(template) {
+  return template?.path || template?.originalPath || null;
+}
+
+function hasTemplateStructure(structure) {
+  return (
+    (structure?.variables?.length ?? 0) > 0 ||
+    (structure?.loops?.length ?? 0) > 0
+  );
 }
 
 async function createTemplate(data) {
@@ -61,6 +83,7 @@ async function createTemplate(data) {
   const template = await prisma.template.create({
     data: {
       ...result.data,
+      originalPath: result.data.path,
       structure,
       version: 1,
     },
@@ -83,6 +106,7 @@ async function updateTemplate(id, data) {
   const payload = { ...result.data };
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
+    payload.originalPath = newPath;
     try {
       payload.structure = await extractTemplateStructure(newPath);
 
@@ -148,7 +172,8 @@ async function generateTemplateDocument(id, data) {
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
-  if (!template.path) {
+  const filePath = getTemplateActivePath(template);
+  if (!filePath) {
     throw new AppError("Template has no associated file path", 400);
   }
 
@@ -157,41 +182,89 @@ async function generateTemplateDocument(id, data) {
   const mergedData = { ...data };
   const lockedFields = template.lockedFields ?? {};
 
-  for (const [key, lockedValue] of Object.entries(lockedFields)) {
-    if (Array.isArray(lockedValue) && Array.isArray(mergedData[key])) {
-      const maxLength = Math.max(mergedData[key].length, lockedValue.length);
-      const newArr = [];
-      for (let i = 0; i < maxLength; i++) {
-        const dItem = mergedData[key][i] || {};
-        const lItem = lockedValue[i] || {};
-        if (
-          typeof dItem === "object" &&
-          typeof lItem === "object" &&
-          dItem !== null &&
-          lItem !== null
-        ) {
-          newArr.push({ ...dItem, ...lItem });
-        } else {
-          newArr.push(lItem !== undefined ? lItem : dItem);
-        }
-      }
-      mergedData[key] = newArr;
-    } else {
-      mergedData[key] = lockedValue;
-    }
-  }
+  mergeLockedAndDefaultFields(mergedData, template.structure, lockedFields);
 
   applyTemplateControlFields(template.structure, mergedData);
 
   const processedData = processRichTextFields(mergedData);
 
-  const absolutePath = path.resolve(template.path);
+  const absolutePath = path.resolve(filePath);
   const fileContent = fs.readFileSync(absolutePath);
 
   const handler = new TemplateHandler();
   const buffer = await handler.process(fileContent, processedData);
 
   return { buffer, template };
+}
+
+function mergeLockedAndDefaultFields(data, structure, lockedFields) {
+  const variablesByName = new Map(
+    (structure?.variables ?? []).map((variable) => [variable.name, variable]),
+  );
+  const loopsByName = new Map(
+    (structure?.loops ?? []).map((loop) => [loop.name, loop]),
+  );
+
+  for (const [key, storedValue] of Object.entries(lockedFields ?? {})) {
+    const variable = variablesByName.get(key);
+    if (variable) {
+      if (variable.locked || isEmptyValue(data[key])) {
+        data[key] = storedValue;
+      }
+      continue;
+    }
+
+    const loop = loopsByName.get(key);
+    if (loop && Array.isArray(storedValue)) {
+      data[key] = mergeLoopDefaults(data[key], storedValue, loop);
+      continue;
+    }
+
+    if (data[key] === undefined) {
+      data[key] = storedValue;
+    }
+  }
+}
+
+function mergeLoopDefaults(currentValue, defaultRows, loop) {
+  const currentRows = Array.isArray(currentValue) ? currentValue : [];
+  const maxLength = Math.max(currentRows.length, defaultRows.length);
+  const lockedFieldNames = new Set(
+    (loop.fields ?? [])
+      .filter((field) => field?.locked)
+      .map((field) => field.name),
+  );
+  const fieldNames = new Set((loop.fields ?? []).map((field) => field?.name));
+  const rows = [];
+
+  for (let index = 0; index < maxLength; index++) {
+    const current = isPlainObject(currentRows[index]) ? currentRows[index] : {};
+    const defaults = isPlainObject(defaultRows[index]) ? defaultRows[index] : {};
+    const row = { ...current };
+
+    for (const [fieldName, defaultValue] of Object.entries(defaults)) {
+      if (!fieldNames.has(fieldName)) continue;
+      if (lockedFieldNames.has(fieldName) || isEmptyValue(row[fieldName])) {
+        row[fieldName] = defaultValue;
+      }
+    }
+
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+function isPlainObject(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function isEmptyValue(value) {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
+  );
 }
 
 function applyTemplateControlFields(structure, data) {
@@ -232,11 +305,36 @@ async function findLockedFields(id) {
 async function findStructureAndLockedFields(id) {
   const template = await prisma.template.findUnique({
     where: { id },
-    select: { structure: true, lockedFields: true },
+    select: { structure: true, lockedFields: true, path: true, originalPath: true },
   });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
-  return template;
+  if (hasTemplateStructure(template.structure)) {
+    return {
+      structure: template.structure,
+      lockedFields: template.lockedFields,
+      fileHasStructure: true,
+    };
+  }
+
+  let fileStructure = { variables: [], loops: [] };
+  const filePath = getTemplateActivePath(template);
+  if (filePath) {
+    try {
+      fileStructure = await extractTemplateStructure(filePath);
+    } catch (err) {
+      console.error(
+        "[template.service] Failed to inspect template file structure:",
+        err.message,
+      );
+    }
+  }
+
+  return {
+    structure: template.structure,
+    lockedFields: template.lockedFields,
+    fileHasStructure: hasTemplateStructure(fileStructure),
+  };
 }
 
 async function configureStructure(id, { structure, lockedFields }) {
@@ -259,6 +357,174 @@ async function updateLockedFields(id, lockedFields) {
   });
 }
 
+/**
+ * Analyze a DOCX template using AI to suggest tag placement.
+ * Returns semantic structure + AI classification.
+ */
+async function analyzeTemplate(filePath) {
+  if (!filePath) {
+    throw new AppError("No file provided for analysis", 400);
+  }
+
+  const semanticStructure = await extractSemanticStructure(filePath, {
+    includeFullText: true,
+  });
+  const classification = await analyzeTemplateStructure(semanticStructure);
+
+  return {
+    semanticStructure,
+    classification,
+  };
+}
+
+async function analyzeTemplateById(id) {
+  const template = await findTemplateById(id);
+  const sourcePath = getTemplateSourcePath(template);
+  if (!sourcePath) {
+    throw new AppError("Template has no associated file path", 400);
+  }
+
+  return analyzeTemplate(sourcePath);
+}
+
+async function compileTemplate(id, classification) {
+  if (!classification || typeof classification !== "object") {
+    throw new AppError("Invalid template mapping", 400);
+  }
+  assertCompileMappingHasFields(classification);
+
+  const template = await findTemplateById(id);
+  const sourcePath = getTemplateSourcePath(template);
+  if (!sourcePath) {
+    throw new AppError("Template has no associated file path", 400);
+  }
+
+  const taggedBuffer = await applyTagsToDocx(sourcePath, classification);
+  const compiledPath = buildCompiledPath(sourcePath);
+  fs.writeFileSync(compiledPath, taggedBuffer);
+
+  const extractedStructure = await extractTemplateStructure(compiledPath);
+  const expectedStructure = generateTaggedStructure(classification);
+  assertCompiledStructure(expectedStructure, extractedStructure);
+
+  const lockedFields = buildLockedFields(classification);
+  console.log(
+    "[template.service] compile classification.lockedFields:",
+    JSON.stringify(classification.lockedFields ?? {}, null, 2),
+  );
+  console.log(
+    "[template.service] compile saved lockedFields:",
+    JSON.stringify(lockedFields, null, 2),
+  );
+
+  return prisma.template.update({
+    where: { id },
+    data: {
+      originalPath: getTemplateSourcePath(template),
+      path: compiledPath,
+      structure: expectedStructure,
+      lockedFields,
+      version: { increment: 1 },
+    },
+  });
+}
+
+function assertCompileMappingHasFields(classification) {
+  const emptyLoops = (classification.loops ?? [])
+    .filter((loop) => loop?.name && (loop.fields ?? []).length === 0)
+    .map((loop) => loop.name);
+
+  if (emptyLoops.length > 0) {
+    throw new AppError(
+      `Template mapping has loops without fields: ${emptyLoops.join(", ")}`,
+      422,
+    );
+  }
+}
+
+/**
+ * Apply AI classification to a DOCX file and create a tagged template.
+ * Returns the tagged DOCX buffer + extracted structure.
+ */
+async function applyClassificationToTemplate(filePath, classification) {
+  if (!filePath) {
+    throw new AppError("No file provided", 400);
+  }
+
+  const taggedBuffer = await applyTagsToDocx(filePath, classification);
+  const structure = generateTaggedStructure(classification);
+
+  return {
+    taggedBuffer,
+    structure,
+    classification,
+  };
+}
+
+function buildLockedFields(classification) {
+  const lockedFields = {};
+
+  for (const lockedField of classification.lockedFields ?? []) {
+    if (!lockedField?.name) continue;
+    const value = lockedField.value ?? "";
+    if (isTemplatePlaceholder(value)) continue;
+    lockedFields[lockedField.name] = value;
+  }
+
+  for (const variable of classification.variables ?? []) {
+    if (!variable?.name || !variable.locked) continue;
+    if (variable.binding && variable.binding !== "locked_value") continue;
+    if (lockedFields[variable.name] === undefined && variable.value !== undefined) {
+      lockedFields[variable.name] = variable.value;
+    }
+  }
+
+  return lockedFields;
+}
+
+function isTemplatePlaceholder(value) {
+  return /^\{[#/]?[\w]+\}$/.test(String(value ?? "").trim());
+}
+
+function assertCompiledStructure(expected, extracted) {
+  const extractedVariables = new Set((extracted.variables ?? []).map((v) => v.name));
+  const extractedLoops = new Map(
+    (extracted.loops ?? []).map((loop) => [
+      loop.name,
+      new Set((loop.fields ?? []).map((field) => field.name)),
+    ]),
+  );
+
+  const missingVariables = (expected.variables ?? [])
+    .map((v) => v.name)
+    .filter((name) => !extractedVariables.has(name));
+
+  const missingLoopFields = [];
+  for (const loop of expected.loops ?? []) {
+    const fields = extractedLoops.get(loop.name);
+    if (!fields) {
+      missingLoopFields.push(`${loop.name}.*`);
+      continue;
+    }
+
+    for (const field of loop.fields ?? []) {
+      if (!fields.has(field.name)) {
+        missingLoopFields.push(`${loop.name}.${field.name}`);
+      }
+    }
+  }
+
+  if (missingVariables.length || missingLoopFields.length) {
+    throw new AppError(
+      `Compiled DOCX is missing inserted tags: ${[
+        ...missingVariables,
+        ...missingLoopFields,
+      ].join(", ")}`,
+      422,
+    );
+  }
+}
+
 module.exports = {
   listTemplates,
   findTemplateById,
@@ -270,4 +536,8 @@ module.exports = {
   findStructureAndLockedFields,
   configureStructure,
   updateLockedFields,
+  analyzeTemplate,
+  analyzeTemplateById,
+  compileTemplate,
+  applyClassificationToTemplate,
 };

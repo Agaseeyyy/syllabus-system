@@ -16,6 +16,7 @@ import {
   createEmptyLoopItem,
   FieldRow,
   getLockedLoopItems,
+  type LockedLoopItem,
   type LockedFieldsState,
   LoopSection,
   SectionHeading,
@@ -23,11 +24,13 @@ import {
 
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
+  defaultFields?: LockedFieldsState;
 };
 
 export function StructureConfigPanel({
   structure: initialStructure,
   lockedFields: initialLockedFields,
+  defaultFields: initialDefaultFields,
   className,
 }: StructureConfigPanelProps) {
   const [structure, setStructure] = useState<TemplateStructure>(
@@ -35,6 +38,9 @@ export function StructureConfigPanel({
   );
   const [lockedFields, setLockedFields] = useState<LockedFieldsState>(
     (initialLockedFields as LockedFieldsState | undefined) ?? {},
+  );
+  const [defaultFields] = useState<LockedFieldsState>(
+    initialDefaultFields ?? {},
   );
 
   const hasVariables = structure.variables.length > 0;
@@ -62,11 +68,93 @@ export function StructureConfigPanel({
         delete next[variableName];
         return next;
       });
+      return;
     }
+
+    setLockedFields((current) => {
+      if (current[variableName] !== undefined) return current;
+      const value = defaultFields[variableName];
+      if (typeof value !== "string") return current;
+      return { ...current, [variableName]: value };
+    });
   }
 
   function handleFieldValueChange(variableName: string, value: string) {
     setLockedFields((current) => ({ ...current, [variableName]: value }));
+  }
+
+  function updateLoopItemsAtPath(
+    items: LockedLoopItem[],
+    itemPath: number[],
+    updater: (item: LockedLoopItem) => LockedLoopItem,
+  ): LockedLoopItem[] {
+    const [currentIndex, ...rest] = itemPath;
+
+    return items.map((item, index) => {
+      if (index !== currentIndex) return item;
+      if (rest.length === 0) return updater(item);
+
+      const children = Array.isArray(item.children) ? item.children : [];
+      return {
+        ...item,
+        children: updateLoopItemsAtPath(children, rest, updater),
+      };
+    });
+  }
+
+  function appendLoopChildAtPath(
+    items: LockedLoopItem[],
+    itemPath: number[],
+    child: LockedLoopItem,
+  ): LockedLoopItem[] {
+    const [currentIndex, ...rest] = itemPath;
+
+    return items.map((item, index) => {
+      if (index !== currentIndex) return item;
+
+      if (rest.length === 0) {
+        const children = Array.isArray(item.children) ? item.children : [];
+        return {
+          ...item,
+          children: [...children, child],
+        };
+      }
+
+      const children = Array.isArray(item.children) ? item.children : [];
+      return {
+        ...item,
+        children: appendLoopChildAtPath(children, rest, child),
+      };
+    });
+  }
+
+  function removeLoopItemAtPath(
+    items: LockedLoopItem[],
+    itemPath: number[],
+  ): LockedLoopItem[] {
+    const [currentIndex, ...rest] = itemPath;
+
+    if (rest.length === 0) {
+      return items.filter((_, index) => index !== currentIndex);
+    }
+
+    return items.map((item, index) => {
+      if (index !== currentIndex) return item;
+
+      const children = Array.isArray(item.children) ? item.children : [];
+      const nextChildren = removeLoopItemAtPath(children, rest);
+
+      if (nextChildren.length === 0) {
+        const nextItem = { ...item };
+        delete nextItem.children;
+        return nextItem;
+      }
+
+      return {
+        ...item,
+        children: nextChildren,
+      };
+    });
   }
 
   function toggleLoopFieldLock(
@@ -96,6 +184,7 @@ export function StructureConfigPanel({
     setLockedFields((current) => {
       const next = { ...current };
       const items = getLockedLoopItems(next, loopName);
+      const defaultItems = getLockedLoopItems(defaultFields, loopName);
 
       if (!locked) {
         const remainingLockedFields = loop.fields.filter(
@@ -117,10 +206,16 @@ export function StructureConfigPanel({
 
       next[loopName] =
         items.length > 0
-          ? items.map((item) => ({
+          ? items.map((item, index) => ({
               ...item,
-              [fieldName]: item[fieldName] ?? "",
+              [fieldName]:
+                item[fieldName] ?? defaultItems[index]?.[fieldName] ?? "",
             }))
+          : defaultItems.length > 0
+            ? defaultItems.map((item) => ({
+                ...item,
+                [fieldName]: item[fieldName] ?? "",
+              }))
           : [
               createEmptyLoopItem(
                 loop.fields.map((field) =>
@@ -135,14 +230,16 @@ export function StructureConfigPanel({
 
   function handleLoopItemValueChange(
     loopName: string,
-    itemIndex: number,
+    itemPath: number[],
     fieldName: string,
     value: string,
   ) {
     setLockedFields((current) => ({
       ...current,
-      [loopName]: getLockedLoopItems(current, loopName).map((item, index) =>
-        index === itemIndex ? { ...item, [fieldName]: value } : item,
+      [loopName]: updateLoopItemsAtPath(
+        getLockedLoopItems(current, loopName),
+        itemPath,
+        (item) => ({ ...item, [fieldName]: value }),
       ),
     }));
   }
@@ -167,20 +264,37 @@ export function StructureConfigPanel({
     }));
   }
 
-  function removeLoopItem(loopName: string, itemIndex: number) {
+  function addLoopChild(loopName: string, itemPath: number[]) {
+    const loop = findLoop(loopName);
+    if (!loop) {
+      return;
+    }
+
     setLockedFields((current) => {
-      const items = getLockedLoopItems(current, loopName).filter(
-        (_, index) => index !== itemIndex,
+      const items = getLockedLoopItems(current, loopName);
+      const next = { ...current };
+      next[loopName] = appendLoopChildAtPath(
+        items,
+        itemPath,
+        createEmptyLoopItem(loop.fields),
       );
+      return next;
+    });
+  }
+
+  function removeLoopItem(loopName: string, itemPath: number[]) {
+    setLockedFields((current) => {
+      const items = getLockedLoopItems(current, loopName);
+      const nextItems = removeLoopItemAtPath(items, itemPath);
 
       const next = { ...current };
 
-      if (items.length === 0) {
+      if (nextItems.length === 0) {
         delete next[loopName];
         return next;
       }
 
-      next[loopName] = items;
+      next[loopName] = nextItems;
       return next;
     });
   }
@@ -197,6 +311,11 @@ export function StructureConfigPanel({
         type="hidden"
         name="lockedFields"
         value={JSON.stringify(lockedFields)}
+      />
+      <input
+        type="hidden"
+        name="defaultFields"
+        value={JSON.stringify(defaultFields)}
       />
 
       <ScrollArea className="min-h-0 flex-1 px-3 -mx-3">
@@ -245,6 +364,7 @@ export function StructureConfigPanel({
                     onItemValueChange={handleLoopItemValueChange}
                     onAddItem={addLoopItem}
                     onRemoveItem={removeLoopItem}
+                    onAddChildItem={addLoopChild}
                   />
                 ))}
               </Accordion>

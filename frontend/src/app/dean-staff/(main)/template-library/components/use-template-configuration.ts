@@ -6,10 +6,12 @@ export function useTemplateConfiguration<T>({
   open,
   templateId,
   load,
+  refreshKey,
 }: {
   open: boolean;
   templateId?: string;
   load: (templateId: string) => Promise<T | null>;
+  refreshKey?: number | string;
 }) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
@@ -20,6 +22,7 @@ export function useTemplateConfiguration<T>({
     let cancelled = false;
 
     async function run() {
+      setData(null);
       setLoading(true);
       try {
         const next = await load(templateId ?? "");
@@ -38,7 +41,7 @@ export function useTemplateConfiguration<T>({
     return () => {
       cancelled = true;
     };
-  }, [open, templateId, load]);
+  }, [open, templateId, load, refreshKey]);
 
   return {
     data,

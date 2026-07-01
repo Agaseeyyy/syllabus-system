@@ -74,9 +74,9 @@ async function getLockedFields(req, res, next) {
 
 async function getStructureAndLockedFields(req, res, next) {
   try {
-    const { structure, lockedFields } =
+    const { structure, lockedFields, fileHasStructure } =
       await templateService.findStructureAndLockedFields(req.params.id);
-    res.json({ structure, lockedFields });
+    res.json({ structure, lockedFields, fileHasStructure });
   } catch (err) {
     next(err);
   }
@@ -139,6 +139,111 @@ async function exportSyllabus(req, res, next) {
   }
 }
 
+/**
+ * POST /analyze
+ * Upload a clean DOCX for AI analysis.
+ * Returns semantic structure + AI classification.
+ */
+async function analyze(req, res, next) {
+  try {
+    if (req.params.id) {
+      const result = await templateService.analyzeTemplateById(req.params.id);
+      return res.json({
+        message: "Template analyzed successfully",
+        semanticStructure: result.semanticStructure,
+        classification: result.classification,
+      });
+    }
+
+    if (!req.file?.path) {
+      throw new AppError("No DOCX file uploaded", 400);
+    }
+
+    const result = await templateService.analyzeTemplate(req.file.path);
+
+    console.log("[Controller] semanticStructure sections:", result.semanticStructure?.sections?.length);
+    console.log("[Controller] tables in sections:", result.semanticStructure?.sections?.filter(s => s.type === "table")?.length);
+
+    res.json({
+      message: "Template analyzed successfully",
+      semanticStructure: result.semanticStructure,
+      classification: result.classification,
+    });
+  } catch (err) {
+    next(err);
+  } finally {
+    if (!req.params.id && req.file?.path) {
+      fs.unlink(req.file.path, () => {});
+    }
+  }
+}
+
+async function compile(req, res, next) {
+  try {
+    const classification = req.body?.classification ?? req.body;
+    const template = await templateService.compileTemplate(
+      req.params.id,
+      classification,
+    );
+
+    res.json({
+      message: "Template compiled successfully",
+      resource: template,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * POST /:id/apply-tags
+ * Apply AI classification to an existing template.
+ * Updates the template structure based on classification.
+ */
+async function applyTags(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { classification } = req.body;
+
+    if (!classification || typeof classification !== "object") {
+      throw new AppError("Invalid classification data", 400);
+    }
+
+    const template = await templateService.findTemplateById(id);
+
+    const structure = {
+      variables: (classification.variables || []).map((v) => ({
+        name: v.name,
+        locked: v.locked || false,
+      })),
+      loops: (classification.loops || []).map((loop) => ({
+        name: loop.name,
+        fields: (loop.fields || []).map((f) => ({
+          name: f.name,
+          locked: false,
+        })),
+      })),
+    };
+
+    const lockedFields = {};
+    for (const lf of classification.lockedFields || []) {
+      lockedFields[lf.name] = lf.value;
+    }
+
+    const updated = await templateService.configureStructure(id, {
+      structure,
+      lockedFields,
+    });
+
+    res.json({
+      message: "Tags applied successfully",
+      resource: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   list,
   getTemplateById,
@@ -149,4 +254,42 @@ module.exports = {
   configureStructure,
   updateLockedFields,
   exportSyllabus,
+  analyze,
+  compile,
+  applyTags,
+  downloadTemplate,
 };
+
+/**
+ * GET /:id/download
+ * Download the active template DOCX file.
+ */
+async function downloadTemplate(req, res, next) {
+  try {
+    const { id } = req.params;
+    const template = await templateService.findTemplateById(id);
+    const filePath = template.path || template.originalPath;
+
+    if (!filePath) {
+      throw new AppError("Template has no associated file", 404);
+    }
+
+    const path = require("path");
+    const absolutePath = path.resolve(filePath);
+
+    if (!fs.existsSync(absolutePath)) {
+      throw new AppError("Template file not found on disk", 404);
+    }
+
+    const filename = `${template.name.replace(/\s+/g, "_")}.docx`;
+
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.sendFile(absolutePath);
+  } catch (err) {
+    next(err);
+  }
+}

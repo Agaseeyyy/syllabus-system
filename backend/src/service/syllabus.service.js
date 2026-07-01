@@ -82,7 +82,11 @@ async function createDraft(data) {
   if (!template.structure)
     throw new AppError("Template has no structure extracted", 400);
 
-  const buildContent = initializeSyllabusContent(template.structure);
+  const buildContent = applyStoredDefaultsToContents(
+    initializeSyllabusContent(template.structure),
+    template.structure,
+    template.lockedFields,
+  );
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     buildContent,
     template.structure,
@@ -99,6 +103,13 @@ async function createDraft(data) {
       programs: {
         select: {
           name: true,
+        },
+      },
+      instructors: {
+        select: {
+          name: true,
+          email: true,
+          title: true,
         },
       },
     },
@@ -123,6 +134,27 @@ async function createDraft(data) {
   });
 
   return syllabus;
+}
+
+function applyStoredDefaultsToContents(contents, structure, lockedFields) {
+  const next = { ...contents };
+  const variableNames = new Set(
+    (structure?.variables ?? []).map((variable) => variable?.name),
+  );
+  const loopNames = new Set((structure?.loops ?? []).map((loop) => loop?.name));
+
+  for (const [key, value] of Object.entries(lockedFields ?? {})) {
+    if (variableNames.has(key) && next[key] === "") {
+      next[key] = value;
+      continue;
+    }
+
+    if (loopNames.has(key) && Array.isArray(value)) {
+      next[key] = value;
+    }
+  }
+
+  return next;
 }
 
 async function updateDraft(id, data) {

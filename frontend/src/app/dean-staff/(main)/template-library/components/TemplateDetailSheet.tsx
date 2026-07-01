@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { format } from "date-fns";
-import { Settings2 } from "lucide-react";
+import { Download, Settings2 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -21,11 +21,13 @@ import {
   TemplateSheetLoadingState,
 } from "./TemplateSheetState";
 import { useTemplateConfiguration } from "./use-template-configuration";
+import { API_BASE_URL } from "@/lib/contants";
 
 // Reusing the type from TemplateDataTable for the mock type
 type TemplateDetailSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  refreshKey?: number;
   template?: {
     id: string;
     name: string;
@@ -41,6 +43,7 @@ type TemplateDetailSheetProps = {
 export function TemplateDetailSheet({
   open,
   onOpenChange,
+  refreshKey,
   template,
   onConfigureClick,
 }: TemplateDetailSheetProps) {
@@ -57,9 +60,14 @@ export function TemplateDetailSheet({
       open,
       templateId,
       load: loadStructure,
+      refreshKey,
     });
 
   if (!template) return null;
+
+  const hasStructure =
+    ((structure?.variables.length ?? 0) > 0) ||
+    ((structure?.loops.length ?? 0) > 0);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -123,20 +131,35 @@ export function TemplateDetailSheet({
                   Extracted variables and configuration
                 </p>
               </div>
-              <Button
-                variant="outline"
-                onClick={onConfigureClick}
-                className="gap-2"
-              >
-                <Settings2 className="size-3.5" />
-                Configure
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (templateId) {
+                      window.open(`${API_BASE_URL}/v1/templates/${templateId}/download`, "_blank");
+                    }
+                  }}
+                  className="gap-2"
+                >
+                  <Download className="size-3.5" />
+                  Download DOCX
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={onConfigureClick}
+                  className="gap-2"
+                >
+                  <Settings2 className="size-3.5" />
+                  Configure
+                </Button>
+              </div>
             </div>
 
             <TemplateSheetBody>
               {loading ? (
                 <TemplateSheetLoadingState />
-              ) : structure ? (
+              ) : hasStructure && structure ? (
                 <div className="space-y-4 rounded-md border bg-muted/30 p-4">
                   <div>
                     <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">

@@ -49,5 +49,8 @@ export function getRowCompletedCount(
   const fields = visibleFieldNames
     ? section.fields.filter((field) => visibleFieldNames.includes(field.name))
     : section.fields;
-  return fields.filter((field) => row[field.name]?.trim()).length;
+  return fields.filter((field) => {
+    const value = row[field.name];
+    return typeof value === "string" && value.trim().length > 0;
+  }).length;
 }

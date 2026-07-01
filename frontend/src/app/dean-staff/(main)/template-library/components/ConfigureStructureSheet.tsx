@@ -10,9 +10,19 @@ import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { StructureConfigPanel } from "./StructureConfigPanel";
-import { configureStructure, getStructureAndLockedFields } from "../action";
+import {
+  analyzeTemplateById,
+  configureStructure,
+  getStructureAndLockedFields,
+} from "../action";
 import { useActionState, useCallback } from "react";
-import { TemplateConfiguration } from "../type";
+import {
+  classificationToStructureWithDefaults,
+  type TemplateClassification,
+  type TemplateConfiguration,
+  type TemplateSemanticStructure,
+} from "../type";
+import type { LockedFieldsState } from "./StructureConfigPanel.parts";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
@@ -23,13 +33,22 @@ import { useTemplateConfiguration } from "./use-template-configuration";
 type ConfigureStructureSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  refreshKey?: number;
   template: { id: string; name: string };
+  onSaved?: () => void;
+};
+
+type LoadedTemplateConfiguration = TemplateConfiguration & {
+  defaultFields: LockedFieldsState;
+  classification: TemplateClassification | null;
 };
 
 export function ConfigureStructureSheet({
   open,
   onOpenChange,
+  refreshKey,
   template,
+  onSaved,
 }: ConfigureStructureSheetProps) {
   const configureStructureActionWithId = configureStructure.bind(
     null,
@@ -44,29 +63,55 @@ export function ConfigureStructureSheet({
     const result = await getStructureAndLockedFields(templateId);
     if (!result.success) return null;
 
+    const savedStructure = result.structure ?? { variables: [], loops: [] };
+    const hasSavedStructure =
+      (savedStructure.variables?.length ?? 0) > 0 ||
+      (savedStructure.loops?.length ?? 0) > 0;
+
+    if (!hasSavedStructure || !result.fileHasStructure) {
+      const analyzeResult = await analyzeTemplateById(templateId);
+      if (!analyzeResult.success || !analyzeResult.classification) return null;
+
+      const config = classificationToStructureWithDefaults(
+        analyzeResult.classification as TemplateClassification,
+        (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
+      );
+
+      return {
+        ...config,
+        classification: analyzeResult.classification as TemplateClassification,
+      };
+    }
+
     return {
-      structure: result.structure,
+      structure: savedStructure,
       lockedFields: result.lockedFields,
-    } satisfies TemplateConfiguration;
+      defaultFields: (result.lockedFields ?? {}) as LockedFieldsState,
+      classification: null,
+    };
   }, []);
 
   const { data: config, loading } =
-    useTemplateConfiguration<TemplateConfiguration>({
+    useTemplateConfiguration<LoadedTemplateConfiguration>({
       open,
       templateId: template.id,
       load: loadTemplateConfiguration,
+      refreshKey,
     });
 
   useActionFeedback({
     state,
     successMessage: "Template configuration saved!",
     errorMessage: "Failed to save configuration!",
-    onSuccess: () => onOpenChange(false),
+    onSuccess: () => {
+      onSaved?.();
+      onOpenChange(false);
+    },
   });
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-2xl">
+      <SheetContent className="sm:max-w-2xl!">
         <form
           action={action}
           className="flex min-h-0 flex-1 flex-col gap-6"
@@ -85,10 +130,20 @@ export function ConfigureStructureSheet({
             {loading ? (
               <TemplateSheetLoadingState />
             ) : config ? (
-              <StructureConfigPanel
-                structure={config.structure}
-                lockedFields={config.lockedFields}
-              />
+              <>
+                <StructureConfigPanel
+                  structure={config.structure}
+                  lockedFields={config.lockedFields}
+                  defaultFields={config.defaultFields}
+                />
+                {config.classification ? (
+                  <input
+                    type="hidden"
+                    name="classification"
+                    value={JSON.stringify(config.classification)}
+                  />
+                ) : null}
+              </>
             ) : (
               <TemplateSheetEmptyState
                 title="No structure found"

@@ -3,10 +3,17 @@ import type { ProgramOutcome } from "@/lib/program-outcomes";
 export type TemplateField = {
   name: string;
   locked?: boolean;
+  binding?: string;
+  cellIndex?: number;
 };
 
 export type TemplateLoop = {
   name: string;
+  binding?: string;
+  minRows?: number;
+  maxRows?: number;
+  source?: unknown;
+  defaultOnly?: boolean;
   fields?: TemplateField[];
 };
 
@@ -15,7 +22,11 @@ export type TemplateStructure = {
   loops?: TemplateLoop[];
 };
 
-export type SyllabusLoopRow = Record<string, string>;
+export type SyllabusLoopRow = {
+  [key: string]: string | SyllabusLoopRow[] | undefined;
+  children?: SyllabusLoopRow[];
+  row_type?: string;
+};
 
 export type SyllabusContents = Record<string, string | SyllabusLoopRow[]>;
 

@@ -8894,6 +8894,7 @@ export namespace Prisma {
     description: string | null
     status: string | null
     path: string | null
+    originalPath: string | null
     version: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8905,6 +8906,7 @@ export namespace Prisma {
     description: string | null
     status: string | null
     path: string | null
+    originalPath: string | null
     version: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8916,6 +8918,7 @@ export namespace Prisma {
     description: number
     status: number
     path: number
+    originalPath: number
     structure: number
     lockedFields: number
     version: number
@@ -8939,6 +8942,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    originalPath?: true
     version?: true
     createdAt?: true
     updatedAt?: true
@@ -8950,6 +8954,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    originalPath?: true
     version?: true
     createdAt?: true
     updatedAt?: true
@@ -8961,6 +8966,7 @@ export namespace Prisma {
     description?: true
     status?: true
     path?: true
+    originalPath?: true
     structure?: true
     lockedFields?: true
     version?: true
@@ -9061,6 +9067,7 @@ export namespace Prisma {
     description: string | null
     status: string
     path: string
+    originalPath: string | null
     structure: JsonValue | null
     lockedFields: JsonValue | null
     version: number
@@ -9093,6 +9100,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    originalPath?: boolean
     structure?: boolean
     lockedFields?: boolean
     version?: boolean
@@ -9108,6 +9116,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    originalPath?: boolean
     structure?: boolean
     lockedFields?: boolean
     version?: boolean
@@ -9121,6 +9130,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    originalPath?: boolean
     structure?: boolean
     lockedFields?: boolean
     version?: boolean
@@ -9134,6 +9144,7 @@ export namespace Prisma {
     description?: boolean
     status?: boolean
     path?: boolean
+    originalPath?: boolean
     structure?: boolean
     lockedFields?: boolean
     version?: boolean
@@ -9141,7 +9152,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "structure" | "lockedFields" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
+  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "path" | "originalPath" | "structure" | "lockedFields" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
   export type TemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     Syllabus?: boolean | Template$SyllabusArgs<ExtArgs>
     _count?: boolean | TemplateCountOutputTypeDefaultArgs<ExtArgs>
@@ -9160,6 +9171,7 @@ export namespace Prisma {
       description: string | null
       status: string
       path: string
+      originalPath: string | null
       structure: Prisma.JsonValue | null
       lockedFields: Prisma.JsonValue | null
       version: number
@@ -9594,6 +9606,7 @@ export namespace Prisma {
     readonly description: FieldRef<"Template", 'String'>
     readonly status: FieldRef<"Template", 'String'>
     readonly path: FieldRef<"Template", 'String'>
+    readonly originalPath: FieldRef<"Template", 'String'>
     readonly structure: FieldRef<"Template", 'Json'>
     readonly lockedFields: FieldRef<"Template", 'Json'>
     readonly version: FieldRef<"Template", 'Int'>
@@ -10047,6 +10060,7 @@ export namespace Prisma {
   export type UserMinAggregateOutputType = {
     id: string | null
     name: string | null
+    title: string | null
     email: string | null
     emailVerified: boolean | null
     image: string | null
@@ -10057,6 +10071,7 @@ export namespace Prisma {
   export type UserMaxAggregateOutputType = {
     id: string | null
     name: string | null
+    title: string | null
     email: string | null
     emailVerified: boolean | null
     image: string | null
@@ -10067,6 +10082,7 @@ export namespace Prisma {
   export type UserCountAggregateOutputType = {
     id: number
     name: number
+    title: number
     email: number
     emailVerified: number
     image: number
@@ -10079,6 +10095,7 @@ export namespace Prisma {
   export type UserMinAggregateInputType = {
     id?: true
     name?: true
+    title?: true
     email?: true
     emailVerified?: true
     image?: true
@@ -10089,6 +10106,7 @@ export namespace Prisma {
   export type UserMaxAggregateInputType = {
     id?: true
     name?: true
+    title?: true
     email?: true
     emailVerified?: true
     image?: true
@@ -10099,6 +10117,7 @@ export namespace Prisma {
   export type UserCountAggregateInputType = {
     id?: true
     name?: true
+    title?: true
     email?: true
     emailVerified?: true
     image?: true
@@ -10182,6 +10201,7 @@ export namespace Prisma {
   export type UserGroupByOutputType = {
     id: string
     name: string
+    title: string | null
     email: string
     emailVerified: boolean
     image: string | null
@@ -10209,6 +10229,7 @@ export namespace Prisma {
   export type UserSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    title?: boolean
     email?: boolean
     emailVerified?: boolean
     image?: boolean
@@ -10223,6 +10244,7 @@ export namespace Prisma {
   export type UserSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    title?: boolean
     email?: boolean
     emailVerified?: boolean
     image?: boolean
@@ -10233,6 +10255,7 @@ export namespace Prisma {
   export type UserSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    title?: boolean
     email?: boolean
     emailVerified?: boolean
     image?: boolean
@@ -10243,6 +10266,7 @@ export namespace Prisma {
   export type UserSelectScalar = {
     id?: boolean
     name?: boolean
+    title?: boolean
     email?: boolean
     emailVerified?: boolean
     image?: boolean
@@ -10250,7 +10274,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "email" | "emailVerified" | "image" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "title" | "email" | "emailVerified" | "image" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
@@ -10270,6 +10294,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
+      title: string | null
       email: string
       emailVerified: boolean
       image: string | null
@@ -10703,6 +10728,7 @@ export namespace Prisma {
   interface UserFieldRefs {
     readonly id: FieldRef<"User", 'String'>
     readonly name: FieldRef<"User", 'String'>
+    readonly title: FieldRef<"User", 'String'>
     readonly email: FieldRef<"User", 'String'>
     readonly emailVerified: FieldRef<"User", 'Boolean'>
     readonly image: FieldRef<"User", 'String'>
@@ -14573,6 +14599,7 @@ export namespace Prisma {
     description: 'description',
     status: 'status',
     path: 'path',
+    originalPath: 'originalPath',
     structure: 'structure',
     lockedFields: 'lockedFields',
     version: 'version',
@@ -14586,6 +14613,7 @@ export namespace Prisma {
   export const UserScalarFieldEnum: {
     id: 'id',
     name: 'name',
+    title: 'title',
     email: 'email',
     emailVerified: 'emailVerified',
     image: 'image',
@@ -15232,6 +15260,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    originalPath?: StringNullableFilter<"Template"> | string | null
     structure?: JsonNullableFilter<"Template">
     lockedFields?: JsonNullableFilter<"Template">
     version?: IntFilter<"Template"> | number
@@ -15246,6 +15275,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    originalPath?: SortOrderInput | SortOrder
     structure?: SortOrderInput | SortOrder
     lockedFields?: SortOrderInput | SortOrder
     version?: SortOrder
@@ -15263,6 +15293,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Template"> | string | null
     status?: StringFilter<"Template"> | string
     path?: StringFilter<"Template"> | string
+    originalPath?: StringNullableFilter<"Template"> | string | null
     structure?: JsonNullableFilter<"Template">
     lockedFields?: JsonNullableFilter<"Template">
     version?: IntFilter<"Template"> | number
@@ -15277,6 +15308,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     path?: SortOrder
+    originalPath?: SortOrderInput | SortOrder
     structure?: SortOrderInput | SortOrder
     lockedFields?: SortOrderInput | SortOrder
     version?: SortOrder
@@ -15298,6 +15330,7 @@ export namespace Prisma {
     description?: StringNullableWithAggregatesFilter<"Template"> | string | null
     status?: StringWithAggregatesFilter<"Template"> | string
     path?: StringWithAggregatesFilter<"Template"> | string
+    originalPath?: StringNullableWithAggregatesFilter<"Template"> | string | null
     structure?: JsonNullableWithAggregatesFilter<"Template">
     lockedFields?: JsonNullableWithAggregatesFilter<"Template">
     version?: IntWithAggregatesFilter<"Template"> | number
@@ -15311,6 +15344,7 @@ export namespace Prisma {
     NOT?: UserWhereInput | UserWhereInput[]
     id?: StringFilter<"User"> | string
     name?: StringFilter<"User"> | string
+    title?: StringNullableFilter<"User"> | string | null
     email?: StringFilter<"User"> | string
     emailVerified?: BoolFilter<"User"> | boolean
     image?: StringNullableFilter<"User"> | string | null
@@ -15324,6 +15358,7 @@ export namespace Prisma {
   export type UserOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
+    title?: SortOrderInput | SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
     image?: SortOrderInput | SortOrder
@@ -15341,6 +15376,7 @@ export namespace Prisma {
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
     name?: StringFilter<"User"> | string
+    title?: StringNullableFilter<"User"> | string | null
     emailVerified?: BoolFilter<"User"> | boolean
     image?: StringNullableFilter<"User"> | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
@@ -15353,6 +15389,7 @@ export namespace Prisma {
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
+    title?: SortOrderInput | SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
     image?: SortOrderInput | SortOrder
@@ -15369,6 +15406,7 @@ export namespace Prisma {
     NOT?: UserScalarWhereWithAggregatesInput | UserScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"User"> | string
     name?: StringWithAggregatesFilter<"User"> | string
+    title?: StringNullableWithAggregatesFilter<"User"> | string | null
     email?: StringWithAggregatesFilter<"User"> | string
     emailVerified?: BoolWithAggregatesFilter<"User"> | boolean
     image?: StringNullableWithAggregatesFilter<"User"> | string | null
@@ -16061,6 +16099,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    originalPath?: string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version: number
@@ -16075,6 +16114,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    originalPath?: string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version: number
@@ -16089,6 +16129,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -16103,6 +16144,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -16117,6 +16159,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    originalPath?: string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version: number
@@ -16130,6 +16173,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -16143,6 +16187,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -16153,6 +16198,7 @@ export namespace Prisma {
   export type UserCreateInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -16166,6 +16212,7 @@ export namespace Prisma {
   export type UserUncheckedCreateInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -16179,6 +16226,7 @@ export namespace Prisma {
   export type UserUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16192,6 +16240,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16205,6 +16254,7 @@ export namespace Prisma {
   export type UserCreateManyInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -16215,6 +16265,7 @@ export namespace Prisma {
   export type UserUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16225,6 +16276,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17031,6 +17083,7 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    originalPath?: SortOrder
     structure?: SortOrder
     lockedFields?: SortOrder
     version?: SortOrder
@@ -17048,6 +17101,7 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    originalPath?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -17059,6 +17113,7 @@ export namespace Prisma {
     description?: SortOrder
     status?: SortOrder
     path?: SortOrder
+    originalPath?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -17096,6 +17151,7 @@ export namespace Prisma {
   export type UserCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    title?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
     image?: SortOrder
@@ -17106,6 +17162,7 @@ export namespace Prisma {
   export type UserMaxOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    title?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
     image?: SortOrder
@@ -17116,6 +17173,7 @@ export namespace Prisma {
   export type UserMinOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    title?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
     image?: SortOrder
@@ -18311,6 +18369,7 @@ export namespace Prisma {
   export type UserCreateWithoutCoursesInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -18323,6 +18382,7 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutCoursesInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -18467,6 +18527,7 @@ export namespace Prisma {
     NOT?: UserScalarWhereInput | UserScalarWhereInput[]
     id?: StringFilter<"User"> | string
     name?: StringFilter<"User"> | string
+    title?: StringNullableFilter<"User"> | string | null
     email?: StringFilter<"User"> | string
     emailVerified?: BoolFilter<"User"> | boolean
     image?: StringNullableFilter<"User"> | string | null
@@ -18676,6 +18737,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    originalPath?: string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version: number
@@ -18689,6 +18751,7 @@ export namespace Prisma {
     description?: string | null
     status?: string
     path: string
+    originalPath?: string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version: number
@@ -18753,6 +18816,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -18766,6 +18830,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     path?: StringFieldUpdateOperationsInput | string
+    originalPath?: NullableStringFieldUpdateOperationsInput | string | null
     structure?: NullableJsonNullValueInput | InputJsonValue
     lockedFields?: NullableJsonNullValueInput | InputJsonValue
     version?: IntFieldUpdateOperationsInput | number
@@ -19069,6 +19134,7 @@ export namespace Prisma {
   export type UserCreateWithoutSessionsInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -19081,6 +19147,7 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutSessionsInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -19109,6 +19176,7 @@ export namespace Prisma {
   export type UserUpdateWithoutSessionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19121,6 +19189,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutSessionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19133,6 +19202,7 @@ export namespace Prisma {
   export type UserCreateWithoutAccountsInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -19145,6 +19215,7 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutAccountsInput = {
     id: string
     name: string
+    title?: string | null
     email: string
     emailVerified?: boolean
     image?: string | null
@@ -19173,6 +19244,7 @@ export namespace Prisma {
   export type UserUpdateWithoutAccountsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19185,6 +19257,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutAccountsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19427,6 +19500,7 @@ export namespace Prisma {
   export type UserUpdateWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19439,6 +19513,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19451,6 +19526,7 @@ export namespace Prisma {
   export type UserUncheckedUpdateManyWithoutCoursesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
     email?: StringFieldUpdateOperationsInput | string
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
     image?: NullableStringFieldUpdateOperationsInput | string | null

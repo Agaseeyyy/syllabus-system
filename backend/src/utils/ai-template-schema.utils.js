@@ -8,10 +8,7 @@ const { z } = require("zod");
  */
 const FIXED_LOOP_LENGTHS = {};
 
-const MIN_LOOP_LENGTHS = {
-  references: 10,
-  resources: 10,
-};
+const MIN_LOOP_LENGTHS = {};
 
 const DEFAULT_LOOP_MIN = 1;
 const DEFAULT_LOOP_MAX = 40;
@@ -30,10 +27,6 @@ function supportsCareWeekRows(loop) {
 }
 
 function getLoopArrayBounds(loopName) {
-  if (loopName === "TLM") {
-    return { minItems: 8, maxItems: 12 };
-  }
-
   const fixed = FIXED_LOOP_LENGTHS[loopName];
   if (typeof fixed === "number") {
     return { minItems: fixed, maxItems: fixed };

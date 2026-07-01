@@ -1,2 +1,2 @@
-export { InstructorCourseFormSchema, InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, Syllabus, Template, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm } from './schemas/schema.js';
+export { DocxAnalysis, DocxAnalysisSchema, DocxAnalysisSectionSchema, InstructorCourseFormSchema, InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, SuggestedLockedFieldSchema, SuggestedLoopFieldSchema, SuggestedLoopSchema, SuggestedVariableSchema, Syllabus, Template, TemplateClassification, TemplateClassificationSchema, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm } from './schemas/schema.js';
 import 'zod';

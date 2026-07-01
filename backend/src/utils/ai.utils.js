@@ -55,7 +55,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks. Care-week rows should have a duration and no lesson content, topics, activities, or assessments.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
-- Week 9 (after midterms) and week 18 (after finals) should always be care week
+- Only create care-week rows when the confirmed template schema exposes care-week controls and the user's instruction or existing draft asks for them.
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.

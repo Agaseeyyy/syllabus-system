@@ -1,7 +1,7 @@
 const fs = require("fs");
 const PizZip = require("pizzip");
-const Docxtemplater = require("docxtemplater");
 const { AppError } = require("./app-error.utils");
+const { extractText } = require("./docx-semantic-extractor");
 
 function normalizedMetaKey(name) {
   return String(name ?? "")
@@ -17,6 +17,12 @@ function getEditableContentFields(fields = []) {
   return fields.filter(
     (field) => !field.locked && !isTemplateControlField(field.name),
   );
+}
+
+function fieldBindingKey(binding) {
+  return String(binding ?? "")
+    .toLowerCase()
+    .replace(/[\s_-]/g, ".");
 }
 
 /**
@@ -157,6 +163,12 @@ function applyCourseMetadataToContents(contents, structure, meta) {
       cur === undefined ||
       cur === null ||
       (typeof cur === "string" && cur.trim() === "");
+    const bound = valueForVariableBinding(v.binding, meta);
+    if (bound !== undefined) {
+      next[v.name] = bound;
+      continue;
+    }
+
     if (!isEmpty) continue;
 
     const inferred = inferCourseMetadataByVariableName(v.name, meta);
@@ -165,7 +177,80 @@ function applyCourseMetadataToContents(contents, structure, meta) {
     }
   }
 
+  applyBoundLoopsToContents(next, structure, meta);
+
   return next;
+}
+
+function valueForVariableBinding(binding, meta) {
+  const key = fieldBindingKey(binding);
+  const instructors = meta.course?.instructors;
+
+  if (!Array.isArray(instructors) || instructors.length === 0) {
+    return undefined;
+  }
+
+  if (key === "course.instructors.names") {
+    return instructors.map((instructor) => instructor.name ?? "").filter(Boolean).join("\n");
+  }
+
+  if (key === "course.instructors.titles" || key === "course.instructors.roles") {
+    return instructors
+      .map((instructor) => instructor.title ?? instructor.designation ?? "")
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  if (key === "course.instructors.emails") {
+    return instructors.map((instructor) => instructor.email ?? "").filter(Boolean).join("\n");
+  }
+
+  return undefined;
+}
+
+function applyBoundLoopsToContents(contents, structure, meta) {
+  for (const loop of structure?.loops ?? []) {
+    if (loop?.binding !== "course.instructors") continue;
+
+    const instructors = meta.course?.instructors;
+    if (!Array.isArray(instructors) || instructors.length === 0) continue;
+
+    const existingRows = Array.isArray(contents[loop.name])
+      ? contents[loop.name]
+      : [];
+
+    contents[loop.name] = instructors.map((instructor, index) => {
+      const existing = existingRows[index] ?? {};
+      const row = { ...existing };
+
+      for (const field of loop.fields ?? []) {
+        if (!field?.name || isTemplateControlField(field.name)) continue;
+
+        const boundValue = instructorValueForBinding(instructor, field.binding);
+        if (boundValue === undefined) {
+          row[field.name] ??= "";
+        } else {
+          row[field.name] = boundValue;
+        }
+      }
+
+      return row;
+    });
+  }
+}
+
+function instructorValueForBinding(instructor, binding) {
+  const key = fieldBindingKey(binding);
+  if (key === "instructor.name" || key === "user.name") {
+    return instructor.name ?? "";
+  }
+  if (key === "instructor.email" || key === "user.email") {
+    return instructor.email ?? "";
+  }
+  if (key === "instructor.title" || key === "instructor.designation") {
+    return instructor.title ?? instructor.designation ?? "";
+  }
+  return undefined;
 }
 
 /**
@@ -355,17 +440,9 @@ function prefillSelectedProgramOutcomesInContents(
 async function extractTemplateStructure(filePath) {
   const content = fs.readFileSync(filePath, "binary");
   const zip = new PizZip(content);
-
-  const doc = new Docxtemplater(zip, {
-    paragraphLoop: true,
-    linebreaks: true,
-    // Collect tags only — do not render
-    delimiters: { start: "{", end: "}" },
-  });
-
-  const fullText = doc.getFullText();
   // Re-read raw XML to extract tags reliably
   const xmlContent = zip.files["word/document.xml"].asText();
+  const fullText = extractText(xmlContent);
 
   const loopSpans = extractLoopSpans(fullText);
   const topLevelLoops = loopSpans.filter((loop) => !loop.parentName);

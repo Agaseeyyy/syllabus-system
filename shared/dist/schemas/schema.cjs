@@ -20,11 +20,18 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // schemas/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
+  DocxAnalysisSchema: () => DocxAnalysisSchema,
+  DocxAnalysisSectionSchema: () => DocxAnalysisSectionSchema,
   InstructorCourseFormSchema: () => InstructorCourseFormSchema,
   LockedFieldValueSchema: () => LockedFieldValueSchema,
   LockedFieldsRecordSchema: () => LockedFieldsRecordSchema,
+  SuggestedLockedFieldSchema: () => SuggestedLockedFieldSchema,
+  SuggestedLoopFieldSchema: () => SuggestedLoopFieldSchema,
+  SuggestedLoopSchema: () => SuggestedLoopSchema,
+  SuggestedVariableSchema: () => SuggestedVariableSchema,
   Syllabus: () => Syllabus,
   Template: () => Template,
+  TemplateClassificationSchema: () => TemplateClassificationSchema,
   TemplateConfigurationSchema: () => TemplateConfigurationSchema,
   TemplateStructureSchema: () => TemplateStructureSchema,
   classesFromInstructorCourseForm: () => classesFromInstructorCourseForm
@@ -37,6 +44,7 @@ var Template = import_zod.z.object({
   description: import_zod.z.string().optional(),
   status: import_zod.z.enum(["active", "archived", "deprecated"]).optional(),
   path: import_zod.z.string("Path is required").optional(),
+  originalPath: import_zod.z.string().optional().nullable(),
   version: import_zod.z.number().optional(),
   structure: import_zod.z.json().optional(),
   lockedFields: import_zod.z.json().optional(),
@@ -67,24 +75,41 @@ var TemplateStructureSchema = import_zod.z.object({
   variables: import_zod.z.array(
     import_zod.z.object({
       name: import_zod.z.string(),
-      locked: import_zod.z.boolean()
+      locked: import_zod.z.boolean(),
+      binding: import_zod.z.string().optional(),
+      source: import_zod.z.unknown().optional(),
+      defaultOnly: import_zod.z.boolean().optional()
     })
   ),
   loops: import_zod.z.array(
     import_zod.z.object({
       name: import_zod.z.string(),
+      binding: import_zod.z.string().optional(),
+      minRows: import_zod.z.number().optional(),
+      maxRows: import_zod.z.number().optional(),
+      source: import_zod.z.unknown().optional(),
+      defaultOnly: import_zod.z.boolean().optional(),
       fields: import_zod.z.array(
         import_zod.z.object({
           name: import_zod.z.string(),
-          locked: import_zod.z.boolean()
+          locked: import_zod.z.boolean(),
+          binding: import_zod.z.string().optional(),
+          cellIndex: import_zod.z.number().optional()
         })
       )
     })
-  )
+  ),
+  removeBlocks: import_zod.z.array(import_zod.z.string()).optional()
 });
+var LockedLoopItemSchema = import_zod.z.lazy(
+  () => import_zod.z.record(
+    import_zod.z.string(),
+    import_zod.z.union([import_zod.z.string(), import_zod.z.array(LockedLoopItemSchema)])
+  )
+);
 var LockedFieldValueSchema = import_zod.z.union([
   import_zod.z.string(),
-  import_zod.z.array(import_zod.z.record(import_zod.z.string(), import_zod.z.string()))
+  import_zod.z.array(LockedLoopItemSchema)
 ]);
 var LockedFieldsRecordSchema = import_zod.z.record(
   import_zod.z.string(),
@@ -122,13 +147,88 @@ function classesFromInstructorCourseForm(data) {
   }
   return classes;
 }
+var DocxAnalysisSectionSchema = import_zod.z.object({
+  type: import_zod.z.enum(["heading", "table", "paragraph"]),
+  text: import_zod.z.string().optional(),
+  level: import_zod.z.number().optional(),
+  style: import_zod.z.string().optional(),
+  rows: import_zod.z.number().optional(),
+  cols: import_zod.z.number().optional(),
+  headerTexts: import_zod.z.array(import_zod.z.string()).optional(),
+  cellPreview: import_zod.z.array(import_zod.z.array(import_zod.z.string())).optional(),
+  repeatable: import_zod.z.boolean().optional(),
+  position: import_zod.z.number()
+});
+var DocxAnalysisSchema = import_zod.z.object({
+  sections: import_zod.z.array(DocxAnalysisSectionSchema)
+});
+var SuggestedVariableSchema = import_zod.z.object({
+  name: import_zod.z.string(),
+  label: import_zod.z.string().optional(),
+  locked: import_zod.z.boolean(),
+  binding: import_zod.z.string().optional(),
+  confidence: import_zod.z.number().optional(),
+  defaultOnly: import_zod.z.boolean().optional(),
+  source: import_zod.z.object({
+    blockId: import_zod.z.string(),
+    rowIndex: import_zod.z.number().optional(),
+    cellIndex: import_zod.z.number().optional(),
+    clusterIndex: import_zod.z.number().optional(),
+    clusterEndIndex: import_zod.z.number().optional()
+  }).optional(),
+  reason: import_zod.z.string()
+});
+var SuggestedLoopFieldSchema = import_zod.z.object({
+  name: import_zod.z.string(),
+  label: import_zod.z.string().optional(),
+  cellIndex: import_zod.z.number().optional(),
+  locked: import_zod.z.boolean().optional(),
+  binding: import_zod.z.string().optional()
+});
+var SuggestedLoopSchema = import_zod.z.object({
+  name: import_zod.z.string(),
+  label: import_zod.z.string().optional(),
+  source: import_zod.z.object({
+    tableBlockId: import_zod.z.string().optional(),
+    templateRowIndex: import_zod.z.number().optional(),
+    startBlockId: import_zod.z.string().optional(),
+    endBlockId: import_zod.z.string().optional(),
+    loopOver: import_zod.z.enum(["row", "column", "paragraph", "content", "list"]).optional()
+  }).optional(),
+  section: import_zod.z.string().optional(),
+  binding: import_zod.z.string().optional(),
+  defaultOnly: import_zod.z.boolean().optional(),
+  startRow: import_zod.z.number().optional(),
+  endRow: import_zod.z.number().optional(),
+  minRows: import_zod.z.number().optional(),
+  maxRows: import_zod.z.number().optional(),
+  fields: import_zod.z.array(SuggestedLoopFieldSchema),
+  reason: import_zod.z.string()
+});
+var SuggestedLockedFieldSchema = import_zod.z.object({
+  name: import_zod.z.string(),
+  value: import_zod.z.union([import_zod.z.string(), import_zod.z.array(import_zod.z.record(import_zod.z.string(), import_zod.z.string()))])
+});
+var TemplateClassificationSchema = import_zod.z.object({
+  variables: import_zod.z.array(SuggestedVariableSchema),
+  loops: import_zod.z.array(SuggestedLoopSchema),
+  lockedFields: import_zod.z.array(SuggestedLockedFieldSchema),
+  removeBlocks: import_zod.z.array(import_zod.z.string()).optional()
+});
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  DocxAnalysisSchema,
+  DocxAnalysisSectionSchema,
   InstructorCourseFormSchema,
   LockedFieldValueSchema,
   LockedFieldsRecordSchema,
+  SuggestedLockedFieldSchema,
+  SuggestedLoopFieldSchema,
+  SuggestedLoopSchema,
+  SuggestedVariableSchema,
   Syllabus,
   Template,
+  TemplateClassificationSchema,
   TemplateConfigurationSchema,
   TemplateStructureSchema,
   classesFromInstructorCourseForm

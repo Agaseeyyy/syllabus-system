@@ -10,13 +10,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { cn, toSafeHeaderCase } from "@/lib/utils";
 import { type TemplateStructure } from "../type";
 import { toHeaderCase } from "js-convert-case";
 
-export type LockedLoopItem = Record<string, string>;
+export type LockedLoopItem = {
+  [key: string]: string | LockedLoopItem[] | undefined;
+  children?: LockedLoopItem[];
+};
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
 
 export function createEmptyLoopItem(
@@ -37,6 +40,14 @@ export function getLockedLoopItems(
 ): LockedLoopItem[] {
   const value = lockedFields[loopName];
   return Array.isArray(value) ? value : [];
+}
+
+function getLoopItemChildren(item: LockedLoopItem) {
+  return Array.isArray(item.children) ? item.children : [];
+}
+
+function getLoopItemLabel(itemPath: number[]) {
+  return `Item ${itemPath.map((index) => index + 1).join(".")}`;
 }
 
 export function SectionHeading({ title }: { title: string }) {
@@ -103,7 +114,7 @@ export function FieldRow({
       {locked && !suppressInput ? (
         <Field className="mt-4">
           <FieldLabel className="sr-only">System Value</FieldLabel>
-          <Input
+          <Textarea
             placeholder={
               isLoopField
                 ? `System path for ${name}...`
@@ -111,7 +122,7 @@ export function FieldRow({
             }
             value={systemValue}
             onChange={(event) => onValueChange(event.target.value)}
-            className="h-9 bg-background text-sm"
+            className="min-h-0 max-w-prose bg-background text-sm resize-none"
           />
           <FieldDescription className="sr-only">
             System value for {name}
@@ -131,59 +142,95 @@ export function FieldRow({
 export function LoopItemEditor({
   loopName,
   item,
-  itemIndex,
+  itemPath,
   lockedFields,
   onValueChange,
+  onAddChild,
   onRemove,
 }: {
   loopName: string;
   item: LockedLoopItem;
-  itemIndex: number;
+  itemPath: number[];
   lockedFields: TemplateStructure["loops"][number]["fields"];
   onValueChange: (
     loopName: string,
-    itemIndex: number,
+    itemPath: number[],
     fieldName: string,
     value: string,
   ) => void;
-  onRemove: (loopName: string, itemIndex: number) => void;
+  onAddChild: (loopName: string, itemPath: number[]) => void;
+  onRemove: (loopName: string, itemPath: number[]) => void;
 }) {
+  const children = getLoopItemChildren(item);
+
+  function getFieldValue(fieldName: string) {
+    const value = item[fieldName];
+    return typeof value === "string" ? value : "";
+  }
+
   return (
     <div className="border-t border-border/50 px-4 py-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Item {itemIndex + 1}
+          {getLoopItemLabel(itemPath)}
         </p>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => onRemove(loopName, itemIndex)}
-        >
-          <Trash2 data-icon="inline-start" />
-          Remove
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onAddChild(loopName, itemPath)}
+          >
+            <Plus data-icon="inline-start" />
+            Add child
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => onRemove(loopName, itemPath)}
+          >
+            <Trash2 data-icon="inline-start" />
+            Remove
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
         {lockedFields.map((field) => (
-          <Field key={`${loopName}-${itemIndex}-${field.name}`}>
+          <Field key={`${loopName}-${itemPath.join("-")}-${field.name}`}>
             <FieldLabel>{field.name}</FieldLabel>
-            <Input
-              value={item[field.name] ?? ""}
+            <Textarea
+              value={getFieldValue(field.name)}
               onChange={(event) =>
                 onValueChange(
                   loopName,
-                  itemIndex,
+                  itemPath,
                   field.name,
                   event.target.value,
                 )
               }
               placeholder={`Enter value for ${field.name}...`}
-              className="h-9 bg-background text-sm"
+              className="min-h-0 max-w-prose bg-background text-sm resize-none"
             />
           </Field>
         ))}
       </div>
+
+      {children.length > 0 ? (
+        <div className="ml-6 mt-4 flex flex-col gap-3 border-l pl-4">
+          {children.map((child, childIndex) => (
+            <LoopItemEditor
+              key={`${loopName}-${itemPath.join("-")}-child-${childIndex}`}
+              loopName={loopName}
+              item={child}
+              itemPath={[...itemPath, childIndex]}
+              lockedFields={lockedFields}
+              onValueChange={onValueChange}
+              onAddChild={onAddChild}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -195,6 +242,7 @@ export function LoopSection({
   onItemValueChange,
   onAddItem,
   onRemoveItem,
+  onAddChildItem,
 }: {
   loop: TemplateStructure["loops"][number];
   lockedFields: LockedFieldsState;
@@ -205,12 +253,13 @@ export function LoopSection({
   ) => void;
   onItemValueChange: (
     loopName: string,
-    itemIndex: number,
+    itemPath: number[],
     fieldName: string,
     value: string,
   ) => void;
   onAddItem: (loopName: string) => void;
-  onRemoveItem: (loopName: string, itemIndex: number) => void;
+  onRemoveItem: (loopName: string, itemPath: number[]) => void;
+  onAddChildItem: (loopName: string, itemPath: number[]) => void;
 }) {
   const lockedLoopFields = loop.fields.filter((field) => field.locked);
   const items = getLockedLoopItems(lockedFields, loop.name);
@@ -262,9 +311,10 @@ export function LoopSection({
                 key={`${loop.name}-item-${itemIndex}`}
                 loopName={loop.name}
                 item={item}
-                itemIndex={itemIndex}
+                itemPath={[itemIndex]}
                 lockedFields={lockedLoopFields}
                 onValueChange={onItemValueChange}
+                onAddChild={onAddChildItem}
                 onRemove={onRemoveItem}
               />
             ))}
