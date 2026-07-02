@@ -1,0 +1,55 @@
+const { AppError } = require("../../../utils/app-error.utils");
+const { getEditableContentFields } = require("./field-helpers");
+
+function validateTemplateData(structure, data) {
+  if (!structure) {
+    console.warn(
+      "[template.utils] No structure on template — skipping validation.",
+    );
+    return;
+  }
+
+  const editableVars = (structure.variables ?? []).filter((v) => !v.locked);
+  for (const variable of editableVars) {
+    if (data[variable.name] === undefined || data[variable.name] === null) {
+      throw new AppError(`Missing required variable: ${variable.name}`, 400);
+    }
+  }
+
+  for (const loop of structure.loops ?? []) {
+    const editableFields = getEditableContentFields(loop.fields ?? []);
+
+    if (editableFields.length === 0) {
+      continue;
+    }
+
+    if (!Array.isArray(data[loop.name])) {
+      throw new AppError(
+        `Field '${loop.name}' should be an array for loop processing`,
+        400,
+      );
+    }
+
+    data[loop.name].forEach((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw new AppError(
+          `Loop '${loop.name}' item at index ${index} must be an object`,
+          400,
+        );
+      }
+
+      for (const field of editableFields) {
+        if (item[field.name] === undefined || item[field.name] === null) {
+          throw new AppError(
+            `Missing required field '${field.name}' in loop '${loop.name}' at index ${index}`,
+            400,
+          );
+        }
+      }
+    });
+  }
+}
+
+module.exports = {
+  validateTemplateData,
+};

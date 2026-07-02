@@ -1,0 +1,236 @@
+const { prisma } = require("../../config/db");
+const { Template } = require("@syllabus-system/shared");
+const fs = require("fs");
+const { AppError } = require("../../utils/app-error.utils");
+const {
+  extractTemplateStructure,
+} = require("./structure/structure-extractor");
+const {
+  reconcileExtractedStructureWithLockedFields,
+} = require("./structure/locked-fields");
+const {
+  analyzeTemplate,
+  analyzeTemplateById,
+  applyClassificationToTemplate,
+  compileTemplate,
+} = require("./template-compile.service");
+const { generateTemplateDocument } = require("./template-export.service");
+const {
+  getTemplateActivePath,
+  hasTemplateStructure,
+} = require("./template-paths");
+
+async function listTemplates() {
+  const templates = await prisma.template.findMany({
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      version: true,
+      createdAt: true,
+      updatedAt: true,
+      status: true,
+    },
+  });
+
+  return templates;
+}
+
+async function findTemplateById(id) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) {
+    throw new AppError(`Template not found: ${id}`, 404);
+  }
+  return template;
+}
+
+async function createTemplate(data) {
+  const result = Template.safeParse(data);
+  if (!result.success) {
+    throw result.error;
+  }
+
+  let structure = null;
+  if (data.path) {
+    try {
+      structure = await extractTemplateStructure(data.path);
+      console.log(
+        "[template.service] Extracted structure:",
+        JSON.stringify(structure),
+      );
+    } catch (err) {
+      console.error(
+        "[template.service] Failed to extract structure (non-fatal):",
+        err.message,
+      );
+    }
+  }
+
+  const template = await prisma.template.create({
+    data: {
+      ...result.data,
+      originalPath: result.data.path,
+      structure,
+      version: 1,
+    },
+  });
+
+  return template;
+}
+
+async function updateTemplate(id, data) {
+  const existing = await prisma.template.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError("Existing template not found", 404);
+  }
+
+  const result = Template.partial().safeParse(data);
+  if (!result.success) {
+    throw result.error;
+  }
+
+  const payload = { ...result.data };
+  const newPath = payload.path;
+  if (newPath && newPath !== existing.path) {
+    payload.originalPath = newPath;
+    try {
+      payload.structure = await extractTemplateStructure(newPath);
+
+      if (payload.structure) {
+        const reconciled = reconcileExtractedStructureWithLockedFields(
+          payload.structure,
+          existing.lockedFields,
+        );
+        payload.structure = reconciled.structure;
+        payload.lockedFields = reconciled.lockedFields;
+      }
+    } catch (err) {
+      console.error(
+        "[template.service] Failed to extract structure on replace (non-fatal):",
+        err.message,
+      );
+    }
+  }
+
+  const template = await prisma.template.update({
+    where: { id },
+    data: {
+      ...payload,
+      version: { increment: 1 },
+    },
+  });
+
+  if (newPath && existing.path && existing.path !== newPath) {
+    fs.unlink(existing.path, (err) => {
+      if (err) {
+        console.error("Error deleting old template file:", err);
+        throw new AppError("Failed to delete old template file", 500);
+      }
+    });
+  }
+
+  return template;
+}
+
+async function deleteTemplate(id) {
+  const isExisiting = await prisma.template.findFirst({ where: { id } });
+  if (!isExisiting) {
+    throw new AppError("Template not found", 404);
+  }
+
+  const template = await prisma.template.delete({
+    where: { id },
+  });
+
+  template.path &&
+    fs.unlink(template.path, (err) => {
+      if (err) {
+        console.error("Error deleting template file:", err);
+        throw new AppError("Failed to delete template file", 500);
+      }
+    });
+
+  return template;
+}
+
+async function findLockedFields(id) {
+  const template = await prisma.template.findUnique({
+    where: { id },
+    select: { lockedFields: true },
+  });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return template;
+}
+
+async function findStructureAndLockedFields(id) {
+  const template = await prisma.template.findUnique({
+    where: { id },
+    select: { structure: true, lockedFields: true, path: true, originalPath: true },
+  });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  if (hasTemplateStructure(template.structure)) {
+    return {
+      structure: template.structure,
+      lockedFields: template.lockedFields,
+      fileHasStructure: true,
+    };
+  }
+
+  let fileStructure = { variables: [], loops: [] };
+  const filePath = getTemplateActivePath(template);
+  if (filePath) {
+    try {
+      fileStructure = await extractTemplateStructure(filePath);
+    } catch (err) {
+      console.error(
+        "[template.service] Failed to inspect template file structure:",
+        err.message,
+      );
+    }
+  }
+
+  return {
+    structure: template.structure,
+    lockedFields: template.lockedFields,
+    fileHasStructure: hasTemplateStructure(fileStructure),
+  };
+}
+
+async function configureStructure(id, { structure, lockedFields }) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return prisma.template.update({
+    where: { id },
+    data: { structure, lockedFields },
+  });
+}
+
+async function updateLockedFields(id, lockedFields) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  return prisma.template.update({
+    where: { id },
+    data: { lockedFields },
+  });
+}
+
+module.exports = {
+  listTemplates,
+  findTemplateById,
+  createTemplate,
+  updateTemplate,
+  deleteTemplate,
+  generateTemplateDocument,
+  findLockedFields,
+  findStructureAndLockedFields,
+  configureStructure,
+  updateLockedFields,
+  analyzeTemplate,
+  analyzeTemplateById,
+  compileTemplate,
+  applyClassificationToTemplate,
+};

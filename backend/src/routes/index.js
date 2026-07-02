@@ -1,5 +1,15 @@
-var express = require("express");
-var router = express.Router();
+const express = require("express");
+const router = express.Router();
+const apiRouter = express.Router();
+const { API_PREFIX } = require("../constants/routes");
+
+const syllabusRouter = require("../modules/syllabus/syllabus.router");
+const templateRouter = require("../modules/templates/template.routes");
+const repositoryRouter = require("../modules/repository/repository.router");
+const dashboardRouter = require("../modules/dashboard/dashboard.route");
+const coursesRouter = require("../modules/courses/courses.route");
+const aiRouter = require("../modules/ai/ai.route");
+const testController = require("../modules/test/test.controller");
 
 /* GET home page. */
 router.get("/", function (req, res, next) {
@@ -13,5 +23,15 @@ router.get("/", function (req, res, next) {
 
   return res.redirect(frontendUrl);
 });
+
+apiRouter.use("/syllabus", syllabusRouter);
+apiRouter.use("/templates", templateRouter);
+apiRouter.use("/repository", repositoryRouter);
+apiRouter.use("/dashboard", dashboardRouter);
+apiRouter.use("/test", testController);
+apiRouter.use("/courses", coursesRouter);
+apiRouter.use("/ai", aiRouter);
+
+router.use(API_PREFIX, apiRouter);
 
 module.exports = router;

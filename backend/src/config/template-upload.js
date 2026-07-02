@@ -1,5 +1,6 @@
 const multer = require('multer');
 const path = require('node:path');
+const { DOCX_MIME_TYPE } = require('../constants/http');
 
 // Configure storage for uploaded files
 const storage = multer.diskStorage({
@@ -18,8 +19,7 @@ const storage = multer.diskStorage({
 
 // File filter to accept only .docx files
 const fileFilter = (req, file, cb) => {
-  const allowedMimeType =
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const allowedMimeType = DOCX_MIME_TYPE;
   const allowedExtension = '.docx';
 
   const fileExtension = path.extname(file.originalname).toLowerCase();

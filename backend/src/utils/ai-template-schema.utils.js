@@ -1,4 +1,12 @@
 const { z } = require("zod");
+const {
+  TEMPLATE_DEFAULT_MAX_ROWS,
+  TEMPLATE_DEFAULT_MIN_ROWS,
+} = require("../constants/template");
+const {
+  CARE_WEEK_ROW_TYPE,
+  NORMAL_WEEK_ROW_TYPE,
+} = require("../constants/syllabus");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
@@ -10,11 +18,10 @@ const FIXED_LOOP_LENGTHS = {};
 
 const MIN_LOOP_LENGTHS = {};
 
-const DEFAULT_LOOP_MIN = 1;
-const DEFAULT_LOOP_MAX = 40;
+const DEFAULT_LOOP_MIN = TEMPLATE_DEFAULT_MIN_ROWS;
+const DEFAULT_LOOP_MAX = TEMPLATE_DEFAULT_MAX_ROWS;
 const ROW_TYPE_FIELD = "row_type";
-const NORMAL_ROW_TYPE = "normal";
-const CARE_WEEK_ROW_TYPE = "care_week";
+const NORMAL_ROW_TYPE = NORMAL_WEEK_ROW_TYPE;
 
 function isTemplateControlField(name) {
   return String(name ?? "").startsWith("show_");
