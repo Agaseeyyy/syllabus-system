@@ -80,7 +80,8 @@ var TemplateStructureSchema = import_zod.z.object({
       locked: import_zod.z.boolean(),
       binding: import_zod.z.string().optional(),
       source: import_zod.z.unknown().optional(),
-      defaultOnly: import_zod.z.boolean().optional()
+      defaultOnly: import_zod.z.boolean().optional(),
+      richText: import_zod.z.boolean().optional()
     })
   ),
   loops: import_zod.z.array(
@@ -91,12 +92,17 @@ var TemplateStructureSchema = import_zod.z.object({
       maxRows: import_zod.z.number().optional(),
       source: import_zod.z.unknown().optional(),
       defaultOnly: import_zod.z.boolean().optional(),
+      rendering: import_zod.z.object({
+        rowMode: import_zod.z.enum(["repeat", "single"]).optional(),
+        styleRowIndices: import_zod.z.array(import_zod.z.number()).optional()
+      }).optional(),
       fields: import_zod.z.array(
         import_zod.z.object({
           name: import_zod.z.string(),
           locked: import_zod.z.boolean(),
           binding: import_zod.z.string().optional(),
-          cellIndex: import_zod.z.number().optional()
+          cellIndex: import_zod.z.number().optional(),
+          richText: import_zod.z.boolean().optional()
         })
       )
     })

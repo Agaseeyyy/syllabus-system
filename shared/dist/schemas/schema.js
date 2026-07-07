@@ -40,7 +40,8 @@ var TemplateStructureSchema = z.object({
       locked: z.boolean(),
       binding: z.string().optional(),
       source: z.unknown().optional(),
-      defaultOnly: z.boolean().optional()
+      defaultOnly: z.boolean().optional(),
+      richText: z.boolean().optional()
     })
   ),
   loops: z.array(
@@ -51,12 +52,17 @@ var TemplateStructureSchema = z.object({
       maxRows: z.number().optional(),
       source: z.unknown().optional(),
       defaultOnly: z.boolean().optional(),
+      rendering: z.object({
+        rowMode: z.enum(["repeat", "single"]).optional(),
+        styleRowIndices: z.array(z.number()).optional()
+      }).optional(),
       fields: z.array(
         z.object({
           name: z.string(),
           locked: z.boolean(),
           binding: z.string().optional(),
-          cellIndex: z.number().optional()
+          cellIndex: z.number().optional(),
+          richText: z.boolean().optional()
         })
       )
     })

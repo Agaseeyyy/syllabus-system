@@ -51,6 +51,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         binding: z.ZodOptional<z.ZodString>;
         source: z.ZodOptional<z.ZodUnknown>;
         defaultOnly: z.ZodOptional<z.ZodBoolean>;
+        richText: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strip>>;
     loops: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
@@ -59,11 +60,19 @@ declare const TemplateStructureSchema: z.ZodObject<{
         maxRows: z.ZodOptional<z.ZodNumber>;
         source: z.ZodOptional<z.ZodUnknown>;
         defaultOnly: z.ZodOptional<z.ZodBoolean>;
+        rendering: z.ZodOptional<z.ZodObject<{
+            rowMode: z.ZodOptional<z.ZodEnum<{
+                repeat: "repeat";
+                single: "single";
+            }>>;
+            styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+        }, z.core.$strip>>;
         fields: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
             locked: z.ZodBoolean;
             binding: z.ZodOptional<z.ZodString>;
             cellIndex: z.ZodOptional<z.ZodNumber>;
+            richText: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>;
     }, z.core.$strip>>;
     removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
@@ -78,6 +87,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             binding: z.ZodOptional<z.ZodString>;
             source: z.ZodOptional<z.ZodUnknown>;
             defaultOnly: z.ZodOptional<z.ZodBoolean>;
+            richText: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>;
         loops: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
@@ -86,11 +96,19 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             maxRows: z.ZodOptional<z.ZodNumber>;
             source: z.ZodOptional<z.ZodUnknown>;
             defaultOnly: z.ZodOptional<z.ZodBoolean>;
+            rendering: z.ZodOptional<z.ZodObject<{
+                rowMode: z.ZodOptional<z.ZodEnum<{
+                    repeat: "repeat";
+                    single: "single";
+                }>>;
+                styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+            }, z.core.$strip>>;
             fields: z.ZodArray<z.ZodObject<{
                 name: z.ZodString;
                 locked: z.ZodBoolean;
                 binding: z.ZodOptional<z.ZodString>;
                 cellIndex: z.ZodOptional<z.ZodNumber>;
+                richText: z.ZodOptional<z.ZodBoolean>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
