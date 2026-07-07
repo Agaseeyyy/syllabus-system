@@ -2,15 +2,15 @@ const { z } = require("zod");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("../../constants/template");
+} = require("../../../constants/template");
 const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
-} = require("../../constants/syllabus");
+} = require("../../../constants/syllabus");
 const {
   isCurriculumPoCoMatrixLoop,
   isTableInstructionLoop,
-} = require("../templates/structure/rendering");
+} = require("../../templates/structure/rendering");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`

@@ -3,14 +3,14 @@ const {
   getSystemPrompt,
   getSyllabusPrompt,
   withRetry,
-} = require("./ai.utils");
+} = require("./utils/ai.utils");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
-} = require("./ai-template-schema.utils");
+} = require("./utils/ai-template-schema.utils");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");

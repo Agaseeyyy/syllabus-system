@@ -3,8 +3,8 @@ const path = require("path");
 const { TemplateHandler, createDefaultPlugins } = require("easy-template-x");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
-const { processRichTextFields } = require("./docx/ooxml/html-to-ooxml");
-const { RichTextRunsPlugin } = require("./docx/rich-text-xml-plugin");
+const { processRichTextFields } = require("./utils/ooxml/html-to-ooxml");
+const { RichTextRunsPlugin } = require("./utils/rich-text-xml-plugin");
 const { isTemplateControlField } = require("./structure/field-helpers");
 const {
   normalizeCurriculumPoCoContents,
