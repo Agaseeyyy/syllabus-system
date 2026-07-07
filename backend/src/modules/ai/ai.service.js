@@ -10,7 +10,7 @@ const {
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
-} = require("./utils/ai-template-schema.utils");
+} = require("../templates/utils/ai-template-schema.utils");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
