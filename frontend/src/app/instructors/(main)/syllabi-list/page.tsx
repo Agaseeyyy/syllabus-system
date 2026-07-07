@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { SyllabiDataTable } from "./components/SyllabiDataTable";
-import { AppPageShell } from "@/components/app-page-shell";
-import { getSyllabusList } from "@/data/syllabi-list/get-syllabus-list";
+import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/SyllabiDataTable";
+import { AppPageShell } from "@/shared/components/app-page-shell";
+import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 
 export const metadata: Metadata = {
   title: "Syllabi List",

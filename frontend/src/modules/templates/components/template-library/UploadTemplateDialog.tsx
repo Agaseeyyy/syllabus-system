@@ -1,0 +1,114 @@
+"use client";
+
+import { useState } from "react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/components/ui/dialog";
+import { cn } from "@/shared/lib/utils";
+import { useUploadTemplateWizard } from "./UploadTemplateDialog.hooks";
+import {
+  UploadTemplateDropzoneStep,
+  type ExistingTemplate,
+} from "./UploadTemplateDropzoneStep";
+import { UploadTemplateStructureReviewStep } from "./UploadTemplateStructureReviewStep";
+
+export function UploadTemplateDialog({
+  children,
+  existingTemplate,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+}: {
+  children?: React.ReactNode;
+  existingTemplate?: ExistingTemplate | null;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const isControlled = controlledOpen !== undefined;
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  const setOpen = (next: boolean) => {
+    controlledOnOpenChange?.(next);
+    if (!isControlled) {
+      setInternalOpen(next);
+    }
+  };
+
+  const { state, actions } = useUploadTemplateWizard({
+    existingTemplate: existingTemplate ?? undefined,
+    open,
+  });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value) {
+          actions.resetFileState();
+          actions.resetWizardPayload();
+        }
+      }}
+    >
+      {!isControlled && children ? (
+        <DialogTrigger asChild>{children}</DialogTrigger>
+      ) : null}
+      <DialogContent
+        className={cn(
+          "flex flex-col",
+          state.step === 1 ? "sm:max-w-lg!" : "sm:max-w-2xl!",
+        )}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {state.step === 1
+              ? existingTemplate?.id
+                ? "Replace template file"
+                : "Upload New Template"
+              : "Configure Template"}
+          </DialogTitle>
+          <DialogDescription>
+            {state.step === 1
+              ? existingTemplate?.id
+                ? "Upload a new .docx to replace the stored file, then review the extracted structure."
+                : "Upload a .docx file and provide basic details."
+              : "Review AI-detected fields. Lock fields and set values, then save."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {state.step === 1 ? (
+          <UploadTemplateDropzoneStep
+            existingTemplate={existingTemplate ?? undefined}
+            isReplace={Boolean(existingTemplate?.id)}
+            formKey={state.formKey}
+            templateFiles={state.templateFiles}
+            isUploading={state.isUploading}
+            analyzeError={state.analyzeError}
+            onTemplateFilesChange={actions.setTemplateFiles}
+            onSelectedFileChange={actions.setSelectedFile}
+            onCancel={() => setOpen(false)}
+            onUploadAndAnalyze={actions.handleUploadAndAnalyze}
+          />
+        ) : (
+          <UploadTemplateStructureReviewStep
+            formAction={actions.configureStructureAction}
+            createdTemplateId={state.createdTemplateId}
+            classification={state.classification}
+            totalVars={state.totalVars}
+            totalLoops={state.totalLoops}
+            totalLocked={state.totalLocked}
+            initialStructure={state.initialStructure}
+            templateMetadata={state.templateMetadata}
+            onSkip={actions.handleSkipToManual}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { CreateSyllabusWizard } from "./components/CreateSyllabusWizard";
-import { Template } from "../../(main)/template-library/type";
-import { getTemplates } from "@/data/templates/get-templates";
+import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/CreateSyllabusWizard";
+import type { Course } from "@/modules/syllabus/types";
+import { Template } from "@/modules/templates/types";
+import { getTemplates } from "@/modules/templates/data/get-templates";
 
 export const metadata: Metadata = {
   title: "Create Syllabus",
@@ -19,7 +20,7 @@ type ApiCourse = {
 };
 
 export default async function CreateSyllabusPage() {
-  let courses = [];
+  let courses: Course[] = [];
   const { templates }: { templates: Template[] } = (await getTemplates()) || {
     templates: [],
   };

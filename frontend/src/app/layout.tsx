@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "@aejkatappaja/phantom-ui/ssr.css";
 import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/shared/components/ui/sonner";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
 
 export const metadata: Metadata = {
   title: {

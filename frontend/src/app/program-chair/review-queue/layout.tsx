@@ -1,5 +1,5 @@
-import { AppSidebarChair } from "@/components/app-sidebar-chair";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { AppSidebarChair } from "@/shared/components/app-sidebar-chair";
+import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {
   children: React.ReactNode;

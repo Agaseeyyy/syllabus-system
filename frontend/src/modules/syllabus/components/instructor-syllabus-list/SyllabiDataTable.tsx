@@ -1,0 +1,206 @@
+"use client";
+
+import { useMemo, useState, useActionState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { RowSelectionState } from "@tanstack/react-table";
+import { motion } from "motion/react";
+import { ArchiveIcon } from "lucide-react";
+
+import { DataTable } from "@/shared/components/data-table";
+import { DataTableCard } from "@/shared/components/data-table-card";
+import { ConfirmDeleteDialog } from "@/shared/components/confirm-delete-dialog";
+import { fadeSlideUp } from "@/shared/lib/animations";
+import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
+import { deleteSyllabus } from "@/modules/syllabus/actions/syllabus.action";
+import { addToRepository } from "@/modules/repository/actions/repository.action";
+
+import { SyllabiDataTableToolbar } from "./SyllabiDataTableToolbar";
+import { useSyllabiColumns } from "./use-syllabi-columns";
+import type {
+  InstructorSyllabus,
+  InstructorSyllabusStatus,
+} from "./instructor-syllabus.types";
+
+export type { InstructorSyllabus } from "./instructor-syllabus.types";
+
+export function SyllabiDataTable({
+  data: initialData,
+}: {
+  data: InstructorSyllabus[];
+}) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | InstructorSyllabusStatus
+  >("all");
+  const [ayFilter, setAyFilter] = useState("all");
+  const [pagination, setPagination] = useState({
+    pageIndex: 0,
+    pageSize: 8,
+  });
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [idsToArchive, setIdsToArchive] = useState<string[]>([]);
+  const currentPath = usePathname();
+  const router = useRouter();
+
+  const academicYears = useMemo(
+    () => Array.from(new Set(initialData.map((item) => item.academicYear))),
+    [initialData],
+  );
+
+  const filteredData = useMemo(() => {
+    let result = initialData;
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.courses.courseCode.toLowerCase().includes(q) ||
+          item.courses.title.toLowerCase().includes(q),
+      );
+    }
+
+    if (statusFilter !== "all") {
+      result = result.filter((item) => item.status === statusFilter);
+    }
+
+    if (ayFilter !== "all") {
+      result = result.filter((item) => item.academicYear === ayFilter);
+    }
+
+    return result;
+  }, [initialData, search, statusFilter, ayFilter]);
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  function handleStatusChange(value: string) {
+    setStatusFilter(value as "all" | InstructorSyllabusStatus);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  function handleAyFilterChange(value: string) {
+    setAyFilter(value);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  function handleDeleteClick(id: string) {
+    setIdsToDelete([id]);
+    setDeleteDialogOpen(true);
+  }
+
+  function handleArchiveClick(id: string) {
+    setIdsToArchive([id]);
+    setArchiveDialogOpen(true);
+  }
+
+  function handleBulkDeleteClick() {
+    const selectedIndices = Object.keys(rowSelection).map(Number);
+    const selectedIds = selectedIndices.map((index) => filteredData[index].id);
+    setIdsToDelete(selectedIds);
+    setDeleteDialogOpen(true);
+  }
+
+  async function handleDeleteAction(_formData: FormData) {
+    await deleteSyllabus(idsToDelete);
+    setRowSelection({});
+    setDeleteDialogOpen(false);
+    router.refresh();
+  }
+
+  const [archiveState, archiveAction, archivePending] = useActionState(
+    addToRepository,
+    undefined,
+  );
+
+  useActionFeedback({
+    state: archiveState,
+    successMessage: archiveState?.message,
+    onSuccess: () => router.refresh(),
+    onSettled: () => setArchiveDialogOpen(false),
+  });
+
+  const columns = useSyllabiColumns({
+    onDeleteClick: handleDeleteClick,
+    onArchiveClick: handleArchiveClick,
+  });
+
+  return (
+    <>
+      <motion.div
+        variants={fadeSlideUp}
+        initial="hidden"
+        animate="visible"
+        className="flex flex-col gap-4"
+      >
+        <DataTableCard
+          headerContent={
+            <SyllabiDataTableToolbar
+              search={search}
+              onSearchChange={handleSearchChange}
+              statusFilter={statusFilter}
+              onStatusChange={handleStatusChange}
+              ayFilter={ayFilter}
+              onAyFilterChange={handleAyFilterChange}
+              academicYears={academicYears}
+              rowSelectionCount={Object.keys(rowSelection).length}
+              onBulkDeleteClick={handleBulkDeleteClick}
+              currentPath={currentPath}
+            />
+          }
+        >
+          <DataTable
+            columns={columns}
+            data={filteredData}
+            emptyLabel="No syllabi found."
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            paginationLabel={(start, end, total) =>
+              `Showing ${start}-${end} of ${total} syllabi`
+            }
+            animateRows
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+          />
+        </DataTableCard>
+      </motion.div>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={
+          idsToDelete.length > 1
+            ? "Delete Multiple Syllabi?"
+            : "Delete Syllabus?"
+        }
+        description={`Are you sure you want to delete ${
+          idsToDelete.length > 1
+            ? `these ${idsToDelete.length} syllabi`
+            : "this syllabus"
+        }? This action cannot be undone.`}
+        formAction={handleDeleteAction}
+      />
+
+      <ConfirmDeleteDialog
+        open={archiveDialogOpen}
+        onOpenChange={setArchiveDialogOpen}
+        title="Add to Syllabus Repository"
+        description="This will archive the selected syllabus into the repository. Are you sure you want to proceed?"
+        confirmText="Archive"
+        pendingText="Archiving..."
+        formAction={archiveAction}
+        icon={<ArchiveIcon className="size-5" />}
+        variant="default"
+        className="bg-primary/10 text-primary"
+      >
+        {idsToArchive.map((id) => (
+          <input key={id} type="hidden" name="ids" value={id} />
+        ))}
+      </ConfirmDeleteDialog>
+    </>
+  );
+}

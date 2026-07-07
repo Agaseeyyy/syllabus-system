@@ -1,0 +1,193 @@
+"use client";
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
+
+import { DraftHeader } from "./DraftHeader";
+import { PdfPreviewDialog } from "./PdfPreviewDialog";
+import {
+  SyllabusStructureSidebar,
+  SyllabusStructureSidebarContent,
+} from "./SyllabusStructureSidebar";
+import { useDraftSyllabusAi } from "./DraftSyllabusLayout.ai";
+import {
+  useDraftSyllabusDraftActions,
+  useDraftSyllabusForm,
+  useDraftSyllabusNavigation,
+} from "./DraftSyllabusLayout.hooks";
+import { DraftSyllabusLayoutContent } from "./DraftSyllabusLayout.content";
+import { DraftSyllabusLayoutSidebar } from "./DraftSyllabusLayout.sidebar";
+import { DraftSyllabusLayoutToolbar } from "./DraftSyllabusLayout.toolbar";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/components/ai-copilot/helpers";
+import type { SectionAiBindings } from "@/modules/syllabus/components/editor/types";
+import type { SyllabusDraft } from "@/modules/syllabus/types";
+
+export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
+  const { form, watchedContents, normalizeContentsForTemplate } =
+    useDraftSyllabusForm(syllabi);
+  const {
+    sections,
+    activeIndex,
+    setActiveIndex,
+    activeSection,
+    activeProgress,
+    progressBySection,
+    overallProgress,
+    navigateToSection,
+    goToPreviousSection,
+    goToNextSection,
+  } = useDraftSyllabusNavigation(syllabi, watchedContents);
+  const ai = useDraftSyllabusAi({
+    syllabi,
+    form,
+    sections,
+    normalizeContentsForTemplate,
+    setActiveIndex,
+  });
+  const {
+    previewOpen,
+    setPreviewOpen,
+    previewUrl,
+    previewError,
+    isPreviewing,
+    downloadingFormat,
+    handleSave,
+    handlePreview,
+    handleDownload,
+  } = useDraftSyllabusDraftActions({
+    syllabi,
+    form,
+    watchedContents,
+    normalizeContentsForTemplate,
+  });
+
+  const structureSidebarNav = {
+    sections,
+    activeId: activeSection?.id ?? "",
+    progressBySection,
+    pendingSuggestionSectionIds: ai.pendingSuggestionSectionIds,
+    onNavigate: navigateToSection,
+  };
+
+  const copilotProps = {
+    activeSection,
+    selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
+    fullDraftInstruction: ai.fullDraftInstruction,
+    onFullDraftInstructionChange: ai.setFullDraftInstruction,
+    isGeneratingFull: ai.isGeneratingFull,
+    isInlineSectionGenerating: ai.generatingSectionId !== null,
+    pendingSectionCount: ai.pendingSectionCount,
+    onGenerateFullDraft: ai.runFullDraftGenerate,
+    onAcceptAllPending: ai.acceptAllPending,
+    fullDraftReviewBannerCount: ai.fullDraftBannerCount,
+    onDismissFullDraftBanner: ai.dismissFullDraftBanner,
+    onReviewSuggestions: ai.reviewPendingSuggestions,
+  };
+
+  const poCount = syllabi.selectedProgramOutcomes.length;
+  const sectionAi: SectionAiBindings | undefined =
+    activeSection && isInlineAiCopilotSection(activeSection)
+      ? {
+          pendingForSection: ai.pendingAiByKey[activeSection.id],
+          isGeneratingThisSection: ai.generatingSectionId === activeSection.id,
+          sectionAiDisabled:
+            (activeSection.kind === "variable" && activeSection.readOnly) ||
+            poCount === 0 ||
+            ai.isGeneratingFull,
+          sectionAiDisabledHint: ai.isGeneratingFull
+            ? "Wait for the full syllabus draft to finish before regenerating this section."
+            : activeSection.kind === "variable" && activeSection.readOnly
+              ? "This field is fixed by the template."
+              : poCount === 0
+                ? "This syllabus needs at least one program outcome before AI can run."
+                : undefined,
+          onAcceptSectionPending: () => ai.acceptPendingKey(activeSection.id),
+          onRejectSectionPending: () => ai.rejectPendingKey(activeSection.id),
+          onRegenerateSection: (instruction: string) => {
+            void ai.regenerateSection(activeSection.id, instruction);
+          },
+        }
+      : undefined;
+
+  const copilotSidebar = <DraftSyllabusLayoutSidebar {...copilotProps} />;
+
+  return (
+    <div className="flex h-svh flex-col overflow-hidden bg-background">
+      <AlertDialog
+        open={ai.replaceConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) ai.setReplaceConfirm(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{ai.replaceConfirm?.title ?? ""}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {ai.replaceConfirm?.description ?? ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              onClick={() => {
+                ai.replaceConfirm?.onConfirm();
+                ai.setReplaceConfirm(null);
+              }}
+            >
+              Replace
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <DraftHeader
+        sidebarContent={<SyllabusStructureSidebarContent {...structureSidebarNav} />}
+        course={syllabi.course}
+        academicYear={syllabi.academicYear}
+        semester={syllabi.semester}
+        yearLevel={syllabi.yearLevel}
+        onPreview={handlePreview}
+        isPreviewing={isPreviewing}
+        onDownload={handleDownload}
+        downloadingFormat={downloadingFormat}
+        onSave={form.handleSubmit(handleSave)}
+        isSaving={form.formState.isSubmitting}
+        hasChanges={form.formState.isDirty}
+      />
+
+      <PdfPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        fileUrl={previewUrl}
+        isLoading={isPreviewing}
+        error={previewError}
+      />
+
+      <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
+        <SyllabusStructureSidebar {...structureSidebarNav} />
+
+        <DraftSyllabusLayoutContent
+          activeSection={activeSection}
+          form={form}
+          sectionAi={sectionAi}
+          assistantTrigger={copilotSidebar}
+          canGoPrevious={activeIndex > 0 && sections.length > 0}
+          canGoNext={sections.length > 0 && activeIndex < sections.length - 1}
+          onPrevious={goToPreviousSection}
+          onNext={goToNextSection}
+          onSave={form.handleSubmit(handleSave)}
+          isSaving={form.formState.isSubmitting}
+        />
+      </div>
+    </div>
+  );
+}

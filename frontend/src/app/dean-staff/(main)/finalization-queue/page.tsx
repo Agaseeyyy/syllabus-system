@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import { AppPageShell } from "@/components/app-page-shell";
-import { FinalizationQueueNotes } from "./components/FinalizationQueueNotes";
-import { FinalizationQueueTable } from "./components/FinalizationQueueTable";
+import { AppPageShell } from "@/shared/components/app-page-shell";
+import { FinalizationQueueNotes } from "@/modules/review/components/queue/FinalizationQueueNotes";
+import { FinalizationQueueTable } from "@/modules/review/components/queue/FinalizationQueueTable";
 
 export const metadata: Metadata = {
   title: "Finalization Queue | Dean's Staff",

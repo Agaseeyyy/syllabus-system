@@ -1,16 +1,14 @@
-import { AppPageShell } from "@/components/app-page-shell";
-import { getRepositoryPreview } from "@/data/repository/get-repository-preview";
-import {
-  RepositoryDocumentViewer,
-  RepositoryDocumentViewerSkeleton,
-} from "./_components/repository-document-viewer";
 import { Suspense } from "react";
+import { AppPageShell } from "@/shared/components/app-page-shell";
+import { RepositoryDocumentViewer } from "@/modules/repository/components/RepositoryDocumentViewer";
+import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/RepositoryDocumentViewerSkeleton";
 import {
   RepositoryHeaderClient,
   RepositoryHeaderSkeleton,
-} from "./_components/repository-header";
-import { getRepositories } from "@/data/repository/get-repositories";
-import { getRepository } from "@/data/repository/get-repository";
+} from "@/modules/repository/components/RepositoryHeader";
+import { getRepository } from "@/modules/repository/data/get-repository";
+import { getRepositoryPreview } from "@/modules/repository/data/get-repository-preview";
+import { getRepositories } from "@/modules/repository/data/get-repositories";
 
 export default async function RepositoryPage({
   params,
@@ -25,7 +23,7 @@ export default async function RepositoryPage({
   return (
     <>
       <Suspense fallback={<RepositoryHeaderSkeleton />}>
-        <RepositoryHeader id={id}></RepositoryHeader>
+        <RepositoryHeader id={id} />
       </Suspense>
       <AppPageShell>
         <Suspense

@@ -1,4 +1,4 @@
-import { DraftLayoutSkeleton } from "./_components/draft-skeleton";
+import { DraftLayoutSkeleton } from "@/modules/syllabus/components/draft/DraftSkeleton";
 
 export default function Loading() {
   return <DraftLayoutSkeleton />;

@@ -1,6 +1,6 @@
-import { AppSidebarDeanStaff } from "@/components/app-sidebar-dean-staff";
-import { SiteHeader } from "@/components/site-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { AppSidebarDeanStaff } from "@/shared/components/app-sidebar-dean-staff";
+import { SiteHeader } from "@/shared/components/site-header";
+import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {
   children: React.ReactNode;

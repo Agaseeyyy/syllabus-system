@@ -1,5 +1,5 @@
-import { type Metadata } from "next";
-import { WorkspaceLayout } from "./components/WorkspaceLayout";
+import type { Metadata } from "next";
+import { WorkspaceLayout } from "@/modules/review/components/workspace/WorkspaceLayout";
 
 export const metadata: Metadata = {
   title: "Finalization Workspace | Dean's Staff",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 // Pure Server Component — all state and animations live in WorkspaceLayout
 export default function WorkspacePage() {
-  return <WorkspaceLayout />;
+  return <WorkspaceLayout role="dean-staff" footer={null} />;
 }
