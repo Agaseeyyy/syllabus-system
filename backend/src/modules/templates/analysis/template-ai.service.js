@@ -11,6 +11,9 @@ const {
 const {
   enrichClassification,
 } = require("./enrich-classification");
+const {
+  withStructureRenderingMetadata,
+} = require("../structure/rendering");
 
 const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -58,9 +61,8 @@ async function analyzeTemplateStructure(semanticStructure) {
 
   console.log("[AI] Parsed result:", JSON.stringify(parsed, null, 2));
 
-  const result = enrichClassification(
-    normalizeClassification(parsed),
-    semanticStructure,
+  const result = withStructureRenderingMetadata(
+    enrichClassification(normalizeClassification(parsed), semanticStructure),
   );
 
   console.log("[AI] Normalized result:", JSON.stringify(result, null, 2));

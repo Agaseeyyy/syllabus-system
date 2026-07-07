@@ -8,6 +8,9 @@ const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
 } = require("../../../constants/template");
+const {
+  withLoopRenderingMetadata,
+} = require("../structure/rendering");
 
 function normalizeClassification(aiResult) {
   return {
@@ -19,13 +22,15 @@ function normalizeClassification(aiResult) {
       }))
       .filter((variable) => variable.name),
     loops: (aiResult.loops ?? [])
-      .map((loop) => ({
-        ...loop,
-        name: normalizeName(loop.name),
-        minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
-        maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
-        fields: normalizeLoopFields(loop),
-      }))
+      .map((loop) =>
+        withLoopRenderingMetadata({
+          ...loop,
+          name: normalizeName(loop.name),
+          minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
+          maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
+          fields: normalizeLoopFields(loop),
+        }),
+      )
       .filter((loop) => loop.name && loop.fields.length > 0),
     lockedFields: (aiResult.lockedFields ?? [])
       .map((field) => ({

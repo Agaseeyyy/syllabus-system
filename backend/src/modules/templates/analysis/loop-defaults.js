@@ -67,8 +67,9 @@ function defaultRowsForTableLoop(loop, semanticStructure) {
       const next = {};
       for (const field of loop.fields ?? []) {
         if (!field?.name || !Number.isInteger(field.cellIndex)) continue;
-        const value = cleanupLockedText(row[field.cellIndex]);
+        const value = defaultCellValue(table, row, field.cellIndex);
         if (value) next[field.name] = value;
+        if (isHtml(value)) field.richText = true;
       }
       return next;
     })
@@ -76,7 +77,8 @@ function defaultRowsForTableLoop(loop, semanticStructure) {
 }
 
 function defaultRowsForListLoop(loop, semanticStructure) {
-  const fieldName = (loop.fields ?? []).find((field) => field?.name)?.name;
+  const field = (loop.fields ?? []).find((field) => field?.name);
+  const fieldName = field?.name;
   if (!fieldName) return [];
 
   const sections = semanticStructure.sections ?? [];
@@ -93,6 +95,9 @@ function defaultRowsForListLoop(loop, semanticStructure) {
     fieldName,
   );
   if (nestedRows.length > 0) {
+    if (nestedRows.some((row) => rowContainsHtml(row, fieldName))) {
+      field.richText = true;
+    }
     return nestedRows;
   }
 
@@ -103,19 +108,23 @@ function defaultRowsForListLoop(loop, semanticStructure) {
   );
 
   if (group?.items?.length) {
-    return group.items
+    const rows = group.items
       .map((item) => ({
-        [fieldName]: cleanupLockedText(item.fullText ?? item.text),
+        [fieldName]: defaultSectionValue(item),
       }))
       .filter((row) => row[fieldName]);
+    if (rows.some((row) => isHtml(row[fieldName]))) field.richText = true;
+    return rows;
   }
 
-  return sections
+  const rows = sections
     .slice(startIndex, endIndex + 1)
     .map((section) => ({
-      [fieldName]: cleanupLockedText(section.fullText ?? section.text),
+      [fieldName]: defaultSectionValue(section),
     }))
     .filter((row) => row[fieldName]);
+  if (rows.some((row) => isHtml(row[fieldName]))) field.richText = true;
+  return rows;
 }
 
 function buildNestedListRows(sections, fieldName) {
@@ -129,7 +138,7 @@ function buildNestedListRows(sections, fieldName) {
   const stack = [];
 
   for (const section of listSections) {
-    const text = cleanupLockedText(section.fullText ?? section.text);
+    const text = defaultSectionValue(section);
     if (!text) continue;
 
     const level = getListItemLevel(section);
@@ -152,6 +161,29 @@ function buildNestedListRows(sections, fieldName) {
   }
 
   return roots;
+}
+
+function rowContainsHtml(row, fieldName) {
+  if (!row || typeof row !== "object") return false;
+  if (isHtml(row[fieldName])) return true;
+  return Array.isArray(row.children)
+    ? row.children.some((child) => rowContainsHtml(child, fieldName))
+    : false;
+}
+
+function defaultCellValue(table, row, cellIndex) {
+  const htmlValue = table.fullRowsHtml?.[table.fullRows.indexOf(row)]?.[cellIndex];
+  if (isHtml(htmlValue)) return htmlValue;
+  return cleanupLockedText(row[cellIndex]);
+}
+
+function defaultSectionValue(section) {
+  if (isHtml(section.fullHtml)) return section.fullHtml;
+  return cleanupLockedText(section.fullText ?? section.text);
+}
+
+function isHtml(value) {
+  return typeof value === "string" && /<[a-z][\s\S]*>/i.test(value);
 }
 
 function getListItemLevel(section) {
