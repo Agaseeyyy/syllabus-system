@@ -1,6 +1,6 @@
-import { AppPageShell } from "@/shared/components/app-page-shell";
-import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/RepositoryDocumentViewerSkeleton";
-import { RepositoryHeaderSkeleton } from "@/modules/repository/components/RepositoryHeader";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/repository-document-viewer-skeleton";
+import { RepositoryHeaderSkeleton } from "@/modules/repository/components/repository-header";
 
 export default function Loading() {
   return (

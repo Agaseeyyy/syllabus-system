@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WorkspaceLayout } from "@/modules/review/components/workspace/WorkspaceLayout";
+import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
 
 export const metadata: Metadata = {
   title: "Finalization Workspace | Dean's Staff",

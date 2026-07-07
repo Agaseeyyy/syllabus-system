@@ -8,10 +8,10 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/shared/components/ui/field";
-import { RichTextEditor } from "@/shared/components/rich-text-editor";
+import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { isHtml } from "@/shared/utils/rich-text";
-import type { LoopRowsProps, SyllabusPath } from "./types";
+import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type ListLoopFieldsProps = LoopRowsProps & {
   minLength: number;

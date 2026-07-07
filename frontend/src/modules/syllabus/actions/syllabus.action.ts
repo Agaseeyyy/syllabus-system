@@ -6,7 +6,7 @@ import type {
   SyllabusDraft,
 } from "@/modules/syllabus/types";
 import { API_BASE_URL } from "@/shared/config/constants";
-import { normalizeDraftContents } from "@/shared/utils/syllabus.utils";
+import { normalizeDraftContents } from "@/shared/utils/syllabus-utils";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 

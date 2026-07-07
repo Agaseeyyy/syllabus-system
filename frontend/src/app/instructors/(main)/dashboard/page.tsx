@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import InstructorDashboard from "@/modules/dashboard/components/InstructorDashboard";
+import InstructorDashboard from "@/modules/dashboard/components/instructor-dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",

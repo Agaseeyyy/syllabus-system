@@ -115,3 +115,16 @@ export type SyllabusAiSuggestion = {
   suggestion: Partial<SyllabusContents>;
   sources?: { title: string; uri: string }[];
 };
+
+export * from "@/modules/syllabus/types/syllabus-section";
+
+export type {
+  CopilotContext,
+  AICopilotPanelProps,
+} from "@/modules/syllabus/types/ai-copilot";
+export type { ProgramOutcome } from "@/modules/syllabus/types/ai-copilot";
+
+export type {
+  InstructorSyllabus,
+  InstructorSyllabusStatus,
+} from "@/modules/syllabus/types/instructor-syllabus";

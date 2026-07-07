@@ -1,11 +1,14 @@
-import { TemplateDataTable } from "@/modules/templates/components/template-library/TemplateDataTable";
-import { AppPageShell } from "@/shared/components/app-page-shell";
+import { TemplateDataTable } from "@/modules/templates/components/template-library/template-data-table";
 import { getTemplates } from "@/modules/templates/data/get-templates";
-import type { Template } from "@/modules/templates/types";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
 export default async function Page() {
-  const response = await getTemplates();
-  const templateData: Template[] = response?.templates || [];
+  const result = await getTemplates();
+  const templateData = result.ok ? result.data.templates : [];
+
+  if (!result.ok) {
+    console.error("Failed to load templates:", result.error);
+  }
 
   return (
     <AppPageShell>

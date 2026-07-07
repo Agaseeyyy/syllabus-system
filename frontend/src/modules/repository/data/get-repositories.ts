@@ -1,24 +1,46 @@
-"server-only";
+import "server-only";
 
-import { Repository } from "@/modules/repository/types";
-import { API_BASE_URL } from "@/shared/config/constants";
 import { headers } from "next/headers";
+import { cache } from "react";
+
 import { requireUser } from "@/modules/auth/data/require-user";
+import type { Repository } from "@/modules/repository/types";
+import { API_BASE_URL } from "@/shared/config/constants";
 
-export async function getRepositories(): Promise<Repository[]> {
-  await requireUser();
-  try {
-    const response = await fetch(`${API_BASE_URL}/v1/repository`, {
-      headers: await headers(),
-    });
+export type GetRepositoriesResult =
+  | { ok: true; data: Repository[] }
+  | { ok: false; error: string };
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch repository: ${response.statusText}`);
+/**
+ * Lists every archived syllabus in the repository. Used to power the
+ * repository browser and the compare-candidate picker on the repository page.
+ */
+export const getRepositories = cache(
+  async (): Promise<GetRepositoriesResult> => {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Unauthorized" };
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/v1/repository`, {
+        headers: await headers(),
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: `Failed to fetch repository: ${response.statusText}`,
+        };
+      }
+
+      const data = (await response.json()) as Repository[];
+      return { ok: true, data };
+    } catch (err) {
+      console.error(err);
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Network error",
+      };
     }
-
-    return await response.json();
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
-}
+  },
+);

@@ -1,7 +1,7 @@
 import { Metadata } from "next";
-import { AppPageShell } from "@/shared/components/app-page-shell";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
-import { FacultyManagementView } from "@/modules/dashboard/components/FacultyManagementView";
+import { FacultyManagementView } from "@/modules/dashboard/components/faculty-management-view";
 
 export const metadata: Metadata = {
   title: "Faculty Management | Program Chair",

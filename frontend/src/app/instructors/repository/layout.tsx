@@ -1,4 +1,4 @@
-import { AppSidebar } from "@/shared/components/app-sidebar";
+import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { AppPageShell } from "@/shared/components/app-page-shell";
-import { PendingApprovalsTable } from "@/modules/review/components/queue/PendingApprovalsTable";
-import { ReviewQueueAnimatedLayout } from "@/modules/review/components/queue/ReviewQueueAnimatedLayout";
-import { ReviewQueueStats } from "@/modules/review/components/queue/ReviewQueueStats";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { PendingApprovalsTable } from "@/modules/review/components/queue/pending-approvals-table";
+import { ReviewQueueAnimatedLayout } from "@/modules/review/components/queue/review-queue-animated-layout";
+import { ReviewQueueStats } from "@/modules/review/components/queue/review-queue-stats";
 
 export const metadata: Metadata = {
   title: "Review Queue | Program Chair",

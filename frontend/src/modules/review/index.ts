@@ -1,13 +1,14 @@
 // Review / finalization queue module barrel.
 
-export * from "./components/queue/FinalizationQueueNotes";
-export * from "./components/queue/FinalizationQueueTable";
-export * from "./components/queue/PendingApprovalsTable";
-export * from "./components/queue/ReviewQueueAnimatedLayout";
-export * from "./components/queue/ReviewQueueStats";
-export * from "./components/workspace/SyllabusDocumentViewer";
-export * from "./components/workspace/WorkspaceHeader";
-export * from "./components/workspace/WorkspaceLayout";
-export * from "./components/workspace/WorkspaceLeftPanel";
-export * from "./components/workspace/WorkspaceReviewFooter";
+export * from "./components/queue/finalization-queue-notes";
+export * from "./components/queue/finalization-queue-table";
+export * from "./components/queue/pending-approvals-table";
+export * from "./components/queue/review-queue-animated-layout";
+export * from "./components/queue/review-queue-stats";
+export * from "./components/workspace/syllabus-document-viewer";
+export * from "./components/workspace/workspace-header";
+export * from "./components/workspace/workspace-layout";
+export * from "./components/workspace/workspace-left-panel";
+export * from "./components/workspace/workspace-review-footer";
+export * from "./lib/helpers/finalization-queue-helpers";
 export * from "./types";

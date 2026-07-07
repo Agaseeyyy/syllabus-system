@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import DeanStaffDashboard from "@/modules/dashboard/components/DeanStaffDashboard";
+import DeanStaffDashboard from "@/modules/dashboard/components/dean-staff-dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard | Dean's Staff",

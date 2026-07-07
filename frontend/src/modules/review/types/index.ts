@@ -4,6 +4,6 @@ export type {
   PanelContentProps,
   WorkspaceChecklistItem,
   WorkspaceRole,
-} from "../components/workspace/workspace-panel-data";
+} from "@/modules/review/types/workspace";
 
-export type { ReviewQueueStatus, ReviewQueueItem } from "../components/queue/PendingApprovalsTable";
+export type { ReviewQueueStatus, ReviewQueueItem } from "../components/queue/pending-approvals-table";

@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import { AppPageShell } from "@/shared/components/app-page-shell";
-import { RepositoryDocumentViewer } from "@/modules/repository/components/RepositoryDocumentViewer";
-import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/RepositoryDocumentViewerSkeleton";
+import { notFound } from "next/navigation";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
+import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/repository-document-viewer-skeleton";
 import {
   RepositoryHeaderClient,
   RepositoryHeaderSkeleton,
-} from "@/modules/repository/components/RepositoryHeader";
+} from "@/modules/repository/components/repository-header";
 import { getRepository } from "@/modules/repository/data/get-repository";
 import { getRepositoryPreview } from "@/modules/repository/data/get-repository-preview";
 import { getRepositories } from "@/modules/repository/data/get-repositories";
@@ -53,11 +54,38 @@ async function DraftRepositoryPage({
   id: string;
   compareWith?: string;
 }) {
-  const [repository, secondRepository, candidates] = await Promise.all([
-    getRepositoryPreview(id),
-    compareWith ? getRepositoryPreview(compareWith) : null,
-    getRepositories(),
-  ]);
+  const [repositoryResult, secondRepositoryResult, candidatesResult] =
+    await Promise.all([
+      getRepositoryPreview(id),
+      compareWith ? getRepositoryPreview(compareWith) : Promise.resolve(null),
+      getRepositories(),
+    ]);
+
+  if (!repositoryResult.ok) {
+    console.error(
+      `Failed to load repository preview for ${id}:`,
+      repositoryResult.error,
+    );
+    notFound();
+  }
+  if (secondRepositoryResult && !secondRepositoryResult.ok) {
+    console.error(
+      `Failed to load repository preview for compare target ${compareWith}:`,
+      secondRepositoryResult.error,
+    );
+    notFound();
+  }
+  if (!candidatesResult.ok) {
+    console.error(
+      "Failed to load repository candidates:",
+      candidatesResult.error,
+    );
+    notFound();
+  }
+
+  const repository = repositoryResult.data;
+  const secondRepository = secondRepositoryResult?.data;
+  const candidates = candidatesResult.data;
 
   return (
     <>
@@ -86,7 +114,15 @@ async function DraftRepositoryPage({
 }
 
 async function RepositoryHeader({ id }: { id: string }) {
-  const repository = await getRepository(id);
+  const result = await getRepository(id);
+  if (!result.ok) {
+    console.error(
+      `Failed to load repository ${id}:`,
+      result.error,
+    );
+    notFound();
+  }
+  const repository = result.data;
 
   return <RepositoryHeaderClient id={id} repository={repository} />;
 }

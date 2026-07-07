@@ -13,11 +13,11 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/shared/components/ui/field";
-import { RichTextEditor } from "@/shared/components/rich-text-editor";
+import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { isHtml } from "@/shared/utils/rich-text";
 import type { EditableVariableSection } from "@/modules/syllabus/types";
-import type { SectionAiBindings, SectionControl, SyllabusPath } from "./types";
+import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiInline } from "./section-ai-inline";
 
 type VariableSectionEditorProps = {

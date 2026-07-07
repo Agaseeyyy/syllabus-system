@@ -1,21 +1,43 @@
-"server-only";
+import "server-only";
 
-import { API_BASE_URL } from "@/shared/config/constants";
 import { headers } from "next/headers";
-import { requireUser } from "@/modules/auth/data/require-user";
+import { cache } from "react";
 
-export async function getSyllabusList() {
-  await requireUser();
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
-      headers: await headers(),
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to fetch syllabus list: ${res.statusText}`);
+import { requireUser } from "@/modules/auth/data/require-user";
+import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
+import { API_BASE_URL } from "@/shared/config/constants";
+
+export type GetSyllabusListResult =
+  | { ok: true; data: InstructorSyllabus[] }
+  | { ok: false; error: string };
+
+/**
+ * Lists the instructor's syllabi for the syllabi list page.
+ */
+export const getSyllabusList = cache(
+  async (): Promise<GetSyllabusListResult> => {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Unauthorized" };
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
+        headers: await headers(),
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Failed to fetch syllabus list: ${res.statusText}`,
+        };
+      }
+      const data = (await res.json()) as InstructorSyllabus[];
+      return { ok: true, data };
+    } catch (err) {
+      console.error(err);
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Network error",
+      };
     }
-    return await res.json();
-  } catch (err) {
-    console.error(err);
-    throw err;
-  }
-}
+  },
+);

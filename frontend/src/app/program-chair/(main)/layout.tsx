@@ -1,5 +1,5 @@
-import { AppSidebarChair } from "@/shared/components/app-sidebar-chair";
-import { SiteHeader } from "@/shared/components/site-header";
+import { AppSidebarChair } from "@/shared/components/layouts/app-sidebar-chair";
+import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {

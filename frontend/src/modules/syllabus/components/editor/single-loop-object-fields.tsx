@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { LoopRowFields } from "./loop-row-fields";
-import type { LoopRowsProps } from "./types";
+import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
 
 type SingleLoopObjectFieldsProps = LoopRowsProps & {
   onAddRow: () => void;

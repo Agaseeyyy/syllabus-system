@@ -1,4 +1,4 @@
 // ─── Instructor dashboard types & color maps ─────────────────────────────────
 
 export * from "./instructor";
-export * from "./instructor.constants";
+export * from "@/modules/dashboard/lib/constants/instructor";

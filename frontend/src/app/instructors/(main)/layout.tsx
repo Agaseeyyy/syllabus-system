@@ -1,5 +1,5 @@
-import { AppSidebar } from "@/shared/components/app-sidebar";
-import { SiteHeader } from "@/shared/components/site-header";
+import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 type Props = {
   children: React.ReactNode;

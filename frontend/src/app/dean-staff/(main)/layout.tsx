@@ -1,5 +1,5 @@
-import { AppSidebarDeanStaff } from "@/shared/components/app-sidebar-dean-staff";
-import { SiteHeader } from "@/shared/components/site-header";
+import { AppSidebarDeanStaff } from "@/shared/components/layouts/app-sidebar-dean-staff";
+import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {

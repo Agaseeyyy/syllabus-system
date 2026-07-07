@@ -1,11 +1,17 @@
+import "server-only";
+
 import { formatDistanceToNowStrict } from "date-fns";
 import { headers } from "next/headers";
+import { cache } from "react";
 
+import { requireUser } from "@/modules/auth/data/require-user";
+import type { SyllabiCard, Syllabus } from "@/modules/dashboard/types";
 import { API_BASE_URL } from "@/shared/config/constants";
 import { toUiSyllabusStatus } from "@/shared/lib/utils";
-import { requireUser } from "@/modules/auth/data/require-user";
 
-import type { SyllabiCard, Syllabus } from "@/modules/dashboard/types";
+export type GetInstructorDashboardResult =
+  | { ok: true; data: SyllabiCard[] }
+  | { ok: false; error: string };
 
 /** Map an API syllabus status to a color accent key used in the dashboard UI. */
 function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
@@ -18,34 +24,50 @@ function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
   return map[status];
 }
 
-export async function getInstructorDashboard(): Promise<SyllabiCard[]> {
-  await requireUser();
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/dashboard`, {
-      cache: "no-store",
-      headers: await headers(),
-    });
+/**
+ * Loads the cards shown on the instructor dashboard. Returns a typed result
+ * instead of throwing so consumers can render an error state.
+ */
+export const getInstructorDashboard = cache(
+  async (): Promise<GetInstructorDashboardResult> => {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Unauthorized" };
 
-    if (!res.ok)
-      throw new Error(`Failed to fetch dashboard: ${res.statusText}`);
+    try {
+      const res = await fetch(`${API_BASE_URL}/v1/dashboard`, {
+        cache: "no-store",
+        headers: await headers(),
+      });
 
-    const json = await res.json();
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Failed to fetch dashboard: ${res.statusText}`,
+        };
+      }
 
-    const cards = json.map((item: Syllabus): SyllabiCard => {
-      return {
+      const json = (await res.json()) as Syllabus[];
+
+      const cards: SyllabiCard[] = json.map((item) => ({
         id: item.id,
         courseCode: item.courseCode,
         title: item.title,
-        updatedAt: `Updated ${formatDistanceToNowStrict(new Date(item.updatedAt), { addSuffix: true })}`,
+        updatedAt: `Updated ${formatDistanceToNowStrict(
+          new Date(item.updatedAt),
+          { addSuffix: true },
+        )}`,
         completion: item.completionPercentage ?? 0,
         status: toUiSyllabusStatus(item.status),
         color: colorFromStatus(item.status),
-      };
-    });
+      }));
 
-    return cards;
-  } catch (err) {
-    console.error(err);
-    throw err;
-  }
-}
+      return { ok: true, data: cards };
+    } catch (err) {
+      console.error(err);
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Network error",
+      };
+    }
+  },
+);

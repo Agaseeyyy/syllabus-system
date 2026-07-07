@@ -563,3 +563,5 @@ function normalizeTextKey(value: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }
+
+export * from "./structure-config-loop";

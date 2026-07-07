@@ -1,21 +1,43 @@
-"server-only";
+import "server-only";
 
-import { API_BASE_URL } from "@/shared/config/constants";
 import { headers } from "next/headers";
-import { requireUser } from "@/modules/auth/data/require-user";
+import { cache } from "react";
 
-export async function getTemplates() {
-  await requireUser();
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/templates`, {
-      headers: await headers(),
-    });
-    if (!res.ok)
-      throw new Error(`"Failed to fetch templates:  ${res.statusText}`);
-    const templateData = await res.json();
-    return { templates: templateData };
-  } catch (err) {
-    console.error(err);
-    throw err;
-  }
-}
+import { requireUser } from "@/modules/auth/data/require-user";
+import type { Template } from "@/modules/templates/types";
+import { API_BASE_URL } from "@/shared/config/constants";
+
+export type GetTemplatesResult =
+  | { ok: true; data: { templates: Template[] } }
+  | { ok: false; error: string };
+
+/**
+ * Lists all templates available to the signed-in user.
+ */
+export const getTemplates = cache(
+  async (): Promise<GetTemplatesResult> => {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Unauthorized" };
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/v1/templates`, {
+        headers: await headers(),
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Failed to fetch templates: ${res.statusText}`,
+        };
+      }
+      const data = (await res.json()) as Template[];
+      return { ok: true, data: { templates: data } };
+    } catch (err) {
+      console.error(err);
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Network error",
+      };
+    }
+  },
+);

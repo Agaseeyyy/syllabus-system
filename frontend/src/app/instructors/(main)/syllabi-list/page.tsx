@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/SyllabiDataTable";
-import { AppPageShell } from "@/shared/components/app-page-shell";
+import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/syllabi-data-table";
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 
 export const metadata: Metadata = {
@@ -9,7 +9,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const syllabi = await getSyllabusList();
+  const result = await getSyllabusList();
+  const syllabi = result.ok ? result.data : [];
+
+  if (!result.ok) {
+    console.error("Failed to load syllabus list:", result.error);
+  }
 
   return (
     <AppPageShell>

@@ -16,11 +16,11 @@ import {
   fixedLoopEntryLabel,
   getRowCompletedCount,
   loopRowPositionLine,
-} from "./helpers";
-import { CareWeekToggle } from "./care-week-toggle/CareWeekToggle";
+} from "@/modules/syllabus/lib/helpers/syllabus-section-helpers";
+import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { LoopRowFields } from "./loop-row-fields";
-import type { LoopRowsProps } from "./types";
-import { CARE_WEEK_ROW_TYPE } from "@/shared/utils/syllabus.utils";
+import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
+import { CARE_WEEK_ROW_TYPE } from "@/shared/utils/syllabus-utils";
 
 type PaginatedLoopFieldsProps = LoopRowsProps & {
   fixed: boolean;

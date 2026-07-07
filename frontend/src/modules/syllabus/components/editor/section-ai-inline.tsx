@@ -13,7 +13,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types";
 
-import { SectionAiInlineSuggestion, type LoopPreviewColumn } from "./SectionAiInlineSuggestion";
+import { SectionAiInlineSuggestion, type LoopPreviewColumn } from "./section-ai-inline-suggestion";
 
 export type { LoopPreviewColumn };
 

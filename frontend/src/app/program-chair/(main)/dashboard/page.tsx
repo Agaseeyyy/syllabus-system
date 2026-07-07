@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import ProgramChairDashboard from "@/modules/dashboard/components/ProgramChairDashboard";
+import ProgramChairDashboard from "@/modules/dashboard/components/program-chair-dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard | Program Chair",

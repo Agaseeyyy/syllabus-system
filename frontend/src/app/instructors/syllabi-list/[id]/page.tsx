@@ -1,4 +1,4 @@
-import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/DraftSyllabusLayout";
+import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
 
 import { fetchSyllabi } from "@/modules/syllabus/actions/syllabus.action";
 
