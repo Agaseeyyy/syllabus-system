@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+export const Template = z.object({
+  id: z.string().optional(),
+  name: z
+    .string("Name is required")
+    .min(4, "Name must be at least 4 characters")
+    .max(100, "Name must be less than 100 characters"),
+  description: z.string().optional(),
+  status: z.enum(["active", "archived", "deprecated"]).optional(),
+  path: z.string("Path is required").optional(),
+  originalPath: z.string().optional().nullable(),
+  version: z.number().optional(),
+  structure: z.json().optional(),
+  lockedFields: z.json().optional(),
+  createdAt: z.iso.datetime().optional(),
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export const TemplateStructureSchema = z.object({
+  variables: z.array(
+    z.object({
+      name: z.string(),
+      locked: z.boolean(),
+      binding: z.string().optional(),
+      source: z.unknown().optional(),
+      defaultOnly: z.boolean().optional(),
+      richText: z.boolean().optional(),
+    }),
+  ),
+  loops: z.array(
+    z.object({
+      name: z.string(),
+      binding: z.string().optional(),
+      minRows: z.number().optional(),
+      maxRows: z.number().optional(),
+      source: z.unknown().optional(),
+      defaultOnly: z.boolean().optional(),
+      rendering: z
+        .object({
+          rowMode: z.enum(["repeat", "single"]).optional(),
+          styleRowIndices: z.array(z.number()).optional(),
+        })
+        .optional(),
+      fields: z.array(
+        z.object({
+          name: z.string(),
+          locked: z.boolean(),
+          binding: z.string().optional(),
+          cellIndex: z.number().optional(),
+          richText: z.boolean().optional(),
+        }),
+      ),
+    }),
+  ),
+  removeBlocks: z.array(z.string()).optional(),
+});
+
+const LockedLoopItemSchema: z.ZodTypeAny = z.lazy(() =>
+  z.record(
+    z.string(),
+    z.union([z.string(), z.array(LockedLoopItemSchema)]),
+  ),
+);
+
+export const LockedFieldValueSchema = z.union([
+  z.string(),
+  z.array(LockedLoopItemSchema),
+]);
+
+export const LockedFieldsRecordSchema = z.record(
+  z.string(),
+  LockedFieldValueSchema,
+);
+
+export const TemplateConfigurationSchema = z.object({
+  structure: TemplateStructureSchema,
+  lockedFields: LockedFieldsRecordSchema,
+});

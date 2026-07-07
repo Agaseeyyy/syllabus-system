@@ -37,94 +37,9 @@ __export(schema_exports, {
   classesFromInstructorCourseForm: () => classesFromInstructorCourseForm
 });
 module.exports = __toCommonJS(schema_exports);
+
+// schemas/course.schema.ts
 var import_zod = require("zod");
-var Template = import_zod.z.object({
-  id: import_zod.z.string().optional(),
-  name: import_zod.z.string("Name is required").min(4, "Name must be at least 4 characters").max(100, "Name must be less than 100 characters"),
-  description: import_zod.z.string().optional(),
-  status: import_zod.z.enum(["active", "archived", "deprecated"]).optional(),
-  path: import_zod.z.string("Path is required").optional(),
-  originalPath: import_zod.z.string().optional().nullable(),
-  version: import_zod.z.number().optional(),
-  structure: import_zod.z.json().optional(),
-  lockedFields: import_zod.z.json().optional(),
-  createdAt: import_zod.z.iso.datetime().optional(),
-  updatedAt: import_zod.z.iso.datetime().optional()
-});
-var Syllabus = import_zod.z.object({
-  academicYear: import_zod.z.string("Academic year is required").regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY"),
-  semester: import_zod.z.enum(["1st Semester", "2nd Semester"]),
-  yearLevel: import_zod.z.number("Year level is required").int("Year level must be an integer").min(1).max(4, "Year level must be between 1 and 4"),
-  status: import_zod.z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]).optional(),
-  archived: import_zod.z.boolean().optional(),
-  deprecated: import_zod.z.boolean().optional(),
-  contents: import_zod.z.json("Contents must be a valid JSON object").optional(),
-  selectedProgramOutcomes: import_zod.z.json().optional(),
-  // approval tracking
-  approvedAt: import_zod.z.iso.datetime().optional(),
-  approvedBy: import_zod.z.string().optional(),
-  rejectedAt: import_zod.z.iso.datetime().optional(),
-  rejectedBy: import_zod.z.string().optional(),
-  rejectionReason: import_zod.z.string().optional(),
-  templateId: import_zod.z.string("Template ID is required"),
-  courseId: import_zod.z.string("Course code is required"),
-  createdAt: import_zod.z.iso.datetime().optional(),
-  updatedAt: import_zod.z.iso.datetime().optional()
-});
-var TemplateStructureSchema = import_zod.z.object({
-  variables: import_zod.z.array(
-    import_zod.z.object({
-      name: import_zod.z.string(),
-      locked: import_zod.z.boolean(),
-      binding: import_zod.z.string().optional(),
-      source: import_zod.z.unknown().optional(),
-      defaultOnly: import_zod.z.boolean().optional(),
-      richText: import_zod.z.boolean().optional()
-    })
-  ),
-  loops: import_zod.z.array(
-    import_zod.z.object({
-      name: import_zod.z.string(),
-      binding: import_zod.z.string().optional(),
-      minRows: import_zod.z.number().optional(),
-      maxRows: import_zod.z.number().optional(),
-      source: import_zod.z.unknown().optional(),
-      defaultOnly: import_zod.z.boolean().optional(),
-      rendering: import_zod.z.object({
-        rowMode: import_zod.z.enum(["repeat", "single"]).optional(),
-        styleRowIndices: import_zod.z.array(import_zod.z.number()).optional()
-      }).optional(),
-      fields: import_zod.z.array(
-        import_zod.z.object({
-          name: import_zod.z.string(),
-          locked: import_zod.z.boolean(),
-          binding: import_zod.z.string().optional(),
-          cellIndex: import_zod.z.number().optional(),
-          richText: import_zod.z.boolean().optional()
-        })
-      )
-    })
-  ),
-  removeBlocks: import_zod.z.array(import_zod.z.string()).optional()
-});
-var LockedLoopItemSchema = import_zod.z.lazy(
-  () => import_zod.z.record(
-    import_zod.z.string(),
-    import_zod.z.union([import_zod.z.string(), import_zod.z.array(LockedLoopItemSchema)])
-  )
-);
-var LockedFieldValueSchema = import_zod.z.union([
-  import_zod.z.string(),
-  import_zod.z.array(LockedLoopItemSchema)
-]);
-var LockedFieldsRecordSchema = import_zod.z.record(
-  import_zod.z.string(),
-  LockedFieldValueSchema
-);
-var TemplateConfigurationSchema = import_zod.z.object({
-  structure: TemplateStructureSchema,
-  lockedFields: LockedFieldsRecordSchema
-});
 var InstructorCourseFormSchema = import_zod.z.object({
   courseCode: import_zod.z.string().min(1, "Course code is required"),
   title: import_zod.z.string().min(1, "Title is required"),
@@ -153,73 +68,169 @@ function classesFromInstructorCourseForm(data) {
   }
   return classes;
 }
-var DocxAnalysisSectionSchema = import_zod.z.object({
-  type: import_zod.z.enum(["heading", "table", "paragraph"]),
-  text: import_zod.z.string().optional(),
-  level: import_zod.z.number().optional(),
-  style: import_zod.z.string().optional(),
-  rows: import_zod.z.number().optional(),
-  cols: import_zod.z.number().optional(),
-  headerTexts: import_zod.z.array(import_zod.z.string()).optional(),
-  cellPreview: import_zod.z.array(import_zod.z.array(import_zod.z.string())).optional(),
-  repeatable: import_zod.z.boolean().optional(),
-  position: import_zod.z.number()
+
+// schemas/syllabus.schema.ts
+var import_zod2 = require("zod");
+var Syllabus = import_zod2.z.object({
+  academicYear: import_zod2.z.string("Academic year is required").regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY"),
+  semester: import_zod2.z.enum(["1st Semester", "2nd Semester"]),
+  yearLevel: import_zod2.z.number("Year level is required").int("Year level must be an integer").min(1).max(4, "Year level must be between 1 and 4"),
+  status: import_zod2.z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]).optional(),
+  archived: import_zod2.z.boolean().optional(),
+  deprecated: import_zod2.z.boolean().optional(),
+  contents: import_zod2.z.json("Contents must be a valid JSON object").optional(),
+  selectedProgramOutcomes: import_zod2.z.json().optional(),
+  // approval tracking
+  approvedAt: import_zod2.z.iso.datetime().optional(),
+  approvedBy: import_zod2.z.string().optional(),
+  rejectedAt: import_zod2.z.iso.datetime().optional(),
+  rejectedBy: import_zod2.z.string().optional(),
+  rejectionReason: import_zod2.z.string().optional(),
+  templateId: import_zod2.z.string("Template ID is required"),
+  courseId: import_zod2.z.string("Course code is required"),
+  createdAt: import_zod2.z.iso.datetime().optional(),
+  updatedAt: import_zod2.z.iso.datetime().optional()
 });
-var DocxAnalysisSchema = import_zod.z.object({
-  sections: import_zod.z.array(DocxAnalysisSectionSchema)
+
+// schemas/template-analysis.schema.ts
+var import_zod3 = require("zod");
+var DocxAnalysisSectionSchema = import_zod3.z.object({
+  type: import_zod3.z.enum(["heading", "table", "paragraph"]),
+  text: import_zod3.z.string().optional(),
+  level: import_zod3.z.number().optional(),
+  style: import_zod3.z.string().optional(),
+  rows: import_zod3.z.number().optional(),
+  cols: import_zod3.z.number().optional(),
+  headerTexts: import_zod3.z.array(import_zod3.z.string()).optional(),
+  cellPreview: import_zod3.z.array(import_zod3.z.array(import_zod3.z.string())).optional(),
+  repeatable: import_zod3.z.boolean().optional(),
+  position: import_zod3.z.number()
 });
-var SuggestedVariableSchema = import_zod.z.object({
-  name: import_zod.z.string(),
-  label: import_zod.z.string().optional(),
-  locked: import_zod.z.boolean(),
-  binding: import_zod.z.string().optional(),
-  confidence: import_zod.z.number().optional(),
-  defaultOnly: import_zod.z.boolean().optional(),
-  source: import_zod.z.object({
-    blockId: import_zod.z.string(),
-    rowIndex: import_zod.z.number().optional(),
-    cellIndex: import_zod.z.number().optional(),
-    clusterIndex: import_zod.z.number().optional(),
-    clusterEndIndex: import_zod.z.number().optional()
+var DocxAnalysisSchema = import_zod3.z.object({
+  sections: import_zod3.z.array(DocxAnalysisSectionSchema)
+});
+var SuggestedVariableSchema = import_zod3.z.object({
+  name: import_zod3.z.string(),
+  label: import_zod3.z.string().optional(),
+  locked: import_zod3.z.boolean(),
+  binding: import_zod3.z.string().optional(),
+  confidence: import_zod3.z.number().optional(),
+  defaultOnly: import_zod3.z.boolean().optional(),
+  source: import_zod3.z.object({
+    blockId: import_zod3.z.string(),
+    rowIndex: import_zod3.z.number().optional(),
+    cellIndex: import_zod3.z.number().optional(),
+    clusterIndex: import_zod3.z.number().optional(),
+    clusterEndIndex: import_zod3.z.number().optional()
   }).optional(),
-  reason: import_zod.z.string()
+  reason: import_zod3.z.string()
 });
-var SuggestedLoopFieldSchema = import_zod.z.object({
-  name: import_zod.z.string(),
-  label: import_zod.z.string().optional(),
-  cellIndex: import_zod.z.number().optional(),
-  locked: import_zod.z.boolean().optional(),
-  binding: import_zod.z.string().optional()
+var SuggestedLoopFieldSchema = import_zod3.z.object({
+  name: import_zod3.z.string(),
+  label: import_zod3.z.string().optional(),
+  cellIndex: import_zod3.z.number().optional(),
+  locked: import_zod3.z.boolean().optional(),
+  binding: import_zod3.z.string().optional()
 });
-var SuggestedLoopSchema = import_zod.z.object({
-  name: import_zod.z.string(),
-  label: import_zod.z.string().optional(),
-  source: import_zod.z.object({
-    tableBlockId: import_zod.z.string().optional(),
-    templateRowIndex: import_zod.z.number().optional(),
-    startBlockId: import_zod.z.string().optional(),
-    endBlockId: import_zod.z.string().optional(),
-    loopOver: import_zod.z.enum(["row", "column", "paragraph", "content", "list"]).optional()
+var SuggestedLoopSchema = import_zod3.z.object({
+  name: import_zod3.z.string(),
+  label: import_zod3.z.string().optional(),
+  source: import_zod3.z.object({
+    tableBlockId: import_zod3.z.string().optional(),
+    templateRowIndex: import_zod3.z.number().optional(),
+    startBlockId: import_zod3.z.string().optional(),
+    endBlockId: import_zod3.z.string().optional(),
+    loopOver: import_zod3.z.enum(["row", "column", "paragraph", "content", "list"]).optional()
   }).optional(),
-  section: import_zod.z.string().optional(),
-  binding: import_zod.z.string().optional(),
-  defaultOnly: import_zod.z.boolean().optional(),
-  startRow: import_zod.z.number().optional(),
-  endRow: import_zod.z.number().optional(),
-  minRows: import_zod.z.number().optional(),
-  maxRows: import_zod.z.number().optional(),
-  fields: import_zod.z.array(SuggestedLoopFieldSchema),
-  reason: import_zod.z.string()
+  section: import_zod3.z.string().optional(),
+  binding: import_zod3.z.string().optional(),
+  defaultOnly: import_zod3.z.boolean().optional(),
+  startRow: import_zod3.z.number().optional(),
+  endRow: import_zod3.z.number().optional(),
+  minRows: import_zod3.z.number().optional(),
+  maxRows: import_zod3.z.number().optional(),
+  fields: import_zod3.z.array(SuggestedLoopFieldSchema),
+  reason: import_zod3.z.string()
 });
-var SuggestedLockedFieldSchema = import_zod.z.object({
-  name: import_zod.z.string(),
-  value: import_zod.z.union([import_zod.z.string(), import_zod.z.array(import_zod.z.record(import_zod.z.string(), import_zod.z.string()))])
+var SuggestedLockedFieldSchema = import_zod3.z.object({
+  name: import_zod3.z.string(),
+  value: import_zod3.z.union([import_zod3.z.string(), import_zod3.z.array(import_zod3.z.record(import_zod3.z.string(), import_zod3.z.string()))])
 });
-var TemplateClassificationSchema = import_zod.z.object({
-  variables: import_zod.z.array(SuggestedVariableSchema),
-  loops: import_zod.z.array(SuggestedLoopSchema),
-  lockedFields: import_zod.z.array(SuggestedLockedFieldSchema),
-  removeBlocks: import_zod.z.array(import_zod.z.string()).optional()
+var TemplateClassificationSchema = import_zod3.z.object({
+  variables: import_zod3.z.array(SuggestedVariableSchema),
+  loops: import_zod3.z.array(SuggestedLoopSchema),
+  lockedFields: import_zod3.z.array(SuggestedLockedFieldSchema),
+  removeBlocks: import_zod3.z.array(import_zod3.z.string()).optional()
+});
+
+// schemas/template.schema.ts
+var import_zod4 = require("zod");
+var Template = import_zod4.z.object({
+  id: import_zod4.z.string().optional(),
+  name: import_zod4.z.string("Name is required").min(4, "Name must be at least 4 characters").max(100, "Name must be less than 100 characters"),
+  description: import_zod4.z.string().optional(),
+  status: import_zod4.z.enum(["active", "archived", "deprecated"]).optional(),
+  path: import_zod4.z.string("Path is required").optional(),
+  originalPath: import_zod4.z.string().optional().nullable(),
+  version: import_zod4.z.number().optional(),
+  structure: import_zod4.z.json().optional(),
+  lockedFields: import_zod4.z.json().optional(),
+  createdAt: import_zod4.z.iso.datetime().optional(),
+  updatedAt: import_zod4.z.iso.datetime().optional()
+});
+var TemplateStructureSchema = import_zod4.z.object({
+  variables: import_zod4.z.array(
+    import_zod4.z.object({
+      name: import_zod4.z.string(),
+      locked: import_zod4.z.boolean(),
+      binding: import_zod4.z.string().optional(),
+      source: import_zod4.z.unknown().optional(),
+      defaultOnly: import_zod4.z.boolean().optional(),
+      richText: import_zod4.z.boolean().optional()
+    })
+  ),
+  loops: import_zod4.z.array(
+    import_zod4.z.object({
+      name: import_zod4.z.string(),
+      binding: import_zod4.z.string().optional(),
+      minRows: import_zod4.z.number().optional(),
+      maxRows: import_zod4.z.number().optional(),
+      source: import_zod4.z.unknown().optional(),
+      defaultOnly: import_zod4.z.boolean().optional(),
+      rendering: import_zod4.z.object({
+        rowMode: import_zod4.z.enum(["repeat", "single"]).optional(),
+        styleRowIndices: import_zod4.z.array(import_zod4.z.number()).optional()
+      }).optional(),
+      fields: import_zod4.z.array(
+        import_zod4.z.object({
+          name: import_zod4.z.string(),
+          locked: import_zod4.z.boolean(),
+          binding: import_zod4.z.string().optional(),
+          cellIndex: import_zod4.z.number().optional(),
+          richText: import_zod4.z.boolean().optional()
+        })
+      )
+    })
+  ),
+  removeBlocks: import_zod4.z.array(import_zod4.z.string()).optional()
+});
+var LockedLoopItemSchema = import_zod4.z.lazy(
+  () => import_zod4.z.record(
+    import_zod4.z.string(),
+    import_zod4.z.union([import_zod4.z.string(), import_zod4.z.array(LockedLoopItemSchema)])
+  )
+);
+var LockedFieldValueSchema = import_zod4.z.union([
+  import_zod4.z.string(),
+  import_zod4.z.array(LockedLoopItemSchema)
+]);
+var LockedFieldsRecordSchema = import_zod4.z.record(
+  import_zod4.z.string(),
+  LockedFieldValueSchema
+);
+var TemplateConfigurationSchema = import_zod4.z.object({
+  structure: TemplateStructureSchema,
+  lockedFields: LockedFieldsRecordSchema
 });
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

@@ -1,1 +1,1 @@
-export * from './schemas/schema.js';
+export * from './schemas/index.js';
