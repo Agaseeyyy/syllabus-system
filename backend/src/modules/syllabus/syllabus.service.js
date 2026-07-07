@@ -6,6 +6,9 @@ const {
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
 } = require("../templates/structure");
+const {
+  normalizeCurriculumPoCoContents,
+} = require("../templates/structure/rendering");
 const { convertDocxBufferToPdf } = require("../../utils/document-converter.utils");
 const { SyllabusStatus } = require("../../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
@@ -175,6 +178,10 @@ async function updateDraft(id, data) {
     throw new AppError("Can only edit drafts", 400);
 
   if (parsedData.data.contents) {
+    parsedData.data.contents = normalizeCurriculumPoCoContents(
+      parsedData.data.contents,
+      existing.template.structure,
+    );
     validateTemplateData(existing.template.structure, parsedData.data.contents);
   }
 
@@ -253,6 +260,11 @@ async function generateSyllabusPdfPreview(id, contents) {
     where: { id },
     select: {
       templateId: true,
+      template: {
+        select: {
+          structure: true,
+        },
+      },
       courses: {
         select: {
           courseCode: true,
@@ -265,7 +277,7 @@ async function generateSyllabusPdfPreview(id, contents) {
 
   const { buffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
-    contents,
+    normalizeCurriculumPoCoContents(contents, syllabus.template.structure),
   );
 
   return {

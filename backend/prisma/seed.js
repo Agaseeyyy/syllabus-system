@@ -1,6 +1,6 @@
 const { ClassType, SyllabusStatus } = require("../src/config/generated/prisma");
 const { prisma } = require("../src/config/db");
-const { initializeSyllabusContent } = require("../src/utils/template.utils");
+const { initializeSyllabusContent } = require("../src/modules/templates/structure");
 
 /** Mirrors frontend/src/lib/program-outcomes.ts (JSON stored on Syllabus). */
 const PROGRAM_OUTCOMES = [

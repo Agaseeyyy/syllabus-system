@@ -2,6 +2,9 @@ const { AppError } = require("../../utils/app-error.utils");
 const templateService = require("./template.service");
 const fs = require("fs");
 const { CONTENT_TYPE_HEADER, DOCX_MIME_TYPE } = require("../../constants/http");
+const {
+  withStructureRenderingMetadata,
+} = require("./structure/rendering");
 
 async function list(req, res, next) {
   const templates = await templateService.listTemplates();
@@ -212,19 +215,32 @@ async function applyTags(req, res, next) {
 
     const template = await templateService.findTemplateById(id);
 
-    const structure = {
+    const structure = withStructureRenderingMetadata({
       variables: (classification.variables || []).map((v) => ({
         name: v.name,
         locked: v.locked || false,
+        binding: v.binding,
+        source: v.source,
+        defaultOnly: v.defaultOnly,
+        richText: v.richText,
       })),
       loops: (classification.loops || []).map((loop) => ({
         name: loop.name,
+        binding: loop.binding,
+        minRows: loop.minRows,
+        maxRows: loop.maxRows,
+        source: loop.source,
+        defaultOnly: loop.defaultOnly,
+        rendering: loop.rendering,
         fields: (loop.fields || []).map((f) => ({
           name: f.name,
-          locked: false,
+          locked: f.locked || false,
+          binding: f.binding,
+          cellIndex: f.cellIndex,
+          richText: f.richText,
         })),
       })),
-    };
+    });
 
     const lockedFields = {};
     for (const lf of classification.lockedFields || []) {
