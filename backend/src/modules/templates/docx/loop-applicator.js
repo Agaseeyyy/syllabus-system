@@ -80,7 +80,9 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
       if (cellIndex === lastFieldCell) value = `${value}{/${loop.name}}`;
       if (!value) return;
 
-      nextRow = replaceNth(nextRow, cellXml, replaceTextRuns(cellXml, value));
+      const taggedCell = replaceTextRuns(cellXml, value);
+      const cleanedCell = removeEmptyParagraphs(taggedCell);
+      nextRow = replaceNth(nextRow, cellXml, cleanedCell);
     });
 
     const keptRows = rows.slice(0, rowIndex);
@@ -123,6 +125,29 @@ function firstContentFieldName(loop) {
   return (loop.fields ?? []).find(
     (field) => field?.name && !String(field.name).startsWith("show_"),
   )?.name;
+}
+
+function removeEmptyParagraphs(xml) {
+  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, (paragraph) => {
+    const textContent = paragraph.replace(
+      /<w:tab\s*\/>/g,
+      "\t",
+    );
+    const texts = [...textContent.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
+    const visibleText = texts
+      .map((match) => match[1])
+      .join("")
+      .trim();
+
+    if (visibleText.length === 0) {
+      return "";
+    }
+
+    // Strip leftover indentation from the placeholder paragraph so generated
+    // content starts unindented; field-specific indentation is applied during
+    // HTML-to-OOXML conversion (e.g. core_values lettered items).
+    return paragraph.replace(/<w:ind\b[^/]*\/>\s*/g, "");
+  });
 }
 
 module.exports = {

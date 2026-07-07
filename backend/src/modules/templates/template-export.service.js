@@ -1,12 +1,19 @@
 const fs = require("fs");
 const path = require("path");
-const { TemplateHandler } = require("easy-template-x");
+const { TemplateHandler, createDefaultPlugins } = require("easy-template-x");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
-const { processRichTextFields } = require("../../utils/html-to-ooxml.util");
+const { processRichTextFields } = require("./docx/ooxml/html-to-ooxml");
+const { RichTextRunsPlugin } = require("./docx/rich-text-xml-plugin");
 const { isTemplateControlField } = require("./structure/field-helpers");
+const {
+  normalizeCurriculumPoCoContents,
+} = require("./structure/rendering");
 const { validateTemplateData } = require("./structure/validator");
 const { getTemplateActivePath } = require("./template-paths");
+const {
+  preserveTemplateTableStyles,
+} = require("./docx/style-preserver");
 const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
@@ -22,9 +29,11 @@ async function generateTemplateDocument(id, data) {
     throw new AppError("Template has no associated file path", 400);
   }
 
-  validateTemplateData(template.structure, data);
+  const normalizedData = normalizeCurriculumPoCoContents(data, template.structure);
 
-  const mergedData = { ...data };
+  validateTemplateData(template.structure, normalizedData);
+
+  const mergedData = { ...normalizedData };
   const lockedFields = template.lockedFields ?? {};
 
   mergeLockedAndDefaultFields(mergedData, template.structure, lockedFields);
@@ -34,12 +43,20 @@ async function generateTemplateDocument(id, data) {
   const processedData = processRichTextFields(mergedData);
 
   const absolutePath = path.resolve(filePath);
+  const styleSourcePath = template.originalPath
+    ? path.resolve(template.originalPath)
+    : absolutePath;
   const fileContent = fs.readFileSync(absolutePath);
 
-  const handler = new TemplateHandler();
+  const handler = new TemplateHandler({
+    plugins: [new RichTextRunsPlugin(), ...createDefaultPlugins()],
+  });
   const buffer = await handler.process(fileContent, processedData);
 
-  return { buffer, template };
+  return {
+    buffer: preserveTemplateTableStyles(buffer, styleSourcePath, template.structure),
+    template,
+  };
 }
 
 function mergeLockedAndDefaultFields(data, structure, lockedFields) {
