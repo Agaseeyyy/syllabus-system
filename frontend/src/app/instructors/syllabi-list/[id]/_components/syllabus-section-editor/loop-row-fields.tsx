@@ -6,7 +6,9 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { Textarea } from "@/components/ui/textarea";
+import { isHtml } from "@/utils/rich-text";
 import { toSafeHeaderCase } from "@/lib/utils";
 import type { LoopEditorProps, SyllabusPath } from "./types";
 
@@ -40,14 +42,22 @@ export function LoopRowFields({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="min-w-0">
                 <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-                <Textarea
-                  {...field}
-                  id={field.name}
-                  value={String(field.value ?? "")}
-                  aria-invalid={fieldState.invalid}
-                  className="min-h-10 resize-none overflow-hidden"
-                  placeholder={`Enter ${label.toLowerCase()}`}
-                />
+                {templateField.richText || isHtml(field.value) ? (
+                  <RichTextEditor
+                    value={String(field.value ?? "")}
+                    onChange={field.onChange}
+                    placeholder={`Enter ${label.toLowerCase()}`}
+                  />
+                ) : (
+                  <Textarea
+                    {...field}
+                    id={field.name}
+                    value={String(field.value ?? "")}
+                    aria-invalid={fieldState.invalid}
+                    className="min-h-10 resize-none overflow-hidden"
+                    placeholder={`Enter ${label.toLowerCase()}`}
+                  />
+                )}
                 {fieldState.invalid ? (
                   <FieldError errors={[fieldState.error]} />
                 ) : null}

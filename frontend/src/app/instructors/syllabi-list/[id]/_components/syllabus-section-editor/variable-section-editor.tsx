@@ -13,7 +13,9 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { Textarea } from "@/components/ui/textarea";
+import { isHtml } from "@/utils/rich-text";
 import type { EditableVariableSection } from "../../types";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "./types";
 import { SectionAiInline } from "./section-ai-inline";
@@ -47,15 +49,24 @@ export function VariableSectionEditor({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>{section.label}</FieldLabel>
-                <Textarea
-                  {...field}
-                  id={field.name}
-                  value={String(field.value ?? "")}
-                  aria-invalid={fieldState.invalid}
-                  readOnly={section.readOnly}
-                  className="min-h-10 resize-none"
-                  placeholder={`Enter ${section.label.toLowerCase()}`}
-                />
+                {section.field.richText || isHtml(field.value) ? (
+                  <RichTextEditor
+                    value={String(field.value ?? "")}
+                    onChange={field.onChange}
+                    disabled={section.readOnly}
+                    placeholder={`Enter ${section.label.toLowerCase()}`}
+                  />
+                ) : (
+                  <Textarea
+                    {...field}
+                    id={field.name}
+                    value={String(field.value ?? "")}
+                    aria-invalid={fieldState.invalid}
+                    readOnly={section.readOnly}
+                    className="min-h-10 resize-none"
+                    placeholder={`Enter ${section.label.toLowerCase()}`}
+                  />
+                )}
                 {fieldState.invalid ? (
                   <FieldError errors={[fieldState.error]} />
                 ) : null}

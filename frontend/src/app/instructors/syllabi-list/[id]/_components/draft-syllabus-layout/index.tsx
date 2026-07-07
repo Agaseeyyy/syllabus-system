@@ -133,6 +133,25 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     [sections, watchedContents],
   );
 
+  const normalizeContentsForTemplate = useCallback(
+    (contents: SyllabusContents) =>
+      normalizeDraftContents({
+        contents,
+        structure,
+        course: syllabi.course,
+        academicYear: syllabi.academicYear,
+        semester: syllabi.semester,
+        yearLevel: syllabi.yearLevel,
+      }),
+    [
+      structure,
+      syllabi.course,
+      syllabi.academicYear,
+      syllabi.semester,
+      syllabi.yearLevel,
+    ],
+  );
+
   const overallProgress = useMemo(() => {
     const totals = Object.values(progressBySection).reduce(
       (acc, progress) => ({
@@ -223,14 +242,15 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
   }
 
   async function handleSave(data: SyllabusDraftFormValues) {
-    const result = await updateSyllabus(syllabi.id, data.contents);
+    const contents = normalizeContentsForTemplate(data.contents);
+    const result = await updateSyllabus(syllabi.id, contents);
 
     if (!result.ok) {
       toast.error(result.error ?? "Unable to save syllabus");
       return;
     }
 
-    form.reset(data);
+    form.reset({ contents });
     toast.success("Syllabus saved successfully");
   }
 
@@ -245,7 +265,9 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ contents: watchedContents }),
+        body: JSON.stringify({
+          contents: normalizeContentsForTemplate(watchedContents),
+        }),
       });
 
       if (!response.ok) {
@@ -270,7 +292,7 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
       await downloadSyllabus({
         syllabusId: syllabi.id,
         templateId: syllabi.template.id,
-        contents: watchedContents,
+        contents: normalizeContentsForTemplate(watchedContents),
         format,
       });
     } catch (error) {
@@ -302,7 +324,7 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
         syllabusId: syllabi.id,
         mode: "section",
         targetSection: sectionId,
-        currentContents: form.getValues("contents"),
+        currentContents: normalizeContentsForTemplate(form.getValues("contents")),
         instruction: instruction.trim() || undefined,
       });
       setGeneratingSectionId(null);
@@ -344,7 +366,7 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     const result = await generateSyllabusAiSuggestion({
       syllabusId: syllabi.id,
       mode: "full",
-      currentContents: form.getValues("contents"),
+      currentContents: normalizeContentsForTemplate(form.getValues("contents")),
       instruction: fullDraftInstruction.trim() || undefined,
     });
     setIsGeneratingFull(false);

@@ -8,7 +8,9 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { Textarea } from "@/components/ui/textarea";
+import { isHtml } from "@/utils/rich-text";
 import type { LoopRowsProps, SyllabusPath } from "./types";
 
 type ListLoopFieldsProps = LoopRowsProps & {
@@ -29,6 +31,7 @@ export function ListLoopFields({
 }: ListLoopFieldsProps) {
   const fieldName = section.fields[0]?.name;
   if (!fieldName) return null;
+  const templateField = section.fields[0];
 
   return (
     <div className="flex flex-col gap-3">
@@ -52,14 +55,22 @@ export function ListLoopFields({
                       {rowIndex + 1}.
                     </FieldLabel>
                     <div className="min-w-0 flex-1">
-                      <Textarea
-                        {...field}
-                        id={field.name}
-                        value={String(field.value ?? "")}
-                        aria-invalid={fieldState.invalid}
-                        className="min-h-10 resize-none"
-                        placeholder={`Enter ${section.label.toLowerCase()}`}
-                      />
+                      {templateField.richText || isHtml(field.value) ? (
+                        <RichTextEditor
+                          value={String(field.value ?? "")}
+                          onChange={field.onChange}
+                          placeholder={`Enter ${section.label.toLowerCase()}`}
+                        />
+                      ) : (
+                        <Textarea
+                          {...field}
+                          id={field.name}
+                          value={String(field.value ?? "")}
+                          aria-invalid={fieldState.invalid}
+                          className="min-h-10 resize-none"
+                          placeholder={`Enter ${section.label.toLowerCase()}`}
+                        />
+                      )}
                       {fieldState.invalid ? (
                         <FieldError errors={[fieldState.error]} />
                       ) : null}

@@ -5,6 +5,7 @@ export type TemplateField = {
   locked?: boolean;
   binding?: string;
   cellIndex?: number;
+  richText?: boolean;
 };
 
 export type TemplateLoop = {
@@ -14,6 +15,10 @@ export type TemplateLoop = {
   maxRows?: number;
   source?: unknown;
   defaultOnly?: boolean;
+  rendering?: {
+    rowMode?: "repeat" | "single";
+    styleRowIndices?: number[];
+  };
   fields?: TemplateField[];
 };
 
