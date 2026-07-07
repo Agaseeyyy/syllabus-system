@@ -3,14 +3,14 @@ const {
   getSystemPrompt,
   getSyllabusPrompt,
   withRetry,
-} = require("../../utils/ai.utils");
+} = require("./ai.utils");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
-} = require("../../utils/ai-template-schema.utils");
+} = require("./ai-template-schema.utils");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
@@ -163,7 +163,7 @@ async function generateOnce({
       responseMimeType: "application/json",
       responseSchema,
       temperature: 0.2,
-      maxOutputTokens: 8000,
+      maxOutputTokens: 16000,
     },
   });
 

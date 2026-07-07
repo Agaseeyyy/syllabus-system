@@ -48,9 +48,14 @@ COURSE OUTCOMES:
 - Typical count: min(${selectedPOCount}, 3) up to 10 outcomes when your schema asks for multiple rows in the curriculum/outcomes loop.
 - Prefer lines like: "CO1: [Bloom's verb + outcome] (Aligned PO: PO1, PO2)" in whichever outcome field your template provides.
 
+CURRICULUM FRAMEWORK TABLES:
+- When the OUTPUT JSON SHAPE shows a curriculum/framework matrix as an array of 1 object, return exactly one object.
+- Put multiple ILO/PEO/PO/CO entries inside their matching cell strings separated by line breaks. Do not create one row per PO or CO.
+
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
-- Each row is one instructional block, not necessarily a single calendar week. Put the real time span in the template's duration field (e.g. "Week 1", "Week 2", "Weeks 3-4", "Weeks 5-7").
-- Use roughly 8–12 rows total for that matrix (see OUTPUT JSON SHAPE). Mix single-week rows and multi-week spans so the ${mock_curriculum.weeks}-week term is covered.
+- Each row is one instructional block, not necessarily a single calendar week. Put the real time span in the template's week/duration field (e.g. "Week 1", "Week 2", "Weeks 3-4", "Weeks 5-7").
+- Use roughly 8–12 rows total for that matrix (see OUTPUT JSON SHAPE). Mix single-week rows and multi-week spans.
+- The rows must collectively cover the full Week 1 through Week ${mock_curriculum.weeks} term with no missing weeks. Do not stop at Week 1.
 - The first block often covers orientation, VMG, and grading policies.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks. Care-week rows should have a duration and no lesson content, topics, activities, or assessments.

@@ -2,11 +2,15 @@ const { z } = require("zod");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("../constants/template");
+} = require("../../constants/template");
 const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
-} = require("../constants/syllabus");
+} = require("../../constants/syllabus");
+const {
+  isCurriculumPoCoMatrixLoop,
+  isTableInstructionLoop,
+} = require("../templates/structure/rendering");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
@@ -33,7 +37,16 @@ function supportsCareWeekRows(loop) {
   );
 }
 
-function getLoopArrayBounds(loopName) {
+function getLoopArrayBounds(loop) {
+  const loopName = loop?.name;
+  if (isCurriculumPoCoMatrixLoop(loop)) {
+    return { minItems: 1, maxItems: 1 };
+  }
+
+  if (isTableInstructionLoop(loop)) {
+    return { minItems: 8, maxItems: 12 };
+  }
+
   const fixed = FIXED_LOOP_LENGTHS[loopName];
   if (typeof fixed === "number") {
     return { minItems: fixed, maxItems: fixed };
@@ -97,7 +110,7 @@ function buildJsonShapeGuide(structure) {
   }
 
   for (const loop of editableLoops(structure)) {
-    const { minItems, maxItems } = getLoopArrayBounds(loop.name);
+    const { minItems, maxItems } = getLoopArrayBounds(loop);
     const careWeekHint = loop.supportsCareWeek
       ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`
       : "";
@@ -173,7 +186,7 @@ function buildZodSchema(structure, options) {
 
   for (const loop of editableLoops(structure)) {
     if (!include(loop.name)) continue;
-    const { minItems, maxItems } = getLoopArrayBounds(loop.name);
+    const { minItems, maxItems } = getLoopArrayBounds(loop);
     const uniqueFields = [...new Set(loop.fields)];
     const rowShape = Object.fromEntries(
       uniqueFields.map((fieldName) => [
