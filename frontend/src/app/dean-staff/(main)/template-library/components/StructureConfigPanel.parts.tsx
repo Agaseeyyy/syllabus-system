@@ -9,9 +9,11 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { isHtml } from "@/utils/rich-text";
 import { cn, toSafeHeaderCase } from "@/lib/utils";
 import { type TemplateStructure } from "../type";
 import { toHeaderCase } from "js-convert-case";
@@ -64,16 +66,20 @@ export function FieldRow({
   systemValue,
   onLockChange,
   onValueChange,
+  onRichTextChange,
   isLoopField = false,
   suppressInput = false,
+  richText = false,
 }: {
   name: string;
   locked: boolean;
   systemValue: string;
   onLockChange: (locked: boolean) => void;
   onValueChange: (value: string) => void;
+  onRichTextChange?: (richText: boolean) => void;
   isLoopField?: boolean;
   suppressInput?: boolean;
+  richText?: boolean;
 }) {
   return (
     <div
@@ -111,23 +117,51 @@ export function FieldRow({
         />
       </div>
 
-      {locked && !suppressInput ? (
-        <Field className="mt-4">
-          <FieldLabel className="sr-only">System Value</FieldLabel>
-          <Textarea
-            placeholder={
-              isLoopField
-                ? `System path for ${name}...`
-                : "Enter system value mapping..."
-            }
-            value={systemValue}
-            onChange={(event) => onValueChange(event.target.value)}
-            className="min-h-0 max-w-prose bg-background text-sm resize-none"
+      {locked && onRichTextChange ? (
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2">
+          <span className="text-xs font-medium text-muted-foreground">
+            Rich text
+          </span>
+          <Switch
+            checked={richText}
+            onCheckedChange={onRichTextChange}
+            aria-label={`Toggle rich text for ${name}`}
           />
-          <FieldDescription className="sr-only">
-            System value for {name}
-          </FieldDescription>
-        </Field>
+        </div>
+      ) : null}
+
+      {locked && !suppressInput ? (
+        <div className="mt-4 flex flex-col gap-3">
+          <Field>
+            <FieldLabel className="sr-only">System Value</FieldLabel>
+            {richText || isHtml(systemValue) ? (
+              <RichTextEditor
+                value={systemValue}
+                onChange={onValueChange}
+                placeholder={
+                  isLoopField
+                    ? `System path for ${name}...`
+                    : "Enter system value mapping..."
+                }
+                className="max-w-prose"
+              />
+            ) : (
+              <Textarea
+                placeholder={
+                  isLoopField
+                    ? `System path for ${name}...`
+                    : "Enter system value mapping..."
+                }
+                value={systemValue}
+                onChange={(event) => onValueChange(event.target.value)}
+                className="min-h-0 max-w-prose bg-background text-sm resize-none"
+              />
+            )}
+            <FieldDescription className="sr-only">
+              System value for {name}
+            </FieldDescription>
+          </Field>
+        </div>
       ) : null}
 
       {locked && suppressInput ? (
@@ -198,19 +232,30 @@ export function LoopItemEditor({
         {lockedFields.map((field) => (
           <Field key={`${loopName}-${itemPath.join("-")}-${field.name}`}>
             <FieldLabel>{field.name}</FieldLabel>
-            <Textarea
-              value={getFieldValue(field.name)}
-              onChange={(event) =>
-                onValueChange(
-                  loopName,
-                  itemPath,
-                  field.name,
-                  event.target.value,
-                )
-              }
-              placeholder={`Enter value for ${field.name}...`}
-              className="min-h-0 max-w-prose bg-background text-sm resize-none"
-            />
+            {field.richText || isHtml(getFieldValue(field.name)) ? (
+              <RichTextEditor
+                value={getFieldValue(field.name)}
+                onChange={(value) =>
+                  onValueChange(loopName, itemPath, field.name, value)
+                }
+                placeholder={`Enter value for ${field.name}...`}
+                className="max-w-prose"
+              />
+            ) : (
+              <Textarea
+                value={getFieldValue(field.name)}
+                onChange={(event) =>
+                  onValueChange(
+                    loopName,
+                    itemPath,
+                    field.name,
+                    event.target.value,
+                  )
+                }
+                placeholder={`Enter value for ${field.name}...`}
+                className="min-h-0 max-w-prose bg-background text-sm resize-none"
+              />
+            )}
           </Field>
         ))}
       </div>
@@ -243,6 +288,7 @@ export function LoopSection({
   onAddItem,
   onRemoveItem,
   onAddChildItem,
+  onToggleRichText,
 }: {
   loop: TemplateStructure["loops"][number];
   lockedFields: LockedFieldsState;
@@ -260,6 +306,11 @@ export function LoopSection({
   onAddItem: (loopName: string) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
   onAddChildItem: (loopName: string, itemPath: number[]) => void;
+  onToggleRichText: (
+    loopName: string,
+    fieldName: string,
+    richText: boolean,
+  ) => void;
 }) {
   const lockedLoopFields = loop.fields.filter((field) => field.locked);
   const items = getLockedLoopItems(lockedFields, loop.name);
@@ -296,8 +347,12 @@ export function LoopSection({
               systemValue=""
               isLoopField
               suppressInput
+              richText={Boolean(field.richText)}
               onLockChange={(locked) =>
                 onToggleLocked(loop.name, field.name, locked)
+              }
+              onRichTextChange={(richText) =>
+                onToggleRichText(loop.name, field.name, richText)
               }
               onValueChange={() => {}}
             />

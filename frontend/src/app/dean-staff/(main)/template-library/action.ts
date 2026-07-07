@@ -526,6 +526,8 @@ export async function configureStructure(
   formData: FormData,
 ) {
   const raw = {
+    name: formData.get("name"),
+    description: formData.get("description"),
     structure: JSON.parse(String(formData.get("structure") ?? "{}")),
     lockedFields: JSON.parse(String(formData.get("lockedFields") ?? "{}")),
     defaultFields: JSON.parse(String(formData.get("defaultFields") ?? "{}")),
@@ -540,17 +542,63 @@ export async function configureStructure(
     return { errors: validatedData.error.flatten().fieldErrors, formData: raw };
   }
 
-  const mergedFields = mergeFieldStates(
-    raw.defaultFields,
-    validatedData.data.lockedFields,
-  );
+  const validatedTemplate = Template.pick({
+    name: true,
+    description: true,
+  })
+    .partial()
+    .safeParse({
+      name: typeof raw.name === "string" ? raw.name : undefined,
+      description:
+        typeof raw.description === "string" ? raw.description : undefined,
+    });
+
+  if (!validatedTemplate.success) {
+    return {
+      errors: validatedTemplate.error.flatten().fieldErrors,
+      formData: raw,
+    };
+  }
 
   console.log(
     "[Frontend action] submitted lockedFields:",
-    JSON.stringify(mergedFields, null, 2),
+    JSON.stringify(validatedData.data.lockedFields, null, 2),
   );
 
   try {
+    if (validatedTemplate.data.name || validatedTemplate.data.description) {
+      const templateFormData = new FormData();
+      if (validatedTemplate.data.name) {
+        templateFormData.append("name", validatedTemplate.data.name);
+      }
+      if (validatedTemplate.data.description !== undefined) {
+        templateFormData.append(
+          "description",
+          validatedTemplate.data.description,
+        );
+      }
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+        {
+          method: "PUT",
+          headers: { Cookie: (await headers()).get("cookie") ?? "" },
+          body: templateFormData,
+        },
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error("API error:", errorData);
+        return {
+          success: false,
+          errors: errorData.errors ||
+            errorData.message || { api: ["Failed to update template details"] },
+          formData: raw,
+        };
+      }
+    }
+
     const canCompileFromStructure = structureHasSourceMetadata(
       validatedData.data.structure,
     );
@@ -560,11 +608,11 @@ export async function configureStructure(
         ? mergeEditedStructureIntoClassification(
             raw.classification,
             validatedData.data.structure,
-            mergedFields,
+            validatedData.data.lockedFields,
           )
         : buildClassificationFromStructure(
             validatedData.data.structure,
-            mergedFields,
+            validatedData.data.lockedFields,
           );
 
       const response = await fetch(
@@ -604,7 +652,7 @@ export async function configureStructure(
         },
         body: JSON.stringify({
           structure: validatedData.data.structure,
-          lockedFields: mergedFields,
+          lockedFields: validatedData.data.lockedFields,
         }),
       },
     );
@@ -628,78 +676,6 @@ export async function configureStructure(
       errors: { network: ["Network error occurred"], formData: raw },
     };
   }
-}
-
-function mergeFieldStates(
-  defaultFields: Record<string, unknown>,
-  lockedFields: Record<string, unknown>,
-) {
-  const merged = cloneFieldState(defaultFields);
-
-  for (const [name, value] of Object.entries(lockedFields ?? {})) {
-    const defaultValue = merged[name];
-
-    if (Array.isArray(value) && Array.isArray(defaultValue)) {
-      merged[name] = mergeLoopFieldStates(defaultValue, value);
-      continue;
-    }
-
-    merged[name] = value;
-  }
-
-  return merged;
-}
-
-function mergeLoopFieldStates(
-  defaults: Array<Record<string, unknown>>,
-  overrides: Array<Record<string, unknown>>,
-) {
-  const maxLength = Math.max(defaults.length, overrides.length);
-  const merged: Array<Record<string, unknown>> = [];
-
-  for (let index = 0; index < maxLength; index += 1) {
-    const defaultRow = isPlainObject(defaults[index]) ? defaults[index] : {};
-    const overrideRow = isPlainObject(overrides[index]) ? overrides[index] : {};
-    merged.push(mergeLoopRowState(defaultRow, overrideRow));
-  }
-
-  return merged;
-}
-
-function mergeLoopRowState(
-  defaultRow: Record<string, unknown>,
-  overrideRow: Record<string, unknown>,
-) {
-  const merged = cloneFieldState(defaultRow);
-
-  for (const [key, value] of Object.entries(overrideRow)) {
-    const defaultValue = merged[key];
-
-    if (
-      Array.isArray(value) &&
-      Array.isArray(defaultValue) &&
-      value.every(isPlainObject) &&
-      defaultValue.every(isPlainObject)
-    ) {
-      merged[key] = mergeLoopFieldStates(
-        defaultValue as Array<Record<string, unknown>>,
-        value as Array<Record<string, unknown>>,
-      );
-      continue;
-    }
-
-    merged[key] = value;
-  }
-
-  return merged;
-}
-
-function cloneFieldState(value: Record<string, unknown>) {
-  return JSON.parse(JSON.stringify(value ?? {}));
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
 function structureHasSourceMetadata(structure: TemplateStructure) {
@@ -765,6 +741,7 @@ function mergeEditedStructureIntoClassification(
           name: variable.name,
           locked: Boolean(variable.locked),
           defaultOnly: variable.defaultOnly ?? original.defaultOnly,
+          richText: variable.richText ?? original.richText,
           binding: variable.locked
             ? original.binding || "locked_value"
             : "user_input",
@@ -786,6 +763,7 @@ function mergeEditedStructureIntoClassification(
           minRows: loop.minRows ?? original.minRows ?? 1,
           maxRows: loop.maxRows ?? original.maxRows ?? 40,
           defaultOnly: loop.defaultOnly ?? original.defaultOnly,
+          rendering: loop.rendering ?? original.rendering,
           fields: (loop.fields ?? []).flatMap((field: any) => {
             const originalField = originalFields.get(field.name);
             return [
@@ -795,6 +773,7 @@ function mergeEditedStructureIntoClassification(
                 label: field.label ?? originalField?.label,
                 cellIndex: field.cellIndex ?? originalField?.cellIndex,
                 binding: field.binding ?? originalField?.binding,
+                richText: field.richText ?? originalField?.richText,
                 locked: Boolean(field.locked),
               },
             ];

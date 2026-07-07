@@ -83,6 +83,15 @@ export function StructureConfigPanel({
     setLockedFields((current) => ({ ...current, [variableName]: value }));
   }
 
+  function toggleVariableRichText(variableName: string, richText: boolean) {
+    setStructure((current) => ({
+      ...current,
+      variables: current.variables.map((variable) =>
+        variable.name === variableName ? { ...variable, richText } : variable,
+      ),
+    }));
+  }
+
   function updateLoopItemsAtPath(
     items: LockedLoopItem[],
     itemPath: number[],
@@ -228,6 +237,26 @@ export function StructureConfigPanel({
     });
   }
 
+  function toggleLoopFieldRichText(
+    loopName: string,
+    fieldName: string,
+    richText: boolean,
+  ) {
+    setStructure((current) => ({
+      ...current,
+      loops: current.loops.map((loop) =>
+        loop.name === loopName
+          ? {
+              ...loop,
+              fields: loop.fields.map((field) =>
+                field.name === fieldName ? { ...field, richText } : field,
+              ),
+            }
+          : loop,
+      ),
+    }));
+  }
+
   function handleLoopItemValueChange(
     loopName: string,
     itemPath: number[],
@@ -339,6 +368,10 @@ export function StructureConfigPanel({
                         onValueChange={(val) =>
                           handleFieldValueChange(variable.name, val)
                         }
+                        richText={Boolean(variable.richText)}
+                        onRichTextChange={(richText) =>
+                          toggleVariableRichText(variable.name, richText)
+                        }
                       />
                     );
                   })}
@@ -365,6 +398,7 @@ export function StructureConfigPanel({
                     onAddItem={addLoopItem}
                     onRemoveItem={removeLoopItem}
                     onAddChildItem={addLoopChild}
+                    onToggleRichText={toggleLoopFieldRichText}
                   />
                 ))}
               </Accordion>

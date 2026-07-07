@@ -27,6 +27,7 @@ export interface TemplateField {
   locked?: boolean;
   binding?: string;
   cellIndex?: number;
+  richText?: boolean;
 }
 
 export interface TemplateLoop {
@@ -36,6 +37,10 @@ export interface TemplateLoop {
   maxRows?: number;
   source?: unknown;
   defaultOnly?: boolean;
+  rendering?: {
+    rowMode?: "repeat" | "single";
+    styleRowIndices?: number[];
+  };
   fields?: TemplateField[];
 }
 
@@ -47,6 +52,7 @@ export type TemplateClassification = {
     binding?: string;
     source?: unknown;
     defaultOnly?: boolean;
+    richText?: boolean;
     reason: string;
   }>;
   loops: Array<{
@@ -57,12 +63,17 @@ export type TemplateClassification = {
     minRows?: number;
     maxRows?: number;
     source?: unknown;
+    rendering?: {
+      rowMode?: "repeat" | "single";
+      styleRowIndices?: number[];
+    };
     fields: Array<{
       name: string;
       label?: string;
       cellIndex?: number;
       locked?: boolean;
       binding?: string;
+      richText?: boolean;
     }>;
     defaultOnly?: boolean;
     reason: string;
@@ -80,8 +91,10 @@ export type TemplateSemanticStructure = {
     type: "paragraph" | "table";
     text?: string;
     fullText?: string;
+    fullHtml?: string;
     textClusters?: string[];
     fullRows?: string[][];
+    fullRowsHtml?: string[][];
     cellPreview?: string[][];
     list?: {
       numId: string;
@@ -96,6 +109,7 @@ export type TemplateSemanticStructure = {
       blockId: string;
       text?: string;
       fullText?: string;
+      fullHtml?: string;
     }>;
   }>;
 };
@@ -137,6 +151,7 @@ export function classificationToStructureWithDefaults(
         binding: v.binding,
         source: v.source,
         defaultOnly: v.defaultOnly,
+        richText: v.richText,
       })),
       ...extraLockedFields.map((lf) => ({
         name: lf.name,
@@ -150,11 +165,13 @@ export function classificationToStructureWithDefaults(
       maxRows: loop.maxRows,
       source: loop.source,
       defaultOnly: loop.defaultOnly,
+      rendering: loop.rendering,
       fields: loop.fields.map((f) => ({
         name: f.name,
         locked: f.locked ?? false,
         binding: f.binding,
         cellIndex: f.cellIndex,
+        richText: f.richText,
       })),
     })),
     removeBlocks: classification.removeBlocks,

@@ -89,6 +89,10 @@ export function UploadTemplateDialog({
   const [isUploading, setIsUploading] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [createdTemplateId, setCreatedTemplateId] = useState<string>("");
+  const [templateMetadata, setTemplateMetadata] = useState({
+    name: existingTemplate?.name ?? "",
+    description: existingTemplate?.description ?? "",
+  });
 
   const configureStructureActionWithId = useCallback(
     (prevState: unknown, formData: FormData) =>
@@ -122,6 +126,10 @@ export function UploadTemplateDialog({
     setAnalyzeError(null);
     setIsUploading(false);
     setCreatedTemplateId("");
+    setTemplateMetadata({
+      name: existingTemplate?.name ?? "",
+      description: existingTemplate?.description ?? "",
+    });
   }
 
   useEffect(() => {
@@ -157,10 +165,14 @@ export function UploadTemplateDialog({
       const descInput = document.querySelector<HTMLTextAreaElement>(
         'dialog [name="description"]',
       );
+      const metadata = {
+        name: nameInput?.value || "Untitled Template",
+        description: descInput?.value || "",
+      };
 
       const createFormData = new FormData();
-      createFormData.set("name", nameInput?.value || "Untitled Template");
-      createFormData.set("description", descInput?.value || "");
+      createFormData.set("name", metadata.name);
+      createFormData.set("description", metadata.description);
       createFormData.set("file", file);
       if (existingTemplate?.id) {
         createFormData.set("templateId", existingTemplate.id);
@@ -179,6 +191,7 @@ export function UploadTemplateDialog({
       }
 
       setCreatedTemplateId(createResult.templateId);
+      setTemplateMetadata(metadata);
 
       const analyzeResult = await analyzeTemplateById(createResult.templateId);
 
@@ -388,6 +401,12 @@ export function UploadTemplateDialog({
                   value={JSON.stringify(classification)}
                 />
               ) : null}
+              <input type="hidden" name="name" value={templateMetadata.name} />
+              <input
+                type="hidden"
+                name="description"
+                value={templateMetadata.description}
+              />
 
               <DialogFooter>
                 <Button
