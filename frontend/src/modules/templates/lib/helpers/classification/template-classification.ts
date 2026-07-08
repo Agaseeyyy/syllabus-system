@@ -4,9 +4,9 @@ import type {
   TemplateSemanticStructure,
 } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
-import { extractLoopDefaultRows, extractVariableDefaultValue } from "@/modules/templates/lib/helpers/extract-default-values";
-import { mergeLoopDefaults } from "@/modules/templates/lib/helpers/merge-loop-defaults";
-import { cloneLockedValue, isTemplatePlaceholder } from "@/modules/templates/lib/helpers/value-utils";
+import { extractLoopDefaultRows, extractVariableDefaultValue } from "./extract-default-values";
+import { mergeLoopDefaults } from "./merge-loop-defaults";
+import { cloneLockedValue, isTemplatePlaceholder } from "./value-utils";
 
 export function classificationToStructure(classification: TemplateClassification): {
   structure: TemplateStructure;

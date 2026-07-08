@@ -2,7 +2,7 @@ import type {
   TemplateClassification,
   TemplateSemanticStructure,
 } from "@/modules/templates/types/template-classification";
-import { extractReadableValue } from "@/modules/templates/lib/helpers/value-utils";
+import { extractReadableValue } from "./value-utils";
 
 export function extractVariableDefaultValue(
   variable: TemplateClassification["variables"][number],

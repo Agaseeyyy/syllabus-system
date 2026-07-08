@@ -1,4 +1,4 @@
-import { cloneLockedValue } from "@/modules/templates/lib/helpers/value-utils";
+import { cloneLockedValue } from "./value-utils";
 
 export function mergeLoopDefaults(
   extractedRows: Array<Record<string, unknown>>,
