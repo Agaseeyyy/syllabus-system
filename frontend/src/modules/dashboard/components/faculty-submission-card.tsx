@@ -7,60 +7,13 @@ import { ProgramChairSubmissionProgress } from "@/shared/components/misc/program
 import Link from "next/link";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import { motion } from "motion/react";
+import { DEFAULT_FACULTY, type FacultyMember as FacultySubmissionMember } from "../data/mock/faculty-submission";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export interface FacultyMember {
-  id: string;
-  name: string;
-  initials: string;
-  coursesAssigned: number;
-  submissionPercentage: number;
-}
-
 interface FacultySubmissionCardProps {
-  faculty?: FacultyMember[];
+  faculty?: FacultySubmissionMember[];
 }
-
-// ─── Default mock data ────────────────────────────────────────────────────────
-
-const DEFAULT_FACULTY: FacultyMember[] = [
-  {
-    id: "1",
-    name: "Dr. R. Alcantara",
-    initials: "RA",
-    coursesAssigned: 4,
-    submissionPercentage: 100,
-  },
-  {
-    id: "2",
-    name: "Prof. M. Cruz",
-    initials: "MC",
-    coursesAssigned: 3,
-    submissionPercentage: 66,
-  },
-  {
-    id: "3",
-    name: "Prof. J. Santos",
-    initials: "JS",
-    coursesAssigned: 5,
-    submissionPercentage: 40,
-  },
-  {
-    id: "4",
-    name: "Prof. A. David",
-    initials: "AD",
-    coursesAssigned: 2,
-    submissionPercentage: 0,
-  },
-  {
-    id: "5",
-    name: "Prof. G. Lim",
-    initials: "GL",
-    coursesAssigned: 3,
-    submissionPercentage: 100,
-  },
-];
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -95,7 +48,7 @@ export function FacultySubmissionCard({
   );
 }
 
-function FacultySubmissionRow({ member }: { member: FacultyMember }) {
+function FacultySubmissionRow({ member }: { member: FacultySubmissionMember }) {
   return (
     <motion.div
       variants={cardItem}

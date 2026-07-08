@@ -1,15 +1,4 @@
-export type FacultyMember = {
-  id: string;
-  initials: string;
-  name: string;
-  email: string;
-  role: string;
-  assignedCourses: string[];
-  hiddenCourseCount?: number;
-  completedCourses: number;
-  totalCourses: number;
-  progress: number;
-};
+import type { FacultyMember } from "@/shared/types/faculty";
 
 export const FACULTY_MEMBERS: FacultyMember[] = [
   {

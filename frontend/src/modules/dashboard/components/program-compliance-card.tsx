@@ -2,6 +2,7 @@
 
 import { cn } from "@/shared/lib/utils";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
+import { DonutChart } from "@/shared/components/data-display/donut-chart";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,59 +47,6 @@ const DEFAULT_STATS: ComplianceStat[] = [
   },
 ];
 
-// ─── Donut arc helper ─────────────────────────────────────────────────────────
-
-function ComplianceDonut({ percentage }: { percentage: number }) {
-  const radius = 64;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percentage / 100) * circumference;
-
-  return (
-    <div className="relative flex items-center justify-center">
-      <svg
-        width="180"
-        height="180"
-        viewBox="0 0 160 160"
-        className="-rotate-90"
-        aria-hidden
-      >
-        {/* Track */}
-        <circle
-          cx="80"
-          cy="80"
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="14"
-          className="text-muted/40"
-        />
-        {/* Progress */}
-        <circle
-          cx="80"
-          cy="80"
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="14"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className="text-primary transition-all duration-700 ease-out"
-        />
-      </svg>
-      {/* Center label */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-bold text-foreground leading-none">
-          {percentage}%
-        </span>
-        <span className="text-[10px] font-medium text-muted-foreground tracking-widest mt-1 uppercase">
-          Compliant
-        </span>
-      </div>
-    </div>
-  );
-}
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ProgramComplianceCard({
@@ -111,10 +59,8 @@ export function ProgramComplianceCard({
       description="Current semester syllabus status overview."
       contentClassName="flex flex-1 flex-col items-center justify-between gap-6 pb-6"
     >
-          {/* Donut chart */}
-          <ComplianceDonut percentage={compliancePercentage} />
+          <DonutChart percentage={compliancePercentage} />
 
-          {/* Legend */}
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
             {stats.map((stat) => (
               <div key={stat.label} className="flex items-center justify-between gap-3">
