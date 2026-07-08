@@ -1,20 +1,15 @@
 "use client";
 
-import { useActionState, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion } from "motion/react";
 
-import {
-  deleteCourseByIdAction,
-  type DeleteCourseState,
-} from "@/modules/courses/actions/courses.action";
 import type { InstructorCourse, ProgramOption } from "@/modules/courses/types";
 import { CourseFormDialog } from "@/modules/courses/components/course-form-dialog";
+import { CourseDeleteDialog } from "@/modules/courses/components/course-delete-dialog";
 import { CoursesDataTableToolbar } from "@/modules/courses/components/courses-data-table-toolbar";
-import { createCourseColumns } from "@/modules/courses/lib/hooks/use-course-columns";
-import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
+import { createCourseColumns } from "@/modules/courses/lib/use-course-columns";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { fadeSlideUp } from "@/shared/lib/animations";
 
 type CoursesDataTableProps = {
@@ -41,21 +36,6 @@ export function CoursesDataTable({
   const [deleteTarget, setDeleteTarget] = useState<InstructorCourse | null>(
     null,
   );
-
-  const [deleteState, deleteAction] = useActionState(
-    deleteCourseByIdAction.bind(null, deleteTarget?.id ?? ""),
-    undefined as DeleteCourseState,
-  );
-
-  useActionFeedback({
-    state: deleteState,
-    successMessage: "Course deleted.",
-    errorMessage: "Could not delete course.",
-    onSuccess: () => {
-      setDeleteOpen(false);
-      setDeleteTarget(null);
-    },
-  });
 
   const openCreate = useCallback(() => {
     setFormMode("create");
@@ -147,29 +127,17 @@ export function CoursesDataTable({
         courseOptions={initialData}
       />
 
-      {deleteTarget ? (
-        <ConfirmDeleteDialog
-          open={deleteOpen}
-          onOpenChange={(open) => {
-            setDeleteOpen(open);
-            if (!open) setDeleteTarget(null);
-          }}
-          title="Delete course?"
-          description={
-            <>
-              This will remove{" "}
-              <span className="font-medium text-foreground">
-                {deleteTarget.courseCode}
-              </span>{" "}
-              ({deleteTarget.title}) from your courses. Syllabi that use it may
-              be affected.
-            </>
-          }
-          confirmText="Delete"
-          pendingText="Deleting…"
-          formAction={deleteAction}
-        />
-      ) : null}
+      <CourseDeleteDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open);
+          if (!open) setDeleteTarget(null);
+        }}
+        course={deleteTarget}
+        onDeleted={() => {
+          setDeleteTarget(null);
+        }}
+      />
     </motion.div>
   );
 }

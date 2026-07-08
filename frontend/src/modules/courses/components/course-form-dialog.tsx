@@ -9,7 +9,7 @@ import type {
   InstructorCourse,
   ProgramOption,
 } from "@/modules/courses/types";
-import { CourseFormFields } from "@/modules/courses/components/CourseFormDialog.parts";
+import { CourseFormFields } from "@/modules/courses/components/course-form-dialog.fields";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import {
