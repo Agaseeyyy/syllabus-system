@@ -24,50 +24,12 @@ import {
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
 
+import { PROGRAM_CHAIR_CHECKLIST } from "@/modules/review/lib/constants";
+
 import {
   type PanelContentProps,
   type WorkspaceChecklistItem,
 } from "@/modules/review/types/workspace";
-
-export const PROGRAM_CHAIR_CHECKLIST: WorkspaceChecklistItem[] = [
-  {
-    id: "institutional",
-    label: "Institutional Information",
-    description:
-      "Vision, Mission, and Core Values match current academic year standards.",
-  },
-  {
-    id: "course",
-    label: "Course Information",
-    description:
-      "Course code, title, and prerequisites are valid against curriculum map.",
-  },
-  {
-    id: "outcomes",
-    label: "Learning Outcomes",
-    description:
-      "3 outcomes flagged for revision. Taxonomy levels may be too low for 3rd year.",
-    action: "Review Suggestions",
-    badge: "AI CHECK",
-  },
-  {
-    id: "curriculum",
-    label: "Curriculum Matrix",
-    description:
-      "Alignment between outcomes and assessment methods is consistent.",
-  },
-  {
-    id: "references",
-    label: "References",
-    description:
-      "Bibliography includes at least 3 sources from the last 5 years.",
-  },
-  {
-    id: "grading",
-    label: "Grading System",
-    description: "Pending verification of percentage breakdown.",
-  },
-];
 
 export function ProgramChairWorkspacePanelContent({
   checkedItems,

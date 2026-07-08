@@ -9,8 +9,10 @@ import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel
 import { IconCircleCheckFilled } from "@tabler/icons-react";
 import { Printer, ZoomIn, ZoomOut } from "lucide-react";
 
+import { DEAN_STAFF_HEADER_DEFAULTS } from "@/modules/review/lib/constants";
+
 import type { PanelContentProps } from "@/modules/review/types/workspace";
-import { WorkspacePanelContent } from "./workspace-left-panel";
+import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface DeanStaffWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
@@ -19,18 +21,11 @@ interface DeanStaffWorkspaceHeaderProps extends PanelContentProps {
   status?: string;
 }
 
-const DEFAULTS = {
-  courseCode: "CS 302",
-  courseTitle: "AI Ethics & Society",
-  draftVersion: "Draft v2.4",
-  status: "PC APPROVED",
-};
-
 export function DeanStaffWorkspaceHeader({
-  courseCode = DEFAULTS.courseCode,
-  courseTitle = DEFAULTS.courseTitle,
-  draftVersion = DEFAULTS.draftVersion,
-  status = DEFAULTS.status,
+  courseCode = DEAN_STAFF_HEADER_DEFAULTS.courseCode,
+  courseTitle = DEAN_STAFF_HEADER_DEFAULTS.courseTitle,
+  draftVersion = DEAN_STAFF_HEADER_DEFAULTS.draftVersion,
+  status = DEAN_STAFF_HEADER_DEFAULTS.status,
   checkedItems,
   rejectReason,
   onToggleItem,

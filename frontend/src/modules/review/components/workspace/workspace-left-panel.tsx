@@ -1,34 +1,14 @@
 "use client";
 
 import { Sidebar } from "@/shared/components/ui/sidebar";
-
 import {
   type PanelContentProps,
   type WorkspaceRole,
 } from "@/modules/review/types/workspace";
-import { DeanStaffWorkspacePanelContent } from "./workspace-panel-content.dean-staff";
-import { ProgramChairWorkspacePanelContent } from "./workspace-panel-content.program-chair";
-
-export type { WorkspaceRole, PanelContentProps };
-
-interface WorkspacePanelContentProps extends PanelContentProps {
-  role: WorkspaceRole;
-}
+import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface WorkspaceLeftPanelProps extends PanelContentProps {
   role: WorkspaceRole;
-}
-
-// ─── Shared inner content (used by both desktop aside and mobile Sheet) ───────
-
-export function WorkspacePanelContent({
-  role,
-  ...props
-}: WorkspacePanelContentProps) {
-  if (role === "dean-staff") {
-    return <DeanStaffWorkspacePanelContent {...props} />;
-  }
-  return <ProgramChairWorkspacePanelContent {...props} />;
 }
 
 // ─── Desktop aside — hidden on mobile ────────────────────────────────────────

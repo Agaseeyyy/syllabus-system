@@ -3,45 +3,8 @@
 import { motion } from "motion/react";
 import { cardItem, staggerContainer } from "@/shared/lib/animations";
 import { StatCard } from "@/shared/components/data-display/stat-card";
-import {
-  IconHourglass,
-  IconClipboardText,
-  IconCircleCheck,
-} from "@tabler/icons-react";
 
-// ─── Stat card config ─────────────────────────────────────────────────────────
-
-interface StatConfig {
-  icon: React.ElementType;
-  label: string;
-  cardClass: string;
-  iconBgClass: string;
-  iconColorClass: string;
-}
-
-const STAT_CONFIGS: StatConfig[] = [
-  {
-    icon: IconHourglass,
-    label: "Pending Review",
-    cardClass: "bg-chart-3/10 border-chart-3/20",
-    iconBgClass: "bg-chart-3/25",
-    iconColorClass: "text-chart-3",
-  },
-  {
-    icon: IconClipboardText,
-    label: "Under Revision",
-    cardClass: "bg-primary/10 border-primary/20",
-    iconBgClass: "bg-primary/20",
-    iconColorClass: "text-primary",
-  },
-  {
-    icon: IconCircleCheck,
-    label: "Approved (YTD)",
-    cardClass: "bg-chart-2/10 border-chart-2/20",
-    iconBgClass: "bg-chart-2/20",
-    iconColorClass: "text-chart-2",
-  },
-];
+import { REVIEW_QUEUE_STAT_CONFIGS } from "@/modules/review/lib/constants";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -67,7 +30,7 @@ export function ReviewQueueStats({
       animate="visible"
       className="grid grid-cols-1 gap-4 @md/main:grid-cols-3"
     >
-      {STAT_CONFIGS.map((config, i) => (
+      {REVIEW_QUEUE_STAT_CONFIGS.map((config, i) => (
         <motion.div
           key={config.label}
           variants={cardItem}

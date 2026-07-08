@@ -22,8 +22,10 @@ import {
   ZoomOut,
 } from "lucide-react";
 
+import { PROGRAM_CHAIR_HEADER_DEFAULTS } from "@/modules/review/lib/constants";
+
 import type { PanelContentProps } from "@/modules/review/types/workspace";
-import { WorkspacePanelContent } from "./workspace-left-panel";
+import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
@@ -32,18 +34,11 @@ interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
   draftVersion?: string;
 }
 
-const DEFAULTS = {
-  courseCode: "ITE 304",
-  courseTitle: "Software Engineering I",
-  submittedBy: "Prof. A. Santos",
-  draftVersion: "v1.2",
-};
-
 export function ProgramChairWorkspaceHeader({
-  courseCode = DEFAULTS.courseCode,
-  courseTitle = DEFAULTS.courseTitle,
-  submittedBy = DEFAULTS.submittedBy,
-  draftVersion = DEFAULTS.draftVersion,
+  courseCode = PROGRAM_CHAIR_HEADER_DEFAULTS.courseCode,
+  courseTitle = PROGRAM_CHAIR_HEADER_DEFAULTS.courseTitle,
+  submittedBy = PROGRAM_CHAIR_HEADER_DEFAULTS.submittedBy,
+  draftVersion = PROGRAM_CHAIR_HEADER_DEFAULTS.draftVersion,
   checkedItems,
   rejectReason,
   onToggleItem,

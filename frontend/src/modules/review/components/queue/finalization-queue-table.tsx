@@ -12,10 +12,8 @@ import {
   type DeanStaffQueueItem,
 } from "@/shared/lib/dean-staff";
 
-import {
-  QueueToolbar,
-  createQueueColumns,
-} from "@/modules/review/lib/helpers/finalization-queue-helpers";
+import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
+import { createQueueColumns } from "@/modules/review/lib/helpers/finalization-queue-columns";
 
 export function FinalizationQueueTable() {
   const [pagination, setPagination] = useState({

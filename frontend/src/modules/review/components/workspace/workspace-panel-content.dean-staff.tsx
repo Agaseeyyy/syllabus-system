@@ -24,33 +24,12 @@ import {
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
 
+import { DEAN_STAFF_CHECKLIST } from "@/modules/review/lib/constants";
+
 import {
   type PanelContentProps,
   type WorkspaceChecklistItem,
 } from "@/modules/review/types/workspace";
-
-export const DEAN_STAFF_CHECKLIST: WorkspaceChecklistItem[] = [
-  {
-    id: "margins",
-    label: "ISO Standard Margins",
-    description: 'Left: 1.5", Top/Bottom/Right: 1.0"',
-  },
-  {
-    id: "font",
-    label: "Font Consistency",
-    description: "Arial 11pt body text, Arial 12pt bold headings",
-  },
-  {
-    id: "signatory",
-    label: "Signatory Alignment",
-    description: "Verify spacing for Faculty, Chair, and Dean",
-  },
-  {
-    id: "metadata",
-    label: "Metadata Verification",
-    description: "Header Control No. and Effective Date",
-  },
-];
 
 export function DeanStaffWorkspacePanelContent({
   checkedItems,
