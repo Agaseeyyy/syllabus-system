@@ -14,7 +14,7 @@ import { configureStructure } from "@/modules/templates/actions/configure-struct
 import { uploadTemplate } from "@/modules/templates/actions/upload-template.action";
 import {
   classificationToStructureWithDefaults,
-} from "@/modules/templates/lib/utils";
+} from "@/modules/templates/lib/helpers/template-classification";
 import type {
   LockedFieldsState,
   TemplateClassification,

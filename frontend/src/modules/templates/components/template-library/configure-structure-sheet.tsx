@@ -16,7 +16,7 @@ import { getStructureAndLockedFields } from "@/modules/templates/actions/get-str
 import { useActionState, useCallback } from "react";
 import {
   classificationToStructureWithDefaults,
-} from "@/modules/templates/lib/utils";
+} from "@/modules/templates/lib/helpers/template-classification";
 import type {
   TemplateClassification,
   TemplateSemanticStructure,
