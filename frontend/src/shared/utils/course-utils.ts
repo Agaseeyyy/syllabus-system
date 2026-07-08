@@ -1,4 +1,4 @@
-import { InstructorCourse } from "@/modules/courses/types";
+import { InstructorCourse } from "@/shared/types/course";
 import { toHeaderCase } from "js-convert-case";
 
 export function hoursByType(classes: InstructorCourse["classes"] | undefined) {

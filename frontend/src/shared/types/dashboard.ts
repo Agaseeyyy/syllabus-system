@@ -4,6 +4,15 @@ export type SyllabiStatus =
   | "Approved"
   | "Revision Needed";
 
+export type Syllabus = {
+  id: string;
+  status: "PENDING" | "DRAFT" | "REVISION" | "APPROVED";
+  updatedAt: string;
+  courseCode: string;
+  title: string;
+  completionPercentage: number;
+};
+
 export type SyllabiCard = {
   id: string;
   courseCode: string;

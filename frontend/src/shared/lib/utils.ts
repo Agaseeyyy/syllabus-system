@@ -3,7 +3,7 @@ import { twMerge } from "tailwind-merge";
 import type {
   Syllabus,
   SyllabiCard,
-} from "@/modules/dashboard/types";
+} from "@/shared/types/dashboard";
 import { toHeaderCase } from "js-convert-case";
 
 export function cn(...inputs: ClassValue[]) {
