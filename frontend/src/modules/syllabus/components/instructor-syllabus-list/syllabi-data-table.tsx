@@ -11,17 +11,15 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { fadeSlideUp } from "@/shared/lib/animations";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { deleteSyllabus } from "@/modules/syllabus/actions/syllabus.action";
+import { deleteSyllabus } from "@/modules/syllabus/actions/delete-syllabus.action";
 import { addToRepository } from "@/modules/repository/actions/repository.action";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
-import { useSyllabiColumns } from "@/modules/syllabus/lib/hooks/use-syllabi-columns";
+import { useSyllabiColumns } from "@/modules/syllabus/hooks/use-syllabi-columns";
 import type {
   InstructorSyllabus,
   InstructorSyllabusStatus,
 } from "@/modules/syllabus/types/instructor-syllabus";
-
-export type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
 
 export function SyllabiDataTable({
   data: initialData,

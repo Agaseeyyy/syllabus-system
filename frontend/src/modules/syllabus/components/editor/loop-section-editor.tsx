@@ -17,7 +17,7 @@ import { toSafeHeaderCase } from "@/shared/lib/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";
-import type { SyllabusLoopRow } from "@/modules/syllabus/types";
+import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiInline } from "./section-ai-inline";
 import type { LoopEditorProps, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";

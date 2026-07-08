@@ -1,4 +1,4 @@
-import { SemesterValue } from "@/modules/syllabus/types";
+import { SemesterValue } from "@/modules/syllabus/types/wizard";
 import { getDynamicAcademicYear } from "@/shared/lib/utils";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL + "/api";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Progress } from "@/shared/components/ui/progress";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 
 export type SectionProgress = { completed: number; total: number };
 

@@ -6,14 +6,12 @@ import { Calendar, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import type { Template } from "@/modules/templates/types/template";
-import type { SemesterValue } from "@/modules/syllabus/types";
+import type { SemesterValue } from "@/modules/syllabus/types/wizard";
 import { WizardStepCard } from "./wizard-step-card";
-import {
-  AcademicYearPicker,
-  SemesterPicker,
-  TemplatePicker,
-  YearLevelPicker,
-} from "./academic-step-pickers";
+import { AcademicYearPicker } from "./academic-year-picker";
+import { SemesterPicker } from "./semester-picker";
+import { TemplatePicker } from "./template-picker";
+import { YearLevelPicker } from "./year-level-picker";
 
 interface AcademicStepProps {
   year: string;

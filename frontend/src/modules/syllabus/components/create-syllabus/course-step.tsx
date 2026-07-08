@@ -2,27 +2,20 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Lock, Search, CircleAlert, ClipboardList, Check } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { CircleAlert, ClipboardList, Search } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/shared/components/ui/empty";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
 } from "@/shared/components/ui/input-group";
-import { staggerContainer, cardItem } from "@/shared/lib/animations";
+import { staggerContainer } from "@/shared/lib/animations";
 import { WizardStepCard } from "./wizard-step-card";
-import { Course } from "@/modules/syllabus/types";
+import { CourseCard } from "./course-card";
+import { EmptyCourseSearch } from "./empty-course-search";
+import { Course } from "@/modules/syllabus/types/wizard";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -141,74 +134,6 @@ function CourseGrid({
       ))}
 
       {courses.length === 0 ? <EmptyCourseSearch /> : null}
-    </motion.div>
-  );
-}
-
-function CourseCard({
-  course,
-  active,
-  onSelectCourse,
-}: {
-  course: Course;
-  active: boolean;
-  onSelectCourse: (id: string) => void;
-}) {
-  return (
-    <motion.div key={course.id} variants={cardItem}>
-      <SelectableCard
-        active={active}
-        interactive={!course.locked}
-        title={
-          <>
-            <span className="mb-2 text-xs font-mono text-muted-foreground block">
-              {course.code + ""}
-            </span>
-            <span className="mb-2 text-base font-bold leading-snug text-foreground">
-              {course.title}
-            </span>
-          </>
-        }
-        description={`${course.units} • ${course.classes}`}
-        badge={
-          course.locked ? (
-            <Lock className="size-4 text-muted-foreground/60" />
-          ) : active ? (
-            <span className="flex items-center gap-1 text-xs font-semibold text-primary">
-              <Check className="size-4 shrink-0" aria-hidden />
-              Selected
-            </span>
-          ) : undefined
-        }
-        className={cn(
-          "text-left",
-          course.locked && "cursor-not-allowed opacity-50",
-        )}
-        onSelect={!course.locked ? () => onSelectCourse(course.id) : undefined}
-      />
-    </motion.div>
-  );
-}
-
-function EmptyCourseSearch() {
-  return (
-    <motion.div
-      key="empty"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="col-span-3"
-    >
-      <Empty className="border border-dashed border-border py-10">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Search className="size-4" />
-          </EmptyMedia>
-          <EmptyTitle>No courses match your search</EmptyTitle>
-          <EmptyDescription>
-            Try a different course code or course title.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
     </motion.div>
   );
 }

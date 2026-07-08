@@ -1,18 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import type { PhantomUiAttributes } from "@aejkatappaja/phantom-ui";
 
 import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-
-declare module "react/jsx-runtime" {
-  namespace JSX {
-    interface IntrinsicElements {
-      "phantom-ui": PhantomUiAttributes;
-    }
-  }
-}
+import { FieldPreview } from "./field-preview";
+import { SidebarGroupPreview } from "./sidebar-group-preview";
 
 export function DraftLayoutSkeleton() {
   useEffect(() => {
@@ -103,26 +96,6 @@ function DraftLoadingShell() {
           </footer>
         </main>
       </div>
-    </div>
-  );
-}
-
-function SidebarGroupPreview({ title, rows }: { title: string; rows: number }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-3 w-24" aria-label={title} />
-      {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-8 w-full" />
-      ))}
-    </div>
-  );
-}
-
-function FieldPreview() {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-10" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
 
-import { fetchSyllabi } from "@/modules/syllabus/actions/syllabus.action";
+import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
 
 export const metadata = {
   title: "Draft Syllabus",

@@ -1,5 +1,5 @@
-import type { CopilotContext } from "@/modules/syllabus/types/ai-copilot";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types";
+import type { CopilotContext } from "@/modules/syllabus/types/ai";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import { isDraftLandingExcludedSection } from "@/shared/utils/syllabus-utils";
 
 export function inferCopilotContext(

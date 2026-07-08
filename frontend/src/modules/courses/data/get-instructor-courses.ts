@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import type { Course } from "@/modules/syllabus/types";
+import type { Course } from "@/modules/syllabus/types/wizard";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 type ApiCourse = {

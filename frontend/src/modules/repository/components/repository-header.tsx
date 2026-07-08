@@ -2,7 +2,7 @@
 
 import { Repository } from "@/modules/repository/types";
 import { DraftHeader } from "@/modules/syllabus/components/draft/draft-header";
-import type { DownloadFormat } from "@/modules/syllabus/components/draft/download-menu";
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { downloadRepositoryExport } from "@/modules/repository/actions/download-repository-export.action";
 import { useState } from "react";
 import { toast } from "sonner";

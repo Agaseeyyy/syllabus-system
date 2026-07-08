@@ -1,10 +1,11 @@
 import type { Control, Path, UseFormSetValue } from "react-hook-form";
+
+import type { EditableLoopSection } from "./editor";
 import type {
-  EditableLoopSection,
   SyllabusContents,
-  SyllabusDraftFormValues,
   SyllabusLoopRow,
-} from "@/modules/syllabus/types";
+} from "./syllabus";
+import type { SyllabusDraftFormValues } from "./wizard";
 
 export type SectionAiBindings = {
   pendingForSection: SyllabusContents[string] | undefined;

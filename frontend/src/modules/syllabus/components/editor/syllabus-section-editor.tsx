@@ -4,7 +4,8 @@ import type { Control, UseFormSetValue } from "react-hook-form";
 
 import { LoopSectionEditor } from "./loop-section-editor";
 import { VariableSectionEditor } from "./variable-section-editor";
-import type { EditableSyllabusSection, SyllabusDraftFormValues } from "@/modules/syllabus/types";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 
 export type { SectionAiBindings };

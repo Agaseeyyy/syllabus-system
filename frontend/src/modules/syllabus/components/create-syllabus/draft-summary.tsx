@@ -4,9 +4,9 @@ import {
   SidebarContent,
   SidebarHeader,
 } from "@/shared/components/ui/sidebar";
-import { Separator } from "@/shared/components/ui/separator";
 import { CircleCheck } from "lucide-react";
-import type { SemesterValue, Course } from "@/modules/syllabus/types";
+import type { SemesterValue, Course } from "@/modules/syllabus/types/wizard";
+import { StepDivider } from "./step-divider";
 import { SummaryStepCard } from "./summary-step-card";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -18,22 +18,6 @@ interface DraftSummaryProps {
   selectedCourse?: Course;
   selectedOutcomeCount: number;
   onGoToStep: (s: number) => void;
-}
-
-// ─── Step Divider ─────────────────────────────────────────────────────────────
-
-function StepDivider({ active }: { active: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <Separator className="flex-1 border-t border-dashed border-border/60 bg-transparent" />
-      {active && (
-        <span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-          Current Step
-        </span>
-      )}
-      <Separator className="flex-1 border-t border-dashed border-border/60 bg-transparent" />
-    </div>
-  );
 }
 
 // ─── DraftSummary ─────────────────────────────────────────────────────────────

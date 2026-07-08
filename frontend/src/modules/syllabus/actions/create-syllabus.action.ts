@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 
+import { parseSelectedProgramOutcomes } from "@/modules/syllabus/lib/helpers/parse-program-outcomes";
+
 export type CreateSyllabusActionState =
   | null
   | {
@@ -85,16 +87,5 @@ export async function createSyllabusAction(
       errors: { network: [String(error)] },
       formData: raw,
     };
-  }
-}
-
-function parseSelectedProgramOutcomes(value: FormDataEntryValue | null) {
-  if (typeof value !== "string" || !value.trim()) return [];
-
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
   }
 }

@@ -1,5 +1,7 @@
-import type { EditableSyllabusSection } from "@/modules/syllabus/types";
 import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
+
+import type { EditableSyllabusSection } from "./editor";
+import type { SyllabusContents } from "./syllabus";
 
 export type CopilotContext =
   | "framework"
@@ -21,6 +23,19 @@ export type AICopilotPanelProps = {
   fullDraftReviewBannerCount: number | null;
   onDismissFullDraftBanner: () => void;
   onReviewSuggestions: () => void;
+};
+
+export type SyllabusAiSuggestion = {
+  mode: "full" | "section";
+  targetSection?: string;
+  suggestion: Partial<SyllabusContents>;
+  sources?: { title: string; uri: string }[];
+};
+
+export type ReplaceContentConfirm = {
+  title: string;
+  description: string;
+  onConfirm: () => void;
 };
 
 export type { ProgramOutcome };

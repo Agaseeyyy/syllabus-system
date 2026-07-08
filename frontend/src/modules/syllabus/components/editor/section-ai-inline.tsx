@@ -11,7 +11,7 @@ import {
   CollapsibleTrigger,
 } from "@/shared/components/ui/collapsible";
 import { cn } from "@/shared/lib/utils";
-import type { SyllabusLoopRow } from "@/modules/syllabus/types";
+import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 
 import { SectionAiInlineSuggestion, type LoopPreviewColumn } from "./section-ai-inline-suggestion";
 

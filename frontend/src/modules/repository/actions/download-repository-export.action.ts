@@ -1,6 +1,6 @@
 "use server";
 
-import type { DownloadFormat } from "@/modules/syllabus/components/draft/download-menu";
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { getRepositoryExport } from "@/modules/repository/data/get-repository-export";
 
 /**

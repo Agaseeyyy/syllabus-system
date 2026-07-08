@@ -1,0 +1,101 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { type UseFormReturn } from "react-hook-form";
+import { toast } from "sonner";
+
+import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
+import { downloadSyllabus } from "@/modules/syllabus/lib/helpers/download-syllabus";
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type {
+  SyllabusContents,
+  SyllabusDraft,
+} from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
+
+export function useDraftSyllabusDraftActions({
+  syllabi,
+  form,
+  watchedContents,
+  normalizeContentsForTemplate,
+}: {
+  syllabi: SyllabusDraft;
+  form: UseFormReturn<SyllabusDraftFormValues>;
+  watchedContents: SyllabusContents;
+  normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
+}) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState<DownloadFormat | null>(null);
+
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const handleSave = useCallback(
+    async (data: SyllabusDraftFormValues) => {
+      const contents = normalizeContentsForTemplate(data.contents);
+      const result = await updateSyllabus(syllabi.id, contents);
+      if (!result.ok) {
+        toast.error(result.error ?? "Unable to save syllabus");
+        return;
+      }
+      form.reset({ contents });
+      toast.success("Syllabus saved successfully");
+    },
+    [form, normalizeContentsForTemplate, syllabi.id],
+  );
+
+  const handlePreview = useCallback(async () => {
+    setPreviewOpen(true);
+    setIsPreviewing(true);
+    setPreviewError(null);
+    try {
+      const response = await fetch(`/api/v1/syllabus/${syllabi.id}/preview-pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: normalizeContentsForTemplate(watchedContents) }),
+      });
+      if (!response.ok) throw new Error("Unable to generate PDF preview");
+      setPreviewUrl(URL.createObjectURL(await response.blob()));
+    } catch (error) {
+      setPreviewUrl(null);
+      setPreviewError(error instanceof Error ? error.message : "Unable to generate PDF preview");
+    } finally {
+      setIsPreviewing(false);
+    }
+  }, [normalizeContentsForTemplate, syllabi.id, watchedContents]);
+
+  const handleDownload = useCallback(
+    async (format: DownloadFormat) => {
+      setDownloadingFormat(format);
+      try {
+        await downloadSyllabus({
+          syllabusId: syllabi.id,
+          templateId: syllabi.template.id,
+          contents: normalizeContentsForTemplate(watchedContents),
+          format,
+        });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Unable to download syllabus");
+      } finally {
+        setDownloadingFormat(null);
+      }
+    },
+    [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents],
+  );
+
+  return {
+    previewOpen,
+    setPreviewOpen,
+    previewUrl,
+    previewError,
+    isPreviewing,
+    downloadingFormat,
+    handleSave,
+    handlePreview,
+    handleDownload,
+  };
+}

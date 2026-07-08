@@ -12,10 +12,8 @@ import {
   EmptyTitle,
 } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types";
-import type {
-  SyllabusDraftFormValues,
-} from "@/modules/syllabus/types";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
 export function DraftSyllabusLayoutContent({
   activeSection,

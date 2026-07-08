@@ -19,10 +19,10 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { CONTEXT_COPY } from "./ai-copilot-data";
-import { inferCopilotContext } from "@/modules/syllabus/lib/helpers/ai-copilot-helpers";
+import { CONTEXT_COPY } from "./ai-copilot-copy";
+import { inferCopilotContext } from "@/modules/syllabus/lib/helpers/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
-import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai-copilot";
+import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
 export function AICopilotPanel({
   activeSection,

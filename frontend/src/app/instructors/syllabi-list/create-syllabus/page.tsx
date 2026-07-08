@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
-import type { Course } from "@/modules/syllabus/types";
+import type { Course } from "@/modules/syllabus/types/wizard";
 import { getInstructorCoursesForCreation } from "@/modules/courses/data/get-instructor-courses";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 

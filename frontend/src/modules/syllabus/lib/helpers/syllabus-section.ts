@@ -1,4 +1,5 @@
-import type { EditableLoopSection, SyllabusLoopRow } from "@/modules/syllabus/types";
+import type { EditableLoopSection } from "@/modules/syllabus/types/editor";
+import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 
 export function fixedLoopEntryLabel(sectionId: string, index: number) {
   return sectionId === "TLM"

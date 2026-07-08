@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import type { DownloadFormat } from "@/modules/syllabus/components/draft/download-menu";
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 export type RepositoryExportBlob = {

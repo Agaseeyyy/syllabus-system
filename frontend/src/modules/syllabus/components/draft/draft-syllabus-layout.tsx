@@ -17,18 +17,16 @@ import {
   SyllabusStructureSidebar,
   SyllabusStructureSidebarContent,
 } from "./syllabus-structure-sidebar";
-import { useDraftSyllabusAi } from "@/modules/syllabus/lib/helpers/draft-ai-helpers";
-import {
-  useDraftSyllabusDraftActions,
-  useDraftSyllabusForm,
-  useDraftSyllabusNavigation,
-} from "@/modules/syllabus/lib/hooks/use-draft-syllabus-layout";
+import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
+import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
+import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { DraftSyllabusLayoutSidebar } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot-helpers";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
-import type { SyllabusDraft } from "@/modules/syllabus/types";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
 export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
   const { form, watchedContents, normalizeContentsForTemplate } =

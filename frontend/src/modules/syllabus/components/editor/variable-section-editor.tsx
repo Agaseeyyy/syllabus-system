@@ -16,7 +16,7 @@ import {
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { isHtml } from "@/shared/utils/rich-text";
-import type { EditableVariableSection } from "@/modules/syllabus/types";
+import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiInline } from "./section-ai-inline";
 

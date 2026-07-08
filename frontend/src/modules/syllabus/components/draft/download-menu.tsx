@@ -2,6 +2,7 @@
 
 import { DownloadIcon, FileTextIcon } from "lucide-react";
 
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -11,8 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Spinner } from "@/shared/components/ui/spinner";
-
-export type DownloadFormat = "pdf" | "docx";
 
 type DownloadMenuProps = {
   onDownload: (format: DownloadFormat) => void;

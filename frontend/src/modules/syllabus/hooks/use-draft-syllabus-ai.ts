@@ -1,29 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/syllabus.action";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot-helpers";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types";
+import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot";
 import {
   filterSuggestionToInlineAiCopilotSections,
+  pickEditableSuggestionKeys,
+} from "@/modules/syllabus/lib/mappers/ai-suggestion-pick";
+import {
   hasExistingAiTargets,
   mergeAiSuggestion,
-  pickEditableSuggestionKeys,
-} from "@/modules/syllabus/lib/mappers/ai-suggestion-mapper";
+} from "@/modules/syllabus/lib/mappers/ai-suggestion-merge";
+import type { ReplaceContentConfirm } from "@/modules/syllabus/types/ai";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SyllabusContents,
   SyllabusDraft,
-  SyllabusDraftFormValues,
-} from "@/modules/syllabus/types";
-
-export type ReplaceContentConfirm = {
-  title: string;
-  description: string;
-  onConfirm: () => void;
-};
+} from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
 export function useDraftSyllabusAi({
   syllabi,
@@ -233,7 +230,3 @@ export function useDraftSyllabusAi({
     reviewPendingSuggestions,
   };
 }
-
-// Suppress lint: ensure types used
-export type _UseForm = UseFormReturn<SyllabusDraftFormValues>;
-export type _FormFn = typeof useForm;

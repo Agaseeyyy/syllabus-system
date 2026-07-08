@@ -16,7 +16,7 @@ import { ProgramOutcomesStep } from "./program-outcomes-step";
 import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
 import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
 
-import type { SemesterValue, Course } from "@/modules/syllabus/types";
+import type { SemesterValue, Course } from "@/modules/syllabus/types/wizard";
 import { useRouter } from "next/navigation";
 import { GET_CURRENT_YEAR } from "@/shared/config/constants";
 import { Template } from "@/modules/templates/types/template";

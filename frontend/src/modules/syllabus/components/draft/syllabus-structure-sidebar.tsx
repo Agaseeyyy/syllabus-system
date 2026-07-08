@@ -22,19 +22,12 @@ import {
 import { Toggle } from "@/shared/components/ui/toggle";
 import { cn } from "@/shared/lib/utils";
 import { isDraftLandingExcludedSection } from "@/shared/utils/syllabus-utils";
-import {
-  BotMessageSquareIcon,
-  Circle,
-  CircleCheck,
-  Eye,
-  EyeOff,
-  PenLine,
-} from "lucide-react";
+import { BotMessageSquareIcon, Eye, EyeOff } from "lucide-react";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
-  EditableSyllabusSection,
   SectionProgress,
-  SectionStatus,
-} from "@/modules/syllabus/types";
+} from "@/modules/syllabus/types/syllabus";
+import { CompletionGlyph, completionLabel } from "./completion-glyph";
 
 export interface StructureSidebarNavProps {
   sections: EditableSyllabusSection[];
@@ -42,37 +35,6 @@ export interface StructureSidebarNavProps {
   progressBySection: Record<string, SectionProgress>;
   pendingSuggestionSectionIds?: ReadonlySet<string>;
   onNavigate: (sectionId: string) => void;
-}
-
-function CompletionGlyph({ status }: { status: SectionStatus }) {
-  if (status === "done") {
-    return (
-      <CircleCheck
-        className="size-3.5 shrink-0 text-green-600 dark:text-green-500"
-        aria-hidden
-      />
-    );
-  }
-  if (status === "active") {
-    return (
-      <PenLine
-        className="size-3.5 shrink-0 text-amber-600 dark:text-amber-500"
-        aria-hidden
-      />
-    );
-  }
-  return (
-    <Circle
-      className="size-3.5 shrink-0 text-muted-foreground/45"
-      aria-hidden
-    />
-  );
-}
-
-function completionLabel(status: SectionStatus): string {
-  if (status === "done") return "Completed";
-  if (status === "active") return "In progress";
-  return "Incomplete";
 }
 
 export function SyllabusStructureSidebarContent({

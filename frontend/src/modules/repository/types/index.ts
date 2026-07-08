@@ -1,4 +1,4 @@
-import type { SyllabusCourseMetadata } from "@/modules/syllabus/types";
+import type { SyllabusCourseMetadata } from "@/modules/syllabus/types/syllabus";
 
 export type Repository = {
   id: string;

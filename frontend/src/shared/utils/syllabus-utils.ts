@@ -1,11 +1,11 @@
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
-  EditableSyllabusSection,
   SectionProgress,
   SyllabusContents,
   SyllabusLoopRow,
   TemplateLoop,
   TemplateStructure,
-} from "@/modules/syllabus/types";
+} from "@/modules/syllabus/types/syllabus";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
 
 /** Loops expanded to an exact row count in the draft editor (none by default). */

@@ -1,4 +1,4 @@
-import type { CopilotContext } from "@/modules/syllabus/types/ai-copilot";
+import type { CopilotContext } from "@/modules/syllabus/types/ai";
 
 export const CONTEXT_COPY: Record<
   CopilotContext,

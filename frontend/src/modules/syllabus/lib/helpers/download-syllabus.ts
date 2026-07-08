@@ -1,5 +1,5 @@
-import type { SyllabusContents } from "@/modules/syllabus/types";
-import type { DownloadFormat } from "@/modules/syllabus/components/draft/download-menu";
+import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 
 type DownloadSyllabusArgs = {
   syllabusId: string;
