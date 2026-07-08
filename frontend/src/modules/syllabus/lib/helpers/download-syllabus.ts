@@ -1,4 +1,4 @@
-import { DOCX_CONTENT_TYPE } from "@/modules/syllabus/lib/constants/download";
+import { DOCX_CONTENT_TYPE } from "@/modules/syllabus/lib/constants";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 

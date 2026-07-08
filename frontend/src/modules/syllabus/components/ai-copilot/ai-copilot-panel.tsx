@@ -19,7 +19,7 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants/ai-copilot-copy";
+import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
 import { inferCopilotContext } from "@/modules/syllabus/lib/helpers/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";

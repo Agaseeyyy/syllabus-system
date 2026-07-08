@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Spinner } from "@/shared/components/ui/spinner";
-import { MESSAGES } from "@/modules/syllabus/lib/constants/draft-loading";
+import { MESSAGES } from "@/modules/syllabus/lib/constants";
 
 export function DraftCreationLoadingOverlay({ open }: { open: boolean }) {
   const [msgIndex, setMsgIndex] = useState(0);

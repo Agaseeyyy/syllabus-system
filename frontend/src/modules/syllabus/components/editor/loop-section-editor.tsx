@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants/loop";
+import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import { buildEmptyLoopRow } from "@/modules/syllabus/lib/helpers/syllabus-contents";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
 import { ListLoopFields } from "./list-loop-fields";

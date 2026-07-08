@@ -10,7 +10,7 @@ import {
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
-} from "@/modules/syllabus/lib/constants/loop";
+} from "@/modules/syllabus/lib/constants";
 import {
   buildEmptyLoopRow,
   supportsCareWeekRows,

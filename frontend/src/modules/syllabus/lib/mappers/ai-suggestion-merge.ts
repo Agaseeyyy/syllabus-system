@@ -7,7 +7,7 @@ import {
   MAX_LOOP_LENGTHS,
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
-} from "@/modules/syllabus/lib/constants/loop";
+} from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
 import type { AiSuggestionPayload } from "@/modules/syllabus/lib/mappers/ai-suggestion-pick";
 import {

@@ -8,7 +8,7 @@ import {
   CARE_WEEK_ROW_TYPE,
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
-} from "@/modules/syllabus/lib/constants/loop";
+} from "@/modules/syllabus/lib/constants";
 import type { SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type CareWeekToggleProps = {

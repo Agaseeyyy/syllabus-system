@@ -12,7 +12,7 @@ import {
   MAX_LOOP_LENGTHS,
   MIN_LOOP_LENGTHS,
   ROW_TYPE_FIELD,
-} from "@/modules/syllabus/lib/constants/loop";
+} from "@/modules/syllabus/lib/constants";
 import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/lib/helpers/syllabus-contents";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
