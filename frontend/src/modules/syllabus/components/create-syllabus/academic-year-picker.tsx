@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
-import { YEARS } from "@/shared/config/constants";
+import { YEARS } from "@/modules/syllabus/lib/constants/academic";
 import { staggerContainer, cardItem } from "@/shared/lib/animations";
 import { cn } from "@/shared/lib/utils";
 import { CheckIndicator } from "./check-indicator";

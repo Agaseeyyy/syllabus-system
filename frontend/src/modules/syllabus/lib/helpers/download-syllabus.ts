@@ -1,3 +1,4 @@
+import { DOCX_CONTENT_TYPE } from "@/modules/syllabus/lib/constants/download";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 
@@ -7,9 +8,6 @@ type DownloadSyllabusArgs = {
   contents: SyllabusContents;
   format: DownloadFormat;
 };
-
-const DOCX_CONTENT_TYPE =
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export async function downloadSyllabus({
   syllabusId,

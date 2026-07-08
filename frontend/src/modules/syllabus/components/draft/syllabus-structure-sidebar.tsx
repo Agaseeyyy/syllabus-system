@@ -21,7 +21,7 @@ import {
 } from "@/shared/components/ui/tooltip";
 import { Toggle } from "@/shared/components/ui/toggle";
 import { cn } from "@/shared/lib/utils";
-import { isDraftLandingExcludedSection } from "@/shared/utils/syllabus-utils";
+import { isDraftLandingExcludedSection } from "@/modules/syllabus/lib/helpers/syllabus-sections";
 import { BotMessageSquareIcon, Eye, EyeOff } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {

@@ -4,16 +4,18 @@ import type {
   TemplateStructure,
 } from "@/modules/syllabus/types/syllabus";
 import {
-  buildEmptyLoopRow,
   CARE_WEEK_ROW_TYPE,
   FIXED_LOOP_LENGTHS,
-  getEditableLoopFields,
   MAX_LOOP_LENGTHS,
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
+} from "@/modules/syllabus/lib/constants/loop";
+import {
+  buildEmptyLoopRow,
   supportsCareWeekRows,
-} from "@/shared/utils/syllabus-utils";
+} from "@/modules/syllabus/lib/helpers/syllabus-contents";
+import { getEditableLoopFields } from "@/modules/syllabus/lib/helpers/syllabus-sections";
 
 export function getLoop(structure: TemplateStructure, name: string) {
   return structure.loops?.find((loop) => loop.name === name);

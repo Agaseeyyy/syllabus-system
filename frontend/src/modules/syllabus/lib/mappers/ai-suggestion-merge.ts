@@ -3,12 +3,12 @@ import type {
   TemplateStructure,
 } from "@/modules/syllabus/types/syllabus";
 import {
-  collapseCurriculumPoCoLoopRows,
   FIXED_LOOP_LENGTHS,
   MAX_LOOP_LENGTHS,
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
-} from "@/shared/utils/syllabus-utils";
+} from "@/modules/syllabus/lib/constants/loop";
+import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
 import type { AiSuggestionPayload } from "@/modules/syllabus/lib/mappers/ai-suggestion-pick";
 import {
   existingHasContent,

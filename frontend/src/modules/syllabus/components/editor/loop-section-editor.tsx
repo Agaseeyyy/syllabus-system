@@ -9,10 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import {
-  buildEmptyLoopRow,
-  NORMAL_ROW_TYPE,
-} from "@/shared/utils/syllabus-utils";
+import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants/loop";
+import { buildEmptyLoopRow } from "@/modules/syllabus/lib/helpers/syllabus-contents";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";

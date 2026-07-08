@@ -3,12 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Spinner } from "@/shared/components/ui/spinner";
-
-const MESSAGES = [
-  "Creating draft workspace...",
-  "Applying course metadata...",
-  "Preparing AI context...",
-] as const;
+import { MESSAGES } from "@/modules/syllabus/lib/constants/draft-loading";
 
 export function DraftCreationLoadingOverlay({ open }: { open: boolean }) {
   const [msgIndex, setMsgIndex] = useState(0);

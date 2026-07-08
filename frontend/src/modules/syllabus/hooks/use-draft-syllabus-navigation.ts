@@ -6,7 +6,7 @@ import { getDraftLandingSectionIndex } from "@/modules/syllabus/lib/helpers/ai-c
 import {
   getEditableSections,
   getSectionProgress,
-} from "@/shared/utils/syllabus-utils";
+} from "@/modules/syllabus/lib/helpers/syllabus-sections";
 import type {
   SyllabusContents,
   SyllabusDraft,

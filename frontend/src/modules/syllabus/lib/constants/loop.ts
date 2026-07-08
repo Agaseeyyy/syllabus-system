@@ -1,0 +1,11 @@
+/** Loops expanded to an exact row count in the draft editor (none by default). */
+export const FIXED_LOOP_LENGTHS: Record<string, number> = {};
+
+export const MIN_LOOP_LENGTHS: Record<string, number> = {};
+
+/** Optional upper bound on rows per loop (draft normalize + editor). */
+export const MAX_LOOP_LENGTHS: Record<string, number> = {};
+
+export const NORMAL_ROW_TYPE = "normal";
+export const CARE_WEEK_ROW_TYPE = "care_week";
+export const ROW_TYPE_FIELD = "row_type";

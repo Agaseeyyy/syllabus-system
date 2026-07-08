@@ -15,7 +15,7 @@ import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { LoopPagination } from "./loop-pagination";
 import { LoopRowFields } from "./loop-row-fields";
 import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
-import { CARE_WEEK_ROW_TYPE } from "@/shared/utils/syllabus-utils";
+import { CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/constants/loop";
 
 type PaginatedLoopFieldsProps = LoopRowsProps & {
   fixed: boolean;

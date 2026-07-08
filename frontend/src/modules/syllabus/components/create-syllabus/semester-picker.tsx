@@ -1,7 +1,7 @@
 "use client";
 
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
-import { SEMESTERS } from "@/shared/config/constants";
+import { SEMESTERS } from "@/modules/syllabus/lib/constants/academic";
 import type { SemesterValue } from "@/modules/syllabus/types/wizard";
 import { StepLabel } from "./step-label";
 
