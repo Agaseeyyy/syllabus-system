@@ -1,122 +1,9 @@
-import {
-  TemplateConfigurationSchema,
-  TemplateStructureSchema,
-} from "@syllabus-system/shared";
-import { z } from "zod";
-
-export type TemplateStructure = z.infer<typeof TemplateStructureSchema>;
-
-export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
-
-export type Template = {
-  id: string;
-  name: string;
-  description: string | null;
-  status: string;
-  path: string;
-  createdAt: string;
-  updatedAt: string;
-  modifiedBy: string;
-};
-
-export interface TemplateField {
-  name: string;
-  locked?: boolean;
-  binding?: string;
-  cellIndex?: number;
-  richText?: boolean;
-}
-
-export interface TemplateLoop {
-  name: string;
-  binding?: string;
-  minRows?: number;
-  maxRows?: number;
-  source?: unknown;
-  defaultOnly?: boolean;
-  rendering?: {
-    rowMode?: "repeat" | "single";
-    styleRowIndices?: number[];
-  };
-  fields?: TemplateField[];
-}
-
-export type TemplateClassification = {
-  variables: Array<{
-    name: string;
-    label?: string;
-    locked: boolean;
-    binding?: string;
-    source?: unknown;
-    defaultOnly?: boolean;
-    richText?: boolean;
-    reason: string;
-  }>;
-  loops: Array<{
-    name: string;
-    section?: string;
-    label?: string;
-    binding?: string;
-    minRows?: number;
-    maxRows?: number;
-    source?: unknown;
-    rendering?: {
-      rowMode?: "repeat" | "single";
-      styleRowIndices?: number[];
-    };
-    fields: Array<{
-      name: string;
-      label?: string;
-      cellIndex?: number;
-      locked?: boolean;
-      binding?: string;
-      richText?: boolean;
-    }>;
-    defaultOnly?: boolean;
-    reason: string;
-  }>;
-  lockedFields: Array<{
-    name: string;
-    value: string | Array<Record<string, unknown>>;
-  }>;
-  removeBlocks?: string[];
-};
-
-export type TemplateSemanticStructure = {
-  sections?: Array<{
-    blockId: string;
-    type: "paragraph" | "table";
-    text?: string;
-    fullText?: string;
-    fullHtml?: string;
-    textClusters?: string[];
-    fullRows?: string[][];
-    fullRowsHtml?: string[][];
-    cellPreview?: string[][];
-    list?: {
-      numId: string;
-      level: number;
-    };
-    position?: number;
-  }>;
-  listGroups?: Array<{
-    startBlockId: string;
-    endBlockId: string;
-    items?: Array<{
-      blockId: string;
-      text?: string;
-      fullText?: string;
-      fullHtml?: string;
-    }>;
-  }>;
-};
-
-export type LockedLoopItem = {
-  [key: string]: string | LockedLoopItem[] | undefined;
-  children?: LockedLoopItem[];
-};
-
-export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type {
+  TemplateClassification,
+  TemplateSemanticStructure,
+} from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
 export function classificationToStructure(classification: TemplateClassification): {
   structure: TemplateStructure;
@@ -564,4 +451,111 @@ function normalizeTextKey(value: string) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-export * from "./structure-config-loop";
+export function structureHasSourceMetadata(structure: TemplateStructure) {
+  return (
+    (structure.variables ?? []).some((variable) => Boolean(variable.source)) ||
+    (structure.loops ?? []).some(
+      (loop) =>
+        Boolean(loop.source) &&
+        (loop.fields ?? []).some((field) => Boolean(field.name)),
+    )
+  );
+}
+
+export function buildClassificationFromStructure(
+  structure: TemplateStructure,
+  lockedFields: Record<string, unknown>,
+) {
+  return {
+    variables: (structure.variables ?? []).map((variable) => ({
+      ...variable,
+      locked: Boolean(variable.locked),
+    })),
+    loops: (structure.loops ?? []).map((loop) => ({
+      ...loop,
+      minRows: loop.minRows ?? 1,
+      maxRows: loop.maxRows ?? 40,
+      fields: (loop.fields ?? []).map((field) => ({
+        ...field,
+        locked: Boolean(field.locked),
+      })),
+    })),
+    lockedFields: Object.entries(lockedFields ?? {})
+      .filter(([, value]) => typeof value === "string" || Array.isArray(value))
+      .map(([name, value]) => ({ name, value })),
+    removeBlocks: (structure as any).removeBlocks,
+  };
+}
+
+export function mergeEditedStructureIntoClassification(
+  classification: any,
+  structure: any,
+  lockedFields: Record<string, unknown>,
+) {
+  const originalVariables = new Map<string, any>(
+    (classification.variables ?? []).map((variable: any) => [
+      variable.name,
+      variable,
+    ]),
+  );
+  const originalLoops = new Map<string, any>(
+    (classification.loops ?? []).map((loop: any) => [loop.name, loop]),
+  );
+
+  return {
+    ...classification,
+    variables: (structure.variables ?? []).flatMap((variable: any) => {
+      const original = originalVariables.get(variable.name);
+      if (!original?.source) return [];
+
+      return [
+        {
+          ...original,
+          name: variable.name,
+          locked: Boolean(variable.locked),
+          defaultOnly: variable.defaultOnly ?? original.defaultOnly,
+          richText: variable.richText ?? original.richText,
+          binding: variable.locked
+            ? original.binding || "locked_value"
+            : "user_input",
+        },
+      ];
+    }),
+    loops: (structure.loops ?? []).flatMap((loop: any) => {
+      const original = originalLoops.get(loop.name);
+      if (!original?.source) return [];
+
+      const originalFields = new Map<string, any>(
+        (original.fields ?? []).map((field: any) => [field.name, field]),
+      );
+
+      return [
+        {
+          ...original,
+          name: loop.name,
+          minRows: loop.minRows ?? original.minRows ?? 1,
+          maxRows: loop.maxRows ?? original.maxRows ?? 40,
+          defaultOnly: loop.defaultOnly ?? original.defaultOnly,
+          rendering: loop.rendering ?? original.rendering,
+          fields: (loop.fields ?? []).flatMap((field: any) => {
+            const originalField = originalFields.get(field.name);
+            return [
+              {
+                ...(originalField ?? {}),
+                name: field.name,
+                label: field.label ?? originalField?.label,
+                cellIndex: field.cellIndex ?? originalField?.cellIndex,
+                binding: field.binding ?? originalField?.binding,
+                richText: field.richText ?? originalField?.richText,
+                locked: Boolean(field.locked),
+              },
+            ];
+          }),
+        },
+      ];
+    }),
+    lockedFields: Object.entries(lockedFields)
+      .filter(([, value]) => typeof value === "string" || Array.isArray(value))
+      .map(([name, value]) => ({ name, value })),
+  };
+}

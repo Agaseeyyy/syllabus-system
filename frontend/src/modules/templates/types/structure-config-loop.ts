@@ -1,8 +1,8 @@
 import type {
   LockedFieldsState,
   LockedLoopItem,
-  TemplateStructure,
-} from "@/modules/templates/types";
+} from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
 export type LoopItemEditorProps = {
   loopName: string;

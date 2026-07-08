@@ -9,11 +9,11 @@ import { fadeSlideUp } from "@/shared/lib/animations";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 import { TemplateDetailSheet } from "./template-detail-sheet";
 import { ConfigureStructureSheet } from "./configure-structure-sheet";
-import { deleteTemplate } from "@/modules/templates/actions/template.action";
+import { deleteTemplate } from "@/modules/templates/actions/delete-template.action";
 import { useActionState } from "react";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { Template } from "@/modules/templates/types";
-import { createTemplateColumns } from "@/modules/templates/lib/hooks/use-template-columns";
+import { Template } from "@/modules/templates/types/template";
+import { createTemplateColumns } from "@/modules/templates/hooks/use-template-columns";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────

@@ -1,0 +1,31 @@
+import {
+  TemplateConfigurationSchema,
+  TemplateStructureSchema,
+} from "@syllabus-system/shared";
+import { z } from "zod";
+
+export type TemplateStructure = z.infer<typeof TemplateStructureSchema>;
+
+export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
+
+export interface TemplateField {
+  name: string;
+  locked?: boolean;
+  binding?: string;
+  cellIndex?: number;
+  richText?: boolean;
+}
+
+export interface TemplateLoop {
+  name: string;
+  binding?: string;
+  minRows?: number;
+  maxRows?: number;
+  source?: unknown;
+  defaultOnly?: boolean;
+  rendering?: {
+    rowMode?: "repeat" | "single";
+    styleRowIndices?: number[];
+  };
+  fields?: TemplateField[];
+}

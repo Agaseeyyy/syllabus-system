@@ -1,0 +1,45 @@
+"use server";
+
+import { headers } from "next/headers";
+
+export async function analyzeTemplateById(templateId: string) {
+  if (!templateId) {
+    return {
+      success: false,
+      errors: { api: ["Template ID is required"] },
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${templateId}/analyze`,
+      {
+        method: "POST",
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+      },
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("API error:", errorData);
+      return {
+        success: false,
+        errors: errorData.errors ||
+          errorData.message || { api: ["Failed to analyze template"] },
+      };
+    }
+
+    const responseData = await response.json();
+    return {
+      success: true,
+      semanticStructure: responseData.semanticStructure,
+      classification: responseData.classification,
+    };
+  } catch (err) {
+    console.error("Network error:", err);
+    return {
+      success: false,
+      errors: { network: ["Network error occurred"] },
+    };
+  }
+}

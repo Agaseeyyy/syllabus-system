@@ -1,0 +1,51 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+
+import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+
+export async function deleteTemplate(id: string, prevState: unknown) {
+  if (!id) {
+    return {
+      success: false,
+      errors: "Template id is required",
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+      {
+        method: "DELETE",
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+      },
+    );
+
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type") ?? "";
+      const errorData = contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+      console.error("API error:", errorData);
+      return {
+        success: false,
+        errors:
+          typeof errorData === "string"
+            ? errorData
+            : errorData.errors ||
+              errorData.message ||
+              "Failed to delete template",
+      };
+    }
+
+    revalidatePath(REVALIDATE_PATH);
+    return { success: true };
+  } catch (err) {
+    console.error("Network error:", err);
+    return {
+      success: false,
+      errors: { network: ["Network error occurred"] },
+    };
+  }
+}

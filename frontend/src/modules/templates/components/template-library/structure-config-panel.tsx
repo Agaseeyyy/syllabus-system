@@ -8,12 +8,12 @@ import {
 } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/lib/utils";
-import {
-  type LockedFieldsState,
-  type TemplateConfiguration,
-  type TemplateStructure,
-} from "@/modules/templates/types";
-import { useStructureConfigPanel } from "@/modules/templates/lib/hooks/use-structure-config-panel";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type {
+  TemplateConfiguration,
+  TemplateStructure,
+} from "@/modules/templates/types/template-structure";
+import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { StructureConfigLoopsSection } from "./structure-config-loops-section";
 import { StructureConfigVariablesSection } from "./structure-config-variables-section";
 

@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 
-import {
-  type LockedFieldsState,
-  type LockedLoopItem,
-  type TemplateStructure,
-} from "@/modules/templates/types";
+import type {
+  LockedFieldsState,
+  LockedLoopItem,
+} from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import {
   createEmptyLoopItem,
   getLockedLoopItems,
-} from "@/modules/templates/components/template-library/structure-config-panel.parts";
+} from "@/modules/templates/lib/helpers/structure-config-helpers";
 
 export type StructureConfigPanelHandlers = {
   structure: TemplateStructure;

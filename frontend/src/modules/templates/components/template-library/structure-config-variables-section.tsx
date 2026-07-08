@@ -1,8 +1,10 @@
 "use client";
 
 import { toSafeHeaderCase } from "@/shared/lib/utils";
-import type { LockedFieldsState, TemplateStructure } from "@/modules/templates/types";
-import { FieldRow, SectionHeading } from "./structure-config-panel.parts";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import { FieldRow } from "./structure-config-locked-fields";
+import { SectionHeading } from "./structure-config-heading";
 
 export type StructureConfigVariablesSectionProps = {
   variables: TemplateStructure["variables"];

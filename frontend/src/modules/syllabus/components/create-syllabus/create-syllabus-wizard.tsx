@@ -19,7 +19,7 @@ import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
 import type { SemesterValue, Course } from "@/modules/syllabus/types";
 import { useRouter } from "next/navigation";
 import { GET_CURRENT_YEAR } from "@/shared/config/constants";
-import { Template } from "@/modules/templates/types";
+import { Template } from "@/modules/templates/types/template";
 import { createSyllabusAction } from "@/modules/syllabus/actions/create-syllabus.action";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { PROGRAM_OUTCOMES } from "@/shared/lib/program-outcomes";

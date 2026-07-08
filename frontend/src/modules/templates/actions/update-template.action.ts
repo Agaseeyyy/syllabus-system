@@ -1,0 +1,88 @@
+"use server";
+
+import { Template } from "@syllabus-system/shared";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+
+import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+
+export async function updateTemplate(
+  id: string,
+  prevState: unknown,
+  formData: FormData,
+) {
+  if (!id) {
+    return {
+      success: false,
+      errors: { api: ["Template id is required"] },
+    };
+  }
+
+  const raw = {
+    name: formData.get("name"),
+    description: formData.get("description"),
+  };
+
+  const validatedData = Template.pick({
+    name: true,
+    description: true,
+  }).safeParse(raw);
+
+  if (!validatedData.success) {
+    return { errors: validatedData.error.flatten().fieldErrors, formData: raw };
+  }
+
+  const file = formData.get("file");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return {
+      errors: {
+        file: ["A new .docx file is required to replace this template"],
+      },
+      formData: raw,
+    };
+  }
+
+  const apiFormData = new FormData();
+  apiFormData.append("name", validatedData.data.name);
+  apiFormData.append("description", validatedData.data.description || "");
+  apiFormData.append("file", file);
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+      {
+        method: "PUT",
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        body: apiFormData,
+      },
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("API error:", errorData);
+      return {
+        success: false,
+        errors: errorData.errors ||
+          errorData.message || { api: ["Failed to update template"] },
+        formData: raw,
+      };
+    }
+
+    const responseData = await response.json();
+    revalidatePath(REVALIDATE_PATH);
+
+    return {
+      success: true,
+      structure: responseData.resource?.structure,
+      lockedFields: responseData.resource?.lockedFields ?? {},
+      templateId: responseData.resource?.id ?? id,
+    };
+  } catch (err) {
+    console.error("Network error:", err);
+    return {
+      success: false,
+      errors: { network: ["Network error occurred"], formData: raw },
+    };
+  }
+}

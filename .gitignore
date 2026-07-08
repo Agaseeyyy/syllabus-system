@@ -11,6 +11,7 @@ AGENTS.md
 CLAUDE.md
 .mimocode
 frontend/public/pdfjs
+.next/
 
 skills-lock.json
 .kimchi

@@ -13,14 +13,14 @@ import {
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import { getStructureAndLockedFields } from "@/modules/templates/actions/template.action";
-import { TemplateStructure } from "@/modules/templates/types";
+import { getStructureAndLockedFields } from "@/modules/templates/actions/get-structure-and-locked-fields.action";
+import { TemplateStructure } from "@/modules/templates/types/template-structure";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
-import { useTemplateConfiguration } from "@/modules/templates/lib/hooks/use-template-configuration";
+import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 // Reusing the type from TemplateDataTable for the mock type

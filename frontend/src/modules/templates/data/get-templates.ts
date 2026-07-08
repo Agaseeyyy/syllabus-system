@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import type { Template } from "@/modules/templates/types";
+import type { Template } from "@/modules/templates/types/template";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 export type GetTemplatesResult =

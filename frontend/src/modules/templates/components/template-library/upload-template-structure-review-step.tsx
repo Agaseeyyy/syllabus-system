@@ -9,8 +9,8 @@ import { StructureConfigPanel } from "./structure-config-panel";
 import type {
   LockedFieldsState,
   TemplateClassification,
-  TemplateStructure,
-} from "@/modules/templates/types";
+} from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
 export type UploadTemplateStructureReviewStepProps = {
   formAction: (formData: FormData) => void;

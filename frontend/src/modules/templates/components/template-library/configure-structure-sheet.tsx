@@ -10,25 +10,25 @@ import { Button } from "@/shared/components/ui/button";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { StructureConfigPanel } from "./structure-config-panel";
-import {
-  analyzeTemplateById,
-  configureStructure,
-  getStructureAndLockedFields,
-} from "@/modules/templates/actions/template.action";
+import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
+import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
+import { getStructureAndLockedFields } from "@/modules/templates/actions/get-structure-and-locked-fields.action";
 import { useActionState, useCallback } from "react";
 import {
   classificationToStructureWithDefaults,
-  type TemplateClassification,
-  type TemplateConfiguration,
-  type TemplateSemanticStructure,
-  type LockedFieldsState,
-} from "@/modules/templates/types";
+} from "@/modules/templates/lib/utils";
+import type {
+  TemplateClassification,
+  TemplateSemanticStructure,
+  LockedFieldsState,
+} from "@/modules/templates/types/template-classification";
+import type { TemplateConfiguration } from "@/modules/templates/types/template-structure";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
-import { useTemplateConfiguration } from "@/modules/templates/lib/hooks/use-template-configuration";
+import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
 
 type ConfigureStructureSheetProps = {
   open: boolean;

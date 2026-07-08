@@ -1,8 +1,10 @@
 "use client";
 
 import { Accordion } from "@/shared/components/ui/accordion";
-import type { LockedFieldsState, TemplateStructure } from "@/modules/templates/types";
-import { LoopSection, SectionHeading } from "./structure-config-panel.parts";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import { LoopSection } from "./structure-config-loop-editors";
+import { SectionHeading } from "./structure-config-heading";
 
 export type StructureConfigLoopsSectionProps = {
   loops: TemplateStructure["loops"];

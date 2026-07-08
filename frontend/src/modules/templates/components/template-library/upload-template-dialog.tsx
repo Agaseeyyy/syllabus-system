@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { cn } from "@/shared/lib/utils";
-import { useUploadTemplateWizard } from "@/modules/templates/lib/hooks/use-upload-template-dialog";
+import { useUploadTemplateWizard } from "@/modules/templates/hooks/use-upload-template-dialog";
 import {
   UploadTemplateDropzoneStep,
   type ExistingTemplate,

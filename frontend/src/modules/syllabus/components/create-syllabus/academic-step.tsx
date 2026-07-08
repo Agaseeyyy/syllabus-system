@@ -5,7 +5,7 @@ import { Calendar, Sparkles } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import type { Template } from "@/modules/templates/types";
+import type { Template } from "@/modules/templates/types/template";
 import type { SemesterValue } from "@/modules/syllabus/types";
 import { WizardStepCard } from "./wizard-step-card";
 import {

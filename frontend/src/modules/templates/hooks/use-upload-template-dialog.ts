@@ -9,18 +9,18 @@ import {
 } from "react";
 
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import {
-  analyzeTemplateById,
-  configureStructure,
-  uploadTemplate,
-} from "@/modules/templates/actions/template.action";
+import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
+import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
+import { uploadTemplate } from "@/modules/templates/actions/upload-template.action";
 import {
   classificationToStructureWithDefaults,
-  type LockedFieldsState,
-  type TemplateClassification,
-  type TemplateSemanticStructure,
-  type TemplateStructure,
-} from "@/modules/templates/types";
+} from "@/modules/templates/lib/utils";
+import type {
+  LockedFieldsState,
+  TemplateClassification,
+  TemplateSemanticStructure,
+} from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { ExistingTemplate } from "@/modules/templates/components/template-library/upload-template-dropzone-step";
 
 export type UploadTemplateWizardState = {

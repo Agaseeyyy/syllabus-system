@@ -16,7 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-grou
 import { SEMESTERS, YEARS } from "@/shared/config/constants";
 import { staggerContainer, cardItem } from "@/shared/lib/animations";
 import { cn } from "@/shared/lib/utils";
-import type { Template } from "@/modules/templates/types";
+import type { Template } from "@/modules/templates/types/template";
 import type { SemesterValue } from "@/modules/syllabus/types";
 
 export function AcademicYearPicker({
