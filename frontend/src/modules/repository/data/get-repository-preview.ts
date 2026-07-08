@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import type { Repository } from "@/modules/repository/types";
+import type { Repository } from "@/modules/repository/types/repository";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 export type GetRepositoryPreviewResult =

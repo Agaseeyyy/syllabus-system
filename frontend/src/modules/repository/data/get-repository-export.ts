@@ -7,33 +7,11 @@ import { requireUser } from "@/modules/auth/data/require-user";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { API_BASE_URL } from "@/shared/config/constants";
 
-export type RepositoryExportBlob = {
-  bytes: ArrayBuffer;
-  filename: string;
-  mimeType: string;
-};
-
-export type GetRepositoryExportResult =
-  | { ok: true; data: RepositoryExportBlob }
-  | { ok: false; error: string };
-
-const DOCX_MIME =
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-function mimeTypeFor(format: DownloadFormat): string {
-  return format === "pdf" ? "application/pdf" : DOCX_MIME;
-}
-
-function filenameFromHeader(
-  contentDisposition: string | null,
-  format: DownloadFormat,
-): string {
-  return (
-    contentDisposition
-      ?.match(/filename="?([^"]+)"?/)?.[1]
-      ?.replace(/[/\\]/g, "-") ?? `syllabus.${format}`
-  );
-}
+import type {
+  RepositoryExportBlob,
+  GetRepositoryExportResult,
+} from "@/modules/repository/types/repository-export";
+import { DOCX_MIME, mimeTypeFor, filenameFromHeader } from "@/modules/repository/lib/helpers/export-helpers";
 
 /**
  * Server-side fetch of the exported syllabus blob for a given repository entry.

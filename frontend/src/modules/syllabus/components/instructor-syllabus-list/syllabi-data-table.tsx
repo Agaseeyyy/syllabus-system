@@ -12,7 +12,7 @@ import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete
 import { fadeSlideUp } from "@/shared/lib/animations";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { deleteSyllabus } from "@/modules/syllabus/actions/delete-syllabus.action";
-import { addToRepository } from "@/modules/repository/actions/repository.action";
+import { addToRepository } from "@/modules/repository/actions/add-to-repository.action";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
 import { useSyllabiColumns } from "@/modules/syllabus/hooks/use-syllabi-columns";

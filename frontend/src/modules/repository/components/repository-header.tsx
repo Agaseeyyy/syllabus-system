@@ -1,13 +1,12 @@
 "use client";
 
-import { Repository } from "@/modules/repository/types";
+import { Repository } from "@/modules/repository/types/repository";
 import { DraftHeader } from "@/modules/syllabus/components/draft/draft-header";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { downloadRepositoryExport } from "@/modules/repository/actions/download-repository-export.action";
+import { base64ToBytes, triggerDownload } from "@/modules/repository/lib/helpers/repository-download";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-
 export function RepositoryHeaderClient({
   id,
   repository,
@@ -55,46 +54,5 @@ export function RepositoryHeaderClient({
   );
 }
 
-export function RepositoryHeaderSkeleton() {
-  return (
-    <div className="flex items-center justify-between border-b border-border bg-background px-4 py-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <Skeleton className="size-7" />
-        <Skeleton className="size-7" />
-        <Skeleton className="h-5 w-16 rounded-full" />
-        <div className="flex min-w-0 items-center gap-2">
-          <Skeleton className="h-5 w-56 max-md:w-32" />
-          <Skeleton className="h-4 w-16" />
-        </div>
-      </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        <Skeleton className="hidden h-5 w-48 rounded-full xl:block" />
-        <Skeleton className="hidden h-5 w-40 rounded-full lg:block" />
-        <Skeleton className="h-8 w-24" />
-      </div>
-    </div>
-  );
-}
 
-function base64ToBytes(base64: string): Uint8Array {
-  const binary =
-    typeof atob === "function"
-      ? atob(base64)
-      : Buffer.from(base64, "base64").toString("binary");
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}

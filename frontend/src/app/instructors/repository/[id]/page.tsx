@@ -3,10 +3,8 @@ import { notFound } from "next/navigation";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
 import { RepositoryDocumentViewerSkeleton } from "@/modules/repository/components/repository-document-viewer-skeleton";
-import {
-  RepositoryHeaderClient,
-  RepositoryHeaderSkeleton,
-} from "@/modules/repository/components/repository-header";
+import { RepositoryHeaderClient } from "@/modules/repository/components/repository-header";
+import { RepositoryHeaderSkeleton } from "@/modules/repository/components/repository-header-skeleton";
 import { getRepository } from "@/modules/repository/data/get-repository";
 import { getRepositoryPreview } from "@/modules/repository/data/get-repository-preview";
 import { getRepositories } from "@/modules/repository/data/get-repositories";

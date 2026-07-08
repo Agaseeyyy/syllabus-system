@@ -1,40 +1,17 @@
 "use client";
-import {
-  RepositoryCompareDialog,
-  type CompareCandidate,
-} from "@/shared/components/misc/repository-compare-dialog";
-import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDownUpIcon,
-  SquareCenterlineDashedHorizontal,
-} from "lucide-react";
+  hasBufferData,
+  createPdfUrl,
+  getPdfScrollContainer,
+  type PdfBuffer,
+} from "@/modules/repository/lib/helpers/pdf-helpers";
+import { useEffect, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
+import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";
+import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
 
 export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
-
-type PdfBuffer =
-  | {
-      data: ArrayLike<number>;
-    }
-  | ArrayLike<number>;
-
-function hasBufferData(value: PdfBuffer): value is { data: ArrayLike<number> } {
-  return typeof value === "object" && value !== null && "data" in value;
-}
-
-function createPdfUrl(bufferData: PdfBuffer) {
-  const dataArray = hasBufferData(bufferData) ? bufferData.data : bufferData;
-  const uint8Array = new Uint8Array(dataArray);
-  const blob = new Blob([uint8Array], { type: "application/pdf" });
-
-  return URL.createObjectURL(blob);
-}
-
-function getPdfScrollContainer(frame: HTMLIFrameElement | null) {
-  return frame?.contentDocument?.getElementById("viewerContainer");
-}
 
 export function RepositoryDocumentViewer({
   bufferData,
@@ -65,11 +42,8 @@ export function RepositoryDocumentViewer({
 
   useEffect(() => {
     if (!bufferData) return;
-
     const url = createPdfUrl(bufferData);
-
     setFileUrl(url);
-
     return () => {
       URL.revokeObjectURL(url);
     };
@@ -80,11 +54,8 @@ export function RepositoryDocumentViewer({
       setCompareFileUrl(undefined);
       return;
     }
-
     const url = createPdfUrl(compareBufferData);
-
     setCompareFileUrl(url);
-
     return () => {
       URL.revokeObjectURL(url);
     };
@@ -104,9 +75,7 @@ export function RepositoryDocumentViewer({
 
     function syncScroll(source: HTMLElement, target: HTMLElement) {
       if (syncingRef.current) return;
-
       syncingRef.current = true;
-
       const sourceScrollableHeight = Math.max(
         1,
         source.scrollHeight - source.clientHeight,
@@ -116,9 +85,7 @@ export function RepositoryDocumentViewer({
         target.scrollHeight - target.clientHeight,
       );
       const scrollRatio = source.scrollTop / sourceScrollableHeight;
-
       target.scrollTop = scrollRatio * targetScrollableHeight;
-
       requestAnimationFrame(() => {
         syncingRef.current = false;
       });
@@ -126,10 +93,8 @@ export function RepositoryDocumentViewer({
 
     const onLeftScroll = () => syncScroll(left, right);
     const onRightScroll = () => syncScroll(right, left);
-
     left.addEventListener("scroll", onLeftScroll);
     right.addEventListener("scroll", onRightScroll);
-
     return () => {
       left.removeEventListener("scroll", onLeftScroll);
       right.removeEventListener("scroll", onRightScroll);
@@ -145,32 +110,16 @@ export function RepositoryDocumentViewer({
         isCompareMode && "max-w-11/12",
       )}
     >
-      <div className="flex shrink-0 items-center justify-end gap-2 border-b bg-background px-3 py-2 z-10">
-        {isCompareMode ? (
-          <Button
-            type="button"
-            variant={syncScrollEnabled ? "secondary" : "outline"}
-            size="sm"
-            onClick={() => setSyncScrollEnabled((enabled) => !enabled)}
-          >
-            <ArrowDownUpIcon className="size-4" />
-            {syncScrollEnabled ? "Sync Scroll On" : "Sync Scroll Off"}
-          </Button>
-        ) : null}
-        {compareConfig ? (
-          <RepositoryCompareDialog
-            currentId={compareConfig.currentId}
-            currentCourseCode={compareConfig.currentCourseCode}
-            candidates={compareConfig.candidates}
-            trigger={
-              <Button variant="outline" size="sm">
-                <SquareCenterlineDashedHorizontal size="sm" />
-                Compare
-              </Button>
-            }
-          />
-        ) : null}
-      </div>
+      <RepositoryDocumentViewerToolbar
+        isCompareMode={isCompareMode}
+        syncScrollEnabled={syncScrollEnabled}
+        onSyncScrollToggle={() => setSyncScrollEnabled((enabled) => !enabled)}
+        compareConfig={compareConfig ? {
+          currentId: compareConfig.currentId,
+          currentCourseCode: compareConfig.currentCourseCode,
+          candidates: compareConfig.candidates,
+        } : undefined}
+      />
       <div className="flex-1 bg-muted/40">
         {isLoading ? (
           <RepositoryDocumentViewerSkeletonContent />

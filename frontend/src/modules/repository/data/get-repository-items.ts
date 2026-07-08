@@ -3,10 +3,10 @@ import "server-only";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import { getInstructorInitials } from "@/shared/lib/utils";
 
-import type { RepositoryItem } from "../types";
+import type { RepositoryItem } from "@/modules/repository/types/repository";
 import { getRepositories } from "./get-repositories";
+import { toRepositoryItem, buildAcademicYears, buildPrograms, buildInstructors } from "@/modules/repository/lib/helpers/repository-items";
 
 export type GetRepositoryItemsResult =
   | {
@@ -34,51 +34,11 @@ export const getRepositoryItems = cache(
 
     const repos = res.data;
 
-    const items: RepositoryItem[] = repos.map((item) => ({
-      id: item.id,
-      courseCode: item.courseCode,
-      title: item.title,
-      semester: item.semester,
-      academicYear: item.academicYear,
-      archived: item.archived,
-      deprecated: item.deprecated,
-      status: item.deprecated
-        ? "Deprecated"
-        : item.archived
-          ? "Archived"
-          : "Finalized",
-      programs: item.programs,
-      instructors: item.instructors.map((instructor) => ({
-        ...instructor,
-        instructorInitials: getInstructorInitials(instructor?.name) ?? "NA",
-        instructorColor: "primary",
-      })),
-    }));
+    const items: RepositoryItem[] = repos.map(toRepositoryItem);
 
-    const academicYears = [
-      "All Years",
-      ...Array.from(
-        new Set(
-          items
-            .map((r) => r.semester.match(/\d{4}-\d{4}/)?.[0])
-            .filter(Boolean) as string[],
-        ),
-      ),
-    ];
-
-    const programs = [
-      "All Programs",
-      ...Array.from(
-        new Set(items.flatMap((r) => r.programs.map((p) => p.name))),
-      ),
-    ];
-
-    const instructors = [
-      "All Instructors",
-      ...Array.from(
-        new Set(items.flatMap((r) => r.instructors.map((i) => i.name))),
-      ),
-    ];
+    const academicYears = buildAcademicYears(items);
+    const programs = buildPrograms(items);
+    const instructors = buildInstructors(items);
 
     return {
       ok: true,
