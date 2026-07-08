@@ -5,15 +5,15 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import {
   filterSuggestionToInlineAiCopilotSections,
   pickEditableSuggestionKeys,
-} from "@/modules/syllabus/lib/mappers/ai-suggestion-pick";
+} from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import {
-  hasExistingAiTargets,
   mergeAiSuggestion,
-} from "@/modules/syllabus/lib/mappers/ai-suggestion-merge";
+  hasExistingAiTargets,
+} from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
 import type { ReplaceContentConfirm } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {

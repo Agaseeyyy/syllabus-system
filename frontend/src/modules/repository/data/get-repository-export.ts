@@ -11,7 +11,7 @@ import type {
   RepositoryExportBlob,
   GetRepositoryExportResult,
 } from "@/modules/repository/types/repository-export";
-import { DOCX_MIME, mimeTypeFor, filenameFromHeader } from "@/modules/repository/lib/helpers/export-helpers";
+import { DOCX_MIME, mimeTypeFor, filenameFromHeader } from "@/modules/repository/utils/export-helpers";
 
 /**
  * Server-side fetch of the exported syllabus blob for a given repository entry.

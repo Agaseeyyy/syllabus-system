@@ -17,7 +17,7 @@ import { isHtml } from "@/shared/utils/rich-text";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
 import type { LockedLoopItem } from "@/modules/templates/types/template-classification";
 import { FieldRow } from "./structure-config-locked-fields";
-import { getLockedLoopItems } from "@/modules/templates/lib/helpers/structure-config-helpers";
+import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
 import type {
   LoopItemEditorProps,
   LoopSectionProps,

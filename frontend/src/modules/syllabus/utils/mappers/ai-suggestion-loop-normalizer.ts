@@ -14,9 +14,8 @@ import {
 import {
   buildEmptyLoopRow,
   supportsCareWeekRows,
-} from "@/modules/syllabus/lib/helpers/syllabus-contents";
-import { getEditableLoopFields } from "@/modules/syllabus/lib/helpers/syllabus-sections";
-
+} from "@/modules/syllabus/utils/syllabus-contents";
+import { getEditableLoopFields } from "@/modules/syllabus/utils/syllabus-sections";
 export function getLoop(structure: TemplateStructure, name: string) {
   return structure.loops?.find((loop) => loop.name === name);
 }

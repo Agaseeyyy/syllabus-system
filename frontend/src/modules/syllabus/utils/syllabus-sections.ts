@@ -13,8 +13,8 @@ import {
   MIN_LOOP_LENGTHS,
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
-import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
-import { supportsCareWeekRows } from "@/modules/syllabus/lib/helpers/syllabus-contents";
+import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
+import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
 import { toSafeHeaderCase } from "@/shared/lib/utils";
 
 const COURSE_METADATA_FIELDS = new Set([

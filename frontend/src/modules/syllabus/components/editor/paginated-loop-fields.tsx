@@ -10,7 +10,7 @@ import {
   fixedLoopEntryLabel,
   getRowCompletedCount,
   loopRowPositionLine,
-} from "@/modules/syllabus/lib/helpers/syllabus-section";
+} from "@/modules/syllabus/utils/syllabus-section";
 import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { LoopPagination } from "./loop-pagination";
 import { LoopRowFields } from "./loop-row-fields";

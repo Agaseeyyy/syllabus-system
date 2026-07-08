@@ -4,7 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/shared/components/ui/field";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
-import type { LoopPreviewColumn } from "@/modules/syllabus/lib/helpers/ai-suggestion-preview";
+import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
 import { PendingPreview } from "./pending-preview";
 
 export type { LoopPreviewColumn };

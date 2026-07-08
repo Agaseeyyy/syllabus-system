@@ -4,7 +4,7 @@ import { Repository } from "@/modules/repository/types/repository";
 import { DraftHeader } from "@/modules/syllabus/components/draft/draft-header";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import { downloadRepositoryExport } from "@/modules/repository/actions/download-repository-export.action";
-import { base64ToBytes, triggerDownload } from "@/modules/repository/lib/helpers/repository-download";
+import { base64ToBytes, triggerDownload } from "@/modules/repository/utils/repository-download";
 import { useState } from "react";
 import { toast } from "sonner";
 export function RepositoryHeaderClient({

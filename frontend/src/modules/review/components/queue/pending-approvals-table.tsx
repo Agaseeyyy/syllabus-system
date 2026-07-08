@@ -14,7 +14,7 @@ import { IconFilter, IconRefresh } from "@tabler/icons-react";
 import { DEFAULT_PENDING_APPROVALS } from "@/modules/review/lib/constants";
 
 import { type ReviewQueueItem, type ReviewQueueStatus } from "@/modules/review/types/queue";
-import { columns } from "@/modules/review/lib/helpers/pending-approvals-columns";
+import { columns } from "@/modules/review/utils/pending-approvals-columns";
 
 interface PendingApprovalsTableProps {
   items?: ReviewQueueItem[];

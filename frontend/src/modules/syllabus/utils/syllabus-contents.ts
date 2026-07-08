@@ -7,12 +7,12 @@ import {
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
-import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
+import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
 import {
   getEditableLoopFields,
-  inferCourseMetadataByVariableName,
   isCourseMetadataLikeVariable,
-} from "@/modules/syllabus/lib/helpers/syllabus-sections";
+  inferCourseMetadataByVariableName,
+} from "@/modules/syllabus/utils/syllabus-sections";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
   return (

@@ -5,7 +5,7 @@ import {
   createPdfUrl,
   getPdfScrollContainer,
   type PdfBuffer,
-} from "@/modules/repository/lib/helpers/pdf-helpers";
+} from "@/modules/repository/utils/pdf-helpers";
 import { useEffect, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";

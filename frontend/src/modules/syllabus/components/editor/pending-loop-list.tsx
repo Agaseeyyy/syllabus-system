@@ -5,7 +5,7 @@ import {
   fieldsForPreviewRow,
   primaryLoopCellText,
   type LoopPreviewColumn,
-} from "@/modules/syllabus/lib/helpers/ai-suggestion-preview";
+} from "@/modules/syllabus/utils/ai-suggestion-preview";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 
 export function PendingLoopList({

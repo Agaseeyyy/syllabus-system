@@ -9,7 +9,7 @@ import {
   buildClassificationFromStructure,
   mergeEditedStructureIntoClassification,
   structureHasSourceMetadata,
-} from "@/modules/templates/lib/helpers/classification/classification-transforms";
+} from "@/modules/templates/utils/classification/classification-transforms";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
 export async function configureStructure(

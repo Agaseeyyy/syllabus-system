@@ -1,6 +1,6 @@
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 
 /** Keys match template JSON output from the API (variable strings + loop row arrays). */
 export type AiSuggestionPayload = Partial<SyllabusContents>;

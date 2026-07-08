@@ -8,17 +8,17 @@ import {
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
 } from "@/modules/syllabus/lib/constants";
-import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/lib/helpers/curriculum-matrix";
-import type { AiSuggestionPayload } from "@/modules/syllabus/lib/mappers/ai-suggestion-pick";
+import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
+import type { AiSuggestionPayload } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import {
-  existingHasContent,
   fieldNamesForLoop,
-  incomingHasContent,
   loopSupportsCareWeek,
   normalizeLoopRowFromAi,
-  padLoopRows,
   resizeLoopRows,
-} from "@/modules/syllabus/lib/mappers/ai-suggestion-loop-normalizer";
+  padLoopRows,
+  existingHasContent,
+  incomingHasContent,
+} from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 
 export function mergeAiSuggestion(
   contents: SyllabusContents,

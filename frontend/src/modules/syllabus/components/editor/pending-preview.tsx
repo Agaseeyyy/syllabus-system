@@ -4,7 +4,7 @@ import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import {
   nonEmptyValues,
   type LoopPreviewColumn,
-} from "@/modules/syllabus/lib/helpers/ai-suggestion-preview";
+} from "@/modules/syllabus/utils/ai-suggestion-preview";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import { PendingLoopList } from "./pending-loop-list";
 

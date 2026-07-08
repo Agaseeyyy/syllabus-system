@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { getDraftLandingSectionIndex } from "@/modules/syllabus/lib/helpers/ai-copilot";
+import { getDraftLandingSectionIndex } from "@/modules/syllabus/utils/ai-copilot";
 import {
   getEditableSections,
   getSectionProgress,
-} from "@/modules/syllabus/lib/helpers/syllabus-sections";
+} from "@/modules/syllabus/utils/syllabus-sections";
 import type {
   SyllabusContents,
   SyllabusDraft,

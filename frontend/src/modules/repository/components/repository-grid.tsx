@@ -6,7 +6,7 @@ import { RepositoryFilters } from "./repository-filters";
 import { RepositoryCard } from "./repository-card";
 import { RepositoryGridEmpty } from "./repository-grid-empty";
 import { RepositoryGridSort } from "./repository-grid-sort";
-import { filterRepositoryItems } from "@/modules/repository/lib/helpers/repository-filters";
+import { filterRepositoryItems } from "@/modules/repository/utils/repository-filters";
 import { staggerContainer, fadeSlideUp } from "@/shared/lib/animations";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 

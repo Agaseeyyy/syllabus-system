@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 
-import { parseSelectedProgramOutcomes } from "@/modules/syllabus/lib/helpers/parse-program-outcomes";
+import { parseSelectedProgramOutcomes } from "@/modules/syllabus/utils/parse-program-outcomes";
 
 export type CreateSyllabusActionState =
   | null

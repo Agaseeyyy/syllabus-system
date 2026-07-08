@@ -5,7 +5,7 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
-import { downloadSyllabus } from "@/modules/syllabus/lib/helpers/download-syllabus";
+import { downloadSyllabus } from "@/modules/syllabus/utils/download-syllabus";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import type {
   SyllabusContents,

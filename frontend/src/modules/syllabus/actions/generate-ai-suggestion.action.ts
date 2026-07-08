@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/config/constants";
 
-import { readApiError } from "@/modules/syllabus/lib/helpers/api-error";
+import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type { SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
 import type {
   SyllabusContents,

@@ -24,7 +24,7 @@ import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-s
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { DraftSyllabusLayoutSidebar } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/lib/helpers/ai-copilot";
+import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 

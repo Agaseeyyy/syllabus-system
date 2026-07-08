@@ -13,7 +13,7 @@ import {
 } from "@/shared/lib/dean-staff";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
-import { createQueueColumns } from "@/modules/review/lib/helpers/finalization-queue-columns";
+import { createQueueColumns } from "@/modules/review/utils/finalization-queue-columns";
 
 export function FinalizationQueueTable() {
   const [pagination, setPagination] = useState({

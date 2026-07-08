@@ -6,7 +6,7 @@ import { requireUser } from "@/modules/auth/data/require-user";
 
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 import { getRepositories } from "./get-repositories";
-import { toRepositoryItem, buildAcademicYears, buildPrograms, buildInstructors } from "@/modules/repository/lib/helpers/repository-items";
+import { toRepositoryItem, buildAcademicYears, buildPrograms, buildInstructors } from "@/modules/repository/utils/repository-items";
 
 export type GetRepositoryItemsResult =
   | {

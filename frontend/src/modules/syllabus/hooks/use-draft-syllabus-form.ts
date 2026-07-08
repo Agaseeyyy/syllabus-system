@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { normalizeDraftContents } from "@/modules/syllabus/lib/helpers/syllabus-contents";
+import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 import type {
   SyllabusContents,
   SyllabusDraft,

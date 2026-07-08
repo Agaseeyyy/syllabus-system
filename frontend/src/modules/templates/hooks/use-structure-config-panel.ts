@@ -10,7 +10,7 @@ import type { TemplateStructure } from "@/modules/templates/types/template-struc
 import {
   createEmptyLoopItem,
   getLockedLoopItems,
-} from "@/modules/templates/lib/helpers/structure-config-helpers";
+} from "@/modules/templates/utils/structure-config-helpers";
 
 export type StructureConfigPanelHandlers = {
   structure: TemplateStructure;

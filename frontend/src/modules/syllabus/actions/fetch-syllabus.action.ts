@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/config/constants";
-import { normalizeDraftContents } from "@/modules/syllabus/lib/helpers/syllabus-contents";
+import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
