@@ -15,6 +15,8 @@ import Image from "next/image";
 import coverImage from "../../../../public/img/cspc.jpg";
 import { IconAlertCircle, IconBrandGoogleFilled } from "@tabler/icons-react";
 import { authClient } from "@/modules/auth/lib/auth-client";
+import { AuthUser } from "@/modules/auth/types";
+import { redirectByRole } from "@/lib/auth/role";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
@@ -47,6 +49,13 @@ export function LoginForm({
 
       if (response?.error) setError(response.error.message);
       else {
+        const session = await authClient.getSession();
+        const user = session.data?.user as AuthUser | undefined;
+        if (user?.role) {
+          router.push(redirectByRole(user.role));
+        } else {
+          router.push("/instructors/dashboard");
+        }
         router.refresh();
       }
     } catch (error) {
@@ -61,7 +70,7 @@ export function LoginForm({
     try {
       const response = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/instructors/dashboard",
+        callbackURL: "/instructors/dashboard", // TODO: role-aware Google callback
       });
 
       console.log(response);
