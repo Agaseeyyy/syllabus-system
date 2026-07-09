@@ -66,7 +66,7 @@ export function CourseFormDrawer({
   curricula,
 }: Props) {
   const form = useForm<CourseFormValues>({
-    resolver: zodResolver(courseSchema),
+    resolver: zodResolver(courseSchema) as any,
     defaultValues: {
       courseCode: "",
       title: "",
