@@ -1,47 +1,48 @@
 const { Router } = require("express");
 const templateController = require("./template.controller");
 const uploadSingleTemplate = require("../../middlewares/file-uploads.middleware");
+const requireRole = require("../../middlewares/requireRole");
+const { ROLES } = require("../../constants/roles");
 
 const router = Router();
 
-// AI analysis endpoint (must be before /:id routes)
-router
-  .route("/analyze")
-  .post(uploadSingleTemplate, templateController.analyze);
-
+// List (any authenticated role)
 router
   .route("/")
   .get(templateController.list)
-  .post(uploadSingleTemplate, templateController.store);
+  .post(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store);
 
+// Single template operations
 router
   .route("/:id")
   .get(templateController.getTemplateById)
-  .put(uploadSingleTemplate, templateController.store)
-  .delete(templateController.destroy);
+  .put(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store)
+  .delete(requireRole(ROLES.STAFF), templateController.destroy);
 
+// AI analysis and compile endpoints
+router.route("/analyze").post(uploadSingleTemplate, templateController.analyze);
 router.route("/:id/analyze").post(templateController.analyze);
 router.route("/:id/compile").post(templateController.compile);
 
-// Admin: configure which fields are locked + their initial stored values
+// Structure (admin only)
 router
   .route("/:id/structure")
   .get(templateController.getStructureAndLockedFields)
-  .patch(templateController.configureStructure);
+  .patch(requireRole(ROLES.STAFF), templateController.configureStructure);
 
-// Admin: update locked field values without touching the structure config
+// Locked fields
 router
   .route("/:id/locked-fields")
   .get(templateController.getLockedFields)
-  .patch(templateController.updateLockedFields);
+  .patch(requireRole(ROLES.STAFF), templateController.updateLockedFields);
 
-// Admin: apply AI classification to template
-router.route("/:id/apply-tags").post(templateController.applyTags);
+// Tags
+router.route("/:id/apply-tags").post(requireRole(ROLES.STAFF), templateController.applyTags);
 
-// User: export a syllabus using the template
+// Export
 router.route("/:id/export").post(templateController.exportSyllabus);
 
-// User: download the raw template DOCX
+// Download
 router.route("/:id/download").get(templateController.downloadTemplate);
 
 module.exports = router;

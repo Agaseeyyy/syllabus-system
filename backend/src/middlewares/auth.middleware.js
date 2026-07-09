@@ -30,19 +30,34 @@ const getAuth = async () => {
   return authInstance;
 };
 
+const { prisma } = require("../config/db");
+
 async function isAuthenticated(req, res, next) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: req.headers,
-  });
+  try {
+    const auth = await getAuth();
+    const session = await auth.api.getSession({
+      headers: req.headers,
+    });
 
-  if (!session || !session.user) {
-    return res.status(401).json({ error: "Unauthorized" });
+    if (!session || !session.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, email: true, name: true, role: true },
+    });
+
+    if (!dbUser) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    req.user = dbUser;
+    next();
+  } catch (error) {
+    console.error("isAuthenticated Error:", error);
+    next(error);
   }
-
-  req.user = session.user;
-
-  next();
 }
 
 module.exports = {

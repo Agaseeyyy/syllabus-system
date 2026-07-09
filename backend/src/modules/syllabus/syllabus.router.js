@@ -1,17 +1,19 @@
 const { Router } = require("express");
 const syllabusController = require("./syllabus.controller");
+const requireRole = require("../../middlewares/requireRole");
+const { ROLES } = require("../../constants/roles");
 
 const router = Router();
 
 router
   .route("/")
   .get(syllabusController.listSyllabus)
-  .post(syllabusController.createDraft)
-  .delete(syllabusController.deleteSyllabus);
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createDraft)
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.deleteSyllabus);
 
 router
   .route("/:id")
-  .patch(syllabusController.updateDraft)
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.updateDraft)
   .get(syllabusController.findSyllabusById);
 
 router.route("/:id/preview-pdf").post(syllabusController.previewPdf);

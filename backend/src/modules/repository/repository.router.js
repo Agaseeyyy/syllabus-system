@@ -1,17 +1,20 @@
 const { Router } = require("express");
 const repositoryController = require("./repository.controller");
+const requireRole = require("../../middlewares/requireRole");
+const { ROLES } = require("../../constants/roles");
 
 const router = Router();
 
+// List and archive — readable by all
 router
   .route("/")
   .get(repositoryController.list)
-  .patch(repositoryController.addToArchive);
+  .patch(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.addToArchive);
 
 router
   .route("/:id")
   .get(repositoryController.findById)
-  .delete(repositoryController.destroy);
+  .delete(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.destroy);
 
 router.route("/:id/preview").get(repositoryController.preview);
 

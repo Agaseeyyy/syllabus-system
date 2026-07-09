@@ -27,6 +27,31 @@ enum SyllabusStatus {
   APPROVED
 }
 
+enum Role {
+  ADMIN
+  INSTRUCTOR
+  PC
+  STAFF
+}
+
+model User {
+  id            String    @id
+  name          String
+  title         String?
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(STAFF)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  courses       Courses[]
+
+  @@unique([email])
+  @@map("user")
+}
+
 // Models
 model Program {
   id        String    @id
