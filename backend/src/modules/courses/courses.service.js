@@ -276,6 +276,13 @@ async function deleteCourse({ courseId }) {
   return prisma.courses.delete({ where: { id: courseId } });
 }
 
+function getCurrentAcademicYear() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-indexed; academic year starts in June
+  return month >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+}
+
 async function assignInstructors({ courseId, curriculumId, instructorIds }) {
   if (!curriculumId) {
     throw new AppError("curriculumId is required", 400);
@@ -297,7 +304,7 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
     );
   }
 
-  return prisma.curriculumCourse.update({
+  const updatedJoin = await prisma.curriculumCourse.update({
     where: { id: join.id },
     data: {
       instructors: {
@@ -309,6 +316,30 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
       curriculum: { select: { id: true, name: true } },
     },
   });
+
+  const academicYear = getCurrentAcademicYear();
+  const syllabus = await prisma.syllabus.findUnique({
+    where: {
+      courseId_curriculumId_academicYear: {
+        courseId,
+        curriculumId,
+        academicYear,
+      },
+    },
+  });
+
+  if (syllabus) {
+    await prisma.syllabus.update({
+      where: { id: syllabus.id },
+      data: {
+        instructors: {
+          set: instructorIds.map((id) => ({ id })),
+        },
+      },
+    });
+  }
+
+  return updatedJoin;
 }
 
 module.exports = {

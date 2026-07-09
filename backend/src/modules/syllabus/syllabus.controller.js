@@ -2,13 +2,19 @@ const syllabusService = require("./syllabus.service");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../constants/http");
 
 async function listSyllabus(req, res, next) {
-  const syllabus = await syllabusService.listSyllabus({ userId: req.user.id });
+  const syllabus = await syllabusService.listSyllabus({
+    userId: req.user.id,
+    role: req.user.role,
+  });
   res.json(syllabus);
 }
 
 async function createDraft(req, res, next) {
   try {
-    const syllabus = await syllabusService.createDraft(req.body);
+    const syllabus = await syllabusService.createDraft({
+      ...req.body,
+      creatorId: req.user.id,
+    });
 
     res.json({
       message: "Draft syllabus created successfully",
@@ -21,7 +27,10 @@ async function createDraft(req, res, next) {
 
 async function updateDraft(req, res, next) {
   try {
-    const syllabus = await syllabusService.updateDraft(req.params.id, req.body);
+    const syllabus = await syllabusService.updateDraft(req.params.id, {
+      ...req.body,
+      userId: req.user.id,
+    });
 
     res.json({
       message: "Draft syllabus updated successfully",
