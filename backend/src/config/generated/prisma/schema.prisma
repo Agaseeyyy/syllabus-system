@@ -27,6 +27,32 @@ enum SyllabusStatus {
   APPROVED
 }
 
+enum Role {
+  ADMIN
+  INSTRUCTOR
+  PC
+  STAFF
+}
+
+model User {
+  id                          String             @id
+  name                        String
+  title                       String?
+  email                       String
+  emailVerified               Boolean            @default(false)
+  image                       String?
+  role                        Role               @default(STAFF)
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+  sessions                    Session[]
+  accounts                    Account[]
+  courses                     Courses[]
+  curriculumCourseAssignments CurriculumCourse[] @relation("CurriculumCourseInstructors")
+
+  @@unique([email])
+  @@map("user")
+}
+
 // Models
 model Program {
   id        String    @id
@@ -66,12 +92,13 @@ model CurriculumCourse {
   id                String  @id @default(cuid())
   curriculumId      String
   courseId          String
-  yearLevel         Int
+  yearLevel         Int[]
   semester          String
   courseDescription String? @db.Text
 
-  curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
-  course     Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  curriculum  Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  course      Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructors User[]     @relation("CurriculumCourseInstructors")
 
   @@unique([curriculumId, courseId])
 }
@@ -127,23 +154,6 @@ model Template {
   Syllabus     Syllabus[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
-}
-
-model User {
-  id            String    @id
-  name          String
-  title         String?
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  courses       Courses[]
-
-  @@unique([email])
-  @@map("user")
 }
 
 model Session {

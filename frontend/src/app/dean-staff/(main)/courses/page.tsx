@@ -1,0 +1,12 @@
+import type { Metadata } from "next";
+
+import AdminCoursesPage from "@/modules/courses/components/admin-courses-page";
+
+export const metadata: Metadata = {
+  title: "Courses",
+  description: "Manage courses and curricula",
+};
+
+export default function DeanStaffCoursesPage() {
+  return <AdminCoursesPage />;
+}

@@ -1,8 +1,25 @@
 const { AppError } = require("../../utils/app-error.utils");
 const { prisma } = require("../../config/db");
 
+const COURSE_INCLUDE = {
+  classes: { select: { type: true, hours: true } },
+  programs: { select: { id: true, name: true } },
+  curriculum: {
+    select: {
+      id: true,
+      curriculumId: true,
+      courseId: true,
+      yearLevel: true,
+      semester: true,
+      courseDescription: true,
+      curriculum: { select: { id: true, name: true } },
+      instructors: { select: { id: true, name: true, email: true } },
+    },
+  },
+};
+
 async function findCourses() {
-  const courses = await prisma.courses.findMany({
+  return prisma.courses.findMany({
     select: {
       id: true,
       courseCode: true,
@@ -10,22 +27,23 @@ async function findCourses() {
       units: true,
       prerequisites: true,
       courseDescription: true,
-      classes: {
-        select: {
-          type: true,
-          hours: true,
-        },
-      },
-      programs: {
+      classes: { select: { type: true, hours: true } },
+      programs: { select: { id: true, name: true } },
+      curriculum: {
         select: {
           id: true,
-          name: true,
+          curriculumId: true,
+          courseId: true,
+          yearLevel: true,
+          semester: true,
+          courseDescription: true,
+          curriculum: { select: { id: true, name: true } },
+          instructors: { select: { id: true, name: true, email: true } },
         },
       },
       createdAt: true,
     },
   });
-  return courses;
 }
 
 async function findCoursesAsLookup({ instructorId }) {
@@ -37,86 +55,163 @@ async function findCoursesAsLookup({ instructorId }) {
       units: true,
       prerequisites: true,
       courseDescription: true,
-      classes: {
-        select: {
-          type: true,
-          hours: true,
-        },
-      },
-      programs: {
+      classes: { select: { type: true, hours: true } },
+      programs: { select: { id: true, name: true } },
+      curriculum: {
         select: {
           id: true,
-          name: true,
+          curriculumId: true,
+          courseId: true,
+          yearLevel: true,
+          semester: true,
+          courseDescription: true,
+          curriculum: { select: { id: true, name: true } },
+          instructors: { select: { id: true, name: true, email: true } },
         },
       },
     },
     where: {
-      instructors: {
-        some: {
-          id: instructorId,
+      OR: [
+        { instructors: { some: { id: instructorId } } },
+        {
+          curriculum: {
+            some: { instructors: { some: { id: instructorId } } },
+          },
         },
-      },
+      ],
     },
   });
 
   const programs = await prisma.program.findMany({
-    select: {
-      id: true,
-      name: true,
-    },
+    select: { id: true, name: true },
   });
 
   return { courses, programs };
 }
 
-async function createCourse({
-  courseCode,
-  title,
-  units,
-  prerequisites,
-  courseDescription,
-  instructorId,
-  programId,
-  classes,
-}) {
-  const course = await prisma.courses.create({
+function normalizeProgramIds(payload) {
+  if (Array.isArray(payload.programIds) && payload.programIds.length > 0) {
+    return payload.programIds;
+  }
+  if (payload.programId) {
+    return [payload.programId];
+  }
+  return [];
+}
+
+function normalizeCurriculumEntries(entries) {
+  if (!entries) return [];
+  if (!Array.isArray(entries)) {
+    throw new AppError("curriculumEntries must be an array", 400);
+  }
+  return entries.map((entry, index) => {
+    if (!entry.curriculumId) {
+      throw new AppError(
+        `curriculumEntries[${index}].curriculumId is required`,
+        400,
+      );
+    }
+    if (!entry.semester) {
+      throw new AppError(
+        `curriculumEntries[${index}].semester is required`,
+        400,
+      );
+    }
+    const yearLevel = Array.isArray(entry.yearLevel)
+      ? entry.yearLevel
+      : entry.yearLevel !== undefined && entry.yearLevel !== null
+        ? [Number(entry.yearLevel)]
+        : [];
+    if (yearLevel.length === 0) {
+      throw new AppError(
+        `curriculumEntries[${index}].yearLevel must include at least one value`,
+        400,
+      );
+    }
+    return {
+      curriculumId: entry.curriculumId,
+      yearLevel: yearLevel.map((n) => Number(n)),
+      semester: String(entry.semester),
+      courseDescription: entry.courseDescription || null,
+    };
+  });
+}
+
+async function createCourse(payload) {
+  const {
+    courseCode,
+    title,
+    units,
+    prerequisites,
+    courseDescription,
+    programIds: rawProgramIds,
+    programId,
+    curriculumEntries: rawEntries,
+    classes,
+  } = payload;
+
+  if (!courseCode || !title || units === undefined) {
+    throw new AppError("courseCode, title and units are required", 400);
+  }
+
+  const programIds = normalizeProgramIds({
+    programIds: rawProgramIds,
+    programId,
+  });
+  if (programIds.length === 0) {
+    throw new AppError("At least one program is required", 400);
+  }
+
+  const curriculumEntries = normalizeCurriculumEntries(rawEntries);
+
+  return prisma.courses.create({
     data: {
       courseCode,
       title,
-      units,
-      prerequisites: prerequisites,
-      courseDescription: courseDescription,
-      instructors: {
-        connect: {
-          id: instructorId,
-        },
-      },
-      programs: {
-        connect: [
-          {
-            id: programId,
-          },
-        ],
-      },
-      classes: {
-        createMany: {
-          data: classes.map((classData) => ({
-            ...classData,
-          })),
-        },
-      },
+      units: Number(units),
+      prerequisites: prerequisites || null,
+      courseDescription: courseDescription || null,
+      programs: { connect: programIds.map((id) => ({ id })) },
+      ...(Array.isArray(classes) && classes.length > 0
+        ? {
+            classes: {
+              createMany: {
+                data: classes.map((c) => ({ type: c.type, hours: Number(c.hours) })),
+              },
+            },
+          }
+        : {}),
+      ...(curriculumEntries.length > 0
+        ? {
+            curriculum: {
+              createMany: {
+                data: curriculumEntries,
+              },
+            },
+          }
+        : {}),
     },
+    include: COURSE_INCLUDE,
   });
-
-  return course;
 }
 
-async function updateCourse({ courseId, instructorId, data }) {
-  if (!(await doesCourseExists({ courseId, instructorId }))) {
-    throw new AppError("Course not found or not authorized", 404);
+async function updateCourse({ courseId, data }) {
+  const existing = await prisma.courses.findUnique({ where: { id: courseId } });
+  if (!existing) {
+    throw new AppError("Course not found", 404);
   }
 
-  const { programIds, classes, ...rest } = data;
+  const {
+    courseCode,
+    title,
+    units,
+    prerequisites,
+    courseDescription,
+    programIds: rawProgramIds,
+    programId,
+    curriculumEntries: rawEntries,
+    classes,
+  } = data;
 
   const updatedPayload = {};
 
@@ -127,13 +222,18 @@ async function updateCourse({ courseId, instructorId, data }) {
     "prerequisites",
     "courseDescription",
   ]) {
-    if (rest[key] !== undefined) {
-      updatedPayload[key] = rest[key];
+    if (data[key] !== undefined) {
+      updatedPayload[key] =
+        key === "units" ? Number(data[key]) : data[key];
     }
   }
 
-  if (programIds !== undefined) {
-    if (!Array.isArray(programIds) || programIds.length === 0) {
+  if (rawProgramIds !== undefined || programId !== undefined) {
+    const programIds = normalizeProgramIds({
+      programIds: rawProgramIds,
+      programId,
+    });
+    if (programIds.length === 0) {
       throw new AppError("At least one program is required", 400);
     }
     updatedPayload.programs = {
@@ -141,73 +241,74 @@ async function updateCourse({ courseId, instructorId, data }) {
     };
   }
 
-  if (classes !== undefined) {
-    if (!Array.isArray(classes) || classes.length === 0) {
+  if (Array.isArray(classes)) {
+    if (classes.length === 0) {
       throw new AppError("At least one class component is required", 400);
     }
     updatedPayload.classes = {
       deleteMany: {},
-      create: classes.map((classData) => ({
-        type: classData.type,
-        hours: classData.hours,
-      })),
+      create: classes.map((c) => ({ type: c.type, hours: Number(c.hours) })),
     };
   }
 
-  const course = await prisma.courses.update({
-    where: {
-      id: courseId,
-      instructors: {
-        some: {
-          id: instructorId,
-        },
-      },
-    },
+  if (rawEntries !== undefined) {
+    const curriculumEntries = normalizeCurriculumEntries(rawEntries);
+    updatedPayload.curriculum = {
+      deleteMany: {},
+      ...(curriculumEntries.length > 0
+        ? { createMany: { data: curriculumEntries } }
+        : {}),
+    };
+  }
+
+  return prisma.courses.update({
+    where: { id: courseId },
     data: updatedPayload,
+    include: COURSE_INCLUDE,
+  });
+}
+
+async function deleteCourse({ courseId }) {
+  const existing = await prisma.courses.findUnique({ where: { id: courseId } });
+  if (!existing) {
+    throw new AppError("Course not found", 404);
+  }
+  return prisma.courses.delete({ where: { id: courseId } });
+}
+
+async function assignInstructors({ courseId, curriculumId, instructorIds }) {
+  if (!curriculumId) {
+    throw new AppError("curriculumId is required", 400);
+  }
+  if (!Array.isArray(instructorIds)) {
+    throw new AppError("instructorIds must be an array", 400);
+  }
+
+  const join = await prisma.curriculumCourse.findUnique({
+    where: {
+      curriculumId_courseId: { curriculumId, courseId },
+    },
+  });
+
+  if (!join) {
+    throw new AppError(
+      "This course is not part of the specified curriculum",
+      404,
+    );
+  }
+
+  return prisma.curriculumCourse.update({
+    where: { id: join.id },
+    data: {
+      instructors: {
+        set: instructorIds.map((id) => ({ id })),
+      },
+    },
     include: {
-      programs: true,
+      instructors: { select: { id: true, name: true, email: true } },
+      curriculum: { select: { id: true, name: true } },
     },
   });
-
-  return course;
-}
-
-async function deleteCourse({ courseId, instructorId }) {
-  if (!(await doesCourseExists({ courseId, instructorId }))) {
-    throw new AppError("Course not found or not authorized", 404);
-  }
-
-  const deletedCourse = await prisma.courses.delete({
-    where: {
-      id: courseId,
-      instructors: {
-        some: {
-          id: instructorId,
-        },
-      },
-    },
-  });
-
-  return deletedCourse;
-}
-
-// helper
-async function doesCourseExists({ courseId, instructorId }) {
-  const course = await prisma.courses.findUnique({
-    where: {
-      id: courseId,
-      instructors: {
-        some: {
-          id: instructorId,
-        },
-      },
-    },
-  });
-
-  if (!course) {
-    return false;
-  }
-  return true;
 }
 
 module.exports = {
@@ -216,4 +317,5 @@ module.exports = {
   createCourse,
   updateCourse,
   deleteCourse,
+  assignInstructors,
 };

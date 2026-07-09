@@ -1,0 +1,23 @@
+const { Router } = require("express");
+const {
+  listCurricula,
+  createCurriculum,
+  updateCurriculum,
+  deleteCurriculum,
+} = require("./curriculum.controller");
+const requireRole = require("../../middlewares/requireRole");
+const { ROLES } = require("../../constants/roles");
+
+const router = Router();
+
+router
+  .route("/")
+  .get(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), listCurricula)
+  .post(requireRole(ROLES.STAFF, ROLES.PC), createCurriculum);
+
+router
+  .route("/:id")
+  .put(requireRole(ROLES.STAFF, ROLES.PC), updateCurriculum)
+  .delete(requireRole(ROLES.STAFF, ROLES.PC), deleteCurriculum);
+
+module.exports = router;

@@ -120,6 +120,18 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
+exports.Prisma.UserScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  title: 'title',
+  email: 'email',
+  emailVerified: 'emailVerified',
+  image: 'image',
+  role: 'role',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ProgramScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -196,17 +208,6 @@ exports.Prisma.TemplateScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.UserScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  title: 'title',
-  email: 'email',
-  emailVerified: 'emailVerified',
-  image: 'image',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
 exports.Prisma.SessionScalarFieldEnum = {
   id: 'id',
   expiresAt: 'expiresAt',
@@ -268,6 +269,13 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
+exports.Role = exports.$Enums.Role = {
+  ADMIN: 'ADMIN',
+  INSTRUCTOR: 'INSTRUCTOR',
+  PC: 'PC',
+  STAFF: 'STAFF'
+};
+
 exports.ClassType = exports.$Enums.ClassType = {
   ONLINE: 'ONLINE',
   LAB: 'LAB',
@@ -282,6 +290,7 @@ exports.SyllabusStatus = exports.$Enums.SyllabusStatus = {
 };
 
 exports.Prisma.ModelName = {
+  User: 'User',
   Program: 'Program',
   Curriculum: 'Curriculum',
   Courses: 'Courses',
@@ -289,7 +298,6 @@ exports.Prisma.ModelName = {
   ClassComponent: 'ClassComponent',
   Syllabus: 'Syllabus',
   Template: 'Template',
-  User: 'User',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification'

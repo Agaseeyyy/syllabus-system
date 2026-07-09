@@ -8,6 +8,7 @@ const templateRouter = require("../modules/templates/template.routes");
 const repositoryRouter = require("../modules/repository/repository.router");
 const dashboardRouter = require("../modules/dashboard/dashboard.route");
 const coursesRouter = require("../modules/courses/courses.route");
+const curriculumRouter = require("../modules/courses/curriculum.route");
 const aiRouter = require("../modules/ai/ai.route");
 const testController = require("../modules/test/test.controller");
 
@@ -30,6 +31,7 @@ apiRouter.use("/repository", repositoryRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/test", testController);
 apiRouter.use("/courses", coursesRouter);
+apiRouter.use("/curriculums", curriculumRouter);
 apiRouter.use("/ai", aiRouter);
 
 router.use(API_PREFIX, apiRouter);
