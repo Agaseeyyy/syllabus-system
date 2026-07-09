@@ -1,6 +1,6 @@
 "use client";
 
-import { Braces, Code, Plus, Trash2, ChevronLeftIcon, ChevronRightIcon, Lock } from "lucide-react";
+import { Braces, Code, Plus, Trash2, Lock } from "lucide-react";
 import { cn, toSafeHeaderCase } from "@/shared/lib/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
@@ -11,7 +11,7 @@ import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
 import { buildPageIndices } from "@/modules/syllabus/utils/syllabus-section";
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/shared/components/ui/pagination";
+import { LoopPagination } from "@/modules/syllabus/components/editor/loop-pagination";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 
 type StructureConfigWorkspaceProps = {
@@ -431,55 +431,16 @@ function LoopWorkspaceEditor({
               {/* Pagination Controls */}
               {items.length > 1 && (
                 <div className="border-t pt-4 shrink-0 flex items-center justify-between">
-                  <Pagination className="mx-0 w-full justify-start sm:w-auto">
-                    <PaginationContent className="flex-wrap gap-1">
-                      <PaginationItem>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={safeIndex === 0}
-                          onClick={() => setLoopPage(loop.name, Math.max(0, safeIndex - 1))}
-                          className="gap-1"
-                        >
-                          <ChevronLeftIcon className="size-4" />
-                          <span>Previous</span>
-                        </Button>
-                      </PaginationItem>
-                      {pageItems.map((item, idx) =>
-                        item === "ellipsis" ? (
-                          <PaginationItem key={`ellipsis-${idx}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        ) : (
-                          <PaginationItem key={item}>
-                            <Button
-                              type="button"
-                              variant={item === safeIndex ? "outline" : "ghost"}
-                              size="icon"
-                              onClick={() => setLoopPage(loop.name, item)}
-                              className="size-8 text-xs"
-                            >
-                              {item + 1}
-                            </Button>
-                          </PaginationItem>
-                        ),
-                      )}
-                      <PaginationItem>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={safeIndex >= items.length - 1}
-                          onClick={() => setLoopPage(loop.name, Math.min(items.length - 1, safeIndex + 1))}
-                          className="gap-1"
-                        >
-                          <span>Next</span>
-                          <ChevronRightIcon className="size-4" />
-                        </Button>
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
+                  <LoopPagination
+                    sectionId={loop.name}
+                    safeIndex={safeIndex}
+                    rowCount={items.length}
+                    pageItems={pageItems}
+                    onPageChange={(page) => {
+                      const next = typeof page === "function" ? page(safeIndex) : page;
+                      setLoopPage(loop.name, next);
+                    }}
+                  />
                   <span className="text-xs text-muted-foreground font-medium">
                     Entry {safeIndex + 1} of {items.length}
                   </span>
