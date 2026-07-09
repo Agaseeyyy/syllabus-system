@@ -42,6 +42,8 @@ declare const Syllabus: z.ZodObject<{
     rejectionReason: z.ZodOptional<z.ZodString>;
     templateId: z.ZodString;
     courseId: z.ZodString;
+    curriculumId: z.ZodString;
+    creatorId: z.ZodOptional<z.ZodString>;
     createdAt: z.ZodOptional<z.ZodISODateTime>;
     updatedAt: z.ZodOptional<z.ZodISODateTime>;
 }, z.core.$strip>;

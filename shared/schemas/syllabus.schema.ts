@@ -25,6 +25,8 @@ export const Syllabus = z.object({
 
   templateId: z.string("Template ID is required"),
   courseId: z.string("Course code is required"),
+  curriculumId: z.string("Curriculum ID is required"),
+  creatorId: z.string().optional(),
   createdAt: z.iso.datetime().optional(),
   updatedAt: z.iso.datetime().optional(),
 });

@@ -88,6 +88,8 @@ var Syllabus = import_zod2.z.object({
   rejectionReason: import_zod2.z.string().optional(),
   templateId: import_zod2.z.string("Template ID is required"),
   courseId: import_zod2.z.string("Course code is required"),
+  curriculumId: import_zod2.z.string("Curriculum ID is required"),
+  creatorId: import_zod2.z.string().optional(),
   createdAt: import_zod2.z.iso.datetime().optional(),
   updatedAt: import_zod2.z.iso.datetime().optional()
 });

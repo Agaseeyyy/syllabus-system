@@ -48,6 +48,8 @@ var Syllabus = z2.object({
   rejectionReason: z2.string().optional(),
   templateId: z2.string("Template ID is required"),
   courseId: z2.string("Course code is required"),
+  curriculumId: z2.string("Curriculum ID is required"),
+  creatorId: z2.string().optional(),
   createdAt: z2.iso.datetime().optional(),
   updatedAt: z2.iso.datetime().optional()
 });

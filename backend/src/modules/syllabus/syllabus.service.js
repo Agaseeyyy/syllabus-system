@@ -14,7 +14,9 @@ const { SyllabusStatus } = require("../../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const templateService = require("../templates/template.service");
 
-async function listSyllabus({ userId }) {
+async function listSyllabus({ userId, role }) {
+  const canViewAll = role === "STAFF" || role === "PC";
+
   const syllabus = await prisma.syllabus.findMany({
     select: {
       id: true,
@@ -30,7 +32,6 @@ async function listSyllabus({ userId }) {
           title: true,
           units: true,
           courseDescription: true,
-
           programs: {
             select: {
               id: true,
@@ -39,51 +40,115 @@ async function listSyllabus({ userId }) {
           },
         },
       },
-    },
-    where: {
-      courses: {
-        instructors: {
-          some: {
-            id: userId,
-          },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
         },
       },
+      instructors: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+    where: {
+      ...(canViewAll
+        ? {}
+        : {
+            OR: [
+              { creatorId: userId },
+              { instructors: { some: { id: userId } } },
+            ],
+          }),
       OR: [{ archived: null }, { archived: false }],
     },
   });
-  return syllabus.map((item) => {
-    return {
-      id: item.id,
-      status: item.status,
-      updatedAt: item.updatedAt,
-      academicYear: item.academicYear,
-      semester: item.semester,
-      yearLevel: item.yearLevel,
-      courses: {
-        courseCode: item.courses.courseCode,
-        title: item.courses.title,
-        units: item.courses.units,
-      },
-      programs: item.courses.programs,
-    };
-  });
+
+  return syllabus.map((item) => ({
+    id: item.id,
+    status: item.status,
+    updatedAt: item.updatedAt,
+    academicYear: item.academicYear,
+    semester: item.semester,
+    yearLevel: item.yearLevel,
+    courses: {
+      courseCode: item.courses.courseCode,
+      title: item.courses.title,
+      units: item.courses.units,
+    },
+    programs: item.courses.programs,
+    curriculum: item.curriculum,
+    instructors: item.instructors,
+  }));
 }
 
-async function createDraft(data) {
+async function createDraft(data, options = {}) {
   const parsedData = Syllabus.safeParse(data);
   if (!parsedData.success) {
     throw parsedData.error;
   }
 
-  const template = await prisma.template.findFirst({
+  const creatorId = options.creatorId ?? parsedData.data.creatorId;
+  const { courseId, curriculumId, academicYear } = parsedData.data;
+
+  const existing = await prisma.syllabus.findUnique({
     where: {
-      id: parsedData.data.templateId,
+      courseId_curriculumId_academicYear: {
+        courseId,
+        curriculumId,
+        academicYear,
+      },
+    },
+    include: {
+      instructors: { select: { id: true } },
+      courses: { select: { courseCode: true, title: true } },
+      curriculum: { select: { id: true, name: true } },
     },
   });
 
+  if (existing) {
+    return {
+      ...existing,
+      alreadyExists: true,
+    };
+  }
+
+  const template = await prisma.template.findFirst({
+    where: { id: parsedData.data.templateId },
+  });
   if (!template) throw new AppError("Template not found", 404);
   if (!template.structure)
     throw new AppError("Template has no structure extracted", 400);
+
+  const course = await prisma.courses.findUnique({
+    where: { id: courseId },
+    select: {
+      courseCode: true,
+      title: true,
+      units: true,
+      courseDescription: true,
+      programs: { select: { name: true } },
+      instructors: { select: { name: true, email: true, title: true } },
+    },
+  });
+  if (!course) throw new AppError("Course not found", 404);
+
+  const curriculumCourse = await prisma.curriculumCourse.findUnique({
+    where: {
+      curriculumId_courseId: { curriculumId, courseId },
+    },
+    include: {
+      instructors: { select: { id: true } },
+    },
+  });
+
+  const assignedInstructorIds =
+    curriculumCourse?.instructors?.map((i) => i.id) ?? [];
+  const instructorIds = assignedInstructorIds.length
+    ? assignedInstructorIds
+    : [creatorId];
 
   const buildContent = applyStoredDefaultsToContents(
     initializeSyllabusContent(template.structure),
@@ -96,33 +161,10 @@ async function createDraft(data) {
     parsedData.data.selectedProgramOutcomes,
   );
 
-  const course = await prisma.courses.findUnique({
-    where: { id: parsedData.data.courseId },
-    select: {
-      courseCode: true,
-      title: true,
-      units: true,
-      courseDescription: true,
-      programs: {
-        select: {
-          name: true,
-        },
-      },
-      instructors: {
-        select: {
-          name: true,
-          email: true,
-          title: true,
-        },
-      },
-    },
-  });
-
-  if (!course) throw new AppError("Course not found", 404);
-
   const syllabus = await prisma.syllabus.create({
     data: {
       ...parsedData.data,
+      creatorId,
       contents: applyCourseMetadataToContents(
         contentsWithPo,
         template.structure,
@@ -133,6 +175,14 @@ async function createDraft(data) {
           yearLevel: parsedData.data.yearLevel,
         },
       ),
+      instructors: {
+        connect: instructorIds.map((id) => ({ id })),
+      },
+    },
+    include: {
+      instructors: { select: { id: true, name: true } },
+      curriculum: { select: { id: true, name: true } },
+      courses: { select: { courseCode: true, title: true } },
     },
   });
 
@@ -144,7 +194,9 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   const variableNames = new Set(
     (structure?.variables ?? []).map((variable) => variable?.name),
   );
-  const loopNames = new Set((structure?.loops ?? []).map((loop) => loop?.name));
+  const loopNames = new Set(
+    (structure?.loops ?? []).map((loop) => loop?.name),
+  );
 
   for (const [key, value] of Object.entries(lockedFields ?? {})) {
     if (variableNames.has(key) && next[key] === "") {
@@ -160,22 +212,32 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   return next;
 }
 
-async function updateDraft(id, data) {
+async function updateDraft(id, data, options = {}) {
   const parsedData = Syllabus.partial().safeParse(data);
   if (!parsedData.success) {
     throw parsedData.error;
   }
 
+  const userId = options.userId ?? data.userId;
+
   const existing = await prisma.syllabus.findUnique({
     where: { id },
-    include: {
-      template: true,
-    },
+    include: { template: true, instructors: { select: { id: true } } },
   });
 
   if (!existing) throw new AppError("Syllabus not found", 404);
-  if (existing.status !== SyllabusStatus.DRAFT)
-    throw new AppError("Can only edit drafts", 400);
+
+  const isAssigned =
+    existing.creatorId === userId ||
+    existing.instructors.some((i) => i.id === userId);
+  if (!isAssigned) {
+    throw new AppError("Not authorized to edit this syllabus", 403);
+  }
+
+  if (existing.status !== SyllabusStatus.DRAFT &&
+      existing.status !== SyllabusStatus.REVISION) {
+    throw new AppError("Can only edit drafts or revisions", 400);
+  }
 
   if (parsedData.data.contents) {
     parsedData.data.contents = normalizeCurriculumPoCoContents(
@@ -193,6 +255,8 @@ async function updateDraft(id, data) {
     include: {
       template: true,
       courses: true,
+      instructors: { select: { id: true, name: true } },
+      curriculum: { select: { id: true, name: true } },
     },
   });
 
@@ -224,10 +288,28 @@ async function findSyllabusById(id) {
           },
         },
       },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
       template: {
         select: {
           id: true,
           structure: true,
+        },
+      },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      instructors: {
+        select: {
+          id: true,
+          name: true,
         },
       },
     },
@@ -243,10 +325,13 @@ async function findSyllabusById(id) {
     yearLevel: syllabus.yearLevel,
     selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [],
     courses: syllabus.courses,
+    curriculum: syllabus.curriculum,
     template: {
       id: syllabus.template.id,
       structure: syllabus.template.structure,
     },
+    creator: syllabus.creator,
+    instructors: syllabus.instructors,
     contents: syllabus.contents ?? {},
   };
 }

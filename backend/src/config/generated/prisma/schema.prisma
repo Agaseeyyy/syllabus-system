@@ -48,6 +48,8 @@ model User {
   accounts                    Account[]
   courses                     Courses[]
   curriculumCourseAssignments CurriculumCourse[] @relation("CurriculumCourseInstructors")
+  createdSyllabi              Syllabus[]         @relation("SyllabusCreator")
+  assignedSyllabi             Syllabus[]         @relation("SyllabusInstructors")
 
   @@unique([email])
   @@map("user")
@@ -66,6 +68,7 @@ model Curriculum {
   id        String             @id @default(cuid())
   name      String
   courses   CurriculumCourse[]
+  syllabi   Syllabus[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 }
@@ -131,13 +134,19 @@ model Syllabus {
   rejectedBy      String?
   rejectionReason String?
 
-  templateId String
-  template   Template @relation(fields: [templateId], references: [id])
-  courseId   String
-  courses    Courses  @relation(fields: [courseId], references: [id])
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  templateId   String
+  template     Template    @relation(fields: [templateId], references: [id])
+  courseId     String
+  courses      Courses     @relation(fields: [courseId], references: [id])
+  curriculumId String?
+  curriculum   Curriculum? @relation(fields: [curriculumId], references: [id])
+  creatorId    String?
+  creator      User?       @relation("SyllabusCreator", fields: [creatorId], references: [id])
+  instructors  User[]      @relation("SyllabusInstructors")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
+  @@unique([courseId, curriculumId, academicYear])
   @@index([status, academicYear])
 }
 

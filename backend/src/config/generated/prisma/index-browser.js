@@ -190,6 +190,8 @@ exports.Prisma.SyllabusScalarFieldEnum = {
   rejectionReason: 'rejectionReason',
   templateId: 'templateId',
   courseId: 'courseId',
+  curriculumId: 'curriculumId',
+  creatorId: 'creatorId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
