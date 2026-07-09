@@ -62,7 +62,7 @@ export function UploadTemplateDialog({
       <DialogContent
         className={cn(
           "flex flex-col",
-          state.step === 1 ? "sm:max-w-lg!" : "sm:max-w-2xl!",
+          state.step === 1 ? "sm:max-w-lg!" : "sm:max-w-5xl!",
         )}
       >
         <DialogHeader>

@@ -16,18 +16,16 @@ export type StructureConfigPanelHandlers = {
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  loopPages: Record<string, number>;
+  setLoopPage: (loopName: string, page: number) => void;
   toggleVariableLock: (variableName: string, locked: boolean) => void;
   handleFieldValueChange: (variableName: string, value: string) => void;
-  toggleVariableRichText: (variableName: string, richText: boolean) => void;
   toggleLoopFieldLock: (
     loopName: string,
     fieldName: string,
     locked: boolean,
-  ) => void;
-  toggleLoopFieldRichText: (
-    loopName: string,
-    fieldName: string,
-    richText: boolean,
   ) => void;
   handleLoopItemValueChange: (
     loopName: string,
@@ -59,6 +57,13 @@ export function useStructureConfigPanel({
     initialDefaultFields ?? {},
   );
 
+  const [activeTab, setActiveTab] = useState<string>("variables");
+  const [loopPages, setLoopPages] = useState<Record<string, number>>({});
+
+  function setLoopPage(loopName: string, page: number) {
+    setLoopPages((current) => ({ ...current, [loopName]: page }));
+  }
+
   function findLoop(loopName: string) {
     return structure.loops.find((loop) => loop.name === loopName);
   }
@@ -71,7 +76,7 @@ export function useStructureConfigPanel({
     setStructure((current) => ({
       ...current,
       variables: current.variables.map((variable) =>
-        variable.name === variableName ? { ...variable, locked } : variable,
+        variable.name === variableName ? { ...variable, locked, richText: true } : variable,
       ),
     }));
 
@@ -94,15 +99,6 @@ export function useStructureConfigPanel({
 
   function handleFieldValueChange(variableName: string, value: string) {
     setLockedFields((current) => ({ ...current, [variableName]: value }));
-  }
-
-  function toggleVariableRichText(variableName: string, richText: boolean) {
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.map((variable) =>
-        variable.name === variableName ? { ...variable, richText } : variable,
-      ),
-    }));
   }
 
   function updateLoopItemsAtPath(
@@ -196,7 +192,7 @@ export function useStructureConfigPanel({
           ? {
               ...loop,
               fields: loop.fields.map((field) =>
-                field.name === fieldName ? { ...field, locked } : field,
+                field.name === fieldName ? { ...field, locked, richText: true } : field,
               ),
             }
           : loop,
@@ -241,33 +237,13 @@ export function useStructureConfigPanel({
           : [
               createEmptyLoopItem(
                 loop.fields.map((field) =>
-                  field.name === fieldName ? { ...field, locked: true } : field,
+                  field.name === fieldName ? { ...field, locked: true, richText: true } : field,
                 ),
               ),
             ];
 
       return next;
     });
-  }
-
-  function toggleLoopFieldRichText(
-    loopName: string,
-    fieldName: string,
-    richText: boolean,
-  ) {
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.map((loop) =>
-        loop.name === loopName
-          ? {
-              ...loop,
-              fields: loop.fields.map((field) =>
-                field.name === fieldName ? { ...field, richText } : field,
-              ),
-            }
-          : loop,
-      ),
-    }));
   }
 
   function handleLoopItemValueChange(
@@ -301,7 +277,7 @@ export function useStructureConfigPanel({
       ...current,
       [loopName]: [
         ...getLockedLoopItems(current, loopName),
-        createEmptyLoopItem(loop.fields),
+        createEmptyLoopItem(loop.fields.map(f => ({ ...f, richText: true }))),
       ],
     }));
   }
@@ -318,7 +294,7 @@ export function useStructureConfigPanel({
       next[loopName] = appendLoopChildAtPath(
         items,
         itemPath,
-        createEmptyLoopItem(loop.fields),
+        createEmptyLoopItem(loop.fields.map(f => ({ ...f, richText: true }))),
       );
       return next;
     });
@@ -345,11 +321,13 @@ export function useStructureConfigPanel({
     structure,
     lockedFields,
     defaultFields,
+    activeTab,
+    setActiveTab,
+    loopPages,
+    setLoopPage,
     toggleVariableLock,
     handleFieldValueChange,
-    toggleVariableRichText,
     toggleLoopFieldLock,
-    toggleLoopFieldRichText,
     handleLoopItemValueChange,
     addLoopItem,
     addLoopChild,

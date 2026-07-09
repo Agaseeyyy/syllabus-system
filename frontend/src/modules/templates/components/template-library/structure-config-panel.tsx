@@ -1,21 +1,18 @@
 "use client";
 
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/shared/components/ui/empty";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { useRef, useState, useEffect } from "react";
 import { cn } from "@/shared/lib/utils";
+import { toHeaderCase } from "js-convert-case";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type {
   TemplateConfiguration,
   TemplateStructure,
 } from "@/modules/templates/types/template-structure";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
-import { StructureConfigLoopsSection } from "./structure-config-loops-section";
-import { StructureConfigVariablesSection } from "./structure-config-variables-section";
+import { StructureConfigWorkspace } from "./structure-config-workspace";
+import { Button } from "@/shared/components/ui/button";
+import { Braces, Code, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
 
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
@@ -32,11 +29,13 @@ export function StructureConfigPanel({
     structure,
     lockedFields,
     defaultFields,
+    activeTab,
+    setActiveTab,
+    loopPages,
+    setLoopPage,
     toggleVariableLock,
     handleFieldValueChange,
-    toggleVariableRichText,
     toggleLoopFieldLock,
-    toggleLoopFieldRichText,
     handleLoopItemValueChange,
     addLoopItem,
     addLoopChild,
@@ -47,13 +46,69 @@ export function StructureConfigPanel({
     initialDefaultFields,
   });
 
-  const hasVariables = structure.variables.length > 0;
-  const hasLoops = structure.loops.length > 0;
+  const variablesLockedCount = structure.variables.filter((v) => v.locked).length;
+
+  // ScrollArea Root ref tracking and indicators
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [showLeftArrow, setShowLeftArrow] = useState(false);
+  const [showRightArrow, setShowRightArrow] = useState(false);
+
+  useEffect(() => {
+    const el = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+    if (!el) return;
+
+    let frameId: number;
+    const checkScroll = () => {
+      const left = el.scrollLeft > 2;
+      const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
+      setShowLeftArrow((prev) => (prev !== left ? left : prev));
+      setShowRightArrow((prev) => (prev !== right ? right : prev));
+    };
+
+    const handleScroll = () => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(checkScroll);
+    };
+
+    checkScroll();
+    el.addEventListener("scroll", handleScroll);
+    window.addEventListener("resize", handleScroll);
+
+    const observer = new MutationObserver(handleScroll);
+    observer.observe(el, { childList: true, subtree: true });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      el.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      observer.disconnect();
+    };
+  }, [structure]);
+
+  // Re-run check on active tab toggles
+  useEffect(() => {
+    const el = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
+    setShowLeftArrow((prev) => (prev !== left ? left : prev));
+    setShowRightArrow((prev) => (prev !== right ? right : prev));
+  }, [activeTab]);
+
+  const handleScrollClick = (direction: "left" | "right") => {
+    const el = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+    if (!el) return;
+    const scrollAmount = 240;
+    el.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: "smooth",
+    });
+  };
 
   return (
     <div
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-6 pb-4 max-h-[70svh]",
+        "flex flex-col flex-1 border rounded-xl bg-card/30 overflow-hidden divide-y h-[75svh] min-h-0",
         className,
       )}
     >
@@ -69,45 +124,105 @@ export function StructureConfigPanel({
         value={JSON.stringify(defaultFields)}
       />
 
-      <ScrollArea className="min-h-0 flex-1 px-3 -mx-3">
-        <div className="flex flex-col gap-6">
-          {hasVariables ? (
-            <StructureConfigVariablesSection
-              variables={structure.variables}
-              lockedFields={lockedFields}
-              onToggleLock={toggleVariableLock}
-              onValueChange={handleFieldValueChange}
-              onToggleRichText={toggleVariableRichText}
-            />
-          ) : null}
+      {/* Horizontal Top Navigation Tabs Wrapper */}
+      <div className="relative bg-muted/15 shrink-0 border-b w-full flex items-center group/tabs">
+        {/* Left Indicator Arrow */}
+        {showLeftArrow && (
+          <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-background via-background/95 to-transparent pr-4 pl-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-xs"
+              onClick={() => handleScrollClick("left")}
+              className="size-7 rounded-full shadow-sm bg-card hover:bg-accent shrink-0 border"
+            >
+              <ChevronLeftIcon className="size-3.5" />
+            </Button>
+          </div>
+        )}
 
-          {hasLoops ? (
-            <StructureConfigLoopsSection
-              loops={structure.loops}
-              lockedFields={lockedFields}
-              onToggleLocked={toggleLoopFieldLock}
-              onItemValueChange={handleLoopItemValueChange}
-              onAddItem={addLoopItem}
-              onRemoveItem={removeLoopItem}
-              onAddChildItem={addLoopChild}
-              onToggleRichText={toggleLoopFieldRichText}
-            />
-          ) : null}
+        {/* ScrollArea tabs container */}
+        <ScrollArea
+          ref={scrollAreaRef}
+          className="w-full"
+          orientation="horizontal"
+        >
+          <div className="flex-1 flex items-center gap-2 px-4 py-2 select-none">
+            <Button
+              type="button"
+              variant={activeTab === "variables" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("variables")}
+              className="gap-2 shrink-0 select-none"
+            >
+              <Braces className="size-4" />
+              <span>Global Fields</span>
+              {variablesLockedCount > 0 && (
+                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                  {variablesLockedCount}
+                </span>
+              )}
+            </Button>
 
-          {!hasVariables && !hasLoops ? (
-            <Empty className="mx-1 rounded-xl border border-dashed bg-muted/20 py-10">
-              <EmptyHeader>
-                <EmptyTitle>
-                  No variables or repeating sections detected.
-                </EmptyTitle>
-                <EmptyDescription>
-                  The uploaded template does not expose configurable fields yet.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : null}
-        </div>
-      </ScrollArea>
+            {structure.loops.map((loop) => {
+              const isTabActive = activeTab === loop.name;
+              const loopLockedCount = loop.fields.filter((f) => f.locked).length;
+
+              return (
+                <Button
+                  key={loop.name}
+                  type="button"
+                  variant={isTabActive ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setActiveTab(loop.name)}
+                  className="gap-2 shrink-0 select-none"
+                >
+                  <Code className="size-4" />
+                  <span>{toHeaderCase(loop.name)}</span>
+                  {loopLockedCount > 0 && (
+                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                      {loopLockedCount}
+                    </span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        </ScrollArea>
+
+        {/* Right Indicator Arrow */}
+        {showRightArrow && (
+          <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-l from-background via-background/95 to-transparent pl-4 pr-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-xs"
+              onClick={() => handleScrollClick("right")}
+              className="size-7 rounded-full shadow-sm bg-card hover:bg-accent shrink-0 border"
+            >
+              <ChevronRightIcon className="size-3.5" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Active Tab Workspace Panel */}
+      <div className="flex-1 min-h-0 bg-background/50 flex flex-col">
+        <StructureConfigWorkspace
+          activeTab={activeTab}
+          structure={structure}
+          lockedFields={lockedFields}
+          loopPages={loopPages}
+          setLoopPage={setLoopPage}
+          onVariableValueChange={handleFieldValueChange}
+          onToggleVariableLock={toggleVariableLock}
+          onToggleLoopFieldLock={toggleLoopFieldLock}
+          onLoopItemValueChange={handleLoopItemValueChange}
+          onAddItem={addLoopItem}
+          onAddChild={addLoopChild}
+          onRemoveItem={removeLoopItem}
+        />
+      </div>
     </div>
   );
 }

@@ -111,7 +111,7 @@ export function ConfigureStructureSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-2xl!">
+      <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full">
         <form
           action={action}
           className="flex min-h-0 flex-1 flex-col gap-6"
