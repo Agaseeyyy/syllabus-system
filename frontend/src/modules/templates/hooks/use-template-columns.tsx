@@ -2,9 +2,19 @@
 
 import { type ColumnDef } from "@tanstack/react-table";
 import { IconLayoutGrid } from "@tabler/icons-react";
-import { Eye, Copy, Download, Trash2, Settings2, Upload } from "lucide-react";
+import {
+  Eye,
+  Copy,
+  Download,
+  Trash2,
+  Settings2,
+  Upload,
+  PencilLine,
+} from "lucide-react";
+import Link from "next/link";
 import { format } from "date-fns";
 
+import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { ActionMenu } from "@/shared/components/misc/action-menu";
 import type { StatusVariant } from "@/shared/components/data-display/status-badge";
@@ -26,6 +36,8 @@ function toStatusVariant(status: string): StatusVariant {
   return "Pending Review";
 }
 
+export type TemplateColumnMode = "manage" | "use";
+
 export type TemplateColumnHandlers = {
   onView: (template: Template) => void;
   onConfigure: (template: Template) => void;
@@ -33,9 +45,18 @@ export type TemplateColumnHandlers = {
   onDelete: (template: Template) => void;
 };
 
+export type CreateTemplateColumnsOptions = {
+  mode?: TemplateColumnMode;
+  /** Path template for the "Use this template" link. Must include `{id}`. */
+  useHref?: string;
+};
+
 export function createTemplateColumns(
   handlers: TemplateColumnHandlers,
+  options: CreateTemplateColumnsOptions = {},
 ): ColumnDef<Template>[] {
+  const { mode = "manage", useHref } = options;
+
   return [
     {
       id: "templateName",
@@ -82,41 +103,58 @@ export function createTemplateColumns(
     {
       id: "actions",
       header: "ACTIONS",
-      cell: ({ row }) => (
-        <ActionMenu
-          items={[
-            {
-              type: "item",
-              label: "View Template",
-              icon: Eye,
-              onClick: () => handlers.onView(row.original),
-            },
-            {
-              type: "item",
-              label: "Configure Structure",
-              icon: Settings2,
-              onClick: () => handlers.onConfigure(row.original),
-            },
-            {
-              type: "item",
-              label: "Replace file",
-              icon: Upload,
-              onClick: () => handlers.onReplace(row.original),
-            },
-            { type: "separator" },
-            { type: "item", label: "Duplicate", icon: Copy },
-            { type: "item", label: "Export", icon: Download },
-            { type: "separator" },
-            {
-              type: "item",
-              label: "Delete",
-              icon: Trash2,
-              variant: "destructive",
-              onClick: () => handlers.onDelete(row.original),
-            },
-          ]}
-        />
-      ),
+      cell: ({ row }) => {
+        if (mode === "use") {
+          const href = useHref
+            ? useHref.replace("{id}", row.original.id)
+            : null;
+          if (!href) return null;
+          return (
+            <Button asChild size="sm">
+              <Link href={href}>
+                <PencilLine data-icon="inline-start" />
+                Use this template
+              </Link>
+            </Button>
+          );
+        }
+
+        return (
+          <ActionMenu
+            items={[
+              {
+                type: "item",
+                label: "View Template",
+                icon: Eye,
+                onClick: () => handlers.onView(row.original),
+              },
+              {
+                type: "item",
+                label: "Configure Structure",
+                icon: Settings2,
+                onClick: () => handlers.onConfigure(row.original),
+              },
+              {
+                type: "item",
+                label: "Replace file",
+                icon: Upload,
+                onClick: () => handlers.onReplace(row.original),
+              },
+              { type: "separator" },
+              { type: "item", label: "Duplicate", icon: Copy },
+              { type: "item", label: "Export", icon: Download },
+              { type: "separator" },
+              {
+                type: "item",
+                label: "Delete",
+                icon: Trash2,
+                variant: "destructive",
+                onClick: () => handlers.onDelete(row.original),
+              },
+            ]}
+          />
+        );
+      },
       enableSorting: false,
       enableHiding: false,
     },

@@ -13,12 +13,32 @@ import { deleteTemplate } from "@/modules/templates/actions/delete-template.acti
 import { useActionState } from "react";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { Template } from "@/modules/templates/types/template";
-import { createTemplateColumns } from "@/modules/templates/hooks/use-template-columns";
+import {
+  createTemplateColumns,
+  type TemplateColumnMode,
+} from "@/modules/templates/hooks/use-template-columns";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
-export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
+export type TemplateDataTableProps = {
+  data: Template[];
+  /**
+   * "manage" (default): full CRUD UI — upload, configure, replace, delete.
+   * "use": read-only library — hides manage actions, surfaces a "Use this template" link.
+   */
+  mode?: TemplateColumnMode;
+  /** Href template for the "Use this template" button. Must include `{id}`. */
+  useHref?: string;
+};
+
+export function TemplateDataTable({
+  data: initialData,
+  mode = "manage",
+  useHref,
+}: TemplateDataTableProps) {
+  const canManage = mode === "manage";
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [pagination, setPagination] = useState({
@@ -58,25 +78,28 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
 
   const templateColumns = useMemo(
     () =>
-      createTemplateColumns({
-        onView: (template) => {
-          setSelectedTemplate(template);
-          setDetailOpen(true);
+      createTemplateColumns(
+        {
+          onView: (template) => {
+            setSelectedTemplate(template);
+            setDetailOpen(true);
+          },
+          onConfigure: (template) => {
+            setSelectedTemplate(template);
+            setConfigOpen(true);
+          },
+          onReplace: (template) => {
+            setTemplateForReplace(template);
+            setReplaceOpen(true);
+          },
+          onDelete: (template) => {
+            setSelectedTemplate(template);
+            setDeleteOpen(true);
+          },
         },
-        onConfigure: (template) => {
-          setSelectedTemplate(template);
-          setConfigOpen(true);
-        },
-        onReplace: (template) => {
-          setTemplateForReplace(template);
-          setReplaceOpen(true);
-        },
-        onDelete: (template) => {
-          setSelectedTemplate(template);
-          setDeleteOpen(true);
-        },
-      }),
-    [],
+        { mode, useHref },
+      ),
+    [mode, useHref],
   );
 
   const filteredData = useMemo(() => {
@@ -124,6 +147,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
             statusFilter={statusFilter}
             onSearchChange={handleSearchChange}
             onStatusChange={handleStatusChange}
+            trigger={canManage ? undefined : null}
           />
         }
       >
@@ -154,7 +178,7 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         />
       ) : null}
 
-      {selectedTemplate ? (
+      {canManage && selectedTemplate ? (
         <ConfigureStructureSheet
           open={configOpen}
           onOpenChange={(open) => {
@@ -172,18 +196,20 @@ export function TemplateDataTable({ data: initialData }: { data: Template[] }) {
         />
       ) : null}
 
-      <UploadTemplateDialog
-        existingTemplate={templateForReplace}
-        open={replaceOpen}
-        onOpenChange={(open) => {
-          setReplaceOpen(open);
-          if (!open) {
-            setTemplateForReplace(null);
-          }
-        }}
-      />
+      {canManage ? (
+        <UploadTemplateDialog
+          existingTemplate={templateForReplace}
+          open={replaceOpen}
+          onOpenChange={(open) => {
+            setReplaceOpen(open);
+            if (!open) {
+              setTemplateForReplace(null);
+            }
+          }}
+        />
+      ) : null}
 
-      {selectedTemplate ? (
+      {canManage && selectedTemplate ? (
         <ConfirmDeleteDialog
           open={deleteOpen}
           onOpenChange={(open) => {

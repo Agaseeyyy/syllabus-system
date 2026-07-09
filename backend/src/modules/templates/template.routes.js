@@ -19,30 +19,55 @@ router
   .put(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store)
   .delete(requireRole(ROLES.STAFF), templateController.destroy);
 
-// AI analysis and compile endpoints
-router.route("/analyze").post(uploadSingleTemplate, templateController.analyze);
-router.route("/:id/analyze").post(templateController.analyze);
-router.route("/:id/compile").post(templateController.compile);
+// AI analysis and compile endpoints (Dean Staff only)
+router
+  .route("/analyze")
+  .post(
+    uploadSingleTemplate,
+    requireRole(ROLES.STAFF),
+    templateController.analyze,
+  );
+router
+  .route("/:id/analyze")
+  .post(requireRole(ROLES.STAFF), templateController.analyze);
+router
+  .route("/:id/compile")
+  .post(requireRole(ROLES.STAFF), templateController.compile);
 
-// Structure (admin only)
+// Structure (Dean Staff only writes; STAFF/INSTRUCTOR/PC reads)
 router
   .route("/:id/structure")
-  .get(templateController.getStructureAndLockedFields)
+  .get(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.getStructureAndLockedFields,
+  )
   .patch(requireRole(ROLES.STAFF), templateController.configureStructure);
 
 // Locked fields
 router
   .route("/:id/locked-fields")
-  .get(templateController.getLockedFields)
+  .get(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.getLockedFields,
+  )
   .patch(requireRole(ROLES.STAFF), templateController.updateLockedFields);
 
 // Tags
-router.route("/:id/apply-tags").post(requireRole(ROLES.STAFF), templateController.applyTags);
+router
+  .route("/:id/apply-tags")
+  .post(requireRole(ROLES.STAFF), templateController.applyTags);
 
-// Export
-router.route("/:id/export").post(templateController.exportSyllabus);
+// Export (Dean Staff only)
+router
+  .route("/:id/export")
+  .post(requireRole(ROLES.STAFF), templateController.exportSyllabus);
 
 // Download
-router.route("/:id/download").get(templateController.downloadTemplate);
+router
+  .route("/:id/download")
+  .get(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.downloadTemplate,
+  );
 
 module.exports = router;

@@ -2,6 +2,7 @@ const { prisma } = require("../../config/db");
 const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
 const { AppError } = require("../../utils/app-error.utils");
+const { ROLES } = require("../../constants/roles");
 const {
   extractTemplateStructure,
 } = require("./structure/structure-extractor");
@@ -20,8 +21,17 @@ const {
   hasTemplateStructure,
 } = require("./template-paths");
 
-async function listTemplates() {
+async function listTemplates(filters = {}) {
+  const callerRole = filters.user?.role;
+  const where = {};
+
+  // Non-STAFF callers only see active templates.
+  if (callerRole !== ROLES.STAFF) {
+    where.status = "active";
+  }
+
   const templates = await prisma.template.findMany({
+    where,
     select: {
       id: true,
       name: true,

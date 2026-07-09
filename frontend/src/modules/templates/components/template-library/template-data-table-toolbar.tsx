@@ -82,13 +82,15 @@ export function TemplateDataTableToolbar({
         }
         end={
           <motion.div variants={cardItem}>
-            {trigger ?? (
+            {trigger === undefined ? (
               <UploadTemplateDialog>
                 <Button>
                   <IconPlus data-icon="inline-start" />
                   New Template
                 </Button>
               </UploadTemplateDialog>
+            ) : (
+              trigger
             )}
           </motion.div>
         }

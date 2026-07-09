@@ -7,8 +7,12 @@ const {
 } = require("./structure/rendering");
 
 async function list(req, res, next) {
-  const templates = await templateService.listTemplates();
-  res.json(templates);
+  try {
+    const templates = await templateService.listTemplates({ user: req.user });
+    res.json(templates);
+  } catch (err) {
+    next(err);
+  }
 }
 
 async function getTemplateById(req, res, next) {
