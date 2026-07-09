@@ -7,14 +7,14 @@ const router = Router();
 
 router
   .route("/")
-  .get(syllabusController.listSyllabus)
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listSyllabus)
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createDraft)
   .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.deleteSyllabus);
 
 router
   .route("/:id")
   .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.updateDraft)
-  .get(syllabusController.findSyllabusById);
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.findSyllabusById);
 
 router.route("/:id/preview-pdf").post(syllabusController.previewPdf);
 

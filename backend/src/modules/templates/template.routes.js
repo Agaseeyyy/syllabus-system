@@ -9,13 +9,13 @@ const router = Router();
 // List (any authenticated role)
 router
   .route("/")
-  .get(templateController.list)
+  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.list)
   .post(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store);
 
 // Single template operations
 router
   .route("/:id")
-  .get(templateController.getTemplateById)
+  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.getTemplateById)
   .put(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store)
   .delete(requireRole(ROLES.STAFF), templateController.destroy);
 

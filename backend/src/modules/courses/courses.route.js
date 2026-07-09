@@ -17,7 +17,7 @@ router.get("/instructor", getCoursesByInstructor);
 // General listing — open to all
 router
   .route("/")
-  .get(getCourses)
+  .get(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), getCourses)
   .post(requireRole(ROLES.STAFF, ROLES.PC), createNewCourse);
 
 // Single course operations

@@ -8,12 +8,12 @@ const router = Router();
 // List and archive — readable by all
 router
   .route("/")
-  .get(repositoryController.list)
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.list)
   .patch(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.addToArchive);
 
 router
   .route("/:id")
-  .get(repositoryController.findById)
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.findById)
   .delete(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.destroy);
 
 router.route("/:id/preview").get(repositoryController.preview);
