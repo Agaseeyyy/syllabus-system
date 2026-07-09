@@ -68,7 +68,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: cn(
-          "px-3 py-2 text-sm outline-none prose-headings:m-0 prose-p:m-0 prose-ul:my-1 prose-ol:my-1 [&_p]:ml-0! [&_p]:indent-0! [&_p]:text-left",
+          "px-3 py-2 text-sm outline-none prose-headings:m-0 prose-p:m-0 prose-ul:my-1 prose-ol:my-1 [&_p]:ml-0! [&_p]:pl-0! [&_p]:indent-0! [&_p]:text-left [&_div]:ml-0! [&_div]:pl-0! [&_div]:indent-0! [&_div]:text-left",
           variant === "inline" ? "min-h-10" : "min-h-24 rounded-b-lg"
         ),
       },
