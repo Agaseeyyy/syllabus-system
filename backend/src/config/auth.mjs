@@ -20,5 +20,15 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     },
   },
+  user: {
+    additionalFields: {
+      role: {
+        type: ['INSTRUCTOR', 'STAFF', 'PC', 'ADMIN'],
+        required: true,
+        default: 'STAFF',
+        input: false,
+      },
+    },
+  },
   // plugins: [jwt()],
 });

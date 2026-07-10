@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole } from "@/lib/auth/role";
+import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
 import { TemplateDataTable } from "@/modules/templates/components/template-library/template-data-table";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const session = await requireUser();
-  if (session.user.role !== ROLES.STAFF) {
+  if (!isRoleGuardDisabled() && session.user.role !== ROLES.STAFF) {
     redirect(redirectByRole(session.user.role));
   }
 

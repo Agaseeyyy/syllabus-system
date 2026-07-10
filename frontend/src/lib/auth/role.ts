@@ -29,3 +29,11 @@ export function redirectByRole(role: string | null | undefined): string {
       return "/instructors/dashboard";
   }
 }
+
+/**
+ * Development-only bypass for role-based redirects.
+ * Set `ALLOW_CROSS_ROLE_TESTING=true` to let a single account access any role route.
+ */
+export function isRoleGuardDisabled(): boolean {
+  return process.env.ALLOW_CROSS_ROLE_TESTING === "true";
+}

@@ -37,7 +37,7 @@ type Props = {
 
 export function CurriculumCreateDialog({ open, onOpenChange }: Props) {
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any) as any,
     defaultValues: { name: "" },
   });
   const [error, setError] = useState<string | null>(null);

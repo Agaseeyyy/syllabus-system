@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole } from "@/lib/auth/role";
+import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
 import { AppSidebarDeanStaff } from "@/shared/components/layouts/app-sidebar-dean-staff";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -12,7 +12,7 @@ type Props = {
 export default async function DeanStaffLayout({ children }: Props) {
   const session = await requireUser();
 
-  if (session.user.role !== ROLES.STAFF) {
+  if (!isRoleGuardDisabled() && session.user.role !== ROLES.STAFF) {
     redirect(redirectByRole(session.user.role));
   }
 

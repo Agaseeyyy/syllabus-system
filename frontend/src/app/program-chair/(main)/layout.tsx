@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole } from "@/lib/auth/role";
+import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
 import { AppSidebarChair } from "@/shared/components/layouts/app-sidebar-chair";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -12,7 +12,7 @@ type Props = {
 export default async function ProgramChairLayout({ children }: Props) {
   const session = await requireUser();
 
-  if (session.user.role !== ROLES.PC) {
+  if (!isRoleGuardDisabled() && session.user.role !== ROLES.PC) {
     redirect(redirectByRole(session.user.role));
   }
 
