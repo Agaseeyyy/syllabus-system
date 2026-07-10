@@ -32,7 +32,9 @@ apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/test", testController);
 apiRouter.use("/courses", coursesRouter);
 apiRouter.use("/curriculums", curriculumRouter);
+const usersRouter = require("../modules/users/users.route");
 apiRouter.use("/ai", aiRouter);
+apiRouter.use("/users", usersRouter);
 
 router.use(API_PREFIX, apiRouter);
 

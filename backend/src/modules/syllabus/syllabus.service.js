@@ -55,18 +55,20 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
       },
     },
     where: {
-      ...(canViewAll
-        ? {}
-        : {
-            OR: [
-              { creatorId: userId },
-              { instructors: { some: { id: userId } } },
-            ],
-          }),
-      ...(courseId ? { courseId } : {}),
-      ...(curriculumId ? { curriculumId } : {}),
-      ...(academicYear ? { academicYear } : {}),
-      OR: [{ archived: null }, { archived: false }],
+      AND: [
+        canViewAll
+          ? {}
+          : {
+              OR: [
+                { creatorId: userId },
+                { instructors: { some: { id: userId } } },
+              ],
+            },
+        { OR: [{ archived: null }, { archived: false }] },
+        ...(courseId ? [{ courseId }] : []),
+        ...(curriculumId ? [{ curriculumId }] : []),
+        ...(academicYear ? [{ academicYear }] : []),
+      ],
     },
   });
 

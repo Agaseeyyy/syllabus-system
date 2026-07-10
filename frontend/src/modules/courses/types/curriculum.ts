@@ -11,6 +11,13 @@ export type CurriculumEntry = {
   courseDescription?: string | null;
 };
 
+export type InstructorOption = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
+
 export type AdminCourse = {
   id: string;
   courseCode: string;

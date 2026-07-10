@@ -3,19 +3,21 @@
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
+import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable } from "@/modules/courses/components/course-table";
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
-import type { CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { Button } from "@/shared/components/ui/button";
 
 type Props = {
   courses: AdminCourse[];
   curricula: CurriculumOption[];
+  instructors: InstructorOption[];
 };
 
-export function AdminCoursesView({ courses, curricula }: Props) {
+export function AdminCoursesView({ courses, curricula, instructors }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
@@ -24,6 +26,8 @@ export function AdminCoursesView({ courses, curricula }: Props) {
     () => [...curricula].sort((a, b) => a.name.localeCompare(b.name)),
     [curricula],
   );
+
+  const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,7 +52,7 @@ export function AdminCoursesView({ courses, curricula }: Props) {
         </div>
       </div>
 
-      <CourseTable courses={courses} onEdit={setEditTarget} />
+      <CourseTable courses={courses} onEdit={setEditTarget} onAssign={setAssignTarget} />
 
       <CourseFormDrawer
         mode="create"
@@ -68,6 +72,16 @@ export function AdminCoursesView({ courses, curricula }: Props) {
       <CurriculumCreateDialog
         open={curriculumDialogOpen}
         onOpenChange={setCurriculumDialogOpen}
+      />
+
+      <AssignInstructorsDialog
+        open={!!assignTarget}
+        onOpenChange={(open) => {
+          if (!open) setAssignTarget(null);
+        }}
+        course={assignTarget!}
+        instructors={instructors}
+        onSuccess={() => window.location.reload()}
       />
     </div>
   );

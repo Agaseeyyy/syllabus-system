@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, UserPlus } from "lucide-react";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
@@ -17,10 +17,11 @@ import {
 type Props = {
   courses: AdminCourse[];
   onEdit: (course: AdminCourse) => void;
+  onAssign?: (course: AdminCourse) => void;
   readOnly?: boolean;
 };
 
-export function CourseTable({ courses, onEdit, readOnly }: Props) {
+export function CourseTable({ courses, onEdit, onAssign, readOnly }: Props) {
   if (courses.length === 0) {
     return (
       <div className="text-muted-foreground rounded-md border p-8 text-center text-sm">
@@ -63,14 +64,26 @@ export function CourseTable({ courses, onEdit, readOnly }: Props) {
               </TableCell>
               {!readOnly ? (
                 <TableCell>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onEdit(course)}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <div className="flex gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onEdit(course)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={course.curriculum.length === 0}
+                      title={course.curriculum.length === 0 ? "No curricula to assign to" : undefined}
+                      onClick={() => onAssign?.(course)}
+                    >
+                      <UserPlus className="size-4" />
+                    </Button>
+                  </div>
                 </TableCell>
               ) : null}
             </TableRow>
