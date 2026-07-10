@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  BookOpen,
   ClipboardCheck,
   FolderKanban,
+  GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
   Settings,
@@ -32,6 +34,16 @@ const data = {
       title: "Dashboard",
       url: "/dean-staff/dashboard",
       icon: LayoutDashboard,
+    },
+    {
+      title: "Courses",
+      url: "/dean-staff/courses",
+      icon: BookOpen,
+    },
+    {
+      title: "Curricula",
+      url: "/dean-staff/curricula",
+      icon: GraduationCap,
     },
     {
       title: "Finalization Queue",

@@ -27,6 +27,8 @@ export async function createCurriculumAction(payload: {
     }
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
+    revalidatePath("/dean-staff/curricula");
+    revalidatePath("/program-chair/curricula");
     return { ok: true };
   } catch (err) {
     return {

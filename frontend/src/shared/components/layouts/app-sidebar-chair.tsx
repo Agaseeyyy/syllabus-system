@@ -5,6 +5,7 @@ import {
   IconClipboardList,
   IconUsers,
 } from "@tabler/icons-react";
+import { BookOpen, GraduationCap } from "lucide-react";
 
 import { NavMain } from "@/shared/components/navigation/nav-main";
 import { NavUser } from "@/shared/components/navigation/nav-user";
@@ -30,6 +31,16 @@ const data = {
       title: "Dashboard",
       url: "/program-chair/dashboard",
       icon: IconDashboard,
+    },
+    {
+      title: "Courses",
+      url: "/program-chair/courses",
+      icon: BookOpen,
+    },
+    {
+      title: "Curricula",
+      url: "/program-chair/curricula",
+      icon: GraduationCap,
     },
     {
       title: "Review Queue",
