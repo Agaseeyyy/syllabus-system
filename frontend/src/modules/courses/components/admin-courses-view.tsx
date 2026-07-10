@@ -74,15 +74,17 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
         onOpenChange={setCurriculumDialogOpen}
       />
 
-      <AssignInstructorsDialog
-        open={!!assignTarget}
-        onOpenChange={(open) => {
-          if (!open) setAssignTarget(null);
-        }}
-        course={assignTarget!}
-        instructors={instructors}
-        onSuccess={() => window.location.reload()}
-      />
+      {assignTarget ? (
+        <AssignInstructorsDialog
+          open={!!assignTarget}
+          onOpenChange={(open) => {
+            if (!open) setAssignTarget(null);
+          }}
+          course={assignTarget}
+          instructors={instructors}
+          onSuccess={() => window.location.reload()}
+        />
+      ) : null}
     </div>
   );
 }
