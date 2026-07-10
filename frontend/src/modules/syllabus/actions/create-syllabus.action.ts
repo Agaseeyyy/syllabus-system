@@ -33,6 +33,7 @@ export async function createSyllabusAction(
     academicYear: formData.get("academicYear"),
     semester: formData.get("semester"),
     courseId: formData.get("courseId"),
+    curriculumId: formData.get("curriculumId"),
     yearLevel: formData.get("yearLevel"),
     selectedProgramOutcomes: formData.get("selectedProgramOutcomes"),
   };
@@ -46,6 +47,7 @@ export async function createSyllabusAction(
     yearLevel: Number(raw.yearLevel),
     templateId: raw.templateId,
     courseId: raw.courseId,
+    curriculumId: raw.curriculumId,
     selectedProgramOutcomes,
   };
 

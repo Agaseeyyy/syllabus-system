@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { InstructorCoursesView } from "@/modules/courses/components/instructor-courses-view";
 import { getInstructorCourses } from "@/modules/courses/data/get-courses";
+import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { AlertCircleIcon } from "lucide-react";
@@ -11,11 +12,22 @@ export const metadata: Metadata = {
   description: "View your assigned courses",
 };
 
-export default async function InstructorCoursesPage() {
-  const result = await getInstructorCourses();
+function getCurrentAcademicYear() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-indexed
+  return month >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+}
 
-  const courses = result.ok ? result.data.courses : [];
-  const loadError = result.ok ? null : result.error;
+export default async function InstructorCoursesPage() {
+  const [coursesResult, syllabiResult] = await Promise.all([
+    getInstructorCourses(),
+    getSyllabusList(),
+  ]);
+
+  const courses = coursesResult.ok ? coursesResult.data.courses : [];
+  const syllabi = syllabiResult.ok ? syllabiResult.data : [];
+  const loadError = coursesResult.ok ? null : coursesResult.error;
 
   return (
     <AppPageShell>
@@ -27,7 +39,11 @@ export default async function InstructorCoursesPage() {
             <AlertDescription>{loadError}</AlertDescription>
           </Alert>
         ) : null}
-        <InstructorCoursesView courses={courses} />
+        <InstructorCoursesView
+          courses={courses}
+          syllabi={syllabi}
+          currentAcademicYear={getCurrentAcademicYear()}
+        />
       </div>
     </AppPageShell>
   );

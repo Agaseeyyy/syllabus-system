@@ -2,11 +2,18 @@ const syllabusService = require("./syllabus.service");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../constants/http");
 
 async function listSyllabus(req, res, next) {
-  const syllabus = await syllabusService.listSyllabus({
-    userId: req.user.id,
-    role: req.user.role,
-  });
-  res.json(syllabus);
+  try {
+    const syllabus = await syllabusService.listSyllabus({
+      userId: req.user.id,
+      role: req.user.role,
+      courseId: req.query.courseId,
+      curriculumId: req.query.curriculumId,
+      academicYear: req.query.academicYear,
+    });
+    res.json(syllabus);
+  } catch (err) {
+    next(err);
+  }
 }
 
 async function createDraft(req, res, next) {

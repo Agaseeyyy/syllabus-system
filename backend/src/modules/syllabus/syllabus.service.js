@@ -14,7 +14,7 @@ const { SyllabusStatus } = require("../../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const templateService = require("../templates/template.service");
 
-async function listSyllabus({ userId, role }) {
+async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC";
 
   const syllabus = await prisma.syllabus.findMany({
@@ -28,6 +28,7 @@ async function listSyllabus({ userId, role }) {
       selectedProgramOutcomes: true,
       courses: {
         select: {
+          id: true,
           courseCode: true,
           title: true,
           units: true,
@@ -62,6 +63,9 @@ async function listSyllabus({ userId, role }) {
               { instructors: { some: { id: userId } } },
             ],
           }),
+      ...(courseId ? { courseId } : {}),
+      ...(curriculumId ? { curriculumId } : {}),
+      ...(academicYear ? { academicYear } : {}),
       OR: [{ archived: null }, { archived: false }],
     },
   });
@@ -74,6 +78,7 @@ async function listSyllabus({ userId, role }) {
     semester: item.semester,
     yearLevel: item.yearLevel,
     courses: {
+      id: item.courses.id,
       courseCode: item.courses.courseCode,
       title: item.courses.title,
       units: item.courses.units,

@@ -10,6 +10,17 @@ import type {
 } from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/config/constants";
 
+type ApiCourseCurriculum = {
+  id: string;
+  curriculumId: string;
+  courseId: string;
+  yearLevel: number[];
+  semester: string;
+  courseDescription: string | null;
+  curriculum: { id: string; name: string };
+  instructors: { id: string; name: string; email: string }[];
+};
+
 type ApiCourse = {
   id: string;
   courseCode: string;
@@ -19,6 +30,7 @@ type ApiCourse = {
   courseDescription?: string | null;
   classes?: { type: string; hours: number }[];
   programs?: { id: string; name: string }[];
+  curriculum?: ApiCourseCurriculum[];
 };
 
 export type GetInstructorCoursesResult =
@@ -64,6 +76,7 @@ export const getInstructorCourses = cache(
         courseDescription: c.courseDescription ?? null,
         classes: c.classes ?? [],
         programs: c.programs ?? [],
+        curriculum: c.curriculum ?? [],
       }));
 
       return { ok: true, data: { courses, programs: json.programs } };
