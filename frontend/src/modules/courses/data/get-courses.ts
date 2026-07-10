@@ -17,6 +17,7 @@ type ApiCourseCurriculum = {
   yearLevel: number[];
   semester: string;
   courseDescription: string | null;
+  prerequisites?: string | null;
   curriculum: { id: string; name: string };
   instructors: { id: string; name: string; email: string }[];
 };
@@ -26,8 +27,6 @@ type ApiCourse = {
   courseCode: string;
   title: string;
   units: number;
-  prerequisites?: string | null;
-  courseDescription?: string | null;
   classes?: { type: string; hours: number }[];
   programs?: { id: string; name: string }[];
   curriculum?: ApiCourseCurriculum[];
@@ -72,8 +71,6 @@ export const getInstructorCourses = cache(
         courseCode: c.courseCode,
         title: c.title,
         units: c.units,
-        prerequisites: c.prerequisites ?? null,
-        courseDescription: c.courseDescription ?? null,
         classes: c.classes ?? [],
         programs: c.programs ?? [],
         curriculum: c.curriculum ?? [],

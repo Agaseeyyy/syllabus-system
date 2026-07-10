@@ -46,7 +46,6 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-  courses       Courses[]
   curriculumCourseAssignments CurriculumCourse[] @relation("CurriculumCourseInstructors")
   createdSyllabi   Syllabus[] @relation("SyllabusCreator")
   assignedSyllabi  Syllabus[] @relation("SyllabusInstructors")
@@ -74,19 +73,15 @@ model Curriculum {
 }
 
 model Courses {
-  id                String  @id @default(cuid())
-  courseCode        String
-  title             String
-  units             Int
-  // To be removed
-  prerequisites     String?
-  courseDescription String? @db.Text
+  id          String  @id @default(cuid())
+  courseCode   String
+  title        String
+  units        Int
 
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]
   programs    Program[]
   syllabi     Syllabus[]
-  instructors User[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 }
@@ -98,6 +93,7 @@ model CurriculumCourse {
   yearLevel         Int[]
   semester          String
   courseDescription String? @db.Text
+  prerequisites      String?
 
   curriculum  Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   course      Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)

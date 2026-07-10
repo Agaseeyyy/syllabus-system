@@ -5,6 +5,7 @@ export type InstructorCourseCurriculum = {
   yearLevel: number[];
   semester: string;
   courseDescription: string | null;
+  prerequisites?: string | null;
   curriculum: { id: string; name: string };
   instructors: { id: string; name: string; email: string }[];
 };
@@ -14,8 +15,6 @@ export type InstructorCourse = {
   courseCode: string;
   title: string;
   units: number;
-  prerequisites?: string | null;
-  courseDescription?: string | null;
   classes: { type: string; hours: number }[];
   programs: { id: string; name: string }[];
   curriculum: InstructorCourseCurriculum[];

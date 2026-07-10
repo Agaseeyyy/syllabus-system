@@ -91,11 +91,11 @@ export function CourseFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    const raw = mode === "edit" ? (course?.prerequisites ?? "") : "";
+    const raw = "";
     setSelectedPrerequisiteCodes(
       parsePrerequisiteCourseCodes(raw, prerequisiteCatalog),
     );
-  }, [open, mode, course?.id, course?.prerequisites, prerequisiteCatalog]);
+  }, [open, mode, course?.id, prerequisiteCatalog]);
 
   useActionFeedback({
     state: formState,

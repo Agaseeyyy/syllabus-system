@@ -1824,7 +1824,6 @@ export namespace Prisma {
   export type UserCountOutputType = {
     sessions: number
     accounts: number
-    courses: number
     curriculumCourseAssignments: number
     createdSyllabi: number
     assignedSyllabi: number
@@ -1833,7 +1832,6 @@ export namespace Prisma {
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
     accounts?: boolean | UserCountOutputTypeCountAccountsArgs
-    courses?: boolean | UserCountOutputTypeCountCoursesArgs
     curriculumCourseAssignments?: boolean | UserCountOutputTypeCountCurriculumCourseAssignmentsArgs
     createdSyllabi?: boolean | UserCountOutputTypeCountCreatedSyllabiArgs
     assignedSyllabi?: boolean | UserCountOutputTypeCountAssignedSyllabiArgs
@@ -1862,13 +1860,6 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AccountWhereInput
-  }
-
-  /**
-   * UserCountOutputType without action
-   */
-  export type UserCountOutputTypeCountCoursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: CoursesWhereInput
   }
 
   /**
@@ -1973,7 +1964,6 @@ export namespace Prisma {
     curriculum: number
     programs: number
     syllabi: number
-    instructors: number
   }
 
   export type CoursesCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -1981,7 +1971,6 @@ export namespace Prisma {
     curriculum?: boolean | CoursesCountOutputTypeCountCurriculumArgs
     programs?: boolean | CoursesCountOutputTypeCountProgramsArgs
     syllabi?: boolean | CoursesCountOutputTypeCountSyllabiArgs
-    instructors?: boolean | CoursesCountOutputTypeCountInstructorsArgs
   }
 
   // Custom InputTypes
@@ -2021,13 +2010,6 @@ export namespace Prisma {
    */
   export type CoursesCountOutputTypeCountSyllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SyllabusWhereInput
-  }
-
-  /**
-   * CoursesCountOutputType without action
-   */
-  export type CoursesCountOutputTypeCountInstructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: UserWhereInput
   }
 
 
@@ -2326,7 +2308,6 @@ export namespace Prisma {
     updatedAt?: boolean
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
-    courses?: boolean | User$coursesArgs<ExtArgs>
     curriculumCourseAssignments?: boolean | User$curriculumCourseAssignmentsArgs<ExtArgs>
     createdSyllabi?: boolean | User$createdSyllabiArgs<ExtArgs>
     assignedSyllabi?: boolean | User$assignedSyllabiArgs<ExtArgs>
@@ -2373,7 +2354,6 @@ export namespace Prisma {
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     accounts?: boolean | User$accountsArgs<ExtArgs>
-    courses?: boolean | User$coursesArgs<ExtArgs>
     curriculumCourseAssignments?: boolean | User$curriculumCourseAssignmentsArgs<ExtArgs>
     createdSyllabi?: boolean | User$createdSyllabiArgs<ExtArgs>
     assignedSyllabi?: boolean | User$assignedSyllabiArgs<ExtArgs>
@@ -2387,7 +2367,6 @@ export namespace Prisma {
     objects: {
       sessions: Prisma.$SessionPayload<ExtArgs>[]
       accounts: Prisma.$AccountPayload<ExtArgs>[]
-      courses: Prisma.$CoursesPayload<ExtArgs>[]
       curriculumCourseAssignments: Prisma.$CurriculumCoursePayload<ExtArgs>[]
       createdSyllabi: Prisma.$SyllabusPayload<ExtArgs>[]
       assignedSyllabi: Prisma.$SyllabusPayload<ExtArgs>[]
@@ -2798,7 +2777,6 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     accounts<T extends User$accountsArgs<ExtArgs> = {}>(args?: Subset<T, User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    courses<T extends User$coursesArgs<ExtArgs> = {}>(args?: Subset<T, User$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     curriculumCourseAssignments<T extends User$curriculumCourseAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, User$curriculumCourseAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumCoursePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     createdSyllabi<T extends User$createdSyllabiArgs<ExtArgs> = {}>(args?: Subset<T, User$createdSyllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     assignedSyllabi<T extends User$assignedSyllabiArgs<ExtArgs> = {}>(args?: Subset<T, User$assignedSyllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3278,30 +3256,6 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AccountScalarFieldEnum | AccountScalarFieldEnum[]
-  }
-
-  /**
-   * User.courses
-   */
-  export type User$coursesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Courses
-     */
-    select?: CoursesSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Courses
-     */
-    omit?: CoursesOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: CoursesInclude<ExtArgs> | null
-    where?: CoursesWhereInput
-    orderBy?: CoursesOrderByWithRelationInput | CoursesOrderByWithRelationInput[]
-    cursor?: CoursesWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: CoursesScalarFieldEnum | CoursesScalarFieldEnum[]
   }
 
   /**
@@ -5572,8 +5526,6 @@ export namespace Prisma {
     courseCode: string | null
     title: string | null
     units: number | null
-    prerequisites: string | null
-    courseDescription: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -5583,8 +5535,6 @@ export namespace Prisma {
     courseCode: string | null
     title: string | null
     units: number | null
-    prerequisites: string | null
-    courseDescription: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -5594,8 +5544,6 @@ export namespace Prisma {
     courseCode: number
     title: number
     units: number
-    prerequisites: number
-    courseDescription: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -5615,8 +5563,6 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
-    prerequisites?: true
-    courseDescription?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -5626,8 +5572,6 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
-    prerequisites?: true
-    courseDescription?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -5637,8 +5581,6 @@ export namespace Prisma {
     courseCode?: true
     title?: true
     units?: true
-    prerequisites?: true
-    courseDescription?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -5735,8 +5677,6 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites: string | null
-    courseDescription: string | null
     createdAt: Date
     updatedAt: Date
     _count: CoursesCountAggregateOutputType | null
@@ -5765,15 +5705,12 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
-    prerequisites?: boolean
-    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     classes?: boolean | Courses$classesArgs<ExtArgs>
     curriculum?: boolean | Courses$curriculumArgs<ExtArgs>
     programs?: boolean | Courses$programsArgs<ExtArgs>
     syllabi?: boolean | Courses$syllabiArgs<ExtArgs>
-    instructors?: boolean | Courses$instructorsArgs<ExtArgs>
     _count?: boolean | CoursesCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["courses"]>
 
@@ -5782,8 +5719,6 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
-    prerequisites?: boolean
-    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["courses"]>
@@ -5793,8 +5728,6 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
-    prerequisites?: boolean
-    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["courses"]>
@@ -5804,19 +5737,16 @@ export namespace Prisma {
     courseCode?: boolean
     title?: boolean
     units?: boolean
-    prerequisites?: boolean
-    courseDescription?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "title" | "units" | "prerequisites" | "courseDescription" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
+  export type CoursesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "courseCode" | "title" | "units" | "createdAt" | "updatedAt", ExtArgs["result"]["courses"]>
   export type CoursesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     classes?: boolean | Courses$classesArgs<ExtArgs>
     curriculum?: boolean | Courses$curriculumArgs<ExtArgs>
     programs?: boolean | Courses$programsArgs<ExtArgs>
     syllabi?: boolean | Courses$syllabiArgs<ExtArgs>
-    instructors?: boolean | Courses$instructorsArgs<ExtArgs>
     _count?: boolean | CoursesCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CoursesIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -5829,15 +5759,12 @@ export namespace Prisma {
       curriculum: Prisma.$CurriculumCoursePayload<ExtArgs>[]
       programs: Prisma.$ProgramPayload<ExtArgs>[]
       syllabi: Prisma.$SyllabusPayload<ExtArgs>[]
-      instructors: Prisma.$UserPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       courseCode: string
       title: string
       units: number
-      prerequisites: string | null
-      courseDescription: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["courses"]>
@@ -6238,7 +6165,6 @@ export namespace Prisma {
     curriculum<T extends Courses$curriculumArgs<ExtArgs> = {}>(args?: Subset<T, Courses$curriculumArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumCoursePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     programs<T extends Courses$programsArgs<ExtArgs> = {}>(args?: Subset<T, Courses$programsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProgramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     syllabi<T extends Courses$syllabiArgs<ExtArgs> = {}>(args?: Subset<T, Courses$syllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    instructors<T extends Courses$instructorsArgs<ExtArgs> = {}>(args?: Subset<T, Courses$instructorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6272,8 +6198,6 @@ export namespace Prisma {
     readonly courseCode: FieldRef<"Courses", 'String'>
     readonly title: FieldRef<"Courses", 'String'>
     readonly units: FieldRef<"Courses", 'Int'>
-    readonly prerequisites: FieldRef<"Courses", 'String'>
-    readonly courseDescription: FieldRef<"Courses", 'String'>
     readonly createdAt: FieldRef<"Courses", 'DateTime'>
     readonly updatedAt: FieldRef<"Courses", 'DateTime'>
   }
@@ -6765,30 +6689,6 @@ export namespace Prisma {
   }
 
   /**
-   * Courses.instructors
-   */
-  export type Courses$instructorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the User
-     */
-    select?: UserSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the User
-     */
-    omit?: UserOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: UserInclude<ExtArgs> | null
-    where?: UserWhereInput
-    orderBy?: UserOrderByWithRelationInput | UserOrderByWithRelationInput[]
-    cursor?: UserWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
-  }
-
-  /**
    * Courses without action
    */
   export type CoursesDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6833,6 +6733,7 @@ export namespace Prisma {
     courseId: string | null
     semester: string | null
     courseDescription: string | null
+    prerequisites: string | null
   }
 
   export type CurriculumCourseMaxAggregateOutputType = {
@@ -6841,6 +6742,7 @@ export namespace Prisma {
     courseId: string | null
     semester: string | null
     courseDescription: string | null
+    prerequisites: string | null
   }
 
   export type CurriculumCourseCountAggregateOutputType = {
@@ -6850,6 +6752,7 @@ export namespace Prisma {
     yearLevel: number
     semester: number
     courseDescription: number
+    prerequisites: number
     _all: number
   }
 
@@ -6868,6 +6771,7 @@ export namespace Prisma {
     courseId?: true
     semester?: true
     courseDescription?: true
+    prerequisites?: true
   }
 
   export type CurriculumCourseMaxAggregateInputType = {
@@ -6876,6 +6780,7 @@ export namespace Prisma {
     courseId?: true
     semester?: true
     courseDescription?: true
+    prerequisites?: true
   }
 
   export type CurriculumCourseCountAggregateInputType = {
@@ -6885,6 +6790,7 @@ export namespace Prisma {
     yearLevel?: true
     semester?: true
     courseDescription?: true
+    prerequisites?: true
     _all?: true
   }
 
@@ -6981,6 +6887,7 @@ export namespace Prisma {
     yearLevel: number[]
     semester: string
     courseDescription: string | null
+    prerequisites: string | null
     _count: CurriculumCourseCountAggregateOutputType | null
     _avg: CurriculumCourseAvgAggregateOutputType | null
     _sum: CurriculumCourseSumAggregateOutputType | null
@@ -7009,6 +6916,7 @@ export namespace Prisma {
     yearLevel?: boolean
     semester?: boolean
     courseDescription?: boolean
+    prerequisites?: boolean
     curriculum?: boolean | CurriculumDefaultArgs<ExtArgs>
     course?: boolean | CoursesDefaultArgs<ExtArgs>
     instructors?: boolean | CurriculumCourse$instructorsArgs<ExtArgs>
@@ -7022,6 +6930,7 @@ export namespace Prisma {
     yearLevel?: boolean
     semester?: boolean
     courseDescription?: boolean
+    prerequisites?: boolean
     curriculum?: boolean | CurriculumDefaultArgs<ExtArgs>
     course?: boolean | CoursesDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["curriculumCourse"]>
@@ -7033,6 +6942,7 @@ export namespace Prisma {
     yearLevel?: boolean
     semester?: boolean
     courseDescription?: boolean
+    prerequisites?: boolean
     curriculum?: boolean | CurriculumDefaultArgs<ExtArgs>
     course?: boolean | CoursesDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["curriculumCourse"]>
@@ -7044,9 +6954,10 @@ export namespace Prisma {
     yearLevel?: boolean
     semester?: boolean
     courseDescription?: boolean
+    prerequisites?: boolean
   }
 
-  export type CurriculumCourseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "curriculumId" | "courseId" | "yearLevel" | "semester" | "courseDescription", ExtArgs["result"]["curriculumCourse"]>
+  export type CurriculumCourseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "curriculumId" | "courseId" | "yearLevel" | "semester" | "courseDescription" | "prerequisites", ExtArgs["result"]["curriculumCourse"]>
   export type CurriculumCourseInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     curriculum?: boolean | CurriculumDefaultArgs<ExtArgs>
     course?: boolean | CoursesDefaultArgs<ExtArgs>
@@ -7076,6 +6987,7 @@ export namespace Prisma {
       yearLevel: number[]
       semester: string
       courseDescription: string | null
+      prerequisites: string | null
     }, ExtArgs["result"]["curriculumCourse"]>
     composites: {}
   }
@@ -7508,6 +7420,7 @@ export namespace Prisma {
     readonly yearLevel: FieldRef<"CurriculumCourse", 'Int[]'>
     readonly semester: FieldRef<"CurriculumCourse", 'String'>
     readonly courseDescription: FieldRef<"CurriculumCourse", 'String'>
+    readonly prerequisites: FieldRef<"CurriculumCourse", 'String'>
   }
     
 
@@ -14926,8 +14839,6 @@ export namespace Prisma {
     courseCode: 'courseCode',
     title: 'title',
     units: 'units',
-    prerequisites: 'prerequisites',
-    courseDescription: 'courseDescription',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -14941,7 +14852,8 @@ export namespace Prisma {
     courseId: 'courseId',
     yearLevel: 'yearLevel',
     semester: 'semester',
-    courseDescription: 'courseDescription'
+    courseDescription: 'courseDescription',
+    prerequisites: 'prerequisites'
   };
 
   export type CurriculumCourseScalarFieldEnum = (typeof CurriculumCourseScalarFieldEnum)[keyof typeof CurriculumCourseScalarFieldEnum]
@@ -15228,7 +15140,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
-    courses?: CoursesListRelationFilter
     curriculumCourseAssignments?: CurriculumCourseListRelationFilter
     createdSyllabi?: SyllabusListRelationFilter
     assignedSyllabi?: SyllabusListRelationFilter
@@ -15246,7 +15157,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
     sessions?: SessionOrderByRelationAggregateInput
     accounts?: AccountOrderByRelationAggregateInput
-    courses?: CoursesOrderByRelationAggregateInput
     curriculumCourseAssignments?: CurriculumCourseOrderByRelationAggregateInput
     createdSyllabi?: SyllabusOrderByRelationAggregateInput
     assignedSyllabi?: SyllabusOrderByRelationAggregateInput
@@ -15267,7 +15177,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     sessions?: SessionListRelationFilter
     accounts?: AccountListRelationFilter
-    courses?: CoursesListRelationFilter
     curriculumCourseAssignments?: CurriculumCourseListRelationFilter
     createdSyllabi?: SyllabusListRelationFilter
     assignedSyllabi?: SyllabusListRelationFilter
@@ -15414,15 +15323,12 @@ export namespace Prisma {
     courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
-    prerequisites?: StringNullableFilter<"Courses"> | string | null
-    courseDescription?: StringNullableFilter<"Courses"> | string | null
     createdAt?: DateTimeFilter<"Courses"> | Date | string
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
     classes?: ClassComponentListRelationFilter
     curriculum?: CurriculumCourseListRelationFilter
     programs?: ProgramListRelationFilter
     syllabi?: SyllabusListRelationFilter
-    instructors?: UserListRelationFilter
   }
 
   export type CoursesOrderByWithRelationInput = {
@@ -15430,15 +15336,12 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
-    prerequisites?: SortOrderInput | SortOrder
-    courseDescription?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     classes?: ClassComponentOrderByRelationAggregateInput
     curriculum?: CurriculumCourseOrderByRelationAggregateInput
     programs?: ProgramOrderByRelationAggregateInput
     syllabi?: SyllabusOrderByRelationAggregateInput
-    instructors?: UserOrderByRelationAggregateInput
   }
 
   export type CoursesWhereUniqueInput = Prisma.AtLeast<{
@@ -15449,15 +15352,12 @@ export namespace Prisma {
     courseCode?: StringFilter<"Courses"> | string
     title?: StringFilter<"Courses"> | string
     units?: IntFilter<"Courses"> | number
-    prerequisites?: StringNullableFilter<"Courses"> | string | null
-    courseDescription?: StringNullableFilter<"Courses"> | string | null
     createdAt?: DateTimeFilter<"Courses"> | Date | string
     updatedAt?: DateTimeFilter<"Courses"> | Date | string
     classes?: ClassComponentListRelationFilter
     curriculum?: CurriculumCourseListRelationFilter
     programs?: ProgramListRelationFilter
     syllabi?: SyllabusListRelationFilter
-    instructors?: UserListRelationFilter
   }, "id">
 
   export type CoursesOrderByWithAggregationInput = {
@@ -15465,8 +15365,6 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
-    prerequisites?: SortOrderInput | SortOrder
-    courseDescription?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: CoursesCountOrderByAggregateInput
@@ -15484,8 +15382,6 @@ export namespace Prisma {
     courseCode?: StringWithAggregatesFilter<"Courses"> | string
     title?: StringWithAggregatesFilter<"Courses"> | string
     units?: IntWithAggregatesFilter<"Courses"> | number
-    prerequisites?: StringNullableWithAggregatesFilter<"Courses"> | string | null
-    courseDescription?: StringNullableWithAggregatesFilter<"Courses"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Courses"> | Date | string
   }
@@ -15500,6 +15396,7 @@ export namespace Prisma {
     yearLevel?: IntNullableListFilter<"CurriculumCourse">
     semester?: StringFilter<"CurriculumCourse"> | string
     courseDescription?: StringNullableFilter<"CurriculumCourse"> | string | null
+    prerequisites?: StringNullableFilter<"CurriculumCourse"> | string | null
     curriculum?: XOR<CurriculumScalarRelationFilter, CurriculumWhereInput>
     course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
     instructors?: UserListRelationFilter
@@ -15512,6 +15409,7 @@ export namespace Prisma {
     yearLevel?: SortOrder
     semester?: SortOrder
     courseDescription?: SortOrderInput | SortOrder
+    prerequisites?: SortOrderInput | SortOrder
     curriculum?: CurriculumOrderByWithRelationInput
     course?: CoursesOrderByWithRelationInput
     instructors?: UserOrderByRelationAggregateInput
@@ -15528,6 +15426,7 @@ export namespace Prisma {
     yearLevel?: IntNullableListFilter<"CurriculumCourse">
     semester?: StringFilter<"CurriculumCourse"> | string
     courseDescription?: StringNullableFilter<"CurriculumCourse"> | string | null
+    prerequisites?: StringNullableFilter<"CurriculumCourse"> | string | null
     curriculum?: XOR<CurriculumScalarRelationFilter, CurriculumWhereInput>
     course?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
     instructors?: UserListRelationFilter
@@ -15540,6 +15439,7 @@ export namespace Prisma {
     yearLevel?: SortOrder
     semester?: SortOrder
     courseDescription?: SortOrderInput | SortOrder
+    prerequisites?: SortOrderInput | SortOrder
     _count?: CurriculumCourseCountOrderByAggregateInput
     _avg?: CurriculumCourseAvgOrderByAggregateInput
     _max?: CurriculumCourseMaxOrderByAggregateInput
@@ -15557,6 +15457,7 @@ export namespace Prisma {
     yearLevel?: IntNullableListFilter<"CurriculumCourse">
     semester?: StringWithAggregatesFilter<"CurriculumCourse"> | string
     courseDescription?: StringNullableWithAggregatesFilter<"CurriculumCourse"> | string | null
+    prerequisites?: StringNullableWithAggregatesFilter<"CurriculumCourse"> | string | null
   }
 
   export type ClassComponentWhereInput = {
@@ -16078,7 +15979,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
@@ -16096,7 +15996,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
@@ -16114,7 +16013,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
@@ -16132,7 +16030,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
@@ -16289,15 +16186,12 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseCreateNestedManyWithoutCourseInput
     programs?: ProgramCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateInput = {
@@ -16305,15 +16199,12 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseUncheckedCreateNestedManyWithoutCourseInput
     programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUpdateInput = {
@@ -16321,15 +16212,12 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUpdateManyWithoutCourseNestedInput
     programs?: ProgramUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateInput = {
@@ -16337,15 +16225,12 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUncheckedUpdateManyWithoutCourseNestedInput
     programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesCreateManyInput = {
@@ -16353,8 +16238,6 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -16364,8 +16247,6 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16375,8 +16256,6 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16386,6 +16265,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     curriculum: CurriculumCreateNestedOneWithoutCoursesInput
     course: CoursesCreateNestedOneWithoutCurriculumInput
     instructors?: UserCreateNestedManyWithoutCurriculumCourseAssignmentsInput
@@ -16398,6 +16278,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     instructors?: UserUncheckedCreateNestedManyWithoutCurriculumCourseAssignmentsInput
   }
 
@@ -16406,6 +16287,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     curriculum?: CurriculumUpdateOneRequiredWithoutCoursesNestedInput
     course?: CoursesUpdateOneRequiredWithoutCurriculumNestedInput
     instructors?: UserUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
@@ -16418,6 +16300,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     instructors?: UserUncheckedUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
   }
 
@@ -16428,6 +16311,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
   }
 
   export type CurriculumCourseUpdateManyMutationInput = {
@@ -16435,6 +16319,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type CurriculumCourseUncheckedUpdateManyInput = {
@@ -16444,6 +16329,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ClassComponentCreateInput = {
@@ -17072,12 +16958,6 @@ export namespace Prisma {
     none?: AccountWhereInput
   }
 
-  export type CoursesListRelationFilter = {
-    every?: CoursesWhereInput
-    some?: CoursesWhereInput
-    none?: CoursesWhereInput
-  }
-
   export type CurriculumCourseListRelationFilter = {
     every?: CurriculumCourseWhereInput
     some?: CurriculumCourseWhereInput
@@ -17100,10 +16980,6 @@ export namespace Prisma {
   }
 
   export type AccountOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
-  export type CoursesOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -17219,6 +17095,16 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type CoursesListRelationFilter = {
+    every?: CoursesWhereInput
+    some?: CoursesWhereInput
+    none?: CoursesWhereInput
+  }
+
+  export type CoursesOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type ProgramCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
@@ -17284,12 +17170,6 @@ export namespace Prisma {
     none?: ProgramWhereInput
   }
 
-  export type UserListRelationFilter = {
-    every?: UserWhereInput
-    some?: UserWhereInput
-    none?: UserWhereInput
-  }
-
   export type ClassComponentOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -17298,17 +17178,11 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
-  export type UserOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
   export type CoursesCountOrderByAggregateInput = {
     id?: SortOrder
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
-    prerequisites?: SortOrder
-    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17322,8 +17196,6 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
-    prerequisites?: SortOrder
-    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17333,8 +17205,6 @@ export namespace Prisma {
     courseCode?: SortOrder
     title?: SortOrder
     units?: SortOrder
-    prerequisites?: SortOrder
-    courseDescription?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17377,6 +17247,16 @@ export namespace Prisma {
     isNot?: CoursesWhereInput
   }
 
+  export type UserListRelationFilter = {
+    every?: UserWhereInput
+    some?: UserWhereInput
+    none?: UserWhereInput
+  }
+
+  export type UserOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type CurriculumCourseCurriculumIdCourseIdCompoundUniqueInput = {
     curriculumId: string
     courseId: string
@@ -17389,6 +17269,7 @@ export namespace Prisma {
     yearLevel?: SortOrder
     semester?: SortOrder
     courseDescription?: SortOrder
+    prerequisites?: SortOrder
   }
 
   export type CurriculumCourseAvgOrderByAggregateInput = {
@@ -17401,6 +17282,7 @@ export namespace Prisma {
     courseId?: SortOrder
     semester?: SortOrder
     courseDescription?: SortOrder
+    prerequisites?: SortOrder
   }
 
   export type CurriculumCourseMinOrderByAggregateInput = {
@@ -17409,6 +17291,7 @@ export namespace Prisma {
     courseId?: SortOrder
     semester?: SortOrder
     courseDescription?: SortOrder
+    prerequisites?: SortOrder
   }
 
   export type CurriculumCourseSumOrderByAggregateInput = {
@@ -17837,12 +17720,6 @@ export namespace Prisma {
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
   }
 
-  export type CoursesCreateNestedManyWithoutInstructorsInput = {
-    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
-    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-  }
-
   export type CurriculumCourseCreateNestedManyWithoutInstructorsInput = {
     create?: XOR<CurriculumCourseCreateWithoutInstructorsInput, CurriculumCourseUncheckedCreateWithoutInstructorsInput> | CurriculumCourseCreateWithoutInstructorsInput[] | CurriculumCourseUncheckedCreateWithoutInstructorsInput[]
     connectOrCreate?: CurriculumCourseCreateOrConnectWithoutInstructorsInput | CurriculumCourseCreateOrConnectWithoutInstructorsInput[]
@@ -17874,12 +17751,6 @@ export namespace Prisma {
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
     createMany?: AccountCreateManyUserInputEnvelope
     connect?: AccountWhereUniqueInput | AccountWhereUniqueInput[]
-  }
-
-  export type CoursesUncheckedCreateNestedManyWithoutInstructorsInput = {
-    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
-    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
   }
 
   export type CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput = {
@@ -17949,19 +17820,6 @@ export namespace Prisma {
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
   }
 
-  export type CoursesUpdateManyWithoutInstructorsNestedInput = {
-    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
-    upsert?: CoursesUpsertWithWhereUniqueWithoutInstructorsInput | CoursesUpsertWithWhereUniqueWithoutInstructorsInput[]
-    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    update?: CoursesUpdateWithWhereUniqueWithoutInstructorsInput | CoursesUpdateWithWhereUniqueWithoutInstructorsInput[]
-    updateMany?: CoursesUpdateManyWithWhereWithoutInstructorsInput | CoursesUpdateManyWithWhereWithoutInstructorsInput[]
-    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
-  }
-
   export type CurriculumCourseUpdateManyWithoutInstructorsNestedInput = {
     create?: XOR<CurriculumCourseCreateWithoutInstructorsInput, CurriculumCourseUncheckedCreateWithoutInstructorsInput> | CurriculumCourseCreateWithoutInstructorsInput[] | CurriculumCourseUncheckedCreateWithoutInstructorsInput[]
     connectOrCreate?: CurriculumCourseCreateOrConnectWithoutInstructorsInput | CurriculumCourseCreateOrConnectWithoutInstructorsInput[]
@@ -18028,19 +17886,6 @@ export namespace Prisma {
     update?: AccountUpdateWithWhereUniqueWithoutUserInput | AccountUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AccountUpdateManyWithWhereWithoutUserInput | AccountUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AccountScalarWhereInput | AccountScalarWhereInput[]
-  }
-
-  export type CoursesUncheckedUpdateManyWithoutInstructorsNestedInput = {
-    create?: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput> | CoursesCreateWithoutInstructorsInput[] | CoursesUncheckedCreateWithoutInstructorsInput[]
-    connectOrCreate?: CoursesCreateOrConnectWithoutInstructorsInput | CoursesCreateOrConnectWithoutInstructorsInput[]
-    upsert?: CoursesUpsertWithWhereUniqueWithoutInstructorsInput | CoursesUpsertWithWhereUniqueWithoutInstructorsInput[]
-    set?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    disconnect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    delete?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    connect?: CoursesWhereUniqueInput | CoursesWhereUniqueInput[]
-    update?: CoursesUpdateWithWhereUniqueWithoutInstructorsInput | CoursesUpdateWithWhereUniqueWithoutInstructorsInput[]
-    updateMany?: CoursesUpdateManyWithWhereWithoutInstructorsInput | CoursesUpdateManyWithWhereWithoutInstructorsInput[]
-    deleteMany?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
   }
 
   export type CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput = {
@@ -18232,12 +18077,6 @@ export namespace Prisma {
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
-  export type UserCreateNestedManyWithoutCoursesInput = {
-    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-  }
-
   export type ClassComponentUncheckedCreateNestedManyWithoutCourseInput = {
     create?: XOR<ClassComponentCreateWithoutCourseInput, ClassComponentUncheckedCreateWithoutCourseInput> | ClassComponentCreateWithoutCourseInput[] | ClassComponentUncheckedCreateWithoutCourseInput[]
     connectOrCreate?: ClassComponentCreateOrConnectWithoutCourseInput | ClassComponentCreateOrConnectWithoutCourseInput[]
@@ -18263,12 +18102,6 @@ export namespace Prisma {
     connectOrCreate?: SyllabusCreateOrConnectWithoutCoursesInput | SyllabusCreateOrConnectWithoutCoursesInput[]
     createMany?: SyllabusCreateManyCoursesInputEnvelope
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
-  }
-
-  export type UserUncheckedCreateNestedManyWithoutCoursesInput = {
-    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
   export type IntFieldUpdateOperationsInput = {
@@ -18334,19 +18167,6 @@ export namespace Prisma {
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
   }
 
-  export type UserUpdateManyWithoutCoursesNestedInput = {
-    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
-    upsert?: UserUpsertWithWhereUniqueWithoutCoursesInput | UserUpsertWithWhereUniqueWithoutCoursesInput[]
-    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    update?: UserUpdateWithWhereUniqueWithoutCoursesInput | UserUpdateWithWhereUniqueWithoutCoursesInput[]
-    updateMany?: UserUpdateManyWithWhereWithoutCoursesInput | UserUpdateManyWithWhereWithoutCoursesInput[]
-    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
-  }
-
   export type ClassComponentUncheckedUpdateManyWithoutCourseNestedInput = {
     create?: XOR<ClassComponentCreateWithoutCourseInput, ClassComponentUncheckedCreateWithoutCourseInput> | ClassComponentCreateWithoutCourseInput[] | ClassComponentUncheckedCreateWithoutCourseInput[]
     connectOrCreate?: ClassComponentCreateOrConnectWithoutCourseInput | ClassComponentCreateOrConnectWithoutCourseInput[]
@@ -18400,19 +18220,6 @@ export namespace Prisma {
     update?: SyllabusUpdateWithWhereUniqueWithoutCoursesInput | SyllabusUpdateWithWhereUniqueWithoutCoursesInput[]
     updateMany?: SyllabusUpdateManyWithWhereWithoutCoursesInput | SyllabusUpdateManyWithWhereWithoutCoursesInput[]
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
-  }
-
-  export type UserUncheckedUpdateManyWithoutCoursesNestedInput = {
-    create?: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput> | UserCreateWithoutCoursesInput[] | UserUncheckedCreateWithoutCoursesInput[]
-    connectOrCreate?: UserCreateOrConnectWithoutCoursesInput | UserCreateOrConnectWithoutCoursesInput[]
-    upsert?: UserUpsertWithWhereUniqueWithoutCoursesInput | UserUpsertWithWhereUniqueWithoutCoursesInput[]
-    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
-    update?: UserUpdateWithWhereUniqueWithoutCoursesInput | UserUpdateWithWhereUniqueWithoutCoursesInput[]
-    updateMany?: UserUpdateManyWithWhereWithoutCoursesInput | UserUpdateManyWithWhereWithoutCoursesInput[]
-    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
   }
 
   export type CurriculumCourseCreateyearLevelInput = {
@@ -19019,46 +18826,12 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
-  export type CoursesCreateWithoutInstructorsInput = {
-    id?: string
-    courseCode: string
-    title: string
-    units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentCreateNestedManyWithoutCourseInput
-    curriculum?: CurriculumCourseCreateNestedManyWithoutCourseInput
-    programs?: ProgramCreateNestedManyWithoutCoursesInput
-    syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-  }
-
-  export type CoursesUncheckedCreateWithoutInstructorsInput = {
-    id?: string
-    courseCode: string
-    title: string
-    units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
-    curriculum?: CurriculumCourseUncheckedCreateNestedManyWithoutCourseInput
-    programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
-    syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-  }
-
-  export type CoursesCreateOrConnectWithoutInstructorsInput = {
-    where: CoursesWhereUniqueInput
-    create: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput>
-  }
-
   export type CurriculumCourseCreateWithoutInstructorsInput = {
     id?: string
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     curriculum: CurriculumCreateNestedOneWithoutCoursesInput
     course: CoursesCreateNestedOneWithoutCurriculumInput
   }
@@ -19070,6 +18843,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
   }
 
   export type CurriculumCourseCreateOrConnectWithoutInstructorsInput = {
@@ -19249,36 +19023,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Account"> | Date | string
   }
 
-  export type CoursesUpsertWithWhereUniqueWithoutInstructorsInput = {
-    where: CoursesWhereUniqueInput
-    update: XOR<CoursesUpdateWithoutInstructorsInput, CoursesUncheckedUpdateWithoutInstructorsInput>
-    create: XOR<CoursesCreateWithoutInstructorsInput, CoursesUncheckedCreateWithoutInstructorsInput>
-  }
-
-  export type CoursesUpdateWithWhereUniqueWithoutInstructorsInput = {
-    where: CoursesWhereUniqueInput
-    data: XOR<CoursesUpdateWithoutInstructorsInput, CoursesUncheckedUpdateWithoutInstructorsInput>
-  }
-
-  export type CoursesUpdateManyWithWhereWithoutInstructorsInput = {
-    where: CoursesScalarWhereInput
-    data: XOR<CoursesUpdateManyMutationInput, CoursesUncheckedUpdateManyWithoutInstructorsInput>
-  }
-
-  export type CoursesScalarWhereInput = {
-    AND?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
-    OR?: CoursesScalarWhereInput[]
-    NOT?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
-    id?: StringFilter<"Courses"> | string
-    courseCode?: StringFilter<"Courses"> | string
-    title?: StringFilter<"Courses"> | string
-    units?: IntFilter<"Courses"> | number
-    prerequisites?: StringNullableFilter<"Courses"> | string | null
-    courseDescription?: StringNullableFilter<"Courses"> | string | null
-    createdAt?: DateTimeFilter<"Courses"> | Date | string
-    updatedAt?: DateTimeFilter<"Courses"> | Date | string
-  }
-
   export type CurriculumCourseUpsertWithWhereUniqueWithoutInstructorsInput = {
     where: CurriculumCourseWhereUniqueInput
     update: XOR<CurriculumCourseUpdateWithoutInstructorsInput, CurriculumCourseUncheckedUpdateWithoutInstructorsInput>
@@ -19305,6 +19049,7 @@ export namespace Prisma {
     yearLevel?: IntNullableListFilter<"CurriculumCourse">
     semester?: StringFilter<"CurriculumCourse"> | string
     courseDescription?: StringNullableFilter<"CurriculumCourse"> | string | null
+    prerequisites?: StringNullableFilter<"CurriculumCourse"> | string | null
   }
 
   export type SyllabusUpsertWithWhereUniqueWithoutCreatorInput = {
@@ -19370,14 +19115,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseCreateNestedManyWithoutCourseInput
     syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateWithoutProgramsInput = {
@@ -19385,14 +19127,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseUncheckedCreateNestedManyWithoutCourseInput
     syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesCreateOrConnectWithoutProgramsInput = {
@@ -19416,11 +19155,24 @@ export namespace Prisma {
     data: XOR<CoursesUpdateManyMutationInput, CoursesUncheckedUpdateManyWithoutProgramsInput>
   }
 
+  export type CoursesScalarWhereInput = {
+    AND?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+    OR?: CoursesScalarWhereInput[]
+    NOT?: CoursesScalarWhereInput | CoursesScalarWhereInput[]
+    id?: StringFilter<"Courses"> | string
+    courseCode?: StringFilter<"Courses"> | string
+    title?: StringFilter<"Courses"> | string
+    units?: IntFilter<"Courses"> | number
+    createdAt?: DateTimeFilter<"Courses"> | Date | string
+    updatedAt?: DateTimeFilter<"Courses"> | Date | string
+  }
+
   export type CurriculumCourseCreateWithoutCurriculumInput = {
     id?: string
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     course: CoursesCreateNestedOneWithoutCurriculumInput
     instructors?: UserCreateNestedManyWithoutCurriculumCourseAssignmentsInput
   }
@@ -19431,6 +19183,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     instructors?: UserUncheckedCreateNestedManyWithoutCurriculumCourseAssignmentsInput
   }
 
@@ -19559,6 +19312,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     curriculum: CurriculumCreateNestedOneWithoutCoursesInput
     instructors?: UserCreateNestedManyWithoutCurriculumCourseAssignmentsInput
   }
@@ -19569,6 +19323,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
     instructors?: UserUncheckedCreateNestedManyWithoutCurriculumCourseAssignmentsInput
   }
 
@@ -19657,45 +19412,6 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
-  export type UserCreateWithoutCoursesInput = {
-    id: string
-    name: string
-    title?: string | null
-    email: string
-    emailVerified?: boolean
-    image?: string | null
-    role?: $Enums.Role
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    sessions?: SessionCreateNestedManyWithoutUserInput
-    accounts?: AccountCreateNestedManyWithoutUserInput
-    curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
-    createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
-    assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
-  }
-
-  export type UserUncheckedCreateWithoutCoursesInput = {
-    id: string
-    name: string
-    title?: string | null
-    email: string
-    emailVerified?: boolean
-    image?: string | null
-    role?: $Enums.Role
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
-    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
-    createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
-    assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
-  }
-
-  export type UserCreateOrConnectWithoutCoursesInput = {
-    where: UserWhereUniqueInput
-    create: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput>
-  }
-
   export type ClassComponentUpsertWithWhereUniqueWithoutCourseInput = {
     where: ClassComponentWhereUniqueInput
     update: XOR<ClassComponentUpdateWithoutCourseInput, ClassComponentUncheckedUpdateWithoutCourseInput>
@@ -19780,37 +19496,6 @@ export namespace Prisma {
     data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutCoursesInput>
   }
 
-  export type UserUpsertWithWhereUniqueWithoutCoursesInput = {
-    where: UserWhereUniqueInput
-    update: XOR<UserUpdateWithoutCoursesInput, UserUncheckedUpdateWithoutCoursesInput>
-    create: XOR<UserCreateWithoutCoursesInput, UserUncheckedCreateWithoutCoursesInput>
-  }
-
-  export type UserUpdateWithWhereUniqueWithoutCoursesInput = {
-    where: UserWhereUniqueInput
-    data: XOR<UserUpdateWithoutCoursesInput, UserUncheckedUpdateWithoutCoursesInput>
-  }
-
-  export type UserUpdateManyWithWhereWithoutCoursesInput = {
-    where: UserScalarWhereInput
-    data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutCoursesInput>
-  }
-
-  export type UserScalarWhereInput = {
-    AND?: UserScalarWhereInput | UserScalarWhereInput[]
-    OR?: UserScalarWhereInput[]
-    NOT?: UserScalarWhereInput | UserScalarWhereInput[]
-    id?: StringFilter<"User"> | string
-    name?: StringFilter<"User"> | string
-    title?: StringNullableFilter<"User"> | string | null
-    email?: StringFilter<"User"> | string
-    emailVerified?: BoolFilter<"User"> | boolean
-    image?: StringNullableFilter<"User"> | string | null
-    role?: EnumRoleFilter<"User"> | $Enums.Role
-    createdAt?: DateTimeFilter<"User"> | Date | string
-    updatedAt?: DateTimeFilter<"User"> | Date | string
-  }
-
   export type CurriculumCreateWithoutCoursesInput = {
     id?: string
     name: string
@@ -19837,14 +19522,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
     programs?: ProgramCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateWithoutCurriculumInput = {
@@ -19852,14 +19534,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
     programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesCreateOrConnectWithoutCurriculumInput = {
@@ -19879,7 +19558,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
   }
@@ -19896,7 +19574,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
   }
@@ -19949,14 +19626,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
     programs?: ProgramUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateWithoutCurriculumInput = {
@@ -19964,14 +19638,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
     programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
   export type UserUpsertWithWhereUniqueWithoutCurriculumCourseAssignmentsInput = {
@@ -19990,19 +19661,31 @@ export namespace Prisma {
     data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutCurriculumCourseAssignmentsInput>
   }
 
+  export type UserScalarWhereInput = {
+    AND?: UserScalarWhereInput | UserScalarWhereInput[]
+    OR?: UserScalarWhereInput[]
+    NOT?: UserScalarWhereInput | UserScalarWhereInput[]
+    id?: StringFilter<"User"> | string
+    name?: StringFilter<"User"> | string
+    title?: StringNullableFilter<"User"> | string | null
+    email?: StringFilter<"User"> | string
+    emailVerified?: BoolFilter<"User"> | boolean
+    image?: StringNullableFilter<"User"> | string | null
+    role?: EnumRoleFilter<"User"> | $Enums.Role
+    createdAt?: DateTimeFilter<"User"> | Date | string
+    updatedAt?: DateTimeFilter<"User"> | Date | string
+  }
+
   export type CoursesCreateWithoutClassesInput = {
     id?: string
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     curriculum?: CurriculumCourseCreateNestedManyWithoutCourseInput
     programs?: ProgramCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusCreateNestedManyWithoutCoursesInput
-    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateWithoutClassesInput = {
@@ -20010,14 +19693,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     curriculum?: CurriculumCourseUncheckedCreateNestedManyWithoutCourseInput
     programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
     syllabi?: SyllabusUncheckedCreateNestedManyWithoutCoursesInput
-    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesCreateOrConnectWithoutClassesInput = {
@@ -20041,14 +19721,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     curriculum?: CurriculumCourseUpdateManyWithoutCourseNestedInput
     programs?: ProgramUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateWithoutClassesInput = {
@@ -20056,14 +19733,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     curriculum?: CurriculumCourseUncheckedUpdateManyWithoutCourseNestedInput
     programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
   export type TemplateCreateWithoutSyllabusInput = {
@@ -20104,14 +19778,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseCreateNestedManyWithoutCourseInput
     programs?: ProgramCreateNestedManyWithoutCoursesInput
-    instructors?: UserCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesUncheckedCreateWithoutSyllabiInput = {
@@ -20119,14 +19790,11 @@ export namespace Prisma {
     courseCode: string
     title: string
     units: number
-    prerequisites?: string | null
-    courseDescription?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     classes?: ClassComponentUncheckedCreateNestedManyWithoutCourseInput
     curriculum?: CurriculumCourseUncheckedCreateNestedManyWithoutCourseInput
     programs?: ProgramUncheckedCreateNestedManyWithoutCoursesInput
-    instructors?: UserUncheckedCreateNestedManyWithoutCoursesInput
   }
 
   export type CoursesCreateOrConnectWithoutSyllabiInput = {
@@ -20167,7 +19835,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
   }
@@ -20184,7 +19851,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
   }
@@ -20206,7 +19872,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     accounts?: AccountCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
   }
@@ -20223,7 +19888,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
   }
@@ -20288,14 +19952,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUpdateManyWithoutCourseNestedInput
     programs?: ProgramUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateWithoutSyllabiInput = {
@@ -20303,14 +19964,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUncheckedUpdateManyWithoutCourseNestedInput
     programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
   export type CurriculumUpsertWithoutSyllabiInput = {
@@ -20363,7 +20021,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
   }
@@ -20380,7 +20037,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
   }
@@ -20484,7 +20140,6 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
@@ -20501,7 +20156,6 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
@@ -20534,7 +20188,6 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
@@ -20551,7 +20204,6 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
@@ -20568,7 +20220,6 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
-    courses?: CoursesCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
@@ -20585,7 +20236,6 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
-    courses?: CoursesUncheckedCreateNestedManyWithoutInstructorsInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
@@ -20618,7 +20268,6 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
@@ -20635,7 +20284,6 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
@@ -20763,52 +20411,12 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type CoursesUpdateWithoutInstructorsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUpdateManyWithoutCourseNestedInput
-    curriculum?: CurriculumCourseUpdateManyWithoutCourseNestedInput
-    programs?: ProgramUpdateManyWithoutCoursesNestedInput
-    syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-  }
-
-  export type CoursesUncheckedUpdateWithoutInstructorsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
-    curriculum?: CurriculumCourseUncheckedUpdateManyWithoutCourseNestedInput
-    programs?: ProgramUncheckedUpdateManyWithoutCoursesNestedInput
-    syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-  }
-
-  export type CoursesUncheckedUpdateManyWithoutInstructorsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    courseCode?: StringFieldUpdateOperationsInput | string
-    title?: StringFieldUpdateOperationsInput | string
-    units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
   export type CurriculumCourseUpdateWithoutInstructorsInput = {
     id?: StringFieldUpdateOperationsInput | string
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     curriculum?: CurriculumUpdateOneRequiredWithoutCoursesNestedInput
     course?: CoursesUpdateOneRequiredWithoutCurriculumNestedInput
   }
@@ -20820,6 +20428,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type CurriculumCourseUncheckedUpdateManyWithoutInstructorsInput = {
@@ -20829,6 +20438,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SyllabusUpdateWithoutCreatorInput = {
@@ -20973,14 +20583,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUpdateManyWithoutCourseNestedInput
     syllabi?: SyllabusUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateWithoutProgramsInput = {
@@ -20988,14 +20595,11 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     classes?: ClassComponentUncheckedUpdateManyWithoutCourseNestedInput
     curriculum?: CurriculumCourseUncheckedUpdateManyWithoutCourseNestedInput
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
-    instructors?: UserUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
   export type CoursesUncheckedUpdateManyWithoutProgramsInput = {
@@ -21003,8 +20607,6 @@ export namespace Prisma {
     courseCode?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     units?: IntFieldUpdateOperationsInput | number
-    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
-    courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21015,6 +20617,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
   }
 
   export type SyllabusCreateManyCurriculumInput = {
@@ -21044,6 +20647,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     course?: CoursesUpdateOneRequiredWithoutCurriculumNestedInput
     instructors?: UserUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
   }
@@ -21054,6 +20658,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     instructors?: UserUncheckedUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
   }
 
@@ -21063,6 +20668,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SyllabusUpdateWithoutCurriculumInput = {
@@ -21145,6 +20751,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseCreateyearLevelInput | number[]
     semester: string
     courseDescription?: string | null
+    prerequisites?: string | null
   }
 
   export type SyllabusCreateManyCoursesInput = {
@@ -21192,6 +20799,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     curriculum?: CurriculumUpdateOneRequiredWithoutCoursesNestedInput
     instructors?: UserUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
   }
@@ -21202,6 +20810,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
     instructors?: UserUncheckedUpdateManyWithoutCurriculumCourseAssignmentsNestedInput
   }
 
@@ -21211,6 +20820,7 @@ export namespace Prisma {
     yearLevel?: CurriculumCourseUpdateyearLevelInput | number[]
     semester?: StringFieldUpdateOperationsInput | string
     courseDescription?: NullableStringFieldUpdateOperationsInput | string | null
+    prerequisites?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ProgramUpdateWithoutCoursesInput = {
@@ -21302,52 +20912,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type UserUpdateWithoutCoursesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    title?: NullableStringFieldUpdateOperationsInput | string | null
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
-    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    sessions?: SessionUpdateManyWithoutUserNestedInput
-    accounts?: AccountUpdateManyWithoutUserNestedInput
-    curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
-    createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
-    assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
-  }
-
-  export type UserUncheckedUpdateWithoutCoursesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    title?: NullableStringFieldUpdateOperationsInput | string | null
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
-    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
-    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
-    createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
-    assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
-  }
-
-  export type UserUncheckedUpdateManyWithoutCoursesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    title?: NullableStringFieldUpdateOperationsInput | string | null
-    email?: StringFieldUpdateOperationsInput | string
-    emailVerified?: BoolFieldUpdateOperationsInput | boolean
-    image?: NullableStringFieldUpdateOperationsInput | string | null
-    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
   export type UserUpdateWithoutCurriculumCourseAssignmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -21360,7 +20924,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
   }
@@ -21377,7 +20940,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
   }
@@ -21406,7 +20968,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accounts?: AccountUpdateManyWithoutUserNestedInput
-    courses?: CoursesUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
   }
@@ -21423,7 +20984,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
-    courses?: CoursesUncheckedUpdateManyWithoutInstructorsNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
   }

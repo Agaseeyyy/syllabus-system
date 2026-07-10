@@ -276,12 +276,16 @@ async function getSyllabusContext(syllabusId) {
       courses: {
         select: {
           title: true,
-          courseDescription: true,
           programs: {
             select: {
               name: true,
             },
           },
+        },
+      },
+      curriculum: {
+        select: {
+          courseDescription: true,
         },
       },
       template: {
@@ -300,7 +304,7 @@ async function getSyllabusContext(syllabusId) {
     course: syllabus.courses,
     template: syllabus.template,
     yearLevel: syllabus.yearLevel,
-    effectiveCourseDescription: syllabus.courses.courseDescription,
+    effectiveCourseDescription: syllabus.curriculum?.courseDescription ?? "",
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
   };
 }

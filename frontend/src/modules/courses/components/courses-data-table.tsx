@@ -68,7 +68,6 @@ export function CoursesDataTable({
       (row) =>
         row.courseCode.toLowerCase().includes(q) ||
         row.title.toLowerCase().includes(q) ||
-        (row.prerequisites?.toLowerCase().includes(q) ?? false) ||
         row.programs.some(
           (p) =>
             p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q),

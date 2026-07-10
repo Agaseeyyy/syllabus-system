@@ -135,9 +135,7 @@ async function createDraft(data, options = {}) {
       courseCode: true,
       title: true,
       units: true,
-      courseDescription: true,
       programs: { select: { name: true } },
-      instructors: { select: { name: true, email: true, title: true } },
     },
   });
   if (!course) throw new AppError("Course not found", 404);
@@ -146,8 +144,10 @@ async function createDraft(data, options = {}) {
     where: {
       curriculumId_courseId: { curriculumId, courseId },
     },
-    include: {
-      instructors: { select: { id: true } },
+    select: {
+      courseDescription: true,
+      prerequisites: true,
+      instructors: { select: { id: true, name: true, email: true, title: true } },
     },
   });
 
@@ -177,6 +177,13 @@ async function createDraft(data, options = {}) {
         template.structure,
         {
           course,
+          curriculum: curriculumCourse
+            ? {
+                courseDescription: curriculumCourse.courseDescription,
+                prerequisites: curriculumCourse.prerequisites,
+                instructors: curriculumCourse.instructors,
+              }
+            : null,
           academicYear: parsedData.data.academicYear,
           semester: parsedData.data.semester,
           yearLevel: parsedData.data.yearLevel,

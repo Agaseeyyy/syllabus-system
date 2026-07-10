@@ -103,7 +103,7 @@ export function CourseFormFields({
             key={`cd-${course?.id}-${open}`}
             defaultValue={
               (formState?.formData?.courseDescription as string) ||
-              (mode === "edit" ? (course?.courseDescription ?? "") : "") ||
+              (mode === "edit" ? "" : "") ||
               ""
             }
             aria-invalid={!!formState?.errors?.courseDescription}

@@ -56,7 +56,7 @@ function inferCourseMetadataByVariableName(name, meta) {
     key === "overview" ||
     key === "courseoverview" ||
     (key.includes("course") && key.includes("description"));
-  if (descMatch) return course.courseDescription ?? "";
+  if (descMatch) return meta.curriculum?.courseDescription ?? "";
 
   if (key === "semester") return semester ?? "";
 
@@ -93,6 +93,7 @@ function buildExactCourseMetadataValues({
   academicYear,
   semester,
   yearLevel,
+  curriculum,
 }) {
   const unitsStr =
     course.units === undefined || course.units === null
@@ -108,9 +109,9 @@ function buildExactCourseMetadataValues({
     course_code: course.courseCode ?? "",
     courseCode: course.courseCode ?? "",
     code: course.courseCode ?? "",
-    course_description: course.courseDescription ?? "",
-    courseDescription: course.courseDescription ?? "",
-    description: course.courseDescription ?? "",
+    course_description: curriculum?.courseDescription ?? "",
+    courseDescription: curriculum?.courseDescription ?? "",
+    description: curriculum?.courseDescription ?? "",
     units: unitsStr,
     semester: semester ?? "",
     academic_year: academicYear ?? "",
@@ -167,7 +168,7 @@ function applyCourseMetadataToContents(contents, structure, meta) {
 
 function valueForVariableBinding(binding, meta) {
   const key = fieldBindingKey(binding);
-  const instructors = meta.course?.instructors;
+  const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
 
   if (!Array.isArray(instructors) || instructors.length === 0) {
     return undefined;
@@ -195,7 +196,7 @@ function applyBoundLoopsToContents(contents, structure, meta) {
   for (const loop of structure?.loops ?? []) {
     if (loop?.binding !== "course.instructors") continue;
 
-    const instructors = meta.course?.instructors;
+    const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
     if (!Array.isArray(instructors) || instructors.length === 0) continue;
 
     const existingRows = Array.isArray(contents[loop.name])

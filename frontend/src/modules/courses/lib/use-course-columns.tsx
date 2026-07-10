@@ -48,24 +48,6 @@ export function createCourseColumns(
       ),
     },
     {
-      id: "prerequisites",
-      header: "PREREQUISITES",
-      cell: ({ row }) => {
-        const p = row.original.prerequisites?.trim();
-        if (!p) {
-          return <span className="text-muted-foreground text-sm">—</span>;
-        }
-        return (
-          <p
-            className="max-w-xs text-sm leading-snug text-muted-foreground line-clamp-2"
-            title={p}
-          >
-            {p}
-          </p>
-        );
-      },
-    },
-    {
       id: "hours",
       header: "HOURS",
       cell: ({ row }) => (

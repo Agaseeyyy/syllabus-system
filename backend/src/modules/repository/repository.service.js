@@ -11,19 +11,19 @@ async function listRepository() {
       archived: true,
       deprecated: true,
       academicYear: true,
+      instructors: {
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          email: true,
+          title: true,
+        },
+      },
       courses: {
         select: {
           courseCode: true,
           title: true,
-          instructors: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-              email: true,
-              title: true,
-            },
-          },
           programs: {
             select: {
               id: true,
@@ -46,7 +46,7 @@ async function listRepository() {
     academicYear: item.academicYear,
     archived: item.archived,
     deprecated: item.deprecated,
-    instructors: item.courses.instructors,
+    instructors: item.instructors,
     programs: item.courses.programs,
   }));
 }
@@ -59,19 +59,19 @@ async function findRepositoryById(id) {
       semester: true,
       archived: true,
       academicYear: true,
+      instructors: {
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          email: true,
+          title: true,
+        },
+      },
       courses: {
         select: {
           courseCode: true,
           title: true,
-          instructors: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-              email: true,
-              title: true,
-            },
-          },
           programs: {
             select: {
               id: true,
@@ -91,7 +91,7 @@ async function findRepositoryById(id) {
     archived: repository.archived,
     academicYear: repository.academicYear,
     course: repository.courses,
-    instructors: repository.courses.instructors,
+    instructors: repository.instructors,
     programs: repository.courses.programs,
   };
 }
@@ -104,19 +104,19 @@ async function previewRepositoryById(id) {
       semester: true,
       archived: true,
       academicYear: true,
+      instructors: {
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          email: true,
+          title: true,
+        },
+      },
       courses: {
         select: {
           courseCode: true,
           title: true,
-          instructors: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-              email: true,
-              title: true,
-            },
-          },
           programs: {
             select: {
               id: true,
@@ -138,6 +138,8 @@ async function previewRepositoryById(id) {
 
   return {
     course: repository.courses,
+    instructors: repository.instructors,
+    programs: repository.courses.programs,
     buffer: await convertDocxBufferToPdf(buffer),
     filename: `${repository.courses.courseCode || "syllabus"}-preview.pdf`,
   };

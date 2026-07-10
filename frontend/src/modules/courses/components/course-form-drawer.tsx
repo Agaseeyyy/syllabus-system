@@ -36,13 +36,13 @@ const curriculumEntrySchema = z.object({
     .min(1, "At least one year"),
   semester: z.string().min(1, "Semester is required"),
   courseDescription: z.string().optional().nullable(),
+  prerequisites: z.string().optional().nullable(),
 });
 
 const courseSchema = z.object({
   courseCode: z.string().min(1, "Course code is required"),
   title: z.string().min(1, "Title is required"),
   units: z.coerce.number().int().min(1, "Units must be at least 1"),
-  courseDescription: z.string().optional().nullable(),
   curriculumEntries: z
     .array(curriculumEntrySchema)
     .min(1, "At least one curriculum entry is required"),
@@ -71,7 +71,6 @@ export function CourseFormDrawer({
       courseCode: "",
       title: "",
       units: 3,
-      courseDescription: "",
       curriculumEntries: [],
     },
   });
@@ -89,12 +88,12 @@ export function CourseFormDrawer({
         courseCode: course.courseCode,
         title: course.title,
         units: course.units,
-        courseDescription: course.courseDescription ?? "",
         curriculumEntries: course.curriculum.map((entry) => ({
           curriculumId: entry.curriculumId,
           yearLevel: entry.yearLevel,
           semester: entry.semester,
           courseDescription: entry.courseDescription ?? "",
+          prerequisites: entry.prerequisites ?? "",
         })),
       });
     } else {
@@ -102,7 +101,6 @@ export function CourseFormDrawer({
         courseCode: "",
         title: "",
         units: 3,
-        courseDescription: "",
         curriculumEntries: [],
       });
     }
@@ -176,19 +174,6 @@ export function CourseFormDrawer({
                 </FormItem>
               )}
             />
-            <FormField
-              control={control}
-              name="courseDescription"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Course Description</FormLabel>
-                  <FormControl>
-                    <Textarea rows={3} {...field} value={field.value ?? ""} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -203,6 +188,7 @@ export function CourseFormDrawer({
                       yearLevel: [1],
                       semester: "1st",
                       courseDescription: "",
+                      prerequisites: "",
                     })
                   }
                 >
@@ -298,6 +284,40 @@ export function CourseFormDrawer({
                         )}
                       />
                     </div>
+                    <FormField
+                      control={control}
+                      name={`curriculumEntries.${index}.prerequisites`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Prerequisites (this curriculum)</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g. CS 100, MATH 21"
+                              {...field}
+                              value={field.value ?? ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={control}
+                      name={`curriculumEntries.${index}.courseDescription`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Course Description (this curriculum)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              rows={3}
+                              {...field}
+                              value={field.value ?? ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 ))}
               </div>

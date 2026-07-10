@@ -12,6 +12,7 @@ const COURSE_INCLUDE = {
       yearLevel: true,
       semester: true,
       courseDescription: true,
+      prerequisites: true,
       curriculum: { select: { id: true, name: true } },
       instructors: { select: { id: true, name: true, email: true } },
     },
@@ -25,8 +26,6 @@ async function findCourses() {
       courseCode: true,
       title: true,
       units: true,
-      prerequisites: true,
-      courseDescription: true,
       classes: { select: { type: true, hours: true } },
       programs: { select: { id: true, name: true } },
       curriculum: {
@@ -37,6 +36,7 @@ async function findCourses() {
           yearLevel: true,
           semester: true,
           courseDescription: true,
+          prerequisites: true,
           curriculum: { select: { id: true, name: true } },
           instructors: { select: { id: true, name: true, email: true } },
         },
@@ -53,8 +53,6 @@ async function findCoursesAsLookup({ instructorId }) {
       courseCode: true,
       title: true,
       units: true,
-      prerequisites: true,
-      courseDescription: true,
       classes: { select: { type: true, hours: true } },
       programs: { select: { id: true, name: true } },
       curriculum: {
@@ -65,20 +63,16 @@ async function findCoursesAsLookup({ instructorId }) {
           yearLevel: true,
           semester: true,
           courseDescription: true,
+          prerequisites: true,
           curriculum: { select: { id: true, name: true } },
           instructors: { select: { id: true, name: true, email: true } },
         },
       },
     },
     where: {
-      OR: [
-        { instructors: { some: { id: instructorId } } },
-        {
-          curriculum: {
-            some: { instructors: { some: { id: instructorId } } },
-          },
-        },
-      ],
+      curriculum: {
+        some: { instructors: { some: { id: instructorId } } },
+      },
     },
   });
 
@@ -133,6 +127,7 @@ function normalizeCurriculumEntries(entries) {
       yearLevel: yearLevel.map((n) => Number(n)),
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
+      prerequisites: entry.prerequisites || null,
     };
   });
 }
@@ -142,8 +137,6 @@ async function createCourse(payload) {
     courseCode,
     title,
     units,
-    prerequisites,
-    courseDescription,
     programIds: rawProgramIds,
     programId,
     curriculumEntries: rawEntries,
@@ -169,8 +162,6 @@ async function createCourse(payload) {
       courseCode,
       title,
       units: Number(units),
-      prerequisites: prerequisites || null,
-      courseDescription: courseDescription || null,
       programs: { connect: programIds.map((id) => ({ id })) },
       ...(Array.isArray(classes) && classes.length > 0
         ? {
@@ -205,8 +196,6 @@ async function updateCourse({ courseId, data }) {
     courseCode,
     title,
     units,
-    prerequisites,
-    courseDescription,
     programIds: rawProgramIds,
     programId,
     curriculumEntries: rawEntries,
@@ -219,8 +208,6 @@ async function updateCourse({ courseId, data }) {
     "courseCode",
     "title",
     "units",
-    "prerequisites",
-    "courseDescription",
   ]) {
     if (data[key] !== undefined) {
       updatedPayload[key] =

@@ -151,8 +151,6 @@ exports.Prisma.CoursesScalarFieldEnum = {
   courseCode: 'courseCode',
   title: 'title',
   units: 'units',
-  prerequisites: 'prerequisites',
-  courseDescription: 'courseDescription',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -163,7 +161,8 @@ exports.Prisma.CurriculumCourseScalarFieldEnum = {
   courseId: 'courseId',
   yearLevel: 'yearLevel',
   semester: 'semester',
-  courseDescription: 'courseDescription'
+  courseDescription: 'courseDescription',
+  prerequisites: 'prerequisites'
 };
 
 exports.Prisma.ClassComponentScalarFieldEnum = {

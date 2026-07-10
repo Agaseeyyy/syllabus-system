@@ -9,13 +9,13 @@ type CurriculumEntryInput = {
   yearLevel: number[];
   semester: string;
   courseDescription?: string | null;
+  prerequisites?: string | null;
 };
 
 type CoursePayload = {
   courseCode: string;
   title: string;
   units: number;
-  courseDescription?: string | null;
   curriculumEntries: CurriculumEntryInput[];
 };
 
