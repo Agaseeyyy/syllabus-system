@@ -544,6 +544,7 @@ function buildSyllabusContents(structure, contentSeed) {
 }
 
 async function cleanDatabase() {
+  await prisma.activityLogs.deleteMany();
   await prisma.syllabus.deleteMany();
   await prisma.classComponent.deleteMany();
   await prisma.courses.deleteMany();
@@ -589,8 +590,12 @@ async function seedInstructors() {
         name: instructor.name,
         email: instructor.email,
         image: instructor.image,
+        role: "INSTRUCTOR",
       },
-      create: instructor,
+      create: {
+        ...instructor,
+        role: "INSTRUCTOR",
+      },
     });
   }
 
@@ -627,15 +632,15 @@ async function seedCourses({ curricula }) {
         },
         curriculum: {
           create: {
-            yearLevel: firstSyllabus.yearLevel,
+            yearLevel: [firstSyllabus.yearLevel],
             semester: firstSyllabus.semester,
             curriculum: {
               connect: { id: curricula[course.curriculum].id },
             },
+            instructors: {
+              connect: course.instructors.map((id) => ({ id })),
+            },
           },
-        },
-        instructors: {
-          connect: course.instructors.map((id) => ({ id })),
         },
       },
     });
@@ -663,11 +668,6 @@ async function seedSyllabi({ courses, templates }) {
           status: syllabus.status,
           archived: syllabus.archived ?? false,
           deprecated: syllabus.deprecated ?? false,
-          approvedAt: syllabus.approvedAt ?? null,
-          approvedBy: syllabus.approvedBy ?? null,
-          rejectedAt: syllabus.rejectedAt ?? null,
-          rejectedBy: syllabus.rejectedBy ?? null,
-          rejectionReason: syllabus.rejectionReason ?? null,
           contents,
           selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? null,
           template: {

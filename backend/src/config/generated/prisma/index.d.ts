@@ -49,10 +49,30 @@ export type ClassComponent = $Result.DefaultSelection<Prisma.$ClassComponentPayl
  */
 export type Syllabus = $Result.DefaultSelection<Prisma.$SyllabusPayload>
 /**
+ * Model ActivityLogs
+ * 
+ */
+export type ActivityLogs = $Result.DefaultSelection<Prisma.$ActivityLogsPayload>
+/**
  * Model Template
  * 
  */
 export type Template = $Result.DefaultSelection<Prisma.$TemplatePayload>
+/**
+ * Model Book
+ * 
+ */
+export type Book = $Result.DefaultSelection<Prisma.$BookPayload>
+/**
+ * Model Author
+ * 
+ */
+export type Author = $Result.DefaultSelection<Prisma.$AuthorPayload>
+/**
+ * Model BookSyncJob
+ * 
+ */
+export type BookSyncJob = $Result.DefaultSelection<Prisma.$BookSyncJobPayload>
 /**
  * Model Session
  * 
@@ -101,6 +121,18 @@ export const Role: {
 
 export type Role = (typeof Role)[keyof typeof Role]
 
+
+export const ActivityAction: {
+  CREATED: 'CREATED',
+  UPDATED: 'UPDATED',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  REVISION_REQUESTED: 'REVISION_REQUESTED'
+};
+
+export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction]
+
 }
 
 export type ClassType = $Enums.ClassType
@@ -114,6 +146,10 @@ export const SyllabusStatus: typeof $Enums.SyllabusStatus
 export type Role = $Enums.Role
 
 export const Role: typeof $Enums.Role
+
+export type ActivityAction = $Enums.ActivityAction
+
+export const ActivityAction: typeof $Enums.ActivityAction
 
 /**
  * ##  Prisma Client ʲˢ
@@ -307,6 +343,16 @@ export class PrismaClient<
   get syllabus(): Prisma.SyllabusDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.activityLogs`: Exposes CRUD operations for the **ActivityLogs** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ActivityLogs
+    * const activityLogs = await prisma.activityLogs.findMany()
+    * ```
+    */
+  get activityLogs(): Prisma.ActivityLogsDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.template`: Exposes CRUD operations for the **Template** model.
     * Example usage:
     * ```ts
@@ -315,6 +361,36 @@ export class PrismaClient<
     * ```
     */
   get template(): Prisma.TemplateDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.book`: Exposes CRUD operations for the **Book** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Books
+    * const books = await prisma.book.findMany()
+    * ```
+    */
+  get book(): Prisma.BookDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.author`: Exposes CRUD operations for the **Author** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Authors
+    * const authors = await prisma.author.findMany()
+    * ```
+    */
+  get author(): Prisma.AuthorDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.bookSyncJob`: Exposes CRUD operations for the **BookSyncJob** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BookSyncJobs
+    * const bookSyncJobs = await prisma.bookSyncJob.findMany()
+    * ```
+    */
+  get bookSyncJob(): Prisma.BookSyncJobDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.session`: Exposes CRUD operations for the **Session** model.
@@ -786,7 +862,11 @@ export namespace Prisma {
     CurriculumCourse: 'CurriculumCourse',
     ClassComponent: 'ClassComponent',
     Syllabus: 'Syllabus',
+    ActivityLogs: 'ActivityLogs',
     Template: 'Template',
+    Book: 'Book',
+    Author: 'Author',
+    BookSyncJob: 'BookSyncJob',
     Session: 'Session',
     Account: 'Account',
     Verification: 'Verification'
@@ -805,7 +885,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "program" | "curriculum" | "courses" | "curriculumCourse" | "classComponent" | "syllabus" | "template" | "session" | "account" | "verification"
+      modelProps: "user" | "program" | "curriculum" | "courses" | "curriculumCourse" | "classComponent" | "syllabus" | "activityLogs" | "template" | "book" | "author" | "bookSyncJob" | "session" | "account" | "verification"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1327,6 +1407,80 @@ export namespace Prisma {
           }
         }
       }
+      ActivityLogs: {
+        payload: Prisma.$ActivityLogsPayload<ExtArgs>
+        fields: Prisma.ActivityLogsFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ActivityLogsFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ActivityLogsFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          findFirst: {
+            args: Prisma.ActivityLogsFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ActivityLogsFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          findMany: {
+            args: Prisma.ActivityLogsFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>[]
+          }
+          create: {
+            args: Prisma.ActivityLogsCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          createMany: {
+            args: Prisma.ActivityLogsCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ActivityLogsCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>[]
+          }
+          delete: {
+            args: Prisma.ActivityLogsDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          update: {
+            args: Prisma.ActivityLogsUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          deleteMany: {
+            args: Prisma.ActivityLogsDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ActivityLogsUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ActivityLogsUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>[]
+          }
+          upsert: {
+            args: Prisma.ActivityLogsUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ActivityLogsPayload>
+          }
+          aggregate: {
+            args: Prisma.ActivityLogsAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateActivityLogs>
+          }
+          groupBy: {
+            args: Prisma.ActivityLogsGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ActivityLogsGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ActivityLogsCountArgs<ExtArgs>
+            result: $Utils.Optional<ActivityLogsCountAggregateOutputType> | number
+          }
+        }
+      }
       Template: {
         payload: Prisma.$TemplatePayload<ExtArgs>
         fields: Prisma.TemplateFieldRefs
@@ -1398,6 +1552,228 @@ export namespace Prisma {
           count: {
             args: Prisma.TemplateCountArgs<ExtArgs>
             result: $Utils.Optional<TemplateCountAggregateOutputType> | number
+          }
+        }
+      }
+      Book: {
+        payload: Prisma.$BookPayload<ExtArgs>
+        fields: Prisma.BookFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BookFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BookFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          findFirst: {
+            args: Prisma.BookFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BookFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          findMany: {
+            args: Prisma.BookFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>[]
+          }
+          create: {
+            args: Prisma.BookCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          createMany: {
+            args: Prisma.BookCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BookCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>[]
+          }
+          delete: {
+            args: Prisma.BookDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          update: {
+            args: Prisma.BookUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          deleteMany: {
+            args: Prisma.BookDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BookUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.BookUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>[]
+          }
+          upsert: {
+            args: Prisma.BookUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookPayload>
+          }
+          aggregate: {
+            args: Prisma.BookAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBook>
+          }
+          groupBy: {
+            args: Prisma.BookGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BookGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BookCountArgs<ExtArgs>
+            result: $Utils.Optional<BookCountAggregateOutputType> | number
+          }
+        }
+      }
+      Author: {
+        payload: Prisma.$AuthorPayload<ExtArgs>
+        fields: Prisma.AuthorFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AuthorFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AuthorFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          findFirst: {
+            args: Prisma.AuthorFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AuthorFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          findMany: {
+            args: Prisma.AuthorFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>[]
+          }
+          create: {
+            args: Prisma.AuthorCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          createMany: {
+            args: Prisma.AuthorCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AuthorCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>[]
+          }
+          delete: {
+            args: Prisma.AuthorDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          update: {
+            args: Prisma.AuthorUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          deleteMany: {
+            args: Prisma.AuthorDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AuthorUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AuthorUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>[]
+          }
+          upsert: {
+            args: Prisma.AuthorUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AuthorPayload>
+          }
+          aggregate: {
+            args: Prisma.AuthorAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAuthor>
+          }
+          groupBy: {
+            args: Prisma.AuthorGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AuthorGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AuthorCountArgs<ExtArgs>
+            result: $Utils.Optional<AuthorCountAggregateOutputType> | number
+          }
+        }
+      }
+      BookSyncJob: {
+        payload: Prisma.$BookSyncJobPayload<ExtArgs>
+        fields: Prisma.BookSyncJobFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BookSyncJobFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BookSyncJobFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          findFirst: {
+            args: Prisma.BookSyncJobFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BookSyncJobFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          findMany: {
+            args: Prisma.BookSyncJobFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>[]
+          }
+          create: {
+            args: Prisma.BookSyncJobCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          createMany: {
+            args: Prisma.BookSyncJobCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BookSyncJobCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>[]
+          }
+          delete: {
+            args: Prisma.BookSyncJobDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          update: {
+            args: Prisma.BookSyncJobUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          deleteMany: {
+            args: Prisma.BookSyncJobDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BookSyncJobUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.BookSyncJobUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>[]
+          }
+          upsert: {
+            args: Prisma.BookSyncJobUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookSyncJobPayload>
+          }
+          aggregate: {
+            args: Prisma.BookSyncJobAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBookSyncJob>
+          }
+          groupBy: {
+            args: Prisma.BookSyncJobGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BookSyncJobGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BookSyncJobCountArgs<ExtArgs>
+            result: $Utils.Optional<BookSyncJobCountAggregateOutputType> | number
           }
         }
       }
@@ -1738,7 +2114,11 @@ export namespace Prisma {
     curriculumCourse?: CurriculumCourseOmit
     classComponent?: ClassComponentOmit
     syllabus?: SyllabusOmit
+    activityLogs?: ActivityLogsOmit
     template?: TemplateOmit
+    book?: BookOmit
+    author?: AuthorOmit
+    bookSyncJob?: BookSyncJobOmit
     session?: SessionOmit
     account?: AccountOmit
     verification?: VerificationOmit
@@ -1827,6 +2207,7 @@ export namespace Prisma {
     curriculumCourseAssignments: number
     createdSyllabi: number
     assignedSyllabi: number
+    activityLogs: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -1835,6 +2216,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: boolean | UserCountOutputTypeCountCurriculumCourseAssignmentsArgs
     createdSyllabi?: boolean | UserCountOutputTypeCountCreatedSyllabiArgs
     assignedSyllabi?: boolean | UserCountOutputTypeCountAssignedSyllabiArgs
+    activityLogs?: boolean | UserCountOutputTypeCountActivityLogsArgs
   }
 
   // Custom InputTypes
@@ -1881,6 +2263,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAssignedSyllabiArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SyllabusWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountActivityLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ActivityLogsWhereInput
   }
 
 
@@ -2049,10 +2438,12 @@ export namespace Prisma {
    */
 
   export type SyllabusCountOutputType = {
+    activityLogs: number
     instructors: number
   }
 
   export type SyllabusCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    activityLogs?: boolean | SyllabusCountOutputTypeCountActivityLogsArgs
     instructors?: boolean | SyllabusCountOutputTypeCountInstructorsArgs
   }
 
@@ -2065,6 +2456,13 @@ export namespace Prisma {
      * Select specific fields to fetch from the SyllabusCountOutputType
      */
     select?: SyllabusCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * SyllabusCountOutputType without action
+   */
+  export type SyllabusCountOutputTypeCountActivityLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ActivityLogsWhereInput
   }
 
   /**
@@ -2103,6 +2501,68 @@ export namespace Prisma {
    */
   export type TemplateCountOutputTypeCountSyllabusArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SyllabusWhereInput
+  }
+
+
+  /**
+   * Count Type BookCountOutputType
+   */
+
+  export type BookCountOutputType = {
+    authors: number
+  }
+
+  export type BookCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    authors?: boolean | BookCountOutputTypeCountAuthorsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * BookCountOutputType without action
+   */
+  export type BookCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookCountOutputType
+     */
+    select?: BookCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * BookCountOutputType without action
+   */
+  export type BookCountOutputTypeCountAuthorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AuthorWhereInput
+  }
+
+
+  /**
+   * Count Type AuthorCountOutputType
+   */
+
+  export type AuthorCountOutputType = {
+    books: number
+  }
+
+  export type AuthorCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    books?: boolean | AuthorCountOutputTypeCountBooksArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * AuthorCountOutputType without action
+   */
+  export type AuthorCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AuthorCountOutputType
+     */
+    select?: AuthorCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * AuthorCountOutputType without action
+   */
+  export type AuthorCountOutputTypeCountBooksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BookWhereInput
   }
 
 
@@ -2311,6 +2771,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: boolean | User$curriculumCourseAssignmentsArgs<ExtArgs>
     createdSyllabi?: boolean | User$createdSyllabiArgs<ExtArgs>
     assignedSyllabi?: boolean | User$assignedSyllabiArgs<ExtArgs>
+    activityLogs?: boolean | User$activityLogsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -2357,6 +2818,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: boolean | User$curriculumCourseAssignmentsArgs<ExtArgs>
     createdSyllabi?: boolean | User$createdSyllabiArgs<ExtArgs>
     assignedSyllabi?: boolean | User$assignedSyllabiArgs<ExtArgs>
+    activityLogs?: boolean | User$activityLogsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2370,6 +2832,7 @@ export namespace Prisma {
       curriculumCourseAssignments: Prisma.$CurriculumCoursePayload<ExtArgs>[]
       createdSyllabi: Prisma.$SyllabusPayload<ExtArgs>[]
       assignedSyllabi: Prisma.$SyllabusPayload<ExtArgs>[]
+      activityLogs: Prisma.$ActivityLogsPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -2780,6 +3243,7 @@ export namespace Prisma {
     curriculumCourseAssignments<T extends User$curriculumCourseAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, User$curriculumCourseAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CurriculumCoursePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     createdSyllabi<T extends User$createdSyllabiArgs<ExtArgs> = {}>(args?: Subset<T, User$createdSyllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     assignedSyllabi<T extends User$assignedSyllabiArgs<ExtArgs> = {}>(args?: Subset<T, User$assignedSyllabiArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    activityLogs<T extends User$activityLogsArgs<ExtArgs> = {}>(args?: Subset<T, User$activityLogsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3328,6 +3792,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SyllabusScalarFieldEnum | SyllabusScalarFieldEnum[]
+  }
+
+  /**
+   * User.activityLogs
+   */
+  export type User$activityLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    where?: ActivityLogsWhereInput
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    cursor?: ActivityLogsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ActivityLogsScalarFieldEnum | ActivityLogsScalarFieldEnum[]
   }
 
   /**
@@ -8976,11 +9464,6 @@ export namespace Prisma {
     status: $Enums.SyllabusStatus | null
     archived: boolean | null
     deprecated: boolean | null
-    approvedAt: Date | null
-    approvedBy: string | null
-    rejectedAt: Date | null
-    rejectedBy: string | null
-    rejectionReason: string | null
     templateId: string | null
     courseId: string | null
     curriculumId: string | null
@@ -8997,11 +9480,6 @@ export namespace Prisma {
     status: $Enums.SyllabusStatus | null
     archived: boolean | null
     deprecated: boolean | null
-    approvedAt: Date | null
-    approvedBy: string | null
-    rejectedAt: Date | null
-    rejectedBy: string | null
-    rejectionReason: string | null
     templateId: string | null
     courseId: string | null
     curriculumId: string | null
@@ -9020,11 +9498,6 @@ export namespace Prisma {
     deprecated: number
     contents: number
     selectedProgramOutcomes: number
-    approvedAt: number
-    approvedBy: number
-    rejectedAt: number
-    rejectedBy: number
-    rejectionReason: number
     templateId: number
     courseId: number
     curriculumId: number
@@ -9051,11 +9524,6 @@ export namespace Prisma {
     status?: true
     archived?: true
     deprecated?: true
-    approvedAt?: true
-    approvedBy?: true
-    rejectedAt?: true
-    rejectedBy?: true
-    rejectionReason?: true
     templateId?: true
     courseId?: true
     curriculumId?: true
@@ -9072,11 +9540,6 @@ export namespace Prisma {
     status?: true
     archived?: true
     deprecated?: true
-    approvedAt?: true
-    approvedBy?: true
-    rejectedAt?: true
-    rejectedBy?: true
-    rejectionReason?: true
     templateId?: true
     courseId?: true
     curriculumId?: true
@@ -9095,11 +9558,6 @@ export namespace Prisma {
     deprecated?: true
     contents?: true
     selectedProgramOutcomes?: true
-    approvedAt?: true
-    approvedBy?: true
-    rejectedAt?: true
-    rejectedBy?: true
-    rejectionReason?: true
     templateId?: true
     courseId?: true
     curriculumId?: true
@@ -9205,11 +9663,6 @@ export namespace Prisma {
     deprecated: boolean | null
     contents: JsonValue | null
     selectedProgramOutcomes: JsonValue | null
-    approvedAt: Date | null
-    approvedBy: string | null
-    rejectedAt: Date | null
-    rejectedBy: string | null
-    rejectionReason: string | null
     templateId: string
     courseId: string
     curriculumId: string | null
@@ -9247,17 +9700,13 @@ export namespace Prisma {
     deprecated?: boolean
     contents?: boolean
     selectedProgramOutcomes?: boolean
-    approvedAt?: boolean
-    approvedBy?: boolean
-    rejectedAt?: boolean
-    rejectedBy?: boolean
-    rejectionReason?: boolean
     templateId?: boolean
     courseId?: boolean
     curriculumId?: boolean
     creatorId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    activityLogs?: boolean | Syllabus$activityLogsArgs<ExtArgs>
     template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
     curriculum?: boolean | Syllabus$curriculumArgs<ExtArgs>
@@ -9276,11 +9725,6 @@ export namespace Prisma {
     deprecated?: boolean
     contents?: boolean
     selectedProgramOutcomes?: boolean
-    approvedAt?: boolean
-    approvedBy?: boolean
-    rejectedAt?: boolean
-    rejectedBy?: boolean
-    rejectionReason?: boolean
     templateId?: boolean
     courseId?: boolean
     curriculumId?: boolean
@@ -9303,11 +9747,6 @@ export namespace Prisma {
     deprecated?: boolean
     contents?: boolean
     selectedProgramOutcomes?: boolean
-    approvedAt?: boolean
-    approvedBy?: boolean
-    rejectedAt?: boolean
-    rejectedBy?: boolean
-    rejectionReason?: boolean
     templateId?: boolean
     courseId?: boolean
     curriculumId?: boolean
@@ -9330,11 +9769,6 @@ export namespace Prisma {
     deprecated?: boolean
     contents?: boolean
     selectedProgramOutcomes?: boolean
-    approvedAt?: boolean
-    approvedBy?: boolean
-    rejectedAt?: boolean
-    rejectedBy?: boolean
-    rejectionReason?: boolean
     templateId?: boolean
     courseId?: boolean
     curriculumId?: boolean
@@ -9343,8 +9777,9 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "yearLevel" | "status" | "archived" | "deprecated" | "contents" | "selectedProgramOutcomes" | "approvedAt" | "approvedBy" | "rejectedAt" | "rejectedBy" | "rejectionReason" | "templateId" | "courseId" | "curriculumId" | "creatorId" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
+  export type SyllabusOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "academicYear" | "semester" | "yearLevel" | "status" | "archived" | "deprecated" | "contents" | "selectedProgramOutcomes" | "templateId" | "courseId" | "curriculumId" | "creatorId" | "createdAt" | "updatedAt", ExtArgs["result"]["syllabus"]>
   export type SyllabusInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    activityLogs?: boolean | Syllabus$activityLogsArgs<ExtArgs>
     template?: boolean | TemplateDefaultArgs<ExtArgs>
     courses?: boolean | CoursesDefaultArgs<ExtArgs>
     curriculum?: boolean | Syllabus$curriculumArgs<ExtArgs>
@@ -9368,6 +9803,7 @@ export namespace Prisma {
   export type $SyllabusPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Syllabus"
     objects: {
+      activityLogs: Prisma.$ActivityLogsPayload<ExtArgs>[]
       template: Prisma.$TemplatePayload<ExtArgs>
       courses: Prisma.$CoursesPayload<ExtArgs>
       curriculum: Prisma.$CurriculumPayload<ExtArgs> | null
@@ -9384,11 +9820,6 @@ export namespace Prisma {
       deprecated: boolean | null
       contents: Prisma.JsonValue | null
       selectedProgramOutcomes: Prisma.JsonValue | null
-      approvedAt: Date | null
-      approvedBy: string | null
-      rejectedAt: Date | null
-      rejectedBy: string | null
-      rejectionReason: string | null
       templateId: string
       courseId: string
       curriculumId: string | null
@@ -9789,6 +10220,7 @@ export namespace Prisma {
    */
   export interface Prisma__SyllabusClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    activityLogs<T extends Syllabus$activityLogsArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$activityLogsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     template<T extends TemplateDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TemplateDefaultArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     courses<T extends CoursesDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CoursesDefaultArgs<ExtArgs>>): Prisma__CoursesClient<$Result.GetResult<Prisma.$CoursesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     curriculum<T extends Syllabus$curriculumArgs<ExtArgs> = {}>(args?: Subset<T, Syllabus$curriculumArgs<ExtArgs>>): Prisma__CurriculumClient<$Result.GetResult<Prisma.$CurriculumPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -9832,11 +10264,6 @@ export namespace Prisma {
     readonly deprecated: FieldRef<"Syllabus", 'Boolean'>
     readonly contents: FieldRef<"Syllabus", 'Json'>
     readonly selectedProgramOutcomes: FieldRef<"Syllabus", 'Json'>
-    readonly approvedAt: FieldRef<"Syllabus", 'DateTime'>
-    readonly approvedBy: FieldRef<"Syllabus", 'String'>
-    readonly rejectedAt: FieldRef<"Syllabus", 'DateTime'>
-    readonly rejectedBy: FieldRef<"Syllabus", 'String'>
-    readonly rejectionReason: FieldRef<"Syllabus", 'String'>
     readonly templateId: FieldRef<"Syllabus", 'String'>
     readonly courseId: FieldRef<"Syllabus", 'String'>
     readonly curriculumId: FieldRef<"Syllabus", 'String'>
@@ -10244,6 +10671,30 @@ export namespace Prisma {
   }
 
   /**
+   * Syllabus.activityLogs
+   */
+  export type Syllabus$activityLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    where?: ActivityLogsWhereInput
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    cursor?: ActivityLogsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ActivityLogsScalarFieldEnum | ActivityLogsScalarFieldEnum[]
+  }
+
+  /**
    * Syllabus.curriculum
    */
   export type Syllabus$curriculumArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10321,6 +10772,1112 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: SyllabusInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ActivityLogs
+   */
+
+  export type AggregateActivityLogs = {
+    _count: ActivityLogsCountAggregateOutputType | null
+    _min: ActivityLogsMinAggregateOutputType | null
+    _max: ActivityLogsMaxAggregateOutputType | null
+  }
+
+  export type ActivityLogsMinAggregateOutputType = {
+    id: string | null
+    syllabusId: string | null
+    actorId: string | null
+    action: $Enums.ActivityAction | null
+    note: string | null
+    sectionPath: string | null
+    createdAt: Date | null
+  }
+
+  export type ActivityLogsMaxAggregateOutputType = {
+    id: string | null
+    syllabusId: string | null
+    actorId: string | null
+    action: $Enums.ActivityAction | null
+    note: string | null
+    sectionPath: string | null
+    createdAt: Date | null
+  }
+
+  export type ActivityLogsCountAggregateOutputType = {
+    id: number
+    syllabusId: number
+    actorId: number
+    action: number
+    note: number
+    sectionPath: number
+    changes: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type ActivityLogsMinAggregateInputType = {
+    id?: true
+    syllabusId?: true
+    actorId?: true
+    action?: true
+    note?: true
+    sectionPath?: true
+    createdAt?: true
+  }
+
+  export type ActivityLogsMaxAggregateInputType = {
+    id?: true
+    syllabusId?: true
+    actorId?: true
+    action?: true
+    note?: true
+    sectionPath?: true
+    createdAt?: true
+  }
+
+  export type ActivityLogsCountAggregateInputType = {
+    id?: true
+    syllabusId?: true
+    actorId?: true
+    action?: true
+    note?: true
+    sectionPath?: true
+    changes?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type ActivityLogsAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ActivityLogs to aggregate.
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ActivityLogs to fetch.
+     */
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ActivityLogsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ActivityLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ActivityLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ActivityLogs
+    **/
+    _count?: true | ActivityLogsCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ActivityLogsMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ActivityLogsMaxAggregateInputType
+  }
+
+  export type GetActivityLogsAggregateType<T extends ActivityLogsAggregateArgs> = {
+        [P in keyof T & keyof AggregateActivityLogs]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateActivityLogs[P]>
+      : GetScalarType<T[P], AggregateActivityLogs[P]>
+  }
+
+
+
+
+  export type ActivityLogsGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ActivityLogsWhereInput
+    orderBy?: ActivityLogsOrderByWithAggregationInput | ActivityLogsOrderByWithAggregationInput[]
+    by: ActivityLogsScalarFieldEnum[] | ActivityLogsScalarFieldEnum
+    having?: ActivityLogsScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ActivityLogsCountAggregateInputType | true
+    _min?: ActivityLogsMinAggregateInputType
+    _max?: ActivityLogsMaxAggregateInputType
+  }
+
+  export type ActivityLogsGroupByOutputType = {
+    id: string
+    syllabusId: string
+    actorId: string
+    action: $Enums.ActivityAction
+    note: string | null
+    sectionPath: string | null
+    changes: JsonValue | null
+    createdAt: Date
+    _count: ActivityLogsCountAggregateOutputType | null
+    _min: ActivityLogsMinAggregateOutputType | null
+    _max: ActivityLogsMaxAggregateOutputType | null
+  }
+
+  type GetActivityLogsGroupByPayload<T extends ActivityLogsGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ActivityLogsGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ActivityLogsGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ActivityLogsGroupByOutputType[P]>
+            : GetScalarType<T[P], ActivityLogsGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ActivityLogsSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    syllabusId?: boolean
+    actorId?: boolean
+    action?: boolean
+    note?: boolean
+    sectionPath?: boolean
+    changes?: boolean
+    createdAt?: boolean
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["activityLogs"]>
+
+  export type ActivityLogsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    syllabusId?: boolean
+    actorId?: boolean
+    action?: boolean
+    note?: boolean
+    sectionPath?: boolean
+    changes?: boolean
+    createdAt?: boolean
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["activityLogs"]>
+
+  export type ActivityLogsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    syllabusId?: boolean
+    actorId?: boolean
+    action?: boolean
+    note?: boolean
+    sectionPath?: boolean
+    changes?: boolean
+    createdAt?: boolean
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["activityLogs"]>
+
+  export type ActivityLogsSelectScalar = {
+    id?: boolean
+    syllabusId?: boolean
+    actorId?: boolean
+    action?: boolean
+    note?: boolean
+    sectionPath?: boolean
+    changes?: boolean
+    createdAt?: boolean
+  }
+
+  export type ActivityLogsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "syllabusId" | "actorId" | "action" | "note" | "sectionPath" | "changes" | "createdAt", ExtArgs["result"]["activityLogs"]>
+  export type ActivityLogsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ActivityLogsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ActivityLogsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    syllabus?: boolean | SyllabusDefaultArgs<ExtArgs>
+    actor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $ActivityLogsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ActivityLogs"
+    objects: {
+      syllabus: Prisma.$SyllabusPayload<ExtArgs>
+      actor: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      syllabusId: string
+      actorId: string
+      action: $Enums.ActivityAction
+      note: string | null
+      sectionPath: string | null
+      changes: Prisma.JsonValue | null
+      createdAt: Date
+    }, ExtArgs["result"]["activityLogs"]>
+    composites: {}
+  }
+
+  type ActivityLogsGetPayload<S extends boolean | null | undefined | ActivityLogsDefaultArgs> = $Result.GetResult<Prisma.$ActivityLogsPayload, S>
+
+  type ActivityLogsCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ActivityLogsFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ActivityLogsCountAggregateInputType | true
+    }
+
+  export interface ActivityLogsDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ActivityLogs'], meta: { name: 'ActivityLogs' } }
+    /**
+     * Find zero or one ActivityLogs that matches the filter.
+     * @param {ActivityLogsFindUniqueArgs} args - Arguments to find a ActivityLogs
+     * @example
+     * // Get one ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ActivityLogsFindUniqueArgs>(args: SelectSubset<T, ActivityLogsFindUniqueArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ActivityLogs that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ActivityLogsFindUniqueOrThrowArgs} args - Arguments to find a ActivityLogs
+     * @example
+     * // Get one ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ActivityLogsFindUniqueOrThrowArgs>(args: SelectSubset<T, ActivityLogsFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ActivityLogs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsFindFirstArgs} args - Arguments to find a ActivityLogs
+     * @example
+     * // Get one ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ActivityLogsFindFirstArgs>(args?: SelectSubset<T, ActivityLogsFindFirstArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ActivityLogs that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsFindFirstOrThrowArgs} args - Arguments to find a ActivityLogs
+     * @example
+     * // Get one ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ActivityLogsFindFirstOrThrowArgs>(args?: SelectSubset<T, ActivityLogsFindFirstOrThrowArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ActivityLogs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findMany()
+     * 
+     * // Get first 10 ActivityLogs
+     * const activityLogs = await prisma.activityLogs.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const activityLogsWithIdOnly = await prisma.activityLogs.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ActivityLogsFindManyArgs>(args?: SelectSubset<T, ActivityLogsFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ActivityLogs.
+     * @param {ActivityLogsCreateArgs} args - Arguments to create a ActivityLogs.
+     * @example
+     * // Create one ActivityLogs
+     * const ActivityLogs = await prisma.activityLogs.create({
+     *   data: {
+     *     // ... data to create a ActivityLogs
+     *   }
+     * })
+     * 
+     */
+    create<T extends ActivityLogsCreateArgs>(args: SelectSubset<T, ActivityLogsCreateArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ActivityLogs.
+     * @param {ActivityLogsCreateManyArgs} args - Arguments to create many ActivityLogs.
+     * @example
+     * // Create many ActivityLogs
+     * const activityLogs = await prisma.activityLogs.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ActivityLogsCreateManyArgs>(args?: SelectSubset<T, ActivityLogsCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ActivityLogs and returns the data saved in the database.
+     * @param {ActivityLogsCreateManyAndReturnArgs} args - Arguments to create many ActivityLogs.
+     * @example
+     * // Create many ActivityLogs
+     * const activityLogs = await prisma.activityLogs.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ActivityLogs and only return the `id`
+     * const activityLogsWithIdOnly = await prisma.activityLogs.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ActivityLogsCreateManyAndReturnArgs>(args?: SelectSubset<T, ActivityLogsCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ActivityLogs.
+     * @param {ActivityLogsDeleteArgs} args - Arguments to delete one ActivityLogs.
+     * @example
+     * // Delete one ActivityLogs
+     * const ActivityLogs = await prisma.activityLogs.delete({
+     *   where: {
+     *     // ... filter to delete one ActivityLogs
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ActivityLogsDeleteArgs>(args: SelectSubset<T, ActivityLogsDeleteArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ActivityLogs.
+     * @param {ActivityLogsUpdateArgs} args - Arguments to update one ActivityLogs.
+     * @example
+     * // Update one ActivityLogs
+     * const activityLogs = await prisma.activityLogs.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ActivityLogsUpdateArgs>(args: SelectSubset<T, ActivityLogsUpdateArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ActivityLogs.
+     * @param {ActivityLogsDeleteManyArgs} args - Arguments to filter ActivityLogs to delete.
+     * @example
+     * // Delete a few ActivityLogs
+     * const { count } = await prisma.activityLogs.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ActivityLogsDeleteManyArgs>(args?: SelectSubset<T, ActivityLogsDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ActivityLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ActivityLogs
+     * const activityLogs = await prisma.activityLogs.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ActivityLogsUpdateManyArgs>(args: SelectSubset<T, ActivityLogsUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ActivityLogs and returns the data updated in the database.
+     * @param {ActivityLogsUpdateManyAndReturnArgs} args - Arguments to update many ActivityLogs.
+     * @example
+     * // Update many ActivityLogs
+     * const activityLogs = await prisma.activityLogs.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ActivityLogs and only return the `id`
+     * const activityLogsWithIdOnly = await prisma.activityLogs.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ActivityLogsUpdateManyAndReturnArgs>(args: SelectSubset<T, ActivityLogsUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ActivityLogs.
+     * @param {ActivityLogsUpsertArgs} args - Arguments to update or create a ActivityLogs.
+     * @example
+     * // Update or create a ActivityLogs
+     * const activityLogs = await prisma.activityLogs.upsert({
+     *   create: {
+     *     // ... data to create a ActivityLogs
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ActivityLogs we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ActivityLogsUpsertArgs>(args: SelectSubset<T, ActivityLogsUpsertArgs<ExtArgs>>): Prisma__ActivityLogsClient<$Result.GetResult<Prisma.$ActivityLogsPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ActivityLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsCountArgs} args - Arguments to filter ActivityLogs to count.
+     * @example
+     * // Count the number of ActivityLogs
+     * const count = await prisma.activityLogs.count({
+     *   where: {
+     *     // ... the filter for the ActivityLogs we want to count
+     *   }
+     * })
+    **/
+    count<T extends ActivityLogsCountArgs>(
+      args?: Subset<T, ActivityLogsCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ActivityLogsCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ActivityLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ActivityLogsAggregateArgs>(args: Subset<T, ActivityLogsAggregateArgs>): Prisma.PrismaPromise<GetActivityLogsAggregateType<T>>
+
+    /**
+     * Group by ActivityLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ActivityLogsGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ActivityLogsGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ActivityLogsGroupByArgs['orderBy'] }
+        : { orderBy?: ActivityLogsGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ActivityLogsGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetActivityLogsGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ActivityLogs model
+   */
+  readonly fields: ActivityLogsFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ActivityLogs.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ActivityLogsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    syllabus<T extends SyllabusDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SyllabusDefaultArgs<ExtArgs>>): Prisma__SyllabusClient<$Result.GetResult<Prisma.$SyllabusPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    actor<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ActivityLogs model
+   */
+  interface ActivityLogsFieldRefs {
+    readonly id: FieldRef<"ActivityLogs", 'String'>
+    readonly syllabusId: FieldRef<"ActivityLogs", 'String'>
+    readonly actorId: FieldRef<"ActivityLogs", 'String'>
+    readonly action: FieldRef<"ActivityLogs", 'ActivityAction'>
+    readonly note: FieldRef<"ActivityLogs", 'String'>
+    readonly sectionPath: FieldRef<"ActivityLogs", 'String'>
+    readonly changes: FieldRef<"ActivityLogs", 'Json'>
+    readonly createdAt: FieldRef<"ActivityLogs", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ActivityLogs findUnique
+   */
+  export type ActivityLogsFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter, which ActivityLogs to fetch.
+     */
+    where: ActivityLogsWhereUniqueInput
+  }
+
+  /**
+   * ActivityLogs findUniqueOrThrow
+   */
+  export type ActivityLogsFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter, which ActivityLogs to fetch.
+     */
+    where: ActivityLogsWhereUniqueInput
+  }
+
+  /**
+   * ActivityLogs findFirst
+   */
+  export type ActivityLogsFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter, which ActivityLogs to fetch.
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ActivityLogs to fetch.
+     */
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ActivityLogs.
+     */
+    cursor?: ActivityLogsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ActivityLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ActivityLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ActivityLogs.
+     */
+    distinct?: ActivityLogsScalarFieldEnum | ActivityLogsScalarFieldEnum[]
+  }
+
+  /**
+   * ActivityLogs findFirstOrThrow
+   */
+  export type ActivityLogsFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter, which ActivityLogs to fetch.
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ActivityLogs to fetch.
+     */
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ActivityLogs.
+     */
+    cursor?: ActivityLogsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ActivityLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ActivityLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ActivityLogs.
+     */
+    distinct?: ActivityLogsScalarFieldEnum | ActivityLogsScalarFieldEnum[]
+  }
+
+  /**
+   * ActivityLogs findMany
+   */
+  export type ActivityLogsFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter, which ActivityLogs to fetch.
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ActivityLogs to fetch.
+     */
+    orderBy?: ActivityLogsOrderByWithRelationInput | ActivityLogsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ActivityLogs.
+     */
+    cursor?: ActivityLogsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ActivityLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ActivityLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ActivityLogs.
+     */
+    distinct?: ActivityLogsScalarFieldEnum | ActivityLogsScalarFieldEnum[]
+  }
+
+  /**
+   * ActivityLogs create
+   */
+  export type ActivityLogsCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ActivityLogs.
+     */
+    data: XOR<ActivityLogsCreateInput, ActivityLogsUncheckedCreateInput>
+  }
+
+  /**
+   * ActivityLogs createMany
+   */
+  export type ActivityLogsCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ActivityLogs.
+     */
+    data: ActivityLogsCreateManyInput | ActivityLogsCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ActivityLogs createManyAndReturn
+   */
+  export type ActivityLogsCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * The data used to create many ActivityLogs.
+     */
+    data: ActivityLogsCreateManyInput | ActivityLogsCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ActivityLogs update
+   */
+  export type ActivityLogsUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ActivityLogs.
+     */
+    data: XOR<ActivityLogsUpdateInput, ActivityLogsUncheckedUpdateInput>
+    /**
+     * Choose, which ActivityLogs to update.
+     */
+    where: ActivityLogsWhereUniqueInput
+  }
+
+  /**
+   * ActivityLogs updateMany
+   */
+  export type ActivityLogsUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ActivityLogs.
+     */
+    data: XOR<ActivityLogsUpdateManyMutationInput, ActivityLogsUncheckedUpdateManyInput>
+    /**
+     * Filter which ActivityLogs to update
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * Limit how many ActivityLogs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ActivityLogs updateManyAndReturn
+   */
+  export type ActivityLogsUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * The data used to update ActivityLogs.
+     */
+    data: XOR<ActivityLogsUpdateManyMutationInput, ActivityLogsUncheckedUpdateManyInput>
+    /**
+     * Filter which ActivityLogs to update
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * Limit how many ActivityLogs to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ActivityLogs upsert
+   */
+  export type ActivityLogsUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ActivityLogs to update in case it exists.
+     */
+    where: ActivityLogsWhereUniqueInput
+    /**
+     * In case the ActivityLogs found by the `where` argument doesn't exist, create a new ActivityLogs with this data.
+     */
+    create: XOR<ActivityLogsCreateInput, ActivityLogsUncheckedCreateInput>
+    /**
+     * In case the ActivityLogs was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ActivityLogsUpdateInput, ActivityLogsUncheckedUpdateInput>
+  }
+
+  /**
+   * ActivityLogs delete
+   */
+  export type ActivityLogsDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
+    /**
+     * Filter which ActivityLogs to delete.
+     */
+    where: ActivityLogsWhereUniqueInput
+  }
+
+  /**
+   * ActivityLogs deleteMany
+   */
+  export type ActivityLogsDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ActivityLogs to delete
+     */
+    where?: ActivityLogsWhereInput
+    /**
+     * Limit how many ActivityLogs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ActivityLogs without action
+   */
+  export type ActivityLogsDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ActivityLogs
+     */
+    select?: ActivityLogsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ActivityLogs
+     */
+    omit?: ActivityLogsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ActivityLogsInclude<ExtArgs> | null
   }
 
 
@@ -11500,6 +13057,3467 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: TemplateInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Book
+   */
+
+  export type AggregateBook = {
+    _count: BookCountAggregateOutputType | null
+    _avg: BookAvgAggregateOutputType | null
+    _sum: BookSumAggregateOutputType | null
+    _min: BookMinAggregateOutputType | null
+    _max: BookMaxAggregateOutputType | null
+  }
+
+  export type BookAvgAggregateOutputType = {
+    publishYear: number | null
+  }
+
+  export type BookSumAggregateOutputType = {
+    publishYear: number | null
+  }
+
+  export type BookMinAggregateOutputType = {
+    id: string | null
+    title: string | null
+    subtitle: string | null
+    description: string | null
+    isbn10: string | null
+    isbn13: string | null
+    publishYear: number | null
+    publisher: string | null
+    language: string | null
+    coverUrl: string | null
+    openLibraryKey: string | null
+    lastSyncedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type BookMaxAggregateOutputType = {
+    id: string | null
+    title: string | null
+    subtitle: string | null
+    description: string | null
+    isbn10: string | null
+    isbn13: string | null
+    publishYear: number | null
+    publisher: string | null
+    language: string | null
+    coverUrl: string | null
+    openLibraryKey: string | null
+    lastSyncedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type BookCountAggregateOutputType = {
+    id: number
+    title: number
+    subtitle: number
+    description: number
+    isbn10: number
+    isbn13: number
+    publishYear: number
+    publisher: number
+    language: number
+    coverUrl: number
+    openLibraryKey: number
+    sourceTags: number
+    sourceUrls: number
+    rawData: number
+    lastSyncedAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type BookAvgAggregateInputType = {
+    publishYear?: true
+  }
+
+  export type BookSumAggregateInputType = {
+    publishYear?: true
+  }
+
+  export type BookMinAggregateInputType = {
+    id?: true
+    title?: true
+    subtitle?: true
+    description?: true
+    isbn10?: true
+    isbn13?: true
+    publishYear?: true
+    publisher?: true
+    language?: true
+    coverUrl?: true
+    openLibraryKey?: true
+    lastSyncedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type BookMaxAggregateInputType = {
+    id?: true
+    title?: true
+    subtitle?: true
+    description?: true
+    isbn10?: true
+    isbn13?: true
+    publishYear?: true
+    publisher?: true
+    language?: true
+    coverUrl?: true
+    openLibraryKey?: true
+    lastSyncedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type BookCountAggregateInputType = {
+    id?: true
+    title?: true
+    subtitle?: true
+    description?: true
+    isbn10?: true
+    isbn13?: true
+    publishYear?: true
+    publisher?: true
+    language?: true
+    coverUrl?: true
+    openLibraryKey?: true
+    sourceTags?: true
+    sourceUrls?: true
+    rawData?: true
+    lastSyncedAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type BookAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Book to aggregate.
+     */
+    where?: BookWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Books to fetch.
+     */
+    orderBy?: BookOrderByWithRelationInput | BookOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BookWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Books from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Books.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Books
+    **/
+    _count?: true | BookCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BookAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BookSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BookMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BookMaxAggregateInputType
+  }
+
+  export type GetBookAggregateType<T extends BookAggregateArgs> = {
+        [P in keyof T & keyof AggregateBook]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBook[P]>
+      : GetScalarType<T[P], AggregateBook[P]>
+  }
+
+
+
+
+  export type BookGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BookWhereInput
+    orderBy?: BookOrderByWithAggregationInput | BookOrderByWithAggregationInput[]
+    by: BookScalarFieldEnum[] | BookScalarFieldEnum
+    having?: BookScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BookCountAggregateInputType | true
+    _avg?: BookAvgAggregateInputType
+    _sum?: BookSumAggregateInputType
+    _min?: BookMinAggregateInputType
+    _max?: BookMaxAggregateInputType
+  }
+
+  export type BookGroupByOutputType = {
+    id: string
+    title: string
+    subtitle: string | null
+    description: string | null
+    isbn10: string | null
+    isbn13: string | null
+    publishYear: number | null
+    publisher: string | null
+    language: string | null
+    coverUrl: string | null
+    openLibraryKey: string | null
+    sourceTags: JsonValue | null
+    sourceUrls: JsonValue | null
+    rawData: JsonValue | null
+    lastSyncedAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: BookCountAggregateOutputType | null
+    _avg: BookAvgAggregateOutputType | null
+    _sum: BookSumAggregateOutputType | null
+    _min: BookMinAggregateOutputType | null
+    _max: BookMaxAggregateOutputType | null
+  }
+
+  type GetBookGroupByPayload<T extends BookGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BookGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BookGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BookGroupByOutputType[P]>
+            : GetScalarType<T[P], BookGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BookSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subtitle?: boolean
+    description?: boolean
+    isbn10?: boolean
+    isbn13?: boolean
+    publishYear?: boolean
+    publisher?: boolean
+    language?: boolean
+    coverUrl?: boolean
+    openLibraryKey?: boolean
+    sourceTags?: boolean
+    sourceUrls?: boolean
+    rawData?: boolean
+    lastSyncedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    authors?: boolean | Book$authorsArgs<ExtArgs>
+    _count?: boolean | BookCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["book"]>
+
+  export type BookSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subtitle?: boolean
+    description?: boolean
+    isbn10?: boolean
+    isbn13?: boolean
+    publishYear?: boolean
+    publisher?: boolean
+    language?: boolean
+    coverUrl?: boolean
+    openLibraryKey?: boolean
+    sourceTags?: boolean
+    sourceUrls?: boolean
+    rawData?: boolean
+    lastSyncedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["book"]>
+
+  export type BookSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subtitle?: boolean
+    description?: boolean
+    isbn10?: boolean
+    isbn13?: boolean
+    publishYear?: boolean
+    publisher?: boolean
+    language?: boolean
+    coverUrl?: boolean
+    openLibraryKey?: boolean
+    sourceTags?: boolean
+    sourceUrls?: boolean
+    rawData?: boolean
+    lastSyncedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["book"]>
+
+  export type BookSelectScalar = {
+    id?: boolean
+    title?: boolean
+    subtitle?: boolean
+    description?: boolean
+    isbn10?: boolean
+    isbn13?: boolean
+    publishYear?: boolean
+    publisher?: boolean
+    language?: boolean
+    coverUrl?: boolean
+    openLibraryKey?: boolean
+    sourceTags?: boolean
+    sourceUrls?: boolean
+    rawData?: boolean
+    lastSyncedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type BookOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subtitle" | "description" | "isbn10" | "isbn13" | "publishYear" | "publisher" | "language" | "coverUrl" | "openLibraryKey" | "sourceTags" | "sourceUrls" | "rawData" | "lastSyncedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["book"]>
+  export type BookInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    authors?: boolean | Book$authorsArgs<ExtArgs>
+    _count?: boolean | BookCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type BookIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type BookIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $BookPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Book"
+    objects: {
+      authors: Prisma.$AuthorPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      title: string
+      subtitle: string | null
+      description: string | null
+      isbn10: string | null
+      isbn13: string | null
+      publishYear: number | null
+      publisher: string | null
+      language: string | null
+      coverUrl: string | null
+      openLibraryKey: string | null
+      sourceTags: Prisma.JsonValue | null
+      sourceUrls: Prisma.JsonValue | null
+      rawData: Prisma.JsonValue | null
+      lastSyncedAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["book"]>
+    composites: {}
+  }
+
+  type BookGetPayload<S extends boolean | null | undefined | BookDefaultArgs> = $Result.GetResult<Prisma.$BookPayload, S>
+
+  type BookCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<BookFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: BookCountAggregateInputType | true
+    }
+
+  export interface BookDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Book'], meta: { name: 'Book' } }
+    /**
+     * Find zero or one Book that matches the filter.
+     * @param {BookFindUniqueArgs} args - Arguments to find a Book
+     * @example
+     * // Get one Book
+     * const book = await prisma.book.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BookFindUniqueArgs>(args: SelectSubset<T, BookFindUniqueArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Book that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {BookFindUniqueOrThrowArgs} args - Arguments to find a Book
+     * @example
+     * // Get one Book
+     * const book = await prisma.book.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BookFindUniqueOrThrowArgs>(args: SelectSubset<T, BookFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Book that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookFindFirstArgs} args - Arguments to find a Book
+     * @example
+     * // Get one Book
+     * const book = await prisma.book.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BookFindFirstArgs>(args?: SelectSubset<T, BookFindFirstArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Book that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookFindFirstOrThrowArgs} args - Arguments to find a Book
+     * @example
+     * // Get one Book
+     * const book = await prisma.book.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BookFindFirstOrThrowArgs>(args?: SelectSubset<T, BookFindFirstOrThrowArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Books that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Books
+     * const books = await prisma.book.findMany()
+     * 
+     * // Get first 10 Books
+     * const books = await prisma.book.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const bookWithIdOnly = await prisma.book.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends BookFindManyArgs>(args?: SelectSubset<T, BookFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Book.
+     * @param {BookCreateArgs} args - Arguments to create a Book.
+     * @example
+     * // Create one Book
+     * const Book = await prisma.book.create({
+     *   data: {
+     *     // ... data to create a Book
+     *   }
+     * })
+     * 
+     */
+    create<T extends BookCreateArgs>(args: SelectSubset<T, BookCreateArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Books.
+     * @param {BookCreateManyArgs} args - Arguments to create many Books.
+     * @example
+     * // Create many Books
+     * const book = await prisma.book.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BookCreateManyArgs>(args?: SelectSubset<T, BookCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Books and returns the data saved in the database.
+     * @param {BookCreateManyAndReturnArgs} args - Arguments to create many Books.
+     * @example
+     * // Create many Books
+     * const book = await prisma.book.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Books and only return the `id`
+     * const bookWithIdOnly = await prisma.book.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BookCreateManyAndReturnArgs>(args?: SelectSubset<T, BookCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Book.
+     * @param {BookDeleteArgs} args - Arguments to delete one Book.
+     * @example
+     * // Delete one Book
+     * const Book = await prisma.book.delete({
+     *   where: {
+     *     // ... filter to delete one Book
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BookDeleteArgs>(args: SelectSubset<T, BookDeleteArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Book.
+     * @param {BookUpdateArgs} args - Arguments to update one Book.
+     * @example
+     * // Update one Book
+     * const book = await prisma.book.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BookUpdateArgs>(args: SelectSubset<T, BookUpdateArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Books.
+     * @param {BookDeleteManyArgs} args - Arguments to filter Books to delete.
+     * @example
+     * // Delete a few Books
+     * const { count } = await prisma.book.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BookDeleteManyArgs>(args?: SelectSubset<T, BookDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Books.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Books
+     * const book = await prisma.book.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BookUpdateManyArgs>(args: SelectSubset<T, BookUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Books and returns the data updated in the database.
+     * @param {BookUpdateManyAndReturnArgs} args - Arguments to update many Books.
+     * @example
+     * // Update many Books
+     * const book = await prisma.book.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Books and only return the `id`
+     * const bookWithIdOnly = await prisma.book.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends BookUpdateManyAndReturnArgs>(args: SelectSubset<T, BookUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Book.
+     * @param {BookUpsertArgs} args - Arguments to update or create a Book.
+     * @example
+     * // Update or create a Book
+     * const book = await prisma.book.upsert({
+     *   create: {
+     *     // ... data to create a Book
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Book we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BookUpsertArgs>(args: SelectSubset<T, BookUpsertArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Books.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookCountArgs} args - Arguments to filter Books to count.
+     * @example
+     * // Count the number of Books
+     * const count = await prisma.book.count({
+     *   where: {
+     *     // ... the filter for the Books we want to count
+     *   }
+     * })
+    **/
+    count<T extends BookCountArgs>(
+      args?: Subset<T, BookCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BookCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Book.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BookAggregateArgs>(args: Subset<T, BookAggregateArgs>): Prisma.PrismaPromise<GetBookAggregateType<T>>
+
+    /**
+     * Group by Book.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BookGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BookGroupByArgs['orderBy'] }
+        : { orderBy?: BookGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BookGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBookGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Book model
+   */
+  readonly fields: BookFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Book.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BookClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    authors<T extends Book$authorsArgs<ExtArgs> = {}>(args?: Subset<T, Book$authorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Book model
+   */
+  interface BookFieldRefs {
+    readonly id: FieldRef<"Book", 'String'>
+    readonly title: FieldRef<"Book", 'String'>
+    readonly subtitle: FieldRef<"Book", 'String'>
+    readonly description: FieldRef<"Book", 'String'>
+    readonly isbn10: FieldRef<"Book", 'String'>
+    readonly isbn13: FieldRef<"Book", 'String'>
+    readonly publishYear: FieldRef<"Book", 'Int'>
+    readonly publisher: FieldRef<"Book", 'String'>
+    readonly language: FieldRef<"Book", 'String'>
+    readonly coverUrl: FieldRef<"Book", 'String'>
+    readonly openLibraryKey: FieldRef<"Book", 'String'>
+    readonly sourceTags: FieldRef<"Book", 'Json'>
+    readonly sourceUrls: FieldRef<"Book", 'Json'>
+    readonly rawData: FieldRef<"Book", 'Json'>
+    readonly lastSyncedAt: FieldRef<"Book", 'DateTime'>
+    readonly createdAt: FieldRef<"Book", 'DateTime'>
+    readonly updatedAt: FieldRef<"Book", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Book findUnique
+   */
+  export type BookFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter, which Book to fetch.
+     */
+    where: BookWhereUniqueInput
+  }
+
+  /**
+   * Book findUniqueOrThrow
+   */
+  export type BookFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter, which Book to fetch.
+     */
+    where: BookWhereUniqueInput
+  }
+
+  /**
+   * Book findFirst
+   */
+  export type BookFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter, which Book to fetch.
+     */
+    where?: BookWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Books to fetch.
+     */
+    orderBy?: BookOrderByWithRelationInput | BookOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Books.
+     */
+    cursor?: BookWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Books from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Books.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Books.
+     */
+    distinct?: BookScalarFieldEnum | BookScalarFieldEnum[]
+  }
+
+  /**
+   * Book findFirstOrThrow
+   */
+  export type BookFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter, which Book to fetch.
+     */
+    where?: BookWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Books to fetch.
+     */
+    orderBy?: BookOrderByWithRelationInput | BookOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Books.
+     */
+    cursor?: BookWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Books from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Books.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Books.
+     */
+    distinct?: BookScalarFieldEnum | BookScalarFieldEnum[]
+  }
+
+  /**
+   * Book findMany
+   */
+  export type BookFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter, which Books to fetch.
+     */
+    where?: BookWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Books to fetch.
+     */
+    orderBy?: BookOrderByWithRelationInput | BookOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Books.
+     */
+    cursor?: BookWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Books from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Books.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Books.
+     */
+    distinct?: BookScalarFieldEnum | BookScalarFieldEnum[]
+  }
+
+  /**
+   * Book create
+   */
+  export type BookCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Book.
+     */
+    data: XOR<BookCreateInput, BookUncheckedCreateInput>
+  }
+
+  /**
+   * Book createMany
+   */
+  export type BookCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Books.
+     */
+    data: BookCreateManyInput | BookCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Book createManyAndReturn
+   */
+  export type BookCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * The data used to create many Books.
+     */
+    data: BookCreateManyInput | BookCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Book update
+   */
+  export type BookUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Book.
+     */
+    data: XOR<BookUpdateInput, BookUncheckedUpdateInput>
+    /**
+     * Choose, which Book to update.
+     */
+    where: BookWhereUniqueInput
+  }
+
+  /**
+   * Book updateMany
+   */
+  export type BookUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Books.
+     */
+    data: XOR<BookUpdateManyMutationInput, BookUncheckedUpdateManyInput>
+    /**
+     * Filter which Books to update
+     */
+    where?: BookWhereInput
+    /**
+     * Limit how many Books to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Book updateManyAndReturn
+   */
+  export type BookUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * The data used to update Books.
+     */
+    data: XOR<BookUpdateManyMutationInput, BookUncheckedUpdateManyInput>
+    /**
+     * Filter which Books to update
+     */
+    where?: BookWhereInput
+    /**
+     * Limit how many Books to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Book upsert
+   */
+  export type BookUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Book to update in case it exists.
+     */
+    where: BookWhereUniqueInput
+    /**
+     * In case the Book found by the `where` argument doesn't exist, create a new Book with this data.
+     */
+    create: XOR<BookCreateInput, BookUncheckedCreateInput>
+    /**
+     * In case the Book was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BookUpdateInput, BookUncheckedUpdateInput>
+  }
+
+  /**
+   * Book delete
+   */
+  export type BookDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    /**
+     * Filter which Book to delete.
+     */
+    where: BookWhereUniqueInput
+  }
+
+  /**
+   * Book deleteMany
+   */
+  export type BookDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Books to delete
+     */
+    where?: BookWhereInput
+    /**
+     * Limit how many Books to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Book.authors
+   */
+  export type Book$authorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    where?: AuthorWhereInput
+    orderBy?: AuthorOrderByWithRelationInput | AuthorOrderByWithRelationInput[]
+    cursor?: AuthorWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AuthorScalarFieldEnum | AuthorScalarFieldEnum[]
+  }
+
+  /**
+   * Book without action
+   */
+  export type BookDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Author
+   */
+
+  export type AggregateAuthor = {
+    _count: AuthorCountAggregateOutputType | null
+    _min: AuthorMinAggregateOutputType | null
+    _max: AuthorMaxAggregateOutputType | null
+  }
+
+  export type AuthorMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    normalizedName: string | null
+    openLibraryKey: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AuthorMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    normalizedName: string | null
+    openLibraryKey: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AuthorCountAggregateOutputType = {
+    id: number
+    name: number
+    normalizedName: number
+    openLibraryKey: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type AuthorMinAggregateInputType = {
+    id?: true
+    name?: true
+    normalizedName?: true
+    openLibraryKey?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AuthorMaxAggregateInputType = {
+    id?: true
+    name?: true
+    normalizedName?: true
+    openLibraryKey?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AuthorCountAggregateInputType = {
+    id?: true
+    name?: true
+    normalizedName?: true
+    openLibraryKey?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type AuthorAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Author to aggregate.
+     */
+    where?: AuthorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Authors to fetch.
+     */
+    orderBy?: AuthorOrderByWithRelationInput | AuthorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AuthorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Authors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Authors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Authors
+    **/
+    _count?: true | AuthorCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AuthorMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AuthorMaxAggregateInputType
+  }
+
+  export type GetAuthorAggregateType<T extends AuthorAggregateArgs> = {
+        [P in keyof T & keyof AggregateAuthor]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAuthor[P]>
+      : GetScalarType<T[P], AggregateAuthor[P]>
+  }
+
+
+
+
+  export type AuthorGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AuthorWhereInput
+    orderBy?: AuthorOrderByWithAggregationInput | AuthorOrderByWithAggregationInput[]
+    by: AuthorScalarFieldEnum[] | AuthorScalarFieldEnum
+    having?: AuthorScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AuthorCountAggregateInputType | true
+    _min?: AuthorMinAggregateInputType
+    _max?: AuthorMaxAggregateInputType
+  }
+
+  export type AuthorGroupByOutputType = {
+    id: string
+    name: string
+    normalizedName: string | null
+    openLibraryKey: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: AuthorCountAggregateOutputType | null
+    _min: AuthorMinAggregateOutputType | null
+    _max: AuthorMaxAggregateOutputType | null
+  }
+
+  type GetAuthorGroupByPayload<T extends AuthorGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AuthorGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AuthorGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AuthorGroupByOutputType[P]>
+            : GetScalarType<T[P], AuthorGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AuthorSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    normalizedName?: boolean
+    openLibraryKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    books?: boolean | Author$booksArgs<ExtArgs>
+    _count?: boolean | AuthorCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["author"]>
+
+  export type AuthorSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    normalizedName?: boolean
+    openLibraryKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["author"]>
+
+  export type AuthorSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    normalizedName?: boolean
+    openLibraryKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["author"]>
+
+  export type AuthorSelectScalar = {
+    id?: boolean
+    name?: boolean
+    normalizedName?: boolean
+    openLibraryKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type AuthorOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "normalizedName" | "openLibraryKey" | "createdAt" | "updatedAt", ExtArgs["result"]["author"]>
+  export type AuthorInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    books?: boolean | Author$booksArgs<ExtArgs>
+    _count?: boolean | AuthorCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type AuthorIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type AuthorIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $AuthorPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Author"
+    objects: {
+      books: Prisma.$BookPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      normalizedName: string | null
+      openLibraryKey: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["author"]>
+    composites: {}
+  }
+
+  type AuthorGetPayload<S extends boolean | null | undefined | AuthorDefaultArgs> = $Result.GetResult<Prisma.$AuthorPayload, S>
+
+  type AuthorCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AuthorFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AuthorCountAggregateInputType | true
+    }
+
+  export interface AuthorDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Author'], meta: { name: 'Author' } }
+    /**
+     * Find zero or one Author that matches the filter.
+     * @param {AuthorFindUniqueArgs} args - Arguments to find a Author
+     * @example
+     * // Get one Author
+     * const author = await prisma.author.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AuthorFindUniqueArgs>(args: SelectSubset<T, AuthorFindUniqueArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Author that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AuthorFindUniqueOrThrowArgs} args - Arguments to find a Author
+     * @example
+     * // Get one Author
+     * const author = await prisma.author.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AuthorFindUniqueOrThrowArgs>(args: SelectSubset<T, AuthorFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Author that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorFindFirstArgs} args - Arguments to find a Author
+     * @example
+     * // Get one Author
+     * const author = await prisma.author.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AuthorFindFirstArgs>(args?: SelectSubset<T, AuthorFindFirstArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Author that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorFindFirstOrThrowArgs} args - Arguments to find a Author
+     * @example
+     * // Get one Author
+     * const author = await prisma.author.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AuthorFindFirstOrThrowArgs>(args?: SelectSubset<T, AuthorFindFirstOrThrowArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Authors that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Authors
+     * const authors = await prisma.author.findMany()
+     * 
+     * // Get first 10 Authors
+     * const authors = await prisma.author.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const authorWithIdOnly = await prisma.author.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AuthorFindManyArgs>(args?: SelectSubset<T, AuthorFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Author.
+     * @param {AuthorCreateArgs} args - Arguments to create a Author.
+     * @example
+     * // Create one Author
+     * const Author = await prisma.author.create({
+     *   data: {
+     *     // ... data to create a Author
+     *   }
+     * })
+     * 
+     */
+    create<T extends AuthorCreateArgs>(args: SelectSubset<T, AuthorCreateArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Authors.
+     * @param {AuthorCreateManyArgs} args - Arguments to create many Authors.
+     * @example
+     * // Create many Authors
+     * const author = await prisma.author.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AuthorCreateManyArgs>(args?: SelectSubset<T, AuthorCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Authors and returns the data saved in the database.
+     * @param {AuthorCreateManyAndReturnArgs} args - Arguments to create many Authors.
+     * @example
+     * // Create many Authors
+     * const author = await prisma.author.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Authors and only return the `id`
+     * const authorWithIdOnly = await prisma.author.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AuthorCreateManyAndReturnArgs>(args?: SelectSubset<T, AuthorCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Author.
+     * @param {AuthorDeleteArgs} args - Arguments to delete one Author.
+     * @example
+     * // Delete one Author
+     * const Author = await prisma.author.delete({
+     *   where: {
+     *     // ... filter to delete one Author
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AuthorDeleteArgs>(args: SelectSubset<T, AuthorDeleteArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Author.
+     * @param {AuthorUpdateArgs} args - Arguments to update one Author.
+     * @example
+     * // Update one Author
+     * const author = await prisma.author.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AuthorUpdateArgs>(args: SelectSubset<T, AuthorUpdateArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Authors.
+     * @param {AuthorDeleteManyArgs} args - Arguments to filter Authors to delete.
+     * @example
+     * // Delete a few Authors
+     * const { count } = await prisma.author.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AuthorDeleteManyArgs>(args?: SelectSubset<T, AuthorDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Authors.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Authors
+     * const author = await prisma.author.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AuthorUpdateManyArgs>(args: SelectSubset<T, AuthorUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Authors and returns the data updated in the database.
+     * @param {AuthorUpdateManyAndReturnArgs} args - Arguments to update many Authors.
+     * @example
+     * // Update many Authors
+     * const author = await prisma.author.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Authors and only return the `id`
+     * const authorWithIdOnly = await prisma.author.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AuthorUpdateManyAndReturnArgs>(args: SelectSubset<T, AuthorUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Author.
+     * @param {AuthorUpsertArgs} args - Arguments to update or create a Author.
+     * @example
+     * // Update or create a Author
+     * const author = await prisma.author.upsert({
+     *   create: {
+     *     // ... data to create a Author
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Author we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AuthorUpsertArgs>(args: SelectSubset<T, AuthorUpsertArgs<ExtArgs>>): Prisma__AuthorClient<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Authors.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorCountArgs} args - Arguments to filter Authors to count.
+     * @example
+     * // Count the number of Authors
+     * const count = await prisma.author.count({
+     *   where: {
+     *     // ... the filter for the Authors we want to count
+     *   }
+     * })
+    **/
+    count<T extends AuthorCountArgs>(
+      args?: Subset<T, AuthorCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AuthorCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Author.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AuthorAggregateArgs>(args: Subset<T, AuthorAggregateArgs>): Prisma.PrismaPromise<GetAuthorAggregateType<T>>
+
+    /**
+     * Group by Author.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AuthorGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AuthorGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AuthorGroupByArgs['orderBy'] }
+        : { orderBy?: AuthorGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AuthorGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAuthorGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Author model
+   */
+  readonly fields: AuthorFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Author.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AuthorClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    books<T extends Author$booksArgs<ExtArgs> = {}>(args?: Subset<T, Author$booksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Author model
+   */
+  interface AuthorFieldRefs {
+    readonly id: FieldRef<"Author", 'String'>
+    readonly name: FieldRef<"Author", 'String'>
+    readonly normalizedName: FieldRef<"Author", 'String'>
+    readonly openLibraryKey: FieldRef<"Author", 'String'>
+    readonly createdAt: FieldRef<"Author", 'DateTime'>
+    readonly updatedAt: FieldRef<"Author", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Author findUnique
+   */
+  export type AuthorFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter, which Author to fetch.
+     */
+    where: AuthorWhereUniqueInput
+  }
+
+  /**
+   * Author findUniqueOrThrow
+   */
+  export type AuthorFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter, which Author to fetch.
+     */
+    where: AuthorWhereUniqueInput
+  }
+
+  /**
+   * Author findFirst
+   */
+  export type AuthorFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter, which Author to fetch.
+     */
+    where?: AuthorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Authors to fetch.
+     */
+    orderBy?: AuthorOrderByWithRelationInput | AuthorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Authors.
+     */
+    cursor?: AuthorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Authors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Authors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Authors.
+     */
+    distinct?: AuthorScalarFieldEnum | AuthorScalarFieldEnum[]
+  }
+
+  /**
+   * Author findFirstOrThrow
+   */
+  export type AuthorFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter, which Author to fetch.
+     */
+    where?: AuthorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Authors to fetch.
+     */
+    orderBy?: AuthorOrderByWithRelationInput | AuthorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Authors.
+     */
+    cursor?: AuthorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Authors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Authors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Authors.
+     */
+    distinct?: AuthorScalarFieldEnum | AuthorScalarFieldEnum[]
+  }
+
+  /**
+   * Author findMany
+   */
+  export type AuthorFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter, which Authors to fetch.
+     */
+    where?: AuthorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Authors to fetch.
+     */
+    orderBy?: AuthorOrderByWithRelationInput | AuthorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Authors.
+     */
+    cursor?: AuthorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Authors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Authors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Authors.
+     */
+    distinct?: AuthorScalarFieldEnum | AuthorScalarFieldEnum[]
+  }
+
+  /**
+   * Author create
+   */
+  export type AuthorCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Author.
+     */
+    data: XOR<AuthorCreateInput, AuthorUncheckedCreateInput>
+  }
+
+  /**
+   * Author createMany
+   */
+  export type AuthorCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Authors.
+     */
+    data: AuthorCreateManyInput | AuthorCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Author createManyAndReturn
+   */
+  export type AuthorCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * The data used to create many Authors.
+     */
+    data: AuthorCreateManyInput | AuthorCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Author update
+   */
+  export type AuthorUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Author.
+     */
+    data: XOR<AuthorUpdateInput, AuthorUncheckedUpdateInput>
+    /**
+     * Choose, which Author to update.
+     */
+    where: AuthorWhereUniqueInput
+  }
+
+  /**
+   * Author updateMany
+   */
+  export type AuthorUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Authors.
+     */
+    data: XOR<AuthorUpdateManyMutationInput, AuthorUncheckedUpdateManyInput>
+    /**
+     * Filter which Authors to update
+     */
+    where?: AuthorWhereInput
+    /**
+     * Limit how many Authors to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Author updateManyAndReturn
+   */
+  export type AuthorUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * The data used to update Authors.
+     */
+    data: XOR<AuthorUpdateManyMutationInput, AuthorUncheckedUpdateManyInput>
+    /**
+     * Filter which Authors to update
+     */
+    where?: AuthorWhereInput
+    /**
+     * Limit how many Authors to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Author upsert
+   */
+  export type AuthorUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Author to update in case it exists.
+     */
+    where: AuthorWhereUniqueInput
+    /**
+     * In case the Author found by the `where` argument doesn't exist, create a new Author with this data.
+     */
+    create: XOR<AuthorCreateInput, AuthorUncheckedCreateInput>
+    /**
+     * In case the Author was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AuthorUpdateInput, AuthorUncheckedUpdateInput>
+  }
+
+  /**
+   * Author delete
+   */
+  export type AuthorDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+    /**
+     * Filter which Author to delete.
+     */
+    where: AuthorWhereUniqueInput
+  }
+
+  /**
+   * Author deleteMany
+   */
+  export type AuthorDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Authors to delete
+     */
+    where?: AuthorWhereInput
+    /**
+     * Limit how many Authors to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Author.books
+   */
+  export type Author$booksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Book
+     */
+    select?: BookSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Book
+     */
+    omit?: BookOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookInclude<ExtArgs> | null
+    where?: BookWhereInput
+    orderBy?: BookOrderByWithRelationInput | BookOrderByWithRelationInput[]
+    cursor?: BookWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BookScalarFieldEnum | BookScalarFieldEnum[]
+  }
+
+  /**
+   * Author without action
+   */
+  export type AuthorDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Author
+     */
+    select?: AuthorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Author
+     */
+    omit?: AuthorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AuthorInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BookSyncJob
+   */
+
+  export type AggregateBookSyncJob = {
+    _count: BookSyncJobCountAggregateOutputType | null
+    _avg: BookSyncJobAvgAggregateOutputType | null
+    _sum: BookSyncJobSumAggregateOutputType | null
+    _min: BookSyncJobMinAggregateOutputType | null
+    _max: BookSyncJobMaxAggregateOutputType | null
+  }
+
+  export type BookSyncJobAvgAggregateOutputType = {
+    recordsFetched: number | null
+    recordsCreated: number | null
+    recordsUpdated: number | null
+    recordsFailed: number | null
+  }
+
+  export type BookSyncJobSumAggregateOutputType = {
+    recordsFetched: number | null
+    recordsCreated: number | null
+    recordsUpdated: number | null
+    recordsFailed: number | null
+  }
+
+  export type BookSyncJobMinAggregateOutputType = {
+    id: string | null
+    sourceType: string | null
+    status: string | null
+    startedAt: Date | null
+    finishedAt: Date | null
+    recordsFetched: number | null
+    recordsCreated: number | null
+    recordsUpdated: number | null
+    recordsFailed: number | null
+    errorMessage: string | null
+  }
+
+  export type BookSyncJobMaxAggregateOutputType = {
+    id: string | null
+    sourceType: string | null
+    status: string | null
+    startedAt: Date | null
+    finishedAt: Date | null
+    recordsFetched: number | null
+    recordsCreated: number | null
+    recordsUpdated: number | null
+    recordsFailed: number | null
+    errorMessage: string | null
+  }
+
+  export type BookSyncJobCountAggregateOutputType = {
+    id: number
+    sourceType: number
+    status: number
+    startedAt: number
+    finishedAt: number
+    recordsFetched: number
+    recordsCreated: number
+    recordsUpdated: number
+    recordsFailed: number
+    errorMessage: number
+    metadata: number
+    _all: number
+  }
+
+
+  export type BookSyncJobAvgAggregateInputType = {
+    recordsFetched?: true
+    recordsCreated?: true
+    recordsUpdated?: true
+    recordsFailed?: true
+  }
+
+  export type BookSyncJobSumAggregateInputType = {
+    recordsFetched?: true
+    recordsCreated?: true
+    recordsUpdated?: true
+    recordsFailed?: true
+  }
+
+  export type BookSyncJobMinAggregateInputType = {
+    id?: true
+    sourceType?: true
+    status?: true
+    startedAt?: true
+    finishedAt?: true
+    recordsFetched?: true
+    recordsCreated?: true
+    recordsUpdated?: true
+    recordsFailed?: true
+    errorMessage?: true
+  }
+
+  export type BookSyncJobMaxAggregateInputType = {
+    id?: true
+    sourceType?: true
+    status?: true
+    startedAt?: true
+    finishedAt?: true
+    recordsFetched?: true
+    recordsCreated?: true
+    recordsUpdated?: true
+    recordsFailed?: true
+    errorMessage?: true
+  }
+
+  export type BookSyncJobCountAggregateInputType = {
+    id?: true
+    sourceType?: true
+    status?: true
+    startedAt?: true
+    finishedAt?: true
+    recordsFetched?: true
+    recordsCreated?: true
+    recordsUpdated?: true
+    recordsFailed?: true
+    errorMessage?: true
+    metadata?: true
+    _all?: true
+  }
+
+  export type BookSyncJobAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BookSyncJob to aggregate.
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookSyncJobs to fetch.
+     */
+    orderBy?: BookSyncJobOrderByWithRelationInput | BookSyncJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BookSyncJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookSyncJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookSyncJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BookSyncJobs
+    **/
+    _count?: true | BookSyncJobCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BookSyncJobAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BookSyncJobSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BookSyncJobMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BookSyncJobMaxAggregateInputType
+  }
+
+  export type GetBookSyncJobAggregateType<T extends BookSyncJobAggregateArgs> = {
+        [P in keyof T & keyof AggregateBookSyncJob]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBookSyncJob[P]>
+      : GetScalarType<T[P], AggregateBookSyncJob[P]>
+  }
+
+
+
+
+  export type BookSyncJobGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BookSyncJobWhereInput
+    orderBy?: BookSyncJobOrderByWithAggregationInput | BookSyncJobOrderByWithAggregationInput[]
+    by: BookSyncJobScalarFieldEnum[] | BookSyncJobScalarFieldEnum
+    having?: BookSyncJobScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BookSyncJobCountAggregateInputType | true
+    _avg?: BookSyncJobAvgAggregateInputType
+    _sum?: BookSyncJobSumAggregateInputType
+    _min?: BookSyncJobMinAggregateInputType
+    _max?: BookSyncJobMaxAggregateInputType
+  }
+
+  export type BookSyncJobGroupByOutputType = {
+    id: string
+    sourceType: string
+    status: string
+    startedAt: Date
+    finishedAt: Date | null
+    recordsFetched: number
+    recordsCreated: number
+    recordsUpdated: number
+    recordsFailed: number
+    errorMessage: string | null
+    metadata: JsonValue | null
+    _count: BookSyncJobCountAggregateOutputType | null
+    _avg: BookSyncJobAvgAggregateOutputType | null
+    _sum: BookSyncJobSumAggregateOutputType | null
+    _min: BookSyncJobMinAggregateOutputType | null
+    _max: BookSyncJobMaxAggregateOutputType | null
+  }
+
+  type GetBookSyncJobGroupByPayload<T extends BookSyncJobGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BookSyncJobGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BookSyncJobGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BookSyncJobGroupByOutputType[P]>
+            : GetScalarType<T[P], BookSyncJobGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BookSyncJobSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceType?: boolean
+    status?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+    recordsFetched?: boolean
+    recordsCreated?: boolean
+    recordsUpdated?: boolean
+    recordsFailed?: boolean
+    errorMessage?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["bookSyncJob"]>
+
+  export type BookSyncJobSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceType?: boolean
+    status?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+    recordsFetched?: boolean
+    recordsCreated?: boolean
+    recordsUpdated?: boolean
+    recordsFailed?: boolean
+    errorMessage?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["bookSyncJob"]>
+
+  export type BookSyncJobSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceType?: boolean
+    status?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+    recordsFetched?: boolean
+    recordsCreated?: boolean
+    recordsUpdated?: boolean
+    recordsFailed?: boolean
+    errorMessage?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["bookSyncJob"]>
+
+  export type BookSyncJobSelectScalar = {
+    id?: boolean
+    sourceType?: boolean
+    status?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+    recordsFetched?: boolean
+    recordsCreated?: boolean
+    recordsUpdated?: boolean
+    recordsFailed?: boolean
+    errorMessage?: boolean
+    metadata?: boolean
+  }
+
+  export type BookSyncJobOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "sourceType" | "status" | "startedAt" | "finishedAt" | "recordsFetched" | "recordsCreated" | "recordsUpdated" | "recordsFailed" | "errorMessage" | "metadata", ExtArgs["result"]["bookSyncJob"]>
+
+  export type $BookSyncJobPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BookSyncJob"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      sourceType: string
+      status: string
+      startedAt: Date
+      finishedAt: Date | null
+      recordsFetched: number
+      recordsCreated: number
+      recordsUpdated: number
+      recordsFailed: number
+      errorMessage: string | null
+      metadata: Prisma.JsonValue | null
+    }, ExtArgs["result"]["bookSyncJob"]>
+    composites: {}
+  }
+
+  type BookSyncJobGetPayload<S extends boolean | null | undefined | BookSyncJobDefaultArgs> = $Result.GetResult<Prisma.$BookSyncJobPayload, S>
+
+  type BookSyncJobCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<BookSyncJobFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: BookSyncJobCountAggregateInputType | true
+    }
+
+  export interface BookSyncJobDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BookSyncJob'], meta: { name: 'BookSyncJob' } }
+    /**
+     * Find zero or one BookSyncJob that matches the filter.
+     * @param {BookSyncJobFindUniqueArgs} args - Arguments to find a BookSyncJob
+     * @example
+     * // Get one BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BookSyncJobFindUniqueArgs>(args: SelectSubset<T, BookSyncJobFindUniqueArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one BookSyncJob that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {BookSyncJobFindUniqueOrThrowArgs} args - Arguments to find a BookSyncJob
+     * @example
+     * // Get one BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BookSyncJobFindUniqueOrThrowArgs>(args: SelectSubset<T, BookSyncJobFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BookSyncJob that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobFindFirstArgs} args - Arguments to find a BookSyncJob
+     * @example
+     * // Get one BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BookSyncJobFindFirstArgs>(args?: SelectSubset<T, BookSyncJobFindFirstArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BookSyncJob that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobFindFirstOrThrowArgs} args - Arguments to find a BookSyncJob
+     * @example
+     * // Get one BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BookSyncJobFindFirstOrThrowArgs>(args?: SelectSubset<T, BookSyncJobFindFirstOrThrowArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more BookSyncJobs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BookSyncJobs
+     * const bookSyncJobs = await prisma.bookSyncJob.findMany()
+     * 
+     * // Get first 10 BookSyncJobs
+     * const bookSyncJobs = await prisma.bookSyncJob.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const bookSyncJobWithIdOnly = await prisma.bookSyncJob.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends BookSyncJobFindManyArgs>(args?: SelectSubset<T, BookSyncJobFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a BookSyncJob.
+     * @param {BookSyncJobCreateArgs} args - Arguments to create a BookSyncJob.
+     * @example
+     * // Create one BookSyncJob
+     * const BookSyncJob = await prisma.bookSyncJob.create({
+     *   data: {
+     *     // ... data to create a BookSyncJob
+     *   }
+     * })
+     * 
+     */
+    create<T extends BookSyncJobCreateArgs>(args: SelectSubset<T, BookSyncJobCreateArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many BookSyncJobs.
+     * @param {BookSyncJobCreateManyArgs} args - Arguments to create many BookSyncJobs.
+     * @example
+     * // Create many BookSyncJobs
+     * const bookSyncJob = await prisma.bookSyncJob.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BookSyncJobCreateManyArgs>(args?: SelectSubset<T, BookSyncJobCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BookSyncJobs and returns the data saved in the database.
+     * @param {BookSyncJobCreateManyAndReturnArgs} args - Arguments to create many BookSyncJobs.
+     * @example
+     * // Create many BookSyncJobs
+     * const bookSyncJob = await prisma.bookSyncJob.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BookSyncJobs and only return the `id`
+     * const bookSyncJobWithIdOnly = await prisma.bookSyncJob.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BookSyncJobCreateManyAndReturnArgs>(args?: SelectSubset<T, BookSyncJobCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a BookSyncJob.
+     * @param {BookSyncJobDeleteArgs} args - Arguments to delete one BookSyncJob.
+     * @example
+     * // Delete one BookSyncJob
+     * const BookSyncJob = await prisma.bookSyncJob.delete({
+     *   where: {
+     *     // ... filter to delete one BookSyncJob
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BookSyncJobDeleteArgs>(args: SelectSubset<T, BookSyncJobDeleteArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one BookSyncJob.
+     * @param {BookSyncJobUpdateArgs} args - Arguments to update one BookSyncJob.
+     * @example
+     * // Update one BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BookSyncJobUpdateArgs>(args: SelectSubset<T, BookSyncJobUpdateArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more BookSyncJobs.
+     * @param {BookSyncJobDeleteManyArgs} args - Arguments to filter BookSyncJobs to delete.
+     * @example
+     * // Delete a few BookSyncJobs
+     * const { count } = await prisma.bookSyncJob.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BookSyncJobDeleteManyArgs>(args?: SelectSubset<T, BookSyncJobDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BookSyncJobs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BookSyncJobs
+     * const bookSyncJob = await prisma.bookSyncJob.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BookSyncJobUpdateManyArgs>(args: SelectSubset<T, BookSyncJobUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BookSyncJobs and returns the data updated in the database.
+     * @param {BookSyncJobUpdateManyAndReturnArgs} args - Arguments to update many BookSyncJobs.
+     * @example
+     * // Update many BookSyncJobs
+     * const bookSyncJob = await prisma.bookSyncJob.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more BookSyncJobs and only return the `id`
+     * const bookSyncJobWithIdOnly = await prisma.bookSyncJob.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends BookSyncJobUpdateManyAndReturnArgs>(args: SelectSubset<T, BookSyncJobUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one BookSyncJob.
+     * @param {BookSyncJobUpsertArgs} args - Arguments to update or create a BookSyncJob.
+     * @example
+     * // Update or create a BookSyncJob
+     * const bookSyncJob = await prisma.bookSyncJob.upsert({
+     *   create: {
+     *     // ... data to create a BookSyncJob
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BookSyncJob we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BookSyncJobUpsertArgs>(args: SelectSubset<T, BookSyncJobUpsertArgs<ExtArgs>>): Prisma__BookSyncJobClient<$Result.GetResult<Prisma.$BookSyncJobPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of BookSyncJobs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobCountArgs} args - Arguments to filter BookSyncJobs to count.
+     * @example
+     * // Count the number of BookSyncJobs
+     * const count = await prisma.bookSyncJob.count({
+     *   where: {
+     *     // ... the filter for the BookSyncJobs we want to count
+     *   }
+     * })
+    **/
+    count<T extends BookSyncJobCountArgs>(
+      args?: Subset<T, BookSyncJobCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BookSyncJobCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BookSyncJob.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BookSyncJobAggregateArgs>(args: Subset<T, BookSyncJobAggregateArgs>): Prisma.PrismaPromise<GetBookSyncJobAggregateType<T>>
+
+    /**
+     * Group by BookSyncJob.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookSyncJobGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BookSyncJobGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BookSyncJobGroupByArgs['orderBy'] }
+        : { orderBy?: BookSyncJobGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BookSyncJobGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBookSyncJobGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BookSyncJob model
+   */
+  readonly fields: BookSyncJobFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BookSyncJob.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BookSyncJobClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BookSyncJob model
+   */
+  interface BookSyncJobFieldRefs {
+    readonly id: FieldRef<"BookSyncJob", 'String'>
+    readonly sourceType: FieldRef<"BookSyncJob", 'String'>
+    readonly status: FieldRef<"BookSyncJob", 'String'>
+    readonly startedAt: FieldRef<"BookSyncJob", 'DateTime'>
+    readonly finishedAt: FieldRef<"BookSyncJob", 'DateTime'>
+    readonly recordsFetched: FieldRef<"BookSyncJob", 'Int'>
+    readonly recordsCreated: FieldRef<"BookSyncJob", 'Int'>
+    readonly recordsUpdated: FieldRef<"BookSyncJob", 'Int'>
+    readonly recordsFailed: FieldRef<"BookSyncJob", 'Int'>
+    readonly errorMessage: FieldRef<"BookSyncJob", 'String'>
+    readonly metadata: FieldRef<"BookSyncJob", 'Json'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BookSyncJob findUnique
+   */
+  export type BookSyncJobFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter, which BookSyncJob to fetch.
+     */
+    where: BookSyncJobWhereUniqueInput
+  }
+
+  /**
+   * BookSyncJob findUniqueOrThrow
+   */
+  export type BookSyncJobFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter, which BookSyncJob to fetch.
+     */
+    where: BookSyncJobWhereUniqueInput
+  }
+
+  /**
+   * BookSyncJob findFirst
+   */
+  export type BookSyncJobFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter, which BookSyncJob to fetch.
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookSyncJobs to fetch.
+     */
+    orderBy?: BookSyncJobOrderByWithRelationInput | BookSyncJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BookSyncJobs.
+     */
+    cursor?: BookSyncJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookSyncJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookSyncJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookSyncJobs.
+     */
+    distinct?: BookSyncJobScalarFieldEnum | BookSyncJobScalarFieldEnum[]
+  }
+
+  /**
+   * BookSyncJob findFirstOrThrow
+   */
+  export type BookSyncJobFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter, which BookSyncJob to fetch.
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookSyncJobs to fetch.
+     */
+    orderBy?: BookSyncJobOrderByWithRelationInput | BookSyncJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BookSyncJobs.
+     */
+    cursor?: BookSyncJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookSyncJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookSyncJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookSyncJobs.
+     */
+    distinct?: BookSyncJobScalarFieldEnum | BookSyncJobScalarFieldEnum[]
+  }
+
+  /**
+   * BookSyncJob findMany
+   */
+  export type BookSyncJobFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter, which BookSyncJobs to fetch.
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookSyncJobs to fetch.
+     */
+    orderBy?: BookSyncJobOrderByWithRelationInput | BookSyncJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BookSyncJobs.
+     */
+    cursor?: BookSyncJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookSyncJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookSyncJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookSyncJobs.
+     */
+    distinct?: BookSyncJobScalarFieldEnum | BookSyncJobScalarFieldEnum[]
+  }
+
+  /**
+   * BookSyncJob create
+   */
+  export type BookSyncJobCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * The data needed to create a BookSyncJob.
+     */
+    data: XOR<BookSyncJobCreateInput, BookSyncJobUncheckedCreateInput>
+  }
+
+  /**
+   * BookSyncJob createMany
+   */
+  export type BookSyncJobCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BookSyncJobs.
+     */
+    data: BookSyncJobCreateManyInput | BookSyncJobCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BookSyncJob createManyAndReturn
+   */
+  export type BookSyncJobCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * The data used to create many BookSyncJobs.
+     */
+    data: BookSyncJobCreateManyInput | BookSyncJobCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BookSyncJob update
+   */
+  export type BookSyncJobUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * The data needed to update a BookSyncJob.
+     */
+    data: XOR<BookSyncJobUpdateInput, BookSyncJobUncheckedUpdateInput>
+    /**
+     * Choose, which BookSyncJob to update.
+     */
+    where: BookSyncJobWhereUniqueInput
+  }
+
+  /**
+   * BookSyncJob updateMany
+   */
+  export type BookSyncJobUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BookSyncJobs.
+     */
+    data: XOR<BookSyncJobUpdateManyMutationInput, BookSyncJobUncheckedUpdateManyInput>
+    /**
+     * Filter which BookSyncJobs to update
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * Limit how many BookSyncJobs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BookSyncJob updateManyAndReturn
+   */
+  export type BookSyncJobUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * The data used to update BookSyncJobs.
+     */
+    data: XOR<BookSyncJobUpdateManyMutationInput, BookSyncJobUncheckedUpdateManyInput>
+    /**
+     * Filter which BookSyncJobs to update
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * Limit how many BookSyncJobs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BookSyncJob upsert
+   */
+  export type BookSyncJobUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * The filter to search for the BookSyncJob to update in case it exists.
+     */
+    where: BookSyncJobWhereUniqueInput
+    /**
+     * In case the BookSyncJob found by the `where` argument doesn't exist, create a new BookSyncJob with this data.
+     */
+    create: XOR<BookSyncJobCreateInput, BookSyncJobUncheckedCreateInput>
+    /**
+     * In case the BookSyncJob was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BookSyncJobUpdateInput, BookSyncJobUncheckedUpdateInput>
+  }
+
+  /**
+   * BookSyncJob delete
+   */
+  export type BookSyncJobDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
+    /**
+     * Filter which BookSyncJob to delete.
+     */
+    where: BookSyncJobWhereUniqueInput
+  }
+
+  /**
+   * BookSyncJob deleteMany
+   */
+  export type BookSyncJobDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BookSyncJobs to delete
+     */
+    where?: BookSyncJobWhereInput
+    /**
+     * Limit how many BookSyncJobs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * BookSyncJob without action
+   */
+  export type BookSyncJobDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookSyncJob
+     */
+    select?: BookSyncJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookSyncJob
+     */
+    omit?: BookSyncJobOmit<ExtArgs> | null
   }
 
 
@@ -14879,11 +19897,6 @@ export namespace Prisma {
     deprecated: 'deprecated',
     contents: 'contents',
     selectedProgramOutcomes: 'selectedProgramOutcomes',
-    approvedAt: 'approvedAt',
-    approvedBy: 'approvedBy',
-    rejectedAt: 'rejectedAt',
-    rejectedBy: 'rejectedBy',
-    rejectionReason: 'rejectionReason',
     templateId: 'templateId',
     courseId: 'courseId',
     curriculumId: 'curriculumId',
@@ -14893,6 +19906,20 @@ export namespace Prisma {
   };
 
   export type SyllabusScalarFieldEnum = (typeof SyllabusScalarFieldEnum)[keyof typeof SyllabusScalarFieldEnum]
+
+
+  export const ActivityLogsScalarFieldEnum: {
+    id: 'id',
+    syllabusId: 'syllabusId',
+    actorId: 'actorId',
+    action: 'action',
+    note: 'note',
+    sectionPath: 'sectionPath',
+    changes: 'changes',
+    createdAt: 'createdAt'
+  };
+
+  export type ActivityLogsScalarFieldEnum = (typeof ActivityLogsScalarFieldEnum)[keyof typeof ActivityLogsScalarFieldEnum]
 
 
   export const TemplateScalarFieldEnum: {
@@ -14910,6 +19937,58 @@ export namespace Prisma {
   };
 
   export type TemplateScalarFieldEnum = (typeof TemplateScalarFieldEnum)[keyof typeof TemplateScalarFieldEnum]
+
+
+  export const BookScalarFieldEnum: {
+    id: 'id',
+    title: 'title',
+    subtitle: 'subtitle',
+    description: 'description',
+    isbn10: 'isbn10',
+    isbn13: 'isbn13',
+    publishYear: 'publishYear',
+    publisher: 'publisher',
+    language: 'language',
+    coverUrl: 'coverUrl',
+    openLibraryKey: 'openLibraryKey',
+    sourceTags: 'sourceTags',
+    sourceUrls: 'sourceUrls',
+    rawData: 'rawData',
+    lastSyncedAt: 'lastSyncedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type BookScalarFieldEnum = (typeof BookScalarFieldEnum)[keyof typeof BookScalarFieldEnum]
+
+
+  export const AuthorScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    normalizedName: 'normalizedName',
+    openLibraryKey: 'openLibraryKey',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type AuthorScalarFieldEnum = (typeof AuthorScalarFieldEnum)[keyof typeof AuthorScalarFieldEnum]
+
+
+  export const BookSyncJobScalarFieldEnum: {
+    id: 'id',
+    sourceType: 'sourceType',
+    status: 'status',
+    startedAt: 'startedAt',
+    finishedAt: 'finishedAt',
+    recordsFetched: 'recordsFetched',
+    recordsCreated: 'recordsCreated',
+    recordsUpdated: 'recordsUpdated',
+    recordsFailed: 'recordsFailed',
+    errorMessage: 'errorMessage',
+    metadata: 'metadata'
+  };
+
+  export type BookSyncJobScalarFieldEnum = (typeof BookSyncJobScalarFieldEnum)[keyof typeof BookSyncJobScalarFieldEnum]
 
 
   export const SessionScalarFieldEnum: {
@@ -15109,6 +20188,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'ActivityAction'
+   */
+  export type EnumActivityActionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ActivityAction'>
+    
+
+
+  /**
+   * Reference to a field of type 'ActivityAction[]'
+   */
+  export type ListEnumActivityActionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ActivityAction[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -15143,6 +20236,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseListRelationFilter
     createdSyllabi?: SyllabusListRelationFilter
     assignedSyllabi?: SyllabusListRelationFilter
+    activityLogs?: ActivityLogsListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -15160,6 +20254,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseOrderByRelationAggregateInput
     createdSyllabi?: SyllabusOrderByRelationAggregateInput
     assignedSyllabi?: SyllabusOrderByRelationAggregateInput
+    activityLogs?: ActivityLogsOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -15180,6 +20275,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseListRelationFilter
     createdSyllabi?: SyllabusListRelationFilter
     assignedSyllabi?: SyllabusListRelationFilter
+    activityLogs?: ActivityLogsListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -15526,17 +20622,13 @@ export namespace Prisma {
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
     contents?: JsonNullableFilter<"Syllabus">
     selectedProgramOutcomes?: JsonNullableFilter<"Syllabus">
-    approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    approvedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
     templateId?: StringFilter<"Syllabus"> | string
     courseId?: StringFilter<"Syllabus"> | string
     curriculumId?: StringNullableFilter<"Syllabus"> | string | null
     creatorId?: StringNullableFilter<"Syllabus"> | string | null
     createdAt?: DateTimeFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
+    activityLogs?: ActivityLogsListRelationFilter
     template?: XOR<TemplateScalarRelationFilter, TemplateWhereInput>
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
     curriculum?: XOR<CurriculumNullableScalarRelationFilter, CurriculumWhereInput> | null
@@ -15554,17 +20646,13 @@ export namespace Prisma {
     deprecated?: SortOrderInput | SortOrder
     contents?: SortOrderInput | SortOrder
     selectedProgramOutcomes?: SortOrderInput | SortOrder
-    approvedAt?: SortOrderInput | SortOrder
-    approvedBy?: SortOrderInput | SortOrder
-    rejectedAt?: SortOrderInput | SortOrder
-    rejectedBy?: SortOrderInput | SortOrder
-    rejectionReason?: SortOrderInput | SortOrder
     templateId?: SortOrder
     courseId?: SortOrder
     curriculumId?: SortOrderInput | SortOrder
     creatorId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    activityLogs?: ActivityLogsOrderByRelationAggregateInput
     template?: TemplateOrderByWithRelationInput
     courses?: CoursesOrderByWithRelationInput
     curriculum?: CurriculumOrderByWithRelationInput
@@ -15586,17 +20674,13 @@ export namespace Prisma {
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
     contents?: JsonNullableFilter<"Syllabus">
     selectedProgramOutcomes?: JsonNullableFilter<"Syllabus">
-    approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    approvedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
     templateId?: StringFilter<"Syllabus"> | string
     courseId?: StringFilter<"Syllabus"> | string
     curriculumId?: StringNullableFilter<"Syllabus"> | string | null
     creatorId?: StringNullableFilter<"Syllabus"> | string | null
     createdAt?: DateTimeFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeFilter<"Syllabus"> | Date | string
+    activityLogs?: ActivityLogsListRelationFilter
     template?: XOR<TemplateScalarRelationFilter, TemplateWhereInput>
     courses?: XOR<CoursesScalarRelationFilter, CoursesWhereInput>
     curriculum?: XOR<CurriculumNullableScalarRelationFilter, CurriculumWhereInput> | null
@@ -15614,11 +20698,6 @@ export namespace Prisma {
     deprecated?: SortOrderInput | SortOrder
     contents?: SortOrderInput | SortOrder
     selectedProgramOutcomes?: SortOrderInput | SortOrder
-    approvedAt?: SortOrderInput | SortOrder
-    approvedBy?: SortOrderInput | SortOrder
-    rejectedAt?: SortOrderInput | SortOrder
-    rejectedBy?: SortOrderInput | SortOrder
-    rejectionReason?: SortOrderInput | SortOrder
     templateId?: SortOrder
     courseId?: SortOrder
     curriculumId?: SortOrderInput | SortOrder
@@ -15645,17 +20724,85 @@ export namespace Prisma {
     deprecated?: BoolNullableWithAggregatesFilter<"Syllabus"> | boolean | null
     contents?: JsonNullableWithAggregatesFilter<"Syllabus">
     selectedProgramOutcomes?: JsonNullableWithAggregatesFilter<"Syllabus">
-    approvedAt?: DateTimeNullableWithAggregatesFilter<"Syllabus"> | Date | string | null
-    approvedBy?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
-    rejectedAt?: DateTimeNullableWithAggregatesFilter<"Syllabus"> | Date | string | null
-    rejectedBy?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
-    rejectionReason?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
     templateId?: StringWithAggregatesFilter<"Syllabus"> | string
     courseId?: StringWithAggregatesFilter<"Syllabus"> | string
     curriculumId?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
     creatorId?: StringNullableWithAggregatesFilter<"Syllabus"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Syllabus"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Syllabus"> | Date | string
+  }
+
+  export type ActivityLogsWhereInput = {
+    AND?: ActivityLogsWhereInput | ActivityLogsWhereInput[]
+    OR?: ActivityLogsWhereInput[]
+    NOT?: ActivityLogsWhereInput | ActivityLogsWhereInput[]
+    id?: StringFilter<"ActivityLogs"> | string
+    syllabusId?: StringFilter<"ActivityLogs"> | string
+    actorId?: StringFilter<"ActivityLogs"> | string
+    action?: EnumActivityActionFilter<"ActivityLogs"> | $Enums.ActivityAction
+    note?: StringNullableFilter<"ActivityLogs"> | string | null
+    sectionPath?: StringNullableFilter<"ActivityLogs"> | string | null
+    changes?: JsonNullableFilter<"ActivityLogs">
+    createdAt?: DateTimeFilter<"ActivityLogs"> | Date | string
+    syllabus?: XOR<SyllabusScalarRelationFilter, SyllabusWhereInput>
+    actor?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type ActivityLogsOrderByWithRelationInput = {
+    id?: SortOrder
+    syllabusId?: SortOrder
+    actorId?: SortOrder
+    action?: SortOrder
+    note?: SortOrderInput | SortOrder
+    sectionPath?: SortOrderInput | SortOrder
+    changes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    syllabus?: SyllabusOrderByWithRelationInput
+    actor?: UserOrderByWithRelationInput
+  }
+
+  export type ActivityLogsWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ActivityLogsWhereInput | ActivityLogsWhereInput[]
+    OR?: ActivityLogsWhereInput[]
+    NOT?: ActivityLogsWhereInput | ActivityLogsWhereInput[]
+    syllabusId?: StringFilter<"ActivityLogs"> | string
+    actorId?: StringFilter<"ActivityLogs"> | string
+    action?: EnumActivityActionFilter<"ActivityLogs"> | $Enums.ActivityAction
+    note?: StringNullableFilter<"ActivityLogs"> | string | null
+    sectionPath?: StringNullableFilter<"ActivityLogs"> | string | null
+    changes?: JsonNullableFilter<"ActivityLogs">
+    createdAt?: DateTimeFilter<"ActivityLogs"> | Date | string
+    syllabus?: XOR<SyllabusScalarRelationFilter, SyllabusWhereInput>
+    actor?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type ActivityLogsOrderByWithAggregationInput = {
+    id?: SortOrder
+    syllabusId?: SortOrder
+    actorId?: SortOrder
+    action?: SortOrder
+    note?: SortOrderInput | SortOrder
+    sectionPath?: SortOrderInput | SortOrder
+    changes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: ActivityLogsCountOrderByAggregateInput
+    _max?: ActivityLogsMaxOrderByAggregateInput
+    _min?: ActivityLogsMinOrderByAggregateInput
+  }
+
+  export type ActivityLogsScalarWhereWithAggregatesInput = {
+    AND?: ActivityLogsScalarWhereWithAggregatesInput | ActivityLogsScalarWhereWithAggregatesInput[]
+    OR?: ActivityLogsScalarWhereWithAggregatesInput[]
+    NOT?: ActivityLogsScalarWhereWithAggregatesInput | ActivityLogsScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ActivityLogs"> | string
+    syllabusId?: StringWithAggregatesFilter<"ActivityLogs"> | string
+    actorId?: StringWithAggregatesFilter<"ActivityLogs"> | string
+    action?: EnumActivityActionWithAggregatesFilter<"ActivityLogs"> | $Enums.ActivityAction
+    note?: StringNullableWithAggregatesFilter<"ActivityLogs"> | string | null
+    sectionPath?: StringNullableWithAggregatesFilter<"ActivityLogs"> | string | null
+    changes?: JsonNullableWithAggregatesFilter<"ActivityLogs">
+    createdAt?: DateTimeWithAggregatesFilter<"ActivityLogs"> | Date | string
   }
 
   export type TemplateWhereInput = {
@@ -15743,6 +20890,267 @@ export namespace Prisma {
     version?: IntWithAggregatesFilter<"Template"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
+  }
+
+  export type BookWhereInput = {
+    AND?: BookWhereInput | BookWhereInput[]
+    OR?: BookWhereInput[]
+    NOT?: BookWhereInput | BookWhereInput[]
+    id?: StringFilter<"Book"> | string
+    title?: StringFilter<"Book"> | string
+    subtitle?: StringNullableFilter<"Book"> | string | null
+    description?: StringNullableFilter<"Book"> | string | null
+    isbn10?: StringNullableFilter<"Book"> | string | null
+    isbn13?: StringNullableFilter<"Book"> | string | null
+    publishYear?: IntNullableFilter<"Book"> | number | null
+    publisher?: StringNullableFilter<"Book"> | string | null
+    language?: StringNullableFilter<"Book"> | string | null
+    coverUrl?: StringNullableFilter<"Book"> | string | null
+    openLibraryKey?: StringNullableFilter<"Book"> | string | null
+    sourceTags?: JsonNullableFilter<"Book">
+    sourceUrls?: JsonNullableFilter<"Book">
+    rawData?: JsonNullableFilter<"Book">
+    lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
+    createdAt?: DateTimeFilter<"Book"> | Date | string
+    updatedAt?: DateTimeFilter<"Book"> | Date | string
+    authors?: AuthorListRelationFilter
+  }
+
+  export type BookOrderByWithRelationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subtitle?: SortOrderInput | SortOrder
+    description?: SortOrderInput | SortOrder
+    isbn10?: SortOrderInput | SortOrder
+    isbn13?: SortOrderInput | SortOrder
+    publishYear?: SortOrderInput | SortOrder
+    publisher?: SortOrderInput | SortOrder
+    language?: SortOrderInput | SortOrder
+    coverUrl?: SortOrderInput | SortOrder
+    openLibraryKey?: SortOrderInput | SortOrder
+    sourceTags?: SortOrderInput | SortOrder
+    sourceUrls?: SortOrderInput | SortOrder
+    rawData?: SortOrderInput | SortOrder
+    lastSyncedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authors?: AuthorOrderByRelationAggregateInput
+  }
+
+  export type BookWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: BookWhereInput | BookWhereInput[]
+    OR?: BookWhereInput[]
+    NOT?: BookWhereInput | BookWhereInput[]
+    title?: StringFilter<"Book"> | string
+    subtitle?: StringNullableFilter<"Book"> | string | null
+    description?: StringNullableFilter<"Book"> | string | null
+    isbn10?: StringNullableFilter<"Book"> | string | null
+    isbn13?: StringNullableFilter<"Book"> | string | null
+    publishYear?: IntNullableFilter<"Book"> | number | null
+    publisher?: StringNullableFilter<"Book"> | string | null
+    language?: StringNullableFilter<"Book"> | string | null
+    coverUrl?: StringNullableFilter<"Book"> | string | null
+    openLibraryKey?: StringNullableFilter<"Book"> | string | null
+    sourceTags?: JsonNullableFilter<"Book">
+    sourceUrls?: JsonNullableFilter<"Book">
+    rawData?: JsonNullableFilter<"Book">
+    lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
+    createdAt?: DateTimeFilter<"Book"> | Date | string
+    updatedAt?: DateTimeFilter<"Book"> | Date | string
+    authors?: AuthorListRelationFilter
+  }, "id">
+
+  export type BookOrderByWithAggregationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subtitle?: SortOrderInput | SortOrder
+    description?: SortOrderInput | SortOrder
+    isbn10?: SortOrderInput | SortOrder
+    isbn13?: SortOrderInput | SortOrder
+    publishYear?: SortOrderInput | SortOrder
+    publisher?: SortOrderInput | SortOrder
+    language?: SortOrderInput | SortOrder
+    coverUrl?: SortOrderInput | SortOrder
+    openLibraryKey?: SortOrderInput | SortOrder
+    sourceTags?: SortOrderInput | SortOrder
+    sourceUrls?: SortOrderInput | SortOrder
+    rawData?: SortOrderInput | SortOrder
+    lastSyncedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: BookCountOrderByAggregateInput
+    _avg?: BookAvgOrderByAggregateInput
+    _max?: BookMaxOrderByAggregateInput
+    _min?: BookMinOrderByAggregateInput
+    _sum?: BookSumOrderByAggregateInput
+  }
+
+  export type BookScalarWhereWithAggregatesInput = {
+    AND?: BookScalarWhereWithAggregatesInput | BookScalarWhereWithAggregatesInput[]
+    OR?: BookScalarWhereWithAggregatesInput[]
+    NOT?: BookScalarWhereWithAggregatesInput | BookScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Book"> | string
+    title?: StringWithAggregatesFilter<"Book"> | string
+    subtitle?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    description?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    isbn10?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    isbn13?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    publishYear?: IntNullableWithAggregatesFilter<"Book"> | number | null
+    publisher?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    language?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    coverUrl?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    openLibraryKey?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    sourceTags?: JsonNullableWithAggregatesFilter<"Book">
+    sourceUrls?: JsonNullableWithAggregatesFilter<"Book">
+    rawData?: JsonNullableWithAggregatesFilter<"Book">
+    lastSyncedAt?: DateTimeNullableWithAggregatesFilter<"Book"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"Book"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Book"> | Date | string
+  }
+
+  export type AuthorWhereInput = {
+    AND?: AuthorWhereInput | AuthorWhereInput[]
+    OR?: AuthorWhereInput[]
+    NOT?: AuthorWhereInput | AuthorWhereInput[]
+    id?: StringFilter<"Author"> | string
+    name?: StringFilter<"Author"> | string
+    normalizedName?: StringNullableFilter<"Author"> | string | null
+    openLibraryKey?: StringNullableFilter<"Author"> | string | null
+    createdAt?: DateTimeFilter<"Author"> | Date | string
+    updatedAt?: DateTimeFilter<"Author"> | Date | string
+    books?: BookListRelationFilter
+  }
+
+  export type AuthorOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    normalizedName?: SortOrderInput | SortOrder
+    openLibraryKey?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    books?: BookOrderByRelationAggregateInput
+  }
+
+  export type AuthorWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: AuthorWhereInput | AuthorWhereInput[]
+    OR?: AuthorWhereInput[]
+    NOT?: AuthorWhereInput | AuthorWhereInput[]
+    name?: StringFilter<"Author"> | string
+    normalizedName?: StringNullableFilter<"Author"> | string | null
+    openLibraryKey?: StringNullableFilter<"Author"> | string | null
+    createdAt?: DateTimeFilter<"Author"> | Date | string
+    updatedAt?: DateTimeFilter<"Author"> | Date | string
+    books?: BookListRelationFilter
+  }, "id">
+
+  export type AuthorOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    normalizedName?: SortOrderInput | SortOrder
+    openLibraryKey?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: AuthorCountOrderByAggregateInput
+    _max?: AuthorMaxOrderByAggregateInput
+    _min?: AuthorMinOrderByAggregateInput
+  }
+
+  export type AuthorScalarWhereWithAggregatesInput = {
+    AND?: AuthorScalarWhereWithAggregatesInput | AuthorScalarWhereWithAggregatesInput[]
+    OR?: AuthorScalarWhereWithAggregatesInput[]
+    NOT?: AuthorScalarWhereWithAggregatesInput | AuthorScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Author"> | string
+    name?: StringWithAggregatesFilter<"Author"> | string
+    normalizedName?: StringNullableWithAggregatesFilter<"Author"> | string | null
+    openLibraryKey?: StringNullableWithAggregatesFilter<"Author"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"Author"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Author"> | Date | string
+  }
+
+  export type BookSyncJobWhereInput = {
+    AND?: BookSyncJobWhereInput | BookSyncJobWhereInput[]
+    OR?: BookSyncJobWhereInput[]
+    NOT?: BookSyncJobWhereInput | BookSyncJobWhereInput[]
+    id?: StringFilter<"BookSyncJob"> | string
+    sourceType?: StringFilter<"BookSyncJob"> | string
+    status?: StringFilter<"BookSyncJob"> | string
+    startedAt?: DateTimeFilter<"BookSyncJob"> | Date | string
+    finishedAt?: DateTimeNullableFilter<"BookSyncJob"> | Date | string | null
+    recordsFetched?: IntFilter<"BookSyncJob"> | number
+    recordsCreated?: IntFilter<"BookSyncJob"> | number
+    recordsUpdated?: IntFilter<"BookSyncJob"> | number
+    recordsFailed?: IntFilter<"BookSyncJob"> | number
+    errorMessage?: StringNullableFilter<"BookSyncJob"> | string | null
+    metadata?: JsonNullableFilter<"BookSyncJob">
+  }
+
+  export type BookSyncJobOrderByWithRelationInput = {
+    id?: SortOrder
+    sourceType?: SortOrder
+    status?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrderInput | SortOrder
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+    errorMessage?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+  }
+
+  export type BookSyncJobWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: BookSyncJobWhereInput | BookSyncJobWhereInput[]
+    OR?: BookSyncJobWhereInput[]
+    NOT?: BookSyncJobWhereInput | BookSyncJobWhereInput[]
+    sourceType?: StringFilter<"BookSyncJob"> | string
+    status?: StringFilter<"BookSyncJob"> | string
+    startedAt?: DateTimeFilter<"BookSyncJob"> | Date | string
+    finishedAt?: DateTimeNullableFilter<"BookSyncJob"> | Date | string | null
+    recordsFetched?: IntFilter<"BookSyncJob"> | number
+    recordsCreated?: IntFilter<"BookSyncJob"> | number
+    recordsUpdated?: IntFilter<"BookSyncJob"> | number
+    recordsFailed?: IntFilter<"BookSyncJob"> | number
+    errorMessage?: StringNullableFilter<"BookSyncJob"> | string | null
+    metadata?: JsonNullableFilter<"BookSyncJob">
+  }, "id">
+
+  export type BookSyncJobOrderByWithAggregationInput = {
+    id?: SortOrder
+    sourceType?: SortOrder
+    status?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrderInput | SortOrder
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+    errorMessage?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    _count?: BookSyncJobCountOrderByAggregateInput
+    _avg?: BookSyncJobAvgOrderByAggregateInput
+    _max?: BookSyncJobMaxOrderByAggregateInput
+    _min?: BookSyncJobMinOrderByAggregateInput
+    _sum?: BookSyncJobSumOrderByAggregateInput
+  }
+
+  export type BookSyncJobScalarWhereWithAggregatesInput = {
+    AND?: BookSyncJobScalarWhereWithAggregatesInput | BookSyncJobScalarWhereWithAggregatesInput[]
+    OR?: BookSyncJobScalarWhereWithAggregatesInput[]
+    NOT?: BookSyncJobScalarWhereWithAggregatesInput | BookSyncJobScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"BookSyncJob"> | string
+    sourceType?: StringWithAggregatesFilter<"BookSyncJob"> | string
+    status?: StringWithAggregatesFilter<"BookSyncJob"> | string
+    startedAt?: DateTimeWithAggregatesFilter<"BookSyncJob"> | Date | string
+    finishedAt?: DateTimeNullableWithAggregatesFilter<"BookSyncJob"> | Date | string | null
+    recordsFetched?: IntWithAggregatesFilter<"BookSyncJob"> | number
+    recordsCreated?: IntWithAggregatesFilter<"BookSyncJob"> | number
+    recordsUpdated?: IntWithAggregatesFilter<"BookSyncJob"> | number
+    recordsFailed?: IntWithAggregatesFilter<"BookSyncJob"> | number
+    errorMessage?: StringNullableWithAggregatesFilter<"BookSyncJob"> | string | null
+    metadata?: JsonNullableWithAggregatesFilter<"BookSyncJob">
   }
 
   export type SessionWhereInput = {
@@ -15982,6 +21390,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -15999,6 +21408,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserUpdateInput = {
@@ -16016,6 +21426,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -16033,6 +21444,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -16390,13 +21802,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     template: TemplateCreateNestedOneWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
     curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
@@ -16414,17 +21822,13 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     curriculumId?: string | null
     creatorId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
     instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
   }
 
@@ -16438,13 +21842,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
     curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
@@ -16462,17 +21862,13 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
     instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
   }
 
@@ -16486,11 +21882,6 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     curriculumId?: string | null
@@ -16509,11 +21900,6 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16528,17 +21914,87 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsCreateInput = {
+    id?: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    syllabus: SyllabusCreateNestedOneWithoutActivityLogsInput
+    actor: UserCreateNestedOneWithoutActivityLogsInput
+  }
+
+  export type ActivityLogsUncheckedCreateInput = {
+    id?: string
+    syllabusId: string
+    actorId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type ActivityLogsUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    syllabus?: SyllabusUpdateOneRequiredWithoutActivityLogsNestedInput
+    actor?: UserUpdateOneRequiredWithoutActivityLogsNestedInput
+  }
+
+  export type ActivityLogsUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    syllabusId?: StringFieldUpdateOperationsInput | string
+    actorId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsCreateManyInput = {
+    id?: string
+    syllabusId: string
+    actorId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type ActivityLogsUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    syllabusId?: StringFieldUpdateOperationsInput | string
+    actorId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TemplateCreateInput = {
@@ -16641,6 +22097,315 @@ export namespace Prisma {
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookCreateInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    authors?: AuthorCreateNestedManyWithoutBooksInput
+  }
+
+  export type BookUncheckedCreateInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    authors?: AuthorUncheckedCreateNestedManyWithoutBooksInput
+  }
+
+  export type BookUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    authors?: AuthorUpdateManyWithoutBooksNestedInput
+  }
+
+  export type BookUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    authors?: AuthorUncheckedUpdateManyWithoutBooksNestedInput
+  }
+
+  export type BookCreateManyInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type BookUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AuthorCreateInput = {
+    id?: string
+    name: string
+    normalizedName?: string | null
+    openLibraryKey?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    books?: BookCreateNestedManyWithoutAuthorsInput
+  }
+
+  export type AuthorUncheckedCreateInput = {
+    id?: string
+    name: string
+    normalizedName?: string | null
+    openLibraryKey?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    books?: BookUncheckedCreateNestedManyWithoutAuthorsInput
+  }
+
+  export type AuthorUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    books?: BookUpdateManyWithoutAuthorsNestedInput
+  }
+
+  export type AuthorUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    books?: BookUncheckedUpdateManyWithoutAuthorsNestedInput
+  }
+
+  export type AuthorCreateManyInput = {
+    id?: string
+    name: string
+    normalizedName?: string | null
+    openLibraryKey?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AuthorUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AuthorUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookSyncJobCreateInput = {
+    id?: string
+    sourceType: string
+    status: string
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+    recordsFetched?: number
+    recordsCreated?: number
+    recordsUpdated?: number
+    recordsFailed?: number
+    errorMessage?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobUncheckedCreateInput = {
+    id?: string
+    sourceType: string
+    status: string
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+    recordsFetched?: number
+    recordsCreated?: number
+    recordsUpdated?: number
+    recordsFailed?: number
+    errorMessage?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recordsFetched?: IntFieldUpdateOperationsInput | number
+    recordsCreated?: IntFieldUpdateOperationsInput | number
+    recordsUpdated?: IntFieldUpdateOperationsInput | number
+    recordsFailed?: IntFieldUpdateOperationsInput | number
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recordsFetched?: IntFieldUpdateOperationsInput | number
+    recordsCreated?: IntFieldUpdateOperationsInput | number
+    recordsUpdated?: IntFieldUpdateOperationsInput | number
+    recordsFailed?: IntFieldUpdateOperationsInput | number
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobCreateManyInput = {
+    id?: string
+    sourceType: string
+    status: string
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+    recordsFetched?: number
+    recordsCreated?: number
+    recordsUpdated?: number
+    recordsFailed?: number
+    errorMessage?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recordsFetched?: IntFieldUpdateOperationsInput | number
+    recordsCreated?: IntFieldUpdateOperationsInput | number
+    recordsUpdated?: IntFieldUpdateOperationsInput | number
+    recordsFailed?: IntFieldUpdateOperationsInput | number
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type BookSyncJobUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recordsFetched?: IntFieldUpdateOperationsInput | number
+    recordsCreated?: IntFieldUpdateOperationsInput | number
+    recordsUpdated?: IntFieldUpdateOperationsInput | number
+    recordsFailed?: IntFieldUpdateOperationsInput | number
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type SessionCreateInput = {
@@ -16970,6 +22735,12 @@ export namespace Prisma {
     none?: SyllabusWhereInput
   }
 
+  export type ActivityLogsListRelationFilter = {
+    every?: ActivityLogsWhereInput
+    some?: ActivityLogsWhereInput
+    none?: ActivityLogsWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -16988,6 +22759,10 @@ export namespace Prisma {
   }
 
   export type SyllabusOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ActivityLogsOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -17384,17 +23159,6 @@ export namespace Prisma {
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
-  export type DateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
   export type TemplateScalarRelationFilter = {
     is?: TemplateWhereInput
     isNot?: TemplateWhereInput
@@ -17426,11 +23190,6 @@ export namespace Prisma {
     deprecated?: SortOrder
     contents?: SortOrder
     selectedProgramOutcomes?: SortOrder
-    approvedAt?: SortOrder
-    approvedBy?: SortOrder
-    rejectedAt?: SortOrder
-    rejectedBy?: SortOrder
-    rejectionReason?: SortOrder
     templateId?: SortOrder
     courseId?: SortOrder
     curriculumId?: SortOrder
@@ -17451,11 +23210,6 @@ export namespace Prisma {
     status?: SortOrder
     archived?: SortOrder
     deprecated?: SortOrder
-    approvedAt?: SortOrder
-    approvedBy?: SortOrder
-    rejectedAt?: SortOrder
-    rejectedBy?: SortOrder
-    rejectionReason?: SortOrder
     templateId?: SortOrder
     courseId?: SortOrder
     curriculumId?: SortOrder
@@ -17472,11 +23226,6 @@ export namespace Prisma {
     status?: SortOrder
     archived?: SortOrder
     deprecated?: SortOrder
-    approvedAt?: SortOrder
-    approvedBy?: SortOrder
-    rejectedAt?: SortOrder
-    rejectedBy?: SortOrder
-    rejectionReason?: SortOrder
     templateId?: SortOrder
     courseId?: SortOrder
     curriculumId?: SortOrder
@@ -17533,18 +23282,62 @@ export namespace Prisma {
     _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  export type EnumActivityActionFilter<$PrismaModel = never> = {
+    equals?: $Enums.ActivityAction | EnumActivityActionFieldRefInput<$PrismaModel>
+    in?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    not?: NestedEnumActivityActionFilter<$PrismaModel> | $Enums.ActivityAction
+  }
+
+  export type SyllabusScalarRelationFilter = {
+    is?: SyllabusWhereInput
+    isNot?: SyllabusWhereInput
+  }
+
+  export type UserScalarRelationFilter = {
+    is?: UserWhereInput
+    isNot?: UserWhereInput
+  }
+
+  export type ActivityLogsCountOrderByAggregateInput = {
+    id?: SortOrder
+    syllabusId?: SortOrder
+    actorId?: SortOrder
+    action?: SortOrder
+    note?: SortOrder
+    sectionPath?: SortOrder
+    changes?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type ActivityLogsMaxOrderByAggregateInput = {
+    id?: SortOrder
+    syllabusId?: SortOrder
+    actorId?: SortOrder
+    action?: SortOrder
+    note?: SortOrder
+    sectionPath?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type ActivityLogsMinOrderByAggregateInput = {
+    id?: SortOrder
+    syllabusId?: SortOrder
+    actorId?: SortOrder
+    action?: SortOrder
+    note?: SortOrder
+    sectionPath?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EnumActivityActionWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ActivityAction | EnumActivityActionFieldRefInput<$PrismaModel>
+    in?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    not?: NestedEnumActivityActionWithAggregatesFilter<$PrismaModel> | $Enums.ActivityAction
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumActivityActionFilter<$PrismaModel>
+    _max?: NestedEnumActivityActionFilter<$PrismaModel>
   }
 
   export type TemplateCountOrderByAggregateInput = {
@@ -17593,9 +23386,219 @@ export namespace Prisma {
     version?: SortOrder
   }
 
-  export type UserScalarRelationFilter = {
-    is?: UserWhereInput
-    isNot?: UserWhereInput
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
+  export type AuthorListRelationFilter = {
+    every?: AuthorWhereInput
+    some?: AuthorWhereInput
+    none?: AuthorWhereInput
+  }
+
+  export type AuthorOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BookCountOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subtitle?: SortOrder
+    description?: SortOrder
+    isbn10?: SortOrder
+    isbn13?: SortOrder
+    publishYear?: SortOrder
+    publisher?: SortOrder
+    language?: SortOrder
+    coverUrl?: SortOrder
+    openLibraryKey?: SortOrder
+    sourceTags?: SortOrder
+    sourceUrls?: SortOrder
+    rawData?: SortOrder
+    lastSyncedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type BookAvgOrderByAggregateInput = {
+    publishYear?: SortOrder
+  }
+
+  export type BookMaxOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subtitle?: SortOrder
+    description?: SortOrder
+    isbn10?: SortOrder
+    isbn13?: SortOrder
+    publishYear?: SortOrder
+    publisher?: SortOrder
+    language?: SortOrder
+    coverUrl?: SortOrder
+    openLibraryKey?: SortOrder
+    lastSyncedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type BookMinOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subtitle?: SortOrder
+    description?: SortOrder
+    isbn10?: SortOrder
+    isbn13?: SortOrder
+    publishYear?: SortOrder
+    publisher?: SortOrder
+    language?: SortOrder
+    coverUrl?: SortOrder
+    openLibraryKey?: SortOrder
+    lastSyncedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type BookSumOrderByAggregateInput = {
+    publishYear?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type BookListRelationFilter = {
+    every?: BookWhereInput
+    some?: BookWhereInput
+    none?: BookWhereInput
+  }
+
+  export type BookOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AuthorCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    normalizedName?: SortOrder
+    openLibraryKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AuthorMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    normalizedName?: SortOrder
+    openLibraryKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AuthorMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    normalizedName?: SortOrder
+    openLibraryKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type BookSyncJobCountOrderByAggregateInput = {
+    id?: SortOrder
+    sourceType?: SortOrder
+    status?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+    errorMessage?: SortOrder
+    metadata?: SortOrder
+  }
+
+  export type BookSyncJobAvgOrderByAggregateInput = {
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+  }
+
+  export type BookSyncJobMaxOrderByAggregateInput = {
+    id?: SortOrder
+    sourceType?: SortOrder
+    status?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+    errorMessage?: SortOrder
+  }
+
+  export type BookSyncJobMinOrderByAggregateInput = {
+    id?: SortOrder
+    sourceType?: SortOrder
+    status?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
+    errorMessage?: SortOrder
+  }
+
+  export type BookSyncJobSumOrderByAggregateInput = {
+    recordsFetched?: SortOrder
+    recordsCreated?: SortOrder
+    recordsUpdated?: SortOrder
+    recordsFailed?: SortOrder
   }
 
   export type SessionCountOrderByAggregateInput = {
@@ -17739,6 +23742,13 @@ export namespace Prisma {
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
   }
 
+  export type ActivityLogsCreateNestedManyWithoutActorInput = {
+    create?: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput> | ActivityLogsCreateWithoutActorInput[] | ActivityLogsUncheckedCreateWithoutActorInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutActorInput | ActivityLogsCreateOrConnectWithoutActorInput[]
+    createMany?: ActivityLogsCreateManyActorInputEnvelope
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+  }
+
   export type SessionUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<SessionCreateWithoutUserInput, SessionUncheckedCreateWithoutUserInput> | SessionCreateWithoutUserInput[] | SessionUncheckedCreateWithoutUserInput[]
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
@@ -17770,6 +23780,13 @@ export namespace Prisma {
     create?: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput> | SyllabusCreateWithoutInstructorsInput[] | SyllabusUncheckedCreateWithoutInstructorsInput[]
     connectOrCreate?: SyllabusCreateOrConnectWithoutInstructorsInput | SyllabusCreateOrConnectWithoutInstructorsInput[]
     connect?: SyllabusWhereUniqueInput | SyllabusWhereUniqueInput[]
+  }
+
+  export type ActivityLogsUncheckedCreateNestedManyWithoutActorInput = {
+    create?: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput> | ActivityLogsCreateWithoutActorInput[] | ActivityLogsUncheckedCreateWithoutActorInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutActorInput | ActivityLogsCreateOrConnectWithoutActorInput[]
+    createMany?: ActivityLogsCreateManyActorInputEnvelope
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -17860,6 +23877,20 @@ export namespace Prisma {
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
   }
 
+  export type ActivityLogsUpdateManyWithoutActorNestedInput = {
+    create?: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput> | ActivityLogsCreateWithoutActorInput[] | ActivityLogsUncheckedCreateWithoutActorInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutActorInput | ActivityLogsCreateOrConnectWithoutActorInput[]
+    upsert?: ActivityLogsUpsertWithWhereUniqueWithoutActorInput | ActivityLogsUpsertWithWhereUniqueWithoutActorInput[]
+    createMany?: ActivityLogsCreateManyActorInputEnvelope
+    set?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    disconnect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    delete?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    update?: ActivityLogsUpdateWithWhereUniqueWithoutActorInput | ActivityLogsUpdateWithWhereUniqueWithoutActorInput[]
+    updateMany?: ActivityLogsUpdateManyWithWhereWithoutActorInput | ActivityLogsUpdateManyWithWhereWithoutActorInput[]
+    deleteMany?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
+  }
+
   export type SessionUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<SessionCreateWithoutUserInput, SessionUncheckedCreateWithoutUserInput> | SessionCreateWithoutUserInput[] | SessionUncheckedCreateWithoutUserInput[]
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
@@ -17926,6 +23957,20 @@ export namespace Prisma {
     update?: SyllabusUpdateWithWhereUniqueWithoutInstructorsInput | SyllabusUpdateWithWhereUniqueWithoutInstructorsInput[]
     updateMany?: SyllabusUpdateManyWithWhereWithoutInstructorsInput | SyllabusUpdateManyWithWhereWithoutInstructorsInput[]
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
+  export type ActivityLogsUncheckedUpdateManyWithoutActorNestedInput = {
+    create?: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput> | ActivityLogsCreateWithoutActorInput[] | ActivityLogsUncheckedCreateWithoutActorInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutActorInput | ActivityLogsCreateOrConnectWithoutActorInput[]
+    upsert?: ActivityLogsUpsertWithWhereUniqueWithoutActorInput | ActivityLogsUpsertWithWhereUniqueWithoutActorInput[]
+    createMany?: ActivityLogsCreateManyActorInputEnvelope
+    set?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    disconnect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    delete?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    update?: ActivityLogsUpdateWithWhereUniqueWithoutActorInput | ActivityLogsUpdateWithWhereUniqueWithoutActorInput[]
+    updateMany?: ActivityLogsUpdateManyWithWhereWithoutActorInput | ActivityLogsUpdateManyWithWhereWithoutActorInput[]
+    deleteMany?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
   }
 
   export type CoursesCreateNestedManyWithoutProgramsInput = {
@@ -18315,6 +24360,13 @@ export namespace Prisma {
     update?: XOR<XOR<CoursesUpdateToOneWithWhereWithoutClassesInput, CoursesUpdateWithoutClassesInput>, CoursesUncheckedUpdateWithoutClassesInput>
   }
 
+  export type ActivityLogsCreateNestedManyWithoutSyllabusInput = {
+    create?: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput> | ActivityLogsCreateWithoutSyllabusInput[] | ActivityLogsUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutSyllabusInput | ActivityLogsCreateOrConnectWithoutSyllabusInput[]
+    createMany?: ActivityLogsCreateManySyllabusInputEnvelope
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+  }
+
   export type TemplateCreateNestedOneWithoutSyllabusInput = {
     create?: XOR<TemplateCreateWithoutSyllabusInput, TemplateUncheckedCreateWithoutSyllabusInput>
     connectOrCreate?: TemplateCreateOrConnectWithoutSyllabusInput
@@ -18345,6 +24397,13 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
+  export type ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput = {
+    create?: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput> | ActivityLogsCreateWithoutSyllabusInput[] | ActivityLogsUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutSyllabusInput | ActivityLogsCreateOrConnectWithoutSyllabusInput[]
+    createMany?: ActivityLogsCreateManySyllabusInputEnvelope
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+  }
+
   export type UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput = {
     create?: XOR<UserCreateWithoutAssignedSyllabiInput, UserUncheckedCreateWithoutAssignedSyllabiInput> | UserCreateWithoutAssignedSyllabiInput[] | UserUncheckedCreateWithoutAssignedSyllabiInput[]
     connectOrCreate?: UserCreateOrConnectWithoutAssignedSyllabiInput | UserCreateOrConnectWithoutAssignedSyllabiInput[]
@@ -18359,8 +24418,18 @@ export namespace Prisma {
     set?: boolean | null
   }
 
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
+  export type ActivityLogsUpdateManyWithoutSyllabusNestedInput = {
+    create?: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput> | ActivityLogsCreateWithoutSyllabusInput[] | ActivityLogsUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutSyllabusInput | ActivityLogsCreateOrConnectWithoutSyllabusInput[]
+    upsert?: ActivityLogsUpsertWithWhereUniqueWithoutSyllabusInput | ActivityLogsUpsertWithWhereUniqueWithoutSyllabusInput[]
+    createMany?: ActivityLogsCreateManySyllabusInputEnvelope
+    set?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    disconnect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    delete?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    update?: ActivityLogsUpdateWithWhereUniqueWithoutSyllabusInput | ActivityLogsUpdateWithWhereUniqueWithoutSyllabusInput[]
+    updateMany?: ActivityLogsUpdateManyWithWhereWithoutSyllabusInput | ActivityLogsUpdateManyWithWhereWithoutSyllabusInput[]
+    deleteMany?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
   }
 
   export type TemplateUpdateOneRequiredWithoutSyllabusNestedInput = {
@@ -18412,6 +24481,20 @@ export namespace Prisma {
     deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
   }
 
+  export type ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput = {
+    create?: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput> | ActivityLogsCreateWithoutSyllabusInput[] | ActivityLogsUncheckedCreateWithoutSyllabusInput[]
+    connectOrCreate?: ActivityLogsCreateOrConnectWithoutSyllabusInput | ActivityLogsCreateOrConnectWithoutSyllabusInput[]
+    upsert?: ActivityLogsUpsertWithWhereUniqueWithoutSyllabusInput | ActivityLogsUpsertWithWhereUniqueWithoutSyllabusInput[]
+    createMany?: ActivityLogsCreateManySyllabusInputEnvelope
+    set?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    disconnect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    delete?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    connect?: ActivityLogsWhereUniqueInput | ActivityLogsWhereUniqueInput[]
+    update?: ActivityLogsUpdateWithWhereUniqueWithoutSyllabusInput | ActivityLogsUpdateWithWhereUniqueWithoutSyllabusInput[]
+    updateMany?: ActivityLogsUpdateManyWithWhereWithoutSyllabusInput | ActivityLogsUpdateManyWithWhereWithoutSyllabusInput[]
+    deleteMany?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
+  }
+
   export type UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput = {
     create?: XOR<UserCreateWithoutAssignedSyllabiInput, UserUncheckedCreateWithoutAssignedSyllabiInput> | UserCreateWithoutAssignedSyllabiInput[] | UserUncheckedCreateWithoutAssignedSyllabiInput[]
     connectOrCreate?: UserCreateOrConnectWithoutAssignedSyllabiInput | UserCreateOrConnectWithoutAssignedSyllabiInput[]
@@ -18423,6 +24506,38 @@ export namespace Prisma {
     update?: UserUpdateWithWhereUniqueWithoutAssignedSyllabiInput | UserUpdateWithWhereUniqueWithoutAssignedSyllabiInput[]
     updateMany?: UserUpdateManyWithWhereWithoutAssignedSyllabiInput | UserUpdateManyWithWhereWithoutAssignedSyllabiInput[]
     deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
+  export type SyllabusCreateNestedOneWithoutActivityLogsInput = {
+    create?: XOR<SyllabusCreateWithoutActivityLogsInput, SyllabusUncheckedCreateWithoutActivityLogsInput>
+    connectOrCreate?: SyllabusCreateOrConnectWithoutActivityLogsInput
+    connect?: SyllabusWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutActivityLogsInput = {
+    create?: XOR<UserCreateWithoutActivityLogsInput, UserUncheckedCreateWithoutActivityLogsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutActivityLogsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumActivityActionFieldUpdateOperationsInput = {
+    set?: $Enums.ActivityAction
+  }
+
+  export type SyllabusUpdateOneRequiredWithoutActivityLogsNestedInput = {
+    create?: XOR<SyllabusCreateWithoutActivityLogsInput, SyllabusUncheckedCreateWithoutActivityLogsInput>
+    connectOrCreate?: SyllabusCreateOrConnectWithoutActivityLogsInput
+    upsert?: SyllabusUpsertWithoutActivityLogsInput
+    connect?: SyllabusWhereUniqueInput
+    update?: XOR<XOR<SyllabusUpdateToOneWithWhereWithoutActivityLogsInput, SyllabusUpdateWithoutActivityLogsInput>, SyllabusUncheckedUpdateWithoutActivityLogsInput>
+  }
+
+  export type UserUpdateOneRequiredWithoutActivityLogsNestedInput = {
+    create?: XOR<UserCreateWithoutActivityLogsInput, UserUncheckedCreateWithoutActivityLogsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutActivityLogsInput
+    upsert?: UserUpsertWithoutActivityLogsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutActivityLogsInput, UserUpdateWithoutActivityLogsInput>, UserUncheckedUpdateWithoutActivityLogsInput>
   }
 
   export type SyllabusCreateNestedManyWithoutTemplateInput = {
@@ -18465,6 +24580,94 @@ export namespace Prisma {
     update?: SyllabusUpdateWithWhereUniqueWithoutTemplateInput | SyllabusUpdateWithWhereUniqueWithoutTemplateInput[]
     updateMany?: SyllabusUpdateManyWithWhereWithoutTemplateInput | SyllabusUpdateManyWithWhereWithoutTemplateInput[]
     deleteMany?: SyllabusScalarWhereInput | SyllabusScalarWhereInput[]
+  }
+
+  export type AuthorCreateNestedManyWithoutBooksInput = {
+    create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
+    connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
+    connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+  }
+
+  export type AuthorUncheckedCreateNestedManyWithoutBooksInput = {
+    create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
+    connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
+    connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+  }
+
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
+  export type AuthorUpdateManyWithoutBooksNestedInput = {
+    create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
+    connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
+    upsert?: AuthorUpsertWithWhereUniqueWithoutBooksInput | AuthorUpsertWithWhereUniqueWithoutBooksInput[]
+    set?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    disconnect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    delete?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    update?: AuthorUpdateWithWhereUniqueWithoutBooksInput | AuthorUpdateWithWhereUniqueWithoutBooksInput[]
+    updateMany?: AuthorUpdateManyWithWhereWithoutBooksInput | AuthorUpdateManyWithWhereWithoutBooksInput[]
+    deleteMany?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
+  }
+
+  export type AuthorUncheckedUpdateManyWithoutBooksNestedInput = {
+    create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
+    connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
+    upsert?: AuthorUpsertWithWhereUniqueWithoutBooksInput | AuthorUpsertWithWhereUniqueWithoutBooksInput[]
+    set?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    disconnect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    delete?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+    update?: AuthorUpdateWithWhereUniqueWithoutBooksInput | AuthorUpdateWithWhereUniqueWithoutBooksInput[]
+    updateMany?: AuthorUpdateManyWithWhereWithoutBooksInput | AuthorUpdateManyWithWhereWithoutBooksInput[]
+    deleteMany?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
+  }
+
+  export type BookCreateNestedManyWithoutAuthorsInput = {
+    create?: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput> | BookCreateWithoutAuthorsInput[] | BookUncheckedCreateWithoutAuthorsInput[]
+    connectOrCreate?: BookCreateOrConnectWithoutAuthorsInput | BookCreateOrConnectWithoutAuthorsInput[]
+    connect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+  }
+
+  export type BookUncheckedCreateNestedManyWithoutAuthorsInput = {
+    create?: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput> | BookCreateWithoutAuthorsInput[] | BookUncheckedCreateWithoutAuthorsInput[]
+    connectOrCreate?: BookCreateOrConnectWithoutAuthorsInput | BookCreateOrConnectWithoutAuthorsInput[]
+    connect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+  }
+
+  export type BookUpdateManyWithoutAuthorsNestedInput = {
+    create?: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput> | BookCreateWithoutAuthorsInput[] | BookUncheckedCreateWithoutAuthorsInput[]
+    connectOrCreate?: BookCreateOrConnectWithoutAuthorsInput | BookCreateOrConnectWithoutAuthorsInput[]
+    upsert?: BookUpsertWithWhereUniqueWithoutAuthorsInput | BookUpsertWithWhereUniqueWithoutAuthorsInput[]
+    set?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    disconnect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    delete?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    connect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    update?: BookUpdateWithWhereUniqueWithoutAuthorsInput | BookUpdateWithWhereUniqueWithoutAuthorsInput[]
+    updateMany?: BookUpdateManyWithWhereWithoutAuthorsInput | BookUpdateManyWithWhereWithoutAuthorsInput[]
+    deleteMany?: BookScalarWhereInput | BookScalarWhereInput[]
+  }
+
+  export type BookUncheckedUpdateManyWithoutAuthorsNestedInput = {
+    create?: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput> | BookCreateWithoutAuthorsInput[] | BookUncheckedCreateWithoutAuthorsInput[]
+    connectOrCreate?: BookCreateOrConnectWithoutAuthorsInput | BookCreateOrConnectWithoutAuthorsInput[]
+    upsert?: BookUpsertWithWhereUniqueWithoutAuthorsInput | BookUpsertWithWhereUniqueWithoutAuthorsInput[]
+    set?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    disconnect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    delete?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    connect?: BookWhereUniqueInput | BookWhereUniqueInput[]
+    update?: BookUpdateWithWhereUniqueWithoutAuthorsInput | BookUpdateWithWhereUniqueWithoutAuthorsInput[]
+    updateMany?: BookUpdateManyWithWhereWithoutAuthorsInput | BookUpdateManyWithWhereWithoutAuthorsInput[]
+    deleteMany?: BookScalarWhereInput | BookScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutSessionsInput = {
@@ -18690,17 +24893,6 @@ export namespace Prisma {
     not?: NestedBoolNullableFilter<$PrismaModel> | boolean | null
   }
 
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
   export type NestedEnumSyllabusStatusWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.SyllabusStatus | EnumSyllabusStatusFieldRefInput<$PrismaModel>
     in?: $Enums.SyllabusStatus[] | ListEnumSyllabusStatusFieldRefInput<$PrismaModel>
@@ -18740,6 +24932,61 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedEnumActivityActionFilter<$PrismaModel = never> = {
+    equals?: $Enums.ActivityAction | EnumActivityActionFieldRefInput<$PrismaModel>
+    in?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    not?: NestedEnumActivityActionFilter<$PrismaModel> | $Enums.ActivityAction
+  }
+
+  export type NestedEnumActivityActionWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ActivityAction | EnumActivityActionFieldRefInput<$PrismaModel>
+    in?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ActivityAction[] | ListEnumActivityActionFieldRefInput<$PrismaModel>
+    not?: NestedEnumActivityActionWithAggregatesFilter<$PrismaModel> | $Enums.ActivityAction
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumActivityActionFilter<$PrismaModel>
+    _max?: NestedEnumActivityActionFilter<$PrismaModel>
+  }
+
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type NestedFloatNullableFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -18861,13 +25108,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     template: TemplateCreateNestedOneWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
     curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
@@ -18884,16 +25127,12 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     curriculumId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
     instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
   }
 
@@ -18917,13 +25156,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     template: TemplateCreateNestedOneWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
     curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
@@ -18940,22 +25175,48 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     curriculumId?: string | null
     creatorId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
   }
 
   export type SyllabusCreateOrConnectWithoutInstructorsInput = {
     where: SyllabusWhereUniqueInput
     create: XOR<SyllabusCreateWithoutInstructorsInput, SyllabusUncheckedCreateWithoutInstructorsInput>
+  }
+
+  export type ActivityLogsCreateWithoutActorInput = {
+    id?: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    syllabus: SyllabusCreateNestedOneWithoutActivityLogsInput
+  }
+
+  export type ActivityLogsUncheckedCreateWithoutActorInput = {
+    id?: string
+    syllabusId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type ActivityLogsCreateOrConnectWithoutActorInput = {
+    where: ActivityLogsWhereUniqueInput
+    create: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput>
+  }
+
+  export type ActivityLogsCreateManyActorInputEnvelope = {
+    data: ActivityLogsCreateManyActorInput | ActivityLogsCreateManyActorInput[]
+    skipDuplicates?: boolean
   }
 
   export type SessionUpsertWithWhereUniqueWithoutUserInput = {
@@ -19081,11 +25342,6 @@ export namespace Prisma {
     deprecated?: BoolNullableFilter<"Syllabus"> | boolean | null
     contents?: JsonNullableFilter<"Syllabus">
     selectedProgramOutcomes?: JsonNullableFilter<"Syllabus">
-    approvedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    approvedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectedAt?: DateTimeNullableFilter<"Syllabus"> | Date | string | null
-    rejectedBy?: StringNullableFilter<"Syllabus"> | string | null
-    rejectionReason?: StringNullableFilter<"Syllabus"> | string | null
     templateId?: StringFilter<"Syllabus"> | string
     courseId?: StringFilter<"Syllabus"> | string
     curriculumId?: StringNullableFilter<"Syllabus"> | string | null
@@ -19108,6 +25364,36 @@ export namespace Prisma {
   export type SyllabusUpdateManyWithWhereWithoutInstructorsInput = {
     where: SyllabusScalarWhereInput
     data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutInstructorsInput>
+  }
+
+  export type ActivityLogsUpsertWithWhereUniqueWithoutActorInput = {
+    where: ActivityLogsWhereUniqueInput
+    update: XOR<ActivityLogsUpdateWithoutActorInput, ActivityLogsUncheckedUpdateWithoutActorInput>
+    create: XOR<ActivityLogsCreateWithoutActorInput, ActivityLogsUncheckedCreateWithoutActorInput>
+  }
+
+  export type ActivityLogsUpdateWithWhereUniqueWithoutActorInput = {
+    where: ActivityLogsWhereUniqueInput
+    data: XOR<ActivityLogsUpdateWithoutActorInput, ActivityLogsUncheckedUpdateWithoutActorInput>
+  }
+
+  export type ActivityLogsUpdateManyWithWhereWithoutActorInput = {
+    where: ActivityLogsScalarWhereInput
+    data: XOR<ActivityLogsUpdateManyMutationInput, ActivityLogsUncheckedUpdateManyWithoutActorInput>
+  }
+
+  export type ActivityLogsScalarWhereInput = {
+    AND?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
+    OR?: ActivityLogsScalarWhereInput[]
+    NOT?: ActivityLogsScalarWhereInput | ActivityLogsScalarWhereInput[]
+    id?: StringFilter<"ActivityLogs"> | string
+    syllabusId?: StringFilter<"ActivityLogs"> | string
+    actorId?: StringFilter<"ActivityLogs"> | string
+    action?: EnumActivityActionFilter<"ActivityLogs"> | $Enums.ActivityAction
+    note?: StringNullableFilter<"ActivityLogs"> | string | null
+    sectionPath?: StringNullableFilter<"ActivityLogs"> | string | null
+    changes?: JsonNullableFilter<"ActivityLogs">
+    createdAt?: DateTimeFilter<"ActivityLogs"> | Date | string
   }
 
   export type CoursesCreateWithoutProgramsInput = {
@@ -19207,13 +25493,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     template: TemplateCreateNestedOneWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
     creator?: UserCreateNestedOneWithoutCreatedSyllabiInput
@@ -19230,16 +25512,12 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     creatorId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
     instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
   }
 
@@ -19366,13 +25644,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     template: TemplateCreateNestedOneWithoutSyllabusInput
     curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
     creator?: UserCreateNestedOneWithoutCreatedSyllabiInput
@@ -19389,16 +25663,12 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     curriculumId?: string | null
     creatorId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
     instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
   }
 
@@ -19560,6 +25830,7 @@ export namespace Prisma {
     accounts?: AccountCreateNestedManyWithoutUserInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateWithoutCurriculumCourseAssignmentsInput = {
@@ -19576,6 +25847,7 @@ export namespace Prisma {
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserCreateOrConnectWithoutCurriculumCourseAssignmentsInput = {
@@ -19740,6 +26012,36 @@ export namespace Prisma {
     syllabi?: SyllabusUncheckedUpdateManyWithoutCoursesNestedInput
   }
 
+  export type ActivityLogsCreateWithoutSyllabusInput = {
+    id?: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    actor: UserCreateNestedOneWithoutActivityLogsInput
+  }
+
+  export type ActivityLogsUncheckedCreateWithoutSyllabusInput = {
+    id?: string
+    actorId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type ActivityLogsCreateOrConnectWithoutSyllabusInput = {
+    where: ActivityLogsWhereUniqueInput
+    create: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput>
+  }
+
+  export type ActivityLogsCreateManySyllabusInputEnvelope = {
+    data: ActivityLogsCreateManySyllabusInput | ActivityLogsCreateManySyllabusInput[]
+    skipDuplicates?: boolean
+  }
+
   export type TemplateCreateWithoutSyllabusInput = {
     id?: string
     name: string
@@ -19837,6 +26139,7 @@ export namespace Prisma {
     accounts?: AccountCreateNestedManyWithoutUserInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateWithoutCreatedSyllabiInput = {
@@ -19853,6 +26156,7 @@ export namespace Prisma {
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserCreateOrConnectWithoutCreatedSyllabiInput = {
@@ -19874,6 +26178,7 @@ export namespace Prisma {
     accounts?: AccountCreateNestedManyWithoutUserInput
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateWithoutAssignedSyllabiInput = {
@@ -19890,11 +26195,28 @@ export namespace Prisma {
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserCreateOrConnectWithoutAssignedSyllabiInput = {
     where: UserWhereUniqueInput
     create: XOR<UserCreateWithoutAssignedSyllabiInput, UserUncheckedCreateWithoutAssignedSyllabiInput>
+  }
+
+  export type ActivityLogsUpsertWithWhereUniqueWithoutSyllabusInput = {
+    where: ActivityLogsWhereUniqueInput
+    update: XOR<ActivityLogsUpdateWithoutSyllabusInput, ActivityLogsUncheckedUpdateWithoutSyllabusInput>
+    create: XOR<ActivityLogsCreateWithoutSyllabusInput, ActivityLogsUncheckedCreateWithoutSyllabusInput>
+  }
+
+  export type ActivityLogsUpdateWithWhereUniqueWithoutSyllabusInput = {
+    where: ActivityLogsWhereUniqueInput
+    data: XOR<ActivityLogsUpdateWithoutSyllabusInput, ActivityLogsUncheckedUpdateWithoutSyllabusInput>
+  }
+
+  export type ActivityLogsUpdateManyWithWhereWithoutSyllabusInput = {
+    where: ActivityLogsScalarWhereInput
+    data: XOR<ActivityLogsUpdateManyMutationInput, ActivityLogsUncheckedUpdateManyWithoutSyllabusInput>
   }
 
   export type TemplateUpsertWithoutSyllabusInput = {
@@ -20023,6 +26345,7 @@ export namespace Prisma {
     accounts?: AccountUpdateManyWithoutUserNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCreatedSyllabiInput = {
@@ -20039,6 +26362,7 @@ export namespace Prisma {
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type UserUpsertWithWhereUniqueWithoutAssignedSyllabiInput = {
@@ -20057,6 +26381,182 @@ export namespace Prisma {
     data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutAssignedSyllabiInput>
   }
 
+  export type SyllabusCreateWithoutActivityLogsInput = {
+    id?: string
+    academicYear: string
+    semester: string
+    yearLevel: number
+    status?: $Enums.SyllabusStatus
+    archived?: boolean | null
+    deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    template: TemplateCreateNestedOneWithoutSyllabusInput
+    courses: CoursesCreateNestedOneWithoutSyllabiInput
+    curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
+    creator?: UserCreateNestedOneWithoutCreatedSyllabiInput
+    instructors?: UserCreateNestedManyWithoutAssignedSyllabiInput
+  }
+
+  export type SyllabusUncheckedCreateWithoutActivityLogsInput = {
+    id?: string
+    academicYear: string
+    semester: string
+    yearLevel: number
+    status?: $Enums.SyllabusStatus
+    archived?: boolean | null
+    deprecated?: boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
+    templateId: string
+    courseId: string
+    curriculumId?: string | null
+    creatorId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
+  }
+
+  export type SyllabusCreateOrConnectWithoutActivityLogsInput = {
+    where: SyllabusWhereUniqueInput
+    create: XOR<SyllabusCreateWithoutActivityLogsInput, SyllabusUncheckedCreateWithoutActivityLogsInput>
+  }
+
+  export type UserCreateWithoutActivityLogsInput = {
+    id: string
+    name: string
+    title?: string | null
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    role?: $Enums.Role
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
+    createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
+    assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+  }
+
+  export type UserUncheckedCreateWithoutActivityLogsInput = {
+    id: string
+    name: string
+    title?: string | null
+    email: string
+    emailVerified?: boolean
+    image?: string | null
+    role?: $Enums.Role
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
+    createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
+    assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+  }
+
+  export type UserCreateOrConnectWithoutActivityLogsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutActivityLogsInput, UserUncheckedCreateWithoutActivityLogsInput>
+  }
+
+  export type SyllabusUpsertWithoutActivityLogsInput = {
+    update: XOR<SyllabusUpdateWithoutActivityLogsInput, SyllabusUncheckedUpdateWithoutActivityLogsInput>
+    create: XOR<SyllabusCreateWithoutActivityLogsInput, SyllabusUncheckedCreateWithoutActivityLogsInput>
+    where?: SyllabusWhereInput
+  }
+
+  export type SyllabusUpdateToOneWithWhereWithoutActivityLogsInput = {
+    where?: SyllabusWhereInput
+    data: XOR<SyllabusUpdateWithoutActivityLogsInput, SyllabusUncheckedUpdateWithoutActivityLogsInput>
+  }
+
+  export type SyllabusUpdateWithoutActivityLogsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    academicYear?: StringFieldUpdateOperationsInput | string
+    semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
+    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
+    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
+    courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
+    curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
+    creator?: UserUpdateOneWithoutCreatedSyllabiNestedInput
+    instructors?: UserUpdateManyWithoutAssignedSyllabiNestedInput
+  }
+
+  export type SyllabusUncheckedUpdateWithoutActivityLogsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    academicYear?: StringFieldUpdateOperationsInput | string
+    semester?: StringFieldUpdateOperationsInput | string
+    yearLevel?: IntFieldUpdateOperationsInput | number
+    status?: EnumSyllabusStatusFieldUpdateOperationsInput | $Enums.SyllabusStatus
+    archived?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
+    contents?: NullableJsonNullValueInput | InputJsonValue
+    selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
+    templateId?: StringFieldUpdateOperationsInput | string
+    courseId?: StringFieldUpdateOperationsInput | string
+    curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
+    creatorId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
+  }
+
+  export type UserUpsertWithoutActivityLogsInput = {
+    update: XOR<UserUpdateWithoutActivityLogsInput, UserUncheckedUpdateWithoutActivityLogsInput>
+    create: XOR<UserCreateWithoutActivityLogsInput, UserUncheckedCreateWithoutActivityLogsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutActivityLogsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutActivityLogsInput, UserUncheckedUpdateWithoutActivityLogsInput>
+  }
+
+  export type UserUpdateWithoutActivityLogsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
+    createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
+    assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutActivityLogsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
+    createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
+    assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+  }
+
   export type SyllabusCreateWithoutTemplateInput = {
     id?: string
     academicYear: string
@@ -20067,13 +26567,9 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsCreateNestedManyWithoutSyllabusInput
     courses: CoursesCreateNestedOneWithoutSyllabiInput
     curriculum?: CurriculumCreateNestedOneWithoutSyllabiInput
     creator?: UserCreateNestedOneWithoutCreatedSyllabiInput
@@ -20090,16 +26586,12 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     courseId: string
     curriculumId?: string | null
     creatorId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutSyllabusInput
     instructors?: UserUncheckedCreateNestedManyWithoutAssignedSyllabiInput
   }
 
@@ -20129,6 +26621,141 @@ export namespace Prisma {
     data: XOR<SyllabusUpdateManyMutationInput, SyllabusUncheckedUpdateManyWithoutTemplateInput>
   }
 
+  export type AuthorCreateWithoutBooksInput = {
+    id?: string
+    name: string
+    normalizedName?: string | null
+    openLibraryKey?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AuthorUncheckedCreateWithoutBooksInput = {
+    id?: string
+    name: string
+    normalizedName?: string | null
+    openLibraryKey?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AuthorCreateOrConnectWithoutBooksInput = {
+    where: AuthorWhereUniqueInput
+    create: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput>
+  }
+
+  export type AuthorUpsertWithWhereUniqueWithoutBooksInput = {
+    where: AuthorWhereUniqueInput
+    update: XOR<AuthorUpdateWithoutBooksInput, AuthorUncheckedUpdateWithoutBooksInput>
+    create: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput>
+  }
+
+  export type AuthorUpdateWithWhereUniqueWithoutBooksInput = {
+    where: AuthorWhereUniqueInput
+    data: XOR<AuthorUpdateWithoutBooksInput, AuthorUncheckedUpdateWithoutBooksInput>
+  }
+
+  export type AuthorUpdateManyWithWhereWithoutBooksInput = {
+    where: AuthorScalarWhereInput
+    data: XOR<AuthorUpdateManyMutationInput, AuthorUncheckedUpdateManyWithoutBooksInput>
+  }
+
+  export type AuthorScalarWhereInput = {
+    AND?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
+    OR?: AuthorScalarWhereInput[]
+    NOT?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
+    id?: StringFilter<"Author"> | string
+    name?: StringFilter<"Author"> | string
+    normalizedName?: StringNullableFilter<"Author"> | string | null
+    openLibraryKey?: StringNullableFilter<"Author"> | string | null
+    createdAt?: DateTimeFilter<"Author"> | Date | string
+    updatedAt?: DateTimeFilter<"Author"> | Date | string
+  }
+
+  export type BookCreateWithoutAuthorsInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type BookUncheckedCreateWithoutAuthorsInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type BookCreateOrConnectWithoutAuthorsInput = {
+    where: BookWhereUniqueInput
+    create: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput>
+  }
+
+  export type BookUpsertWithWhereUniqueWithoutAuthorsInput = {
+    where: BookWhereUniqueInput
+    update: XOR<BookUpdateWithoutAuthorsInput, BookUncheckedUpdateWithoutAuthorsInput>
+    create: XOR<BookCreateWithoutAuthorsInput, BookUncheckedCreateWithoutAuthorsInput>
+  }
+
+  export type BookUpdateWithWhereUniqueWithoutAuthorsInput = {
+    where: BookWhereUniqueInput
+    data: XOR<BookUpdateWithoutAuthorsInput, BookUncheckedUpdateWithoutAuthorsInput>
+  }
+
+  export type BookUpdateManyWithWhereWithoutAuthorsInput = {
+    where: BookScalarWhereInput
+    data: XOR<BookUpdateManyMutationInput, BookUncheckedUpdateManyWithoutAuthorsInput>
+  }
+
+  export type BookScalarWhereInput = {
+    AND?: BookScalarWhereInput | BookScalarWhereInput[]
+    OR?: BookScalarWhereInput[]
+    NOT?: BookScalarWhereInput | BookScalarWhereInput[]
+    id?: StringFilter<"Book"> | string
+    title?: StringFilter<"Book"> | string
+    subtitle?: StringNullableFilter<"Book"> | string | null
+    description?: StringNullableFilter<"Book"> | string | null
+    isbn10?: StringNullableFilter<"Book"> | string | null
+    isbn13?: StringNullableFilter<"Book"> | string | null
+    publishYear?: IntNullableFilter<"Book"> | number | null
+    publisher?: StringNullableFilter<"Book"> | string | null
+    language?: StringNullableFilter<"Book"> | string | null
+    coverUrl?: StringNullableFilter<"Book"> | string | null
+    openLibraryKey?: StringNullableFilter<"Book"> | string | null
+    sourceTags?: JsonNullableFilter<"Book">
+    sourceUrls?: JsonNullableFilter<"Book">
+    rawData?: JsonNullableFilter<"Book">
+    lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
+    createdAt?: DateTimeFilter<"Book"> | Date | string
+    updatedAt?: DateTimeFilter<"Book"> | Date | string
+  }
+
   export type UserCreateWithoutSessionsInput = {
     id: string
     name: string
@@ -20143,6 +26770,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -20159,6 +26787,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -20191,6 +26820,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -20207,6 +26837,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type UserCreateWithoutAccountsInput = {
@@ -20223,6 +26854,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsCreateNestedManyWithoutActorInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -20239,6 +26871,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedCreateNestedManyWithoutInstructorsInput
     createdSyllabi?: SyllabusUncheckedCreateNestedManyWithoutCreatorInput
     assignedSyllabi?: SyllabusUncheckedCreateNestedManyWithoutInstructorsInput
+    activityLogs?: ActivityLogsUncheckedCreateNestedManyWithoutActorInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -20271,6 +26904,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -20287,6 +26921,7 @@ export namespace Prisma {
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type SessionCreateManyUserInput = {
@@ -20324,16 +26959,21 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     curriculumId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type ActivityLogsCreateManyActorInput = {
+    id?: string
+    syllabusId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
   }
 
   export type SessionUpdateWithoutUserInput = {
@@ -20451,13 +27091,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
     curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
@@ -20474,16 +27110,12 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
     instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
   }
 
@@ -20497,11 +27129,6 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20519,13 +27146,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
     curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
@@ -20542,17 +27165,13 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
   }
 
   export type SyllabusUncheckedUpdateManyWithoutInstructorsInput = {
@@ -20565,17 +27184,42 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsUpdateWithoutActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    syllabus?: SyllabusUpdateOneRequiredWithoutActivityLogsNestedInput
+  }
+
+  export type ActivityLogsUncheckedUpdateWithoutActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    syllabusId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsUncheckedUpdateManyWithoutActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    syllabusId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type CoursesUpdateWithoutProgramsInput = {
@@ -20630,11 +27274,6 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     courseId: string
     creatorId?: string | null
@@ -20681,13 +27320,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
     creator?: UserUpdateOneWithoutCreatedSyllabiNestedInput
@@ -20704,16 +27339,12 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
     instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
   }
 
@@ -20727,11 +27358,6 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     courseId?: StringFieldUpdateOperationsInput | string
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20764,11 +27390,6 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     templateId: string
     curriculumId?: string | null
     creatorId?: string | null
@@ -20854,13 +27475,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     template?: TemplateUpdateOneRequiredWithoutSyllabusNestedInput
     curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
     creator?: UserUpdateOneWithoutCreatedSyllabiNestedInput
@@ -20877,16 +27494,12 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
     instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
   }
 
@@ -20900,11 +27513,6 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     templateId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20926,6 +27534,7 @@ export namespace Prisma {
     accounts?: AccountUpdateManyWithoutUserNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCurriculumCourseAssignmentsInput = {
@@ -20942,6 +27551,7 @@ export namespace Prisma {
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
     assignedSyllabi?: SyllabusUncheckedUpdateManyWithoutInstructorsNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutCurriculumCourseAssignmentsInput = {
@@ -20954,6 +27564,46 @@ export namespace Prisma {
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsCreateManySyllabusInput = {
+    id?: string
+    actorId: string
+    action: $Enums.ActivityAction
+    note?: string | null
+    sectionPath?: string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type ActivityLogsUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    actor?: UserUpdateOneRequiredWithoutActivityLogsNestedInput
+  }
+
+  export type ActivityLogsUncheckedUpdateWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    actorId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ActivityLogsUncheckedUpdateManyWithoutSyllabusInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    actorId?: StringFieldUpdateOperationsInput | string
+    action?: EnumActivityActionFieldUpdateOperationsInput | $Enums.ActivityAction
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    sectionPath?: NullableStringFieldUpdateOperationsInput | string | null
+    changes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type UserUpdateWithoutAssignedSyllabiInput = {
@@ -20970,6 +27620,7 @@ export namespace Prisma {
     accounts?: AccountUpdateManyWithoutUserNestedInput
     curriculumCourseAssignments?: CurriculumCourseUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUpdateManyWithoutCreatorNestedInput
+    activityLogs?: ActivityLogsUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAssignedSyllabiInput = {
@@ -20986,6 +27637,7 @@ export namespace Prisma {
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     curriculumCourseAssignments?: CurriculumCourseUncheckedUpdateManyWithoutInstructorsNestedInput
     createdSyllabi?: SyllabusUncheckedUpdateManyWithoutCreatorNestedInput
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutActorNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutAssignedSyllabiInput = {
@@ -21010,11 +27662,6 @@ export namespace Prisma {
     deprecated?: boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: Date | string | null
-    approvedBy?: string | null
-    rejectedAt?: Date | string | null
-    rejectedBy?: string | null
-    rejectionReason?: string | null
     courseId: string
     curriculumId?: string | null
     creatorId?: string | null
@@ -21032,13 +27679,9 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUpdateManyWithoutSyllabusNestedInput
     courses?: CoursesUpdateOneRequiredWithoutSyllabiNestedInput
     curriculum?: CurriculumUpdateOneWithoutSyllabiNestedInput
     creator?: UserUpdateOneWithoutCreatedSyllabiNestedInput
@@ -21055,16 +27698,12 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    activityLogs?: ActivityLogsUncheckedUpdateManyWithoutSyllabusNestedInput
     instructors?: UserUncheckedUpdateManyWithoutAssignedSyllabiNestedInput
   }
 
@@ -21078,14 +27717,96 @@ export namespace Prisma {
     deprecated?: NullableBoolFieldUpdateOperationsInput | boolean | null
     contents?: NullableJsonNullValueInput | InputJsonValue
     selectedProgramOutcomes?: NullableJsonNullValueInput | InputJsonValue
-    approvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    approvedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    rejectedBy?: NullableStringFieldUpdateOperationsInput | string | null
-    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     courseId?: StringFieldUpdateOperationsInput | string
     curriculumId?: NullableStringFieldUpdateOperationsInput | string | null
     creatorId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AuthorUpdateWithoutBooksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AuthorUncheckedUpdateWithoutBooksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AuthorUncheckedUpdateManyWithoutBooksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookUpdateWithoutAuthorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookUncheckedUpdateWithoutAuthorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BookUncheckedUpdateManyWithoutAuthorsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

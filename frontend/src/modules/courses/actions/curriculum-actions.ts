@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { API_BASE_URL } from "@/shared/config/constants";
+import { headers } from "next/headers";
 
 export type CurriculumActionResult =
   | { ok: true }
@@ -14,9 +15,11 @@ export async function createCurriculumAction(payload: {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/curriculums`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? ''
+      },
       body: JSON.stringify(payload),
-      cache: "no-store",
     });
     if (!res.ok) {
       const text = await res.text();

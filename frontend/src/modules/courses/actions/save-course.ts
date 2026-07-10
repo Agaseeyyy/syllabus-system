@@ -37,7 +37,6 @@ export async function saveCourse(args: {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args.payload),
-      cache: "no-store",
     });
     if (!res.ok) {
       const text = await res.text();

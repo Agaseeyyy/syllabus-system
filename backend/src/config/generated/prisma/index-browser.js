@@ -182,17 +182,23 @@ exports.Prisma.SyllabusScalarFieldEnum = {
   deprecated: 'deprecated',
   contents: 'contents',
   selectedProgramOutcomes: 'selectedProgramOutcomes',
-  approvedAt: 'approvedAt',
-  approvedBy: 'approvedBy',
-  rejectedAt: 'rejectedAt',
-  rejectedBy: 'rejectedBy',
-  rejectionReason: 'rejectionReason',
   templateId: 'templateId',
   courseId: 'courseId',
   curriculumId: 'curriculumId',
   creatorId: 'creatorId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ActivityLogsScalarFieldEnum = {
+  id: 'id',
+  syllabusId: 'syllabusId',
+  actorId: 'actorId',
+  action: 'action',
+  note: 'note',
+  sectionPath: 'sectionPath',
+  changes: 'changes',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.TemplateScalarFieldEnum = {
@@ -207,6 +213,49 @@ exports.Prisma.TemplateScalarFieldEnum = {
   version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.BookScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subtitle: 'subtitle',
+  description: 'description',
+  isbn10: 'isbn10',
+  isbn13: 'isbn13',
+  publishYear: 'publishYear',
+  publisher: 'publisher',
+  language: 'language',
+  coverUrl: 'coverUrl',
+  openLibraryKey: 'openLibraryKey',
+  sourceTags: 'sourceTags',
+  sourceUrls: 'sourceUrls',
+  rawData: 'rawData',
+  lastSyncedAt: 'lastSyncedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AuthorScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  normalizedName: 'normalizedName',
+  openLibraryKey: 'openLibraryKey',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.BookSyncJobScalarFieldEnum = {
+  id: 'id',
+  sourceType: 'sourceType',
+  status: 'status',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  recordsFetched: 'recordsFetched',
+  recordsCreated: 'recordsCreated',
+  recordsUpdated: 'recordsUpdated',
+  recordsFailed: 'recordsFailed',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata'
 };
 
 exports.Prisma.SessionScalarFieldEnum = {
@@ -290,6 +339,15 @@ exports.SyllabusStatus = exports.$Enums.SyllabusStatus = {
   APPROVED: 'APPROVED'
 };
 
+exports.ActivityAction = exports.$Enums.ActivityAction = {
+  CREATED: 'CREATED',
+  UPDATED: 'UPDATED',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  REVISION_REQUESTED: 'REVISION_REQUESTED'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
   Program: 'Program',
@@ -298,7 +356,11 @@ exports.Prisma.ModelName = {
   CurriculumCourse: 'CurriculumCourse',
   ClassComponent: 'ClassComponent',
   Syllabus: 'Syllabus',
+  ActivityLogs: 'ActivityLogs',
   Template: 'Template',
+  Book: 'Book',
+  Author: 'Author',
+  BookSyncJob: 'BookSyncJob',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification'

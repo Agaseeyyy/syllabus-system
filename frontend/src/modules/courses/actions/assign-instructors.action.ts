@@ -21,6 +21,7 @@ export async function assignInstructorsAction(payload: {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Cookie: (await headers()).get("cookie") ?? ''
         },
         body: JSON.stringify({
           curriculumId: payload.curriculumId,
