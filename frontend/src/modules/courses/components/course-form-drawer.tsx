@@ -54,6 +54,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/lib/utils";
 
 const curriculumEntrySchema = z.object({
@@ -314,162 +315,164 @@ export function CourseFormDrawer({
                 </div>
 
                 {/* Placements Scroll container */}
-                <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-3">
-                  {fields.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
-                      <p className="text-xs text-muted-foreground">
-                        Click “Add Placements” to assign this course to curricula.
-                      </p>
-                    </div>
-                  ) : (
-                    fields.map((row, index) => {
-                      const isExpanded = editingIndex === index;
-                      const currInfo = curricula.find((c) => c.id === row.curriculumId);
+                <ScrollArea className="flex-1 min-h-0">
+                  <div className="pr-3 flex flex-col gap-3">
+                    {fields.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
+                        <p className="text-xs text-muted-foreground">
+                          Click “Add Placements” to assign this course to curricula.
+                        </p>
+                      </div>
+                    ) : (
+                      fields.map((row, index) => {
+                        const isExpanded = editingIndex === index;
+                        const currInfo = curricula.find((c) => c.id === row.curriculumId);
 
-                      return (
-                        <div
-                          key={row.id}
-                          className={cn(
-                            "flex flex-col gap-3 rounded-xl border p-4 bg-muted/10 transition-colors",
-                            "hover:bg-muted/15"
-                          )}
-                        >
-                          {/* Compact row header */}
-                          <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                            <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
-                              {currInfo?.name ?? "Curriculum"}
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                if (editingIndex === index) setEditingIndex(null);
-                                remove(index);
-                              }}
-                              className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-
-                          {/* Inputs Grid */}
-                          <div className="grid grid-cols-2 gap-4">
-                            <FormField
-                              control={control}
-                              name={`curriculumEntries.${index}.yearLevel`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel className="text-[11px] font-medium text-muted-foreground">Year Levels</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="e.g. 1"
-                                      value={field.value?.join(",") ?? ""}
-                                      onChange={(e) =>
-                                        field.onChange(
-                                          e.target.value
-                                            .split(",")
-                                            .map((v) => Number(v.trim()))
-                                            .filter((n) => !Number.isNaN(n)),
-                                        )
-                                      }
-                                      className="text-xs h-9"
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-
-                            <FormField
-                              control={control}
-                              name={`curriculumEntries.${index}.semester`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel className="text-[11px] font-medium text-muted-foreground">Semester</FormLabel>
-                                  <Select
-                                    onValueChange={field.onChange}
-                                    value={field.value}
-                                  >
-                                    <FormControl>
-                                      <SelectTrigger className="w-full text-xs h-9">
-                                        <SelectValue placeholder="Select semester" />
-                                      </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                      <SelectItem value="1st">1st Semester</SelectItem>
-                                      <SelectItem value="2nd">2nd Semester</SelectItem>
-                                      <SelectItem value="Summer">Summer</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-
-                          {/* Extended config toggle */}
-                          <div className="flex flex-col gap-3 mt-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setEditingIndex(isExpanded ? null : index)}
-                              className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
-                            >
-                              <Settings2 className="size-3.5" />
-                              <span>{isExpanded ? "Hide Details" : "Configure Prerequisites & Description"}</span>
-                            </Button>
-
-                            {isExpanded && (
-                              <div className="flex flex-col gap-3 pt-2 border-t border-border/50 animate-in fade-in duration-200">
-                                <FormField
-                                  control={control}
-                                  name={`curriculumEntries.${index}.prerequisites`}
-                                  render={({ field: inputField }) => (
-                                    <FormItem>
-                                      <FormLabel className="text-[11px] font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
-                                      <FormControl>
-                                        <Input
-                                          placeholder="e.g. CS 100"
-                                          {...inputField}
-                                          value={inputField.value ?? ""}
-                                          className="text-xs h-9"
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-
-                                <FormField
-                                  control={control}
-                                  name={`curriculumEntries.${index}.courseDescription`}
-                                  render={({ field: inputField }) => (
-                                    <FormItem>
-                                      <FormLabel className="text-[11px] font-medium text-muted-foreground">
-                                        Course Description (this curriculum)
-                                      </FormLabel>
-                                      <FormControl>
-                                        <Textarea
-                                          rows={2}
-                                          {...inputField}
-                                          value={inputField.value ?? ""}
-                                          className="text-xs min-h-[60px]"
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              </div>
+                        return (
+                          <div
+                            key={row.id}
+                            className={cn(
+                              "flex flex-col gap-3 rounded-xl border p-4 bg-muted/10 transition-colors",
+                              "hover:bg-muted/15"
                             )}
+                          >
+                            {/* Compact row header */}
+                            <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                              <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
+                                {currInfo?.name ?? "Curriculum"}
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  if (editingIndex === index) setEditingIndex(null);
+                                  remove(index);
+                                }}
+                                className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
+
+                            {/* Inputs Grid */}
+                            <div className="grid grid-cols-2 gap-4">
+                              <FormField
+                                control={control}
+                                name={`curriculumEntries.${index}.yearLevel`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">Year Levels</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        placeholder="e.g. 1"
+                                        value={field.value?.join(",") ?? ""}
+                                        onChange={(e) =>
+                                          field.onChange(
+                                            e.target.value
+                                              .split(",")
+                                              .map((v) => Number(v.trim()))
+                                              .filter((n) => !Number.isNaN(n)),
+                                          )
+                                        }
+                                        className="text-xs h-9"
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+
+                              <FormField
+                                control={control}
+                                name={`curriculumEntries.${index}.semester`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">Semester</FormLabel>
+                                    <Select
+                                      onValueChange={field.onChange}
+                                      value={field.value}
+                                    >
+                                      <FormControl>
+                                        <SelectTrigger className="w-full text-xs h-9">
+                                          <SelectValue placeholder="Select semester" />
+                                        </SelectTrigger>
+                                      </FormControl>
+                                      <SelectContent>
+                                        <SelectItem value="1st">1st Semester</SelectItem>
+                                        <SelectItem value="2nd">2nd Semester</SelectItem>
+                                        <SelectItem value="Summer">Summer</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+
+                            {/* Extended config toggle */}
+                            <div className="flex flex-col gap-3 mt-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditingIndex(isExpanded ? null : index)}
+                                className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
+                              >
+                                <Settings2 className="size-3.5" />
+                                <span>{isExpanded ? "Hide Details" : "Configure Prerequisites & Description"}</span>
+                              </Button>
+
+                              {isExpanded && (
+                                <div className="flex flex-col gap-3 pt-2 border-t border-border/50 animate-in fade-in duration-200">
+                                  <FormField
+                                    control={control}
+                                    name={`curriculumEntries.${index}.prerequisites`}
+                                    render={({ field: inputField }) => (
+                                      <FormItem>
+                                        <FormLabel className="text-[11px] font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
+                                        <FormControl>
+                                          <Input
+                                            placeholder="e.g. CS 100"
+                                            {...inputField}
+                                            value={inputField.value ?? ""}
+                                            className="text-xs h-9"
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+
+                                  <FormField
+                                    control={control}
+                                    name={`curriculumEntries.${index}.courseDescription`}
+                                    render={({ field: inputField }) => (
+                                      <FormItem>
+                                        <FormLabel className="text-[11px] font-medium text-muted-foreground">
+                                          Course Description (this curriculum)
+                                        </FormLabel>
+                                        <FormControl>
+                                          <Textarea
+                                            rows={2}
+                                            {...inputField}
+                                            value={inputField.value ?? ""}
+                                            className="text-xs min-h-[60px]"
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </ScrollArea>
               </TabsContent>
             </Tabs>
 

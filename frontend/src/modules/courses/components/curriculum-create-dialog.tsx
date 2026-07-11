@@ -47,6 +47,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/shared/components/ui/command";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/lib/utils";
 
 const courseEntrySchema = z.object({
@@ -248,103 +249,105 @@ export function CurriculumCreateDialog({
                       </div>
 
                       {/* Course List Scrollbox */}
-                      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 min-h-0">
-                        {semesterCourses.length === 0 ? (
-                          <div className="flex-1 flex items-center justify-center border border-dashed rounded-lg p-6 bg-card/20 text-center">
-                            <span className="text-xs text-muted-foreground">No courses assigned</span>
-                          </div>
-                        ) : (
-                          semesterCourses.map(({ field, index }) => {
-                            // Find the full course code/title option
-                            const courseOpt = availableCourses.find((c) => c.id === field.courseId);
+                      <ScrollArea className="flex-1 min-h-0">
+                        <div className="p-3 flex flex-col gap-2">
+                          {semesterCourses.length === 0 ? (
+                            <div className="flex items-center justify-center border border-dashed rounded-lg p-6 bg-card/20 text-center">
+                              <span className="text-xs text-muted-foreground">No courses assigned</span>
+                            </div>
+                          ) : (
+                            semesterCourses.map(({ field, index }) => {
+                              // Find the full course code/title option
+                              const courseOpt = availableCourses.find((c) => c.id === field.courseId);
 
-                            return (
-                              <div
-                                key={field.id}
-                                className={cn(
-                                  "group flex flex-col gap-2 rounded-lg border p-2.5 bg-card/60 transition-all",
-                                  "hover:border-primary/20 hover:bg-card"
-                                )}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <span className="font-mono bg-primary/5 text-primary text-[10px] font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
-                                      {courseOpt?.courseCode ?? "Code"}
-                                    </span>
-                                    <span className="text-xs font-medium text-foreground truncate">
-                                      {courseOpt?.title ?? "Select Course..."}
-                                    </span>
+                              return (
+                                <div
+                                  key={field.id}
+                                  className={cn(
+                                    "group flex flex-col gap-2 rounded-lg border p-2.5 bg-card/60 transition-all",
+                                    "hover:border-primary/20 hover:bg-card"
+                                  )}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <span className="font-mono bg-primary/5 text-primary text-[10px] font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
+                                        {courseOpt?.courseCode ?? "Code"}
+                                      </span>
+                                      <span className="text-xs font-medium text-foreground truncate">
+                                        {courseOpt?.title ?? "Select Course..."}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => setEditingIndex(editingIndex === index ? null : index)}
+                                        className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
+                                        title="Course details (prerequisites/description)"
+                                      >
+                                        <Settings2 className="size-3.5" />
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => {
+                                          if (editingIndex === index) setEditingIndex(null);
+                                          remove(index);
+                                        }}
+                                        className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      onClick={() => setEditingIndex(editingIndex === index ? null : index)}
-                                      className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
-                                      title="Course details (prerequisites/description)"
-                                    >
-                                      <Settings2 className="size-3.5" />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      onClick={() => {
-                                        if (editingIndex === index) setEditingIndex(null);
-                                        remove(index);
-                                      }}
-                                      className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
-                                    >
-                                      <Trash2 className="size-3.5" />
-                                    </Button>
-                                  </div>
+
+                                  {/* Collapsible Row Details Form */}
+                                  {editingIndex === index && (
+                                    <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2.5 animate-in fade-in duration-200">
+                                      <FormField
+                                        control={control}
+                                        name={`courses.${index}.prerequisites`}
+                                        render={({ field: inputField }) => (
+                                          <FormItem>
+                                            <FormLabel className="text-[10px] font-semibold text-muted-foreground">Prerequisites</FormLabel>
+                                            <FormControl>
+                                              <Input
+                                                placeholder="e.g. CS 100"
+                                                {...inputField}
+                                                value={inputField.value ?? ""}
+                                                className="text-xs h-7 px-2"
+                                              />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                      <FormField
+                                        control={control}
+                                        name={`courses.${index}.courseDescription`}
+                                        render={({ field: inputField }) => (
+                                          <FormItem>
+                                            <FormLabel className="text-[10px] font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
+                                            <FormControl>
+                                              <Textarea
+                                                rows={2}
+                                                {...inputField}
+                                                value={inputField.value ?? ""}
+                                                className="text-xs min-h-[44px] px-2 py-1"
+                                              />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    </div>
+                                  )}
                                 </div>
-
-                                {/* Collapsible Row Details Form */}
-                                {editingIndex === index && (
-                                  <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2.5 animate-in fade-in duration-200">
-                                    <FormField
-                                      control={control}
-                                      name={`courses.${index}.prerequisites`}
-                                      render={({ field: inputField }) => (
-                                        <FormItem>
-                                          <FormLabel className="text-[10px] font-semibold text-muted-foreground">Prerequisites</FormLabel>
-                                          <FormControl>
-                                            <Input
-                                              placeholder="e.g. CS 100"
-                                              {...inputField}
-                                              value={inputField.value ?? ""}
-                                              className="text-xs h-7 px-2"
-                                            />
-                                          </FormControl>
-                                          <FormMessage />
-                                        </FormItem>
-                                      )}
-                                    />
-                                    <FormField
-                                      control={control}
-                                      name={`courses.${index}.courseDescription`}
-                                      render={({ field: inputField }) => (
-                                        <FormItem>
-                                          <FormLabel className="text-[10px] font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
-                                          <FormControl>
-                                            <Textarea
-                                              rows={2}
-                                              {...inputField}
-                                              value={inputField.value ?? ""}
-                                              className="text-xs min-h-[44px] px-2 py-1"
-                                            />
-                                          </FormControl>
-                                          <FormMessage />
-                                        </FormItem>
-                                      )}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </ScrollArea>
 
                       {/* Semester Footer: Add Course Dropdown */}
                       <div className="p-3 border-t bg-muted/5 shrink-0">
