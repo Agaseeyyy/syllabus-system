@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
+import { Plus, Search, BookOpen, GraduationCap, Users, LayoutGrid, List } from "lucide-react";
 
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable } from "@/modules/courses/components/course-table";
@@ -32,6 +32,8 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
   const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
+
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
 
   // Search & Filter States
   const [searchQuery, setSearchQuery] = useState("");
@@ -140,23 +142,48 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
             className="pl-9 bg-card/25"
           />
         </div>
-        <div className="w-full sm:w-64">
-          <Select
-            value={selectedCurriculum}
-            onValueChange={setSelectedCurriculum}
-          >
-            <SelectTrigger className="w-full sm:w-64 bg-card/25">
-              <SelectValue placeholder="All Curricula" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Curricula</SelectItem>
-              {sortedCurricula.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-full sm:w-64">
+            <Select
+              value={selectedCurriculum}
+              onValueChange={setSelectedCurriculum}
+            >
+              <SelectTrigger className="w-full sm:w-64 bg-card/25">
+                <SelectValue placeholder="All Curricula" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Curricula</SelectItem>
+                {sortedCurricula.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0 select-none">
+            <Button
+              type="button"
+              variant={viewMode === "list" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("list")}
+              className="h-8 w-8 p-0 rounded-md"
+              title="Table View"
+            >
+              <List className="size-4 text-muted-foreground" />
+            </Button>
+            <Button
+              type="button"
+              variant={viewMode === "grid" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("grid")}
+              className="h-8 w-8 p-0 rounded-md"
+              title="Grid View"
+            >
+              <LayoutGrid className="size-4 text-muted-foreground" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -165,6 +192,7 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
         courses={filteredCourses}
         onEdit={setEditTarget}
         onAssign={setAssignTarget}
+        viewMode={viewMode}
       />
 
       <CourseFormDrawer
