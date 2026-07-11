@@ -71,29 +71,6 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Title Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Courses &amp; Curricula</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Manage academic course records, curriculum mappings, and instructor assignments.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setCurriculumDialogOpen(true)}
-            className="w-full sm:w-auto shadow-sm"
-          >
-            <Plus className="mr-2 size-4" /> New Curriculum
-          </Button>
-          <Button type="button" onClick={() => setCreateOpen(true)} className="w-full sm:w-auto shadow-sm">
-            <Plus className="mr-2 size-4" /> New Course
-          </Button>
-        </div>
-      </div>
-
       {/* Overview Stats Bento Tiles */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="bg-card/40 border shadow-sm">
@@ -184,6 +161,22 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
               <LayoutGrid className="size-4 text-muted-foreground" />
             </Button>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setCurriculumDialogOpen(true)}
+            className="shadow-sm h-9"
+          >
+            <Plus className="mr-2 size-4" /> New Curriculum
+          </Button>
+          <Button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="shadow-sm h-9"
+          >
+            <Plus className="mr-2 size-4" /> New Course
+          </Button>
         </div>
       </div>
 

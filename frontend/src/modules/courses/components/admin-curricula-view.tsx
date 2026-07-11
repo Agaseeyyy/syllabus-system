@@ -70,19 +70,12 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Curricula</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Manage academic programs and curriculum course mappings.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 select-none">
-          <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0">
-            <Button
-              type="button"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
-              size="sm"
+      <div className="flex items-center justify-end gap-2 w-full select-none">
+        <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0">
+          <Button
+            type="button"
+            variant={viewMode === "list" ? "secondary" : "ghost"}
+            size="sm"
               onClick={() => setViewMode("list")}
               className="h-8 w-8 p-0 rounded-md"
               title="Table View"
@@ -106,7 +99,6 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             New Curriculum
           </Button>
         </div>
-      </div>
 
       {curricula.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">

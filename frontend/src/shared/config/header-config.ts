@@ -43,6 +43,15 @@ export const headerConfig: Record<
     title: "Dashboard Overview",
     description: "Here's what's happening today.",
   },
+  "/program-chair/courses": {
+    title: "Courses & Curricula",
+    description:
+      "Manage academic course records, curriculum mappings, and instructor assignments.",
+  },
+  "/program-chair/curricula": {
+    title: "Curricula",
+    description: "Manage academic programs and curriculum course mappings.",
+  },
   "/program-chair/review-queue": {
     title: "Review Queue",
     description: "Syllabi awaiting your review and approval.",
@@ -62,6 +71,15 @@ export const headerConfig: Record<
     description: "Final document control and syllabus workflow management.",
     searchPlaceholder: "Search by course or faculty...",
     showSystemStatus: false,
+  },
+  "/dean-staff/courses": {
+    title: "Courses & Curricula",
+    description:
+      "Manage academic course records, curriculum mappings, and instructor assignments.",
+  },
+  "/dean-staff/curricula": {
+    title: "Curricula",
+    description: "Manage academic programs and curriculum course mappings.",
   },
   "/dean-staff/finalization-queue": {
     title: "Finalization Queue",
