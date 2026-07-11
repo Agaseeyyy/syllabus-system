@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PlusIcon, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { PlusIcon, Trash2, Settings2, HelpCircle } from "lucide-react";
 import { z } from "zod";
 
 import { createCurriculumAction } from "@/modules/courses/actions/curriculum-actions";
@@ -64,14 +64,6 @@ type Props = {
   courses?: CourseOption[];
 };
 
-const EMPTY_ENTRY: Values["courses"][number] = {
-  courseId: "",
-  yearLevel: [1],
-  semester: "1st",
-  courseDescription: "",
-  prerequisites: "",
-};
-
 export function CurriculumCreateDialog({
   open,
   onOpenChange,
@@ -82,21 +74,33 @@ export function CurriculumCreateDialog({
     defaultValues: { name: "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
-  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  
+  // Navigation states for visual semester board
+  const [activeYearTab, setActiveYearTab] = useState<number>(1);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const { control, reset } = form;
+  const { control, reset, watch } = form;
   const { fields, append, remove } = useFieldArray({
     control,
     name: "courses",
   });
 
   const availableCourses = courses;
+  const watchedCourses = watch("courses") || [];
 
-  const toggleRowExpand = (id: string) => {
-    setExpandedRows((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  const handleAddCourse = (year: number, semester: string, courseId: string) => {
+    if (!courseId) return;
+    // Prevent duplicate mapping of the same course in the same curriculum
+    const isDuplicate = watchedCourses.some((c) => c.courseId === courseId);
+    if (isDuplicate) return;
+
+    append({
+      courseId,
+      yearLevel: [year],
+      semester,
+      courseDescription: "",
+      prerequisites: "",
+    });
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -107,258 +111,232 @@ export function CurriculumCreateDialog({
     });
     if (result.ok) {
       reset({ name: "", courses: [] });
-      setExpandedRows({});
+      setEditingIndex(null);
       onOpenChange(false);
     } else {
       setError(result.error);
     }
   });
 
+  // Helper to filter fields by year and semester
+  const getSemesterCourses = (year: number, semester: string) => {
+    return fields
+      .map((field, index) => ({ field, index }))
+      .filter(
+        ({ field }) =>
+          field.yearLevel.includes(year) && field.semester === semester
+      );
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl flex flex-col">
-        <DialogHeader>
-          <DialogTitle>New Curriculum</DialogTitle>
+      <DialogContent className="max-h-[95vh] sm:max-w-5xl flex flex-col p-6 overflow-hidden">
+        <DialogHeader className="shrink-0">
+          <DialogTitle>New Curriculum Planner</DialogTitle>
           <DialogDescription>
-            Create a curriculum and map existing courses to it in one step.
+            Configure the year and semester layout for the new curriculum program.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={onSubmit} className="flex flex-col gap-5 flex-1 min-h-0">
-            <FormField
-              control={control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Curriculum name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="BSCS 2024 Curriculum" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
-            <div className="flex flex-col gap-3 flex-1 min-h-0">
-              <div className="flex items-center justify-between border-b pb-2">
-                <span className="text-sm font-semibold text-foreground">Mapped Courses</span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={availableCourses.length === 0}
-                  onClick={() => append(EMPTY_ENTRY)}
-                  className="shadow-sm"
-                >
-                  <PlusIcon className="mr-1.5 size-4" />
-                  Add Course
-                </Button>
+        <Form {...form}>
+          <form onSubmit={onSubmit} className="flex flex-col gap-6 flex-1 min-h-0 overflow-hidden">
+            {/* Top Config: Curriculum Name */}
+            <div className="shrink-0">
+              <FormField
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Curriculum Program Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. BSCS 2024 Curriculum" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Main Visual Board Workspace */}
+            <div className="flex-1 min-h-0 flex flex-col gap-4 border rounded-xl p-4 bg-muted/5">
+              {/* Year Navigation Bar */}
+              <div className="flex items-center justify-between border-b pb-3 shrink-0">
+                <div className="flex gap-1 bg-muted/60 p-1 rounded-lg border">
+                  {[1, 2, 3, 4].map((year) => (
+                    <Button
+                      key={year}
+                      type="button"
+                      variant={activeYearTab === year ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => {
+                        setActiveYearTab(year);
+                        setEditingIndex(null);
+                      }}
+                      className={cn(
+                        "text-xs px-3 font-semibold",
+                        activeYearTab === year && "bg-background shadow-xs text-foreground"
+                      )}
+                    >
+                      Year {year}
+                    </Button>
+                  ))}
+                </div>
+                <span className="text-[10px] font-mono text-muted-foreground bg-muted/50 border px-2 py-0.5 rounded uppercase">
+                  {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
+                </span>
               </div>
 
-              {availableCourses.length === 0 ? (
-                <p className="text-muted-foreground text-xs py-4 text-center">
-                  No courses available. Create courses first.
-                </p>
-              ) : fields.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
-                  <p className="text-xs text-muted-foreground">
-                    Click “Add Course” to start mapping courses to this curriculum.
-                  </p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1">
-                  {fields.map((row, index) => {
-                    const isExpanded = !!expandedRows[row.id];
+              {/* Curricula Semesters Grid Split */}
+              <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {["1st", "2nd"].map((semester) => {
+                  const semesterCourses = getSemesterCourses(activeYearTab, semester);
 
-                    return (
-                      <div
-                        key={row.id}
-                        className={cn(
-                          "flex flex-col gap-3 rounded-xl border p-4 bg-muted/10 transition-colors",
-                          "hover:bg-muted/15"
-                        )}
-                      >
-                        {/* Compact Header Row */}
-                        <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                          <span className="text-xs font-mono font-bold text-muted-foreground">
-                            Course Entry #{index + 1}
-                          </span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => remove(index)}
-                            className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
-
-                        {/* Inline Form Grid (3 columns) */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                          {/* Course select */}
-                          <FormField
-                            control={control}
-                            name={`courses.${index}.courseId`}
-                            render={({ field }) => (
-                              <FormItem className="sm:col-span-2">
-                                <FormLabel className="text-[11px] font-medium text-muted-foreground">Course</FormLabel>
-                                <Select
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="w-full text-xs h-9">
-                                      <SelectValue placeholder="Select course..." />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {availableCourses.map((course) => (
-                                      <SelectItem key={course.id} value={course.id}>
-                                        {course.courseCode} — {course.title}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          {/* Year Levels */}
-                          <FormField
-                            control={control}
-                            name={`courses.${index}.yearLevel`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-[11px] font-medium text-muted-foreground">Year level</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="e.g. 1"
-                                    value={field.value?.join(",") ?? ""}
-                                    onChange={(e) =>
-                                      field.onChange(
-                                        e.target.value
-                                          .split(",")
-                                          .map((v) => Number(v.trim()))
-                                          .filter((n) => !Number.isNaN(n)),
-                                      )
-                                    }
-                                    className="text-xs h-9"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          {/* Semester */}
-                          <FormField
-                            control={control}
-                            name={`courses.${index}.semester`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-[11px] font-medium text-muted-foreground">Semester</FormLabel>
-                                <Select
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="w-full text-xs h-9">
-                                      <SelectValue placeholder="Select semester" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    <SelectItem value="1st">1st Semester</SelectItem>
-                                    <SelectItem value="2nd">2nd Semester</SelectItem>
-                                    <SelectItem value="Summer">Summer</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-
-                        {/* Collapsible details trigger */}
-                        <div className="flex flex-col gap-3 mt-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => toggleRowExpand(row.id)}
-                            className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
-                          >
-                            {isExpanded ? (
-                              <>
-                                <ChevronUp className="size-3.5" />
-                                <span>Hide Details</span>
-                              </>
-                            ) : (
-                              <>
-                                <ChevronDown className="size-3.5" />
-                                <span>Add Prerequisites & Description</span>
-                              </>
-                            )}
-                          </Button>
-
-                          {/* Expandable Inputs */}
-                          {isExpanded && (
-                            <div className="flex flex-col gap-3 pt-2 border-t border-border/50 animate-in fade-in duration-200">
-                              <FormField
-                                control={control}
-                                name={`courses.${index}.prerequisites`}
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">Prerequisites (optional)</FormLabel>
-                                    <FormControl>
-                                      <Input
-                                        placeholder="e.g. CS 100"
-                                        {...field}
-                                        value={field.value ?? ""}
-                                        className="text-xs h-9"
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-
-                              <FormField
-                                control={control}
-                                name={`courses.${index}.courseDescription`}
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">
-                                      Course description (optional)
-                                    </FormLabel>
-                                    <FormControl>
-                                      <Textarea
-                                        rows={2}
-                                        {...field}
-                                        value={field.value ?? ""}
-                                        className="text-xs min-h-[60px]"
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                            </div>
-                          )}
-                        </div>
+                  return (
+                    <div
+                      key={semester}
+                      className="flex flex-col border rounded-xl bg-card/45 min-h-0 shadow-xs"
+                    >
+                      {/* Semester Header */}
+                      <div className="px-4 py-3 border-b bg-muted/15 flex items-center justify-between shrink-0">
+                        <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/80">
+                          {semester === "1st" ? "First Semester" : "Second Semester"}
+                        </span>
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                          {semesterCourses.length} mapped
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+
+                      {/* Course List Scrollbox */}
+                      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 min-h-0">
+                        {semesterCourses.length === 0 ? (
+                          <div className="flex-1 flex items-center justify-center border border-dashed rounded-lg p-6 bg-card/20 text-center">
+                            <span className="text-xs text-muted-foreground">No courses assigned</span>
+                          </div>
+                        ) : (
+                          semesterCourses.map(({ field, index }) => {
+                            // Find the full course code/title option
+                            const courseOpt = availableCourses.find((c) => c.id === field.courseId);
+
+                            return (
+                              <div
+                                key={field.id}
+                                className={cn(
+                                  "group flex flex-col gap-2 rounded-lg border p-2.5 bg-card/60 transition-all",
+                                  "hover:border-primary/20 hover:bg-card"
+                                )}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <span className="font-mono bg-primary/5 text-primary text-[10px] font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
+                                      {courseOpt?.courseCode ?? "Code"}
+                                    </span>
+                                    <span className="text-xs font-medium text-foreground truncate">
+                                      {courseOpt?.title ?? "Select Course..."}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => setEditingIndex(editingIndex === index ? null : index)}
+                                      className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
+                                      title="Course details (prerequisites/description)"
+                                    >
+                                      <Settings2 className="size-3.5" />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        if (editingIndex === index) setEditingIndex(null);
+                                        remove(index);
+                                      }}
+                                      className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {/* Collapsible Row Details Form */}
+                                {editingIndex === index && (
+                                  <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2.5 animate-in fade-in duration-200">
+                                    <FormField
+                                      control={control}
+                                      name={`courses.${index}.prerequisites`}
+                                      render={({ field: inputField }) => (
+                                        <FormItem>
+                                          <FormLabel className="text-[10px] font-semibold text-muted-foreground">Prerequisites</FormLabel>
+                                          <FormControl>
+                                            <Input
+                                              placeholder="e.g. CS 100"
+                                              {...inputField}
+                                              value={inputField.value ?? ""}
+                                              className="text-xs h-7 px-2"
+                                            />
+                                          </FormControl>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                    <FormField
+                                      control={control}
+                                      name={`courses.${index}.courseDescription`}
+                                      render={({ field: inputField }) => (
+                                        <FormItem>
+                                          <FormLabel className="text-[10px] font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
+                                          <FormControl>
+                                            <Textarea
+                                              rows={2}
+                                              {...inputField}
+                                              value={inputField.value ?? ""}
+                                              className="text-xs min-h-[44px] px-2 py-1"
+                                            />
+                                          </FormControl>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {/* Semester Footer: Add Course Dropdown */}
+                      <div className="p-3 border-t bg-muted/5 shrink-0">
+                        <Select
+                          value=""
+                          onValueChange={(val) => handleAddCourse(activeYearTab, semester, val)}
+                        >
+                          <SelectTrigger className="w-full text-xs h-8 bg-background border-dashed hover:bg-muted/30">
+                            <PlusIcon className="size-3.5 mr-1" />
+                            <span>Add Course to Semester</span>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableCourses
+                              .filter((c) => !watchedCourses.some((wc) => wc.courseId === c.id))
+                              .map((course) => (
+                                <SelectItem key={course.id} value={course.id}>
+                                  {course.courseCode} — {course.title}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {error ? (
-              <p className="text-destructive text-xs">{error}</p>
+              <p className="text-destructive text-xs shrink-0">{error}</p>
             ) : null}
 
-            <DialogFooter className="mt-4 gap-2 border-t pt-4">
+            <DialogFooter className="shrink-0 border-t pt-4">
               <Button
                 type="button"
                 variant="outline"
