@@ -33,6 +33,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
 
 const courseEntrySchema = z.object({
@@ -307,24 +313,37 @@ export function CurriculumCreateDialog({
 
                       {/* Semester Footer: Add Course Dropdown */}
                       <div className="p-3 border-t bg-muted/5 shrink-0">
-                        <Select
-                          value=""
-                          onValueChange={(val) => handleAddCourse(activeYearTab, semester, val)}
-                        >
-                          <SelectTrigger className="w-full text-xs h-8 bg-background border-dashed hover:bg-muted/30">
-                            <PlusIcon className="size-3.5 mr-1" />
-                            <span>Add Course to Semester</span>
-                          </SelectTrigger>
-                          <SelectContent>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full text-xs h-8 bg-background border-dashed hover:bg-muted/30 gap-1"
+                            >
+                              <PlusIcon className="size-3.5" />
+                              <span>Add Course to Semester</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="max-h-[200px] overflow-y-auto min-w-[200px]">
                             {availableCourses
                               .filter((c) => !watchedCourses.some((wc) => wc.courseId === c.id))
                               .map((course) => (
-                                <SelectItem key={course.id} value={course.id}>
+                                <DropdownMenuItem
+                                  key={course.id}
+                                  onSelect={() => handleAddCourse(activeYearTab, semester, course.id)}
+                                  className="text-xs"
+                                >
                                   {course.courseCode} — {course.title}
-                                </SelectItem>
+                                </DropdownMenuItem>
                               ))}
-                          </SelectContent>
-                        </Select>
+                            {availableCourses.filter((c) => !watchedCourses.some((wc) => wc.courseId === c.id)).length === 0 && (
+                              <div className="text-center py-2 text-xs text-muted-foreground">
+                                No courses available
+                              </div>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   );
