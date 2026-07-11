@@ -11,9 +11,9 @@ export const requireUser = cache(async (): Promise<AuthSession> => {
     },
   });
 
-  // if (!session) {
-  //   redirect("/login");
-  // }
+  if (!session) {
+    redirect("/login");
+  }
 
   return session as AuthSession;
 });
