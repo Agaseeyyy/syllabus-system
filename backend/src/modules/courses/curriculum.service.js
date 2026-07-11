@@ -1,13 +1,66 @@
 const { AppError } = require("../../utils/app-error.utils");
 const { prisma } = require("../../config/db");
 
-async function createCurriculum({ name }) {
+function normalizeCurriculumCourses(courses) {
+  if (!Array.isArray(courses)) return [];
+
+  return courses.map((entry, index) => {
+    if (!entry.courseId) {
+      throw new AppError(`courses[${index}].courseId is required`, 400);
+    }
+    if (!entry.semester) {
+      throw new AppError(`courses[${index}].semester is required`, 400);
+    }
+
+    const yearLevel = Array.isArray(entry.yearLevel)
+      ? entry.yearLevel
+      : entry.yearLevel !== undefined && entry.yearLevel !== null
+        ? [Number(entry.yearLevel)]
+        : [];
+
+    if (yearLevel.length === 0) {
+      throw new AppError(
+        `courses[${index}].yearLevel must include at least one value`,
+        400,
+      );
+    }
+
+    return {
+      courseId: entry.courseId,
+      yearLevel: yearLevel.map((n) => Number(n)),
+      semester: String(entry.semester),
+      courseDescription: entry.courseDescription || null,
+      prerequisites: entry.prerequisites || null,
+    };
+  });
+}
+
+async function createCurriculum({ name, courses }) {
   if (!name || typeof name !== "string" || !name.trim()) {
     throw new AppError("Curriculum name is required", 400);
   }
 
-  return prisma.curriculum.create({
-    data: { name: name.trim() },
+  const normalizedCourses = normalizeCurriculumCourses(courses);
+
+  return prisma.$transaction(async (tx) => {
+    const curriculum = await tx.curriculum.create({
+      data: { name: name.trim() },
+    });
+
+    if (normalizedCourses.length > 0) {
+      await tx.curriculumCourse.createMany({
+        data: normalizedCourses.map((entry) => ({
+          curriculumId: curriculum.id,
+          courseId: entry.courseId,
+          yearLevel: entry.yearLevel,
+          semester: entry.semester,
+          courseDescription: entry.courseDescription,
+          prerequisites: entry.prerequisites,
+        })),
+      });
+    }
+
+    return curriculum;
   });
 }
 

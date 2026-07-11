@@ -5,12 +5,21 @@ import { revalidatePath } from "next/cache";
 import { API_BASE_URL } from "@/shared/config/constants";
 import { headers } from "next/headers";
 
+export type CurriculumCourseEntryInput = {
+  courseId: string;
+  yearLevel: number[];
+  semester: string;
+  courseDescription?: string | null;
+  prerequisites?: string | null;
+};
+
 export type CurriculumActionResult =
   | { ok: true }
   | { ok: false; error: string };
 
 export async function createCurriculumAction(payload: {
   name: string;
+  courses?: CurriculumCourseEntryInput[];
 }): Promise<CurriculumActionResult> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/curriculums`, {

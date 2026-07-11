@@ -184,6 +184,7 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
       <CurriculumCreateDialog
         open={curriculumDialogOpen}
         onOpenChange={setCurriculumDialogOpen}
+        courses={courses}
       />
 
       {assignTarget ? (

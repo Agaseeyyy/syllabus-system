@@ -4,16 +4,17 @@ import { useState } from "react";
 import { GraduationCap, PlusIcon, BookOpen } from "lucide-react";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
-import type { CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { cn } from "@/shared/lib/utils";
 
 interface AdminCurriculaViewProps {
+  courses: AdminCourse[];
   curricula: CurriculumOption[];
 }
 
-export function AdminCurriculaView({ curricula }: AdminCurriculaViewProps) {
+export function AdminCurriculaView({ courses, curricula }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
@@ -95,6 +96,7 @@ export function AdminCurriculaView({ curricula }: AdminCurriculaViewProps) {
       <CurriculumCreateDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
+        courses={courses}
       />
     </div>
   );

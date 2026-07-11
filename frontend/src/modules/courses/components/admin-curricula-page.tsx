@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/aler
 export default async function AdminCurriculaPage() {
   const result = await getAdminCourses();
 
+  const courses = result.ok ? result.data.courses : [];
   const curricula = result.ok ? result.data.curricula : [];
   const loadError = result.ok ? null : result.error;
 
@@ -22,7 +23,7 @@ export default async function AdminCurriculaPage() {
           </Alert>
         ) : null}
 
-        <AdminCurriculaView curricula={curricula} />
+        <AdminCurriculaView courses={courses} curricula={curricula} />
       </div>
     </AppPageShell>
   );
