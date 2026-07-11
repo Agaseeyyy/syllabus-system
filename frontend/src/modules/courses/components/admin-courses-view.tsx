@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable } from "@/modules/courses/components/course-table";
@@ -10,6 +10,9 @@ import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawe
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { NativeSelect } from "@/shared/components/ui/select";
 
 type Props = {
   courses: AdminCourse[];
@@ -21,38 +24,137 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
+
+  // Search & Filter States
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCurriculum, setSelectedCurriculum] = useState("all");
 
   const sortedCurricula = useMemo(
     () => [...curricula].sort((a, b) => a.name.localeCompare(b.name)),
     [curricula],
   );
 
-  const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
+  // Filtered Courses
+  const filteredCourses = useMemo(() => {
+    return courses.filter((course) => {
+      const matchesSearch =
+        course.courseCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        course.title.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesCurriculum =
+        selectedCurriculum === "all" ||
+        course.curriculum.some((c) => c.curriculumId === selectedCurriculum);
+
+      return matchesSearch && matchesCurriculum;
+    });
+  }, [courses, searchQuery, selectedCurriculum]);
+
+  // Stats Counters
+  const stats = useMemo(() => {
+    const unassigned = courses.filter((c) => c.curriculum.length === 0).length;
+    return {
+      totalCourses: courses.length,
+      totalCurricula: curricula.length,
+      unassigned,
+    };
+  }, [courses, curricula]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6">
+      {/* Title Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Courses &amp; Curricula</h1>
-          <p className="text-muted-foreground text-sm">
-            Manage courses and the curricula they belong to.
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Courses &amp; Curricula</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Manage academic course records, curriculum mappings, and instructor assignments.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"
             onClick={() => setCurriculumDialogOpen(true)}
+            className="w-full sm:w-auto shadow-sm"
           >
             <Plus className="mr-2 size-4" /> New Curriculum
           </Button>
-          <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Button type="button" onClick={() => setCreateOpen(true)} className="w-full sm:w-auto shadow-sm">
             <Plus className="mr-2 size-4" /> New Course
           </Button>
         </div>
       </div>
 
-      <CourseTable courses={courses} onEdit={setEditTarget} onAssign={setAssignTarget} />
+      {/* Overview Stats Bento Tiles */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Card className="bg-card/40 border shadow-sm">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
+              <BookOpen className="size-5" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">Total Courses</p>
+              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.totalCourses}</h4>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-card/40 border shadow-sm">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
+              <GraduationCap className="size-5" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">Total Curricula</p>
+              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.totalCurricula}</h4>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-card/40 border shadow-sm">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="rounded-xl bg-amber-500/5 text-amber-600 size-10 flex items-center justify-center border border-amber-500/10">
+              <Users className="size-5" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">Unassigned Courses</p>
+              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.unassigned}</h4>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search by code or title..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 bg-card/25"
+          />
+        </div>
+        <div className="w-full sm:w-64">
+          <NativeSelect
+            value={selectedCurriculum}
+            onChange={(e) => setSelectedCurriculum(e.target.value)}
+            className="bg-card/25"
+          >
+            <option value="all">All Curricula</option>
+            {sortedCurricula.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
+
+      {/* Refactored Course Grid display */}
+      <CourseTable
+        courses={filteredCourses}
+        onEdit={setEditTarget}
+        onAssign={setAssignTarget}
+      />
 
       <CourseFormDrawer
         mode="create"

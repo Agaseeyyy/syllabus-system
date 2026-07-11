@@ -1,19 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap, PlusIcon } from "lucide-react";
+import { GraduationCap, PlusIcon, BookOpen } from "lucide-react";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import type { CurriculumOption } from "@/modules/courses/types/curriculum";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { cn } from "@/shared/lib/utils";
 
 interface AdminCurriculaViewProps {
   curricula: CurriculumOption[];
@@ -23,50 +17,78 @@ export function AdminCurriculaView({ curricula }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Curricula</h1>
-          <p className="text-muted-foreground">
-            Manage the curricula used to organize courses.
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Curricula</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Manage academic programs and curriculum course mappings.
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
+        <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto shadow-sm">
           <PlusIcon className="mr-2 size-4" />
           New Curriculum
         </Button>
       </div>
 
       {curricula.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-12 text-center">
-          <GraduationCap className="size-8 text-muted-foreground" />
-          <p className="text-muted-foreground">No curricula yet.</p>
-          <Button variant="outline" onClick={() => setCreateOpen(true)}>
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">
+          <div className="rounded-2xl bg-muted/40 p-4 border">
+            <GraduationCap className="size-8 text-muted-foreground" />
+          </div>
+          <div className="max-w-sm">
+            <p className="text-sm font-semibold text-foreground">No curricula created</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Create a curriculum to assign courses, year levels, and semesters.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)} className="mt-2">
             Create the first curriculum
           </Button>
         </div>
       ) : (
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="w-32 text-right">Courses</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {curricula.map((curriculum) => (
-                <TableRow key={curriculum.id}>
-                  <TableCell className="font-medium">
-                    {curriculum.name}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {curriculum._count?.courses ?? 0}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {curricula.map((curriculum) => {
+            const courseCount = curriculum._count?.courses ?? 0;
+
+            return (
+              <Card
+                key={curriculum.id}
+                className={cn(
+                  "relative overflow-hidden group/card bg-card/40 border transition-all duration-300",
+                  "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
+                )}
+              >
+                <CardContent className="p-6 flex flex-col justify-between h-full min-h-[160px]">
+                  {/* Decorative icon squircle */}
+                  <div className="flex items-start justify-between">
+                    <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10 transition-colors group-hover/card:bg-primary/10">
+                      <BookOpen className="size-5" />
+                    </div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border">
+                      ACTIVE
+                    </span>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold text-base tracking-tight text-foreground group-hover/card:text-primary transition-colors">
+                      {curriculum.name}
+                    </h3>
+                  </div>
+
+                  {/* Course count metrics display */}
+                  <div className="mt-6 flex items-baseline gap-2 pt-4 border-t border-border/50">
+                    <span className="text-3xl font-bold tracking-tight text-foreground font-sans">
+                      {courseCount}
+                    </span>
+                    <span className="text-xs text-muted-foreground font-medium">
+                      {courseCount === 1 ? "course mapped" : "courses mapped"}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 

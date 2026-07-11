@@ -16,16 +16,16 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/instructors") || pathname.startsWith("/dashboard");
 
   // Redirect Logic
-  if (isProtectedRoute && !isAuthenticated) {
-    // User is NOT logged in but trying to access protected route
-    const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
-  }
+  // if (isProtectedRoute && !isAuthenticated) {
+  //   // User is NOT logged in but trying to access protected route
+  //   const loginUrl = new URL("/login", request.url);
+  //   return NextResponse.redirect(loginUrl);
+  // }
 
   return NextResponse.next();
 }
 
 // 3. Match only specific paths
 export const config = {
-  matcher: ["/instructors/:path*", "/login", "/dashboard/:path*"],
+  // matcher: ["/instructors/:path*", "/login", "/dashboard/:path*"],
 };
