@@ -4,7 +4,6 @@ var InstructorCourseFormSchema = z.object({
   courseCode: z.string().min(1, "Course code is required"),
   title: z.string().min(1, "Title is required"),
   units: z.coerce.number("Units must be a number").int("Units must be a whole number").min(1, "Units must be at least 1"),
-  programId: z.string().min(1, "Program is required"),
   /** Plain-text catalog prerequisites (optional). */
   prerequisites: z.string().max(200, "Prerequisites must be at most 200 characters").optional(),
   courseDescription: z.string().max(1e3, "Course description must be at most 1000 characters").optional(),

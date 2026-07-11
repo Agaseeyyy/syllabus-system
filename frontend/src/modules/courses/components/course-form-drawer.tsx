@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2, PlusIcon, ChevronDown, ChevronUp } from "lucide-react";
+import { Trash2, PlusIcon, Settings2, Check } from "lucide-react";
 import { z } from "zod";
 
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
@@ -35,6 +35,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/components/ui/command";
 import { cn } from "@/shared/lib/utils";
 
 const curriculumEntrySchema = z.object({
@@ -82,17 +95,19 @@ export function CourseFormDrawer({
       curriculumEntries: [],
     },
   });
-  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const { control, reset, handleSubmit } = form;
+  const { control, reset, handleSubmit, watch } = form;
   const { fields, append, remove } = useFieldArray({
     control,
     name: "curriculumEntries",
   });
 
+  const watchedEntries = watch("curriculumEntries") || [];
+
   useEffect(() => {
     if (!open) return;
-    setExpandedRows({});
+    setEditingIndex(null);
     if (mode === "edit" && course) {
       reset({
         courseCode: course.courseCode,
@@ -115,13 +130,6 @@ export function CourseFormDrawer({
       });
     }
   }, [open, mode, course, reset]);
-
-  const toggleRowExpand = (id: string) => {
-    setExpandedRows((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
 
   const onSubmit = handleSubmit(async (values) => {
     const result = await saveCourse({
@@ -199,36 +207,82 @@ export function CourseFormDrawer({
             <div className="flex flex-col gap-3 flex-1 min-h-0 pt-4 border-t">
               <div className="flex items-center justify-between">
                 <FormLabel className="text-sm font-semibold text-foreground">Curriculum Placements</FormLabel>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    append({
-                      curriculumId: curricula[0]?.id ?? "",
-                      yearLevel: [1],
-                      semester: "1st",
-                      courseDescription: "",
-                      prerequisites: "",
-                    })
-                  }
-                  className="shadow-sm"
-                >
-                  <PlusIcon className="mr-1.5 size-4" />
-                  Add Placement
-                </Button>
+                
+                {/* Popover Command search checklist for curricula */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="shadow-sm gap-1.5"
+                    >
+                      <PlusIcon className="size-4" />
+                      Add Placements
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="end">
+                    <Command>
+                      <CommandInput placeholder="Search curriculum..." className="h-8 text-xs" />
+                      <CommandList className="max-h-[250px] overflow-y-auto">
+                        <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
+                          No curricula found
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {curricula.map((c) => {
+                            const isSelected = watchedEntries.some((e) => e.curriculumId === c.id);
+
+                            return (
+                              <CommandItem
+                                key={c.id}
+                                value={c.name}
+                                onSelect={() => {
+                                  if (isSelected) {
+                                    const index = fields.findIndex((e) => e.curriculumId === c.id);
+                                    if (index !== -1) {
+                                      if (editingIndex === index) setEditingIndex(null);
+                                      remove(index);
+                                    }
+                                  } else {
+                                    append({
+                                      curriculumId: c.id,
+                                      yearLevel: [1],
+                                      semester: "1st",
+                                      courseDescription: "",
+                                      prerequisites: "",
+                                    });
+                                  }
+                                }}
+                                className="text-xs flex items-center cursor-pointer"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 size-3.5 shrink-0",
+                                    isSelected ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <span className="truncate">{c.name}</span>
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               {fields.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
                   <p className="text-xs text-muted-foreground">
-                    Click “Add Placement” to assign this course to a curriculum.
+                    Click “Add Placements” to assign this course to curricula.
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3 max-h-[300px] overflow-y-auto pr-1">
                   {fields.map((row, index) => {
-                    const isExpanded = !!expandedRows[row.id];
+                    const isExpanded = editingIndex === index;
+                    const currInfo = curricula.find((c) => c.id === row.curriculumId);
 
                     return (
                       <div
@@ -240,51 +294,25 @@ export function CourseFormDrawer({
                       >
                         {/* Compact header row */}
                         <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                          <span className="text-xs font-mono font-bold text-muted-foreground">
-                            Placement #{index + 1}
+                          <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
+                            {currInfo?.name ?? "Curriculum"}
                           </span>
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => remove(index)}
+                            onClick={() => {
+                              if (editingIndex === index) setEditingIndex(null);
+                              remove(index);
+                            }}
                             className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
                           >
                             <Trash2 className="size-4" />
                           </Button>
                         </div>
 
-                        {/* Inline Form Grid (3 columns) */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                          {/* Curriculum Select */}
-                          <FormField
-                            control={control}
-                            name={`curriculumEntries.${index}.curriculumId`}
-                            render={({ field }) => (
-                              <FormItem className="sm:col-span-2">
-                                <FormLabel className="text-[11px] font-medium text-muted-foreground">Curriculum</FormLabel>
-                                <Select
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="w-full text-xs h-9">
-                                      <SelectValue placeholder="Select curriculum" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {curricula.map((c) => (
-                                      <SelectItem key={c.id} value={c.id}>
-                                        {c.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
+                        {/* Inline Form Grid (2 columns for Year/Semester since Curriculum name is header) */}
+                        <div className="grid grid-cols-2 gap-4">
                           {/* Year Levels */}
                           <FormField
                             control={control}
@@ -346,20 +374,11 @@ export function CourseFormDrawer({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => toggleRowExpand(row.id)}
+                            onClick={() => setEditingIndex(isExpanded ? null : index)}
                             className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
                           >
-                            {isExpanded ? (
-                              <>
-                                <ChevronUp className="size-3.5" />
-                                <span>Hide Details</span>
-                              </>
-                            ) : (
-                              <>
-                                <ChevronDown className="size-3.5" />
-                                <span>Add Prerequisites & Description</span>
-                              </>
-                            )}
+                            <Settings2 className="size-3.5" />
+                            <span>{isExpanded ? "Hide Details" : "Configure Prerequisites & Description"}</span>
                           </Button>
 
                           {/* Expanded Fields */}
@@ -368,14 +387,14 @@ export function CourseFormDrawer({
                               <FormField
                                 control={control}
                                 name={`curriculumEntries.${index}.prerequisites`}
-                                render={({ field }) => (
+                                render={({ field: inputField }) => (
                                   <FormItem>
                                     <FormLabel className="text-[11px] font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
                                     <FormControl>
                                       <Input
                                         placeholder="e.g. CS 100"
-                                        {...field}
-                                        value={field.value ?? ""}
+                                        {...inputField}
+                                        value={inputField.value ?? ""}
                                         className="text-xs h-9"
                                       />
                                     </FormControl>
@@ -387,7 +406,7 @@ export function CourseFormDrawer({
                               <FormField
                                 control={control}
                                 name={`curriculumEntries.${index}.courseDescription`}
-                                render={({ field }) => (
+                                render={({ field: inputField }) => (
                                   <FormItem>
                                     <FormLabel className="text-[11px] font-medium text-muted-foreground">
                                       Course Description (this curriculum)
@@ -395,8 +414,8 @@ export function CourseFormDrawer({
                                     <FormControl>
                                       <Textarea
                                         rows={2}
-                                        {...field}
-                                        value={field.value ?? ""}
+                                        {...inputField}
+                                        value={inputField.value ?? ""}
                                         className="text-xs min-h-[60px]"
                                       />
                                     </FormControl>

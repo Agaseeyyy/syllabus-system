@@ -142,6 +142,7 @@ exports.Prisma.ProgramScalarFieldEnum = {
 exports.Prisma.CurriculumScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  programId: 'programId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

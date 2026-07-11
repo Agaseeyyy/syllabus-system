@@ -66,11 +66,11 @@ model User {
 
 // Models
 model Program {
-  id        String    @id
+  id        String       @id
   name      String
-  courses   Courses[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  curricula Curriculum[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   @@map("program")
 }
@@ -78,11 +78,14 @@ model Program {
 model Curriculum {
   id        String             @id @default(cuid())
   name      String
+  programId String
+  program   Program            @relation(fields: [programId], references: [id])
   courses   CurriculumCourse[]
   syllabi   Syllabus[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
+  @@index([programId])
   @@map("curriculum")
 }
 
@@ -94,7 +97,6 @@ model Courses {
 
   classes    ClassComponent[]
   curriculum CurriculumCourse[]
-  programs   Program[]
   syllabi    Syllabus[]
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt

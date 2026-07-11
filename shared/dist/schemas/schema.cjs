@@ -44,7 +44,6 @@ var InstructorCourseFormSchema = import_zod.z.object({
   courseCode: import_zod.z.string().min(1, "Course code is required"),
   title: import_zod.z.string().min(1, "Title is required"),
   units: import_zod.z.coerce.number("Units must be a number").int("Units must be a whole number").min(1, "Units must be at least 1"),
-  programId: import_zod.z.string().min(1, "Program is required"),
   /** Plain-text catalog prerequisites (optional). */
   prerequisites: import_zod.z.string().max(200, "Prerequisites must be at most 200 characters").optional(),
   courseDescription: import_zod.z.string().max(1e3, "Course description must be at most 1000 characters").optional(),
