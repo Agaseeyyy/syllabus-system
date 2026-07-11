@@ -1,19 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Layers, Eye } from "lucide-react";
+import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Eye, Search, ArrowUpDown } from "lucide-react";
 import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
+  getSortedRowModel,
   flexRender,
   type ColumnDef,
+  type SortingState,
 } from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import {
   Card,
   CardContent,
@@ -32,7 +42,6 @@ import {
 } from "@/shared/components/ui/table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/lib/animations";
 import { cn } from "@/shared/lib/utils";
@@ -47,12 +56,33 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
   const [createOpen, setCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProgram, setSelectedProgram] = useState("all");
 
-  // Column definitions for TanStack Table reuse
+  // Filtering local state logic
+  const filteredCurricula = useMemo(() => {
+    return curricula.filter((c) => {
+      const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesProgram = selectedProgram === "all" || c.programId === selectedProgram;
+      return matchesSearch && matchesProgram;
+    });
+  }, [curricula, searchQuery, selectedProgram]);
+
+  // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<CurriculumOption>[]>(() => [
     {
       accessorKey: "name",
-      header: "Curriculum Name",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+        >
+          Curriculum Name
+          <ArrowUpDown className="ml-1.5 size-3" />
+        </Button>
+      ),
       cell: ({ row }) => (
         <span className="font-semibold text-foreground group-hover/row:text-primary transition-colors">
           {row.original.name}
@@ -61,7 +91,16 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
     },
     {
       id: "program",
-      header: "Program",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+        >
+          Program
+          <ArrowUpDown className="ml-1.5 size-3" />
+        </Button>
+      ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-xs font-medium">
           {row.original.program?.name ?? "N/A"}
@@ -70,7 +109,16 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
     },
     {
       id: "coursesMapped",
-      header: "Courses Mapped",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+        >
+          Courses Mapped
+          <ArrowUpDown className="ml-1.5 size-3" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const courseCount = row.original._count?.courses ?? 0;
         return (
@@ -95,66 +143,104 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
 
   // Unified TanStack Table hook to manage pagination/sorting state
   const table = useReactTable({
-    data: curricula,
+    data: filteredCurricula,
     columns,
     state: {
       pagination,
+      sorting,
     },
     onPaginationChange: setPagination,
+    onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
   });
 
   const pageRows = table.getRowModel().rows;
-  const totalRows = curricula.length;
+  const totalRows = filteredCurricula.length;
   const startRow = totalRows === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
   const endRow = Math.min((pagination.pageIndex + 1) * pagination.pageSize, totalRows);
 
+  const sortedPrograms = useMemo(() => {
+    return [...programs].sort((a, b) => a.name.localeCompare(b.name));
+  }, [programs]);
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-end gap-2 w-full select-none">
-        <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0">
-          <Button
-            type="button"
-            variant={viewMode === "list" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setViewMode("list")}
-            className="h-8 w-8 p-0 rounded-md"
-            title="Table View"
-          >
-            <List className="size-4 text-muted-foreground" />
-          </Button>
-          <Button
-            type="button"
-            variant={viewMode === "grid" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setViewMode("grid")}
-            className="h-8 w-8 p-0 rounded-md"
-            title="Grid View"
-          >
-            <LayoutGrid className="size-4 text-muted-foreground" />
+      {/* Search & Program Filter Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search curricula..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 bg-card/25"
+          />
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-full sm:w-64">
+            <Select
+              value={selectedProgram}
+              onValueChange={setSelectedProgram}
+            >
+              <SelectTrigger className="w-full sm:w-64 bg-card/25">
+                <SelectValue placeholder="All Programs" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Programs</SelectItem>
+                {sortedPrograms.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0 select-none">
+            <Button
+              type="button"
+              variant={viewMode === "list" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("list")}
+              className="h-8 w-8 p-0 rounded-md"
+              title="Table View"
+            >
+              <List className="size-4 text-muted-foreground" />
+            </Button>
+            <Button
+              type="button"
+              variant={viewMode === "grid" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("grid")}
+              className="h-8 w-8 p-0 rounded-md"
+              title="Grid View"
+            >
+              <LayoutGrid className="size-4 text-muted-foreground" />
+            </Button>
+          </div>
+
+          <Button onClick={() => setCreateOpen(true)} className="shadow-sm h-9">
+            <PlusIcon className="mr-2 size-4" />
+            New Curriculum
           </Button>
         </div>
-
-        <Button onClick={() => setCreateOpen(true)} className="flex-1 sm:flex-none shadow-sm">
-          <PlusIcon className="mr-2 size-4" />
-          New Curriculum
-        </Button>
       </div>
 
-      {curricula.length === 0 ? (
+      {filteredCurricula.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">
           <div className="rounded-2xl bg-muted/40 p-4 border">
             <GraduationCap className="size-8 text-muted-foreground" />
           </div>
           <div className="max-w-sm">
-            <p className="text-sm font-semibold text-foreground">No curricula created</p>
+            <p className="text-sm font-semibold text-foreground">No curricula found</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Create a curriculum to assign courses, year levels, and semesters.
+              Try adjusting your filters or create a new curriculum to get started.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)} className="mt-2">
-            Create the first curriculum
+            Create a curriculum
           </Button>
         </div>
       ) : (

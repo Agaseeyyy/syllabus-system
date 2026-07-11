@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, UserPlus, GraduationCap, Layers, Eye } from "lucide-react";
+import { Pencil, UserPlus, GraduationCap, ArrowUpDown } from "lucide-react";
 import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
+  getSortedRowModel,
   flexRender,
   type ColumnDef,
+  type SortingState,
 } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
@@ -46,13 +48,23 @@ type Props = {
 
 export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "list" }: Props) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
+  const [sorting, setSorting] = useState<SortingState>([]);
 
-  // Column definitions for TanStack Table reuse
+  // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
     const cols: ColumnDef<AdminCourse>[] = [
       {
         accessorKey: "courseCode",
-        header: "Code",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+          >
+            Code
+            <ArrowUpDown className="ml-1.5 size-3" />
+          </Button>
+        ),
         cell: ({ row }) => (
           <span className="bg-primary/5 text-primary border border-primary/10 rounded px-2 py-0.5 text-xs font-mono font-semibold select-all">
             {row.original.courseCode}
@@ -61,7 +73,16 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
       },
       {
         accessorKey: "title",
-        header: "Title",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+          >
+            Title
+            <ArrowUpDown className="ml-1.5 size-3" />
+          </Button>
+        ),
         cell: ({ row }) => (
           <span className="font-medium text-foreground">
             {row.original.title}
@@ -70,7 +91,16 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
       },
       {
         accessorKey: "units",
-        header: "Units",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
+          >
+            Units
+            <ArrowUpDown className="ml-1.5 size-3" />
+          </Button>
+        ),
         cell: ({ row }) => (
           <span className="font-mono text-muted-foreground">
             {row.original.units}
@@ -144,10 +174,13 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
     columns,
     state: {
       pagination,
+      sorting,
     },
     onPaginationChange: setPagination,
+    onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
   });
 
   if (courses.length === 0) {
