@@ -2,14 +2,27 @@
 
 import { useMemo, useState } from "react";
 import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getPaginationRowModel,
+  flexRender,
+  type ColumnDef,
+} from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { DataTable } from "@/shared/components/data-display/data-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/components/ui/table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { cn } from "@/shared/lib/utils";
 
@@ -22,8 +35,9 @@ interface AdminCurriculaViewProps {
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
 
-  // Column definitions for TanStack DataTable reuse
+  // Column definitions for TanStack Table reuse
   const columns = useMemo<ColumnDef<CurriculumOption>[]>(() => [
     {
       accessorKey: "name",
@@ -68,6 +82,23 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
     },
   ], []);
 
+  // Unified TanStack Table hook to manage pagination/sorting state
+  const table = useReactTable({
+    data: curricula,
+    columns,
+    state: {
+      pagination,
+    },
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  const pageRows = table.getRowModel().rows;
+  const totalRows = curricula.length;
+  const startRow = totalRows === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
+  const endRow = Math.min((pagination.pageIndex + 1) * pagination.pageSize, totalRows);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-end gap-2 w-full select-none">
@@ -76,29 +107,29 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             type="button"
             variant={viewMode === "list" ? "secondary" : "ghost"}
             size="sm"
-              onClick={() => setViewMode("list")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Table View"
-            >
-              <List className="size-4 text-muted-foreground" />
-            </Button>
-            <Button
-              type="button"
-              variant={viewMode === "grid" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("grid")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Grid View"
-            >
-              <LayoutGrid className="size-4 text-muted-foreground" />
-            </Button>
-          </div>
-
-          <Button onClick={() => setCreateOpen(true)} className="flex-1 sm:flex-none shadow-sm">
-            <PlusIcon className="mr-2 size-4" />
-            New Curriculum
+            onClick={() => setViewMode("list")}
+            className="h-8 w-8 p-0 rounded-md"
+            title="Table View"
+          >
+            <List className="size-4 text-muted-foreground" />
+          </Button>
+          <Button
+            type="button"
+            variant={viewMode === "grid" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setViewMode("grid")}
+            className="h-8 w-8 p-0 rounded-md"
+            title="Grid View"
+          >
+            <LayoutGrid className="size-4 text-muted-foreground" />
           </Button>
         </div>
+
+        <Button onClick={() => setCreateOpen(true)} className="flex-1 sm:flex-none shadow-sm">
+          <PlusIcon className="mr-2 size-4" />
+          New Curriculum
+        </Button>
+      </div>
 
       {curricula.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">
@@ -115,65 +146,123 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             Create the first curriculum
           </Button>
         </div>
-      ) : viewMode === "list" ? (
-        <DataTableCard title="Curriculum Records">
-          <DataTable
-            columns={columns}
-            data={curricula}
-            emptyLabel="No curricula found."
-            pageSize={10}
-            animateRows
-          />
-        </DataTableCard>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {curricula.map((curriculum) => {
-            const courseCount = curriculum._count?.courses ?? 0;
+        <DataTableCard title="Curriculum Records" className="p-0">
+          <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
+            {viewMode === "list" ? (
+              /* Reusable Shared Table Layout */
+              <div className="overflow-hidden rounded-lg border border-border">
+                <Table>
+                  <TableHeader>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id} className="bg-card hover:bg-card border-border">
+                        {headerGroup.headers.map((header) => (
+                          <TableHead
+                            key={header.id}
+                            className="text-xs font-semibold tracking-wider text-muted-foreground py-3 uppercase"
+                          >
+                            {header.isPlaceholder
+                              ? null
+                              : flexRender(header.column.columnDef.header, header.getContext())}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.map((row) => (
+                      <TableRow key={row.id} className="hover:bg-muted/15 transition-colors group/row">
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id} className="py-3">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              /* Graphical Grid Cards Layout (using paginated TanStack rows) */
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {pageRows.map((row) => {
+                  const curriculum = row.original;
+                  const courseCount = curriculum._count?.courses ?? 0;
 
-            return (
-              <Card
-                key={curriculum.id}
-                className={cn(
-                  "relative overflow-hidden group/card bg-card/40 border transition-all duration-300",
-                  "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
-                )}
-              >
-                <CardContent className="p-6 flex flex-col justify-between h-full min-h-[160px]">
-                  {/* Decorative icon squircle */}
-                  <div className="flex items-start justify-between">
-                    <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10 transition-colors group-hover/card:bg-primary/10">
-                      <BookOpen className="size-5" />
-                    </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
-                      ACTIVE
-                    </span>
-                  </div>
+                  return (
+                    <Card
+                      key={curriculum.id}
+                      className={cn(
+                        "relative overflow-hidden group/card bg-card/40 border transition-all duration-300",
+                        "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
+                      )}
+                    >
+                      <CardContent className="p-6 flex flex-col justify-between h-full min-h-[160px]">
+                        {/* Decorative icon squircle */}
+                        <div className="flex items-start justify-between">
+                          <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10 transition-colors group-hover/card:bg-primary/10">
+                            <BookOpen className="size-5" />
+                          </div>
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+                            ACTIVE
+                          </span>
+                        </div>
 
-                  <div className="mt-4">
-                    <h3 className="font-semibold text-base tracking-tight text-foreground group-hover/card:text-primary transition-colors">
-                      {curriculum.name}
-                    </h3>
-                    {curriculum.program ? (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Program: {curriculum.program.name}
-                      </p>
-                    ) : null}
-                  </div>
+                        <div className="mt-4">
+                          <h3 className="font-semibold text-base tracking-tight text-foreground group-hover/card:text-primary transition-colors">
+                            {curriculum.name}
+                          </h3>
+                          {curriculum.program ? (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Program: {curriculum.program.name}
+                            </p>
+                          ) : null}
+                        </div>
 
-                  {/* Course count metrics display */}
-                  <div className="mt-6 flex items-baseline gap-2 pt-4 border-t border-border/50">
-                    <span className="text-3xl font-bold tracking-tight text-foreground font-sans">
-                      {courseCount}
-                    </span>
-                    <span className="text-xs text-muted-foreground font-medium">
-                      {courseCount === 1 ? "course mapped" : "courses mapped"}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                        {/* Course count metrics display */}
+                        <div className="mt-6 flex items-baseline gap-2 pt-4 border-t border-border/50">
+                          <span className="text-3xl font-bold tracking-tight text-foreground font-sans">
+                            {courseCount}
+                          </span>
+                          <span className="text-xs text-muted-foreground font-medium">
+                            {courseCount === 1 ? "course mapped" : "courses mapped"}
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Unified Pagination Controls */}
+            <div className="flex items-center justify-between px-1 mt-2">
+              <p className="text-sm text-muted-foreground">
+                Showing <span className="font-medium text-foreground">{startRow}</span>–
+                <span className="font-medium text-foreground">{endRow}</span> of{" "}
+                <span className="font-medium text-foreground">{totalRows}</span> curricula
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DataTableCard>
       )}
 
       <CurriculumCreateDialog
