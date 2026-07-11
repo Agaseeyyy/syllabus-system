@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List } from "lucide-react";
+import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Layers, Eye } from "lucide-react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -14,7 +14,14 @@ import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/shared/components/ui/card";
 import {
   Table,
   TableBody,
@@ -24,6 +31,10 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
+import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
+import { Separator } from "@/shared/components/ui/separator";
+import { cardItem } from "@/shared/lib/animations";
 import { cn } from "@/shared/lib/utils";
 
 interface AdminCurriculaViewProps {
@@ -183,53 +194,74 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
                 </Table>
               </div>
             ) : (
-              /* Graphical Grid Cards Layout (using paginated TanStack rows) */
+              /* Graphical Grid Cards Layout (using paginated TanStack rows) adapted from modules/repository */
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {pageRows.map((row) => {
                   const curriculum = row.original;
                   const courseCount = curriculum._count?.courses ?? 0;
 
                   return (
-                    <Card
+                    <InteractiveCard
                       key={curriculum.id}
-                      className={cn(
-                        "relative overflow-hidden group/card bg-card/40 border transition-all duration-300",
-                        "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
-                      )}
+                      variants={cardItem}
+                      hoverY={-3}
+                      hoverScale={1.02}
+                      hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"
                     >
-                      <CardContent className="p-6 flex flex-col justify-between h-full min-h-[160px]">
-                        {/* Decorative icon squircle */}
-                        <div className="flex items-start justify-between">
-                          <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10 transition-colors group-hover/card:bg-primary/10">
-                            <BookOpen className="size-5" />
-                          </div>
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
-                            ACTIVE
-                          </span>
-                        </div>
+                      <Card className="h-full border-t-8 border-t-chart-2 flex flex-col justify-between">
+                        <CardHeader className="gap-3">
+                          <CardDescription className="flex items-center justify-between gap-2">
+                            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+                              ACTIVE
+                            </span>
+                            <span className="text-[10px] font-mono text-muted-foreground">
+                              Program Curriculum
+                            </span>
+                          </CardDescription>
 
-                        <div className="mt-4">
-                          <h3 className="font-semibold text-base tracking-tight text-foreground group-hover/card:text-primary transition-colors">
+                          <CardTitle className="text-base font-semibold truncate cursor-help" title={curriculum.name}>
                             {curriculum.name}
-                          </h3>
-                          {curriculum.program ? (
-                            <p className="text-xs text-muted-foreground mt-1">
-                              Program: {curriculum.program.name}
-                            </p>
-                          ) : null}
-                        </div>
+                          </CardTitle>
 
-                        {/* Course count metrics display */}
-                        <div className="mt-6 flex items-baseline gap-2 pt-4 border-t border-border/50">
-                          <span className="text-3xl font-bold tracking-tight text-foreground font-sans">
-                            {courseCount}
-                          </span>
-                          <span className="text-xs text-muted-foreground font-medium">
-                            {courseCount === 1 ? "course mapped" : "courses mapped"}
-                          </span>
-                        </div>
-                      </CardContent>
-                    </Card>
+                          {curriculum.program ? (
+                            <CardDescription className="text-xs truncate">
+                              Program: {curriculum.program.name}
+                            </CardDescription>
+                          ) : null}
+                        </CardHeader>
+
+                        {/* Metrics Inside Card Body */}
+                        <CardContent className="px-6 py-4 flex flex-col gap-2 border-t border-border/40 bg-muted/5 flex-1 justify-center min-h-[90px]">
+                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+                            Associated Mappings
+                          </p>
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-3xl font-bold tracking-tight text-foreground font-sans">
+                              {courseCount}
+                            </span>
+                            <span className="text-xs text-muted-foreground font-medium">
+                              {courseCount === 1 ? "course mapped" : "courses mapped"}
+                            </span>
+                          </div>
+                        </CardContent>
+
+                        <Separator />
+
+                        <CardFooter className="gap-2 p-4 bg-muted/15 border-0">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-9 px-3 rounded-lg border border-border"
+                            onClick={() => {
+                              // Action (e.g. view details or trigger a programmatic detail view)
+                            }}
+                          >
+                            <Eye className="size-3.5" />
+                            <span className="text-xs font-semibold">View</span>
+                          </Button>
+                        </CardFooter>
+                      </Card>
+                    </InteractiveCard>
                   );
                 })}
               </div>

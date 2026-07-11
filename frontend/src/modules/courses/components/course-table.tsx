@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, UserPlus, GraduationCap } from "lucide-react";
+import { Pencil, UserPlus, GraduationCap, Layers, Eye } from "lucide-react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -13,7 +13,14 @@ import {
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/shared/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/shared/components/ui/card";
 import {
   Table,
   TableBody,
@@ -23,6 +30,10 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
+import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
+import { Separator } from "@/shared/components/ui/separator";
+import { cardItem } from "@/shared/lib/animations";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
@@ -191,86 +202,88 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
             </Table>
           </div>
         ) : (
-          /* Graphical Grid Cards Layout (using paginated TanStack rows) */
+          /* Graphical Grid Cards Layout adapted from modules/repository/components/repository-card.tsx */
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {pageRows.map((row) => {
               const course = row.original;
               return (
-                <Card
+                <InteractiveCard
                   key={course.id}
-                  className={cn(
-                    "relative overflow-hidden group/card bg-card/45 border transition-all duration-300 flex flex-col justify-between",
-                    "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
-                  )}
+                  variants={cardItem}
+                  hoverY={-3}
+                  hoverScale={1.02}
+                  hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"
                 >
-                  <CardContent className="p-5 flex-1 flex flex-col gap-4">
-                    {/* Monospace Code Tag & Units Badge */}
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono bg-primary/5 text-primary border border-primary/10 rounded-md px-2.5 py-0.5 text-xs font-semibold select-none group-hover/card:bg-primary/10 transition-colors">
-                        {course.courseCode}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-mono font-medium">
-                        {course.units} {course.units === 1 ? "Unit" : "Units"}
-                      </span>
-                    </div>
+                  <Card className="h-full border-t-8 border-t-chart-1 flex flex-col justify-between">
+                    <CardHeader className="gap-3">
+                      <CardDescription>
+                        <CourseCodeBadge code={course.courseCode} color="chart-1" />
+                      </CardDescription>
 
-                    {/* Course Title */}
-                    <div>
-                      <h3 className="font-semibold text-base leading-snug tracking-tight text-foreground group-hover/card:text-primary transition-colors">
+                      <CardTitle className="text-base font-semibold truncate cursor-help" title={course.title}>
                         {course.title}
-                      </h3>
-                    </div>
+                      </CardTitle>
 
-                    {/* Curricula mappings listing */}
-                    <div className="flex-1 flex flex-col gap-2 pt-4 border-t border-border/50">
-                      <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-                        Curricula Mapping
+                      <CardDescription className="text-xs">
+                        {course.units} {course.units === 1 ? "Unit" : "Units"}
+                      </CardDescription>
+                    </CardHeader>
+
+                    {/* Mappings inside Card Body */}
+                    <CardContent className="px-6 py-4 flex flex-col gap-2 border-t border-border/40 bg-muted/5 flex-1 justify-center min-h-[90px]">
+                      <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+                        Mapped Curricula ({course.curriculum.length})
                       </p>
-                      <div className="flex flex-wrap gap-1.5 mt-1">
+                      <div className="flex flex-wrap gap-1">
                         {course.curriculum.length === 0 ? (
                           <span className="text-muted-foreground text-xs italic">Unmapped</span>
                         ) : (
-                          course.curriculum.map((entry) => (
+                          course.curriculum.slice(0, 3).map((entry) => (
                             <Badge
                               key={entry.id}
                               variant="secondary"
-                              className="text-[10px] font-medium py-0.5 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none"
+                              className="text-[9px] font-medium py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
                             >
-                              {entry.curriculum?.name ?? entry.curriculumId} · Y{entry.yearLevel.join("/")} · {entry.semester}
+                              {entry.curriculum?.name ?? "Curriculum"}
                             </Badge>
                           ))
                         )}
+                        {course.curriculum.length > 3 && (
+                          <Badge variant="outline" className="text-[9px] font-mono py-0 px-1.5 border-dashed">
+                            +{course.curriculum.length - 3} more
+                          </Badge>
+                        )}
                       </div>
-                    </div>
-                  </CardContent>
+                    </CardContent>
 
-                  {/* Actions Bottom Bar */}
-                  {!readOnly && (
-                    <CardFooter className="px-5 py-3.5 bg-muted/20 border-t border-border/30 flex justify-end gap-2 shrink-0">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onEdit(course)}
-                        className="size-8 p-0 rounded-lg shadow-sm"
-                        title="Edit Course"
-                      >
-                        <Pencil className="size-4 text-muted-foreground" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={course.curriculum.length === 0}
-                        title={course.curriculum.length === 0 ? "No curricula mapped to assign to" : "Assign Instructors"}
-                        onClick={() => onAssign?.(course)}
-                        className="size-8 p-0 rounded-lg shadow-sm"
-                      >
-                        <UserPlus className="size-4 text-muted-foreground" />
-                      </Button>
-                    </CardFooter>
-                  )}
-                </Card>
+                    <Separator />
+
+                    {/* Actions Card Footer */}
+                    {!readOnly && (
+                      <CardFooter className="gap-2 p-4 bg-muted/15 border-0">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-9 px-3 rounded-lg border border-border"
+                          onClick={() => onEdit(course)}
+                        >
+                          <Pencil className="size-3.5" />
+                          <span className="text-xs font-semibold">Edit</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={course.curriculum.length === 0}
+                          className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-9 px-3 rounded-lg border border-border"
+                          onClick={() => onAssign?.(course)}
+                        >
+                          <UserPlus className="size-3.5" />
+                          <span className="text-xs font-semibold">Assign</span>
+                        </Button>
+                      </CardFooter>
+                    )}
+                  </Card>
+                </InteractiveCard>
               );
             })}
           </div>
