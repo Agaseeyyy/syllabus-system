@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { DataTable } from "@/shared/components/data-display/data-table";
+import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { cn } from "@/shared/lib/utils";
 
 interface AdminCurriculaViewProps {
@@ -19,6 +22,51 @@ interface AdminCurriculaViewProps {
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+
+  // Column definitions for TanStack DataTable reuse
+  const columns = useMemo<ColumnDef<CurriculumOption>[]>(() => [
+    {
+      accessorKey: "name",
+      header: "Curriculum Name",
+      cell: ({ row }) => (
+        <span className="font-semibold text-foreground group-hover/row:text-primary transition-colors">
+          {row.original.name}
+        </span>
+      ),
+    },
+    {
+      id: "program",
+      header: "Program",
+      cell: ({ row }) => (
+        <span className="text-muted-foreground text-xs font-medium">
+          {row.original.program?.name ?? "N/A"}
+        </span>
+      ),
+    },
+    {
+      id: "coursesMapped",
+      header: "Courses Mapped",
+      cell: ({ row }) => {
+        const courseCount = row.original._count?.courses ?? 0;
+        return (
+          <span className="font-mono text-foreground font-bold">
+            {courseCount}
+          </span>
+        );
+      },
+    },
+    {
+      id: "status",
+      header: () => <div className="text-right">Status</div>,
+      cell: () => (
+        <div className="text-right">
+          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+            ACTIVE
+          </span>
+        </div>
+      ),
+    },
+  ], []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,46 +124,15 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
           </Button>
         </div>
       ) : viewMode === "list" ? (
-        <div className="rounded-xl border border-border/60 bg-card/25 overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-muted/40 text-muted-foreground font-mono text-[10px] uppercase tracking-wider select-none">
-                  <th className="px-4 py-3 font-semibold">Curriculum Name</th>
-                  <th className="px-4 py-3 font-semibold">Program</th>
-                  <th className="px-4 py-3 font-semibold w-[150px]">Courses Mapped</th>
-                  <th className="px-4 py-3 font-semibold w-[100px] text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {curricula.map((curriculum) => {
-                  const courseCount = curriculum._count?.courses ?? 0;
-                  return (
-                    <tr
-                      key={curriculum.id}
-                      className="hover:bg-muted/15 transition-colors group/row"
-                    >
-                      <td className="px-4 py-3.5 font-semibold text-foreground group-hover/row:text-primary transition-colors">
-                        {curriculum.name}
-                      </td>
-                      <td className="px-4 py-3.5 text-muted-foreground text-xs font-medium">
-                        {curriculum.program?.name ?? "N/A"}
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-foreground font-bold">
-                        {courseCount}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
-                          ACTIVE
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTableCard title="Curriculum Records">
+          <DataTable
+            columns={columns}
+            data={curricula}
+            emptyLabel="No curricula found."
+            pageSize={10}
+            animateRows
+          />
+        </DataTableCard>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {curricula.map((curriculum) => {
@@ -176,4 +193,3 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
     </div>
   );
 }
-
