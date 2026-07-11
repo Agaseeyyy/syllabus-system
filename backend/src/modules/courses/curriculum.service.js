@@ -84,7 +84,35 @@ async function listCurricula() {
   });
 }
 
-async function updateCurriculum(id, { name, programId }) {
+async function getCurriculumById(id) {
+  const existing = await prisma.curriculum.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      programId: true,
+      program: { select: { id: true, name: true } },
+      courses: {
+        select: {
+          id: true,
+          courseId: true,
+          yearLevel: true,
+          semester: true,
+          courseDescription: true,
+          prerequisites: true,
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError(`Curriculum not found: ${id}`, 404);
+  }
+
+  return existing;
+}
+
+async function updateCurriculum(id, { name, programId, courses }) {
   if (!name || typeof name !== "string" || !name.trim()) {
     throw new AppError("Curriculum name is required", 400);
   }
@@ -97,9 +125,28 @@ async function updateCurriculum(id, { name, programId }) {
     throw new AppError(`Curriculum not found: ${id}`, 404);
   }
 
-  return prisma.curriculum.update({
-    where: { id },
-    data: { name: name.trim(), programId },
+  const normalizedCourses = normalizeCurriculumCourses(courses);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.curriculumCourse.deleteMany({ where: { curriculumId: id } });
+
+    if (normalizedCourses.length > 0) {
+      await tx.curriculumCourse.createMany({
+        data: normalizedCourses.map((entry) => ({
+          curriculumId: id,
+          courseId: entry.courseId,
+          yearLevel: entry.yearLevel,
+          semester: entry.semester,
+          courseDescription: entry.courseDescription,
+          prerequisites: entry.prerequisites,
+        })),
+      });
+    }
+
+    return tx.curriculum.update({
+      where: { id },
+      data: { name: name.trim(), programId },
+    });
   });
 }
 
@@ -126,6 +173,7 @@ async function deleteCurriculum(id) {
 module.exports = {
   createCurriculum,
   listCurricula,
+  getCurriculumById,
   updateCurriculum,
   deleteCurriculum,
 };

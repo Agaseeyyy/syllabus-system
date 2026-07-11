@@ -1,7 +1,7 @@
 export type CurriculumOption = {
   id: string;
   name: string;
-  programId?: string;
+  programId: string;
   program?: { id: string; name: string };
   _count?: { courses: number };
 };

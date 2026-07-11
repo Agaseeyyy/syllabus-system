@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Eye, Search, ArrowUpDown } from "lucide-react";
+import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Eye, Search, ArrowUpDown, Pencil } from "lucide-react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -56,6 +56,7 @@ interface AdminCurriculaViewProps {
 
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<CurriculumOption | null>(null);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -136,6 +137,27 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
           <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
             ACTIVE
           </span>
+        </div>
+      ),
+    },
+    {
+      id: "actions",
+      header: () => <div className="text-right">Actions</div>,
+      cell: ({ row }) => (
+        <div className="text-right">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setEditTarget(row.original);
+              setCreateOpen(true);
+            }}
+            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+            title="Edit curriculum"
+          >
+            <Pencil className="size-3.5" />
+          </Button>
         </div>
       ),
     },
@@ -325,9 +347,17 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
 
       <CurriculumCreateDialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setEditTarget(null);
+        }}
         courses={courses}
         programs={programs}
+        curriculumToEdit={editTarget}
+        onSuccess={() => {
+          setEditTarget(null);
+          window.location.reload();
+        }}
       />
     </div>
   );

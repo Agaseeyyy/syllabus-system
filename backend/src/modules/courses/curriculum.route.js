@@ -2,6 +2,7 @@ const { Router } = require("express");
 const {
   listCurricula,
   listPrograms,
+  getCurriculumById,
   createCurriculum,
   updateCurriculum,
   deleteCurriculum,
@@ -22,6 +23,7 @@ router
 
 router
   .route("/:id")
+  .get(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), getCurriculumById)
   .put(requireRole(ROLES.STAFF, ROLES.PC), updateCurriculum)
   .delete(requireRole(ROLES.STAFF, ROLES.PC), deleteCurriculum);
 

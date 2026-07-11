@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
 import { z } from "zod";
 
-import { createCurriculumAction } from "@/modules/courses/actions/curriculum-actions";
+import {
+  createCurriculumAction,
+  getCurriculumByIdAction,
+  updateCurriculumAction,
+} from "@/modules/courses/actions/curriculum-actions";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -79,6 +83,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   courses?: CourseOption[];
   programs?: ProgramOption[];
+  curriculumToEdit?: { id: string; name: string; programId: string } | null;
+  onSuccess?: () => void;
 };
 
 export function CurriculumCreateDialog({
@@ -86,18 +92,53 @@ export function CurriculumCreateDialog({
   onOpenChange,
   courses = [],
   programs = [],
+  curriculumToEdit,
+  onSuccess,
 }: Props) {
+  const isEditMode = !!curriculumToEdit;
   const form = useForm<Values>({
     resolver: zodResolver(schema as any) as any,
     defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
-  
+  const [isLoading, setIsLoading] = useState(false);
+
   // Navigation states for visual semester board
   const [activeYearTab, setActiveYearTab] = useState<number>(1);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const { control, reset, watch } = form;
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    if (curriculumToEdit?.id) {
+      setIsLoading(true);
+      getCurriculumByIdAction(curriculumToEdit.id)
+        .then((result) => {
+          if (result.ok) {
+            reset({
+              name: result.data.name,
+              programId: result.data.programId,
+              courses: result.data.courses.map((c) => ({
+                courseId: c.courseId,
+                yearLevel: Array.isArray(c.yearLevel)
+                  ? c.yearLevel
+                  : [c.yearLevel],
+                semester: c.semester,
+                courseDescription: c.courseDescription ?? null,
+                prerequisites: c.prerequisites ?? null,
+              })),
+            });
+          } else {
+            setError(result.error);
+          }
+        })
+        .finally(() => setIsLoading(false));
+    } else {
+      reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
+    }
+  }, [open, curriculumToEdit, reset, programs]);
   const { fields, append, remove } = useFieldArray({
     control,
     name: "courses",
@@ -119,14 +160,23 @@ export function CurriculumCreateDialog({
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
-    const result = await createCurriculumAction({
-      name: values.name,
-      programId: values.programId,
-      courses: values.courses,
-    });
+    const result = isEditMode && curriculumToEdit
+      ? await updateCurriculumAction(curriculumToEdit.id, {
+          name: values.name,
+          programId: values.programId,
+          courses: values.courses,
+        })
+      : await createCurriculumAction({
+          name: values.name,
+          programId: values.programId,
+          courses: values.courses,
+        });
     if (result.ok) {
-      reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
+      if (!isEditMode) {
+        reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
+      }
       setEditingIndex(null);
+      onSuccess?.();
       onOpenChange(false);
     } else {
       setError(result.error);
@@ -147,9 +197,11 @@ export function CurriculumCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[95vh] sm:max-w-5xl flex flex-col p-6 overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>New Curriculum Planner</DialogTitle>
+          <DialogTitle>{isEditMode ? "Edit Curriculum" : "New Curriculum Planner"}</DialogTitle>
           <DialogDescription>
-            Configure the year and semester layout for the new curriculum program.
+            {isEditMode
+              ? "Update the curriculum details, courses, and mappings."
+              : "Configure the year and semester layout for the new curriculum program."}
           </DialogDescription>
         </DialogHeader>
 
@@ -437,7 +489,9 @@ export function CurriculumCreateDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Create Curriculum</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isEditMode ? "Save changes" : "Create Curriculum"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
