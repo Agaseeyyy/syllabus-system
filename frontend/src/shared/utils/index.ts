@@ -1,6 +1,5 @@
 export {
   formatClassSummary,
-  formatProgramIds,
   hoursByType,
   parsePrerequisiteCourseCodes,
 } from "./course-utils";

@@ -1,6 +1,8 @@
 export type CurriculumOption = {
   id: string;
   name: string;
+  programId?: string;
+  program?: { id: string; name: string };
   _count?: { courses: number };
 };
 
@@ -25,7 +27,6 @@ export type AdminCourse = {
   title: string;
   units: number;
   classes: { type: string; hours: number }[];
-  programs: { id: string; name: string }[];
   curriculum: {
     id: string;
     curriculumId: string;
@@ -33,6 +34,10 @@ export type AdminCourse = {
     semester: string;
     courseDescription?: string | null;
     prerequisites?: string | null;
-    curriculum?: { id: string; name: string };
+    curriculum?: {
+      id: string;
+      name: string;
+      program?: { id: string; name: string };
+    };
   }[];
 };

@@ -7,8 +7,8 @@ import { AssignInstructorsDialog } from "@/modules/courses/components/assign-ins
 import { CourseTable } from "@/modules/courses/components/course-table";
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
-import type { AdminCourse } from "@/modules/courses/types/curriculum";
-import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
+import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
+import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -24,9 +24,10 @@ type Props = {
   courses: AdminCourse[];
   curricula: CurriculumOption[];
   instructors: InstructorOption[];
+  programs: ProgramOption[];
 };
 
-export function AdminCoursesView({ courses, curricula, instructors }: Props) {
+export function AdminCoursesView({ courses, curricula, instructors, programs }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
@@ -185,6 +186,7 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
         open={curriculumDialogOpen}
         onOpenChange={setCurriculumDialogOpen}
         courses={courses}
+        programs={programs}
       />
 
       {assignTarget ? (

@@ -91,9 +91,10 @@ async function generateSyllabusSuggestion({
   const jsonShapeGuide = buildJsonShapeGuide(structure);
 
   console.log("zodSchema", zodSchema, "jsonShapeGuide", jsonShapeGuide);
+  const programs = context.programs ?? [];
   const mock_curriculum = {
     weeks: 18,
-    programs: course.programs.map((program) => ({
+    programs: programs.map((program) => ({
       name: program.name,
     })),
     yearLevel: context.yearLevel,
@@ -240,12 +241,6 @@ async function doesCourseExist(courseId) {
     },
     select: {
       title: true,
-      courseDescription: true,
-      programs: {
-        select: {
-          name: true,
-        },
-      },
     },
   });
 }
@@ -262,7 +257,8 @@ async function getCourseContext({
     course,
     template: null,
     yearLevel,
-    effectiveCourseDescription: course?.courseDescription ?? courseDescription,
+    programs: [],
+    effectiveCourseDescription: courseDescription,
     effectiveSelectedPO: selectedPO,
   };
 }
@@ -276,16 +272,12 @@ async function getSyllabusContext(syllabusId) {
       courses: {
         select: {
           title: true,
-          programs: {
-            select: {
-              name: true,
-            },
-          },
         },
       },
       curriculum: {
         select: {
           courseDescription: true,
+          program: { select: { name: true } },
         },
       },
       template: {
@@ -304,6 +296,7 @@ async function getSyllabusContext(syllabusId) {
     course: syllabus.courses,
     template: syllabus.template,
     yearLevel: syllabus.yearLevel,
+    programs: syllabus.curriculum?.program ? [syllabus.curriculum.program] : [],
     effectiveCourseDescription: syllabus.curriculum?.courseDescription ?? "",
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
   };

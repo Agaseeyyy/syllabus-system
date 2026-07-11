@@ -3,7 +3,6 @@ const { prisma } = require("../../config/db");
 
 const COURSE_INCLUDE = {
   classes: { select: { type: true, hours: true } },
-  programs: { select: { id: true, name: true } },
   curriculum: {
     select: {
       id: true,
@@ -27,7 +26,6 @@ async function findCourses() {
       title: true,
       units: true,
       classes: { select: { type: true, hours: true } },
-      programs: { select: { id: true, name: true } },
       curriculum: {
         select: {
           id: true,
@@ -54,7 +52,6 @@ async function findCoursesAsLookup({ instructorId }) {
       title: true,
       units: true,
       classes: { select: { type: true, hours: true } },
-      programs: { select: { id: true, name: true } },
       curriculum: {
         select: {
           id: true,
@@ -76,21 +73,7 @@ async function findCoursesAsLookup({ instructorId }) {
     },
   });
 
-  const programs = await prisma.program.findMany({
-    select: { id: true, name: true },
-  });
-
-  return { courses, programs };
-}
-
-function normalizeProgramIds(payload) {
-  if (Array.isArray(payload.programIds) && payload.programIds.length > 0) {
-    return payload.programIds;
-  }
-  if (payload.programId) {
-    return [payload.programId];
-  }
-  return [];
+  return { courses };
 }
 
 function normalizeCurriculumEntries(entries) {
@@ -137,22 +120,12 @@ async function createCourse(payload) {
     courseCode,
     title,
     units,
-    programIds: rawProgramIds,
-    programId,
     curriculumEntries: rawEntries,
     classes,
   } = payload;
 
   if (!courseCode || !title || units === undefined) {
     throw new AppError("courseCode, title and units are required", 400);
-  }
-
-  const programIds = normalizeProgramIds({
-    programIds: rawProgramIds,
-    programId,
-  });
-  if (programIds.length === 0) {
-    throw new AppError("At least one program is required", 400);
   }
 
   const curriculumEntries = normalizeCurriculumEntries(rawEntries);
@@ -162,7 +135,6 @@ async function createCourse(payload) {
       courseCode,
       title,
       units: Number(units),
-      programs: { connect: programIds.map((id) => ({ id })) },
       ...(Array.isArray(classes) && classes.length > 0
         ? {
             classes: {
@@ -196,36 +168,16 @@ async function updateCourse({ courseId, data }) {
     courseCode,
     title,
     units,
-    programIds: rawProgramIds,
-    programId,
     curriculumEntries: rawEntries,
     classes,
   } = data;
 
   const updatedPayload = {};
 
-  for (const key of [
-    "courseCode",
-    "title",
-    "units",
-  ]) {
+  for (const key of ["courseCode", "title", "units"]) {
     if (data[key] !== undefined) {
-      updatedPayload[key] =
-        key === "units" ? Number(data[key]) : data[key];
+      updatedPayload[key] = key === "units" ? Number(data[key]) : data[key];
     }
-  }
-
-  if (rawProgramIds !== undefined || programId !== undefined) {
-    const programIds = normalizeProgramIds({
-      programIds: rawProgramIds,
-      programId,
-    });
-    if (programIds.length === 0) {
-      throw new AppError("At least one program is required", 400);
-    }
-    updatedPayload.programs = {
-      set: programIds.map((id) => ({ id })),
-    };
   }
 
   if (Array.isArray(classes)) {

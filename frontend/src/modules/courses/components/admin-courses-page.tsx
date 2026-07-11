@@ -3,13 +3,15 @@ import { AlertCircleIcon } from "lucide-react";
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { getAdminCourses } from "@/modules/courses/data/get-admin-courses";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
+import { getPrograms } from "@/modules/courses/data/get-programs";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 
 export default async function AdminCoursesPage() {
-  const [result, instructorsResult] = await Promise.all([
+  const [result, instructorsResult, programsResult] = await Promise.all([
     getAdminCourses(),
     getInstructors(),
+    getPrograms(),
   ]);
 
   const courses = result.ok ? result.data.courses : [];
@@ -18,6 +20,9 @@ export default async function AdminCoursesPage() {
 
   const instructors = instructorsResult.ok ? instructorsResult.users : [];
   const instructorsLoadError = instructorsResult.ok ? null : instructorsResult.error;
+
+  const programs = programsResult.ok ? programsResult.data : [];
+  const programsLoadError = programsResult.ok ? null : programsResult.error;
 
   return (
     <AppPageShell>
@@ -38,10 +43,19 @@ export default async function AdminCoursesPage() {
           </Alert>
         ) : null}
 
+        {programsLoadError ? (
+          <Alert variant="destructive">
+            <AlertCircleIcon />
+            <AlertTitle>Unable to load programs</AlertTitle>
+            <AlertDescription>{programsLoadError}</AlertDescription>
+          </Alert>
+        ) : null}
+
         <AdminCoursesView
           courses={courses}
           curricula={curricula}
           instructors={instructors}
+          programs={programs}
         />
       </div>
     </AppPageShell>

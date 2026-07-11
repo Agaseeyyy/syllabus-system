@@ -4,10 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/modules/auth/data/require-user";
-import type {
-  InstructorCourse,
-  ProgramOption,
-} from "@/modules/courses/types";
+import type { InstructorCourse } from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 type ApiCourseCurriculum = {
@@ -18,7 +15,11 @@ type ApiCourseCurriculum = {
   semester: string;
   courseDescription: string | null;
   prerequisites?: string | null;
-  curriculum: { id: string; name: string };
+  curriculum: {
+    id: string;
+    name: string;
+    program?: { id: string; name: string } | null;
+  };
   instructors: { id: string; name: string; email: string }[];
 };
 
@@ -28,20 +29,16 @@ type ApiCourse = {
   title: string;
   units: number;
   classes?: { type: string; hours: number }[];
-  programs?: { id: string; name: string }[];
   curriculum?: ApiCourseCurriculum[];
 };
 
 export type GetInstructorCoursesResult =
-  | {
-      ok: true;
-      data: { courses: InstructorCourse[]; programs: ProgramOption[] };
-    }
+  | { ok: true; data: { courses: InstructorCourse[] } }
   | { ok: false; error: string };
 
 /**
- * Fetches the courses owned by the signed-in instructor along with the program
- * catalogue. Uses request-scoped caching and never throws to the caller.
+ * Fetches the courses owned by the signed-in instructor. Uses request-scoped
+ * caching and never throws to the caller.
  */
 export const getInstructorCourses = cache(
   async (): Promise<GetInstructorCoursesResult> => {
@@ -61,10 +58,7 @@ export const getInstructorCourses = cache(
         };
       }
 
-      const json = (await res.json()) as {
-        courses: ApiCourse[];
-        programs: ProgramOption[];
-      };
+      const json = (await res.json()) as { courses: ApiCourse[] };
 
       const courses: InstructorCourse[] = json.courses.map((c) => ({
         id: c.id,
@@ -72,11 +66,10 @@ export const getInstructorCourses = cache(
         title: c.title,
         units: c.units,
         classes: c.classes ?? [],
-        programs: c.programs ?? [],
         curriculum: c.curriculum ?? [],
       }));
 
-      return { ok: true, data: { courses, programs: json.programs } };
+      return { ok: true, data: { courses } };
     } catch (err) {
       console.error(err);
       return {

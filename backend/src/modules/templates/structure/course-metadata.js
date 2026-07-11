@@ -14,7 +14,7 @@ function fieldBindingKey(binding) {
 
 function inferCourseMetadataByVariableName(name, meta) {
   const key = normalizedMetaKey(name);
-  const { course, academicYear, semester, yearLevel } = meta;
+  const { course, academicYear, semester, yearLevel, curriculum } = meta;
 
   const titleMatch =
     key === "title" ||
@@ -81,8 +81,7 @@ function inferCourseMetadataByVariableName(name, meta) {
     key === "courseprogram" ||
     (key.includes("program") && key.includes("name"));
   if (programMatch) {
-    const programs = course.programs ?? [];
-    return programs.map((p) => p.name).join(", ");
+    return curriculum?.program?.name ?? "";
   }
 
   return undefined;
@@ -118,10 +117,8 @@ function buildExactCourseMetadataValues({
     academicYear: academicYear ?? "",
     year_level: yearLevelStr,
     yearLevel: yearLevelStr,
-    program_name:
-      course.programs?.map((program) => program.name).join(", ") ?? "",
-    programName:
-      course.programs?.map((program) => program.name).join(", ") ?? "",
+    program_name: curriculum?.program?.name ?? "",
+    programName: curriculum?.program?.name ?? "",
   };
 }
 

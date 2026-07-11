@@ -32,19 +32,18 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
           courseCode: true,
           title: true,
           units: true,
-          courseDescription: true,
-          programs: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
         },
       },
       curriculum: {
         select: {
           id: true,
           name: true,
+          program: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
       instructors: {
@@ -85,7 +84,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
       title: item.courses.title,
       units: item.courses.units,
     },
-    programs: item.courses.programs,
+    programs: item.curriculum?.program ? [item.curriculum.program] : [],
     curriculum: item.curriculum,
     instructors: item.instructors,
   }));
@@ -135,7 +134,6 @@ async function createDraft(data, options = {}) {
       courseCode: true,
       title: true,
       units: true,
-      programs: { select: { name: true } },
     },
   });
   if (!course) throw new AppError("Course not found", 404);
@@ -148,6 +146,13 @@ async function createDraft(data, options = {}) {
       courseDescription: true,
       prerequisites: true,
       instructors: { select: { id: true, name: true, email: true, title: true } },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
+        },
+      },
     },
   });
 
@@ -182,6 +187,7 @@ async function createDraft(data, options = {}) {
                 courseDescription: curriculumCourse.courseDescription,
                 prerequisites: curriculumCourse.prerequisites,
                 instructors: curriculumCourse.instructors,
+                program: curriculumCourse.curriculum?.program,
               }
             : null,
           academicYear: parsedData.data.academicYear,
@@ -293,13 +299,6 @@ async function findSyllabusById(id) {
           courseCode: true,
           title: true,
           units: true,
-          courseDescription: true,
-          programs: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
         },
       },
       curriculum: {
@@ -347,6 +346,9 @@ async function findSyllabusById(id) {
     creator: syllabus.creator,
     instructors: syllabus.instructors,
     contents: syllabus.contents ?? {},
+    programs: syllabus.curriculum?.program
+      ? [syllabus.curriculum.program]
+      : [],
   };
 }
 

@@ -1,16 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { AlertCircleIcon } from "lucide-react";
 
 import { submitCourseForm } from "@/modules/courses/actions/courses.action";
 import type {
   CoursePrerequisiteOption,
   InstructorCourse,
-  ProgramOption,
 } from "@/modules/courses/types";
 import { CourseFormFields } from "@/modules/courses/components/course-form-dialog.fields";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -32,7 +29,6 @@ type CourseFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
-  programs: ProgramOption[];
   /** Instructor courses listed in the prerequisite multi-select (current row excluded when editing). */
   courseOptions: CoursePrerequisiteOption[];
   course?: InstructorCourse;
@@ -42,7 +38,6 @@ export function CourseFormDialog({
   open,
   onOpenChange,
   mode,
-  programs,
   courseOptions,
   course,
 }: CourseFormDialogProps) {
@@ -53,12 +48,6 @@ export function CourseFormDialog({
     [course?.classes],
   );
 
-  const defaultProgramId =
-    mode === "edit"
-      ? (course?.programs[0]?.id ?? programs[0]?.id ?? "")
-      : (programs[0]?.id ?? "");
-
-  const [programId, setProgramId] = useState(defaultProgramId);
   const [selectedPrerequisiteCodes, setSelectedPrerequisiteCodes] = useState<
     string[]
   >([]);
@@ -86,11 +75,6 @@ export function CourseFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setProgramId(defaultProgramId);
-  }, [open, defaultProgramId]);
-
-  useEffect(() => {
-    if (!open) return;
     const raw = "";
     setSelectedPrerequisiteCodes(
       parsePrerequisiteCourseCodes(raw, prerequisiteCatalog),
@@ -110,40 +94,6 @@ export function CourseFormDialog({
     onSuccess: () => onOpenChange(false),
   });
 
-  if (programs.length === 0) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={cn("sm:max-w-md")}>
-          <DialogHeader>
-            <DialogTitle>
-              {mode === "create" ? "Add a course" : "Edit course"}
-            </DialogTitle>
-            <DialogDescription>
-              Programs are required before you can save a course.
-            </DialogDescription>
-          </DialogHeader>
-          <Alert>
-            <AlertCircleIcon />
-            <AlertTitle>No programs available</AlertTitle>
-            <AlertDescription>
-              There are no programs in the system yet. Courses must be linked to
-              at least one program.
-            </AlertDescription>
-          </Alert>
-          <DialogFooter showCloseButton>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   const editCourseId = course?.id ?? "";
 
   return (
@@ -156,7 +106,7 @@ export function CourseFormDialog({
           <DialogDescription>
             {mode === "create"
               ? "Creates a course and assigns it to you."
-              : "Update course details, description, program link, prerequisites, and weekly hours."}
+              : "Update course details, description, prerequisites, and weekly hours."}
           </DialogDescription>
         </DialogHeader>
 
@@ -168,13 +118,10 @@ export function CourseFormDialog({
           <CourseFormFields
             mode={mode}
             course={course}
-            programs={programs}
             prerequisiteCatalog={prerequisiteCatalog}
             prerequisiteMultiOptions={prerequisiteMultiOptions}
             selectedPrerequisiteCodes={selectedPrerequisiteCodes}
             onPrerequisiteChange={setSelectedPrerequisiteCodes}
-            programId={programId}
-            onProgramChange={setProgramId}
             defaults={defaults}
             open={open}
             formState={formState}

@@ -7,6 +7,7 @@ import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
 import { z } from "zod";
 
 import { createCurriculumAction } from "@/modules/courses/actions/curriculum-actions";
+import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -60,6 +61,7 @@ const courseEntrySchema = z.object({
 
 const schema = z.object({
   name: z.string().min(1, "Curriculum name is required"),
+  programId: z.string().min(1, "Program is required"),
   courses: z.array(courseEntrySchema),
 });
 
@@ -75,16 +77,18 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courses?: CourseOption[];
+  programs?: ProgramOption[];
 };
 
 export function CurriculumCreateDialog({
   open,
   onOpenChange,
   courses = [],
+  programs = [],
 }: Props) {
   const form = useForm<Values>({
     resolver: zodResolver(schema as any) as any,
-    defaultValues: { name: "", courses: [] },
+    defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
   
@@ -116,10 +120,11 @@ export function CurriculumCreateDialog({
     setError(null);
     const result = await createCurriculumAction({
       name: values.name,
+      programId: values.programId,
       courses: values.courses,
     });
     if (result.ok) {
-      reset({ name: "", courses: [] });
+      reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
       setEditingIndex(null);
       onOpenChange(false);
     } else {
@@ -149,8 +154,8 @@ export function CurriculumCreateDialog({
 
         <Form {...form}>
           <form onSubmit={onSubmit} className="flex flex-col gap-6 flex-1 min-h-0 overflow-hidden">
-            {/* Top Config: Curriculum Name */}
-            <div className="shrink-0">
+            {/* Top Config: Curriculum Name + Program */}
+            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={control}
                 name="name"
@@ -160,6 +165,33 @@ export function CurriculumCreateDialog({
                     <FormControl>
                       <Input placeholder="e.g. BSCS 2024 Curriculum" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={control}
+                name="programId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Program</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select program" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {programs.map((program) => (
+                          <SelectItem key={program.id} value={program.id}>
+                            {program.id} — {program.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -1,4 +1,17 @@
 const curriculumService = require("./curriculum.service");
+const { prisma } = require("../../config/db");
+
+async function listPrograms(req, res, next) {
+  try {
+    const programs = await prisma.program.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    });
+    res.json(programs);
+  } catch (err) {
+    next(err);
+  }
+}
 
 async function listCurricula(req, res, next) {
   try {
@@ -50,6 +63,7 @@ async function deleteCurriculum(req, res, next) {
 
 module.exports = {
   listCurricula,
+  listPrograms,
   createCurriculum,
   updateCurriculum,
   deleteCurriculum,

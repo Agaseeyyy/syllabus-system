@@ -5,6 +5,7 @@ import { GraduationCap, PlusIcon, BookOpen } from "lucide-react";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { cn } from "@/shared/lib/utils";
@@ -12,9 +13,10 @@ import { cn } from "@/shared/lib/utils";
 interface AdminCurriculaViewProps {
   courses: AdminCourse[];
   curricula: CurriculumOption[];
+  programs: ProgramOption[];
 }
 
-export function AdminCurriculaView({ courses, curricula }: AdminCurriculaViewProps) {
+export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
@@ -75,6 +77,11 @@ export function AdminCurriculaView({ courses, curricula }: AdminCurriculaViewPro
                     <h3 className="font-semibold text-base tracking-tight text-foreground group-hover/card:text-primary transition-colors">
                       {curriculum.name}
                     </h3>
+                    {curriculum.program ? (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Program: {curriculum.program.name}
+                      </p>
+                    ) : null}
                   </div>
 
                   {/* Course count metrics display */}
@@ -97,6 +104,7 @@ export function AdminCurriculaView({ courses, curricula }: AdminCurriculaViewPro
         open={createOpen}
         onOpenChange={setCreateOpen}
         courses={courses}
+        programs={programs}
       />
     </div>
   );

@@ -24,12 +24,13 @@ async function listRepository() {
         select: {
           courseCode: true,
           title: true,
-          programs: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
+        },
+      },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
         },
       },
     },
@@ -47,7 +48,7 @@ async function listRepository() {
     archived: item.archived,
     deprecated: item.deprecated,
     instructors: item.instructors,
-    programs: item.courses.programs,
+    programs: item.curriculum?.program ? [item.curriculum.program] : [],
   }));
 }
 
@@ -72,12 +73,13 @@ async function findRepositoryById(id) {
         select: {
           courseCode: true,
           title: true,
-          programs: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
+        },
+      },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
         },
       },
     },
@@ -92,7 +94,9 @@ async function findRepositoryById(id) {
     academicYear: repository.academicYear,
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.courses.programs,
+    programs: repository.curriculum?.program
+      ? [repository.curriculum.program]
+      : [],
   };
 }
 
@@ -117,12 +121,13 @@ async function previewRepositoryById(id) {
         select: {
           courseCode: true,
           title: true,
-          programs: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
+        },
+      },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
         },
       },
       templateId: true,
@@ -139,7 +144,9 @@ async function previewRepositoryById(id) {
   return {
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.courses.programs,
+    programs: repository.curriculum?.program
+      ? [repository.curriculum.program]
+      : [],
     buffer: await convertDocxBufferToPdf(buffer),
     filename: `${repository.courses.courseCode || "syllabus"}-preview.pdf`,
   };

@@ -20,13 +20,6 @@ export function formatClassSummary(
   return classes.map((c) => `${toHeaderCase(c.type)} ${c.hours}hrs`).join(", ");
 }
 
-export function formatProgramIds(
-  programs: InstructorCourse["programs"],
-): string {
-  if (!programs.length) return "—";
-  return programs.map((p) => p.id).join(", ");
-}
-
 /** Maps lowercase course code → canonical code from catalog (first match wins). */
 function prerequisiteCodeLookup(
   catalog: { courseCode: string }[],

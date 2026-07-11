@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 
 import { ActionMenu } from "@/shared/components/misc/action-menu";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { formatClassSummary, formatProgramIds } from "@/shared/utils/course-utils";
+import { formatClassSummary } from "@/shared/utils/course-utils";
 import type { InstructorCourse } from "@/modules/courses/types";
 
 export type CourseColumnHandlers = {
@@ -33,7 +33,10 @@ export function createCourseColumns(
             {row.original.title}
           </span>
           <span className="font-mono text-xs text-muted-foreground">
-            {formatProgramIds(row.original.programs)}
+            {row.original.curriculum
+              .map((entry) => entry.curriculum.name)
+              .filter(Boolean)
+              .join(", ") || "—"}
           </span>
         </div>
       ),

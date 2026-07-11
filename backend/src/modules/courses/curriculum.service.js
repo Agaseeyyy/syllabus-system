@@ -35,16 +35,19 @@ function normalizeCurriculumCourses(courses) {
   });
 }
 
-async function createCurriculum({ name, courses }) {
+async function createCurriculum({ name, programId, courses }) {
   if (!name || typeof name !== "string" || !name.trim()) {
     throw new AppError("Curriculum name is required", 400);
+  }
+  if (!programId) {
+    throw new AppError("programId is required", 400);
   }
 
   const normalizedCourses = normalizeCurriculumCourses(courses);
 
   return prisma.$transaction(async (tx) => {
     const curriculum = await tx.curriculum.create({
-      data: { name: name.trim() },
+      data: { name: name.trim(), programId },
     });
 
     if (normalizedCourses.length > 0) {
@@ -70,6 +73,8 @@ async function listCurricula() {
     select: {
       id: true,
       name: true,
+      programId: true,
+      program: { select: { id: true, name: true } },
       createdAt: true,
       updatedAt: true,
       _count: {
@@ -79,9 +84,12 @@ async function listCurricula() {
   });
 }
 
-async function updateCurriculum(id, { name }) {
+async function updateCurriculum(id, { name, programId }) {
   if (!name || typeof name !== "string" || !name.trim()) {
     throw new AppError("Curriculum name is required", 400);
+  }
+  if (!programId) {
+    throw new AppError("programId is required", 400);
   }
 
   const existing = await prisma.curriculum.findUnique({ where: { id } });
@@ -91,7 +99,7 @@ async function updateCurriculum(id, { name }) {
 
   return prisma.curriculum.update({
     where: { id },
-    data: { name: name.trim() },
+    data: { name: name.trim(), programId },
   });
 }
 

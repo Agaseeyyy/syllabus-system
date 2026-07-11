@@ -78,8 +78,9 @@ const PROGRAMS = [
 ];
 
 const CURRICULA = [
-  { name: "CMO 25 Series 2015" },
-  { name: "Outcomes-Based Curriculum 2024" },
+  { key: "obe_2024", name: "Outcomes-Based Curriculum 2024", programId: "BSIT" },
+  { key: "cmo_bscs", name: "CMO 25 Series 2015", programId: "BSCS" },
+  { key: "cmo_blis", name: "CMO 25 Series 2015", programId: "BLIS" },
 ];
 
 const INSTRUCTORS = [
@@ -213,8 +214,7 @@ const COURSE_SEED = [
       { type: ClassType.LECTURE, hours: 2 },
       { type: ClassType.LAB, hours: 3 },
     ],
-    programs: ["BSIT", "BSCS", "BSIS"],
-    curriculum: "Outcomes-Based Curriculum 2024",
+    curriculumKey: "obe_2024",
     instructors: ["usr_instructor_anna_reyes"],
     syllabi: [
       {
@@ -269,7 +269,7 @@ const COURSE_SEED = [
         },
       },
       {
-        academicYear: "2024-2025",
+        academicYear: "2025-2026",
         semester: "2nd Semester",
         yearLevel: 1,
         status: SyllabusStatus.APPROVED,
@@ -317,8 +317,7 @@ const COURSE_SEED = [
       { type: ClassType.LECTURE, hours: 2 },
       { type: ClassType.LAB, hours: 3 },
     ],
-    programs: ["BSIT", "BSIS"],
-    curriculum: "Outcomes-Based Curriculum 2024",
+    curriculumKey: "obe_2024",
     instructors: ["usr_instructor_miguel_santos"],
     syllabi: [
       {
@@ -362,8 +361,7 @@ const COURSE_SEED = [
       { type: ClassType.LECTURE, hours: 2 },
       { type: ClassType.LAB, hours: 2 },
     ],
-    programs: ["BSCS", "BSIT"],
-    curriculum: "CMO 25 Series 2015",
+    curriculumKey: "cmo_bscs",
     instructors: ["usr_instructor_miguel_santos", "usr_instructor_lara_cruz"],
     syllabi: [
       {
@@ -431,8 +429,7 @@ const COURSE_SEED = [
       { type: ClassType.LAB, hours: 2 },
       { type: ClassType.ONLINE, hours: 1 },
     ],
-    programs: ["BSIS", "BSIT"],
-    curriculum: "Outcomes-Based Curriculum 2024",
+    curriculumKey: "obe_2024",
     instructors: ["usr_instructor_lara_cruz"],
     syllabi: [
       {
@@ -484,8 +481,7 @@ const COURSE_SEED = [
     title: "Organization of Information",
     units: 3,
     classComponents: [{ type: ClassType.LECTURE, hours: 3 }],
-    programs: ["BLIS"],
-    curriculum: "CMO 25 Series 2015",
+    curriculumKey: "cmo_blis",
     instructors: ["usr_instructor_anna_reyes"],
     syllabi: [
       {
@@ -571,10 +567,11 @@ async function seedCurricula() {
   const curricula = {};
 
   for (const curriculum of CURRICULA) {
+    const { key, ...data } = curriculum;
     const record = await prisma.curriculum.create({
-      data: curriculum,
+      data,
     });
-    curricula[record.name] = record;
+    curricula[key] = record;
   }
 
   return curricula;
@@ -627,15 +624,12 @@ async function seedCourses({ curricula }) {
         classes: {
           create: course.classComponents,
         },
-        programs: {
-          connect: course.programs.map((id) => ({ id })),
-        },
         curriculum: {
           create: {
             yearLevel: [firstSyllabus.yearLevel],
             semester: firstSyllabus.semester,
             curriculum: {
-              connect: { id: curricula[course.curriculum].id },
+              connect: { id: curricula[course.curriculumKey].id },
             },
             instructors: {
               connect: course.instructors.map((id) => ({ id })),
@@ -651,7 +645,7 @@ async function seedCourses({ curricula }) {
   return courses;
 }
 
-async function seedSyllabi({ courses, templates }) {
+async function seedSyllabi({ courses, curricula, templates }) {
   for (const course of COURSE_SEED) {
     for (const syllabus of course.syllabi) {
       const template = templates[syllabus.templateKey];
@@ -675,6 +669,9 @@ async function seedSyllabi({ courses, templates }) {
           },
           courses: {
             connect: { id: courses[course.courseCode].id },
+          },
+          curriculum: {
+            connect: { id: curricula[course.curriculumKey].id },
           },
         },
       });
@@ -702,7 +699,7 @@ async function main() {
   const courses = await seedCourses({ curricula });
 
   console.log("Seeding syllabi...");
-  await seedSyllabi({ courses, templates });
+  await seedSyllabi({ courses, curricula, templates });
 
   console.log(
     `Seeding complete: ${Object.keys(programs).length} programs, ${

@@ -63,8 +63,8 @@ export function inferCourseMetadataByVariableName(
       title?: string;
       units?: number;
       courseDescription?: string | null;
-      programs?: { name: string }[];
     };
+    programs?: { name: string }[];
     academicYear?: string;
     semester?: string;
     yearLevel?: number;
@@ -143,7 +143,7 @@ export function inferCourseMetadataByVariableName(
     key === "courseprogram" ||
     (key.includes("program") && key.includes("name"));
   if (programMatch) {
-    const programs = course.programs ?? [];
+    const programs = meta.programs ?? [];
     return programs.map((p) => p.name).join(", ");
   }
 
@@ -159,8 +159,8 @@ function matchesCourseMetadataVariableName(name: string): boolean {
         courseCode: " ",
         units: 1,
         courseDescription: " ",
-        programs: [{ name: " " }],
       },
+      programs: [{ name: " " }],
       academicYear: " ",
       semester: " ",
       yearLevel: 1,

@@ -19,6 +19,7 @@ export type CurriculumActionResult =
 
 export async function createCurriculumAction(payload: {
   name: string;
+  programId: string;
   courses?: CurriculumCourseEntryInput[];
 }): Promise<CurriculumActionResult> {
   try {

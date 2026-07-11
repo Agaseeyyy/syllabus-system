@@ -9,7 +9,6 @@ export const InstructorCourseFormSchema = z
       .number("Units must be a number")
       .int("Units must be a whole number")
       .min(1, "Units must be at least 1"),
-    programId: z.string().min(1, "Program is required"),
     /** Plain-text catalog prerequisites (optional). */
     prerequisites: z
       .string()

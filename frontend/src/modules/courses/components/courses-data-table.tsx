@@ -14,13 +14,9 @@ import { fadeSlideUp } from "@/shared/lib/animations";
 
 type CoursesDataTableProps = {
   data: InstructorCourse[];
-  programs: ProgramOption[];
 };
 
-export function CoursesDataTable({
-  data: initialData,
-  programs,
-}: CoursesDataTableProps) {
+export function CoursesDataTable({ data: initialData }: CoursesDataTableProps) {
   const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -64,15 +60,21 @@ export function CoursesDataTable({
   const filteredData = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return initialData;
-    return initialData.filter(
-      (row) =>
+    return initialData.filter((row) => {
+      const inCurriculum = row.curriculum.some((entry) => {
+        const programName = entry.curriculum.program?.name ?? "";
+        const curriculumName = entry.curriculum.name ?? "";
+        return (
+          programName.toLowerCase().includes(q) ||
+          curriculumName.toLowerCase().includes(q)
+        );
+      });
+      return (
         row.courseCode.toLowerCase().includes(q) ||
         row.title.toLowerCase().includes(q) ||
-        row.programs.some(
-          (p) =>
-            p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q),
-        ),
-    );
+        inCurriculum
+      );
+    });
   }, [initialData, search]);
 
   const columns = useMemo(
@@ -121,7 +123,6 @@ export function CoursesDataTable({
           if (!open) setFormCourse(undefined);
         }}
         mode={formMode}
-        programs={programs}
         course={formCourse}
         courseOptions={initialData}
       />

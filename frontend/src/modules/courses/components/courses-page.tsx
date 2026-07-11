@@ -9,7 +9,6 @@ export default async function CoursesPage() {
   const result = await getInstructorCourses();
 
   const courses = result.ok ? result.data.courses : [];
-  const programs = result.ok ? result.data.programs : [];
   const loadError = result.ok ? null : result.error;
 
   return (
@@ -23,7 +22,7 @@ export default async function CoursesPage() {
           </Alert>
         ) : null}
 
-        <CoursesDataTable data={courses} programs={programs} />
+        <CoursesDataTable data={courses} />
       </div>
     </AppPageShell>
   );

@@ -2,33 +2,21 @@
 
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import MultiSelect from "@/shared/components/ui/multi-select";
 import type {
   CoursePrerequisiteOption,
   InstructorCourse,
-  ProgramOption,
 } from "@/modules/courses/types";
 import { WeeklyHoursField, type FormState } from "@/modules/courses/components/course-form-dialog.weekly-hours-field";
 
 export type CourseFormFieldsProps = {
   mode: "create" | "edit";
   course?: InstructorCourse;
-  programs: ProgramOption[];
   prerequisiteCatalog: CoursePrerequisiteOption[];
   prerequisiteMultiOptions: { id: string; value: string; label: string }[];
   selectedPrerequisiteCodes: string[];
   onPrerequisiteChange: (value: string[]) => void;
-  programId: string;
-  onProgramChange: (value: string) => void;
   defaults: { lecture: string; lab: string; online: string };
   open: boolean;
   formState: FormState;
@@ -37,13 +25,10 @@ export type CourseFormFieldsProps = {
 export function CourseFormFields({
   mode,
   course,
-  programs,
   prerequisiteCatalog,
   prerequisiteMultiOptions,
   selectedPrerequisiteCodes,
   onPrerequisiteChange,
-  programId,
-  onProgramChange,
   defaults,
   open,
   formState,
@@ -164,30 +149,6 @@ export function CourseFormFields({
           {formState?.errors?.units ? (
             <FieldDescription className="text-destructive">
               {formState.errors.units.join(", ")}
-            </FieldDescription>
-          ) : null}
-        </Field>
-
-        <Field>
-          <FieldLabel>Program ID</FieldLabel>
-          <input type="hidden" name="programId" value={programId} />
-          <Select value={programId} onValueChange={onProgramChange} required>
-            <SelectTrigger aria-invalid={!!formState?.errors?.programId}>
-              <SelectValue placeholder="Select program ID" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {programs.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.id}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          {formState?.errors?.programId ? (
-            <FieldDescription className="text-destructive">
-              {formState?.errors.programId.join(", ")}
             </FieldDescription>
           ) : null}
         </Field>
