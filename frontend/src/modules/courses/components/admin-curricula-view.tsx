@@ -14,6 +14,7 @@ import {
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CurriculumCard } from "./curriculum-card";
+import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
@@ -55,20 +56,18 @@ interface AdminCurriculaViewProps {
 
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProgram, setSelectedProgram] = useState("all");
 
-  // Filtering local state logic
-  const filteredCurricula = useMemo(() => {
-    return curricula.filter((c) => {
-      const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesProgram = selectedProgram === "all" || c.programId === selectedProgram;
-      return matchesSearch && matchesProgram;
-    });
-  }, [curricula, searchQuery, selectedProgram]);
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedProgram,
+    setSelectedProgram,
+    viewMode,
+    setViewMode,
+    filteredCurricula,
+  } = useCurriculumFilters(curricula);
 
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<CurriculumOption>[]>(() => [

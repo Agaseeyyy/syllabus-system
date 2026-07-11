@@ -7,6 +7,7 @@ import { AssignInstructorsDialog } from "@/modules/courses/components/assign-ins
 import { CourseTable } from "@/modules/courses/components/course-table";
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
+import { useCourseFilters } from "@/modules/courses/hooks/use-course-filters";
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
@@ -33,31 +34,20 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
   const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
   const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
 
-  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
-
-  // Search & Filter States
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCurriculum, setSelectedCurriculum] = useState("all");
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedCurriculum,
+    setSelectedCurriculum,
+    viewMode,
+    setViewMode,
+    filteredCourses,
+  } = useCourseFilters(courses);
 
   const sortedCurricula = useMemo(
     () => [...curricula].sort((a, b) => a.name.localeCompare(b.name)),
     [curricula],
   );
-
-  // Filtered Courses
-  const filteredCourses = useMemo(() => {
-    return courses.filter((course) => {
-      const matchesSearch =
-        course.courseCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.title.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesCurriculum =
-        selectedCurriculum === "all" ||
-        course.curriculum.some((c) => c.curriculumId === selectedCurriculum);
-
-      return matchesSearch && matchesCurriculum;
-    });
-  }, [courses, searchQuery, selectedCurriculum]);
 
   // Stats Counters
   const stats = useMemo(() => {
