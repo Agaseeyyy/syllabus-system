@@ -9,7 +9,13 @@ import {
 import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
-import { NativeSelect } from "@/shared/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -94,22 +100,25 @@ export function AssignInstructorsDialog({
         </DialogHeader>
 
         <form action={assignAction} className="flex flex-col gap-4">
-          {/* Curriculum select (shown only when course has >1 curriculum) */}
           {hasMultipleCurricula ? (
             <fieldset className="flex flex-col gap-2">
               <Label htmlFor="curriculum-select">Curriculum</Label>
-              <NativeSelect
-                id="curriculum-select"
+              <Select
                 name="curriculumId"
                 defaultValue={defaultCurriculumId}
               >
-                {course.curriculum.map((entry) => (
-                  <option key={entry.id} value={entry.curriculumId}>
-                    {entry.curriculum?.name ?? entry.curriculumId} · Y
-                    {entry.yearLevel.join("/")} · {entry.semester}
-                  </option>
-                ))}
-              </NativeSelect>
+                <SelectTrigger id="curriculum-select" className="w-full">
+                  <SelectValue placeholder="Select curriculum" />
+                </SelectTrigger>
+                <SelectContent>
+                  {course.curriculum.map((entry) => (
+                    <SelectItem key={entry.id} value={entry.curriculumId}>
+                      {entry.curriculum?.name ?? entry.curriculumId} · Y
+                      {entry.yearLevel.join("/")} · {entry.semester}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </fieldset>
           ) : (
             <input

@@ -12,7 +12,13 @@ import type { CurriculumOption, InstructorOption } from "@/modules/courses/types
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { NativeSelect } from "@/shared/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 
 type Props = {
   courses: AdminCourse[];
@@ -134,18 +140,22 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
           />
         </div>
         <div className="w-full sm:w-64">
-          <NativeSelect
+          <Select
             value={selectedCurriculum}
-            onChange={(e) => setSelectedCurriculum(e.target.value)}
-            className="bg-card/25"
+            onValueChange={setSelectedCurriculum}
           >
-            <option value="all">All Curricula</option>
-            {sortedCurricula.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect>
+            <SelectTrigger className="w-full sm:w-64 bg-card/25">
+              <SelectValue placeholder="All Curricula" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Curricula</SelectItem>
+              {sortedCurricula.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
