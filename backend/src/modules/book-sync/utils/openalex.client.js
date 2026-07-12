@@ -11,7 +11,7 @@ function buildHeaders() {
   };
 }
 
-async function olFetch(path, { retries = 3 } = {}) {
+async function olFetch(path, { retries = 5 } = {}) {
   const now = Date.now();
   const elapsed = now - lastRequestTime;
   if (elapsed < MIN_REQUEST_INTERVAL_MS) {
@@ -24,11 +24,12 @@ async function olFetch(path, { retries = 3 } = {}) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const response = await fetch(url, {
       headers: buildHeaders(),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     });
 
     if (response.status === 429) {
-      const delay = 2000 * Math.pow(2, attempt);
+      const delay = 3000 * Math.pow(2, attempt);
+      console.warn(`[openalex] Rate limited (429), retrying in ${delay}ms...`);
       await new Promise((r) => setTimeout(r, delay));
       continue;
     }
@@ -82,10 +83,14 @@ function mapOpenAlexWork(work) {
   landingUrl = loc.landing_page_url || null;
 
   const sourceUrls = [];
-  if (pdfUrl && pdfUrl.endsWith(".pdf")) {
+  if (pdfUrl) {
     sourceUrls.push(pdfUrl);
-  } else if (landingUrl && !landingUrl.includes("doi.org")) {
+  }
+  if (landingUrl) {
     sourceUrls.push(landingUrl);
+  }
+  if (oa.oa_url && oa.oa_url !== pdfUrl && oa.oa_url !== landingUrl) {
+    sourceUrls.push(oa.oa_url);
   }
 
   let isbn10 = null;
@@ -132,16 +137,16 @@ async function searchOpenAlex(query, { limit = 10, publicationYear = null } = {}
   searchParams.set("per_page", String(Math.min(limit, 100)));
   searchParams.set("select", "id,display_name,title,publication_year,authorships,primary_location,abstract_inverted_index,open_access,ids,language,type,cited_by_count");
 
-  if (API_KEY) {
-    searchParams.set("api_key", API_KEY);
-  }
-
   const filters = ["type:book"];
   if (publicationYear) {
     filters.push(`publication_year:${publicationYear}`);
   }
   if (filters.length > 0) {
     searchParams.set("filter", filters.join(","));
+  }
+
+  if (API_KEY) {
+    searchParams.set("api_key", API_KEY);
   }
 
   const path = `/works?${searchParams.toString()}`;
