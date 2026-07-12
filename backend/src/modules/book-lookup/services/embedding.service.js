@@ -1,0 +1,59 @@
+"use strict";
+
+const { pipeline } = require("@huggingface/transformers");
+const { AppError } = require("../../../utils/app-error.utils");
+
+const MODEL = process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+
+let extractor = null;
+
+async function getExtractor() {
+  if (!extractor) {
+    try {
+      extractor = await pipeline("feature-extraction", MODEL, {
+        dtype: "fp32",
+      });
+    } catch (err) {
+      throw new AppError(
+        `Failed to load embedding model "${MODEL}": ${err.message}`,
+        500,
+      );
+    }
+  }
+  return extractor;
+}
+
+function buildInputText(book) {
+  const parts = [book.title, book.subtitle, book.description].filter(Boolean);
+  return parts
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .join(" ")
+    .trim();
+}
+
+async function embedTexts(texts) {
+  if (!texts || texts.length === 0) {
+    return [];
+  }
+
+  const ext = await getExtractor();
+  const embeddings = [];
+
+  for (const text of texts) {
+    const output = await ext(text, { pooling: "mean", normalize: true });
+    embeddings.push(Array.from(output.data));
+  }
+
+  return embeddings;
+}
+
+async function embedOne(text) {
+  const results = await embedTexts([text]);
+  return results[0];
+}
+
+module.exports = {
+  embedTexts,
+  embedOne,
+  buildInputText,
+};

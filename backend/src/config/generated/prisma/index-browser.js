@@ -233,7 +233,21 @@ exports.Prisma.BookScalarFieldEnum = {
   rawData: 'rawData',
   lastSyncedAt: 'lastSyncedAt',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  embeddingModel: 'embeddingModel',
+  embeddedAt: 'embeddedAt'
+};
+
+exports.Prisma.BookChunkScalarFieldEnum = {
+  id: 'id',
+  bookId: 'bookId',
+  chunkIndex: 'chunkIndex',
+  content: 'content',
+  tokenCount: 'tokenCount',
+  sourceUrl: 'sourceUrl',
+  createdAt: 'createdAt',
+  embeddingModel: 'embeddingModel',
+  embeddedAt: 'embeddedAt'
 };
 
 exports.Prisma.AuthorScalarFieldEnum = {
@@ -242,7 +256,9 @@ exports.Prisma.AuthorScalarFieldEnum = {
   normalizedName: 'normalizedName',
   openLibraryKey: 'openLibraryKey',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  embeddingModel: 'embeddingModel',
+  embeddedAt: 'embeddedAt'
 };
 
 exports.Prisma.BookSyncJobScalarFieldEnum = {
@@ -360,6 +376,7 @@ exports.Prisma.ModelName = {
   ActivityLogs: 'ActivityLogs',
   Template: 'Template',
   Book: 'Book',
+  BookChunk: 'BookChunk',
   Author: 'Author',
   BookSyncJob: 'BookSyncJob',
   Session: 'Session',

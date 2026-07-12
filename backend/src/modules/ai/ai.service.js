@@ -14,9 +14,10 @@ const {
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
-const bookLookupService = require("../book-lookup/bookLookup.service");
-const { lookupBookFunctionDeclaration } = require("../book-lookup/bookLookup.tools");
-const { DEFAULT_MAX_RESULTS } = require("../book-lookup/bookLookup.constants");
+const bookLookupService = require("../book-lookup/services/bookLookup.service");
+const { lookupBookFunctionDeclaration } = require("../book-lookup/tools/bookLookup.tools");
+const { DEFAULT_MAX_RESULTS } = require("../book-lookup/utils/constants");
+const ragService = require("../book-lookup/services/rag.service");
 
 const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -144,6 +145,8 @@ async function generateSyllabusSuggestion({
           zodSchema,
           structure,
           schemaOptions,
+          courseTitle: course.title,
+          courseDescription: effectiveCourseDescription,
         }),
       )
     : await withRetry(() =>
@@ -227,13 +230,33 @@ async function generateWithBookLookup({
   zodSchema,
   structure,
   schemaOptions,
+  courseTitle,
+  courseDescription,
 }) {
+  let ragContext = "";
+  try {
+    const chunks = await ragService.searchChunks(
+      `${courseTitle} ${courseDescription}`,
+      { limit: 5, minSimilarity: 0.3 },
+    );
+    if (chunks.length > 0) {
+      ragContext = "\n\n## Relevant Book Content\n" +
+        chunks.map((c) =>
+          `### ${c.bookTitle} (chunk ${c.chunkIndex})\n${c.content}`
+        ).join("\n\n");
+    }
+  } catch (_) {}
+
+  const enrichedPrompt = ragContext
+    ? `${syllabusPrompt}\n\nUse the following book content as reference for creating the syllabus:${ragContext}`
+    : syllabusPrompt;
+
   let firstTurn;
   try {
     firstTurn = await callModelForToolCall({
       model: PRIMARY_MODEL,
       systemPrompt,
-      syllabusPrompt,
+      syllabusPrompt: enrichedPrompt,
     });
   } catch (primaryError) {
     const shouldFallback = isLikelyUnsupportedFunctionCallError(primaryError);
@@ -250,7 +273,7 @@ async function generateWithBookLookup({
       firstTurn = await callModelForToolCall({
         model: FALLBACK_TOOL_MODEL,
         systemPrompt,
-        syllabusPrompt,
+        syllabusPrompt: enrichedPrompt,
       });
     } catch (fallbackError) {
       console.warn(
@@ -259,7 +282,7 @@ async function generateWithBookLookup({
       );
       return await generateOnce({
         systemPrompt,
-        syllabusPrompt,
+        syllabusPrompt: enrichedPrompt,
         responseSchema,
         zodSchema,
         structure,
@@ -275,7 +298,7 @@ async function generateWithBookLookup({
     // path with googleSearch grounding.
     return await generateOnce({
       systemPrompt,
-      syllabusPrompt,
+      syllabusPrompt: enrichedPrompt,
       responseSchema,
       zodSchema,
       structure,
@@ -311,7 +334,7 @@ async function generateWithBookLookup({
     console.error("[ai.service] lookup_book tool execution failed:", toolError);
     return await generateOnce({
       systemPrompt,
-      syllabusPrompt,
+      syllabusPrompt: enrichedPrompt,
       responseSchema,
       zodSchema,
       structure,
@@ -320,7 +343,7 @@ async function generateWithBookLookup({
   }
 
   const contents = [
-    { role: "user", parts: [{ text: syllabusPrompt }] },
+    { role: "user", parts: [{ text: enrichedPrompt }] },
     {
       role: "model",
       parts: [{ functionCall: { name: functionCall.name, args: functionCall.args ?? {} } }],

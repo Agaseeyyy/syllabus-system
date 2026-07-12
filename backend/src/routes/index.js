@@ -33,7 +33,7 @@ apiRouter.use("/test", testController);
 apiRouter.use("/courses", coursesRouter);
 apiRouter.use("/curriculums", curriculumRouter);
 const usersRouter = require("../modules/users/users.route");
-const bookLookupRouter = require("../modules/book-lookup/bookLookup.route");
+const bookLookupRouter = require("../modules/book-lookup/routes/bookLookup.route");
 
 apiRouter.use("/ai", aiRouter);
 apiRouter.use("/book-lookup", bookLookupRouter);

@@ -1,0 +1,469 @@
+const { prisma } = require("../../../config/db");
+const { AppError } = require("../../../utils/app-error.utils");
+const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const {
+  deduplicateBooks,
+  buildSearchQueriesFromCourses,
+  mergeSourceTags,
+  normalizeAuthorName,
+} = require("../utils/bookSync.utils");
+const {
+  searchOpenAlex,
+} = require("../utils/openalex.client");
+const {
+  findItemsBySubject,
+  getItemMetadata,
+  getItemBitstreams,
+  mapOapenMetadata,
+} = require("../utils/oapen.client");
+const {
+  resolveOfficialLibrarySource,
+} = require("../utils/officialLibrary.adapter");
+const { embedTexts } = require("../../book-lookup/services/embedding.service");
+const {
+  findBooksMissingEmbeddings,
+  updateBookEmbedding,
+} = require("../../book-lookup/repositories/embedding.repository");
+const { generateKeywords } = require("./keywordGenerator.service");
+const { ingestBookContent } = require("../../book-lookup/services/rag.service");
+
+const {
+  DEFAULT_EMBEDDING_MODEL,
+} = require("../../book-lookup/utils/constants");
+
+async function upsertBook(rawBook) {
+  if (!rawBook?.title) return { book: null, created: false };
+
+  const isbn13 = rawBook.isbn13 || null;
+  const isbn10 = rawBook.isbn10 || null;
+  const openLibraryKey = rawBook.openLibraryKey || null;
+
+  const existing = await prisma.book.findFirst({
+    where: {
+      OR: [
+        isbn13 ? { isbn13 } : undefined,
+        isbn10 ? { isbn10 } : undefined,
+        openLibraryKey ? { openLibraryKey } : undefined,
+      ].filter(Boolean),
+    },
+  });
+
+  const incomingTags = rawBook.sourceTags || [];
+  const mergedTags = existing
+    ? mergeSourceTags(existing.sourceTags || [], incomingTags)
+    : incomingTags;
+
+  const data = {
+    title: rawBook.title,
+    subtitle: rawBook.subtitle || null,
+    description: rawBook.description || null,
+    isbn10,
+    isbn13,
+    publishYear: rawBook.publishYear ?? null,
+    publisher: rawBook.publisher || null,
+    language: rawBook.language || null,
+    coverUrl: rawBook.coverUrl || null,
+    openLibraryKey,
+    sourceTags: mergedTags,
+    sourceUrls: rawBook.sourceUrls || [],
+    rawData: rawBook.rawData || null,
+    lastSyncedAt: new Date(),
+  };
+
+  const book = existing
+    ? await prisma.book.update({ where: { id: existing.id }, data })
+    : await prisma.book.create({ data });
+
+  const authorConnects = [];
+  for (const a of rawBook.authors || []) {
+    if (!a?.name) continue;
+    const norm = normalizeAuthorName(a.name);
+    const author = await prisma.author.upsert({
+      where: { normalizedName: norm },
+      update: {
+        openLibraryKey: a.openLibraryKey || undefined,
+        name: a.name,
+      },
+      create: {
+        name: a.name,
+        normalizedName: norm,
+        openLibraryKey: a.openLibraryKey || null,
+      },
+    });
+    authorConnects.push({ id: author.id });
+  }
+
+  if (authorConnects.length > 0) {
+    await prisma.book.update({
+      where: { id: book.id },
+      data: { authors: { set: authorConnects } },
+    });
+  }
+
+  return { book, created: !existing };
+}
+
+async function createSyncJob(sourceType, metadata = {}) {
+  return prisma.bookSyncJob.create({
+    data: {
+      sourceType,
+      status: "RUNNING",
+      metadata,
+    },
+  });
+}
+
+async function finishSyncJob(jobId, { status, recordsFetched, recordsCreated, recordsUpdated, recordsFailed, errorMessage, metadata }) {
+  return prisma.bookSyncJob.update({
+    where: { id: jobId },
+    data: {
+      status,
+      finishedAt: new Date(),
+      recordsFetched: recordsFetched ?? 0,
+      recordsCreated: recordsCreated ?? 0,
+      recordsUpdated: recordsUpdated ?? 0,
+      recordsFailed: recordsFailed ?? 0,
+      errorMessage: errorMessage || null,
+      metadata: metadata || undefined,
+    },
+  });
+}
+
+async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) {
+  const job = await createSyncJob(SOURCE_TYPES.OPEN_ALEX);
+  let fetched = 0;
+  let created = 0;
+  let updated = 0;
+  let failed = 0;
+
+  try {
+    const rawBooks = [];
+    const currentYear = new Date().getFullYear();
+    const yearFilter = `${currentYear - MAX_BOOK_AGE_YEARS}-${currentYear}`;
+
+    for (const query of queries) {
+      try {
+        const result = await searchOpenAlex(query, {
+          limit: limitPerQuery,
+          publicationYear: yearFilter,
+        });
+        for (const book of result.works || []) {
+          rawBooks.push(book);
+        }
+      } catch (err) {
+        console.warn(
+          `[bookSync] OpenAlex search failed for "${query}":`,
+          err?.message,
+        );
+      }
+    }
+    fetched = rawBooks.length;
+
+    const deduped = deduplicateBooks(rawBooks);
+
+    for (const raw of deduped) {
+      try {
+        const { created: isNew } = await upsertBook(raw);
+        if (isNew) created += 1;
+        else updated += 1;
+      } catch (err) {
+        failed += 1;
+        console.warn(
+          `[bookSync] upsert failed for "${raw?.title}":`,
+          err?.message,
+        );
+      }
+    }
+
+    await finishSyncJob(job.id, {
+      status: "COMPLETED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+    });
+  } catch (err) {
+    await finishSyncJob(job.id, {
+      status: "FAILED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+      errorMessage: err?.message ?? "Unknown error",
+    });
+    throw err;
+  }
+
+  return { jobId: job.id, fetched, created, updated, failed };
+}
+
+async function syncBooksFromOapen({ limitPerCollection = 10 } = {}) {
+  const job = await createSyncJob(SOURCE_TYPES.OAPEN);
+  let fetched = 0;
+  let created = 0;
+  let updated = 0;
+  let failed = 0;
+
+  try {
+    const items = await findItemsBySubject("Computer Science", { limit: 100 });
+    const rawBooks = [];
+
+    for (const item of items) {
+      try {
+        const meta = await getItemMetadata(item.uuid);
+        const bits = await getItemBitstreams(item.uuid);
+        const book = mapOapenMetadata(meta, bits);
+        if (book) rawBooks.push(book);
+      } catch (_) {}
+    }
+
+    fetched = rawBooks.length;
+    const deduped = deduplicateBooks(rawBooks);
+    const currentYear = new Date().getFullYear();
+
+    for (const raw of deduped) {
+      if (raw.publishYear && raw.publishYear < currentYear - MAX_BOOK_AGE_YEARS) continue;
+      try {
+        const { created: isNew } = await upsertBook(raw);
+        if (isNew) created += 1;
+        else updated += 1;
+      } catch (err) {
+        failed += 1;
+      }
+    }
+
+    await finishSyncJob(job.id, {
+      status: "COMPLETED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+    });
+  } catch (err) {
+    await finishSyncJob(job.id, {
+      status: "FAILED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+      errorMessage: err?.message ?? "Unknown error",
+    });
+    throw err;
+  }
+
+  return { jobId: job.id, fetched, created, updated, failed };
+}
+
+async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 } = {}) {
+  const source = resolveOfficialLibrarySource();
+  const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
+
+  if (!source) {
+    await finishSyncJob(job.id, {
+      status: "SKIPPED",
+      errorMessage: "OFFICIAL_LIBRARY_URL is not set",
+    });
+    return { jobId: job.id, skipped: true };
+  }
+
+  let fetched = 0;
+  let created = 0;
+  let updated = 0;
+  let failed = 0;
+
+  try {
+    const rawBooks = [];
+    for (const query of queries) {
+      try {
+        const results = await source.searchBooks(query, limitPerQuery);
+        for (const raw of results || []) rawBooks.push(raw);
+      } catch (err) {
+        console.warn(
+          `[bookSync] Official library search failed for "${query}":`,
+          err?.message,
+        );
+      }
+    }
+    fetched = rawBooks.length;
+
+    const deduped = deduplicateBooks(rawBooks);
+    const currentYear = new Date().getFullYear();
+    const filtered = deduped.filter((book) => {
+      if (!book.publishYear) return true;
+      return book.publishYear >= currentYear - MAX_BOOK_AGE_YEARS;
+    });
+
+    for (const raw of filtered) {
+      try {
+        const { created: isNew } = await upsertBook(raw);
+        if (isNew) created += 1;
+        else updated += 1;
+      } catch (err) {
+        failed += 1;
+      }
+    }
+
+    await finishSyncJob(job.id, {
+      status: "COMPLETED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+    });
+  } catch (err) {
+    await finishSyncJob(job.id, {
+      status: "FAILED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+      errorMessage: err?.message ?? "Unknown error",
+    });
+    throw err;
+  }
+
+  return { jobId: job.id, fetched, created, updated, failed };
+}
+
+async function ingestContentForBooks({ batchSize = 50 } = {}) {
+  const books = await prisma.book.findMany({
+    where: {
+      chunks: { none: {} },
+      description: { not: null },
+    },
+    take: batchSize,
+  });
+
+  let ingested = 0;
+  for (const book of books) {
+    try {
+      const result = await ingestBookContent(
+        book.id,
+        book.sourceUrls || [],
+        book.description,
+      );
+      if (result.chunksCreated > 0) {
+        ingested += 1;
+        console.log(`[bookSync] Ingested ${result.chunksCreated} chunks for "${book.title}"`);
+      }
+    } catch (err) {
+      console.warn(`[bookSync] Content ingestion failed for "${book.title}":`, err.message);
+    }
+  }
+
+  return { booksIngested: ingested };
+}
+
+async function purgeStaleBooks() {
+  const currentYear = new Date().getFullYear();
+  const cutoffYear = currentYear - MAX_BOOK_AGE_YEARS;
+
+  const deleted = await prisma.book.deleteMany({
+    where: {
+      publishYear: { lt: cutoffYear },
+    },
+  });
+
+  if (deleted.count > 0) {
+    console.log(`[bookSync] Purged ${deleted.count} books older than ${MAX_BOOK_AGE_YEARS} years (pre-${cutoffYear})`);
+  }
+
+  return deleted.count;
+}
+
+async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } = {}) {
+  await purgeStaleBooks();
+
+  let finalQueries = queries;
+  if (!finalQueries || finalQueries.length === 0) {
+    const courses = await prisma.courses.findMany({
+      select: { title: true, courseCode: true },
+    });
+
+    try {
+      finalQueries = await generateKeywords(courses);
+      console.log(`[bookSync] Generated ${finalQueries.length} search keywords from ${courses.length} courses`);
+    } catch (err) {
+      console.warn(`[bookSync] AI keyword generation failed, falling back to course titles:`, err?.message);
+      finalQueries = buildSearchQueriesFromCourses(courses);
+    }
+  }
+
+  const results = [];
+  for (const sourceType of sourceTypes) {
+    if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
+      results.push(
+        await syncBooksFromOpenAlex({ queries: finalQueries }),
+      );
+    } else if (sourceType === SOURCE_TYPES.OAPEN) {
+      results.push(
+        await syncBooksFromOapen(),
+      );
+    } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
+      results.push(
+        await syncBooksFromOfficialLibrary({ queries: finalQueries }),
+      );
+    } else {
+      console.warn(`[bookSync] Unknown source type: ${sourceType}`);
+    }
+  }
+
+  const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
+  const contentResult = await ingestContentForBooks({ batchSize: 10 });
+
+  return { syncResults: results, embeddingResult, contentResult };
+}
+
+async function backfillEmbeddings({ batchSize = 50 } = {}) {
+  const books = await findBooksMissingEmbeddings(batchSize);
+  if (books.length === 0) {
+    return { booksEmbedded: 0 };
+  }
+
+  const texts = books.map((b) =>
+    [b.title, b.subtitle, b.description].filter(Boolean).join("\n"),
+  );
+
+  const job = await createSyncJob("EMBEDDING_BACKFILL", { phase: "EMBEDDING", batchSize });
+
+  let embedded = 0;
+  try {
+    const vectors = await embedTexts(texts);
+    for (let i = 0; i < books.length; i += 1) {
+      try {
+        await updateBookEmbedding(books[i].id, vectors[i], DEFAULT_EMBEDDING_MODEL);
+        embedded += 1;
+      } catch (err) {
+        console.warn(
+          `[bookSync] embedding update failed for book ${books[i].id}:`,
+          err?.message,
+        );
+      }
+    }
+    await finishSyncJob(job.id, {
+      status: "COMPLETED",
+      recordsUpdated: embedded,
+      metadata: { phase: "EMBEDDING", booksEmbedded: embedded },
+    });
+  } catch (err) {
+    await finishSyncJob(job.id, {
+      status: "FAILED",
+      recordsUpdated: embedded,
+      errorMessage: err?.message ?? "Unknown error",
+      metadata: { phase: "EMBEDDING", booksEmbedded: embedded },
+    });
+    throw err;
+  }
+
+  return { booksEmbedded: embedded };
+}
+
+module.exports = {
+  syncBooksFromOpenAlex,
+  syncBooksFromOapen,
+  syncBooksFromOfficialLibrary,
+  runBookSync,
+  backfillEmbeddings,
+  purgeStaleBooks,
+  ingestContentForBooks,
+};

@@ -64,6 +64,11 @@ export type Template = $Result.DefaultSelection<Prisma.$TemplatePayload>
  */
 export type Book = $Result.DefaultSelection<Prisma.$BookPayload>
 /**
+ * Model BookChunk
+ * 
+ */
+export type BookChunk = $Result.DefaultSelection<Prisma.$BookChunkPayload>
+/**
  * Model Author
  * 
  */
@@ -371,6 +376,16 @@ export class PrismaClient<
     * ```
     */
   get book(): Prisma.BookDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.bookChunk`: Exposes CRUD operations for the **BookChunk** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BookChunks
+    * const bookChunks = await prisma.bookChunk.findMany()
+    * ```
+    */
+  get bookChunk(): Prisma.BookChunkDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.author`: Exposes CRUD operations for the **Author** model.
@@ -865,6 +880,7 @@ export namespace Prisma {
     ActivityLogs: 'ActivityLogs',
     Template: 'Template',
     Book: 'Book',
+    BookChunk: 'BookChunk',
     Author: 'Author',
     BookSyncJob: 'BookSyncJob',
     Session: 'Session',
@@ -885,7 +901,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "program" | "curriculum" | "courses" | "curriculumCourse" | "classComponent" | "syllabus" | "activityLogs" | "template" | "book" | "author" | "bookSyncJob" | "session" | "account" | "verification"
+      modelProps: "user" | "program" | "curriculum" | "courses" | "curriculumCourse" | "classComponent" | "syllabus" | "activityLogs" | "template" | "book" | "bookChunk" | "author" | "bookSyncJob" | "session" | "account" | "verification"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1629,6 +1645,80 @@ export namespace Prisma {
           }
         }
       }
+      BookChunk: {
+        payload: Prisma.$BookChunkPayload<ExtArgs>
+        fields: Prisma.BookChunkFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BookChunkFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BookChunkFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          findFirst: {
+            args: Prisma.BookChunkFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BookChunkFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          findMany: {
+            args: Prisma.BookChunkFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>[]
+          }
+          create: {
+            args: Prisma.BookChunkCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          createMany: {
+            args: Prisma.BookChunkCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BookChunkCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>[]
+          }
+          delete: {
+            args: Prisma.BookChunkDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          update: {
+            args: Prisma.BookChunkUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          deleteMany: {
+            args: Prisma.BookChunkDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BookChunkUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.BookChunkUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>[]
+          }
+          upsert: {
+            args: Prisma.BookChunkUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BookChunkPayload>
+          }
+          aggregate: {
+            args: Prisma.BookChunkAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBookChunk>
+          }
+          groupBy: {
+            args: Prisma.BookChunkGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BookChunkGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BookChunkCountArgs<ExtArgs>
+            result: $Utils.Optional<BookChunkCountAggregateOutputType> | number
+          }
+        }
+      }
       Author: {
         payload: Prisma.$AuthorPayload<ExtArgs>
         fields: Prisma.AuthorFieldRefs
@@ -2117,6 +2207,7 @@ export namespace Prisma {
     activityLogs?: ActivityLogsOmit
     template?: TemplateOmit
     book?: BookOmit
+    bookChunk?: BookChunkOmit
     author?: AuthorOmit
     bookSyncJob?: BookSyncJobOmit
     session?: SessionOmit
@@ -2501,10 +2592,12 @@ export namespace Prisma {
 
   export type BookCountOutputType = {
     authors: number
+    chunks: number
   }
 
   export type BookCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     authors?: boolean | BookCountOutputTypeCountAuthorsArgs
+    chunks?: boolean | BookCountOutputTypeCountChunksArgs
   }
 
   // Custom InputTypes
@@ -2523,6 +2616,13 @@ export namespace Prisma {
    */
   export type BookCountOutputTypeCountAuthorsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AuthorWhereInput
+  }
+
+  /**
+   * BookCountOutputType without action
+   */
+  export type BookCountOutputTypeCountChunksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BookChunkWhereInput
   }
 
 
@@ -13089,6 +13189,8 @@ export namespace Prisma {
     lastSyncedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
   }
 
   export type BookMaxAggregateOutputType = {
@@ -13106,6 +13208,8 @@ export namespace Prisma {
     lastSyncedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
   }
 
   export type BookCountAggregateOutputType = {
@@ -13126,6 +13230,8 @@ export namespace Prisma {
     lastSyncedAt: number
     createdAt: number
     updatedAt: number
+    embeddingModel: number
+    embeddedAt: number
     _all: number
   }
 
@@ -13153,6 +13259,8 @@ export namespace Prisma {
     lastSyncedAt?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
   }
 
   export type BookMaxAggregateInputType = {
@@ -13170,6 +13278,8 @@ export namespace Prisma {
     lastSyncedAt?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
   }
 
   export type BookCountAggregateInputType = {
@@ -13190,6 +13300,8 @@ export namespace Prisma {
     lastSyncedAt?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
     _all?: true
   }
 
@@ -13297,6 +13409,8 @@ export namespace Prisma {
     lastSyncedAt: Date | null
     createdAt: Date
     updatedAt: Date
+    embeddingModel: string | null
+    embeddedAt: Date | null
     _count: BookCountAggregateOutputType | null
     _avg: BookAvgAggregateOutputType | null
     _sum: BookSumAggregateOutputType | null
@@ -13336,7 +13450,10 @@ export namespace Prisma {
     lastSyncedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
     authors?: boolean | Book$authorsArgs<ExtArgs>
+    chunks?: boolean | Book$chunksArgs<ExtArgs>
     _count?: boolean | BookCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["book"]>
 
@@ -13358,6 +13475,8 @@ export namespace Prisma {
     lastSyncedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }, ExtArgs["result"]["book"]>
 
   export type BookSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -13378,6 +13497,8 @@ export namespace Prisma {
     lastSyncedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }, ExtArgs["result"]["book"]>
 
   export type BookSelectScalar = {
@@ -13398,11 +13519,14 @@ export namespace Prisma {
     lastSyncedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }
 
-  export type BookOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subtitle" | "description" | "isbn10" | "isbn13" | "publishYear" | "publisher" | "language" | "coverUrl" | "openLibraryKey" | "sourceTags" | "sourceUrls" | "rawData" | "lastSyncedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["book"]>
+  export type BookOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subtitle" | "description" | "isbn10" | "isbn13" | "publishYear" | "publisher" | "language" | "coverUrl" | "openLibraryKey" | "sourceTags" | "sourceUrls" | "rawData" | "lastSyncedAt" | "createdAt" | "updatedAt" | "embeddingModel" | "embeddedAt", ExtArgs["result"]["book"]>
   export type BookInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     authors?: boolean | Book$authorsArgs<ExtArgs>
+    chunks?: boolean | Book$chunksArgs<ExtArgs>
     _count?: boolean | BookCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type BookIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -13412,6 +13536,7 @@ export namespace Prisma {
     name: "Book"
     objects: {
       authors: Prisma.$AuthorPayload<ExtArgs>[]
+      chunks: Prisma.$BookChunkPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -13431,6 +13556,8 @@ export namespace Prisma {
       lastSyncedAt: Date | null
       createdAt: Date
       updatedAt: Date
+      embeddingModel: string | null
+      embeddedAt: Date | null
     }, ExtArgs["result"]["book"]>
     composites: {}
   }
@@ -13826,6 +13953,7 @@ export namespace Prisma {
   export interface Prisma__BookClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     authors<T extends Book$authorsArgs<ExtArgs> = {}>(args?: Subset<T, Book$authorsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuthorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    chunks<T extends Book$chunksArgs<ExtArgs> = {}>(args?: Subset<T, Book$chunksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13872,6 +14000,8 @@ export namespace Prisma {
     readonly lastSyncedAt: FieldRef<"Book", 'DateTime'>
     readonly createdAt: FieldRef<"Book", 'DateTime'>
     readonly updatedAt: FieldRef<"Book", 'DateTime'>
+    readonly embeddingModel: FieldRef<"Book", 'String'>
+    readonly embeddedAt: FieldRef<"Book", 'DateTime'>
   }
     
 
@@ -14289,6 +14419,30 @@ export namespace Prisma {
   }
 
   /**
+   * Book.chunks
+   */
+  export type Book$chunksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    where?: BookChunkWhereInput
+    orderBy?: BookChunkOrderByWithRelationInput | BookChunkOrderByWithRelationInput[]
+    cursor?: BookChunkWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BookChunkScalarFieldEnum | BookChunkScalarFieldEnum[]
+  }
+
+  /**
    * Book without action
    */
   export type BookDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -14304,6 +14458,1159 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: BookInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BookChunk
+   */
+
+  export type AggregateBookChunk = {
+    _count: BookChunkCountAggregateOutputType | null
+    _avg: BookChunkAvgAggregateOutputType | null
+    _sum: BookChunkSumAggregateOutputType | null
+    _min: BookChunkMinAggregateOutputType | null
+    _max: BookChunkMaxAggregateOutputType | null
+  }
+
+  export type BookChunkAvgAggregateOutputType = {
+    chunkIndex: number | null
+    tokenCount: number | null
+  }
+
+  export type BookChunkSumAggregateOutputType = {
+    chunkIndex: number | null
+    tokenCount: number | null
+  }
+
+  export type BookChunkMinAggregateOutputType = {
+    id: string | null
+    bookId: string | null
+    chunkIndex: number | null
+    content: string | null
+    tokenCount: number | null
+    sourceUrl: string | null
+    createdAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
+  }
+
+  export type BookChunkMaxAggregateOutputType = {
+    id: string | null
+    bookId: string | null
+    chunkIndex: number | null
+    content: string | null
+    tokenCount: number | null
+    sourceUrl: string | null
+    createdAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
+  }
+
+  export type BookChunkCountAggregateOutputType = {
+    id: number
+    bookId: number
+    chunkIndex: number
+    content: number
+    tokenCount: number
+    sourceUrl: number
+    createdAt: number
+    embeddingModel: number
+    embeddedAt: number
+    _all: number
+  }
+
+
+  export type BookChunkAvgAggregateInputType = {
+    chunkIndex?: true
+    tokenCount?: true
+  }
+
+  export type BookChunkSumAggregateInputType = {
+    chunkIndex?: true
+    tokenCount?: true
+  }
+
+  export type BookChunkMinAggregateInputType = {
+    id?: true
+    bookId?: true
+    chunkIndex?: true
+    content?: true
+    tokenCount?: true
+    sourceUrl?: true
+    createdAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
+  }
+
+  export type BookChunkMaxAggregateInputType = {
+    id?: true
+    bookId?: true
+    chunkIndex?: true
+    content?: true
+    tokenCount?: true
+    sourceUrl?: true
+    createdAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
+  }
+
+  export type BookChunkCountAggregateInputType = {
+    id?: true
+    bookId?: true
+    chunkIndex?: true
+    content?: true
+    tokenCount?: true
+    sourceUrl?: true
+    createdAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
+    _all?: true
+  }
+
+  export type BookChunkAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BookChunk to aggregate.
+     */
+    where?: BookChunkWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookChunks to fetch.
+     */
+    orderBy?: BookChunkOrderByWithRelationInput | BookChunkOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BookChunkWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookChunks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookChunks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BookChunks
+    **/
+    _count?: true | BookChunkCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BookChunkAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BookChunkSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BookChunkMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BookChunkMaxAggregateInputType
+  }
+
+  export type GetBookChunkAggregateType<T extends BookChunkAggregateArgs> = {
+        [P in keyof T & keyof AggregateBookChunk]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBookChunk[P]>
+      : GetScalarType<T[P], AggregateBookChunk[P]>
+  }
+
+
+
+
+  export type BookChunkGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BookChunkWhereInput
+    orderBy?: BookChunkOrderByWithAggregationInput | BookChunkOrderByWithAggregationInput[]
+    by: BookChunkScalarFieldEnum[] | BookChunkScalarFieldEnum
+    having?: BookChunkScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BookChunkCountAggregateInputType | true
+    _avg?: BookChunkAvgAggregateInputType
+    _sum?: BookChunkSumAggregateInputType
+    _min?: BookChunkMinAggregateInputType
+    _max?: BookChunkMaxAggregateInputType
+  }
+
+  export type BookChunkGroupByOutputType = {
+    id: string
+    bookId: string
+    chunkIndex: number
+    content: string
+    tokenCount: number | null
+    sourceUrl: string | null
+    createdAt: Date
+    embeddingModel: string | null
+    embeddedAt: Date | null
+    _count: BookChunkCountAggregateOutputType | null
+    _avg: BookChunkAvgAggregateOutputType | null
+    _sum: BookChunkSumAggregateOutputType | null
+    _min: BookChunkMinAggregateOutputType | null
+    _max: BookChunkMaxAggregateOutputType | null
+  }
+
+  type GetBookChunkGroupByPayload<T extends BookChunkGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BookChunkGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BookChunkGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BookChunkGroupByOutputType[P]>
+            : GetScalarType<T[P], BookChunkGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BookChunkSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    bookId?: boolean
+    chunkIndex?: boolean
+    content?: boolean
+    tokenCount?: boolean
+    sourceUrl?: boolean
+    createdAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["bookChunk"]>
+
+  export type BookChunkSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    bookId?: boolean
+    chunkIndex?: boolean
+    content?: boolean
+    tokenCount?: boolean
+    sourceUrl?: boolean
+    createdAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["bookChunk"]>
+
+  export type BookChunkSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    bookId?: boolean
+    chunkIndex?: boolean
+    content?: boolean
+    tokenCount?: boolean
+    sourceUrl?: boolean
+    createdAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["bookChunk"]>
+
+  export type BookChunkSelectScalar = {
+    id?: boolean
+    bookId?: boolean
+    chunkIndex?: boolean
+    content?: boolean
+    tokenCount?: boolean
+    sourceUrl?: boolean
+    createdAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
+  }
+
+  export type BookChunkOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "bookId" | "chunkIndex" | "content" | "tokenCount" | "sourceUrl" | "createdAt" | "embeddingModel" | "embeddedAt", ExtArgs["result"]["bookChunk"]>
+  export type BookChunkInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }
+  export type BookChunkIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }
+  export type BookChunkIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    book?: boolean | BookDefaultArgs<ExtArgs>
+  }
+
+  export type $BookChunkPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BookChunk"
+    objects: {
+      book: Prisma.$BookPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      bookId: string
+      chunkIndex: number
+      content: string
+      tokenCount: number | null
+      sourceUrl: string | null
+      createdAt: Date
+      embeddingModel: string | null
+      embeddedAt: Date | null
+    }, ExtArgs["result"]["bookChunk"]>
+    composites: {}
+  }
+
+  type BookChunkGetPayload<S extends boolean | null | undefined | BookChunkDefaultArgs> = $Result.GetResult<Prisma.$BookChunkPayload, S>
+
+  type BookChunkCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<BookChunkFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: BookChunkCountAggregateInputType | true
+    }
+
+  export interface BookChunkDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BookChunk'], meta: { name: 'BookChunk' } }
+    /**
+     * Find zero or one BookChunk that matches the filter.
+     * @param {BookChunkFindUniqueArgs} args - Arguments to find a BookChunk
+     * @example
+     * // Get one BookChunk
+     * const bookChunk = await prisma.bookChunk.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BookChunkFindUniqueArgs>(args: SelectSubset<T, BookChunkFindUniqueArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one BookChunk that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {BookChunkFindUniqueOrThrowArgs} args - Arguments to find a BookChunk
+     * @example
+     * // Get one BookChunk
+     * const bookChunk = await prisma.bookChunk.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BookChunkFindUniqueOrThrowArgs>(args: SelectSubset<T, BookChunkFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BookChunk that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkFindFirstArgs} args - Arguments to find a BookChunk
+     * @example
+     * // Get one BookChunk
+     * const bookChunk = await prisma.bookChunk.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BookChunkFindFirstArgs>(args?: SelectSubset<T, BookChunkFindFirstArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BookChunk that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkFindFirstOrThrowArgs} args - Arguments to find a BookChunk
+     * @example
+     * // Get one BookChunk
+     * const bookChunk = await prisma.bookChunk.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BookChunkFindFirstOrThrowArgs>(args?: SelectSubset<T, BookChunkFindFirstOrThrowArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more BookChunks that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BookChunks
+     * const bookChunks = await prisma.bookChunk.findMany()
+     * 
+     * // Get first 10 BookChunks
+     * const bookChunks = await prisma.bookChunk.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const bookChunkWithIdOnly = await prisma.bookChunk.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends BookChunkFindManyArgs>(args?: SelectSubset<T, BookChunkFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a BookChunk.
+     * @param {BookChunkCreateArgs} args - Arguments to create a BookChunk.
+     * @example
+     * // Create one BookChunk
+     * const BookChunk = await prisma.bookChunk.create({
+     *   data: {
+     *     // ... data to create a BookChunk
+     *   }
+     * })
+     * 
+     */
+    create<T extends BookChunkCreateArgs>(args: SelectSubset<T, BookChunkCreateArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many BookChunks.
+     * @param {BookChunkCreateManyArgs} args - Arguments to create many BookChunks.
+     * @example
+     * // Create many BookChunks
+     * const bookChunk = await prisma.bookChunk.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BookChunkCreateManyArgs>(args?: SelectSubset<T, BookChunkCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BookChunks and returns the data saved in the database.
+     * @param {BookChunkCreateManyAndReturnArgs} args - Arguments to create many BookChunks.
+     * @example
+     * // Create many BookChunks
+     * const bookChunk = await prisma.bookChunk.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BookChunks and only return the `id`
+     * const bookChunkWithIdOnly = await prisma.bookChunk.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BookChunkCreateManyAndReturnArgs>(args?: SelectSubset<T, BookChunkCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a BookChunk.
+     * @param {BookChunkDeleteArgs} args - Arguments to delete one BookChunk.
+     * @example
+     * // Delete one BookChunk
+     * const BookChunk = await prisma.bookChunk.delete({
+     *   where: {
+     *     // ... filter to delete one BookChunk
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BookChunkDeleteArgs>(args: SelectSubset<T, BookChunkDeleteArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one BookChunk.
+     * @param {BookChunkUpdateArgs} args - Arguments to update one BookChunk.
+     * @example
+     * // Update one BookChunk
+     * const bookChunk = await prisma.bookChunk.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BookChunkUpdateArgs>(args: SelectSubset<T, BookChunkUpdateArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more BookChunks.
+     * @param {BookChunkDeleteManyArgs} args - Arguments to filter BookChunks to delete.
+     * @example
+     * // Delete a few BookChunks
+     * const { count } = await prisma.bookChunk.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BookChunkDeleteManyArgs>(args?: SelectSubset<T, BookChunkDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BookChunks.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BookChunks
+     * const bookChunk = await prisma.bookChunk.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BookChunkUpdateManyArgs>(args: SelectSubset<T, BookChunkUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BookChunks and returns the data updated in the database.
+     * @param {BookChunkUpdateManyAndReturnArgs} args - Arguments to update many BookChunks.
+     * @example
+     * // Update many BookChunks
+     * const bookChunk = await prisma.bookChunk.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more BookChunks and only return the `id`
+     * const bookChunkWithIdOnly = await prisma.bookChunk.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends BookChunkUpdateManyAndReturnArgs>(args: SelectSubset<T, BookChunkUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one BookChunk.
+     * @param {BookChunkUpsertArgs} args - Arguments to update or create a BookChunk.
+     * @example
+     * // Update or create a BookChunk
+     * const bookChunk = await prisma.bookChunk.upsert({
+     *   create: {
+     *     // ... data to create a BookChunk
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BookChunk we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BookChunkUpsertArgs>(args: SelectSubset<T, BookChunkUpsertArgs<ExtArgs>>): Prisma__BookChunkClient<$Result.GetResult<Prisma.$BookChunkPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of BookChunks.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkCountArgs} args - Arguments to filter BookChunks to count.
+     * @example
+     * // Count the number of BookChunks
+     * const count = await prisma.bookChunk.count({
+     *   where: {
+     *     // ... the filter for the BookChunks we want to count
+     *   }
+     * })
+    **/
+    count<T extends BookChunkCountArgs>(
+      args?: Subset<T, BookChunkCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BookChunkCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BookChunk.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BookChunkAggregateArgs>(args: Subset<T, BookChunkAggregateArgs>): Prisma.PrismaPromise<GetBookChunkAggregateType<T>>
+
+    /**
+     * Group by BookChunk.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BookChunkGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BookChunkGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BookChunkGroupByArgs['orderBy'] }
+        : { orderBy?: BookChunkGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BookChunkGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBookChunkGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BookChunk model
+   */
+  readonly fields: BookChunkFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BookChunk.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BookChunkClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    book<T extends BookDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BookDefaultArgs<ExtArgs>>): Prisma__BookClient<$Result.GetResult<Prisma.$BookPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BookChunk model
+   */
+  interface BookChunkFieldRefs {
+    readonly id: FieldRef<"BookChunk", 'String'>
+    readonly bookId: FieldRef<"BookChunk", 'String'>
+    readonly chunkIndex: FieldRef<"BookChunk", 'Int'>
+    readonly content: FieldRef<"BookChunk", 'String'>
+    readonly tokenCount: FieldRef<"BookChunk", 'Int'>
+    readonly sourceUrl: FieldRef<"BookChunk", 'String'>
+    readonly createdAt: FieldRef<"BookChunk", 'DateTime'>
+    readonly embeddingModel: FieldRef<"BookChunk", 'String'>
+    readonly embeddedAt: FieldRef<"BookChunk", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BookChunk findUnique
+   */
+  export type BookChunkFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter, which BookChunk to fetch.
+     */
+    where: BookChunkWhereUniqueInput
+  }
+
+  /**
+   * BookChunk findUniqueOrThrow
+   */
+  export type BookChunkFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter, which BookChunk to fetch.
+     */
+    where: BookChunkWhereUniqueInput
+  }
+
+  /**
+   * BookChunk findFirst
+   */
+  export type BookChunkFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter, which BookChunk to fetch.
+     */
+    where?: BookChunkWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookChunks to fetch.
+     */
+    orderBy?: BookChunkOrderByWithRelationInput | BookChunkOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BookChunks.
+     */
+    cursor?: BookChunkWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookChunks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookChunks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookChunks.
+     */
+    distinct?: BookChunkScalarFieldEnum | BookChunkScalarFieldEnum[]
+  }
+
+  /**
+   * BookChunk findFirstOrThrow
+   */
+  export type BookChunkFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter, which BookChunk to fetch.
+     */
+    where?: BookChunkWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookChunks to fetch.
+     */
+    orderBy?: BookChunkOrderByWithRelationInput | BookChunkOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BookChunks.
+     */
+    cursor?: BookChunkWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookChunks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookChunks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookChunks.
+     */
+    distinct?: BookChunkScalarFieldEnum | BookChunkScalarFieldEnum[]
+  }
+
+  /**
+   * BookChunk findMany
+   */
+  export type BookChunkFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter, which BookChunks to fetch.
+     */
+    where?: BookChunkWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BookChunks to fetch.
+     */
+    orderBy?: BookChunkOrderByWithRelationInput | BookChunkOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BookChunks.
+     */
+    cursor?: BookChunkWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BookChunks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BookChunks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BookChunks.
+     */
+    distinct?: BookChunkScalarFieldEnum | BookChunkScalarFieldEnum[]
+  }
+
+  /**
+   * BookChunk create
+   */
+  export type BookChunkCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * The data needed to create a BookChunk.
+     */
+    data: XOR<BookChunkCreateInput, BookChunkUncheckedCreateInput>
+  }
+
+  /**
+   * BookChunk createMany
+   */
+  export type BookChunkCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BookChunks.
+     */
+    data: BookChunkCreateManyInput | BookChunkCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BookChunk createManyAndReturn
+   */
+  export type BookChunkCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * The data used to create many BookChunks.
+     */
+    data: BookChunkCreateManyInput | BookChunkCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BookChunk update
+   */
+  export type BookChunkUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * The data needed to update a BookChunk.
+     */
+    data: XOR<BookChunkUpdateInput, BookChunkUncheckedUpdateInput>
+    /**
+     * Choose, which BookChunk to update.
+     */
+    where: BookChunkWhereUniqueInput
+  }
+
+  /**
+   * BookChunk updateMany
+   */
+  export type BookChunkUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BookChunks.
+     */
+    data: XOR<BookChunkUpdateManyMutationInput, BookChunkUncheckedUpdateManyInput>
+    /**
+     * Filter which BookChunks to update
+     */
+    where?: BookChunkWhereInput
+    /**
+     * Limit how many BookChunks to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BookChunk updateManyAndReturn
+   */
+  export type BookChunkUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * The data used to update BookChunks.
+     */
+    data: XOR<BookChunkUpdateManyMutationInput, BookChunkUncheckedUpdateManyInput>
+    /**
+     * Filter which BookChunks to update
+     */
+    where?: BookChunkWhereInput
+    /**
+     * Limit how many BookChunks to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BookChunk upsert
+   */
+  export type BookChunkUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * The filter to search for the BookChunk to update in case it exists.
+     */
+    where: BookChunkWhereUniqueInput
+    /**
+     * In case the BookChunk found by the `where` argument doesn't exist, create a new BookChunk with this data.
+     */
+    create: XOR<BookChunkCreateInput, BookChunkUncheckedCreateInput>
+    /**
+     * In case the BookChunk was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BookChunkUpdateInput, BookChunkUncheckedUpdateInput>
+  }
+
+  /**
+   * BookChunk delete
+   */
+  export type BookChunkDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
+    /**
+     * Filter which BookChunk to delete.
+     */
+    where: BookChunkWhereUniqueInput
+  }
+
+  /**
+   * BookChunk deleteMany
+   */
+  export type BookChunkDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BookChunks to delete
+     */
+    where?: BookChunkWhereInput
+    /**
+     * Limit how many BookChunks to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * BookChunk without action
+   */
+  export type BookChunkDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BookChunk
+     */
+    select?: BookChunkSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BookChunk
+     */
+    omit?: BookChunkOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BookChunkInclude<ExtArgs> | null
   }
 
 
@@ -14324,6 +15631,8 @@ export namespace Prisma {
     openLibraryKey: string | null
     createdAt: Date | null
     updatedAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
   }
 
   export type AuthorMaxAggregateOutputType = {
@@ -14333,6 +15642,8 @@ export namespace Prisma {
     openLibraryKey: string | null
     createdAt: Date | null
     updatedAt: Date | null
+    embeddingModel: string | null
+    embeddedAt: Date | null
   }
 
   export type AuthorCountAggregateOutputType = {
@@ -14342,6 +15653,8 @@ export namespace Prisma {
     openLibraryKey: number
     createdAt: number
     updatedAt: number
+    embeddingModel: number
+    embeddedAt: number
     _all: number
   }
 
@@ -14353,6 +15666,8 @@ export namespace Prisma {
     openLibraryKey?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
   }
 
   export type AuthorMaxAggregateInputType = {
@@ -14362,6 +15677,8 @@ export namespace Prisma {
     openLibraryKey?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
   }
 
   export type AuthorCountAggregateInputType = {
@@ -14371,6 +15688,8 @@ export namespace Prisma {
     openLibraryKey?: true
     createdAt?: true
     updatedAt?: true
+    embeddingModel?: true
+    embeddedAt?: true
     _all?: true
   }
 
@@ -14449,10 +15768,12 @@ export namespace Prisma {
   export type AuthorGroupByOutputType = {
     id: string
     name: string
-    normalizedName: string | null
+    normalizedName: string
     openLibraryKey: string | null
     createdAt: Date
     updatedAt: Date
+    embeddingModel: string | null
+    embeddedAt: Date | null
     _count: AuthorCountAggregateOutputType | null
     _min: AuthorMinAggregateOutputType | null
     _max: AuthorMaxAggregateOutputType | null
@@ -14479,6 +15800,8 @@ export namespace Prisma {
     openLibraryKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
     books?: boolean | Author$booksArgs<ExtArgs>
     _count?: boolean | AuthorCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["author"]>
@@ -14490,6 +15813,8 @@ export namespace Prisma {
     openLibraryKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }, ExtArgs["result"]["author"]>
 
   export type AuthorSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -14499,6 +15824,8 @@ export namespace Prisma {
     openLibraryKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }, ExtArgs["result"]["author"]>
 
   export type AuthorSelectScalar = {
@@ -14508,9 +15835,11 @@ export namespace Prisma {
     openLibraryKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    embeddingModel?: boolean
+    embeddedAt?: boolean
   }
 
-  export type AuthorOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "normalizedName" | "openLibraryKey" | "createdAt" | "updatedAt", ExtArgs["result"]["author"]>
+  export type AuthorOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "normalizedName" | "openLibraryKey" | "createdAt" | "updatedAt" | "embeddingModel" | "embeddedAt", ExtArgs["result"]["author"]>
   export type AuthorInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     books?: boolean | Author$booksArgs<ExtArgs>
     _count?: boolean | AuthorCountOutputTypeDefaultArgs<ExtArgs>
@@ -14526,10 +15855,12 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
-      normalizedName: string | null
+      normalizedName: string
       openLibraryKey: string | null
       createdAt: Date
       updatedAt: Date
+      embeddingModel: string | null
+      embeddedAt: Date | null
     }, ExtArgs["result"]["author"]>
     composites: {}
   }
@@ -14960,6 +16291,8 @@ export namespace Prisma {
     readonly openLibraryKey: FieldRef<"Author", 'String'>
     readonly createdAt: FieldRef<"Author", 'DateTime'>
     readonly updatedAt: FieldRef<"Author", 'DateTime'>
+    readonly embeddingModel: FieldRef<"Author", 'String'>
+    readonly embeddedAt: FieldRef<"Author", 'DateTime'>
   }
     
 
@@ -19951,10 +21284,27 @@ export namespace Prisma {
     rawData: 'rawData',
     lastSyncedAt: 'lastSyncedAt',
     createdAt: 'createdAt',
-    updatedAt: 'updatedAt'
+    updatedAt: 'updatedAt',
+    embeddingModel: 'embeddingModel',
+    embeddedAt: 'embeddedAt'
   };
 
   export type BookScalarFieldEnum = (typeof BookScalarFieldEnum)[keyof typeof BookScalarFieldEnum]
+
+
+  export const BookChunkScalarFieldEnum: {
+    id: 'id',
+    bookId: 'bookId',
+    chunkIndex: 'chunkIndex',
+    content: 'content',
+    tokenCount: 'tokenCount',
+    sourceUrl: 'sourceUrl',
+    createdAt: 'createdAt',
+    embeddingModel: 'embeddingModel',
+    embeddedAt: 'embeddedAt'
+  };
+
+  export type BookChunkScalarFieldEnum = (typeof BookChunkScalarFieldEnum)[keyof typeof BookChunkScalarFieldEnum]
 
 
   export const AuthorScalarFieldEnum: {
@@ -19963,7 +21313,9 @@ export namespace Prisma {
     normalizedName: 'normalizedName',
     openLibraryKey: 'openLibraryKey',
     createdAt: 'createdAt',
-    updatedAt: 'updatedAt'
+    updatedAt: 'updatedAt',
+    embeddingModel: 'embeddingModel',
+    embeddedAt: 'embeddedAt'
   };
 
   export type AuthorScalarFieldEnum = (typeof AuthorScalarFieldEnum)[keyof typeof AuthorScalarFieldEnum]
@@ -20913,7 +22265,10 @@ export namespace Prisma {
     lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
     createdAt?: DateTimeFilter<"Book"> | Date | string
     updatedAt?: DateTimeFilter<"Book"> | Date | string
+    embeddingModel?: StringNullableFilter<"Book"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
     authors?: AuthorListRelationFilter
+    chunks?: BookChunkListRelationFilter
   }
 
   export type BookOrderByWithRelationInput = {
@@ -20934,7 +22289,10 @@ export namespace Prisma {
     lastSyncedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
     authors?: AuthorOrderByRelationAggregateInput
+    chunks?: BookChunkOrderByRelationAggregateInput
   }
 
   export type BookWhereUniqueInput = Prisma.AtLeast<{
@@ -20958,7 +22316,10 @@ export namespace Prisma {
     lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
     createdAt?: DateTimeFilter<"Book"> | Date | string
     updatedAt?: DateTimeFilter<"Book"> | Date | string
+    embeddingModel?: StringNullableFilter<"Book"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
     authors?: AuthorListRelationFilter
+    chunks?: BookChunkListRelationFilter
   }, "id">
 
   export type BookOrderByWithAggregationInput = {
@@ -20979,6 +22340,8 @@ export namespace Prisma {
     lastSyncedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
     _count?: BookCountOrderByAggregateInput
     _avg?: BookAvgOrderByAggregateInput
     _max?: BookMaxOrderByAggregateInput
@@ -21007,6 +22370,85 @@ export namespace Prisma {
     lastSyncedAt?: DateTimeNullableWithAggregatesFilter<"Book"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Book"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Book"> | Date | string
+    embeddingModel?: StringNullableWithAggregatesFilter<"Book"> | string | null
+    embeddedAt?: DateTimeNullableWithAggregatesFilter<"Book"> | Date | string | null
+  }
+
+  export type BookChunkWhereInput = {
+    AND?: BookChunkWhereInput | BookChunkWhereInput[]
+    OR?: BookChunkWhereInput[]
+    NOT?: BookChunkWhereInput | BookChunkWhereInput[]
+    id?: StringFilter<"BookChunk"> | string
+    bookId?: StringFilter<"BookChunk"> | string
+    chunkIndex?: IntFilter<"BookChunk"> | number
+    content?: StringFilter<"BookChunk"> | string
+    tokenCount?: IntNullableFilter<"BookChunk"> | number | null
+    sourceUrl?: StringNullableFilter<"BookChunk"> | string | null
+    createdAt?: DateTimeFilter<"BookChunk"> | Date | string
+    embeddingModel?: StringNullableFilter<"BookChunk"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"BookChunk"> | Date | string | null
+    book?: XOR<BookScalarRelationFilter, BookWhereInput>
+  }
+
+  export type BookChunkOrderByWithRelationInput = {
+    id?: SortOrder
+    bookId?: SortOrder
+    chunkIndex?: SortOrder
+    content?: SortOrder
+    tokenCount?: SortOrderInput | SortOrder
+    sourceUrl?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
+    book?: BookOrderByWithRelationInput
+  }
+
+  export type BookChunkWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: BookChunkWhereInput | BookChunkWhereInput[]
+    OR?: BookChunkWhereInput[]
+    NOT?: BookChunkWhereInput | BookChunkWhereInput[]
+    bookId?: StringFilter<"BookChunk"> | string
+    chunkIndex?: IntFilter<"BookChunk"> | number
+    content?: StringFilter<"BookChunk"> | string
+    tokenCount?: IntNullableFilter<"BookChunk"> | number | null
+    sourceUrl?: StringNullableFilter<"BookChunk"> | string | null
+    createdAt?: DateTimeFilter<"BookChunk"> | Date | string
+    embeddingModel?: StringNullableFilter<"BookChunk"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"BookChunk"> | Date | string | null
+    book?: XOR<BookScalarRelationFilter, BookWhereInput>
+  }, "id">
+
+  export type BookChunkOrderByWithAggregationInput = {
+    id?: SortOrder
+    bookId?: SortOrder
+    chunkIndex?: SortOrder
+    content?: SortOrder
+    tokenCount?: SortOrderInput | SortOrder
+    sourceUrl?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
+    _count?: BookChunkCountOrderByAggregateInput
+    _avg?: BookChunkAvgOrderByAggregateInput
+    _max?: BookChunkMaxOrderByAggregateInput
+    _min?: BookChunkMinOrderByAggregateInput
+    _sum?: BookChunkSumOrderByAggregateInput
+  }
+
+  export type BookChunkScalarWhereWithAggregatesInput = {
+    AND?: BookChunkScalarWhereWithAggregatesInput | BookChunkScalarWhereWithAggregatesInput[]
+    OR?: BookChunkScalarWhereWithAggregatesInput[]
+    NOT?: BookChunkScalarWhereWithAggregatesInput | BookChunkScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"BookChunk"> | string
+    bookId?: StringWithAggregatesFilter<"BookChunk"> | string
+    chunkIndex?: IntWithAggregatesFilter<"BookChunk"> | number
+    content?: StringWithAggregatesFilter<"BookChunk"> | string
+    tokenCount?: IntNullableWithAggregatesFilter<"BookChunk"> | number | null
+    sourceUrl?: StringNullableWithAggregatesFilter<"BookChunk"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"BookChunk"> | Date | string
+    embeddingModel?: StringNullableWithAggregatesFilter<"BookChunk"> | string | null
+    embeddedAt?: DateTimeNullableWithAggregatesFilter<"BookChunk"> | Date | string | null
   }
 
   export type AuthorWhereInput = {
@@ -21015,43 +22457,51 @@ export namespace Prisma {
     NOT?: AuthorWhereInput | AuthorWhereInput[]
     id?: StringFilter<"Author"> | string
     name?: StringFilter<"Author"> | string
-    normalizedName?: StringNullableFilter<"Author"> | string | null
+    normalizedName?: StringFilter<"Author"> | string
     openLibraryKey?: StringNullableFilter<"Author"> | string | null
     createdAt?: DateTimeFilter<"Author"> | Date | string
     updatedAt?: DateTimeFilter<"Author"> | Date | string
+    embeddingModel?: StringNullableFilter<"Author"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Author"> | Date | string | null
     books?: BookListRelationFilter
   }
 
   export type AuthorOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
-    normalizedName?: SortOrderInput | SortOrder
+    normalizedName?: SortOrder
     openLibraryKey?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
     books?: BookOrderByRelationAggregateInput
   }
 
   export type AuthorWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    normalizedName?: string
     AND?: AuthorWhereInput | AuthorWhereInput[]
     OR?: AuthorWhereInput[]
     NOT?: AuthorWhereInput | AuthorWhereInput[]
     name?: StringFilter<"Author"> | string
-    normalizedName?: StringNullableFilter<"Author"> | string | null
     openLibraryKey?: StringNullableFilter<"Author"> | string | null
     createdAt?: DateTimeFilter<"Author"> | Date | string
     updatedAt?: DateTimeFilter<"Author"> | Date | string
+    embeddingModel?: StringNullableFilter<"Author"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Author"> | Date | string | null
     books?: BookListRelationFilter
-  }, "id">
+  }, "id" | "normalizedName">
 
   export type AuthorOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
-    normalizedName?: SortOrderInput | SortOrder
+    normalizedName?: SortOrder
     openLibraryKey?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddedAt?: SortOrderInput | SortOrder
     _count?: AuthorCountOrderByAggregateInput
     _max?: AuthorMaxOrderByAggregateInput
     _min?: AuthorMinOrderByAggregateInput
@@ -21063,10 +22513,12 @@ export namespace Prisma {
     NOT?: AuthorScalarWhereWithAggregatesInput | AuthorScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"Author"> | string
     name?: StringWithAggregatesFilter<"Author"> | string
-    normalizedName?: StringNullableWithAggregatesFilter<"Author"> | string | null
+    normalizedName?: StringWithAggregatesFilter<"Author"> | string
     openLibraryKey?: StringNullableWithAggregatesFilter<"Author"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Author"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Author"> | Date | string
+    embeddingModel?: StringNullableWithAggregatesFilter<"Author"> | string | null
+    embeddedAt?: DateTimeNullableWithAggregatesFilter<"Author"> | Date | string | null
   }
 
   export type BookSyncJobWhereInput = {
@@ -22119,7 +23571,10 @@ export namespace Prisma {
     lastSyncedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
     authors?: AuthorCreateNestedManyWithoutBooksInput
+    chunks?: BookChunkCreateNestedManyWithoutBookInput
   }
 
   export type BookUncheckedCreateInput = {
@@ -22140,7 +23595,10 @@ export namespace Prisma {
     lastSyncedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
     authors?: AuthorUncheckedCreateNestedManyWithoutBooksInput
+    chunks?: BookChunkUncheckedCreateNestedManyWithoutBookInput
   }
 
   export type BookUpdateInput = {
@@ -22161,7 +23619,10 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     authors?: AuthorUpdateManyWithoutBooksNestedInput
+    chunks?: BookChunkUpdateManyWithoutBookNestedInput
   }
 
   export type BookUncheckedUpdateInput = {
@@ -22182,7 +23643,10 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     authors?: AuthorUncheckedUpdateManyWithoutBooksNestedInput
+    chunks?: BookChunkUncheckedUpdateManyWithoutBookNestedInput
   }
 
   export type BookCreateManyInput = {
@@ -22203,6 +23667,8 @@ export namespace Prisma {
     lastSyncedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
   }
 
   export type BookUpdateManyMutationInput = {
@@ -22223,6 +23689,8 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type BookUncheckedUpdateManyInput = {
@@ -22243,73 +23711,172 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkCreateInput = {
+    id?: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+    book: BookCreateNestedOneWithoutChunksInput
+  }
+
+  export type BookChunkUncheckedCreateInput = {
+    id?: string
+    bookId: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+  }
+
+  export type BookChunkUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    book?: BookUpdateOneRequiredWithoutChunksNestedInput
+  }
+
+  export type BookChunkUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    bookId?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkCreateManyInput = {
+    id?: string
+    bookId: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+  }
+
+  export type BookChunkUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    bookId?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type AuthorCreateInput = {
     id?: string
     name: string
-    normalizedName?: string | null
+    normalizedName: string
     openLibraryKey?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
     books?: BookCreateNestedManyWithoutAuthorsInput
   }
 
   export type AuthorUncheckedCreateInput = {
     id?: string
     name: string
-    normalizedName?: string | null
+    normalizedName: string
     openLibraryKey?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
     books?: BookUncheckedCreateNestedManyWithoutAuthorsInput
   }
 
   export type AuthorUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     books?: BookUpdateManyWithoutAuthorsNestedInput
   }
 
   export type AuthorUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     books?: BookUncheckedUpdateManyWithoutAuthorsNestedInput
   }
 
   export type AuthorCreateManyInput = {
     id?: string
     name: string
-    normalizedName?: string | null
+    normalizedName: string
     openLibraryKey?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
   }
 
   export type AuthorUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type AuthorUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type BookSyncJobCreateInput = {
@@ -23414,7 +24981,17 @@ export namespace Prisma {
     none?: AuthorWhereInput
   }
 
+  export type BookChunkListRelationFilter = {
+    every?: BookChunkWhereInput
+    some?: BookChunkWhereInput
+    none?: BookChunkWhereInput
+  }
+
   export type AuthorOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BookChunkOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -23436,6 +25013,8 @@ export namespace Prisma {
     lastSyncedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type BookAvgOrderByAggregateInput = {
@@ -23457,6 +25036,8 @@ export namespace Prisma {
     lastSyncedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type BookMinOrderByAggregateInput = {
@@ -23474,6 +25055,8 @@ export namespace Prisma {
     lastSyncedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type BookSumOrderByAggregateInput = {
@@ -23510,6 +25093,57 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
+  export type BookScalarRelationFilter = {
+    is?: BookWhereInput
+    isNot?: BookWhereInput
+  }
+
+  export type BookChunkCountOrderByAggregateInput = {
+    id?: SortOrder
+    bookId?: SortOrder
+    chunkIndex?: SortOrder
+    content?: SortOrder
+    tokenCount?: SortOrder
+    sourceUrl?: SortOrder
+    createdAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
+  }
+
+  export type BookChunkAvgOrderByAggregateInput = {
+    chunkIndex?: SortOrder
+    tokenCount?: SortOrder
+  }
+
+  export type BookChunkMaxOrderByAggregateInput = {
+    id?: SortOrder
+    bookId?: SortOrder
+    chunkIndex?: SortOrder
+    content?: SortOrder
+    tokenCount?: SortOrder
+    sourceUrl?: SortOrder
+    createdAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
+  }
+
+  export type BookChunkMinOrderByAggregateInput = {
+    id?: SortOrder
+    bookId?: SortOrder
+    chunkIndex?: SortOrder
+    content?: SortOrder
+    tokenCount?: SortOrder
+    sourceUrl?: SortOrder
+    createdAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
+  }
+
+  export type BookChunkSumOrderByAggregateInput = {
+    chunkIndex?: SortOrder
+    tokenCount?: SortOrder
+  }
+
   export type BookListRelationFilter = {
     every?: BookWhereInput
     some?: BookWhereInput
@@ -23527,6 +25161,8 @@ export namespace Prisma {
     openLibraryKey?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type AuthorMaxOrderByAggregateInput = {
@@ -23536,6 +25172,8 @@ export namespace Prisma {
     openLibraryKey?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type AuthorMinOrderByAggregateInput = {
@@ -23545,6 +25183,8 @@ export namespace Prisma {
     openLibraryKey?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddedAt?: SortOrder
   }
 
   export type BookSyncJobCountOrderByAggregateInput = {
@@ -24568,10 +26208,24 @@ export namespace Prisma {
     connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
   }
 
+  export type BookChunkCreateNestedManyWithoutBookInput = {
+    create?: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput> | BookChunkCreateWithoutBookInput[] | BookChunkUncheckedCreateWithoutBookInput[]
+    connectOrCreate?: BookChunkCreateOrConnectWithoutBookInput | BookChunkCreateOrConnectWithoutBookInput[]
+    createMany?: BookChunkCreateManyBookInputEnvelope
+    connect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+  }
+
   export type AuthorUncheckedCreateNestedManyWithoutBooksInput = {
     create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
     connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
     connect?: AuthorWhereUniqueInput | AuthorWhereUniqueInput[]
+  }
+
+  export type BookChunkUncheckedCreateNestedManyWithoutBookInput = {
+    create?: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput> | BookChunkCreateWithoutBookInput[] | BookChunkUncheckedCreateWithoutBookInput[]
+    connectOrCreate?: BookChunkCreateOrConnectWithoutBookInput | BookChunkCreateOrConnectWithoutBookInput[]
+    createMany?: BookChunkCreateManyBookInputEnvelope
+    connect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
   }
 
   export type NullableIntFieldUpdateOperationsInput = {
@@ -24599,6 +26253,20 @@ export namespace Prisma {
     deleteMany?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
   }
 
+  export type BookChunkUpdateManyWithoutBookNestedInput = {
+    create?: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput> | BookChunkCreateWithoutBookInput[] | BookChunkUncheckedCreateWithoutBookInput[]
+    connectOrCreate?: BookChunkCreateOrConnectWithoutBookInput | BookChunkCreateOrConnectWithoutBookInput[]
+    upsert?: BookChunkUpsertWithWhereUniqueWithoutBookInput | BookChunkUpsertWithWhereUniqueWithoutBookInput[]
+    createMany?: BookChunkCreateManyBookInputEnvelope
+    set?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    disconnect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    delete?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    connect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    update?: BookChunkUpdateWithWhereUniqueWithoutBookInput | BookChunkUpdateWithWhereUniqueWithoutBookInput[]
+    updateMany?: BookChunkUpdateManyWithWhereWithoutBookInput | BookChunkUpdateManyWithWhereWithoutBookInput[]
+    deleteMany?: BookChunkScalarWhereInput | BookChunkScalarWhereInput[]
+  }
+
   export type AuthorUncheckedUpdateManyWithoutBooksNestedInput = {
     create?: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput> | AuthorCreateWithoutBooksInput[] | AuthorUncheckedCreateWithoutBooksInput[]
     connectOrCreate?: AuthorCreateOrConnectWithoutBooksInput | AuthorCreateOrConnectWithoutBooksInput[]
@@ -24610,6 +26278,34 @@ export namespace Prisma {
     update?: AuthorUpdateWithWhereUniqueWithoutBooksInput | AuthorUpdateWithWhereUniqueWithoutBooksInput[]
     updateMany?: AuthorUpdateManyWithWhereWithoutBooksInput | AuthorUpdateManyWithWhereWithoutBooksInput[]
     deleteMany?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
+  }
+
+  export type BookChunkUncheckedUpdateManyWithoutBookNestedInput = {
+    create?: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput> | BookChunkCreateWithoutBookInput[] | BookChunkUncheckedCreateWithoutBookInput[]
+    connectOrCreate?: BookChunkCreateOrConnectWithoutBookInput | BookChunkCreateOrConnectWithoutBookInput[]
+    upsert?: BookChunkUpsertWithWhereUniqueWithoutBookInput | BookChunkUpsertWithWhereUniqueWithoutBookInput[]
+    createMany?: BookChunkCreateManyBookInputEnvelope
+    set?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    disconnect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    delete?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    connect?: BookChunkWhereUniqueInput | BookChunkWhereUniqueInput[]
+    update?: BookChunkUpdateWithWhereUniqueWithoutBookInput | BookChunkUpdateWithWhereUniqueWithoutBookInput[]
+    updateMany?: BookChunkUpdateManyWithWhereWithoutBookInput | BookChunkUpdateManyWithWhereWithoutBookInput[]
+    deleteMany?: BookChunkScalarWhereInput | BookChunkScalarWhereInput[]
+  }
+
+  export type BookCreateNestedOneWithoutChunksInput = {
+    create?: XOR<BookCreateWithoutChunksInput, BookUncheckedCreateWithoutChunksInput>
+    connectOrCreate?: BookCreateOrConnectWithoutChunksInput
+    connect?: BookWhereUniqueInput
+  }
+
+  export type BookUpdateOneRequiredWithoutChunksNestedInput = {
+    create?: XOR<BookCreateWithoutChunksInput, BookUncheckedCreateWithoutChunksInput>
+    connectOrCreate?: BookCreateOrConnectWithoutChunksInput
+    upsert?: BookUpsertWithoutChunksInput
+    connect?: BookWhereUniqueInput
+    update?: XOR<XOR<BookUpdateToOneWithWhereWithoutChunksInput, BookUpdateWithoutChunksInput>, BookUncheckedUpdateWithoutChunksInput>
   }
 
   export type BookCreateNestedManyWithoutAuthorsInput = {
@@ -26597,24 +28293,60 @@ export namespace Prisma {
   export type AuthorCreateWithoutBooksInput = {
     id?: string
     name: string
-    normalizedName?: string | null
+    normalizedName: string
     openLibraryKey?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
   }
 
   export type AuthorUncheckedCreateWithoutBooksInput = {
     id?: string
     name: string
-    normalizedName?: string | null
+    normalizedName: string
     openLibraryKey?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
   }
 
   export type AuthorCreateOrConnectWithoutBooksInput = {
     where: AuthorWhereUniqueInput
     create: XOR<AuthorCreateWithoutBooksInput, AuthorUncheckedCreateWithoutBooksInput>
+  }
+
+  export type BookChunkCreateWithoutBookInput = {
+    id?: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+  }
+
+  export type BookChunkUncheckedCreateWithoutBookInput = {
+    id?: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+  }
+
+  export type BookChunkCreateOrConnectWithoutBookInput = {
+    where: BookChunkWhereUniqueInput
+    create: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput>
+  }
+
+  export type BookChunkCreateManyBookInputEnvelope = {
+    data: BookChunkCreateManyBookInput | BookChunkCreateManyBookInput[]
+    skipDuplicates?: boolean
   }
 
   export type AuthorUpsertWithWhereUniqueWithoutBooksInput = {
@@ -26639,10 +28371,151 @@ export namespace Prisma {
     NOT?: AuthorScalarWhereInput | AuthorScalarWhereInput[]
     id?: StringFilter<"Author"> | string
     name?: StringFilter<"Author"> | string
-    normalizedName?: StringNullableFilter<"Author"> | string | null
+    normalizedName?: StringFilter<"Author"> | string
     openLibraryKey?: StringNullableFilter<"Author"> | string | null
     createdAt?: DateTimeFilter<"Author"> | Date | string
     updatedAt?: DateTimeFilter<"Author"> | Date | string
+    embeddingModel?: StringNullableFilter<"Author"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Author"> | Date | string | null
+  }
+
+  export type BookChunkUpsertWithWhereUniqueWithoutBookInput = {
+    where: BookChunkWhereUniqueInput
+    update: XOR<BookChunkUpdateWithoutBookInput, BookChunkUncheckedUpdateWithoutBookInput>
+    create: XOR<BookChunkCreateWithoutBookInput, BookChunkUncheckedCreateWithoutBookInput>
+  }
+
+  export type BookChunkUpdateWithWhereUniqueWithoutBookInput = {
+    where: BookChunkWhereUniqueInput
+    data: XOR<BookChunkUpdateWithoutBookInput, BookChunkUncheckedUpdateWithoutBookInput>
+  }
+
+  export type BookChunkUpdateManyWithWhereWithoutBookInput = {
+    where: BookChunkScalarWhereInput
+    data: XOR<BookChunkUpdateManyMutationInput, BookChunkUncheckedUpdateManyWithoutBookInput>
+  }
+
+  export type BookChunkScalarWhereInput = {
+    AND?: BookChunkScalarWhereInput | BookChunkScalarWhereInput[]
+    OR?: BookChunkScalarWhereInput[]
+    NOT?: BookChunkScalarWhereInput | BookChunkScalarWhereInput[]
+    id?: StringFilter<"BookChunk"> | string
+    bookId?: StringFilter<"BookChunk"> | string
+    chunkIndex?: IntFilter<"BookChunk"> | number
+    content?: StringFilter<"BookChunk"> | string
+    tokenCount?: IntNullableFilter<"BookChunk"> | number | null
+    sourceUrl?: StringNullableFilter<"BookChunk"> | string | null
+    createdAt?: DateTimeFilter<"BookChunk"> | Date | string
+    embeddingModel?: StringNullableFilter<"BookChunk"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"BookChunk"> | Date | string | null
+  }
+
+  export type BookCreateWithoutChunksInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+    authors?: AuthorCreateNestedManyWithoutBooksInput
+  }
+
+  export type BookUncheckedCreateWithoutChunksInput = {
+    id?: string
+    title: string
+    subtitle?: string | null
+    description?: string | null
+    isbn10?: string | null
+    isbn13?: string | null
+    publishYear?: number | null
+    publisher?: string | null
+    language?: string | null
+    coverUrl?: string | null
+    openLibraryKey?: string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+    authors?: AuthorUncheckedCreateNestedManyWithoutBooksInput
+  }
+
+  export type BookCreateOrConnectWithoutChunksInput = {
+    where: BookWhereUniqueInput
+    create: XOR<BookCreateWithoutChunksInput, BookUncheckedCreateWithoutChunksInput>
+  }
+
+  export type BookUpsertWithoutChunksInput = {
+    update: XOR<BookUpdateWithoutChunksInput, BookUncheckedUpdateWithoutChunksInput>
+    create: XOR<BookCreateWithoutChunksInput, BookUncheckedCreateWithoutChunksInput>
+    where?: BookWhereInput
+  }
+
+  export type BookUpdateToOneWithWhereWithoutChunksInput = {
+    where?: BookWhereInput
+    data: XOR<BookUpdateWithoutChunksInput, BookUncheckedUpdateWithoutChunksInput>
+  }
+
+  export type BookUpdateWithoutChunksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    authors?: AuthorUpdateManyWithoutBooksNestedInput
+  }
+
+  export type BookUncheckedUpdateWithoutChunksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn10?: NullableStringFieldUpdateOperationsInput | string | null
+    isbn13?: NullableStringFieldUpdateOperationsInput | string | null
+    publishYear?: NullableIntFieldUpdateOperationsInput | number | null
+    publisher?: NullableStringFieldUpdateOperationsInput | string | null
+    language?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
+    sourceTags?: NullableJsonNullValueInput | InputJsonValue
+    sourceUrls?: NullableJsonNullValueInput | InputJsonValue
+    rawData?: NullableJsonNullValueInput | InputJsonValue
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    authors?: AuthorUncheckedUpdateManyWithoutBooksNestedInput
   }
 
   export type BookCreateWithoutAuthorsInput = {
@@ -26663,6 +28536,9 @@ export namespace Prisma {
     lastSyncedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+    chunks?: BookChunkCreateNestedManyWithoutBookInput
   }
 
   export type BookUncheckedCreateWithoutAuthorsInput = {
@@ -26683,6 +28559,9 @@ export namespace Prisma {
     lastSyncedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+    chunks?: BookChunkUncheckedCreateNestedManyWithoutBookInput
   }
 
   export type BookCreateOrConnectWithoutAuthorsInput = {
@@ -26727,6 +28606,8 @@ export namespace Prisma {
     lastSyncedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
     createdAt?: DateTimeFilter<"Book"> | Date | string
     updatedAt?: DateTimeFilter<"Book"> | Date | string
+    embeddingModel?: StringNullableFilter<"Book"> | string | null
+    embeddedAt?: DateTimeNullableFilter<"Book"> | Date | string | null
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -27675,31 +29556,81 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type BookChunkCreateManyBookInput = {
+    id?: string
+    chunkIndex: number
+    content: string
+    tokenCount?: number | null
+    sourceUrl?: string | null
+    createdAt?: Date | string
+    embeddingModel?: string | null
+    embeddedAt?: Date | string | null
+  }
+
   export type AuthorUpdateWithoutBooksInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type AuthorUncheckedUpdateWithoutBooksInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type AuthorUncheckedUpdateManyWithoutBooksInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
-    normalizedName?: NullableStringFieldUpdateOperationsInput | string | null
+    normalizedName?: StringFieldUpdateOperationsInput | string
     openLibraryKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkUpdateWithoutBookInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkUncheckedUpdateWithoutBookInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type BookChunkUncheckedUpdateManyWithoutBookInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chunkIndex?: IntFieldUpdateOperationsInput | number
+    content?: StringFieldUpdateOperationsInput | string
+    tokenCount?: NullableIntFieldUpdateOperationsInput | number | null
+    sourceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type BookUpdateWithoutAuthorsInput = {
@@ -27720,6 +29651,9 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    chunks?: BookChunkUpdateManyWithoutBookNestedInput
   }
 
   export type BookUncheckedUpdateWithoutAuthorsInput = {
@@ -27740,6 +29674,9 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    chunks?: BookChunkUncheckedUpdateManyWithoutBookNestedInput
   }
 
   export type BookUncheckedUpdateManyWithoutAuthorsInput = {
@@ -27760,6 +29697,8 @@ export namespace Prisma {
     lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
 

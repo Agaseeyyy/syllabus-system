@@ -11,6 +11,7 @@ const {
   isAuthenticated,
 } = require("./src/middlewares/auth.middleware");
 const errorHandler = require("./src/middlewares/error.middleware");
+const { startBookSyncJob } = require("./src/modules/book-sync/jobs/book-sync.job");
 
 const app = express();
 
@@ -33,5 +34,8 @@ app.use(isAuthenticated);
 app.use("/", indexRouter);
 
 app.use(errorHandler);
+
+// Register background jobs once at startup
+startBookSyncJob();
 
 module.exports = app;

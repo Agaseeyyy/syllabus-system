@@ -218,7 +218,13 @@ model Book {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  embedding      Unsupported("vector(384)")?
+  embeddingModel String?
+  embeddedAt     DateTime?
+
   authors Author[]
+
+  chunks BookChunk[]
 
   @@index([title])
   @@index([isbn10])
@@ -227,18 +233,40 @@ model Book {
   @@map("book")
 }
 
+model BookChunk {
+  id         String   @id @default(cuid())
+  bookId     String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chunkIndex Int
+  content    String
+  tokenCount Int?
+  sourceUrl  String?
+  createdAt  DateTime @default(now())
+
+  embedding      Unsupported("vector(384)")?
+  embeddingModel String?
+  embeddedAt     DateTime?
+
+  @@index([bookId])
+  @@map("book_chunk")
+}
+
 model Author {
   id             String   @id @default(cuid())
   name           String
-  normalizedName String?
+  normalizedName String
   openLibraryKey String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  embedding      Unsupported("vector(384)")?
+  embeddingModel String?
+  embeddedAt     DateTime?
+
   books Book[]
 
+  @@unique([normalizedName])
   @@index([name])
-  @@index([normalizedName])
   @@map("author")
 }
 
