@@ -14,6 +14,9 @@ const {
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/app-error.utils");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
+const bookLookupService = require("../book-lookup/bookLookup.service");
+const { lookupBookFunctionDeclaration } = require("../book-lookup/bookLookup.tools");
+const { DEFAULT_MAX_RESULTS } = require("../book-lookup/bookLookup.constants");
 
 const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -22,6 +25,17 @@ const genai = new GoogleGenAI({
       attempts: 10,
     },
   },
+});
+
+const PRIMARY_MODEL = "gemma-4-31b-it";
+const FALLBACK_TOOL_MODEL = "gemini-2.0-flash";
+
+// Zod schema for tool-call arguments (defense in depth — the SDK already
+// validates against the function declaration, but we re-validate before
+// executing the tool).
+const toolArgsSchema = z.object({
+  query: z.string().min(1, "query must not be empty"),
+  maxResults: z.number().int().min(1).max(10).optional(),
 });
 
 async function generateSyllabusSuggestion({
@@ -34,6 +48,7 @@ async function generateSyllabusSuggestion({
   courseDescription,
   yearLevel,
   selectedPO,
+  withBookLookup = false,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -108,6 +123,7 @@ async function generateSyllabusSuggestion({
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
         : jsonShapeGuide,
+    withBookLookup,
   });
 
   const syllabusPrompt = getSyllabusPrompt({
@@ -119,16 +135,27 @@ async function generateSyllabusSuggestion({
     targetSection: mode === "section" ? targetSection : undefined,
   });
 
-  const result = await withRetry(() =>
-    generateOnce({
-      systemPrompt,
-      syllabusPrompt,
-      responseSchema,
-      zodSchema,
-      structure,
-      schemaOptions,
-    }),
-  );
+  const result = withBookLookup
+    ? await withRetry(() =>
+        generateWithBookLookup({
+          systemPrompt,
+          syllabusPrompt,
+          responseSchema,
+          zodSchema,
+          structure,
+          schemaOptions,
+        }),
+      )
+    : await withRetry(() =>
+        generateOnce({
+          systemPrompt,
+          syllabusPrompt,
+          responseSchema,
+          zodSchema,
+          structure,
+          schemaOptions,
+        }),
+      );
 
   const suggestion =
     mode === "section"
@@ -141,9 +168,17 @@ async function generateSyllabusSuggestion({
     suggestion,
     sources: result.sources,
     templateStructure: template?.structure,
+    usedBookLookup: Boolean(result.usedBookLookup),
+    books: result.books ?? [],
   };
 }
 
+/**
+ * Single-turn streaming generation. Unchanged from the original path —
+ * kept identical to preserve existing behaviour when `withBookLookup` is
+ * false. Also used as a fallback when the two-turn path decides not to
+ * call the tool.
+ */
 async function generateOnce({
   systemPrompt,
   syllabusPrompt,
@@ -153,7 +188,7 @@ async function generateOnce({
   schemaOptions,
 }) {
   const stream = await genai.models.generateContentStream({
-    model: "gemma-4-31b-it",
+    model: PRIMARY_MODEL,
     contents: syllabusPrompt,
     config: {
       systemInstruction: systemPrompt,
@@ -168,6 +203,261 @@ async function generateOnce({
     },
   });
 
+  const { text, sources } = await consumeStream(stream, zodSchema, structure, schemaOptions);
+  return { text, sources, usedBookLookup: false, books: [] };
+}
+
+/**
+ * Two-turn generation with `lookup_book` tool calling.
+ *
+ * Turn 1: ask the model (non-streaming) which book to look up.
+ *   - Use `functionDeclarations` only — no `responseSchema` / `responseMimeType`.
+ *   - If the model declines to call a tool, or calls a different tool, fall
+ *     back to the single-turn `googleSearch` path.
+ *   - If the primary model rejects function declarations, retry once with
+ *     `gemini-2.0-flash` for the first turn only.
+ *
+ * Turn 2: stream the final syllabus JSON, attaching the function response
+ * to the conversation and validating against the syllabus responseSchema.
+ */
+async function generateWithBookLookup({
+  systemPrompt,
+  syllabusPrompt,
+  responseSchema,
+  zodSchema,
+  structure,
+  schemaOptions,
+}) {
+  let firstTurn;
+  try {
+    firstTurn = await callModelForToolCall({
+      model: PRIMARY_MODEL,
+      systemPrompt,
+      syllabusPrompt,
+    });
+  } catch (primaryError) {
+    const shouldFallback = isLikelyUnsupportedFunctionCallError(primaryError);
+    if (!shouldFallback) {
+      throw primaryError;
+    }
+
+    console.warn(
+      `[ai.service] ${PRIMARY_MODEL} rejected function declarations; retrying first turn with ${FALLBACK_TOOL_MODEL}.`,
+      primaryError?.message,
+    );
+
+    try {
+      firstTurn = await callModelForToolCall({
+        model: FALLBACK_TOOL_MODEL,
+        systemPrompt,
+        syllabusPrompt,
+      });
+    } catch (fallbackError) {
+      console.warn(
+        "[ai.service] Fallback tool-call model also failed; falling back to single-turn googleSearch path.",
+        fallbackError?.message,
+      );
+      return await generateOnce({
+        systemPrompt,
+        syllabusPrompt,
+        responseSchema,
+        zodSchema,
+        structure,
+        schemaOptions,
+      });
+    }
+  }
+
+  const functionCall = extractLookupBookCall(firstTurn);
+
+  if (!functionCall) {
+    // Model did not call the tool. Fall back to the standard single-turn
+    // path with googleSearch grounding.
+    return await generateOnce({
+      systemPrompt,
+      syllabusPrompt,
+      responseSchema,
+      zodSchema,
+      structure,
+      schemaOptions,
+    });
+  }
+
+  let toolArgs;
+  try {
+    toolArgs = toolArgsSchema.parse(functionCall.args ?? {});
+  } catch (validationError) {
+    console.error(
+      "[ai.service] lookup_book arguments failed Zod validation; falling back to single-turn path.",
+      validationError,
+    );
+    return await generateOnce({
+      systemPrompt,
+      syllabusPrompt,
+      responseSchema,
+      zodSchema,
+      structure,
+      schemaOptions,
+    });
+  }
+
+  let books = [];
+  try {
+    books = await bookLookupService.searchBooks({
+      query: toolArgs.query,
+      limit: toolArgs.maxResults ?? DEFAULT_MAX_RESULTS,
+    });
+  } catch (toolError) {
+    console.error("[ai.service] lookup_book tool execution failed:", toolError);
+    return await generateOnce({
+      systemPrompt,
+      syllabusPrompt,
+      responseSchema,
+      zodSchema,
+      structure,
+      schemaOptions,
+    });
+  }
+
+  const contents = [
+    { role: "user", parts: [{ text: syllabusPrompt }] },
+    {
+      role: "model",
+      parts: [{ functionCall: { name: functionCall.name, args: functionCall.args ?? {} } }],
+    },
+    {
+      role: "function",
+      parts: [
+        {
+          functionResponse: {
+            name: functionCall.name,
+            response: { books },
+          },
+        },
+      ],
+    },
+  ];
+
+  let stream;
+  try {
+    stream = await genai.models.generateContentStream({
+      model: PRIMARY_MODEL,
+      contents,
+      config: {
+        systemInstruction: systemPrompt,
+        tools: [{ functionDeclarations: [lookupBookFunctionDeclaration] }],
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.MINIMAL,
+        },
+        responseMimeType: "application/json",
+        responseSchema,
+        temperature: 0.2,
+        maxOutputTokens: 16000,
+      },
+    });
+  } catch (secondTurnError) {
+    // If the second turn fails with the same tool-related error, fall back
+    // to the single-turn path so the user still gets a syllabus.
+    if (isLikelyUnsupportedFunctionCallError(secondTurnError)) {
+      console.warn(
+        "[ai.service] Second turn rejected function-call history; falling back to single-turn path.",
+        secondTurnError?.message,
+      );
+      return await generateOnce({
+        systemPrompt,
+        syllabusPrompt,
+        responseSchema,
+        zodSchema,
+        structure,
+        schemaOptions,
+      });
+    }
+    throw secondTurnError;
+  }
+
+  const { text, sources } = await consumeStream(
+    stream,
+    zodSchema,
+    structure,
+    schemaOptions,
+  );
+  return { text, sources, usedBookLookup: true, books };
+}
+
+/**
+ * Non-streaming call that asks the model which book(s) to look up.
+ * Returns the raw `GenerateContentResponse` from the SDK.
+ */
+async function callModelForToolCall({ model, systemPrompt, syllabusPrompt }) {
+  return await genai.models.generateContent({
+    model,
+    contents: syllabusPrompt,
+    config: {
+      systemInstruction: systemPrompt,
+      tools: [{ functionDeclarations: [lookupBookFunctionDeclaration] }],
+      thinkingConfig: {
+        thinkingLevel: ThinkingLevel.MINIMAL,
+      },
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+    },
+  });
+}
+
+/**
+ * Walk the candidate parts looking for a `lookup_book` function call.
+ * Returns `{ name, args }` or `null` if no matching call was found.
+ */
+function extractLookupBookCall(result) {
+  const parts =
+    result?.candidates?.[0]?.content?.parts ??
+    result?.response?.candidates?.[0]?.content?.parts ??
+    [];
+
+  for (const part of parts) {
+    if (!part?.functionCall) continue;
+
+    const { name, args } = part.functionCall;
+    if (name !== lookupBookFunctionDeclaration.name) continue;
+
+    return { name, args: args ?? {} };
+  }
+
+  return null;
+}
+
+/**
+ * Heuristic — does this error suggest the model rejected function calling?
+ * Covers common Google GenAI error shapes: invalid argument, unsupported,
+ * bad request, etc.
+ */
+function isLikelyUnsupportedFunctionCallError(error) {
+  if (!error) return false;
+
+  const status = error?.status ?? error?.code;
+  const message = String(error?.message ?? "").toLowerCase();
+
+  if (status === 400 || status === "INVALID_ARGUMENT") {
+    return (
+      message.includes("function") ||
+      message.includes("tool") ||
+      message.includes("unsupported")
+    );
+  }
+
+  return (
+    message.includes("function calling") ||
+    message.includes("function declaration") ||
+    message.includes("tools") && message.includes("not supported") ||
+    message.includes("does not support")
+  );
+}
+
+/**
+ * Consume a content stream, accumulate text + grounding sources, then parse
+ * and Zod-validate the final payload against the syllabus responseSchema.
+ */
+async function consumeStream(stream, zodSchema, structure, schemaOptions) {
   let rawText = "";
   const sourceMap = new Map();
 

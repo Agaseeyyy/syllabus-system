@@ -17,12 +17,14 @@ export async function generateSyllabusAiSuggestion({
   targetSection,
   currentContents,
   instruction,
+  withBookLookup,
 }: {
   syllabusId: string;
   mode: "full" | "section";
   targetSection?: string;
   currentContents: SyllabusContents;
   instruction?: string;
+  withBookLookup?: boolean;
 }): Promise<{ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
@@ -37,6 +39,7 @@ export async function generateSyllabusAiSuggestion({
         targetSection,
         currentContents,
         instruction,
+        withBookLookup,
       }),
     });
 

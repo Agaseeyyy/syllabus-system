@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { BotIcon, Sparkles } from "lucide-react";
+import { BotIcon } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -22,6 +22,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
 import { inferCopilotContext } from "@/modules/syllabus/utils/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
+import { SuggestedBooksPanel } from "./suggested-books-panel";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
 export function AICopilotPanel({
@@ -37,6 +38,15 @@ export function AICopilotPanel({
   fullDraftReviewBannerCount,
   onDismissFullDraftBanner,
   onReviewSuggestions,
+
+  // --- Chunk 4: Suggested books ---
+  suggestedBooks = [],
+  isSuggestingBooks = false,
+  suggestBooksError = null,
+  bookQuery = "",
+  onBookQueryChange,
+  onSearchBooks,
+  onAddBookToReferences,
 }: AICopilotPanelProps) {
   const context = useMemo(
     () => inferCopilotContext(activeSection),
@@ -193,6 +203,19 @@ export function AICopilotPanel({
             Finish the in-progress section regeneration before running a full
             draft.
           </p>
+        ) : null}
+
+        {/* --- Chunk 4: Suggested books panel --- */}
+        {canUseAi ? (
+          <SuggestedBooksPanel
+            books={suggestedBooks}
+            isLoading={isSuggestingBooks}
+            error={suggestBooksError}
+            query={bookQuery}
+            onQueryChange={onBookQueryChange ?? (() => {})}
+            onSearch={onSearchBooks ?? (() => {})}
+            onAdd={onAddBookToReferences ?? (() => {})}
+          />
         ) : null}
       </section>
     </div>

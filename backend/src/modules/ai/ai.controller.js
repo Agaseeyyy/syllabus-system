@@ -4,8 +4,10 @@ const aiService = require("./ai.service");
 async function generateSyllabusSuggestion(req, res, next) {
   try {
     console.log("req.body", req.body);
+    const { withBookLookup = false, ...rest } = req.body ?? {};
     const result = await aiService.generateSyllabusSuggestion({
-      ...req.body,
+      ...rest,
+      withBookLookup: Boolean(withBookLookup),
     });
 
     res.status(200).json(result);

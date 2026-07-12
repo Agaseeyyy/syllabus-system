@@ -2,6 +2,7 @@ import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
 
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";
+import type { BookSearchResult } from "@/modules/syllabus/actions/search-books.action";
 
 export type CopilotContext =
   | "framework"
@@ -23,6 +24,15 @@ export type AICopilotPanelProps = {
   fullDraftReviewBannerCount: number | null;
   onDismissFullDraftBanner: () => void;
   onReviewSuggestions: () => void;
+
+  // --- Chunk 4: Suggested books panel ---
+  suggestedBooks?: BookSearchResult[];
+  isSuggestingBooks?: boolean;
+  suggestBooksError?: string | null;
+  bookQuery?: string;
+  onBookQueryChange?: (q: string) => void;
+  onSearchBooks?: () => void;
+  onAddBookToReferences?: (book: BookSearchResult) => void;
 };
 
 export type SyllabusAiSuggestion = {
@@ -30,6 +40,8 @@ export type SyllabusAiSuggestion = {
   targetSection?: string;
   suggestion: Partial<SyllabusContents>;
   sources?: { title: string; uri: string }[];
+  usedBookLookup?: boolean;
+  books?: BookSearchResult[];
 };
 
 export type ReplaceContentConfirm = {

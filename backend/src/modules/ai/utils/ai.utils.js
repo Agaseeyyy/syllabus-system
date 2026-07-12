@@ -29,6 +29,7 @@ function getSystemPrompt({
   currentYear,
   selectedPO,
   jsonShapeGuide,
+  withBookLookup = false,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -84,6 +85,14 @@ ${selectedPOText}
 
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
+${
+  withBookLookup
+    ? `\nTOOLS:
+- You have access to a \`lookup_book\` tool that searches the local school library catalog.
+- Call it when the syllabus needs a primary textbook, supplementary reading, or reference material; you may call it at most once.
+- After receiving the book results, continue and produce the full syllabus JSON in your final answer (do NOT echo the tool result back).`
+    : ""
+}
 `;
 }
 

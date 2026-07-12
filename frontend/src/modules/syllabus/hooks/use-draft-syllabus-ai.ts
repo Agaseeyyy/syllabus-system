@@ -5,6 +5,7 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import { searchBooksAction } from "@/modules/syllabus/actions/search-books.action";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import {
   filterSuggestionToInlineAiCopilotSections,
@@ -21,6 +22,9 @@ import type {
   SyllabusDraft,
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
+import type { BookSearchResult } from "@/modules/syllabus/actions/search-books.action";
+import type { SyllabusDraft as SyllabusDraftT } from "@/modules/syllabus/types/syllabus";
+import { formatBookReference } from "@/modules/syllabus/components/ai-copilot/suggested-books-panel";
 
 export function useDraftSyllabusAi({
   syllabi,
@@ -45,6 +49,12 @@ export function useDraftSyllabusAi({
   const [isGeneratingFull, setIsGeneratingFull] = useState(false);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
+
+  // --- Chunk 4: Suggested books ---
+  const [suggestedBooks, setSuggestedBooks] = useState<BookSearchResult[]>([]);
+  const [isSuggestingBooks, setIsSuggestingBooks] = useState(false);
+  const [suggestBooksError, setSuggestBooksError] = useState<string | null>(null);
+  const [bookQuery, setBookQuery] = useState("");
 
   const pendingAiByKey = useMemo(
     () => filterSuggestionToInlineAiCopilotSections(pendingByKey, sections),
@@ -116,6 +126,55 @@ export function useDraftSyllabusAi({
     [editableSectionIds, form, sections, syllabi.id, syllabi.selectedProgramOutcomes.length],
   );
 
+  // --- Chunk 4: suggestBooks (manual lookup) ---
+  const suggestBooks = useCallback(
+    async (query: string) => {
+      if (!query.trim()) {
+        setSuggestBooksError("Enter a search query");
+        return;
+      }
+      setIsSuggestingBooks(true);
+      setSuggestBooksError(null);
+      const result = await searchBooksAction(query);
+      setIsSuggestingBooks(false);
+      if (!result.ok) {
+        setSuggestBooksError(result.error);
+        return;
+      }
+      setSuggestedBooks(result.books);
+      if (result.books.length === 0) {
+        toast.message("No books found for that query.");
+      }
+    },
+    [],
+  );
+
+  // --- Chunk 4: addBookToReferences ---
+  const addBookToReferences = useCallback(
+    (book: BookSearchResult) => {
+      const refStr = formatBookReference(book);
+      const current = form.getValues("contents");
+      const refs = current.references;
+
+      if (Array.isArray(refs)) {
+        toast.error(
+          "This syllabus uses structured reference rows. Please copy the book details manually.",
+        );
+        return;
+      }
+
+      const updatedRef = refs ? `${refs}\n${refStr}` : refStr;
+      const updated = { ...current, references: updatedRef };
+      form.setValue("contents", updated, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+      toast.success(`Added "${book.title}" to references`);
+    },
+    [form],
+  );
+
   const runFullDraftGenerate = useCallback(async (): Promise<boolean> => {
     if (syllabi.selectedProgramOutcomes.length === 0) {
       toast.error("Select at least one program outcome first");
@@ -127,6 +186,7 @@ export function useDraftSyllabusAi({
       mode: "full",
       currentContents: normalizeContentsForTemplate(form.getValues("contents")),
       instruction: fullDraftInstruction.trim() || undefined,
+      withBookLookup: true,
     });
     setIsGeneratingFull(false);
     if (!result.ok) {
@@ -139,6 +199,10 @@ export function useDraftSyllabusAi({
     if (count === 0) {
       toast.message("No AI-assisted sections in the response (metadata fields were skipped).");
       return false;
+    }
+    // If the response includes books, store them for the suggested-books panel
+    if (Array.isArray(result.data.books)) {
+      setSuggestedBooks(result.data.books);
     }
     setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
     setFullDraftBannerCount(count);
@@ -167,7 +231,7 @@ export function useDraftSyllabusAi({
       if (hasExistingAiTargets(current, payload)) {
         setReplaceConfirm({
           title: "Replace existing content?",
-          description: `This will replace content in “${sectionId}” with the AI suggestion.`,
+          description: `This will replace content in "${sectionId}" with the AI suggestion.`,
           onConfirm: apply,
         });
         return;
@@ -228,5 +292,14 @@ export function useDraftSyllabusAi({
     runFullDraftGenerate,
     dismissFullDraftBanner,
     reviewPendingSuggestions,
+
+    // --- Chunk 4: Suggested books ---
+    suggestedBooks,
+    isSuggestingBooks,
+    suggestBooksError,
+    bookQuery,
+    setBookQuery,
+    suggestBooks,
+    addBookToReferences,
   };
 }
