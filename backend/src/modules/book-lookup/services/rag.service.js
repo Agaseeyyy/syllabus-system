@@ -1,8 +1,9 @@
 const { prisma } = require("../../../config/db");
 const { Prisma } = require("../../../config/generated/prisma");
 const { embedTexts } = require("./embedding.service");
-const { extractTextFromUrl } = require("./pdfExtractor.service");
+const { extractTextFromUrl } = require("./contentExtractor.service");
 const { chunkText } = require("./textChunker.service");
+const crypto = require("crypto");
 
 const EMBEDDING_MODEL = "Xenova/all-MiniLM-L6-v2";
 
@@ -31,11 +32,12 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null) {
   let created = 0;
   for (let i = 0; i < chunks.length; i++) {
     const vecStr = `[${vectors[i].join(",")}]`;
+    const chunkId = crypto.randomUUID();
     try {
       await prisma.$executeRaw(
         Prisma.sql`
-          INSERT INTO book_chunk ("bookId", "chunkIndex", content, "tokenCount", "sourceUrl", embedding, "embeddingModel", "embeddedAt")
-          VALUES (${bookId}, ${chunks[i].index}, ${chunks[i].content}, ${chunks[i].tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${EMBEDDING_MODEL}, NOW())
+          INSERT INTO book_chunk (id, "bookId", "chunkIndex", content, "tokenCount", "sourceUrl", embedding, "embeddingModel", "embeddedAt")
+          VALUES (${chunkId}, ${bookId}, ${chunks[i].index}, ${chunks[i].content}, ${chunks[i].tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${EMBEDDING_MODEL}, NOW())
         `
       );
       created += 1;
