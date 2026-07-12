@@ -26,6 +26,7 @@ const {
 } = require("../../book-lookup/repositories/embedding.repository");
 const { generateKeywords } = require("./keywordGenerator.service");
 const { ingestBookContent } = require("../../book-lookup/services/rag.service");
+const { extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/services/contentExtractor.service");
 
 const {
   DEFAULT_EMBEDDING_MODEL,
@@ -329,7 +330,10 @@ async function ingestContentForBooks({ batchSize = 50 } = {}) {
   const books = await prisma.book.findMany({
     where: {
       chunks: { none: {} },
-      description: { not: null },
+      OR: [
+        { description: { not: null } },
+        { sourceUrls: { not: [] } },
+      ],
     },
     take: batchSize,
   });
@@ -371,6 +375,49 @@ async function purgeStaleBooks() {
   return deleted.count;
 }
 
+async function backfillDescriptions({ batchSize = 20 } = {}) {
+  const books = await prisma.book.findMany({
+    where: {
+      description: null,
+      sourceUrls: { not: [] },
+    },
+    take: batchSize,
+  });
+
+  let updated = 0;
+  for (const book of books) {
+    const urls = book.sourceUrls || [];
+    let gotDescription = false;
+
+    for (const url of urls) {
+      if (url.includes("handle.net")) continue;
+
+      try {
+        const result = await extractViaBrowser(url);
+        if (result?.rawHtml) {
+          const desc = extractDescriptionFromHtml(result.rawHtml);
+          if (desc && desc.length > 50) {
+            await prisma.book.update({
+              where: { id: book.id },
+              data: { description: desc },
+            });
+            console.log(`[bookSync] Backfilled description for "${book.title}" (${desc.length} chars)`);
+            updated += 1;
+            gotDescription = true;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!gotDescription) {
+      console.log(`[bookSync] No description found for "${book.title}"`);
+    }
+  }
+
+  return { descriptionsBackfilled: updated };
+}
+
 async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } = {}) {
   await purgeStaleBooks();
 
@@ -408,10 +455,11 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
     }
   }
 
+  const descResult = await backfillDescriptions({ batchSize: 50 });
   const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
   const contentResult = await ingestContentForBooks({ batchSize: 10 });
 
-  return { syncResults: results, embeddingResult, contentResult };
+  return { syncResults: results, descResult, embeddingResult, contentResult };
 }
 
 async function backfillEmbeddings({ batchSize = 50 } = {}) {
@@ -464,6 +512,7 @@ module.exports = {
   syncBooksFromOfficialLibrary,
   runBookSync,
   backfillEmbeddings,
+  backfillDescriptions,
   purgeStaleBooks,
   ingestContentForBooks,
 };
