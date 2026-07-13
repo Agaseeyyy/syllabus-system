@@ -1,17 +1,42 @@
 const { prisma } = require("../../../config/db");
 const { Prisma } = require("../../../config/generated/prisma");
 const { embedTexts } = require("./embedding.service");
-const { extractTextFromUrl } = require("./contentExtractor.service");
+const { fetchWithTimeout, extractTextFromHtml } = require("./contentExtractor.service");
 const { chunkText } = require("./textChunker.service");
 const crypto = require("crypto");
 
 const EMBEDDING_MODEL = "Xenova/all-MiniLM-L6-v2";
 
+async function extractTextFast(url) {
+  if (!url || url.includes("handle.net")) return null;
+
+  try {
+    const response = await fetchWithTimeout(url, { timeout: 15000 });
+    const contentType = response.headers.get("content-type") || "";
+
+    if (contentType.includes("text/html") || contentType.includes("text/plain")) {
+      const html = await response.text();
+      if (html.length > 10 * 1024 * 1024) return null;
+      return await extractTextFromHtml(html, url);
+    }
+
+    if (contentType.includes("application/pdf") || contentType.includes("octet-stream")) {
+      const pdfParse = require("pdf-parse");
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.length > 50 * 1024 * 1024) return null;
+      const result = await pdfParse(buffer, { max: 200 });
+      return { text: result.text || "", type: "pdf" };
+    }
+  } catch (_) {}
+
+  return null;
+}
+
 async function ingestBookContent(bookId, sourceUrls = [], description = null) {
   let allText = "";
 
   for (const url of sourceUrls || []) {
-    const result = await extractTextFromUrl(url);
+    const result = await extractTextFast(url);
     if (result?.text) {
       allText += result.text + "\n\n";
     }
@@ -30,19 +55,22 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null) {
   const vectors = await embedTexts(texts);
 
   let created = 0;
-  for (let i = 0; i < chunks.length; i++) {
-    const vecStr = `[${vectors[i].join(",")}]`;
-    const chunkId = crypto.randomUUID();
+  const BATCH_SIZE = 50;
+  for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
+    const batch = chunks.slice(i, i + BATCH_SIZE);
+    const values = batch.map((chunk, j) => {
+      const vecStr = `[${vectors[i + j].join(",")}]`;
+      const chunkId = crypto.randomUUID();
+      return Prisma.sql`(${chunkId}, ${bookId}, ${chunk.index}, ${chunk.content}, ${chunk.tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${EMBEDDING_MODEL}, NOW())`;
+    });
+
     try {
       await prisma.$executeRaw(
-        Prisma.sql`
-          INSERT INTO book_chunk (id, "bookId", "chunkIndex", content, "tokenCount", "sourceUrl", embedding, "embeddingModel", "embeddedAt")
-          VALUES (${chunkId}, ${bookId}, ${chunks[i].index}, ${chunks[i].content}, ${chunks[i].tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${EMBEDDING_MODEL}, NOW())
-        `
+        Prisma.sql`INSERT INTO book_chunk (id, "bookId", "chunkIndex", content, "tokenCount", "sourceUrl", embedding, "embeddingModel", "embeddedAt") VALUES ${Prisma.join(values)}`
       );
-      created += 1;
+      created += batch.length;
     } catch (err) {
-      console.warn(`[rag] Failed to insert chunk ${i} for book ${bookId}:`, err.message);
+      console.warn(`[rag] Failed to insert chunk batch for book ${bookId}:`, err.message);
     }
   }
 
