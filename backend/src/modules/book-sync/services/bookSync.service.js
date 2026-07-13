@@ -26,7 +26,7 @@ const {
 } = require("../../book-lookup/repositories/embedding.repository");
 const { generateKeywords } = require("./keywordGenerator.service");
 const { ingestBookContent } = require("../../book-lookup/services/rag.service");
-const { extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/services/contentExtractor.service");
+const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/services/contentExtractor.service");
 
 const {
   DEFAULT_EMBEDDING_MODEL,
@@ -326,7 +326,7 @@ async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 }
   return { jobId: job.id, fetched, created, updated, failed };
 }
 
-async function ingestContentForBooks({ batchSize = 50 } = {}) {
+async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
   const books = await prisma.book.findMany({
     where: {
       chunks: { none: {} },
@@ -338,22 +338,32 @@ async function ingestContentForBooks({ batchSize = 50 } = {}) {
     take: batchSize,
   });
 
+  if (books.length === 0) return { booksIngested: 0 };
+
   let ingested = 0;
-  for (const book of books) {
-    try {
-      const result = await ingestBookContent(
-        book.id,
-        book.sourceUrls || [],
-        book.description,
-      );
-      if (result.chunksCreated > 0) {
-        ingested += 1;
-        console.log(`[bookSync] Ingested ${result.chunksCreated} chunks for "${book.title}"`);
+  let idx = 0;
+
+  async function processNext() {
+    while (idx < books.length) {
+      const book = books[idx++];
+      try {
+        const result = await ingestBookContent(
+          book.id,
+          book.sourceUrls || [],
+          book.description,
+        );
+        if (result.chunksCreated > 0) {
+          ingested += 1;
+          console.log(`[bookSync] Ingested ${result.chunksCreated} chunks for "${book.title}"`);
+        }
+      } catch (err) {
+        console.warn(`[bookSync] Content ingestion failed for "${book.title}":`, err.message);
       }
-    } catch (err) {
-      console.warn(`[bookSync] Content ingestion failed for "${book.title}":`, err.message);
     }
   }
+
+  const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
+  await Promise.all(workers);
 
   return { booksIngested: ingested };
 }
@@ -375,7 +385,7 @@ async function purgeStaleBooks() {
   return deleted.count;
 }
 
-async function backfillDescriptions({ batchSize = 20 } = {}) {
+async function backfillDescriptions({ batchSize = 20, concurrency = 5 } = {}) {
   const books = await prisma.book.findMany({
     where: {
       description: null,
@@ -384,36 +394,59 @@ async function backfillDescriptions({ batchSize = 20 } = {}) {
     take: batchSize,
   });
 
+  if (books.length === 0) return { descriptionsBackfilled: 0 };
+
   let updated = 0;
-  for (const book of books) {
-    const urls = book.sourceUrls || [];
-    let gotDescription = false;
+  let idx = 0;
 
-    for (const url of urls) {
-      if (url.includes("handle.net")) continue;
+  async function processNext() {
+    while (idx < books.length) {
+      const book = books[idx++];
+      const urls = (book.sourceUrls || []).filter((u) => !u.includes("handle.net"));
 
-      try {
-        const result = await extractViaBrowser(url);
-        if (result?.rawHtml) {
-          const desc = extractDescriptionFromHtml(result.rawHtml);
-          if (desc && desc.length > 50) {
-            await prisma.book.update({
-              where: { id: book.id },
-              data: { description: desc },
-            });
-            console.log(`[bookSync] Backfilled description for "${book.title}" (${desc.length} chars)`);
-            updated += 1;
-            gotDescription = true;
-            break;
+      for (const url of urls) {
+        try {
+          let html = null;
+
+          try {
+            const response = await fetchWithTimeout(url, { timeout: 15000 });
+            const contentType = response.headers.get("content-type") || "";
+            if (contentType.includes("text/html")) {
+              html = await response.text();
+              if (html.length < 5000 && /challenge|captcha|bot|cookie/i.test(html)) {
+                html = null;
+              }
+            }
+          } catch (_) {}
+
+          if (html && !extractDescriptionFromHtml(html)) {
+            html = null;
           }
-        }
-      } catch (_) {}
-    }
 
-    if (!gotDescription) {
-      console.log(`[bookSync] No description found for "${book.title}"`);
+          if (!html) {
+            const result = await extractViaBrowser(url).catch(() => null);
+            html = result?.rawHtml;
+          }
+
+          if (html) {
+            const desc = extractDescriptionFromHtml(html);
+            if (desc && desc.length > 50) {
+              await prisma.book.update({
+                where: { id: book.id },
+                data: { description: desc },
+              });
+              console.log(`[bookSync] Backfilled description for "${book.title}" (${desc.length} chars)`);
+              updated += 1;
+              break;
+            }
+          }
+        } catch (_) {}
+      }
     }
   }
+
+  const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
+  await Promise.all(workers);
 
   return { descriptionsBackfilled: updated };
 }
