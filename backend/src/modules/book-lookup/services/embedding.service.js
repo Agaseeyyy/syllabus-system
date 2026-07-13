@@ -39,9 +39,13 @@ async function embedTexts(texts) {
   const ext = await getExtractor();
   const embeddings = [];
 
-  for (const text of texts) {
-    const output = await ext(text, { pooling: "mean", normalize: true });
-    embeddings.push(Array.from(output.data));
+  const BATCH_SIZE = 32;
+  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+    const batch = texts.slice(i, i + BATCH_SIZE);
+    for (const text of batch) {
+      const output = await ext(text, { pooling: "mean", normalize: true });
+      embeddings.push(Array.from(output.data));
+    }
   }
 
   return embeddings;
