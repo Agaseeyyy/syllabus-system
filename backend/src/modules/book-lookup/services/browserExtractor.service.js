@@ -1,8 +1,7 @@
-const NAV_TIMEOUT_MS = 25000;
-const MIN_DELAY_MS = 500;
-const MAX_DELAY_MS = 1500;
+const NAV_TIMEOUT_MS = 20000;
 
 let browserPromise = null;
+let contextPromise = null;
 
 async function getBrowser() {
   if (browserPromise) return browserPromise;
@@ -17,23 +16,28 @@ async function getBrowser() {
   return browserPromise;
 }
 
-function randomDelay() {
-  return MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS);
+async function getContext() {
+  if (contextPromise) return contextPromise;
+
+  contextPromise = (async () => {
+    const browser = await getBrowser();
+    return browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      locale: "en-US",
+    });
+  })();
+
+  return contextPromise;
 }
 
 async function fetchWithBrowser(url, { timeout = NAV_TIMEOUT_MS } = {}) {
-  const browser = await getBrowser();
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 720 },
-    locale: "en-US",
-  });
-
+  const context = await getContext();
   const page = await context.newPage();
 
   try {
     await page.route("**/*", (route) => {
       const type = route.request().resourceType();
-      if (["image", "font", "media"].includes(type)) {
+      if (["image", "font", "media", "stylesheet"].includes(type)) {
         return route.abort();
       }
       return route.continue();
@@ -44,7 +48,9 @@ async function fetchWithBrowser(url, { timeout = NAV_TIMEOUT_MS } = {}) {
       timeout,
     });
 
-    await page.waitForTimeout(randomDelay());
+    try {
+      await page.waitForLoadState("networkidle", { timeout: 10000 });
+    } catch (_) {}
 
     const title = await page.title();
     const html = await page.content();
@@ -52,14 +58,19 @@ async function fetchWithBrowser(url, { timeout = NAV_TIMEOUT_MS } = {}) {
 
     return { html, title, finalUrl };
   } finally {
-    await context.close();
+    await page.close();
   }
 }
 
 async function closeBrowser() {
+  if (contextPromise) {
+    const ctx = await contextPromise;
+    await ctx.close().catch(() => {});
+    contextPromise = null;
+  }
   if (browserPromise) {
     const browser = await browserPromise;
-    await browser.close();
+    await browser.close().catch(() => {});
     browserPromise = null;
   }
 }
