@@ -2,7 +2,7 @@ const pdfParse = require("pdf-parse");
 const TurndownService = require("turndown");
 const { fetchWithBrowser } = require("./browserExtractor.service");
 
-const FETCH_TIMEOUT_MS = 30000;
+const FETCH_TIMEOUT_MS = 15000;
 const MAX_PDF_SIZE_MB = 50;
 const MAX_PAGES = 200;
 const MAX_HTML_SIZE_MB = 10;
@@ -16,7 +16,8 @@ const turndown = new TurndownService({
 turndown.remove(["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript"]);
 
 function isBotChallenge(html, title) {
-  if (title && /client challenge/i.test(title)) return true;
+  if (title && /client challenge|just a moment|performing security/i.test(title)) return true;
+  if (/client challenge|just a moment|checking your browser|enable javascript|cf-browser-verification|performing security verification/i.test(html)) return true;
   if (html.length < BOT_CHALLENGE_MIN_SIZE && /challenge|captcha|bot|cookie/i.test(html)) return true;
   return false;
 }
@@ -125,6 +126,10 @@ async function extractTextFromUrl(url) {
     console.warn(`[contentExtractor] Unsupported content-type: ${contentType} for ${url}`);
     return null;
   } catch (err) {
+    if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|aborted/i.test(err.message)) {
+      console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message} (skipping browser fallback)`);
+      return null;
+    }
     console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message}, trying browser...`);
     return await extractViaBrowser(url);
   }
@@ -153,17 +158,31 @@ async function extractViaBrowser(url) {
 }
 
 function extractDescriptionFromHtml(html) {
-  const metaPatterns = [
-    /<meta\s+name="description"\s+content="([^"]+)"/i,
-    /<meta\s+content="([^"]+)"\s+name="description"/i,
-    /<meta\s+property="og:description"\s+content="([^"]+)"/i,
-    /<meta\s+content="([^"]+)"\s+property="og:description"/i,
+  const markdown = turndown.turndown(html);
+
+  const sectionPatterns = [
+    /(?:^|\n)##?\s*(?:About this book|About the Book)\s*\n+([\s\S]{50,3000}?)(?=\n##|\n\*\*|$)/i,
+    /(?:^|\n)##?\s*(?:Abstract|Description|Summary|Book Description)\s*\n+([\s\S]{50,2000}?)(?=\n##|\n\*\*|$)/i,
+    /\*\*(?:Abstract|Description|Summary|About this book)\*\*\s*([\s\S]{50,2000}?)(?=\n\*\*|\n##|$)/i,
+    /\[(?:Abstract|Description|Summary)\]\([^)]*\)\s*\n+\s*([\s\S]{50,2000}?)(?=\n##|\n\*\*|\n\[|$)/i,
   ];
 
-  for (const pattern of metaPatterns) {
-    const match = html.match(pattern);
-    if (match?.[1] && match[1].length > 50) {
-      return match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  for (const pattern of sectionPatterns) {
+    const match = markdown.match(pattern);
+    if (match?.[1]) {
+      const text = match[1].replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+      if (text.length > 50) {
+        return text.substring(0, 2000);
+      }
+    }
+  }
+
+  const paraPattern = /(?:This book|This volume|This comprehensive|This edited|This text|This collection|This handbook|This reference|This study|This work)\s+[\s\S]{50,2000}?(?=\n\n|\n\*\*|\n##|$)/i;
+  const paraMatch = markdown.match(paraPattern);
+  if (paraMatch?.[0]) {
+    const text = paraMatch[0].replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+    if (text.length > 50) {
+      return text.substring(0, 2000);
     }
   }
 
@@ -179,21 +198,17 @@ function extractDescriptionFromHtml(html) {
     }
   }
 
-  const markdown = turndown.turndown(html);
-
-  const mdPatterns = [
-    /(?:^|\n)##?\s*(?:Abstract|Description|Summary|Book Description)\s*\n+([\s\S]{50,2000}?)(?:\n##|\n\*\*|$)/i,
-    /\*\*(?:Abstract|Description|Summary)\*\*\s*([\s\S]{50,2000}?)(?:\n\*\*|\n##|$)/i,
-    /\[(?:Abstract|Description|Summary)\]\([^)]*\)\s*\n+\s*([\s\S]{50,2000}?)(?:\n##|\n\*\*|\n\[|$)/i,
+  const metaPatterns = [
+    /<meta\s+name="description"\s+content="([^"]+)"/i,
+    /<meta\s+content="([^"]+)"\s+name="description"/i,
+    /<meta\s+property="og:description"\s+content="([^"]+)"/i,
+    /<meta\s+content="([^"]+)"\s+property="og:description"/i,
   ];
 
-  for (const pattern of mdPatterns) {
-    const match = markdown.match(pattern);
-    if (match?.[1]) {
-      const text = match[1].replace(/\n+/g, " ").trim();
-      if (text.length > 50) {
-        return text.substring(0, 2000);
-      }
+  for (const pattern of metaPatterns) {
+    const match = html.match(pattern);
+    if (match?.[1] && match[1].length > 50) {
+      return match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
     }
   }
 
