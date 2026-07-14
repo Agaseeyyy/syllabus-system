@@ -1,4 +1,4 @@
-const { createOfficialLibrarySource } = require("./officialLibrary.client");
+const { createKohaSource } = require("./koha.client");
 
 function resolveOfficialLibrarySource() {
   const url = process.env.OFFICIAL_LIBRARY_URL;
@@ -10,24 +10,9 @@ function resolveOfficialLibrarySource() {
     return null;
   }
 
-  let selectors = {};
-  const selectorsJson = process.env.OFFICIAL_LIBRARY_SELECTORS_JSON;
-
-  if (selectorsJson) {
-    try {
-      selectors = JSON.parse(selectorsJson);
-    } catch (err) {
-      console.warn(
-        "[book-sync] OFFICIAL_LIBRARY_SELECTORS_JSON is not valid JSON — falling back to empty selectors",
-        err.message,
-      );
-    }
-  }
-
-  return createOfficialLibrarySource({
+  return createKohaSource({
     baseUrl: url,
     userAgent: process.env.OPEN_LIBRARY_USER_AGENT || undefined,
-    selectors,
   });
 }
 
