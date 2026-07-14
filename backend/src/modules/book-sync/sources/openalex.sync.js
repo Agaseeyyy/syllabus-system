@@ -1,0 +1,76 @@
+const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const { deduplicateBooks } = require("../utils/bookSync.utils");
+const { searchOpenAlex } = require("../utils/openalex.client");
+const { upsertBook } = require("../book.repository");
+const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
+
+async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) {
+  const job = await createSyncJob(SOURCE_TYPES.OPEN_ALEX);
+  let fetched = 0;
+  let created = 0;
+  let updated = 0;
+  let failed = 0;
+
+  try {
+    const rawBooks = [];
+    const currentYear = new Date().getFullYear();
+    const yearFilter = `${currentYear - MAX_BOOK_AGE_YEARS}-${currentYear}`;
+
+    for (const query of queries) {
+      try {
+        const result = await searchOpenAlex(query, {
+          limit: limitPerQuery,
+          publicationYear: yearFilter,
+        });
+        for (const book of result.works || []) {
+          rawBooks.push(book);
+        }
+      } catch (err) {
+        console.warn(
+          `[bookSync] OpenAlex search failed for "${query}":`,
+          err?.message,
+        );
+      }
+    }
+    fetched = rawBooks.length;
+
+    const deduped = deduplicateBooks(rawBooks);
+
+    for (const raw of deduped) {
+      try {
+        raw.sourceTags = ["OPEN_ALEX"];
+        const { created: isNew } = await upsertBook(raw);
+        if (isNew) created += 1;
+        else updated += 1;
+      } catch (err) {
+        failed += 1;
+        console.warn(
+          `[bookSync] upsert failed for "${raw?.title}":`,
+          err?.message,
+        );
+      }
+    }
+
+    await finishSyncJob(job.id, {
+      status: "COMPLETED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+    });
+  } catch (err) {
+    await finishSyncJob(job.id, {
+      status: "FAILED",
+      recordsFetched: fetched,
+      recordsCreated: created,
+      recordsUpdated: updated,
+      recordsFailed: failed,
+      errorMessage: err?.message ?? "Unknown error",
+    });
+    throw err;
+  }
+
+  return { jobId: job.id, fetched, created, updated, failed };
+}
+
+module.exports = { syncBooksFromOpenAlex };
