@@ -4,7 +4,7 @@ const {
   SYSTEM_PROMPT,
   buildTemplateAnalysisPrompt,
 } = require("./prompt");
-const { RESPONSE_SCHEMA } = require("./response-schema");
+const { RESPONSE_SCHEMA } = require("./response-schema.constant");
 const {
   normalizeClassification,
 } = require("./normalize-classification");

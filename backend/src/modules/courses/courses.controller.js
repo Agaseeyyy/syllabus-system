@@ -1,11 +1,4 @@
-const { AppError } = require("../../utils/AppError");
 const courseService = require("./courses.service");
-
-function normalizeYearLevels(levels) {
-  if (!levels) return [];
-  if (Array.isArray(levels)) return levels.map((n) => Number(n));
-  return [Number(levels)];
-}
 
 async function getCourses(req, res, next) {
   try {
@@ -28,14 +21,7 @@ async function getCoursesByInstructor(req, res, next) {
 
 async function createNewCourse(req, res, next) {
   try {
-    const payload = { ...req.body };
-    if (payload.curriculumEntries) {
-      payload.curriculumEntries = payload.curriculumEntries.map((e) => ({
-        ...e,
-        yearLevel: normalizeYearLevels(e.yearLevel),
-      }));
-    }
-    const course = await courseService.createCourse(payload);
+    const course = await courseService.createCourse(req.body);
     res.status(201).json({
       message: "Course created successfully",
       resource: course,
@@ -47,17 +33,9 @@ async function createNewCourse(req, res, next) {
 
 async function updateCourse(req, res, next) {
   try {
-    const courseId = req.params.id;
-    const payload = { ...req.body };
-    if (payload.curriculumEntries) {
-      payload.curriculumEntries = payload.curriculumEntries.map((e) => ({
-        ...e,
-        yearLevel: normalizeYearLevels(e.yearLevel),
-      }));
-    }
     const updated = await courseService.updateCourse({
-      courseId,
-      data: payload,
+      courseId: req.params.id,
+      data: req.body,
     });
     res.json({
       message: "Course updated successfully",

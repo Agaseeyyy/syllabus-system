@@ -4,7 +4,7 @@ const { TemplateHandler, createDefaultPlugins } = require("easy-template-x");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { processRichTextFields } = require("./utils/ooxml/html-to-ooxml");
-const { RichTextRunsPlugin } = require("./utils/rich-text-xml-plugin");
+const { RichTextRunsPlugin } = require("./utils/ooxml/rich-text-runs-plugin");
 const { isTemplateControlField } = require("./structure/field-helpers");
 const {
   normalizeCurriculumPoCoContents,

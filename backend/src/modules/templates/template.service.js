@@ -20,6 +20,28 @@ const {
   getTemplateActivePath,
   hasTemplateStructure,
 } = require("./template-paths");
+const { generateTaggedStructure } = require("./docx/structure");
+
+function buildLockedFieldsFromClassification(classification) {
+  const lockedFields = {};
+  for (const lf of classification.lockedFields || []) {
+    lockedFields[lf.name] = lf.value;
+  }
+  return lockedFields;
+}
+
+async function applyClassification(id, classification) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) throw new AppError(`Template not found: ${id}`, 404);
+
+  const structure = generateTaggedStructure(classification);
+  const lockedFields = buildLockedFieldsFromClassification(classification);
+
+  return prisma.template.update({
+    where: { id },
+    data: { structure, lockedFields },
+  });
+}
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
@@ -243,4 +265,5 @@ module.exports = {
   analyzeTemplateById,
   compileTemplate,
   applyClassificationToTemplate,
+  applyClassification,
 };
