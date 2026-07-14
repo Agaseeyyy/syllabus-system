@@ -100,7 +100,11 @@ function createKohaSource({ baseUrl, userAgent }) {
       const isbnText = $(".isbn").first().text().trim() || null;
       const yearText = $(".publicationyear").first().text().trim() || null;
       const publisherText = $(".publishercode").first().text().trim() || null;
-      const description = $(".summary").first().text().trim() || $(".marcnotes").first().text().trim() || null;
+      const description = [
+        $(".results_summary.description").text().trim(),
+        $(".contentblock").text().trim(),
+        $(".marcnote").map((_, el) => $(el).text().trim()).get().join("\n"),
+      ].filter(Boolean).join("\n\n") || null;
 
       const { isbn10, isbn13 } = parseIsbn(isbnText);
 
