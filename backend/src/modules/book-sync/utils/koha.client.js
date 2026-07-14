@@ -64,6 +64,7 @@ function createKohaSource({ baseUrl, userAgent }) {
         items.push({
           title: titleText,
           subtitle: null,
+          description: null,
           authors: authorText ? [{ name: authorText, openLibraryKey: null }] : [],
           isbn10,
           isbn13,

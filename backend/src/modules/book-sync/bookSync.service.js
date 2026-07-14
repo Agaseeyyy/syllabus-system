@@ -304,6 +304,16 @@ async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 }
 
     for (const raw of filtered) {
       try {
+        if (!raw.description && raw.sourceUrls?.length > 0) {
+          try {
+            const url = raw.sourceUrls[0];
+            const bibMatch = url.match(/biblionumber=(\d+)/);
+            if (bibMatch) {
+              const detail = await source.getBook(bibMatch[1]);
+              if (detail?.description) raw.description = detail.description;
+            }
+          } catch (_) {}
+        }
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
