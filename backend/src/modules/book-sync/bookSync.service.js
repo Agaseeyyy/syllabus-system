@@ -367,17 +367,24 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
     while (idx < books.length) {
       const book = books[idx++];
       try {
-        const query = `${book.title} summary OR abstract OR "table of contents"`;
-        const results = await searchDuckDuckGo(query, { limit: 3 });
-
-        if (results.length === 0) continue;
+        const author = book.title?.split("/")[1]?.trim()?.split(",")[0]?.trim() || "";
+        const title = book.title?.split("/")[0]?.trim() || book.title;
+        const queries = [
+          `"${title}" ${author} summary`,
+          `"${title}" ${author} table of contents`,
+          `"${title}" ${author} abstract`,
+        ];
 
         let content = "";
-        for (const r of results) {
-          if (!r.url || content.length > 5000) break;
-          const page = await fetchPageContent(r.url);
-          if (page?.content) {
-            content += page.content + "\n\n";
+        for (const query of queries) {
+          if (content.length > 3000) break;
+          const results = await searchDuckDuckGo(query, { limit: 2 });
+          for (const r of results) {
+            if (!r.url || content.length > 5000) break;
+            const page = await fetchPageContent(r.url);
+            if (page?.content && page.content.length > 200) {
+              content += page.content + "\n\n";
+            }
           }
         }
 
@@ -388,7 +395,7 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
             data: { description: truncated },
           });
           enriched += 1;
-          console.log(`[bookSync] Enriched "${book.title}" with ${truncated.length} chars from search`);
+          console.log(`[bookSync] Enriched "${book.title}" with ${truncated.length} chars`);
         }
       } catch (err) {
         console.warn(`[bookSync] Search enrichment failed for "${book.title}":`, err.message);
