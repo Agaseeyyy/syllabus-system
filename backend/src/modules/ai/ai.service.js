@@ -3,7 +3,7 @@ const {
   getSystemPrompt,
   getSyllabusPrompt,
   withRetry,
-} = require("./utils/ai.utils");
+} = require("./utils/utils");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
