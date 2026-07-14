@@ -99,12 +99,14 @@ function createKohaSource({ baseUrl, userAgent }) {
       const isbnText = $(".isbn").first().text().trim() || null;
       const yearText = $(".publicationyear").first().text().trim() || null;
       const publisherText = $(".publishercode").first().text().trim() || null;
+      const description = $(".summary").first().text().trim() || $(".marcnotes").first().text().trim() || null;
 
       const { isbn10, isbn13 } = parseIsbn(isbnText);
 
       return {
         title,
         subtitle: null,
+        description,
         authors: authorText ? [{ name: authorText, openLibraryKey: null }] : [],
         isbn10,
         isbn13,
