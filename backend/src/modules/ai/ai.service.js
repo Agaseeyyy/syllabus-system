@@ -2,8 +2,8 @@ const { z } = require("zod");
 const {
   getSystemPrompt,
   getSyllabusPrompt,
-  withRetry,
-} = require("./utils/utils");
+} = require("./utils/prompts");
+const { withRetry } = require("./utils/retry");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
