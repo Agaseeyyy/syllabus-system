@@ -1,7 +1,7 @@
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("../constants");
+} = require("../utils/constants");
 const {
   withStructureRenderingMetadata,
 } = require("../structure/rendering");

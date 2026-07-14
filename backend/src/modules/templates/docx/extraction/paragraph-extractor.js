@@ -2,8 +2,7 @@
 
 const { extractText, extractTextClusters, normalizeText } = require("./text-formatter");
 const { extractHtml } = require("./html-formatter");
-
-const MAX_TEXT_LENGTH = 200;
+const { MAX_TEXT_LENGTH } = require("../../utils/constants");
 
 /**
  * Build a paragraph section from a single `<w:p>` block.

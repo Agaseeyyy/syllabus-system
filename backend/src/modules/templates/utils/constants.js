@@ -5,10 +5,19 @@ const TEMPLATE_COMPILED_SUFFIX = ".compiled";
 const CARE_WEEK_ROW_TYPE = "care_week";
 const NORMAL_WEEK_ROW_TYPE = "normal";
 
+const MAX_TEXT_LENGTH = 200;
+
+const RICH_TEXT_RUNS_CONTENT_TYPE = "richTextRuns";
+
+const BLOCK_TAGS = new Set(["p", "ul", "ol", "h1", "h2", "h3", "h4", "blockquote"]);
+
 module.exports = {
   TEMPLATE_DEFAULT_MIN_ROWS,
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_COMPILED_SUFFIX,
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
+  MAX_TEXT_LENGTH,
+  RICH_TEXT_RUNS_CONTENT_TYPE,
+  BLOCK_TAGS,
 };

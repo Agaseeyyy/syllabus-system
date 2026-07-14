@@ -5,8 +5,7 @@ const { inlineNodesToOoxml } = require('./inline-renderer');
 const { paragraphToOoxml } = require('./paragraph-renderer');
 const { bulletItemToOoxml, numberedItemToOoxml } = require('./list-renderer');
 const { getTransformersForField } = require('./field-transformer-registry');
-
-const BLOCK_TAGS = new Set(['p', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'blockquote']);
+const { BLOCK_TAGS } = require("../constants");
 
 // Converts an HTML string into an easy-template-x rawXml object.
 //

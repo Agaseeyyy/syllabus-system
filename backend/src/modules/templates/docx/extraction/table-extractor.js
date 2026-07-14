@@ -2,8 +2,7 @@
 
 const { extractText, normalizeText } = require("./text-formatter");
 const { extractHtml } = require("./html-formatter");
-
-const MAX_TEXT_LENGTH = 200;
+const { MAX_TEXT_LENGTH } = require("../../utils/constants");
 
 /**
  * Build a table section from a single `<w:tbl>` block.

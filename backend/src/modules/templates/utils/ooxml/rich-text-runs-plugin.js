@@ -5,7 +5,7 @@ const {
   xml,
 } = require("easy-template-x");
 
-const RICH_TEXT_RUNS_CONTENT_TYPE = "richTextRuns";
+const { RICH_TEXT_RUNS_CONTENT_TYPE } = require("../constants");
 
 function isParagraphNode(node) {
   return node?.nodeName === "w:p";
