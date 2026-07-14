@@ -164,6 +164,7 @@ async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) 
 
     for (const raw of deduped) {
       try {
+        raw.sourceTags = ["OPEN_ALEX"];
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
@@ -225,6 +226,7 @@ async function syncBooksFromOapen({ limitPerCollection = 10 } = {}) {
     for (const raw of deduped) {
       if (raw.publishYear && raw.publishYear < currentYear - MAX_BOOK_AGE_YEARS) continue;
       try {
+        raw.sourceTags = ["OAPEN"];
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
