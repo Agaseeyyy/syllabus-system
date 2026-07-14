@@ -367,12 +367,13 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
     while (idx < books.length) {
       const book = books[idx++];
       try {
-        const author = book.title?.split("/")[1]?.trim()?.split(",")[0]?.trim() || "";
         const title = book.title?.split("/")[0]?.trim() || book.title;
+        const author = book.title?.split("/")[1]?.trim()?.split(",")[0]?.trim() || "";
+
         const queries = [
+          `"${title}" ${author} description`,
           `"${title}" ${author} summary`,
-          `"${title}" ${author} table of contents`,
-          `"${title}" ${author} abstract`,
+          `"${title}" ${author} overview`,
         ];
 
         let content = "";
@@ -381,9 +382,10 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
           const results = await searchDuckDuckGo(query, { limit: 2 });
           for (const r of results) {
             if (!r.url || content.length > 5000) break;
+            if (r.url.includes("duckduckgo.com")) continue;
             const page = await fetchPageContent(r.url);
             if (page?.content && page.content.length > 200) {
-              content += page.content + "\n\n";
+              content += page.content.substring(0, 3000) + "\n\n";
             }
           }
         }
