@@ -211,8 +211,8 @@ model Book {
   language        String?
   coverUrl        String?
   openLibraryKey  String?
-  sourceTags      Json?     // ["OPEN_LIBRARY", "CSPC_LIBRARY"]
-  sourceUrls      Json?     // optional: { OPEN_LIBRARY: "...", CSPC_LIBRARY: "..." }
+  sourceTags      Json?     // ["OPEN_ALEX", "OAPEN", "CSPC_LIBRARY"]
+  sourceUrls      Json?     // ["https://...", "https://..."]
   rawData         Json?
   lastSyncedAt    DateTime?
   createdAt       DateTime  @default(now())
@@ -226,9 +226,9 @@ model Book {
 
   chunks          BookChunk[]
 
+  @@unique([isbn13])
   @@index([title])
   @@index([isbn10])
-  @@index([isbn13])
   @@index([openLibraryKey])
   @@map("book")
 }
@@ -247,6 +247,7 @@ model BookChunk {
   embeddingModel  String?
   embeddedAt      DateTime?
 
+  @@unique([bookId, chunkIndex])
   @@index([bookId])
   @@map("book_chunk")
 }

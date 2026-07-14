@@ -32,6 +32,8 @@ async function extractTextFast(url) {
 }
 
 async function ingestBookContent(bookId, sourceUrls = [], description = null) {
+  await prisma.bookChunk.deleteMany({ where: { bookId } });
+
   let allText = "";
 
   for (const url of sourceUrls || []) {

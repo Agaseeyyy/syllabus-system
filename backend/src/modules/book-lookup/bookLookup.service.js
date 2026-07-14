@@ -117,42 +117,6 @@ async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = tru
 }
 
 
-async function queryDatabase(query, limit) {
-  const books = await prisma.book.findMany({
-    where: {
-      OR: [
-        { title: { contains: query, mode: "insensitive" } },
-        { authors: { some: { name: { contains: query, mode: "insensitive" } } } },
-      ],
-    },
-    include: { authors: true },
-    take: MAX_MAX_RESULTS,
-  });
-
-  const queryLower = query.toLowerCase().trim();
-  books.sort((a, b) => {
-    const aTitle = (a.title ?? "").toLowerCase();
-    const bTitle = (b.title ?? "").toLowerCase();
-
-    const aExact = aTitle === queryLower;
-    const bExact = bTitle === queryLower;
-    if (aExact && !bExact) return -1;
-    if (!aExact && bExact) return 1;
-
-    const aStarts = aTitle.startsWith(queryLower);
-    const bStarts = bTitle.startsWith(queryLower);
-    if (aStarts && !bStarts) return -1;
-    if (!aStarts && bStarts) return 1;
-
-    const aYear = a.publishYear ?? 0;
-    const bYear = b.publishYear ?? 0;
-    return bYear - aYear;
-  });
-
-  return books.map(formatBookForTool).slice(0, limit);
-}
-
-
 async function vectorSearch(query, limit) {
   const queryVector = await embedOne(query);
   return findBooksByVectorSimilarity(queryVector, { limit });
