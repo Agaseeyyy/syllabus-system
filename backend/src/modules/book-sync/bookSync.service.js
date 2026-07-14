@@ -344,6 +344,64 @@ async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 }
   return { jobId: job.id, fetched, created, updated, failed };
 }
 
+const { searchDuckDuckGo, fetchPageContent } = require("./utils/duckduckgo.client");
+
+async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
+  const books = await prisma.book.findMany({
+    where: {
+      sourceTags: { equals: ["CSPC_LIBRARY"] },
+      OR: [
+        { description: null },
+        { description: "" },
+      ],
+    },
+    take: batchSize,
+  });
+
+  if (books.length === 0) return { booksEnriched: 0 };
+
+  let enriched = 0;
+  let idx = 0;
+
+  async function processNext() {
+    while (idx < books.length) {
+      const book = books[idx++];
+      try {
+        const query = `${book.title} summary OR abstract OR "table of contents"`;
+        const results = await searchDuckDuckGo(query, { limit: 3 });
+
+        if (results.length === 0) continue;
+
+        let content = "";
+        for (const r of results) {
+          if (!r.url || content.length > 5000) break;
+          const page = await fetchPageContent(r.url);
+          if (page?.content) {
+            content += page.content + "\n\n";
+          }
+        }
+
+        if (content.length > 100) {
+          const truncated = content.substring(0, 10000);
+          await prisma.book.update({
+            where: { id: book.id },
+            data: { description: truncated },
+          });
+          enriched += 1;
+          console.log(`[bookSync] Enriched "${book.title}" with ${truncated.length} chars from search`);
+        }
+      } catch (err) {
+        console.warn(`[bookSync] Search enrichment failed for "${book.title}":`, err.message);
+      }
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
+  await Promise.all(workers);
+
+  return { booksEnriched: enriched };
+}
+
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
   const books = await prisma.book.findMany({
     where: {
@@ -507,10 +565,11 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
   }
 
   const descResult = await backfillDescriptions({ batchSize: 50 });
+  const searchResult = await enrichBooksWithSearch({ batchSize: 20 });
   const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
   const contentResult = await ingestContentForBooks({ batchSize: 10 });
 
-  return { syncResults: results, descResult, embeddingResult, contentResult };
+  return { syncResults: results, descResult, searchResult, embeddingResult, contentResult };
 }
 
 async function backfillEmbeddings({ batchSize = 50 } = {}) {
@@ -566,4 +625,5 @@ module.exports = {
   backfillDescriptions,
   purgeStaleBooks,
   ingestContentForBooks,
+  enrichBooksWithSearch,
 };
