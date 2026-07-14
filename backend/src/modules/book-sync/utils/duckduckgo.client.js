@@ -16,8 +16,9 @@ async function searchDuckDuckGo(query, { limit = 5 } = {}) {
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
-        Accept: "text/html",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "en-US,en;q=0.9",
       },
       signal: AbortSignal.timeout(15000),
     });
@@ -37,7 +38,7 @@ async function searchDuckDuckGo(query, { limit = 5 } = {}) {
       const rawUrl = $result.find(".result__a").attr("href");
       const href = extractUrl(rawUrl);
 
-      if (title && snippet && href) {
+      if (title && snippet && href && !href.includes("duckduckgo.com/y.js")) {
         results.push({ title, snippet, url: href });
       }
     });
