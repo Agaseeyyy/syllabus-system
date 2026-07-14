@@ -18,7 +18,7 @@ const {
 } = require("./utils/oapen.client");
 const {
   resolveOfficialLibrarySource,
-} = require("./utils/officialLibrary.adapter");
+} = require("./utils/koha.adapter");
 const { embedTexts } = require("../book-lookup/infrastructure/embedding.model");
 const {
   findBooksMissingEmbeddings,
