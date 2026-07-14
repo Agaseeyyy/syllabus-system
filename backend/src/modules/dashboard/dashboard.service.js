@@ -1,4 +1,4 @@
-const { calculateContentCompletion } = require("./utils/dashboard.util");
+const { calculateContentCompletion } = require("./utils/completion");
 const { prisma } = require("../../config/db");
 
 async function instructorDashboard({ userId }) {
