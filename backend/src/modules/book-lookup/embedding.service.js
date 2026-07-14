@@ -1,7 +1,7 @@
 "use strict";
 
 const { pipeline } = require("@huggingface/transformers");
-const { AppError } = require("../../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 
 const MODEL = process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
 

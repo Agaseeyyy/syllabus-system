@@ -1,36 +1,36 @@
-const { prisma } = require("../../../config/db");
-const { AppError } = require("../../../utils/app-error.utils");
-const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const { prisma } = require("../../config/db");
+const { AppError } = require("../../utils/AppError");
+const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("./utils/constants");
 const {
   deduplicateBooks,
   buildSearchQueriesFromCourses,
   mergeSourceTags,
   normalizeAuthorName,
-} = require("../utils/bookSync.utils");
+} = require("./utils/bookSync.utils");
 const {
   searchOpenAlex,
-} = require("../utils/openalex.client");
+} = require("./utils/openalex.client");
 const {
   findItemsBySubject,
   getItemMetadata,
   getItemBitstreams,
   mapOapenMetadata,
-} = require("../utils/oapen.client");
+} = require("./utils/oapen.client");
 const {
   resolveOfficialLibrarySource,
-} = require("../utils/officialLibrary.adapter");
-const { embedTexts } = require("../../book-lookup/services/embedding.service");
+} = require("./utils/officialLibrary.adapter");
+const { embedTexts } = require("../book-lookup/embedding.service");
 const {
   findBooksMissingEmbeddings,
   updateBookEmbedding,
-} = require("../../book-lookup/repositories/embedding.repository");
+} = require("../book-lookup/embedding.repository");
 const { generateKeywords } = require("./keywordGenerator.service");
-const { ingestBookContent } = require("../../book-lookup/services/rag.service");
-const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/services/contentExtractor.service");
+const { ingestBookContent } = require("../book-lookup/rag.service");
+const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../book-lookup/contentExtractor.service");
 
 const {
   DEFAULT_EMBEDDING_MODEL,
-} = require("../../book-lookup/utils/constants");
+} = require("../book-lookup/utils/constants");
 
 async function upsertBook(rawBook) {
   if (!rawBook?.title) return { book: null, created: false };

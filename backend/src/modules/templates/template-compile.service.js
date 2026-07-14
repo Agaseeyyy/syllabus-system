@@ -1,6 +1,6 @@
 const fs = require("fs");
 const { prisma } = require("../../config/db");
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const { extractTemplateStructure } = require("./structure/structure-extractor");
 const { analyzeTemplateStructure } = require("./analysis/template-ai.service");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");

@@ -1,7 +1,7 @@
 const { prisma } = require("../../config/db");
 const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const { ROLES } = require("../../constants/roles");
 const {
   extractTemplateStructure,

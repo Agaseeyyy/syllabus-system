@@ -1,4 +1,4 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const courseService = require("./courses.service");
 
 function normalizeYearLevels(levels) {

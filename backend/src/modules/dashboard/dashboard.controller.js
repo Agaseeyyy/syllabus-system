@@ -1,11 +1,15 @@
 const dashboardService = require("./dashboard.service");
 
 async function instructorDashboard(req, res, next) {
-  const recentSyllabus = await dashboardService.instructorDashboard({
-    userId: req.user.id,
-  });
+  try {
+    const recentSyllabus = await dashboardService.instructorDashboard({
+      userId: req.user.id,
+    });
 
-  res.json(recentSyllabus);
+    res.json(recentSyllabus);
+  } catch (err) {
+    next(err);
+  }
 }
 
 module.exports = {

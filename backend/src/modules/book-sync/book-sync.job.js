@@ -1,6 +1,6 @@
 const cron = require("node-cron");
-const { runBookSync, backfillEmbeddings } = require("../services/bookSync.service");
-const { SOURCE_TYPES } = require("../utils/constants");
+const { runBookSync, backfillEmbeddings } = require("./bookSync.service");
+const { SOURCE_TYPES } = require("./utils/constants");
 
 let inFlight = null;
 

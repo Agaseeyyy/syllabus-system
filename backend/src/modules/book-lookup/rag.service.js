@@ -1,5 +1,5 @@
-const { prisma } = require("../../../config/db");
-const { Prisma } = require("../../../config/generated/prisma");
+const { prisma } = require("../../config/db");
+const { Prisma } = require("../../config/generated/prisma");
 const { embedTexts } = require("./embedding.service");
 const { fetchWithTimeout, extractTextFromHtml } = require("./contentExtractor.service");
 const { chunkText } = require("./textChunker.service");

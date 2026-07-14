@@ -1,4 +1,4 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const { prisma } = require("../../config/db");
 const {
   initializeSyllabusContent,
@@ -9,7 +9,7 @@ const {
 const {
   normalizeCurriculumPoCoContents,
 } = require("../templates/structure/rendering");
-const { convertDocxBufferToPdf } = require("../../utils/document-converter.utils");
+const { convertDocxBufferToPdf } = require("../../utils/document-converter");
 const { SyllabusStatus } = require("../../config/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const templateService = require("../templates/template.service");

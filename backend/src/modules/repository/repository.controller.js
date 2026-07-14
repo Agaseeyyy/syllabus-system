@@ -1,6 +1,5 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const repositoryService = require("./repository.service");
-const syllabusService = require("../syllabus/syllabus.service");
 const {
   CONTENT_TYPE_HEADER,
   DOCX_MIME_TYPE,
@@ -8,30 +7,39 @@ const {
 } = require("../../constants/http");
 
 async function list(req, res, next) {
-  const repository = await repositoryService.listRepository();
-  res.json(repository);
+  try {
+    const repository = await repositoryService.listRepository();
+    res.json(repository);
+  } catch (err) {
+    next(err);
+  }
 }
 
 async function findById(req, res, next) {
-  const repository = await repositoryService.findRepositoryById(req.params.id);
-  res.json(repository);
+  try {
+    const repository = await repositoryService.findRepositoryById(req.params.id);
+    res.json(repository);
+  } catch (err) {
+    next(err);
+  }
 }
 
 async function preview(req, res, next) {
-  const repository = await repositoryService.previewRepositoryById(
-    req.params.id,
-  );
-  res.json(repository);
+  try {
+    const repository = await repositoryService.previewRepositoryById(
+      req.params.id,
+    );
+    res.json(repository);
+  } catch (err) {
+    next(err);
+  }
 }
 
 async function destroy(req, res, next) {
   try {
-    const deleted = await syllabusService.deleteSyllabus({
-      ids: [req.params.id],
-    });
+    const deleted = await repositoryService.deleteRepository(req.params.id);
     res.json({ message: "Repository deleted successfully", resource: deleted });
   } catch (error) {
-    console.error(error);
     next(error);
   }
 }
@@ -48,15 +56,10 @@ async function exportRepository(req, res, next) {
       return res.send(buffer);
     }
 
-    req.query.format === "docx";
-    res.setHeader(
-      CONTENT_TYPE_HEADER,
-      DOCX_MIME_TYPE,
-    );
+    res.setHeader(CONTENT_TYPE_HEADER, DOCX_MIME_TYPE);
     res.setHeader("Content-Disposition", "attachment; filename=export.docx");
     return res.send(buffer);
   } catch (error) {
-    console.error(error);
     next(error);
   }
 }
@@ -66,12 +69,9 @@ async function addToArchive(req, res, next) {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     if (!ids.length) throw new AppError("No ids provided", 400);
 
-    console.log("test b ", ids);
-
     await repositoryService.addToArchive(ids);
     res.json({ message: "Repository archived successfully" });
   } catch (error) {
-    console.error(error);
     next(error);
   }
 }

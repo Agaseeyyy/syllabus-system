@@ -216,8 +216,8 @@ async function runTests() {
     // Resolve paths from the test file's perspective
     const dbPath = path.resolve(__dirname, "../../../config/db");
     const origDbExports = require(dbPath);
-    const embedServicePath = path.resolve(__dirname, "../../book-lookup/services/embedding.service");
-    const embedRepoPath = path.resolve(__dirname, "../../book-lookup/repositories/embedding.repository");
+    const embedServicePath = path.resolve(__dirname, "../../book-lookup/embedding.service");
+    const embedRepoPath = path.resolve(__dirname, "../../book-lookup/embedding.repository");
 
     mockModule(dbPath, { prisma: mockPrisma });
     mockModule(embedServicePath, {
@@ -231,9 +231,9 @@ async function runTests() {
     });
 
     // Force re-require of the service
-    const servicePath = require.resolve("../services/bookSync.service");
+    const servicePath = require.resolve("../bookSync.service");
     delete require.cache[servicePath];
-    const { runBookSync } = require("../services/bookSync.service");
+    const { runBookSync } = require("../bookSync.service");
 
     const results = await runBookSync({
       sourceTypes: ["OPEN_LIBRARY"],
@@ -257,9 +257,9 @@ async function runTests() {
   });
 
   test("backfillEmbeddings — returns empty when no books need embedding", async () => {
-    const servicePath = require.resolve("../services/bookSync.service");
+    const servicePath = require.resolve("../bookSync.service");
     delete require.cache[servicePath];
-    const { backfillEmbeddings } = require("../services/bookSync.service");
+    const { backfillEmbeddings } = require("../bookSync.service");
 
     const result = await backfillEmbeddings();
     assert.strictEqual(result.booksEmbedded, 0);
@@ -276,9 +276,9 @@ async function runTests() {
     const origDbExports = require(dbPath);
     mockModule(dbPath, { prisma: mockPrisma });
 
-    const servicePath = require.resolve("../services/bookSync.service");
+    const servicePath = require.resolve("../bookSync.service");
     delete require.cache[servicePath];
-    const { syncBooksFromOfficialLibrary } = require("../services/bookSync.service");
+    const { syncBooksFromOfficialLibrary } = require("../bookSync.service");
 
     const result = await syncBooksFromOfficialLibrary({ queries: ["test"] });
     assert.strictEqual(result.skipped, true);

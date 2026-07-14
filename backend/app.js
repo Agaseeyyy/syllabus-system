@@ -9,9 +9,9 @@ const {
   betterAuthMiddleware,
   getAuth,
   isAuthenticated,
-} = require("./src/middlewares/auth.middleware");
-const errorHandler = require("./src/middlewares/error.middleware");
-const { startBookSyncJob } = require("./src/modules/book-sync/jobs/book-sync.job");
+} = require("./src/middlewares/auth");
+const errorHandler = require("./src/middlewares/error");
+const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
 
 const app = express();
 

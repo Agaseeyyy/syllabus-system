@@ -2,7 +2,7 @@ const { convert } = require("docx2pdf-converter");
 const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
-const { AppError } = require("./app-error.utils");
+const { AppError } = require("./AppError");
 
 async function convertDocxBufferToPdf(buffer) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-"));

@@ -1,4 +1,4 @@
-const { AppError } = require("../../../utils/app-error.utils");
+const { AppError } = require("../../../utils/AppError");
 const { getEditableContentFields } = require("./field-helpers");
 
 function validateTemplateData(structure, data) {

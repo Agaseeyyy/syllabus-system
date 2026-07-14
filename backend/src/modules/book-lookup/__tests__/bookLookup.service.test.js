@@ -63,7 +63,7 @@ const {
   normalizeQuery,
   formatBookForTool,
   LruCache,
-} = require("../services/bookLookup.service");
+} = require("../bookLookup.service");
 
 test("normalizeQuery — lowercase, trim, collapse whitespace", () => {
   assert.strictEqual(normalizeQuery("  Hello   World  "), "hello world");
@@ -127,7 +127,7 @@ test("LruCache — respects max entries", () => {
 });
 
 test("searchBooks — Zod rejects invalid limit", async () => {
-  const { searchBooks } = require("../services/bookLookup.service");
+  const { searchBooks } = require("../bookLookup.service");
   try {
     await searchBooks({ query: "test", limit: 999 });
     assert.fail("should have thrown");
@@ -137,7 +137,7 @@ test("searchBooks — Zod rejects invalid limit", async () => {
 });
 
 test("searchBooks — Zod rejects empty query", async () => {
-  const { searchBooks } = require("../services/bookLookup.service");
+  const { searchBooks } = require("../bookLookup.service");
   try {
     await searchBooks({ query: "" });
     assert.fail("should have thrown");
@@ -159,7 +159,7 @@ test("searchBooks — useVector=false uses keyword-only", async () => {
   cacheMock(dbPath, { prisma: mockPrisma });
   const servicePath = require.resolve("../services/bookLookup.service");
   delete require.cache[servicePath];
-  const { searchBooks } = require("../services/bookLookup.service");
+  const { searchBooks } = require("../bookLookup.service");
   const results = await searchBooks({ query: "database", useVector: false });
   assert.strictEqual(results.length, 1);
   assert.strictEqual(results[0].title, "Database Systems");

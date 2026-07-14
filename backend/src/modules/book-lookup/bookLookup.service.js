@@ -1,18 +1,18 @@
 const crypto = require("crypto");
 const { z } = require("zod");
-const { AppError } = require("../../../utils/app-error.utils");
-const { prisma } = require("../../../config/db");
+const { AppError } = require("../../utils/AppError");
+const { prisma } = require("../../config/db");
 const {
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
   CACHE_TTL_MS,
   CACHE_MAX_ENTRIES,
   RRF_K,
-} = require("../utils/constants");
+} = require("./utils/constants");
 const { embedOne } = require("./embedding.service");
 const {
   findBooksByVectorSimilarity,
-} = require("../repositories/embedding.repository");
+} = require("./embedding.repository");
 
 
 class LruCache {

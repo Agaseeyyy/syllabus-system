@@ -1,4 +1,4 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const { prisma } = require("../../config/db");
 
 function normalizeCurriculumCourses(courses) {
@@ -170,7 +170,15 @@ async function deleteCurriculum(id) {
   return prisma.curriculum.delete({ where: { id } });
 }
 
+async function listPrograms() {
+  return prisma.program.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}
+
 module.exports = {
+  listPrograms,
   createCurriculum,
   listCurricula,
   getCurriculumById,

@@ -1,13 +1,9 @@
-const { prisma } = require("../../config/db");
+const usersService = require("./users.service");
 
 async function listUsers(req, res, next) {
   try {
     const { role } = req.query;
-    const users = await prisma.user.findMany({
-      where: role ? { role } : undefined,
-      select: { id: true, name: true, email: true, role: true },
-      orderBy: { name: "asc" },
-    });
+    const users = await usersService.listUsers(role);
     res.json({ users });
   } catch (err) {
     next(err);

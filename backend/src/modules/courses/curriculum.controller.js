@@ -1,5 +1,4 @@
 const curriculumService = require("./curriculum.service");
-const { prisma } = require("../../config/db");
 
 async function getCurriculumById(req, res, next) {
   try {
@@ -12,10 +11,7 @@ async function getCurriculumById(req, res, next) {
 
 async function listPrograms(req, res, next) {
   try {
-    const programs = await prisma.program.findMany({
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    });
+    const programs = await curriculumService.listPrograms();
     res.json(programs);
   } catch (err) {
     next(err);

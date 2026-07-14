@@ -1,5 +1,5 @@
-const { Prisma } = require("../../../config/generated/prisma");
-const { prisma } = require("../../../config/db");
+const { Prisma } = require("../../config/generated/prisma");
+const { prisma } = require("../../config/db");
 
 
 function vectorToString(vec) {

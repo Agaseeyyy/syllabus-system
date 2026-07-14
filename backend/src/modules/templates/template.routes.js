@@ -1,6 +1,6 @@
 const { Router } = require("express");
 const templateController = require("./template.controller");
-const uploadSingleTemplate = require("../../middlewares/file-uploads.middleware");
+const uploadSingleTemplate = require("../../middlewares/upload");
 const requireRole = require("../../middlewares/requireRole");
 const { ROLES } = require("../../constants/roles");
 

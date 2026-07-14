@@ -1,8 +1,8 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const { prisma } = require("../../config/db");
 const templateService = require("../templates/template.service");
 const syllabusService = require("../syllabus/syllabus.service");
-const { convertDocxBufferToPdf } = require("../../utils/document-converter.utils");
+const { convertDocxBufferToPdf } = require("../../utils/document-converter");
 async function listRepository() {
   const repository = await prisma.syllabus.findMany({
     select: {
@@ -188,10 +188,15 @@ async function addToArchive(ids = []) {
   return syllabus;
 }
 
+async function deleteRepository(id) {
+  return syllabusService.deleteSyllabus({ ids: [id] });
+}
+
 module.exports = {
   listRepository,
   findRepositoryById,
   previewRepositoryById,
   exportRepository,
   addToArchive,
+  deleteRepository,
 };

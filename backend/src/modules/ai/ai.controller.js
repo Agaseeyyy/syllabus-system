@@ -1,4 +1,4 @@
-const { AppError } = require("../../utils/app-error.utils");
+const { AppError } = require("../../utils/AppError");
 const aiService = require("./ai.service");
 
 async function generateSyllabusSuggestion(req, res, next) {

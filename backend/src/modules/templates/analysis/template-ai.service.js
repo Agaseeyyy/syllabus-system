@@ -1,5 +1,5 @@
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
-const { AppError } = require("../../../utils/app-error.utils");
+const { AppError } = require("../../../utils/AppError");
 const {
   SYSTEM_PROMPT,
   buildTemplateAnalysisPrompt,
