@@ -8,6 +8,7 @@ const {
   CACHE_TTL_MS,
   CACHE_MAX_ENTRIES,
   RRF_K,
+  LEADING_ARTICLE_RE,
 } = require("./utils/constants");
 const { embedOne } = require("./infrastructure/embedding.model");
 const {
@@ -67,9 +68,6 @@ class LruCache {
 
 
 const cache = new LruCache(CACHE_MAX_ENTRIES, CACHE_TTL_MS);
-
-
-const LEADING_ARTICLE_RE = /^(the|a|an)\s+/i;
 
 
 function normalizeQuery(query) {

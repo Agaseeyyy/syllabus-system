@@ -2,8 +2,9 @@
 
 const { pipeline } = require("@huggingface/transformers");
 const { AppError } = require("../../../utils/AppError");
+const { DEFAULT_EMBEDDING_MODEL } = require("../utils/constants");
 
-const MODEL = process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+const MODEL = process.env.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL;
 
 let extractor = null;
 

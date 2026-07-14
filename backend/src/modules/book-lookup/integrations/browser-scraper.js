@@ -1,4 +1,4 @@
-const NAV_TIMEOUT_MS = 20000;
+const { NAV_TIMEOUT_MS } = require("../utils/constants");
 
 let browserPromise = null;
 let contextPromise = null;

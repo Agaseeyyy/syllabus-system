@@ -1,8 +1,7 @@
-const OPENALEX_BASE_URL = "https://api.openalex.org";
+const { OPENALEX_BASE_URL, MIN_REQUEST_INTERVAL_MS } = require("./constants");
 const POLITE_EMAIL = process.env.OPENALEX_CONTACT_EMAIL || "dev@example.com";
 const API_KEY = process.env.OPENALEX_API_KEY || null;
 let lastRequestTime = 0;
-const MIN_REQUEST_INTERVAL_MS = 100;
 
 function buildHeaders() {
   return {

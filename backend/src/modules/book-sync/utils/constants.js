@@ -6,6 +6,9 @@ const SOURCE_TYPES = {
 
 const OPENALEX_BASE_URL = "https://api.openalex.org";
 const DEFAULT_OPENALEX_LIMIT = 25;
+const MIN_REQUEST_INTERVAL_MS = 100;
+
+const OAPEN_BASE_URL = "https://library.oapen.org/rest";
 
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 60_000;
@@ -14,13 +17,20 @@ const BACKOFF_JITTER = 0.2;
 const MAX_RETRIES = 4;
 const MAX_BOOK_AGE_YEARS = 5;
 
+const KEYWORD_PRIMARY_MODEL = "gemma-4-31b-it";
+const KEYWORD_FALLBACK_MODEL = "gemini-flash-lite-latest";
+
 module.exports = {
   SOURCE_TYPES,
   OPENALEX_BASE_URL,
   DEFAULT_OPENALEX_LIMIT,
+  MIN_REQUEST_INTERVAL_MS,
+  OAPEN_BASE_URL,
   BACKOFF_BASE_MS,
   BACKOFF_MAX_MS,
   BACKOFF_JITTER,
   MAX_RETRIES,
   MAX_BOOK_AGE_YEARS,
+  KEYWORD_PRIMARY_MODEL,
+  KEYWORD_FALLBACK_MODEL,
 };

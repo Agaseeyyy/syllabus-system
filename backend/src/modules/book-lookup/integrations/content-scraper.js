@@ -1,12 +1,13 @@
 const pdfParse = require("pdf-parse");
 const TurndownService = require("turndown");
 const { fetchWithBrowser } = require("./browser-scraper");
-
-const FETCH_TIMEOUT_MS = 15000;
-const MAX_PDF_SIZE_MB = 50;
-const MAX_PAGES = 200;
-const MAX_HTML_SIZE_MB = 10;
-const BOT_CHALLENGE_MIN_SIZE = 5000;
+const {
+  FETCH_TIMEOUT_MS,
+  MAX_PDF_SIZE_MB,
+  MAX_PAGES,
+  MAX_HTML_SIZE_MB,
+  BOT_CHALLENGE_MIN_SIZE,
+} = require("../utils/constants");
 
 const turndown = new TurndownService({
   headingStyle: "atx",

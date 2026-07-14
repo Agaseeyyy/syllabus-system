@@ -1,4 +1,4 @@
-const OAPEN_BASE_URL = "https://library.oapen.org/rest";
+const { OAPEN_BASE_URL } = require("./constants");
 
 async function oapenFetch(path, { timeout = 20000 } = {}) {
   const url = `${OAPEN_BASE_URL}${path}`;

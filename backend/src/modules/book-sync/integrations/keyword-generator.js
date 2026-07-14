@@ -1,11 +1,9 @@
 const { GoogleGenAI } = require("@google/genai");
+const { KEYWORD_PRIMARY_MODEL, KEYWORD_FALLBACK_MODEL } = require("../utils/constants");
 
 const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
 });
-
-const PRIMARY_MODEL = "gemma-4-31b-it";
-const FALLBACK_MODEL = "gemini-flash-lite-latest";
 
 const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive OpenLibrary search queries to find ALL relevant textbooks.
 
@@ -75,11 +73,11 @@ async function generateKeywords(courses) {
   const prompt = `${KEYWORD_PROMPT}\n\nCourses:\n${courseList}`;
 
   try {
-    const text = await callModel(PRIMARY_MODEL, prompt);
+    const text = await callModel(KEYWORD_PRIMARY_MODEL, prompt);
     return parseKeywords(text);
   } catch (err) {
-    console.warn(`[keywordGenerator] ${PRIMARY_MODEL} failed, trying ${FALLBACK_MODEL}:`, err?.message);
-    const text = await callModel(FALLBACK_MODEL, prompt);
+    console.warn(`[keywordGenerator] ${KEYWORD_PRIMARY_MODEL} failed, trying ${KEYWORD_FALLBACK_MODEL}:`, err?.message);
+    const text = await callModel(KEYWORD_FALLBACK_MODEL, prompt);
     return parseKeywords(text);
   }
 }

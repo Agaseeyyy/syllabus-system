@@ -3,9 +3,8 @@ const { Prisma } = require("../../../config/generated/prisma");
 const { embedTexts } = require("./embedding.model");
 const { fetchWithTimeout, extractTextFromHtml } = require("../integrations/content-scraper");
 const { chunkText } = require("../utils/text-chunker");
+const { DEFAULT_EMBEDDING_MODEL } = require("../utils/constants");
 const crypto = require("crypto");
-
-const EMBEDDING_MODEL = "Xenova/all-MiniLM-L6-v2";
 
 async function extractTextFast(url) {
   if (!url || url.includes("handle.net")) return null;
@@ -61,7 +60,7 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null) {
     const values = batch.map((chunk, j) => {
       const vecStr = `[${vectors[i + j].join(",")}]`;
       const chunkId = crypto.randomUUID();
-      return Prisma.sql`(${chunkId}, ${bookId}, ${chunk.index}, ${chunk.content}, ${chunk.tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${EMBEDDING_MODEL}, NOW())`;
+      return Prisma.sql`(${chunkId}, ${bookId}, ${chunk.index}, ${chunk.content}, ${chunk.tokenCount}, ${sourceUrls[0] || null}, ${vecStr}::vector, ${DEFAULT_EMBEDDING_MODEL}, NOW())`;
     });
 
     try {

@@ -1,6 +1,4 @@
-const CHUNK_SIZE = 1000;
-const CHUNK_OVERLAP = 200;
-const SEPARATOR = " ";
+const { CHUNK_SIZE, CHUNK_OVERLAP, CHUNK_SEPARATOR } = require("./constants");
 
 function splitIntoChunks(text, { chunkSize = CHUNK_SIZE, chunkOverlap = CHUNK_OVERLAP } = {}) {
   if (!text || typeof text !== "string") return [];
@@ -21,9 +19,9 @@ function splitIntoChunks(text, { chunkSize = CHUNK_SIZE, chunkOverlap = CHUNK_OV
     if (currentChunk.length + sentence.length > chunkSize && currentChunk.length > 0) {
       chunks.push(currentChunk.trim());
       const overlapText = currentChunk.slice(-chunkOverlap);
-      currentChunk = overlapText + SEPARATOR + sentence;
+      currentChunk = overlapText + CHUNK_SEPARATOR + sentence;
     } else {
-      currentChunk += (currentChunk ? SEPARATOR : "") + sentence;
+      currentChunk += (currentChunk ? CHUNK_SEPARATOR : "") + sentence;
     }
   }
 
