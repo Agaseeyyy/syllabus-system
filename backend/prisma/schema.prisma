@@ -274,7 +274,7 @@ model Author {
 model BookSyncJob {
   id             String    @id @default(cuid())
   sourceType     String
-  status         String
+  status         String    @default("RUNNING")
   startedAt      DateTime  @default(now())
   finishedAt     DateTime?
   recordsFetched Int       @default(0)

@@ -28,7 +28,7 @@ async function getItemsByCollection(collectionId, { limit = 25, offset = 0 } = {
   return data || [];
 }
 
-async function findItemsBySubject(subject, { limit = 25 } = {}) {
+async function findItemsBySubject(_subject, { limit = 25 } = {}) {
   const collections = await getCollections();
   const items = [];
 

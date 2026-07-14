@@ -107,7 +107,6 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
 
 module.exports = {
   findBooksMissingEmbeddings,
-  findAuthorsMissingEmbeddings,
   updateBookEmbedding,
   updateAuthorEmbedding,
   findBooksByVectorSimilarity,

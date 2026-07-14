@@ -13,7 +13,7 @@ const USER_AGENTS = [
 
 let uaIndex = 0;
 
-function getRandomUserAgent() {
+function getNextUserAgent() {
   const ua = USER_AGENTS[uaIndex];
   uaIndex = (uaIndex + 1) % USER_AGENTS.length;
   return ua;
@@ -42,7 +42,7 @@ async function searchDuckDuckGo(query, { limit = 5 } = {}) {
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": getRandomUserAgent(),
+        "User-Agent": getNextUserAgent(),
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
       },
@@ -80,7 +80,7 @@ async function fetchPageContent(url, { timeout = 15000 } = {}) {
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": getRandomUserAgent(),
+        "User-Agent": getNextUserAgent(),
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
       },
@@ -96,12 +96,57 @@ async function fetchPageContent(url, { timeout = 15000 } = {}) {
     const html = await response.text();
     const $ = cheerio.load(html);
 
-    $("script, style, nav, footer, header, aside, iframe, noscript").remove();
+    const noiseSelectors = [
+      "script", "style", "nav", "footer", "header", "aside", "iframe", "noscript",
+      "#nav", "#nav-subnav", "#nav-main", "#navFooter", "#HLCXComparisonWidget",
+      "#add-to-cart-button", "#buybox", "#desktop_buybox", "#availability",
+      "#productAlert_feature_div", "#olp-upd-new-freeshipping", "#aod-ingress",
+      "#buyBoxAccordion", "#applicablePromotionLister_feature_div",
+      ".a-color-price", ".a-color-secondary", ".a-color-base",
+      "#price", "#priceblock_ourprice", "#priceblock_dealprice",
+      ".offer-price", "#listPrice", "#priceInsideBuyBox",
+      "#twister", "#variation_color_name", "#variation_size_name",
+      "#customersAlsoBought_feature_div", "#sims-fbt", "#similarities_feature_div",
+      "#adNpt", "#ad", "#navbar", "#search", "#cart",
+    ];
+
+    $(noiseSelectors.join(", ")).remove();
 
     const title = $("title").text().trim();
-    const body = $("body").text().trim().replace(/\s+/g, " ").substring(0, 50000);
+    
+    let content = "";
+    
+    const descSelectors = [
+      "#productDescription", "#bookDescription_feature_div",
+      "#editorialReviews_feature_div", ".a-expander-content",
+      "#aplus", "#detailBullets_feature_div",
+      "[data-feature-name='bookDescription']",
+      "[data-feature-name='editorialReviews']",
+    ];
+    
+    for (const sel of descSelectors) {
+      $(sel).each((_, el) => {
+        const text = $(el).text().trim();
+        if (text && text.length > 50) {
+          content += text + "\n\n";
+        }
+      });
+    }
 
-    return { title, content: body };
+    if (content.length < 100) {
+      content = $("article, main, .content, #content, #main")
+        .first()
+        .text()
+        .trim()
+        .replace(/\s+/g, " ")
+        .substring(0, 20000);
+    }
+
+    if (content.length < 100) {
+      content = $("body").text().trim().replace(/\s+/g, " ").substring(0, 20000);
+    }
+
+    return { title, content: content.substring(0, 30000) };
   } catch (_) {
     return null;
   }

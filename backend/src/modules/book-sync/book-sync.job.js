@@ -1,5 +1,5 @@
 const cron = require("node-cron");
-const { runBookSync, backfillEmbeddings } = require("./bookSync.service");
+const { runBookSync } = require("./bookSync.service");
 const { SOURCE_TYPES } = require("./utils/constants");
 
 let inFlight = null;
@@ -12,13 +12,11 @@ async function runNightlySync() {
 
   inFlight = (async () => {
     try {
-      const sourceTypes = [SOURCE_TYPES.OPEN_LIBRARY];
+      const sourceTypes = [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN];
       if (process.env.OFFICIAL_LIBRARY_URL) {
         sourceTypes.push(SOURCE_TYPES.CSPC_LIBRARY);
       }
-      const syncResults = await runBookSync({ sourceTypes });
-      const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
-      return { syncResults, embeddingResult };
+      return await runBookSync({ sourceTypes });
     } finally {
       inFlight = null;
     }

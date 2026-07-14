@@ -37,7 +37,7 @@ function chunkText(text, options = {}) {
   return chunks.map((content, index) => ({
     content,
     index,
-    tokenCount: Math.ceil(content.length / 4),
+    tokenCount: Math.ceil(content.split(/\s+/).length * 1.3),
   }));
 }
 

@@ -7,29 +7,29 @@ const { DEFAULT_EMBEDDING_MODEL } = require("../utils/constants");
 const MODEL = process.env.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL;
 
 let extractor = null;
+let loadingPromise = null;
 
 async function getExtractor() {
-  if (!extractor) {
-    try {
-      extractor = await pipeline("feature-extraction", MODEL, {
-        dtype: "fp32",
-      });
-    } catch (err) {
-      throw new AppError(
-        `Failed to load embedding model "${MODEL}": ${err.message}`,
-        500,
-      );
-    }
-  }
-  return extractor;
-}
+  if (extractor) return extractor;
 
-function buildInputText(book) {
-  const parts = [book.title, book.subtitle, book.description].filter(Boolean);
-  return parts
-    .map((s) => s.replace(/\s+/g, " ").trim())
-    .join(" ")
-    .trim();
+  if (!loadingPromise) {
+    loadingPromise = (async () => {
+      try {
+        extractor = await pipeline("feature-extraction", MODEL, {
+          dtype: "fp32",
+        });
+        return extractor;
+      } catch (err) {
+        loadingPromise = null;
+        throw new AppError(
+          `Failed to load embedding model "${MODEL}": ${err.message}`,
+          500,
+        );
+      }
+    })();
+  }
+
+  return loadingPromise;
 }
 
 async function embedTexts(texts) {
@@ -60,5 +60,4 @@ async function embedOne(text) {
 module.exports = {
   embedTexts,
   embedOne,
-  buildInputText,
 };

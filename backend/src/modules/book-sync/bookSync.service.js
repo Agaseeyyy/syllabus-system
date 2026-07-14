@@ -304,13 +304,15 @@ async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 }
 
     for (const raw of filtered) {
       try {
-        if (!raw.description && raw.sourceUrls?.length > 0) {
+        if ((!raw.description || !raw.isbn13) && raw.sourceUrls?.length > 0) {
           try {
             const url = raw.sourceUrls[0];
             const bibMatch = url.match(/biblionumber=(\d+)/);
             if (bibMatch) {
               const detail = await source.getBook(bibMatch[1]);
               if (detail?.description) raw.description = detail.description;
+              if (detail?.isbn13) raw.isbn13 = detail.isbn13;
+              if (detail?.isbn10) raw.isbn10 = detail.isbn10;
             }
           } catch (_) {}
         }
@@ -347,15 +349,19 @@ async function syncBooksFromOfficialLibrary({ queries = [], limitPerQuery = 10 }
 const { searchDuckDuckGo, fetchPageContent } = require("./utils/duckduckgo.client");
 
 async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
-  const books = await prisma.book.findMany({
+  const allBooks = await prisma.book.findMany({
     where: {
       sourceTags: { equals: ["CSPC_LIBRARY"] },
-      OR: [
-        { description: null },
-        { description: "" },
-      ],
     },
-    take: batchSize,
+    include: { authors: { select: { name: true } } },
+    take: batchSize * 3,
+  });
+
+  const books = allBooks.filter((b) => {
+    const desc = b.description || "";
+    if (desc.length < 200) return true;
+    if (desc.match(/^[\d\w\s,;:.\-\/]+pages/i)) return true;
+    return false;
   });
 
   if (books.length === 0) return { booksEnriched: 0 };
@@ -363,12 +369,42 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
   let enriched = 0;
   let idx = 0;
 
+  function parseBookInfo(book) {
+    const titlePart = book.title?.split("/")[0]?.trim() || book.title;
+    const authorPart = book.title?.split("/")[1]?.trim() || "";
+    const authorFromDb = book.authors?.map((a) => a.name).join(", ") || "";
+    const author = authorFromDb || authorPart.split(",")[0]?.trim() || "";
+    return { title: titlePart, author };
+  }
+
+  function isRelevantContent(content, book) {
+    if (!content) return false;
+    const lower = content.toLowerCase();
+
+    if (book.isbn13 && content.includes(book.isbn13)) return true;
+    if (book.isbn10 && content.includes(book.isbn10)) return true;
+
+    const { title, author } = parseBookInfo(book);
+
+    const titleWords = title.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
+    const titleMatchCount = titleWords.filter((w) => lower.includes(w)).length;
+    const titleRelevant = titleMatchCount >= Math.ceil(titleWords.length * 0.7);
+
+    if (author) {
+      const authorWords = author.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+      const authorMatchCount = authorWords.filter((w) => lower.includes(w)).length;
+      const authorRelevant = authorMatchCount >= Math.ceil(authorWords.length * 0.5);
+      return titleRelevant && authorRelevant;
+    }
+
+    return titleRelevant;
+  }
+
   async function processNext() {
     while (idx < books.length) {
       const book = books[idx++];
       try {
-        const title = book.title?.split("/")[0]?.trim() || book.title;
-        const author = book.title?.split("/")[1]?.trim()?.split(",")[0]?.trim() || "";
+        const { title, author } = parseBookInfo(book);
 
         const queries = [
           `"${title}" ${author} description`,
@@ -377,15 +413,31 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
         ];
 
         let content = "";
+        const skipDomains = ["amazon.com", "amazon.co", "barnesandnoble.com", "ebay.com"];
+
         for (const query of queries) {
           if (content.length > 3000) break;
-          const results = await searchDuckDuckGo(query, { limit: 2 });
+          const results = await searchDuckDuckGo(query, { limit: 3 });
           for (const r of results) {
             if (!r.url || content.length > 5000) break;
             if (r.url.includes("duckduckgo.com")) continue;
-            const page = await fetchPageContent(r.url);
-            if (page?.content && page.content.length > 200) {
-              content += page.content.substring(0, 3000) + "\n\n";
+            if (skipDomains.some((d) => r.url.includes(d))) continue;
+
+            if (r.snippet && r.snippet.length > 100) {
+              if (isRelevantContent(r.snippet, book)) {
+                content += r.snippet + "\n\n";
+              }
+            }
+
+            if (content.length < 3000) {
+              try {
+                const page = await fetchPageContent(r.url);
+                if (page?.content && page.content.length > 200) {
+                  if (isRelevantContent(page.content, book)) {
+                    content += page.content.substring(0, 3000) + "\n\n";
+                  }
+                }
+              } catch (_) {}
             }
           }
         }
@@ -409,6 +461,39 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
   await Promise.all(workers);
 
   return { booksEnriched: enriched };
+}
+
+async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 100 } = {}) {
+  const books = await prisma.book.findMany({
+    where: {
+      sourceTags: { equals: ["CSPC_LIBRARY"] },
+    },
+    include: { chunks: { select: { id: true, tokenCount: true } } },
+    take: batchSize,
+  });
+
+  const toRechunk = books.filter((b) => {
+    const totalTokens = b.chunks.reduce((a, c) => a + c.tokenCount, 0);
+    return totalTokens < minChunkTokens;
+  });
+
+  if (toRechunk.length === 0) return { booksRechunked: 0 };
+
+  let rechunked = 0;
+  for (const book of toRechunk) {
+    try {
+      await prisma.bookChunk.deleteMany({ where: { bookId: book.id } });
+      const result = await ingestBookContent(book.id, [], book.description);
+      if (result.chunksCreated > 0) {
+        rechunked += 1;
+        console.log(`[bookSync] Rechunked "${book.title}" → ${result.chunksCreated} chunks`);
+      }
+    } catch (err) {
+      console.warn(`[bookSync] Rechunk failed for "${book.title}":`, err.message);
+    }
+  }
+
+  return { booksRechunked: rechunked };
 }
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
@@ -575,10 +660,11 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
 
   const descResult = await backfillDescriptions({ batchSize: 50 });
   const searchResult = await enrichBooksWithSearch({ batchSize: 20 });
+  const rechunkResult = await rechunkBooksWithShortContent({ batchSize: 20 });
   const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
   const contentResult = await ingestContentForBooks({ batchSize: 10 });
 
-  return { syncResults: results, descResult, searchResult, embeddingResult, contentResult };
+  return { syncResults: results, descResult, searchResult, rechunkResult, embeddingResult, contentResult };
 }
 
 async function backfillEmbeddings({ batchSize = 50 } = {}) {
@@ -635,4 +721,5 @@ module.exports = {
   purgeStaleBooks,
   ingestContentForBooks,
   enrichBooksWithSearch,
+  rechunkBooksWithShortContent,
 };
