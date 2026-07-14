@@ -17,7 +17,7 @@ const {
 const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
-} = require("../../constants/syllabus");
+} = require("./constants");
 
 async function generateTemplateDocument(id, data) {
   const template = await prisma.template.findUnique({ where: { id } });

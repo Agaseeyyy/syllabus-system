@@ -7,7 +7,7 @@ const {
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("../../../constants/template");
+} = require("../constants");
 const {
   withLoopRenderingMetadata,
 } = require("../structure/rendering");

@@ -2,11 +2,11 @@ const { z } = require("zod");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("../../../constants/template");
+} = require("../constants");
 const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
-} = require("../../../constants/syllabus");
+} = require("../constants");
 const {
   isCurriculumPoCoMatrixLoop,
   isTableInstructionLoop,

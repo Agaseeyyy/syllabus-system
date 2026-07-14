@@ -6,7 +6,7 @@ const { applyLoops } = require("./loop-applicator");
 const { generateTaggedStructure } = require("./structure");
 const { applyVariables } = require("./variable-applicator");
 const { escapeXml } = require("./xml-text-replacer");
-const { TEMPLATE_COMPILED_SUFFIX } = require("../../../constants/template");
+const { TEMPLATE_COMPILED_SUFFIX } = require("../constants");
 
 async function applyTagsToDocx(filePath, classification) {
   const content = fs.readFileSync(filePath, "binary");
