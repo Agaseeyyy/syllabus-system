@@ -45,6 +45,7 @@ async function upsertBook(rawBook) {
         isbn13 ? { isbn13 } : undefined,
         isbn10 ? { isbn10 } : undefined,
         openLibraryKey ? { openLibraryKey } : undefined,
+        { title: rawBook.title },
       ].filter(Boolean),
     },
   });
@@ -53,6 +54,11 @@ async function upsertBook(rawBook) {
   const mergedTags = existing
     ? mergeSourceTags(existing.sourceTags || [], incomingTags)
     : incomingTags;
+
+  const incomingUrls = rawBook.sourceUrls || [];
+  const mergedUrls = existing
+    ? [...new Set([...(existing.sourceUrls || []), ...incomingUrls])]
+    : incomingUrls;
 
   const data = {
     title: rawBook.title,
@@ -66,7 +72,7 @@ async function upsertBook(rawBook) {
     coverUrl: rawBook.coverUrl || null,
     openLibraryKey,
     sourceTags: mergedTags,
-    sourceUrls: rawBook.sourceUrls || [],
+    sourceUrls: mergedUrls,
     rawData: rawBook.rawData || null,
     lastSyncedAt: new Date(),
   };

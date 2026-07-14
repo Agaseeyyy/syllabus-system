@@ -3,7 +3,7 @@ function deduplicateBooks(rawBooks) {
 
   const seen = new Map();
   for (const book of rawBooks) {
-    const key = book?.isbn13 || book?.openLibraryKey;
+    const key = book?.isbn13 || book?.isbn10 || book?.openLibraryKey || book?.title;
     if (!key) continue;
 
     const existing = seen.get(key);
