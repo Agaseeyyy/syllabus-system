@@ -19,14 +19,14 @@ const {
 const {
   resolveOfficialLibrarySource,
 } = require("./utils/officialLibrary.adapter");
-const { embedTexts } = require("../book-lookup/embedding.service");
+const { embedTexts } = require("../book-lookup/infrastructure/embedding.model");
 const {
   findBooksMissingEmbeddings,
   updateBookEmbedding,
 } = require("../book-lookup/embedding.repository");
-const { generateKeywords } = require("./keywordGenerator.service");
-const { ingestBookContent } = require("../book-lookup/rag.service");
-const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../book-lookup/contentExtractor.service");
+const { generateKeywords } = require("./integrations/keyword-generator");
+const { ingestBookContent } = require("../book-lookup/infrastructure/rag");
+const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../book-lookup/integrations/content-scraper");
 
 const {
   DEFAULT_EMBEDDING_MODEL,

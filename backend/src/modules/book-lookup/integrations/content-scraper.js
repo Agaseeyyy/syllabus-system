@@ -1,6 +1,6 @@
 const pdfParse = require("pdf-parse");
 const TurndownService = require("turndown");
-const { fetchWithBrowser } = require("./browserExtractor.service");
+const { fetchWithBrowser } = require("./browser-scraper");
 
 const FETCH_TIMEOUT_MS = 15000;
 const MAX_PDF_SIZE_MB = 50;

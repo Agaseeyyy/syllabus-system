@@ -1,8 +1,8 @@
-const { prisma } = require("../../config/db");
-const { Prisma } = require("../../config/generated/prisma");
-const { embedTexts } = require("./embedding.service");
-const { fetchWithTimeout, extractTextFromHtml } = require("./contentExtractor.service");
-const { chunkText } = require("./textChunker.service");
+const { prisma } = require("../../../config/db");
+const { Prisma } = require("../../../config/generated/prisma");
+const { embedTexts } = require("./embedding.model");
+const { fetchWithTimeout, extractTextFromHtml } = require("../integrations/content-scraper");
+const { chunkText } = require("../utils/text-chunker");
 const crypto = require("crypto");
 
 const EMBEDDING_MODEL = "Xenova/all-MiniLM-L6-v2";
@@ -78,7 +78,7 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null) {
 }
 
 async function searchChunks(query, { limit = 5, minSimilarity = 0.3 } = {}) {
-  const { embedOne } = require("./embedding.service");
+  const { embedOne } = require("./embedding.model");
   const queryVector = await embedOne(query);
   const vecStr = `[${queryVector.join(",")}]`;
 

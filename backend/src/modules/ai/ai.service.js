@@ -15,9 +15,9 @@ const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
 const bookLookupService = require("../book-lookup/bookLookup.service");
-const { lookupBookFunctionDeclaration } = require("../book-lookup/tools/bookLookup.tools");
+const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
 const { DEFAULT_MAX_RESULTS } = require("../book-lookup/utils/constants");
-const ragService = require("../book-lookup/rag.service");
+const ragService = require("../book-lookup/infrastructure/rag");
 
 const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,

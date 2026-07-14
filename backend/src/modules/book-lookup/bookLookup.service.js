@@ -9,7 +9,7 @@ const {
   CACHE_MAX_ENTRIES,
   RRF_K,
 } = require("./utils/constants");
-const { embedOne } = require("./embedding.service");
+const { embedOne } = require("./infrastructure/embedding.model");
 const {
   findBooksByVectorSimilarity,
 } = require("./embedding.repository");
