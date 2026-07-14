@@ -4,7 +4,7 @@ const {
   CONTENT_TYPE_HEADER,
   DOCX_MIME_TYPE,
   PDF_MIME_TYPE,
-} = require("../../constants/http");
+} = require("../../utils/http");
 
 async function list(req, res, next) {
   try {

@@ -1,6 +1,6 @@
 const multer = require('multer');
 const path = require('node:path');
-const { DOCX_MIME_TYPE } = require('../constants/http');
+const { DOCX_MIME_TYPE } = require('../utils/http');
 
 // Configure storage for uploaded files
 const storage = multer.diskStorage({

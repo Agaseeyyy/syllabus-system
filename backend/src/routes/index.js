@@ -1,5 +1,5 @@
 const express = require("express");
-const { API_PREFIX } = require("../constants/routes");
+const { API_PREFIX } = require("../utils/routes");
 
 const syllabusRoutes = require("../modules/syllabus/syllabus.routes");
 const templateRoutes = require("../modules/templates/template.routes");

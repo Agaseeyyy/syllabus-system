@@ -1,5 +1,5 @@
 const syllabusService = require("./syllabus.service");
-const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../constants/http");
+const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../utils/http");
 
 async function listSyllabus(req, res, next) {
   try {
