@@ -19,7 +19,7 @@ const { generateTemplateDocument } = require("./template-export.service");
 const {
   getTemplateActivePath,
   hasTemplateStructure,
-} = require("./template-paths");
+} = require("./utils/template-paths");
 const { generateTaggedStructure } = require("./docx/structure");
 
 function buildLockedFieldsFromClassification(classification) {

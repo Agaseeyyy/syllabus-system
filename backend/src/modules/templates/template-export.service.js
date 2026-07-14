@@ -10,7 +10,7 @@ const {
   normalizeCurriculumPoCoContents,
 } = require("./structure/rendering");
 const { validateTemplateData } = require("./structure/validator");
-const { getTemplateActivePath } = require("./template-paths");
+const { getTemplateActivePath } = require("./utils/template-paths");
 const {
   preserveTemplateTableStyles,
 } = require("./docx/style-preserver");

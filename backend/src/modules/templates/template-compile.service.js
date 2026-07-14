@@ -9,7 +9,7 @@ const {
   buildCompiledPath,
   generateTaggedStructure,
 } = require("./docx/tag-applicator");
-const { getTemplateSourcePath } = require("./template-paths");
+const { getTemplateSourcePath } = require("./utils/template-paths");
 
 async function analyzeTemplate(filePath) {
   if (!filePath) {
