@@ -5,7 +5,7 @@ const genai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
 });
 
-const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive OpenLibrary search queries to find ALL relevant textbooks.
+const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive search queries to find ALL relevant textbooks.
 
 For each course, generate keywords covering:
 - Core textbook terms
