@@ -8,3 +8,4 @@ node_modules
 /uploads
 /dev-erd.db
 /prisma/schema.prisma.test
+BACKEND_CHANGES.md
