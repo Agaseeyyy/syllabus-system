@@ -8,7 +8,7 @@ const {
   deleteCurriculum,
 } = require("./curriculum.controller");
 const requireRole = require("../../middlewares/requireRole");
-const { ROLES } = require("../../utils/roles");
+const { ROLES } = require("../../constants/roles");
 
 const router = Router();
 

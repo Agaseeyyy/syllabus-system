@@ -8,7 +8,7 @@ const {
   assignInstructors,
 } = require("./courses.controller");
 const requireRole = require("../../middlewares/requireRole");
-const { ROLES } = require("../../utils/roles");
+const { ROLES } = require("../../constants/roles");
 
 const router = Router();
 

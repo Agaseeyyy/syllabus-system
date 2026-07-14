@@ -1,5 +1,5 @@
-const express = require("express");
-const { API_PREFIX } = require("../utils/routes");
+const { Router } = require("express");
+const { API_PREFIX } = require("../constants/routes");
 
 const syllabusRoutes = require("../modules/syllabus/syllabus.routes");
 const templateRoutes = require("../modules/templates/template.routes");
@@ -11,8 +11,8 @@ const aiRoutes = require("../modules/ai/ai.routes");
 const usersRoutes = require("../modules/users/users.routes");
 const bookLookupRoutes = require("../modules/book-lookup/bookLookup.routes");
 
-const router = express.Router();
-const apiRouter = express.Router();
+const router = Router();
+const apiRouter = Router();
 
 router.get("/", (req, res) => {
   const frontendUrl = process.env.FRONTEND_URL;
