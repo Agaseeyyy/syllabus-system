@@ -35,15 +35,41 @@ Important:
 
 function compactForPrompt(semanticStructure) {
   return {
-    sections: (semanticStructure.sections ?? []).map(
-      ({ fullText, fullRows, xml, ...section }) => section,
-    ),
-    listGroups: (semanticStructure.listGroups ?? []).map(
-      ({ items, ...group }) => ({
-        ...group,
-        items: items.map(({ fullText, ...item }) => item),
-      }),
-    ),
+    sections: (semanticStructure.sections ?? []).map((section) => {
+      const compacted = {
+        id: section.id,
+        blockId: section.blockId,
+        type: section.type,
+        position: section.position,
+      };
+
+      if (section.type === "paragraph") {
+        compacted.text = section.text;
+        if (section.list) {
+          compacted.list = section.list;
+        }
+      } else if (section.type === "table") {
+        compacted.rows = section.rows;
+        compacted.cols = section.cols;
+        compacted.headerTexts = section.headerTexts;
+        compacted.cellPreview = section.cellPreview;
+        compacted.repeatable = section.repeatable;
+      }
+
+      return compacted;
+    }),
+    listGroups: (semanticStructure.listGroups ?? []).map((group) => ({
+      numId: group.numId,
+      level: group.level,
+      items: (group.items ?? []).map((item) => ({
+        id: item.id,
+        blockId: item.blockId,
+        type: item.type,
+        text: item.text,
+        list: item.list,
+        position: item.position,
+      })),
+    })),
   };
 }
 
