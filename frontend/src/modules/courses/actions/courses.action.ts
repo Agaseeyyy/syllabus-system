@@ -32,6 +32,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
     lectureHours: String(formData.get("lectureHours") ?? "").trim(),
     labHours: String(formData.get("labHours") ?? "").trim(),
     onlineHours: String(formData.get("onlineHours") ?? "").trim(),
+    courseDescription: String(formData.get("courseDescription") ?? "").trim(),
+    prerequisites: String(formData.get("prerequisites") ?? "").trim(),
     courseId: String(formData.get("courseId") ?? "").trim(),
   };
 
@@ -42,6 +44,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
     lectureHours: hourFromFormEntry(raw.lectureHours),
     labHours: hourFromFormEntry(raw.labHours),
     onlineHours: hourFromFormEntry(raw.onlineHours),
+    courseDescription: raw.courseDescription || undefined,
+    prerequisites: raw.prerequisites || undefined,
   };
 
   const validated = InstructorCourseFormSchema.safeParse(candidate);
@@ -79,6 +83,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
             courseCode: body.courseCode,
             title: body.title,
             units: body.units,
+            courseDescription: body.courseDescription,
+            prerequisites: body.prerequisites,
             classes,
           }),
         },
@@ -120,6 +126,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
           courseCode: body.courseCode,
           title: body.title,
           units: body.units,
+          courseDescription: body.courseDescription,
+          prerequisites: body.prerequisites,
           classes,
         }),
       },
@@ -131,8 +139,8 @@ export async function submitCourseForm(prevState: unknown, formData: FormData) {
       return {
         success: false,
         errors: errorData.errors ||
-          errorData.message || { api: ["Failed to update locked fields"] },
-        formData: raw,
+          errorData.message || { api: ["Failed to create course"] },
+          formData: raw,
       };
     }
 

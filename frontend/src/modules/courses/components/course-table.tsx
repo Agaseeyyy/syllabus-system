@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import { getOrdinalSuffix } from "@/shared/lib/utils";
 import { CourseCard } from "./course-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -122,7 +123,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                   variant="secondary"
                   className="text-[10px] font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none whitespace-nowrap"
                 >
-                  {entry.curriculum?.name ?? entry.curriculumId} · Y{entry.yearLevel.join("/")} · {entry.semester}
+                  {entry.curriculum?.name ?? entry.curriculumId} · {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} · {entry.semester}
                 </Badge>
               ))
             )}

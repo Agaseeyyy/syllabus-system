@@ -12,6 +12,7 @@ import {
   updateCurriculumAction,
 } from "@/modules/courses/actions/curriculum-actions";
 import type { ProgramOption } from "@/modules/courses/types";
+import { getOrdinalSuffix } from "@/shared/lib/utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -459,7 +460,7 @@ export function CurriculumCreateDialog({
                                         </div>
                                         {isSelected && !isCurrentSemester && (
                                           <span className="text-[9px] text-muted-foreground bg-muted border px-1 rounded ml-1 shrink-0">
-                                            Mapped (Y{mappedEntry.yearLevel.join("/")} S{mappedEntry.semester})
+                                            Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} · {mappedEntry.semester})
                                           </span>
                                         )}
                                       </CommandItem>

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { headers } from "next/headers";
+
 import { API_BASE_URL } from "@/shared/config/constants";
 
 type CurriculumEntryInput = {
@@ -35,7 +37,10 @@ export async function saveCourse(args: {
   try {
     const res = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
       body: JSON.stringify(args.payload),
     });
     if (!res.ok) {

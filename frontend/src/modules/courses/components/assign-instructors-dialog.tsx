@@ -7,6 +7,7 @@ import {
   type AssignInstructorsResult,
 } from "@/modules/courses/actions/assign-instructors.action";
 import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
+import { getOrdinalSuffix } from "@/shared/lib/utils";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
 import {
@@ -113,8 +114,9 @@ export function AssignInstructorsDialog({
                 <SelectContent>
                   {course.curriculum.map((entry) => (
                     <SelectItem key={entry.id} value={entry.curriculumId}>
-                      {entry.curriculum?.name ?? entry.curriculumId} · Y
-                      {entry.yearLevel.join("/")} · {entry.semester}
+                      {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
+                      {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
+                      {entry.semester}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -6,6 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, PlusIcon, Settings2, Check, BookOpen, Layers } from "lucide-react";
 import { z } from "zod";
 
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import { saveCourse } from "@/modules/courses/actions/save-course";
 import { Button } from "@/shared/components/ui/button";
@@ -104,6 +107,8 @@ export function CourseFormDrawer({
   });
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<string>("general");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const { control, reset, handleSubmit, watch } = form;
   const { fields, append, remove } = useFieldArray({
@@ -117,6 +122,8 @@ export function CourseFormDrawer({
     if (!open) return;
     setEditingIndex(null);
     setActiveTab("general");
+    setError(null);
+    setSubmitting(false);
     if (mode === "edit" && course) {
       reset({
         courseCode: course.courseCode,
@@ -141,13 +148,23 @@ export function CourseFormDrawer({
   }, [open, mode, course, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await saveCourse({
-      mode,
-      courseId: course?.id,
-      payload: values,
-    });
-    if (result.ok) {
-      onOpenChange(false);
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await saveCourse({
+        mode,
+        courseId: course?.id,
+        payload: values,
+      });
+      if (result.ok) {
+        onOpenChange(false);
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
+    } finally {
+      setSubmitting(false);
     }
   });
 
@@ -168,6 +185,15 @@ export function CourseFormDrawer({
             onSubmit={onSubmit}
             className="flex-1 flex flex-col min-h-0 overflow-hidden"
           >
+            {error && (
+              <div className="px-6 pt-4 shrink-0">
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="text-xs">{error}</AlertDescription>
+                </Alert>
+              </div>
+            )}
+
             {/* Tabbed Layout for zero-scroll navigation */}
             <Tabs
               value={activeTab}
@@ -399,8 +425,8 @@ export function CourseFormDrawer({
                                         </SelectTrigger>
                                       </FormControl>
                                       <SelectContent>
-                                        <SelectItem value="1st">1st Semester</SelectItem>
-                                        <SelectItem value="2nd">2nd Semester</SelectItem>
+                                        <SelectItem value="1st Semester">1st Semester</SelectItem>
+                                        <SelectItem value="2nd Semester">2nd Semester</SelectItem>
                                         <SelectItem value="Summer">Summer</SelectItem>
                                       </SelectContent>
                                     </Select>
@@ -485,12 +511,18 @@ export function CourseFormDrawer({
 
             <div className="shrink-0 border-t px-6 py-4 flex items-center justify-end gap-2 bg-muted/10">
               <DrawerClose asChild>
-                <Button type="button" variant="outline">
+                <Button type="button" variant="outline" disabled={submitting}>
                   Cancel
                 </Button>
               </DrawerClose>
-              <Button type="submit">
-                {mode === "create" ? "Create Course" : "Save Changes"}
+              <Button type="submit" disabled={submitting}>
+                {submitting
+                  ? mode === "create"
+                    ? "Creating..."
+                    : "Saving..."
+                  : mode === "create"
+                    ? "Create Course"
+                    : "Save Changes"}
               </Button>
             </div>
           </form>
