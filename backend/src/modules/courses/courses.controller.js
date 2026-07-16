@@ -1,4 +1,6 @@
 const courseService = require("./courses.service");
+const { ROLES } = require("../../constants/roles");
+const { prisma } = require("../../config/db");
 
 async function getCourses(req, res, next) {
   try {
@@ -21,7 +23,32 @@ async function getCoursesByInstructor(req, res, next) {
 
 async function createNewCourse(req, res, next) {
   try {
-    const course = await courseService.createCourse(req.body);
+    let payload = { ...req.body };
+    
+    // Automatically link to default curriculum and assign the instructor if they are an INSTRUCTOR
+    if (req.user && req.user.role === ROLES.INSTRUCTOR) {
+      const defaultCurriculum = await prisma.curriculum.findFirst();
+      if (defaultCurriculum) {
+        payload.curriculumEntries = [{
+          curriculumId: defaultCurriculum.id,
+          yearLevel: [1],
+          semester: "1st Semester",
+          courseDescription: req.body.courseDescription || null,
+          prerequisites: req.body.prerequisites || null
+        }];
+      }
+    }
+
+    const course = await courseService.createCourse(payload);
+
+    if (req.user && req.user.role === ROLES.INSTRUCTOR && payload.curriculumEntries) {
+      await courseService.assignInstructors({
+        courseId: course.id,
+        curriculumId: payload.curriculumEntries[0].curriculumId,
+        instructorIds: [req.user.id]
+      });
+    }
+
     res.status(201).json({
       message: "Course created successfully",
       resource: course,
@@ -33,9 +60,30 @@ async function createNewCourse(req, res, next) {
 
 async function updateCourse(req, res, next) {
   try {
+    let data = { ...req.body };
+
+    if (req.user && req.user.role === ROLES.INSTRUCTOR) {
+      const existingRelation = await prisma.curriculumCourse.findFirst({
+        where: {
+          courseId: req.params.id,
+          instructors: { some: { id: req.user.id } }
+        }
+      });
+
+      if (existingRelation) {
+        data.curriculumEntries = [{
+          curriculumId: existingRelation.curriculumId,
+          yearLevel: existingRelation.yearLevel,
+          semester: existingRelation.semester,
+          courseDescription: req.body.courseDescription !== undefined ? req.body.courseDescription : existingRelation.courseDescription,
+          prerequisites: req.body.prerequisites !== undefined ? req.body.prerequisites : existingRelation.prerequisites
+        }];
+      }
+    }
+
     const updated = await courseService.updateCourse({
       courseId: req.params.id,
-      data: req.body,
+      data,
     });
     res.json({
       message: "Course updated successfully",

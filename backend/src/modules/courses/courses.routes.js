@@ -17,12 +17,12 @@ router.get("/instructor", getCoursesByInstructor);
 router
   .route("/")
   .get(requireRole(ROLES.STAFF, ROLES.PC), getCourses)
-  .post(requireRole(ROLES.STAFF, ROLES.PC), createNewCourse);
+  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), createNewCourse);
 
 router
   .route("/:id")
-  .patch(requireRole(ROLES.STAFF, ROLES.PC), updateCourse)
-  .delete(requireRole(ROLES.STAFF, ROLES.PC), deleteCourse);
+  .patch(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), updateCourse)
+  .delete(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), deleteCourse);
 
 router
   .post(
