@@ -123,6 +123,18 @@ async function vectorSearch(query, limit) {
 }
 
 
+async function fetchAndFormatFullBooks(vecResults) {
+  const ids = vecResults.map((r) => r.id);
+  const fullBooks = await prisma.book.findMany({
+    where: { id: { in: ids } },
+    include: { authors: true },
+  });
+  const orderMap = new Map(ids.map((id, index) => [id, index]));
+  fullBooks.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
+  return fullBooks.map(formatBookForTool);
+}
+
+
 async function hybridSearch(query, limit) {
 
   const fetchLimit = Math.min(limit * 3, MAX_MAX_RESULTS);
@@ -134,7 +146,10 @@ async function hybridSearch(query, limit) {
 
 
   if (kwResults.length === 0 && vecResults.length === 0) return [];
-  if (kwResults.length === 0) return vecResults.slice(0, limit);
+  if (kwResults.length === 0) {
+    const sliced = vecResults.slice(0, limit);
+    return fetchAndFormatFullBooks(sliced);
+  }
   if (vecResults.length === 0) return kwResults.slice(0, limit);
 
 

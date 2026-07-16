@@ -66,6 +66,10 @@ function getLoopArrayBounds(loop) {
     return { minItems: 1, maxItems: 6 };
   }
 
+  if (ln.includes("reference")) {
+    return { minItems: 10, maxItems: 25 };
+  }
+
   if (
     ln.includes("framework") ||
     ln.includes("curriculum") ||
@@ -132,14 +136,12 @@ function buildJsonShapeGuide(structure) {
 function buildGeminiResponseSchema(structure, options) {
   const { mode, targetSection } = options;
   const properties = {};
-  const required = [];
 
   const include = (key) => mode !== "section" || key === targetSection;
 
   for (const name of editableVariableNames(structure)) {
     if (!include(name)) continue;
     properties[name] = { type: "string" };
-    required.push(name);
   }
 
   for (const loop of editableLoops(structure)) {
@@ -162,14 +164,11 @@ function buildGeminiResponseSchema(structure, options) {
         ),
       },
     };
-    required.push(loop.name);
   }
 
   return {
-    $schema: "http://json-schema.org/draft-07/schema#",
     type: "object",
     properties,
-    required,
   };
 }
 

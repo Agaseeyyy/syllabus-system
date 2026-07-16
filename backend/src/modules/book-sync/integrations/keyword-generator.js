@@ -1,9 +1,6 @@
-const { GoogleGenAI } = require("@google/genai");
-const { KEYWORD_PRIMARY_MODEL, KEYWORD_FALLBACK_MODEL } = require("../utils/constants");
+const { createLLMClient } = require("../../ai/llm/client");
 
-const genai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
+const llm = createLLMClient();
 
 const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive search queries to find ALL relevant textbooks.
 
@@ -34,19 +31,23 @@ Output format:
   ]
 }`;
 
-async function callModel(model, prompt) {
-  const response = await genai.models.generateContent({
-    model,
-    contents: prompt,
-    config: {
-      temperature: 0.4,
-      maxOutputTokens: 4096,
-      responseMimeType: "application/json",
+const KEYWORD_SCHEMA = {
+  type: "object",
+  properties: {
+    courses: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          keywords: { type: "array", items: { type: "string" } },
+        },
+        required: ["title", "keywords"],
+      },
     },
-  });
-
-  return response.text;
-}
+  },
+  required: ["courses"],
+};
 
 function parseKeywords(text) {
   const parsed = JSON.parse(text);
@@ -71,14 +72,29 @@ async function generateKeywords(courses) {
     .join("\n");
 
   const prompt = `${KEYWORD_PROMPT}\n\nCourses:\n${courseList}`;
+  const systemPrompt = `IMPORTANT: Do NOT think or output any chain-of-thought, reasoning, or <thought> blocks. Go straight to generating the requested JSON output matching the response schema format.`;
 
   try {
-    const text = await callModel(KEYWORD_PRIMARY_MODEL, prompt);
-    return parseKeywords(text);
+    const result = await llm.chatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt }
+      ],
+      responseFormat: {
+        type: "json_schema",
+        json_schema: {
+          name: "keywords",
+          schema: KEYWORD_SCHEMA,
+        },
+      },
+      temperature: 0.4,
+      maxTokens: 4096,
+    });
+
+    return parseKeywords(result.text);
   } catch (err) {
-    console.warn(`[keywordGenerator] ${KEYWORD_PRIMARY_MODEL} failed, trying ${KEYWORD_FALLBACK_MODEL}:`, err?.message);
-    const text = await callModel(KEYWORD_FALLBACK_MODEL, prompt);
-    return parseKeywords(text);
+    console.warn(`[keywordGenerator] Failed to generate keywords:`, err?.message);
+    return [];
   }
 }
 

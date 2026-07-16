@@ -2,8 +2,8 @@
 
 const BOOK_LOOKUP_ROUTE = "/book-lookup";
 const LOOKUP_BOOK_TOOL_NAME = "lookup_book";
-const DEFAULT_MAX_RESULTS = 5;
-const MAX_MAX_RESULTS = 10;
+const DEFAULT_MAX_RESULTS = 15;
+const MAX_MAX_RESULTS = 25;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;
 const DEFAULT_EMBEDDING_MODEL = "Xenova/all-MiniLM-L6-v2";

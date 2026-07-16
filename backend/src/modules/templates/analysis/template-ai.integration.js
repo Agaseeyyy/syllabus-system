@@ -1,5 +1,5 @@
-const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
 const { AppError } = require("../../../utils/AppError");
+const { createLLMClient } = require("../../ai/llm/client");
 const {
   SYSTEM_PROMPT,
   buildTemplateAnalysisPrompt,
@@ -15,14 +15,7 @@ const {
   withStructureRenderingMetadata,
 } = require("../structure/rendering");
 
-const genai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-  httpOptions: {
-    retryOptions: {
-      attempts: 10,
-    },
-  },
-});
+const llm = createLLMClient();
 
 async function analyzeTemplateStructure(semanticStructure) {
   if (!semanticStructure?.sections?.length) {
@@ -32,42 +25,38 @@ async function analyzeTemplateStructure(semanticStructure) {
   const userPrompt = buildTemplateAnalysisPrompt(semanticStructure);
   console.log("[AI] User prompt sent to LLM:\n", userPrompt);
 
-  const stream = await genai.models.generateContentStream({
-    model: "gemma-4-31b-it",
-    contents: userPrompt,
-    config: {
-      systemInstruction: SYSTEM_PROMPT,
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.MINIMAL,
+  const result = await llm.chatCompletion({
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: userPrompt },
+    ],
+    responseFormat: {
+      type: "json_schema",
+      json_schema: {
+        name: "template-analysis",
+        schema: RESPONSE_SCHEMA,
       },
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA,
-      temperature: 0.4,
-      maxOutputTokens: 6000,
     },
+    temperature: 0.4,
+    maxTokens: 6000,
   });
-
-  let rawText = "";
-  for await (const chunk of stream) {
-    if (chunk.text) rawText += chunk.text;
-  }
 
   let parsed;
   try {
-    parsed = JSON.parse(rawText);
+    parsed = JSON.parse(result.text);
   } catch {
     throw new AppError("AI returned invalid JSON for template analysis", 502);
   }
 
   console.log("[AI] Parsed result:", JSON.stringify(parsed, null, 2));
 
-  const result = withStructureRenderingMetadata(
+  const normalized = withStructureRenderingMetadata(
     enrichClassification(normalizeClassification(parsed), semanticStructure),
   );
 
-  console.log("[AI] Normalized result:", JSON.stringify(result, null, 2));
+  console.log("[AI] Normalized result:", JSON.stringify(normalized, null, 2));
 
-  return result;
+  return normalized;
 }
 
 module.exports = {

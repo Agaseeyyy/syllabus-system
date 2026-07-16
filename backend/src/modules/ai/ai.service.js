@@ -13,30 +13,28 @@ const {
 } = require("../templates/utils/ai-template-schema");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
-const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
+const { createLLMClient } = require("./llm/client");
 const bookLookupService = require("../book-lookup/bookLookup.service");
 const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
-const { DEFAULT_MAX_RESULTS } = require("../book-lookup/utils/constants");
+const { DEFAULT_MAX_RESULTS, MAX_MAX_RESULTS } = require("../book-lookup/utils/constants");
 const ragService = require("../book-lookup/infrastructure/rag");
 
-const genai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-  httpOptions: {
-    retryOptions: {
-      attempts: 10,
-    },
+const llm = createLLMClient();
+
+// Convert lookupBookFunctionDeclaration to OpenAI tools format
+const lookupBookTool = {
+  type: "function",
+  function: {
+    name: lookupBookFunctionDeclaration.name,
+    description: lookupBookFunctionDeclaration.description,
+    parameters: lookupBookFunctionDeclaration.parameters,
   },
-});
+};
 
-const PRIMARY_MODEL = "gemma-4-31b-it";
-const FALLBACK_TOOL_MODEL = "gemini-2.0-flash";
-
-// Zod schema for tool-call arguments (defense in depth — the SDK already
-// validates against the function declaration, but we re-validate before
-// executing the tool).
+// Zod schema for tool-call arguments
 const toolArgsSchema = z.object({
   query: z.string().min(1, "query must not be empty"),
-  maxResults: z.number().int().min(1).max(10).optional(),
+  maxResults: z.number().int().min(1).max(MAX_MAX_RESULTS).optional(),
 });
 
 async function generateSyllabusSuggestion({
@@ -106,7 +104,6 @@ async function generateSyllabusSuggestion({
   const zodSchema = buildZodSchema(structure, schemaOptions);
   const jsonShapeGuide = buildJsonShapeGuide(structure);
 
-  console.log("zodSchema", zodSchema, "jsonShapeGuide", jsonShapeGuide);
   const programs = context.programs ?? [];
   const mock_curriculum = {
     weeks: 18,
@@ -116,7 +113,7 @@ async function generateSyllabusSuggestion({
     yearLevel: context.yearLevel,
   };
 
-  const systemPrompt = getSystemPrompt({
+  let systemPrompt = getSystemPrompt({
     mock_curriculum,
     currentYear,
     selectedPO: effectiveSelectedPO,
@@ -126,6 +123,8 @@ async function generateSyllabusSuggestion({
         : jsonShapeGuide,
     withBookLookup,
   });
+
+  // Thinking is enabled for local provider
 
   const syllabusPrompt = getSyllabusPrompt({
     mock_curriculum,
@@ -176,12 +175,6 @@ async function generateSyllabusSuggestion({
   };
 }
 
-/**
- * Single-turn streaming generation. Unchanged from the original path —
- * kept identical to preserve existing behaviour when `withBookLookup` is
- * false. Also used as a fallback when the two-turn path decides not to
- * call the tool.
- */
 async function generateOnce({
   systemPrompt,
   syllabusPrompt,
@@ -190,39 +183,29 @@ async function generateOnce({
   structure,
   schemaOptions,
 }) {
-  const stream = await genai.models.generateContentStream({
-    model: PRIMARY_MODEL,
-    contents: syllabusPrompt,
-    config: {
-      systemInstruction: systemPrompt,
-      tools: [{ googleSearch: {} }],
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.MINIMAL,
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: syllabusPrompt },
+  ];
+
+  const result = await llm.chatCompletion({
+    messages,
+    responseFormat: {
+      type: "json_schema",
+      json_schema: {
+        name: "syllabus",
+        schema: responseSchema,
       },
-      responseMimeType: "application/json",
-      responseSchema,
-      temperature: 0.2,
-      maxOutputTokens: 16000,
     },
+    temperature: 0.2,
+    maxTokens: 16000,
+    thinking: true,
   });
 
-  const { text, sources } = await consumeStream(stream, zodSchema, structure, schemaOptions);
-  return { text, sources, usedBookLookup: false, books: [] };
+  const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+  return { text: validated, sources: [], usedBookLookup: false, books: [] };
 }
 
-/**
- * Two-turn generation with `lookup_book` tool calling.
- *
- * Turn 1: ask the model (non-streaming) which book to look up.
- *   - Use `functionDeclarations` only — no `responseSchema` / `responseMimeType`.
- *   - If the model declines to call a tool, or calls a different tool, fall
- *     back to the single-turn `googleSearch` path.
- *   - If the primary model rejects function declarations, retry once with
- *     `gemini-2.0-flash` for the first turn only.
- *
- * Turn 2: stream the final syllabus JSON, attaching the function response
- * to the conversation and validating against the syllabus responseSchema.
- */
 async function generateWithBookLookup({
   systemPrompt,
   syllabusPrompt,
@@ -251,262 +234,135 @@ async function generateWithBookLookup({
     ? `${syllabusPrompt}\n\nUse the following book content as reference for creating the syllabus:${ragContext}`
     : syllabusPrompt;
 
-  let firstTurn;
-  try {
-    firstTurn = await callModelForToolCall({
-      model: PRIMARY_MODEL,
-      systemPrompt,
-      syllabusPrompt: enrichedPrompt,
-    });
-  } catch (primaryError) {
-    const shouldFallback = isLikelyUnsupportedFunctionCallError(primaryError);
-    if (!shouldFallback) {
-      throw primaryError;
-    }
+  // Turn 1: Ask model if it needs book lookup
+  const firstTurnSystemPrompt = `${systemPrompt}\n\nIMPORTANT: You are currently in the RESEARCH & PLANNING stage. If you need to look up or search for textbooks in the catalog, you MUST call the \`lookup_book\` tool now. Do NOT generate the final syllabus JSON in this turn if you are calling the tool. Only generate the syllabus JSON if you decide NO search is needed.`;
 
-    console.warn(
-      `[ai.service] ${PRIMARY_MODEL} rejected function declarations; retrying first turn with ${FALLBACK_TOOL_MODEL}.`,
-      primaryError?.message,
-    );
+  const firstTurn = await llm.chatCompletion({
+    messages: [
+      { role: "system", content: firstTurnSystemPrompt },
+      { role: "user", content: enrichedPrompt },
+    ],
+    tools: [lookupBookTool],
+    temperature: 0.2,
+    maxTokens: 4096,
+    thinking: true,
+  });
 
-    try {
-      firstTurn = await callModelForToolCall({
-        model: FALLBACK_TOOL_MODEL,
-        systemPrompt,
-        syllabusPrompt: enrichedPrompt,
-      });
-    } catch (fallbackError) {
-      console.warn(
-        "[ai.service] Fallback tool-call model also failed; falling back to single-turn googleSearch path.",
-        fallbackError?.message,
-      );
-      return await generateOnce({
-        systemPrompt,
-        syllabusPrompt: enrichedPrompt,
-        responseSchema,
-        zodSchema,
-        structure,
-        schemaOptions,
-      });
-    }
-  }
+  const toolCalls = firstTurn.toolCalls;
 
-  const functionCall = extractLookupBookCall(firstTurn);
-
-  if (!functionCall) {
-    // Model did not call the tool. Fall back to the standard single-turn
-    // path with googleSearch grounding.
-    return await generateOnce({
-      systemPrompt,
-      syllabusPrompt: enrichedPrompt,
-      responseSchema,
-      zodSchema,
-      structure,
-      schemaOptions,
-    });
-  }
-
-  let toolArgs;
-  try {
-    toolArgs = toolArgsSchema.parse(functionCall.args ?? {});
-  } catch (validationError) {
-    console.error(
-      "[ai.service] lookup_book arguments failed Zod validation; falling back to single-turn path.",
-      validationError,
-    );
-    return await generateOnce({
-      systemPrompt,
-      syllabusPrompt,
-      responseSchema,
-      zodSchema,
-      structure,
-      schemaOptions,
-    });
-  }
-
-  let books = [];
-  try {
-    books = await bookLookupService.searchBooks({
-      query: toolArgs.query,
-      limit: toolArgs.maxResults ?? DEFAULT_MAX_RESULTS,
-    });
-  } catch (toolError) {
-    console.error("[ai.service] lookup_book tool execution failed:", toolError);
-    return await generateOnce({
-      systemPrompt,
-      syllabusPrompt: enrichedPrompt,
-      responseSchema,
-      zodSchema,
-      structure,
-      schemaOptions,
-    });
-  }
-
-  const contents = [
-    { role: "user", parts: [{ text: enrichedPrompt }] },
-    {
-      role: "model",
-      parts: [{ functionCall: { name: functionCall.name, args: functionCall.args ?? {} } }],
-    },
-    {
-      role: "function",
-      parts: [
-        {
-          functionResponse: {
-            name: functionCall.name,
-            response: { books },
-          },
-        },
+  if (!toolCalls || toolCalls.length === 0) {
+    // Model did not call the tool — fall back to single-turn with RAG
+    const result = await llm.chatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: enrichedPrompt },
       ],
-    },
-  ];
-
-  let stream;
-  try {
-    stream = await genai.models.generateContentStream({
-      model: PRIMARY_MODEL,
-      contents,
-      config: {
-        systemInstruction: systemPrompt,
-        tools: [{ functionDeclarations: [lookupBookFunctionDeclaration] }],
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.MINIMAL,
-        },
-        responseMimeType: "application/json",
-        responseSchema,
-        temperature: 0.2,
-        maxOutputTokens: 16000,
-      },
-    });
-  } catch (secondTurnError) {
-    // If the second turn fails with the same tool-related error, fall back
-    // to the single-turn path so the user still gets a syllabus.
-    if (isLikelyUnsupportedFunctionCallError(secondTurnError)) {
-      console.warn(
-        "[ai.service] Second turn rejected function-call history; falling back to single-turn path.",
-        secondTurnError?.message,
-      );
-      return await generateOnce({
-        systemPrompt,
-        syllabusPrompt,
-        responseSchema,
-        zodSchema,
-        structure,
-        schemaOptions,
-      });
-    }
-    throw secondTurnError;
-  }
-
-  const { text, sources } = await consumeStream(
-    stream,
-    zodSchema,
-    structure,
-    schemaOptions,
-  );
-  return { text, sources, usedBookLookup: true, books };
-}
-
-/**
- * Non-streaming call that asks the model which book(s) to look up.
- * Returns the raw `GenerateContentResponse` from the SDK.
- */
-async function callModelForToolCall({ model, systemPrompt, syllabusPrompt }) {
-  return await genai.models.generateContent({
-    model,
-    contents: syllabusPrompt,
-    config: {
-      systemInstruction: systemPrompt,
-      tools: [{ functionDeclarations: [lookupBookFunctionDeclaration] }],
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.MINIMAL,
+      responseFormat: {
+        type: "json_schema",
+        json_schema: { name: "syllabus", schema: responseSchema },
       },
       temperature: 0.2,
-      maxOutputTokens: 4096,
-    },
-  });
-}
+      maxTokens: 16000,
+      thinking: true,
+    });
 
-/**
- * Walk the candidate parts looking for a `lookup_book` function call.
- * Returns `{ name, args }` or `null` if no matching call was found.
- */
-function extractLookupBookCall(result) {
-  const parts =
-    result?.candidates?.[0]?.content?.parts ??
-    result?.response?.candidates?.[0]?.content?.parts ??
-    [];
-
-  for (const part of parts) {
-    if (!part?.functionCall) continue;
-
-    const { name, args } = part.functionCall;
-    if (name !== lookupBookFunctionDeclaration.name) continue;
-
-    return { name, args: args ?? {} };
+    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+    return { text: validated, sources: [], usedBookLookup: false, books: [] };
   }
 
-  return null;
-}
+  // Execute tool calls in parallel
+  const booksMap = new Map();
+  const toolOutputs = [];
+  const executedBooks = [];
 
-/**
- * Heuristic — does this error suggest the model rejected function calling?
- * Covers common Google GenAI error shapes: invalid argument, unsupported,
- * bad request, etc.
- */
-function isLikelyUnsupportedFunctionCallError(error) {
-  if (!error) return false;
+  for (const toolCall of toolCalls) {
+    if (toolCall.function?.name !== lookupBookFunctionDeclaration.name) continue;
 
-  const status = error?.status ?? error?.code;
-  const message = String(error?.message ?? "").toLowerCase();
-
-  if (status === 400 || status === "INVALID_ARGUMENT") {
-    return (
-      message.includes("function") ||
-      message.includes("tool") ||
-      message.includes("unsupported")
-    );
-  }
-
-  return (
-    message.includes("function calling") ||
-    message.includes("function declaration") ||
-    message.includes("tools") && message.includes("not supported") ||
-    message.includes("does not support")
-  );
-}
-
-/**
- * Consume a content stream, accumulate text + grounding sources, then parse
- * and Zod-validate the final payload against the syllabus responseSchema.
- */
-async function consumeStream(stream, zodSchema, structure, schemaOptions) {
-  let rawText = "";
-  const sourceMap = new Map();
-
-  for await (const chunk of stream) {
-    if (chunk.text) {
-      rawText += chunk.text;
+    // Parse tool call arguments
+    let toolArgs;
+    try {
+      const args = typeof toolCall.function.arguments === "string"
+        ? JSON.parse(toolCall.function.arguments)
+        : toolCall.function.arguments;
+      toolArgs = toolArgsSchema.parse(args);
+    } catch (validationError) {
+      console.error("[ai.service] lookup_book arguments validation failed:", validationError);
+      continue;
     }
 
-    console.log("chunk", chunk.text);
-    const groundingChunks =
-      chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+    // Execute the tool
+    try {
+      const foundBooks = await bookLookupService.searchBooks({
+        query: toolArgs.query,
+        limit: toolArgs.maxResults ?? DEFAULT_MAX_RESULTS,
+      });
 
-    for (const groundingChunk of groundingChunks) {
-      const web = groundingChunk.web;
+      for (const book of foundBooks) {
+        const key = book.isbn13 || book.title;
+        if (!booksMap.has(key)) {
+          booksMap.set(key, book);
+          executedBooks.push(book);
+        }
+      }
 
-      if (!web?.uri) continue;
-
-      sourceMap.set(web.uri, {
-        title: web.title ?? web.uri,
-        uri: web.uri,
+      toolOutputs.push({
+        role: "tool",
+        tool_call_id: toolCall.id,
+        content: JSON.stringify({ books: foundBooks }),
+      });
+    } catch (toolError) {
+      console.error("[ai.service] lookup_book tool execution failed:", toolError);
+      toolOutputs.push({
+        role: "tool",
+        tool_call_id: toolCall.id,
+        content: JSON.stringify({ error: "Tool execution failed" }),
       });
     }
   }
 
-  let parsed;
+  // If no tool calls were successfully parsed/executed, fall back
+  if (toolOutputs.length === 0) {
+    const result = await llm.chatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: enrichedPrompt },
+      ],
+      responseFormat: {
+        type: "json_schema",
+        json_schema: { name: "syllabus", schema: responseSchema },
+      },
+      temperature: 0.2,
+      maxTokens: 16000,
+      thinking: true,
+    });
 
+    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+    return { text: validated, sources: [], usedBookLookup: false, books: [] };
+  }
+
+  // Turn 2: Feed tool results back and get final syllabus
+  const secondTurn = await llm.chatCompletion({
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: enrichedPrompt },
+      { role: "assistant", content: firstTurn.text || "", tool_calls: toolCalls },
+      ...toolOutputs,
+    ],
+    responseFormat: {
+      type: "json_schema",
+      json_schema: { name: "syllabus", schema: responseSchema },
+    },
+    temperature: 0.2,
+    maxTokens: 16000,
+    thinking: true,
+  });
+
+  const validated = parseAndValidate(secondTurn.text, zodSchema, structure, schemaOptions);
+  return { text: validated, sources: [], usedBookLookup: true, books: executedBooks };
+}
+
+function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
+  let parsed;
   try {
     parsed = JSON.parse(rawText);
   } catch {
@@ -515,15 +371,9 @@ async function consumeStream(stream, zodSchema, structure, schemaOptions) {
     throw err;
   }
 
-  let validated;
-
   try {
-    const coerced = coerceAiStringsFromStructure(
-      parsed,
-      structure,
-      schemaOptions,
-    );
-    validated = zodSchema.parse(coerced);
+    const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+    return zodSchema.parse(coerced);
   } catch (error) {
     if (error instanceof z.ZodError) {
       throw new AppError(
@@ -537,24 +387,14 @@ async function consumeStream(stream, zodSchema, structure, schemaOptions) {
         502,
       );
     }
-
     throw error;
   }
-
-  return {
-    text: validated,
-    sources: Array.from(sourceMap.values()),
-  };
 }
 
 async function doesCourseExist(courseId) {
   return await prisma.courses.findUnique({
-    where: {
-      id: courseId,
-    },
-    select: {
-      title: true,
-    },
+    where: { id: courseId },
+    select: { title: true },
   });
 }
 
@@ -566,9 +406,14 @@ async function getCourseContext({
 }) {
   const course = await doesCourseExist(courseId);
 
+  const template = await prisma.template.findFirst({
+    where: { status: "active" },
+    select: { structure: true },
+  });
+
   return {
     course,
-    template: null,
+    template,
     yearLevel,
     programs: [],
     effectiveCourseDescription: courseDescription,
@@ -582,22 +427,10 @@ async function getSyllabusContext(syllabusId) {
     select: {
       yearLevel: true,
       selectedProgramOutcomes: true,
-      courses: {
-        select: {
-          title: true,
-        },
-      },
-      curriculum: {
-        select: {
-          courseDescription: true,
-          program: { select: { name: true } },
-        },
-      },
-      template: {
-        select: {
-          structure: true,
-        },
-      },
+      courseId: true,
+      curriculumId: true,
+      courses: { select: { title: true } },
+      template: { select: { structure: true } },
     },
   });
 
@@ -605,12 +438,37 @@ async function getSyllabusContext(syllabusId) {
     throw new AppError("Syllabus not found", 404);
   }
 
+  let courseDescription = "";
+  let programs = [];
+
+  if (syllabus.curriculumId && syllabus.courseId) {
+    const curriculumCourse = await prisma.curriculumCourse.findUnique({
+      where: {
+        curriculumId_courseId: {
+          curriculumId: syllabus.curriculumId,
+          courseId: syllabus.courseId,
+        },
+      },
+      select: {
+        courseDescription: true,
+        curriculum: {
+          select: {
+            program: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    courseDescription = curriculumCourse?.courseDescription ?? "";
+    programs = curriculumCourse?.curriculum?.program ? [curriculumCourse.curriculum.program] : [];
+  }
+
   return {
     course: syllabus.courses,
     template: syllabus.template,
     yearLevel: syllabus.yearLevel,
-    programs: syllabus.curriculum?.program ? [syllabus.curriculum.program] : [],
-    effectiveCourseDescription: syllabus.curriculum?.courseDescription ?? "",
+    programs,
+    effectiveCourseDescription: courseDescription,
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
   };
 }

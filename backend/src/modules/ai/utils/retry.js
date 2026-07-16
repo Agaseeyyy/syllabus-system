@@ -1,6 +1,10 @@
 function isRetryableGoogleError(error) {
   const message = String(error?.message ?? "");
 
+  if (message.includes("timeout") || message.includes("aborted")) {
+    return false;
+  }
+
   return (
     error?.code === 429 ||
     error?.code === 500 ||

@@ -10,15 +10,15 @@ function toGeminiSchema(shape) {
 }
 
 const parameters = toGeminiSchema({
-  type: "OBJECT",
+  type: "object",
   properties: {
     query: {
-      type: "STRING",
+      type: "string",
       description:
         "Natural-language search query, e.g. 'operating systems textbook' or 'linear algebra references'.",
     },
     maxResults: {
-      type: "INTEGER",
+      type: "integer",
       description: `How many books to return (1-${MAX_MAX_RESULTS}). Default ${DEFAULT_MAX_RESULTS}.`,
       minimum: 1,
       maximum: MAX_MAX_RESULTS,

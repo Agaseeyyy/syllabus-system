@@ -55,10 +55,10 @@ CURRICULUM FRAMEWORK TABLES:
 - Put multiple ILO/PEO/PO/CO entries inside their matching cell strings separated by line breaks. Do not create one row per PO or CO.
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
-- Each row is one instructional block, not necessarily a single calendar week. Put the real time span in the template's week/duration field (e.g. "Week 1", "Week 2", "Weeks 3-4", "Weeks 5-7").
-- Use roughly 8–12 rows total for that matrix (see OUTPUT JSON SHAPE). Mix single-week rows and multi-week spans.
-- The rows must collectively cover the full Week 1 through Week ${mock_curriculum.weeks} term with no missing weeks. Do not stop at Week 1.
-- The first block often covers orientation, VMG, and grading policies.
+- CRITICAL: Your weekly matrix array MUST contain between 8 and 12 rows total. Do NOT exceed 12 rows under any circumstances.
+- You MUST group weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 12 or fewer.
+- DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
+- CRITICAL: The first weekly block (Week 1) MUST be strictly reserved for Course Orientation, grading policies, classroom rules, and institutional Vision, Mission, and Goals (VMG). Do NOT place regular course topics, coding lessons, or core instructional content in Week 1.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks. Care-week rows should have a duration and no lesson content, topics, activities, or assessments.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
@@ -77,9 +77,18 @@ ASSESSMENTS & REQUIREMENTS:
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
 - 2-3 sentences each fields
 
-REFERENCES / RESOURCES LOOPS:
-- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings.
-- Meet the minimum row count required by the schema when present.
+${
+  withBookLookup
+    ? `REFERENCES / RESOURCES LOOPS:
+- CRITICAL: Your references array MUST contain at least 10 items.
+- Every citation in the "references" array MUST correspond directly to a book actually returned in the \`lookup_book\` tool results or the provided RAG context.
+- Do NOT invent, hallucinate, or recall any textbook citations from your own weights. Select the 10 most relevant books from the search results to populate this list.
+- Use the exact title, authors, and metadata returned in the search results to form clean ACM-style citation strings (e.g., 'Author, A., & Author, B. (Year). Book Title. Publisher.'). Do NOT output just the title; you MUST include the authors and year when available in the search results.
+- Do NOT append any explanatory notes, parenthetical justifications (such as "(Reference material...)"), or extra annotations to the citation. Output ONLY the clean academic citation string.`
+    : `REFERENCES / RESOURCES LOOPS:
+- CRITICAL: Your references array MUST contain at least 10 items.
+- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings.`
+}
 
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
@@ -90,8 +99,9 @@ ${
   withBookLookup
     ? `\nTOOLS:
 - You have access to a \`lookup_book\` tool that searches the local school library catalog.
-- Call it when the syllabus needs a primary textbook, supplementary reading, or reference material; you may call it at most once.
-- After receiving the book results, continue and produce the full syllabus JSON in your final answer (do NOT echo the tool result back).`
+- IMPORTANT: You MUST verify and search for authoritative textbooks using the \`lookup_book\` tool before generating the syllabus references. Do NOT hallucinate textbook references.
+- You can search for multiple different topics or titles simultaneously by emitting multiple parallel \`lookup_book\` tool calls (e.g., one search for the main course title, and another for a key sub-topic).
+- After receiving the book results, continue and produce the full syllabus JSON in your final answer.`
     : ""
 }
 `;
