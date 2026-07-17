@@ -35,29 +35,40 @@ Important:
 
 function compactForPrompt(semanticStructure) {
   return {
-    sections: (semanticStructure.sections ?? []).map((section) => {
-      const compacted = {
-        id: section.id,
-        blockId: section.blockId,
-        type: section.type,
-        position: section.position,
-      };
+    sections: (semanticStructure.sections ?? [])
+      .filter((section) => {
+        if (section.type === "table") return true;
+        if (section.list) return true;
 
-      if (section.type === "paragraph") {
-        compacted.text = section.text;
-        if (section.list) {
-          compacted.list = section.list;
+        const text = section.text || "";
+        if (text.includes("{") || text.includes("}")) return true;
+        if (text.length < 80) return true;
+
+        return false;
+      })
+      .map((section) => {
+        const compacted = {
+          id: section.id,
+          blockId: section.blockId,
+          type: section.type,
+          position: section.position,
+        };
+
+        if (section.type === "paragraph") {
+          compacted.text = section.text;
+          if (section.list) {
+            compacted.list = section.list;
+          }
+        } else if (section.type === "table") {
+          compacted.rows = section.rows;
+          compacted.cols = section.cols;
+          compacted.headerTexts = section.headerTexts;
+          compacted.cellPreview = section.cellPreview;
+          compacted.repeatable = section.repeatable;
         }
-      } else if (section.type === "table") {
-        compacted.rows = section.rows;
-        compacted.cols = section.cols;
-        compacted.headerTexts = section.headerTexts;
-        compacted.cellPreview = section.cellPreview;
-        compacted.repeatable = section.repeatable;
-      }
 
-      return compacted;
-    }),
+        return compacted;
+      }),
     listGroups: (semanticStructure.listGroups ?? []).map((group) => ({
       numId: group.numId,
       level: group.level,
