@@ -3,8 +3,8 @@
 import { headers } from "next/headers";
 import { Agent, setGlobalDispatcher } from "undici";
 
-// Configure global undici dispatcher to allow up to 15-minute timeouts for local LLM processing
-setGlobalDispatcher(new Agent({ headersTimeout: 900000, bodyTimeout: 900000 }));
+// Configure global undici dispatcher to allow up to 30-minute timeouts for local LLM processing
+setGlobalDispatcher(new Agent({ headersTimeout: 1800000, bodyTimeout: 1800000 }));
 
 export async function analyzeTemplateById(templateId: string) {
   if (!templateId) {

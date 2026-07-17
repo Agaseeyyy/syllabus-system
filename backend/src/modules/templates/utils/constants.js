@@ -5,7 +5,7 @@ const TEMPLATE_COMPILED_SUFFIX = ".compiled";
 const CARE_WEEK_ROW_TYPE = "care_week";
 const NORMAL_WEEK_ROW_TYPE = "normal";
 
-const MAX_TEXT_LENGTH = 200;
+const MAX_TEXT_LENGTH = 60;
 
 const RICH_TEXT_RUNS_CONTENT_TYPE = "richTextRuns";
 
