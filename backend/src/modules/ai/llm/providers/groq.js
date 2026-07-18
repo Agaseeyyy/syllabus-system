@@ -21,7 +21,13 @@ async function chatCompletion({
   };
 
   if (tools) body.tools = tools;
-  if (responseFormat) body.response_format = responseFormat;
+  if (responseFormat) {
+    if (responseFormat.type === "json_schema") {
+      body.response_format = { type: "json_object" };
+    } else {
+      body.response_format = responseFormat;
+    }
+  }
 
   const response = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
