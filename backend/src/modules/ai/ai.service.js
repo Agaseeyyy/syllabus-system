@@ -106,9 +106,9 @@ async function runSyllabusSuggestion({
 
   const isSegmentWorker = mode === "segment" && (includeKeys?.includes("teaching_learning_matrix") || includeKeys?.includes("references"));
   const activeProvider = isSegmentWorker ? workerProvider : orchestratorProvider;
-  const activeModel = isSegmentWorker ? process.env.WORKER_MODEL : process.env.ORCHESTRATOR_MODEL;
 
-  const llmModel = getVercelModel(activeProvider, activeModel, isSegmentWorker ? "worker" : "orchestrator");
+  // Model resolved (and rotated across *_MODELS quota pools) inside getVercelModel.
+  const llmModel = getVercelModel(activeProvider, undefined, isSegmentWorker ? "worker" : "orchestrator");
 
   const isLocal = activeProvider === "local";
   const isGroq = activeProvider === "groq";
