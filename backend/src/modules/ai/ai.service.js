@@ -13,13 +13,13 @@ const {
 } = require("../templates/utils/ai-template-schema");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
-const { createLLMClient } = require("./llm/client");
+const { generateObject, generateText, tool } = require("ai");
+const { getVercelModel } = require("./llm/client");
 const bookLookupService = require("../book-lookup/bookLookup.service");
 const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
 const { DEFAULT_MAX_RESULTS, MAX_MAX_RESULTS } = require("../book-lookup/utils/constants");
 const ragService = require("../book-lookup/infrastructure/rag");
 
-const llm = createLLMClient();
 
 // Convert lookupBookFunctionDeclaration to OpenAI tools format
 const lookupBookTool = {
@@ -31,16 +31,66 @@ const lookupBookTool = {
   },
 };
 
-// Zod schema for tool-call arguments
 const toolArgsSchema = z.object({
-  query: z.string().min(1, "query must not be empty"),
+  query: z.string(),
   maxResults: z.number().int().min(1).max(MAX_MAX_RESULTS).optional(),
+  topic: z.string().optional(),
+  subtopic: z.string().optional(),
+  subtopics: z.string().optional(),
+  year: z.string().optional(),
+  authors: z.string().optional(),
+  publisher: z.string().optional(),
+  isbn: z.string().optional(),
+  "ISBN-13": z.string().optional(),
+  title: z.string().optional(),
 });
+
+function formatReferenceBooks(books) {
+  if (!Array.isArray(books) || books.length === 0) return "";
+  return books
+    .map((b, i) => {
+      const authors = Array.isArray(b.authors)
+        ? b.authors.join(", ")
+        : b.authors || "";
+      const parts = [];
+      if (authors) parts.push(authors);
+      if (b.year) parts.push(`(${b.year})`);
+      parts.push(b.title || "");
+      if (b.publisher) parts.push(`. ${b.publisher}`);
+      if (b.isbn13) parts.push(`ISBN: ${b.isbn13}`);
+      return `${i + 1}. ${parts.filter(Boolean).join(" ")}`;
+    })
+    .join("\n");
+}
+
+async function retrieveReferenceBooks(courseTitle, courseDescription, programNames, limit = 25) {
+  const query = [courseTitle, programNames, courseDescription]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 600);
+  try {
+    const results = await bookLookupService.searchBooks({ query, limit, useVector: true });
+    return Array.isArray(results) ? results : [];
+  } catch (e) {
+    console.error("[ai.service] reference book retrieval failed:", e?.message);
+    return [];
+  }
+}
+
+function generationIncludesReferences(structure, schemaOptions) {
+  const refLoop = (structure.loops ?? []).find((l) => /reference/i.test(l.name));
+  if (!refLoop) return false;
+  const { mode, targetSection, includeKeys } = schemaOptions;
+  if (mode === "section") return targetSection === refLoop.name;
+  if (mode === "segment") return includeKeys?.includes(refLoop.name);
+  return true;
+}
 
 async function generateSyllabusSuggestion({
   syllabusId,
   mode = "full",
   targetSection,
+  includeKeys,
   currentContents,
   instruction,
   courseId,
@@ -50,6 +100,18 @@ async function generateSyllabusSuggestion({
   withBookLookup = false,
 }) {
   const currentYear = new Date().getFullYear();
+  const orchestratorProvider = process.env.ORCHESTRATOR_PROVIDER || process.env.LLM_PROVIDER_ORCHESTRATOR || process.env.LLM_PROVIDER || "google";
+  const workerProvider = process.env.WORKER_PROVIDER || process.env.LLM_PROVIDER_WORKER || process.env.LLM_PROVIDER || "google";
+
+  const isSegmentWorker = mode === "segment" && (includeKeys?.includes("teaching_learning_matrix") || includeKeys?.includes("references"));
+  const activeProvider = isSegmentWorker ? workerProvider : orchestratorProvider;
+  const activeModel = isSegmentWorker ? process.env.WORKER_MODEL : process.env.ORCHESTRATOR_MODEL;
+
+  const llmModel = getVercelModel(activeProvider, activeModel, isSegmentWorker ? "worker" : "orchestrator");
+
+  const isLocal = activeProvider === "local";
+  const isGroq = activeProvider === "groq";
+  const effectiveWithBookLookup = (isLocal || isGroq) ? false : withBookLookup;
   const context = syllabusId
     ? await getSyllabusContext(syllabusId)
     : await getCourseContext({
@@ -81,6 +143,19 @@ async function generateSyllabusSuggestion({
     );
   }
 
+  if (mode === "full" && (isLocal || isGroq)) {
+    return await generateOutlineFirst({
+      syllabusId,
+      instruction,
+      courseId,
+      courseDescription,
+      yearLevel,
+      selectedPO,
+      currentContents,
+      withBookLookup,
+    });
+  }
+
   if (mode === "section" && !targetSection?.trim()) {
     throw new AppError(
       "Section target is required for section generation",
@@ -91,7 +166,33 @@ async function generateSyllabusSuggestion({
   const schemaOptions = {
     mode,
     targetSection: mode === "section" ? targetSection.trim() : undefined,
+    includeKeys,
   };
+
+  const includesReferences = generationIncludesReferences(structure, schemaOptions);
+  // Gemma/Gemini served via the Google API natively support function calling,
+  // so the orchestrator queries the vector DB through the lookup_book tool.
+  // Providers that cannot call tools (Groq/Llama worker, local) get references
+  // grounded server-side by injecting the retrieved catalog list into the prompt.
+  const canCallTools = effectiveWithBookLookup && (activeProvider === "google" || activeProvider === "gemini");
+  let referenceBookContext = "";
+  if (includesReferences && !canCallTools) {
+    const programNames = (context.programs ?? []).map((p) => p.name).join(", ");
+    const retrieved = await retrieveReferenceBooks(
+      course?.title,
+      effectiveCourseDescription,
+      programNames,
+      25,
+    );
+    if (retrieved.length > 0 && retrieved.length < 10) {
+      const refLoop = structure.loops.find((l) => /reference/i.test(l.name));
+      if (refLoop) {
+        refLoop.minRows = retrieved.length;
+        refLoop.maxRows = retrieved.length;
+      }
+    }
+    referenceBookContext = formatReferenceBooks(retrieved);
+  }
 
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
 
@@ -121,7 +222,8 @@ async function generateSyllabusSuggestion({
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
         : jsonShapeGuide,
-    withBookLookup,
+    withBookLookup: effectiveWithBookLookup,
+    referenceBookContext,
   });
 
   // Thinking is enabled for local provider
@@ -135,9 +237,11 @@ async function generateSyllabusSuggestion({
     targetSection: mode === "section" ? targetSection : undefined,
   });
 
-  const result = withBookLookup
+  const result = effectiveWithBookLookup
     ? await withRetry(() =>
         generateWithBookLookup({
+          llmModel,
+          activeProvider,
           systemPrompt,
           syllabusPrompt,
           responseSchema,
@@ -150,6 +254,8 @@ async function generateSyllabusSuggestion({
       )
     : await withRetry(() =>
         generateOnce({
+          llmModel,
+          activeProvider,
           systemPrompt,
           syllabusPrompt,
           responseSchema,
@@ -176,40 +282,46 @@ async function generateSyllabusSuggestion({
 }
 
 async function generateOnce({
+  llmModel,
+  activeProvider,
   systemPrompt,
   syllabusPrompt,
-  responseSchema,
   zodSchema,
   structure,
   schemaOptions,
 }) {
-  const messages = [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: syllabusPrompt },
-  ];
+  const isGemini = llmModel.provider?.includes("google");
 
-  const result = await llm.chatCompletion({
-    messages,
-    responseFormat: {
-      type: "json_schema",
-      json_schema: {
-        name: "syllabus",
-        schema: responseSchema,
-      },
-    },
+  if (!isGemini) {
+    const result = await generateText({
+      model: llmModel,
+      system: systemPrompt,
+      prompt: syllabusPrompt,
+      responseFormat: "json",
+      temperature: activeProvider === "local" ? 0.7 : 0.2,
+      maxTokens: activeProvider === "groq" ? 8192 : 16000,
+    });
+    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+    return { text: validated, sources: [], usedBookLookup: false, books: [] };
+  }
+
+  const result = await generateObject({
+    model: llmModel,
+    schema: zodSchema,
+    system: systemPrompt,
+    prompt: syllabusPrompt,
     temperature: 0.2,
     maxTokens: 16000,
-    thinking: true,
   });
 
-  const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
-  return { text: validated, sources: [], usedBookLookup: false, books: [] };
+  return { text: result.object, sources: [], usedBookLookup: false, books: [] };
 }
 
 async function generateWithBookLookup({
+  llmModel,
+  activeProvider,
   systemPrompt,
   syllabusPrompt,
-  responseSchema,
   zodSchema,
   structure,
   schemaOptions,
@@ -234,138 +346,116 @@ async function generateWithBookLookup({
     ? `${syllabusPrompt}\n\nUse the following book content as reference for creating the syllabus:${ragContext}`
     : syllabusPrompt;
 
-  // Turn 1: Ask model if it needs book lookup
-  const firstTurnSystemPrompt = `${systemPrompt}\n\nIMPORTANT: You are currently in the RESEARCH & PLANNING stage. If you need to look up or search for textbooks in the catalog, you MUST call the \`lookup_book\` tool now. Do NOT generate the final syllabus JSON in this turn if you are calling the tool. Only generate the syllabus JSON if you decide NO search is needed.`;
-
-  const firstTurn = await llm.chatCompletion({
-    messages: [
-      { role: "system", content: firstTurnSystemPrompt },
-      { role: "user", content: enrichedPrompt },
-    ],
-    tools: [lookupBookTool],
-    temperature: 0.2,
-    maxTokens: 4096,
-    thinking: true,
-  });
-
-  const toolCalls = firstTurn.toolCalls;
-
-  if (!toolCalls || toolCalls.length === 0) {
-    // Model did not call the tool — fall back to single-turn with RAG
-    const result = await llm.chatCompletion({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: enrichedPrompt },
-      ],
-      responseFormat: {
-        type: "json_schema",
-        json_schema: { name: "syllabus", schema: responseSchema },
-      },
-      temperature: 0.2,
-      maxTokens: 16000,
-      thinking: true,
-    });
-
-    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
-    return { text: validated, sources: [], usedBookLookup: false, books: [] };
-  }
-
-  // Execute tool calls in parallel
-  const booksMap = new Map();
-  const toolOutputs = [];
   const executedBooks = [];
+  const booksMap = new Map();
 
-  for (const toolCall of toolCalls) {
-    if (toolCall.function?.name !== lookupBookFunctionDeclaration.name) continue;
+  const supportsToolCalling = activeProvider === "google" || activeProvider === "gemini";
 
-    // Parse tool call arguments
-    let toolArgs;
+  // Phase 1 — let the orchestrator dynamically query the vector DB via the
+  // lookup_book tool. We only care about the books it discovers; its final text
+  // is ignored because Gemma ends on a tool call and emits no structured output.
+  if (supportsToolCalling) {
     try {
-      const args = typeof toolCall.function.arguments === "string"
-        ? JSON.parse(toolCall.function.arguments)
-        : toolCall.function.arguments;
-      toolArgs = toolArgsSchema.parse(args);
-    } catch (validationError) {
-      console.error("[ai.service] lookup_book arguments validation failed:", validationError);
-      continue;
-    }
+      await generateText({
+        model: llmModel,
+        system: systemPrompt,
+        prompt: enrichedPrompt,
+        temperature: 0.2,
+        maxSteps: 5,
+        tools: {
+          lookup_book: tool({
+            description: lookupBookFunctionDeclaration.description,
+            parameters: toolArgsSchema,
+            execute: async ({ query, maxResults, topic, subtopic, subtopics, authors, publisher, year, isbn, "ISBN-13": isbn13, title }) => {
+              try {
+                const searchTerms = [
+                  query,
+                  topic,
+                  subtopic,
+                  subtopics,
+                  authors,
+                  publisher,
+                  year,
+                  isbn,
+                  isbn13,
+                  title,
+                ].filter(Boolean).join(" ").trim() || `${courseTitle} ${courseDescription}`;
 
-    // Execute the tool
-    try {
-      const foundBooks = await bookLookupService.searchBooks({
-        query: toolArgs.query,
-        limit: toolArgs.maxResults ?? DEFAULT_MAX_RESULTS,
+                const foundBooks = await bookLookupService.searchBooks({
+                  query: searchTerms,
+                  limit: maxResults ?? DEFAULT_MAX_RESULTS,
+                });
+                for (const book of foundBooks) {
+                  const key = book.isbn13 || book.title;
+                  if (!booksMap.has(key)) {
+                    booksMap.set(key, book);
+                    executedBooks.push(book);
+                  }
+                }
+                return { books: foundBooks };
+              } catch (e) {
+                console.error("[ai.service] lookup_book tool execution failed:", e);
+                return { error: "Tool execution failed" };
+              }
+            },
+          }),
+        },
       });
+    } catch (e) {
+      console.warn("[ai.service] orchestrator tool-discovery step failed:", e?.message);
+    }
+  }
 
-      for (const book of foundBooks) {
-        const key = book.isbn13 || book.title;
-        if (!booksMap.has(key)) {
-          booksMap.set(key, book);
-          executedBooks.push(book);
-        }
+  // Phase 2 — generate the structured syllabus reliably, grounding references on
+  // the books discovered via tools (falling back to server-side retrieval).
+  let referenceBookContext = formatReferenceBooks(executedBooks);
+  if (!referenceBookContext) {
+    const retrieved = await retrieveReferenceBooks(courseTitle, courseDescription, "", 25);
+    referenceBookContext = formatReferenceBooks(retrieved);
+    if (retrieved.length > 0 && retrieved.length < 10) {
+      const refLoop = structure.loops.find((l) => /reference/i.test(l.name));
+      if (refLoop) {
+        refLoop.minRows = retrieved.length;
+        refLoop.maxRows = retrieved.length;
       }
-
-      toolOutputs.push({
-        role: "tool",
-        tool_call_id: toolCall.id,
-        content: JSON.stringify({ books: foundBooks }),
-      });
-    } catch (toolError) {
-      console.error("[ai.service] lookup_book tool execution failed:", toolError);
-      toolOutputs.push({
-        role: "tool",
-        tool_call_id: toolCall.id,
-        content: JSON.stringify({ error: "Tool execution failed" }),
-      });
     }
   }
 
-  // If no tool calls were successfully parsed/executed, fall back
-  if (toolOutputs.length === 0) {
-    const result = await llm.chatCompletion({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: enrichedPrompt },
-      ],
-      responseFormat: {
-        type: "json_schema",
-        json_schema: { name: "syllabus", schema: responseSchema },
-      },
-      temperature: 0.2,
-      maxTokens: 16000,
-      thinking: true,
-    });
+  const groundedSystemPrompt = referenceBookContext
+    ? `${systemPrompt}\n\nPROVIDED REFERENCE BOOKS (cite ONLY from this list; do not invent others):\n${referenceBookContext}\n`
+    : systemPrompt;
 
-    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
-    return { text: validated, sources: [], usedBookLookup: false, books: [] };
-  }
-
-  // Turn 2: Feed tool results back and get final syllabus
-  const secondTurn = await llm.chatCompletion({
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: enrichedPrompt },
-      { role: "assistant", content: firstTurn.text || "", tool_calls: toolCalls },
-      ...toolOutputs,
-    ],
-    responseFormat: {
-      type: "json_schema",
-      json_schema: { name: "syllabus", schema: responseSchema },
-    },
-    temperature: 0.2,
-    maxTokens: 16000,
-    thinking: true,
+  const result = await generateOnce({
+    llmModel,
+    activeProvider,
+    systemPrompt: groundedSystemPrompt,
+    syllabusPrompt,
+    zodSchema,
+    structure,
+    schemaOptions,
   });
 
-  const validated = parseAndValidate(secondTurn.text, zodSchema, structure, schemaOptions);
-  return { text: validated, sources: [], usedBookLookup: true, books: executedBooks };
+  return {
+    text: result.text,
+    sources: result.sources,
+    usedBookLookup: executedBooks.length > 0,
+    books: executedBooks,
+  };
 }
 
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
+  let cleanText = (rawText || "").trim();
+  const firstBrace = cleanText.indexOf("{");
+  const lastBrace = cleanText.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace !== -1) {
+    cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+  }
+
   let parsed;
   try {
-    parsed = JSON.parse(rawText);
-  } catch {
+    parsed = JSON.parse(cleanText);
+  } catch (parseError) {
+    console.error("[ai.service] JSON parse failed. Error:", parseError.message, "Raw text:", rawText);
     const err = new AppError("AI returned invalid JSON", 502);
     err.status = "AI_INVALID_JSON";
     throw err;
@@ -470,6 +560,103 @@ async function getSyllabusContext(syllabusId) {
     programs,
     effectiveCourseDescription: courseDescription,
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
+  };
+}
+
+async function generateOutlineFirst(params) {
+  const { syllabusId, instruction, courseId, courseDescription, yearLevel, selectedPO, currentContents, withBookLookup } = params;
+
+  // 1. Get the template structure first to see what keys exist
+  const context = syllabusId
+    ? await getSyllabusContext(syllabusId)
+    : await getCourseContext({ courseId, courseDescription, yearLevel, selectedPO });
+  const { template } = context;
+  const structure = template?.structure;
+
+  if (!structure || typeof structure !== "object") {
+    throw new AppError("Syllabus template structure is required for AI generation", 400);
+  }
+
+  // Identify variable names and loops
+  const varNames = (structure.variables ?? []).filter((v) => v && !v.locked).map((v) => v.name);
+  const loopNames = (structure.loops ?? []).map((l) => l.name);
+
+  // Segment 1: Skeleton (Variables + Outcomes)
+  const segment1Keys = [...varNames];
+  if (loopNames.includes("curriculum_framework")) {
+    segment1Keys.push("curriculum_framework");
+  }
+  console.log("[Outline-First] Generating Segment 1 (Skeleton)...");
+  const seg1Result = await generateSyllabusSuggestion({
+    ...params,
+    mode: "segment",
+    includeKeys: segment1Keys,
+  });
+
+  // Segment 2: Matrix (Week-by-week)
+  const segment2Keys = [];
+  if (loopNames.includes("teaching_learning_matrix")) {
+    segment2Keys.push("teaching_learning_matrix");
+  }
+
+  let seg2Result = { suggestion: {} };
+  if (segment2Keys.length > 0) {
+    console.log("[Outline-First] Generating Segment 2 (Matrix)...");
+    const mergedContents = {
+      ...(currentContents ?? {}),
+      ...seg1Result.suggestion,
+    };
+    seg2Result = await generateSyllabusSuggestion({
+      ...params,
+      mode: "segment",
+      includeKeys: segment2Keys,
+      currentContents: mergedContents,
+    });
+  }
+
+  // Segment 3: Resources (References, grading, tools, requirements)
+  const segment3Keys = loopNames.filter(
+    (name) => name !== "curriculum_framework" && name !== "teaching_learning_matrix"
+  );
+
+  let seg3Result = { suggestion: {} };
+  if (segment3Keys.length > 0) {
+    console.log("[Outline-First] Generating Segment 3 (Resources)...");
+    const mergedContents = {
+      ...(currentContents ?? {}),
+      ...seg1Result.suggestion,
+      ...seg2Result.suggestion,
+    };
+    seg3Result = await generateSyllabusSuggestion({
+      ...params,
+      mode: "segment",
+      includeKeys: segment3Keys,
+      currentContents: mergedContents,
+    });
+  }
+
+  // Combine suggestions
+  const finalSuggestion = {
+    ...seg1Result.suggestion,
+    ...seg2Result.suggestion,
+    ...seg3Result.suggestion,
+  };
+
+  return {
+    mode: "full",
+    suggestion: finalSuggestion,
+    sources: [
+      ...(seg1Result.sources ?? []),
+      ...(seg2Result.sources ?? []),
+      ...(seg3Result.sources ?? []),
+    ],
+    templateStructure: structure,
+    usedBookLookup: false,
+    books: [
+      ...(seg1Result.books ?? []),
+      ...(seg2Result.books ?? []),
+      ...(seg3Result.books ?? []),
+    ],
   };
 }
 

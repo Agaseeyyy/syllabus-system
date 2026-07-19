@@ -31,6 +31,7 @@ function getSystemPrompt({
   selectedPO,
   jsonShapeGuide,
   withBookLookup = false,
+  referenceBookContext = "",
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -44,6 +45,8 @@ CRITICAL OUTPUT RULES:
 - Return only one raw JSON object.
 - Do not wrap the output in markdown.
 - Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
+- ANTI-REPETITION: Do NOT repeat sentences, phrases, or objectives. Keep learning objectives, course content, and activities short, distinct, and progressive across weeks. Do not copy-paste lines.
+- CONCISENESS: Keep all text fields (especially references, grading system descriptions, and course requirements) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line.
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
@@ -75,28 +78,39 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 ASSESSMENTS & REQUIREMENTS:
 - Describe tangible projects, exams, or performances where midterm/final (or equivalent) fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
-- 2-3 sentences each fields
+- CRITICAL: Each requirements field description MUST be exactly 2 to 3 full sentences in length. Do NOT make them shorter than 2 sentences.
 
 ${
-  withBookLookup
+  referenceBookContext
+    ? `REFERENCES / RESOURCES LOOPS:
+- CRITICAL: Your "references" array MUST cite books from the "PROVIDED REFERENCE BOOKS" list below.
+- ${referenceBookContext.split("\n").filter(Boolean).length < 10 ? `Only ${referenceBookContext.split("\n").filter(Boolean).length} books were found in the catalog; use ALL of them and do NOT fabricate additional books.` : `Include at least 10 of the most relevant provided books.`}
+- Do NOT invent, hallucinate, or recall any textbooks from your own weights. Cite ONLY titles that appear in the provided list.
+- Use the EXACT title, authors, and year shown in the list. Format each as a clean ACM-style citation: 'Author, A., & Author, B. (Year). Book Title. Publisher.'
+- If the publisher is not shown in the list, omit it entirely — never write the literal word "Publisher".
+- Output ONLY the clean citation string — no notes, no justifications.`
+    : withBookLookup
     ? `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
-- Every citation in the "references" array MUST correspond directly to a book actually returned in the \`lookup_book\` tool results or the provided RAG context.
-- Do NOT invent, hallucinate, or recall any textbook citations from your own weights. Select the 10 most relevant books from the search results to populate this list.
-- Use the exact title, authors, and metadata returned in the search results to form clean ACM-style citation strings (e.g., 'Author, A., & Author, B. (Year). Book Title. Publisher.'). Do NOT output just the title; you MUST include the authors and year when available in the search results.
-- Do NOT append any explanatory notes, parenthetical justifications (such as "(Reference material...)"), or extra annotations to the citation. Output ONLY the clean academic citation string.`
+- Every citation MUST correspond to a book returned by the \`lookup_book\` tool. Do NOT invent or recall textbooks from your own weights.
+- Use the exact title, authors, and year from the tool results. ACM-style citation strings. Output ONLY the citation.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
-- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings.`
+- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings. Do NOT fabricate books that do not exist — only cite sources you are confident are real.`
 }
 
+${
+  referenceBookContext
+    ? `\nPROVIDED REFERENCE BOOKS (you MUST cite ONLY from this list; do not invent others):\n${referenceBookContext}\n`
+    : ""
+}
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
 
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
 ${
-  withBookLookup
+  withBookLookup && !referenceBookContext
     ? `\nTOOLS:
 - You have access to a \`lookup_book\` tool that searches the local school library catalog.
 - IMPORTANT: You MUST verify and search for authoritative textbooks using the \`lookup_book\` tool before generating the syllabus references. Do NOT hallucinate textbook references.
@@ -132,7 +146,12 @@ Program: ${programNames}
 Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks
 Course Title: ${courseTitle}
-Course Description: ${courseDescription}${sectionContext}${instructionContext}${draftContext}`;
+Course Description: ${courseDescription}${sectionContext}${instructionContext}${draftContext}
+
+CRITICAL: Week 1 MUST be strictly "Course Orientation".
+- Week 1 course outcomes (CO) and learning objectives (LO) should ONLY be about understanding grading systems, classroom rules, and VMG.
+- Week 1 course content/topics and activities should ONLY be about orientation, syllabus discussion, and icebreakers/diagnostics.
+- Do NOT place core course topics (like coding, database design, REST APIs, or server-side concepts) in Week 1. All core course topics must start in Week 2/3.`;
 }
 
 module.exports = {

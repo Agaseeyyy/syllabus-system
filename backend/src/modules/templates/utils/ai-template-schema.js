@@ -67,7 +67,13 @@ function getLoopArrayBounds(loop) {
   }
 
   if (ln.includes("reference")) {
-    return { minItems: 10, maxItems: 25 };
+    const min =
+      Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
+    const max =
+      Number.isInteger(loop?.maxRows) && loop.maxRows >= min
+        ? loop.maxRows
+        : 25;
+    return { minItems: min, maxItems: max };
   }
 
   if (
@@ -75,7 +81,7 @@ function getLoopArrayBounds(loop) {
     ln.includes("curriculum") ||
     ln.includes("outcome")
   ) {
-    return { minItems: 3, maxItems: 12 };
+    return { minItems: 1, maxItems: 12 };
   }
 
   return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
@@ -134,10 +140,14 @@ function buildJsonShapeGuide(structure) {
  * @param {{ mode: 'full' | 'section', targetSection?: string }} options
  */
 function buildGeminiResponseSchema(structure, options) {
-  const { mode, targetSection } = options;
+  const { mode, targetSection, includeKeys } = options;
   const properties = {};
 
-  const include = (key) => mode !== "section" || key === targetSection;
+  const include = (key) => {
+    if (mode === "section") return key === targetSection;
+    if (mode === "segment") return includeKeys?.includes(key);
+    return true;
+  };
 
   for (const name of editableVariableNames(structure)) {
     if (!include(name)) continue;
@@ -169,14 +179,19 @@ function buildGeminiResponseSchema(structure, options) {
   return {
     type: "object",
     properties,
+    required: Object.keys(properties),
   };
 }
 
 function buildZodSchema(structure, options) {
-  const { mode, targetSection } = options;
+  const { mode, targetSection, includeKeys } = options;
   const shape = {};
 
-  const include = (key) => mode !== "section" || key === targetSection;
+  const include = (key) => {
+    if (mode === "section") return key === targetSection;
+    if (mode === "segment") return includeKeys?.includes(key);
+    return true;
+  };
 
   for (const name of editableVariableNames(structure)) {
     if (!include(name)) continue;
@@ -204,6 +219,9 @@ function buildZodSchema(structure, options) {
     shape[loop.name] = arr;
   }
 
+  if (mode === "section" || mode === "segment") {
+    return z.object(shape);
+  }
   return z.object(shape).strict();
 }
 
