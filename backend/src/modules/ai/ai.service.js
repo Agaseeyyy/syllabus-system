@@ -318,6 +318,29 @@ async function generateOnce({
   return { text: result.object, sources: [], usedBookLookup: false, books: [] };
 }
 
+// Cache of books discovered by the orchestrator's Phase-1 tool run, keyed by
+// course. A hit lets us skip the extra orchestrator call, halving Gemma usage.
+const bookDiscoveryCache = new Map(); // key -> { books, ts }
+const BOOK_DISCOVERY_TTL_MS = Number(process.env.AI_BOOK_CACHE_TTL_MS) || 6 * 60 * 60 * 1000;
+
+function bookDiscoveryKey(title, description) {
+  return `${(title || "").trim().toLowerCase()}::${(description || "").trim().toLowerCase()}`;
+}
+
+function getCachedBookDiscovery(key) {
+  const entry = bookDiscoveryCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.ts > BOOK_DISCOVERY_TTL_MS) {
+    bookDiscoveryCache.delete(key);
+    return undefined;
+  }
+  return entry.books;
+}
+
+function setCachedBookDiscovery(key, books) {
+  bookDiscoveryCache.set(key, { books: [...books], ts: Date.now() });
+}
+
 async function generateWithBookLookup({
   llmModel,
   activeProvider,
@@ -329,24 +352,6 @@ async function generateWithBookLookup({
   courseTitle,
   courseDescription,
 }) {
-  let ragContext = "";
-  try {
-    const chunks = await ragService.searchChunks(
-      `${courseTitle} ${courseDescription}`,
-      { limit: 5, minSimilarity: 0.3 },
-    );
-    if (chunks.length > 0) {
-      ragContext = "\n\n## Relevant Book Content\n" +
-        chunks.map((c) =>
-          `### ${c.bookTitle} (chunk ${c.chunkIndex})\n${c.content}`
-        ).join("\n\n");
-    }
-  } catch (_) {}
-
-  const enrichedPrompt = ragContext
-    ? `${syllabusPrompt}\n\nUse the following book content as reference for creating the syllabus:${ragContext}`
-    : syllabusPrompt;
-
   const executedBooks = [];
   const booksMap = new Map();
 
@@ -355,7 +360,31 @@ async function generateWithBookLookup({
   // Phase 1 — let the orchestrator dynamically query the vector DB via the
   // lookup_book tool. We only care about the books it discovers; its final text
   // is ignored because Gemma ends on a tool call and emits no structured output.
-  if (supportsToolCalling) {
+  // The discovered set is stable per course, so cache it and skip this whole
+  // step (and its extra orchestrator call) on a hit.
+  const cacheKey = bookDiscoveryKey(courseTitle, courseDescription);
+  const cachedBooks = getCachedBookDiscovery(cacheKey);
+  if (cachedBooks) {
+    executedBooks.push(...cachedBooks);
+  } else if (supportsToolCalling) {
+    let ragContext = "";
+    try {
+      const chunks = await ragService.searchChunks(
+        `${courseTitle} ${courseDescription}`,
+        { limit: 5, minSimilarity: 0.3 },
+      );
+      if (chunks.length > 0) {
+        ragContext = "\n\n## Relevant Book Content\n" +
+          chunks.map((c) =>
+            `### ${c.bookTitle} (chunk ${c.chunkIndex})\n${c.content}`
+          ).join("\n\n");
+      }
+    } catch (_) {}
+
+    const enrichedPrompt = ragContext
+      ? `${syllabusPrompt}\n\nUse the following book content as reference for creating the syllabus:${ragContext}`
+      : syllabusPrompt;
+
     try {
       await generateText({
         model: llmModel,
@@ -402,6 +431,7 @@ async function generateWithBookLookup({
           }),
         },
       });
+      if (executedBooks.length > 0) setCachedBookDiscovery(cacheKey, executedBooks);
     } catch (e) {
       console.warn("[ai.service] orchestrator tool-discovery step failed:", e?.message);
     }
