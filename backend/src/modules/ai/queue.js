@@ -16,21 +16,59 @@ const env = process.env;
 
 const SAFETY = 0.85; // never consume the full provider cap; leave headroom
 
+// Count configured API keys for a role. Each key is a separate account, so each
+// carries its own daily quota pool -> the daily budget scales with key count.
+function countKeys(prefix) {
+  const raw = env[`${prefix}_API_KEY`] || "";
+  let n = raw.split(",").map((k) => k.trim()).filter(Boolean).length;
+  let i = 1;
+  while (env[`${prefix}_API_KEY_${i}`] !== undefined) {
+    if ((env[`${prefix}_API_KEY_${i}`] || "").trim()) n++;
+    i++;
+  }
+  return Math.max(n, 1);
+}
+
+// Per-key, per-day request allowance (free tiers ~14.4K RPD per model/account).
+const RPD_PER_KEY = Number(env.AI_RPD_PER_KEY) || 14400;
+
 // Raw provider TPM caps (SAFETY is applied once in the ProviderLimiter ctor).
 // Free-tier reality: Gemma-4 orchestrator ~15K TPM, Groq llama-3.1-8b 6K TPM.
+// rpdCap is a coarse per-role daily generation budget that scales with the
+// number of stacked API keys (each = a separate account/quota pool). Model
+// rotation adds further real headroom we don't count, so this stays a
+// conservative safety valve. Absolute override via AI_RPD_CAP_*. UTC-midnight reset.
 const ROLE_CONFIG = {
   orchestrator: {
     tpmCap: Number(env.AI_TPM_CAP_ORCHESTRATOR) || 15000,
     maxConcurrent: Number(env.AI_CONCURRENCY_ORCHESTRATOR) || 2,
+    rpdCap: Number(env.AI_RPD_CAP_ORCHESTRATOR) || RPD_PER_KEY * countKeys("ORCHESTRATOR"),
   },
   worker: {
     tpmCap: Number(env.AI_TPM_CAP_WORKER) || 6000,
     maxConcurrent: Number(env.AI_CONCURRENCY_WORKER) || 1,
+    rpdCap: Number(env.AI_RPD_CAP_WORKER) || RPD_PER_KEY * countKeys("WORKER"),
   },
 };
 
+function nextUtcMidnight(now = Date.now()) {
+  const d = new Date(now);
+  d.setUTCHours(24, 0, 0, 0);
+  return d.getTime();
+}
+
+// Non-retryable: retrying a daily-budget rejection just wastes attempts.
+class RateLimitError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "RateLimitError";
+    this.statusCode = 429;
+    this.retryable = false;
+  }
+}
+
 class ProviderLimiter {
-  constructor({ tpmCap, maxConcurrent, windowMs = 60000 }) {
+  constructor({ tpmCap, maxConcurrent, rpdCap = 0, role = "worker", windowMs = 60000 }) {
     this.cap = Math.floor(tpmCap * SAFETY);
     this.windowMs = windowMs;
     this.maxConcurrent = maxConcurrent;
@@ -38,6 +76,24 @@ class ProviderLimiter {
     this.last = Date.now();
     this.active = 0;
     this.waiters = [];
+    this.role = role;
+    this.rpdCap = rpdCap;
+    this.rpdCount = 0;
+    this.rpdReset = nextUtcMidnight();
+  }
+
+  _consumeDailyBudget() {
+    const now = Date.now();
+    if (now >= this.rpdReset) {
+      this.rpdCount = 0;
+      this.rpdReset = nextUtcMidnight(now);
+    }
+    if (this.rpdCap > 0 && this.rpdCount >= this.rpdCap) {
+      throw new RateLimitError(
+        `Daily AI request budget reached for ${this.role} (${this.rpdCap}/day); resets at ${new Date(this.rpdReset).toISOString()}`,
+      );
+    }
+    this.rpdCount++;
   }
 
   async _acquireConcurrency() {
@@ -79,6 +135,7 @@ class ProviderLimiter {
   }
 
   async run(fn, weight = 1000) {
+    this._consumeDailyBudget(); // fail fast before holding any slot
     await this._acquireConcurrency();
     try {
       await this._acquireTokens(weight);
@@ -94,7 +151,7 @@ const limiters = {};
 function getLimiter(role) {
   if (!limiters[role]) {
     const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.worker;
-    limiters[role] = new ProviderLimiter(cfg);
+    limiters[role] = new ProviderLimiter({ ...cfg, role });
   }
   return limiters[role];
 }
@@ -109,4 +166,4 @@ async function enqueue({ provider, weight = 1000, fn }) {
   return getLimiter(role).run(fn, weight);
 }
 
-module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter };
+module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter, RateLimitError };

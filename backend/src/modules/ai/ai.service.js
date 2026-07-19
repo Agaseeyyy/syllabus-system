@@ -749,7 +749,10 @@ async function generateSyllabusSuggestion(params) {
       });
     } catch (err) {
       lastErr = err;
-      if (!isRateLimitError(err) || attempt === MAX_RATE_LIMIT_RETRIES) throw err;
+      // Non-retryable (e.g. daily budget exhausted) or retries spent -> surface.
+      if (err?.retryable === false || !isRateLimitError(err) || attempt === MAX_RATE_LIMIT_RETRIES) {
+        throw err;
+      }
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
     }
   }
