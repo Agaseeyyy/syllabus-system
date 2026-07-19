@@ -59,11 +59,13 @@ function nextUtcMidnight(now = Date.now()) {
 
 // Non-retryable: retrying a daily-budget rejection just wastes attempts.
 class RateLimitError extends Error {
-  constructor(message) {
+  constructor(message, resetAt) {
     super(message);
     this.name = "RateLimitError";
     this.statusCode = 429;
+    this.status = 429; // consumed by the express error middleware
     this.retryable = false;
+    this.resetAt = resetAt; // epoch ms when the budget resets (optional)
   }
 }
 
@@ -90,7 +92,8 @@ class ProviderLimiter {
     }
     if (this.rpdCap > 0 && this.rpdCount >= this.rpdCap) {
       throw new RateLimitError(
-        `Daily AI request budget reached for ${this.role} (${this.rpdCap}/day); resets at ${new Date(this.rpdReset).toISOString()}`,
+        `Daily AI generation limit reached (${this.rpdCap}/day). It resets at ${new Date(this.rpdReset).toISOString()}.`,
+        this.rpdReset,
       );
     }
     this.rpdCount++;
