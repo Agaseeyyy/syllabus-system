@@ -15,6 +15,7 @@ const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { generateObject, generateText, tool } = require("ai");
 const { getVercelModel } = require("./llm/client");
+const aiQueue = require("./queue");
 const bookLookupService = require("../book-lookup/bookLookup.service");
 const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
 const { DEFAULT_MAX_RESULTS, MAX_MAX_RESULTS } = require("../book-lookup/utils/constants");
@@ -86,7 +87,7 @@ function generationIncludesReferences(structure, schemaOptions) {
   return true;
 }
 
-async function generateSyllabusSuggestion({
+async function runSyllabusSuggestion({
   syllabusId,
   mode = "full",
   targetSection,
@@ -671,6 +672,35 @@ function pickSection(suggestion, targetSection) {
   }
 
   return { [targetSection]: suggestion[targetSection] };
+}
+
+function estimateGenerationTokens(params) {
+  const desc = params.courseDescription || "";
+  const cur = params.currentContents ? JSON.stringify(params.currentContents) : "";
+  const instr = params.instruction || "";
+  const inputTokens = 1500 + Math.ceil((desc.length + cur.length + instr.length) / 4);
+  const outputTokens = params.mode === "full" ? 6000 : 2500;
+  return inputTokens + outputTokens;
+}
+
+/**
+ * Public entry point. Enqueues the generation under the role's rate/TPM limits
+ * (orchestrator vs worker) so concurrent requests from many instructors never
+ * blow a free-tier provider's tokens-per-minute budget. The returned promise
+ * resolves with the same result shape, so the HTTP contract is unchanged.
+ */
+async function generateSyllabusSuggestion(params) {
+  const isSegmentWorker =
+    params.mode === "segment" &&
+    (params.includeKeys?.includes("teaching_learning_matrix") ||
+      params.includeKeys?.includes("references"));
+  const role = isSegmentWorker ? "worker" : "orchestrator";
+  const weight = estimateGenerationTokens(params);
+  return aiQueue.enqueue({
+    provider: role,
+    weight,
+    fn: () => runSyllabusSuggestion(params),
+  });
 }
 
 module.exports = {
