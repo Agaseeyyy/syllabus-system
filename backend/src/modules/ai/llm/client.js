@@ -1,5 +1,6 @@
 const { createGoogle } = require("@ai-sdk/google");
 const { createOpenAI } = require("@ai-sdk/openai");
+const { getRotationModels } = require("./model-pool");
 
 // Round-robin over a base env var (comma-separated) plus numbered suffixes
 // (_1, _2, ...). Used for both API keys (separate accounts => separate quota)
@@ -32,6 +33,16 @@ function getNextKey(envName) {
   return getNextValue(envName);
 }
 
+// Round-robin over the live model pool for a role.
+function rotateModel(role, provider) {
+  const models = getRotationModels(role, provider);
+  if (!models.length) return undefined;
+  const bucket = `__pool_${role}`;
+  const i = rotationIndices[bucket] || 0;
+  rotationIndices[bucket] = (i + 1) % models.length;
+  return models[i];
+}
+
 function getVercelModel(providerOverride, modelOverride, role = "orchestrator") {
   const prefix = role.toUpperCase(); // "ORCHESTRATOR" or "WORKER"
 
@@ -39,11 +50,11 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
   const provider = providerOverride || process.env[`${prefix}_PROVIDER`] || process.env.LLM_PROVIDER || "google";
   const baseURL = process.env[`${prefix}_BASE_URL`] || process.env.CUSTOM_BASE_URL;
   const apiKeyEnvName = `${prefix}_API_KEY`;
-  // Rotate over ${prefix}_MODELS (comma list / _N suffixes) so load spreads
-  // across models with separate quota pools; fall back to the single model.
+  // Rotate over the live model pool (fetched from the provider, self-pruning of
+  // deprecated models) so load spreads across separate per-model quota pools.
   const defaultModelName =
     modelOverride ||
-    getNextValue(`${prefix}_MODELS`) ||
+    rotateModel(role, provider) ||
     process.env[`${prefix}_MODEL`] ||
     process.env.LLM_MODEL;
 
