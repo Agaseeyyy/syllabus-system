@@ -54,19 +54,35 @@ const ROLE_CONFIG = {
 // Optional per-model TPM overrides, e.g.
 //   AI_TPM_CAPS_JSON={"llama-3.3-70b-versatile":12000,"openai/gpt-oss-120b":12000}
 // lets the bigger worker models use their own (higher) free-tier TPM cap
-// instead of the role's lowest-common-denominator cap. Unknown models fall
-// back to the role default — nothing breaks if the env is unset.
-let TPM_CAPS_BY_MODEL = {};
+// instead of the role's lowest-common-denominator cap. An explicit override
+// always wins over the value learned from the provider's rate-limit header.
+// Unknown models fall back to the role default — nothing breaks if unset.
+const ENV_TPM_OVERRIDES = {};
 try {
   const raw = env.AI_TPM_CAPS_JSON;
-  if (raw) TPM_CAPS_BY_MODEL = JSON.parse(raw);
+  if (raw) Object.assign(ENV_TPM_OVERRIDES, JSON.parse(raw));
 } catch (e) {
   console.warn("[queue] Invalid AI_TPM_CAPS_JSON; using role-default TPM caps:", e.message);
 }
+// Caps learned live from each provider's x-ratelimit-limit-tokens response header.
+// Kept separate from ENV_TPM_OVERRIDES so an explicit env override always wins,
+// and so a later header can refresh an earlier header value.
+const liveTpmCaps = {};
+
 function getTpmCapForModel(role, model) {
   const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.worker;
-  const override = model && TPM_CAPS_BY_MODEL[model];
-  return Number(override) > 0 ? Number(override) : cfg.tpmCap;
+  if (model && Number(ENV_TPM_OVERRIDES[model]) > 0) return Number(ENV_TPM_OVERRIDES[model]);
+  if (model && Number(liveTpmCaps[model]) > 0) return Number(liveTpmCaps[model]);
+  return cfg.tpmCap;
+}
+
+// Auto-tune a model's TPM cap from a provider's x-ratelimit-limit-tokens header.
+// Lets the bucket track the real account-tier limit without manual config.
+// Never overrides an explicit AI_TPM_CAPS_JSON value for that model.
+function setTpmCapForModel(model, tpm) {
+  if (!model || !Number.isFinite(tpm) || tpm <= 0) return;
+  if (Number(ENV_TPM_OVERRIDES[model]) > 0) return; // explicit override wins
+  liveTpmCaps[model] = tpm;
 }
 
 function nextUtcMidnight(now = Date.now()) {
@@ -193,4 +209,4 @@ async function enqueue({ provider, weight = 1000, model, fn }) {
   return getLimiter(role).run(fn, weight, model);
 }
 
-module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter, RateLimitError, getTpmCapForModel };
+module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter, RateLimitError, getTpmCapForModel, setTpmCapForModel };

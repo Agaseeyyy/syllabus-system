@@ -15,6 +15,7 @@ const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { generateObject, generateText, tool } = require("ai");
 const { getVercelModel, resolveModelName } = require("./llm/client");
+const { setTpmCapForModel } = require("./queue");
 const aiQueue = require("./queue");
 const bookLookupService = require("../book-lookup/bookLookup.service");
 const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
@@ -308,8 +309,16 @@ async function generateOnce({
       temperature: activeProvider === "local" ? 0.7 : 0.2,
       maxTokens: activeProvider === "groq" ? 8192 : 16000,
     });
-    const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
-    return { text: validated, sources: [], usedBookLookup: false, books: [] };
+    // Auto-tune the model's TPM bucket from the provider's rate-limit header,
+    // so the cap tracks the real account-tier limit (env override still wins).
+    // Captured in finally: validation can throw, but the cap still updates.
+    try {
+      const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+      return { text: validated, sources: [], usedBookLookup: false, books: [] };
+    } finally {
+      const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
+      if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
+    }
   }
 
   const result = await generateObject({
@@ -320,6 +329,8 @@ async function generateOnce({
     temperature: 0.2,
     maxTokens: 16000,
   });
+  const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
+  if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
 
   return { text: result.object, sources: [], usedBookLookup: false, books: [] };
 }
@@ -392,7 +403,7 @@ async function generateWithBookLookup({
       : syllabusPrompt;
 
     try {
-      await generateText({
+      const phase1 = await generateText({
         model: llmModel,
         system: systemPrompt,
         prompt: enrichedPrompt,
@@ -440,6 +451,10 @@ async function generateWithBookLookup({
       if (executedBooks.length > 0) setCachedBookDiscovery(cacheKey, executedBooks);
     } catch (e) {
       console.warn("[ai.service] orchestrator tool-discovery step failed:", e?.message);
+    } finally {
+      // Auto-tune the model's TPM bucket from the provider's rate-limit header.
+      const cap = Number(phase1?.response?.headers?.["x-ratelimit-limit-tokens"]);
+      if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
     }
   }
 
