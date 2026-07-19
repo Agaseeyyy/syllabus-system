@@ -683,11 +683,23 @@ function estimateGenerationTokens(params) {
   return inputTokens + outputTokens;
 }
 
+function isRateLimitError(err) {
+  const status = err?.statusCode ?? err?.status ?? err?.response?.status;
+  if (status === 429) return true;
+  return /rate.?limit|quota|too many requests|\b429\b/i.test(err?.message || "");
+}
+
+const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
+
 /**
  * Public entry point. Enqueues the generation under the role's rate/TPM limits
  * (orchestrator vs worker) so concurrent requests from many instructors never
  * blow a free-tier provider's tokens-per-minute budget. The returned promise
  * resolves with the same result shape, so the HTTP contract is unchanged.
+ *
+ * On a provider 429 that slips past the queue, we re-enqueue (fresh TPM budget)
+ * and retry; runSyllabusSuggestion re-resolves a rotated key/model each attempt,
+ * so the retry lands on a different quota pool.
  */
 async function generateSyllabusSuggestion(params) {
   const isSegmentWorker =
@@ -696,11 +708,22 @@ async function generateSyllabusSuggestion(params) {
       params.includeKeys?.includes("references"));
   const role = isSegmentWorker ? "worker" : "orchestrator";
   const weight = estimateGenerationTokens(params);
-  return aiQueue.enqueue({
-    provider: role,
-    weight,
-    fn: () => runSyllabusSuggestion(params),
-  });
+
+  let lastErr;
+  for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
+    try {
+      return await aiQueue.enqueue({
+        provider: role,
+        weight,
+        fn: () => runSyllabusSuggestion(params),
+      });
+    } catch (err) {
+      lastErr = err;
+      if (!isRateLimitError(err) || attempt === MAX_RATE_LIMIT_RETRIES) throw err;
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+    }
+  }
+  throw lastErr;
 }
 
 module.exports = {
