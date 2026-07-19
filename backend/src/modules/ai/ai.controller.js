@@ -1,42 +1,61 @@
 const { AppError } = require("../../utils/AppError");
 const aiService = require("./ai.service");
+const jobStore = require("./jobStore");
+
+// Fire-and-forget runner: executes the generation in the background and writes
+// the outcome into the job store. The rate-limit queue inside aiService already
+// serializes/throttles across concurrent jobs, so bursts queue safely here.
+function runJob(job) {
+  jobStore.updateJob(job.id, { status: "running" });
+  aiService
+    .generateSyllabusSuggestion(job.params)
+    .then((result) => {
+      jobStore.updateJob(job.id, { status: "done", result });
+    })
+    .catch((error) => {
+      // Daily-budget / non-retryable 429 carries retryable=false + resetAt.
+      jobStore.updateJob(job.id, {
+        status: "failed",
+        error:
+          error?.message ||
+          "Generation failed. Please try again.",
+        retryable: error?.retryable === false,
+        resetAt: error?.resetAt ?? null,
+      });
+    });
+}
 
 async function generateSyllabusSuggestion(req, res, next) {
   try {
     const { withBookLookup = false, ...rest } = req.body ?? {};
-    const result = await aiService.generateSyllabusSuggestion({
-      ...rest,
-      withBookLookup: Boolean(withBookLookup),
-    });
+    const params = { ...rest, withBookLookup: Boolean(withBookLookup) };
 
-    res.status(200).json(result);
+    // Minimal up-front validation so we can reject obviously bad requests fast.
+    if (!params.syllabusId && !params.courseId) {
+      return next(new AppError("syllabusId or courseId is required", 400));
+    }
+
+    const job = jobStore.createJob(params);
+    runJob(job); // do not await — respond immediately
+
+    res.status(202).json({ jobId: job.id, status: "pending" });
   } catch (error) {
-    // Daily budget exhausted: won't recover until reset, so don't tell the user
-    // to retry shortly — surface the reset time and a matching Retry-After.
-    if (error?.retryable === false && error?.statusCode === 429) {
-      if (error.resetAt) {
-        res.set("Retry-After", String(Math.max(1, Math.ceil((error.resetAt - Date.now()) / 1000))));
-      }
-      return next(
-        new AppError(
-          error.message || "Daily AI generation limit reached. Please try again tomorrow.",
-          429,
-        ),
-      );
-    }
+    console.error(error);
+    return next(error);
+  }
+}
 
-    // Transient rate limit / provider 429: retrying shortly should work.
-    if (
-      error?.name === "AI_RetryError" ||
-      error?.name === "AI_APICallError" ||
-      error?.statusCode === 429
-    ) {
-      res.set("Retry-After", "60");
-      return next(
-        new AppError("The AI service is busy right now. Please retry in about 30–60 seconds.", 429),
-      );
+async function getSyllabusSuggestionJob(req, res, next) {
+  try {
+    const job = jobStore.getJob(req.params.jobId);
+    if (!job) {
+      return res.status(404).json({ status: "failed", error: "Job not found or expired." });
     }
-
+    const view = jobStore.publicView(job);
+    return res
+      .status(job.status === "done" || job.status === "failed" ? 200 : 202)
+      .json(view);
+  } catch (error) {
     console.error(error);
     return next(error);
   }
@@ -44,4 +63,5 @@ async function generateSyllabusSuggestion(req, res, next) {
 
 module.exports = {
   generateSyllabusSuggestion,
+  getSyllabusSuggestionJob,
 };

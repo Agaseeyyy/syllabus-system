@@ -1,0 +1,69 @@
+"use strict";
+
+// In-memory store for async syllabus-generation jobs.
+//
+// A generation request is accepted immediately (202) and runs in the background;
+// clients poll GET /generate-syllabus/:jobId until the job reaches a terminal
+// state. This keeps the HTTP request non-blocking so the rate-limit queue can
+// absorb bursts of instructors without hitting gateway timeouts.
+//
+// State note: this is in-process memory, consistent with the rest of the AI
+// module's in-memory state (rate limits, rotation, model pool). Jobs do not
+// survive a process restart — a polled-but-missing job is reported as failed so
+// the client can retry. Safe for a single-instance deployment.
+
+const crypto = require("crypto");
+
+const jobs = new Map(); // jobId -> job
+
+const TTL_MS = Number(process.env.AI_JOB_TTL_MS) || 30 * 60 * 1000; // 30 min
+
+function createJob(params) {
+  const id = crypto.randomBytes(12).toString("hex");
+  const job = {
+    id,
+    status: "pending", // pending | running | done | failed
+    params,
+    result: null,
+    error: null,
+    retryable: false,
+    resetAt: null,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  jobs.set(id, job);
+  return job;
+}
+
+function getJob(id) {
+  const job = jobs.get(id);
+  if (!job) return null;
+  // Expire stale jobs so memory can't grow unbounded.
+  if (job.status !== "done" && job.status !== "failed" && Date.now() - job.createdAt > TTL_MS) {
+    job.status = "failed";
+    job.error = "Generation timed out. Please try again.";
+    job.updatedAt = Date.now();
+  }
+  return job;
+}
+
+function updateJob(id, patch) {
+  const job = jobs.get(id);
+  if (!job) return null;
+  Object.assign(job, patch, { updatedAt: Date.now() });
+  return job;
+}
+
+function publicView(job) {
+  if (!job) return null;
+  return {
+    id: job.id,
+    status: job.status,
+    result: job.status === "done" ? job.result : undefined,
+    error: job.status === "failed" ? job.error : undefined,
+    retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
+    resetAt: job.status === "failed" ? job.resetAt : undefined,
+  };
+}
+
+module.exports = { createJob, getJob, updateJob, publicView };

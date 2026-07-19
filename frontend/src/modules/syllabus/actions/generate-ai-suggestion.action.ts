@@ -27,7 +27,7 @@ export async function generateSyllabusAiSuggestion({
   withBookLookup?: boolean;
 }): Promise<{ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
+    const submit = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -43,12 +43,41 @@ export async function generateSyllabusAiSuggestion({
       }),
     });
 
-    if (!res.ok) {
-      const error = await readApiError(res);
+    if (!submit.ok) {
+      const error = await readApiError(submit);
       return { ok: false, error };
     }
 
-    return { ok: true, data: await res.json() };
+    const { jobId } = await submit.json();
+    if (!jobId) {
+      return { ok: false, error: "Generation job could not be started." };
+    }
+
+    const cookie = (await headers()).get("cookie") ?? "";
+
+    // Poll the job until it reaches a terminal state. The backend stays
+    // non-blocking; we just wait for the background generation to finish.
+    const deadline = Date.now() + 1000 * 60 * 4; // 4 min hard cap
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const poll = await fetch(
+        `${API_BASE_URL}/v1/ai/generate-syllabus/${jobId}`,
+        { headers: { Cookie: cookie } },
+      );
+      if (!poll.ok) {
+        const error = await readApiError(poll);
+        return { ok: false, error };
+      }
+      const body = await poll.json();
+      if (body.status === "done") {
+        return { ok: true, data: body.result };
+      }
+      if (body.status === "failed") {
+        return { ok: false, error: body.error ?? "Generation failed." };
+      }
+    }
+
+    return { ok: false, error: "Generation is taking too long. Please try again." };
   } catch (error) {
     return {
       ok: false,
