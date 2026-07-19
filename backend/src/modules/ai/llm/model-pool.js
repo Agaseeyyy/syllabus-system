@@ -42,6 +42,15 @@ function firstKey(prefix) {
   return (env[`${prefix}_API_KEY`] || "").split(",")[0]?.trim();
 }
 
+// Allowlist entries may use "*" wildcards (e.g. "gemma-*-it"), so newer model
+// versions match automatically and deprecated ones drop out. Exact names still
+// match exactly.
+function matchPattern(pattern, id) {
+  if (!pattern.includes("*")) return pattern === id;
+  const rx = new RegExp("^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+  return rx.test(id);
+}
+
 async function fetchGoogle(prefix) {
   const key = firstKey(prefix);
   if (!key) return [];
@@ -84,7 +93,9 @@ async function refresh(role, provider, prefix) {
         ? await fetchGoogle(prefix)
         : await fetchGroq(prefix, role);
     const allow = splitEnv(`${prefix}_MODELS`);
-    const models = allow.length ? allow.filter((m) => live.includes(m)) : live;
+    const models = allow.length
+      ? live.filter((id) => allow.some((pat) => matchPattern(pat, id)))
+      : live;
     entry.models = models;
     entry.ts = Date.now();
   } catch {
@@ -106,8 +117,10 @@ function getRotationModels(role, provider) {
     refresh(role, provider, prefix); // fire and forget
   }
   if (entry && entry.models.length) return entry.models;
-  const allow = splitEnv(`${prefix}_MODELS`);
-  if (allow.length) return allow;
+  // Fallback (cold start / failed fetch / empty match): only concrete names are
+  // usable directly — wildcard patterns are meaningless without the live list.
+  const concrete = splitEnv(`${prefix}_MODELS`).filter((m) => !m.includes("*"));
+  if (concrete.length) return concrete;
   const single = env[`${prefix}_MODEL`] || env.LLM_MODEL;
   return single ? [single] : [];
 }
