@@ -14,7 +14,7 @@ const {
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { generateObject, generateText, tool } = require("ai");
-const { getVercelModel } = require("./llm/client");
+const { getVercelModel, resolveModelName } = require("./llm/client");
 const aiQueue = require("./queue");
 const bookLookupService = require("../book-lookup/bookLookup.service");
 const { lookupBookFunctionDeclaration } = require("../book-lookup/integrations/ai-tool-definition");
@@ -107,8 +107,14 @@ async function runSyllabusSuggestion({
   const isSegmentWorker = mode === "segment" && (includeKeys?.includes("teaching_learning_matrix") || includeKeys?.includes("references"));
   const activeProvider = isSegmentWorker ? workerProvider : orchestratorProvider;
 
-  // Model resolved (and rotated across *_MODELS quota pools) inside getVercelModel.
-  const llmModel = getVercelModel(activeProvider, undefined, isSegmentWorker ? "worker" : "orchestrator");
+  // Resolve the model once so the queue can bucket TPM by model. The same name
+  // is reused as a getVercelModel override and passed to enqueue.
+  const resolvedModel = resolveModelName(
+    isSegmentWorker ? "worker" : "orchestrator",
+    activeProvider,
+    undefined,
+  );
+  const llmModel = getVercelModel(activeProvider, resolvedModel, isSegmentWorker ? "worker" : "orchestrator");
 
   const isLocal = activeProvider === "local";
   const isGroq = activeProvider === "groq";
@@ -745,6 +751,7 @@ async function generateSyllabusSuggestion(params) {
       return await aiQueue.enqueue({
         provider: role,
         weight,
+        model: resolveModelName(role),
         fn: () => runSyllabusSuggestion(params),
       });
     } catch (err) {

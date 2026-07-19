@@ -51,6 +51,24 @@ const ROLE_CONFIG = {
   },
 };
 
+// Optional per-model TPM overrides, e.g.
+//   AI_TPM_CAPS_JSON={"llama-3.3-70b-versatile":12000,"openai/gpt-oss-120b":12000}
+// lets the bigger worker models use their own (higher) free-tier TPM cap
+// instead of the role's lowest-common-denominator cap. Unknown models fall
+// back to the role default — nothing breaks if the env is unset.
+let TPM_CAPS_BY_MODEL = {};
+try {
+  const raw = env.AI_TPM_CAPS_JSON;
+  if (raw) TPM_CAPS_BY_MODEL = JSON.parse(raw);
+} catch (e) {
+  console.warn("[queue] Invalid AI_TPM_CAPS_JSON; using role-default TPM caps:", e.message);
+}
+function getTpmCapForModel(role, model) {
+  const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.worker;
+  const override = model && TPM_CAPS_BY_MODEL[model];
+  return Number(override) > 0 ? Number(override) : cfg.tpmCap;
+}
+
 function nextUtcMidnight(now = Date.now()) {
   const d = new Date(now);
   d.setUTCHours(24, 0, 0, 0);
@@ -70,18 +88,18 @@ class RateLimitError extends Error {
 }
 
 class ProviderLimiter {
-  constructor({ tpmCap, maxConcurrent, rpdCap = 0, role = "worker", windowMs = 60000 }) {
-    this.cap = Math.floor(tpmCap * SAFETY);
+  constructor({ maxConcurrent, rpdCap = 0, role = "worker", windowMs = 60000 }) {
     this.windowMs = windowMs;
     this.maxConcurrent = maxConcurrent;
-    this.tokens = this.cap;
-    this.last = Date.now();
     this.active = 0;
     this.waiters = [];
     this.role = role;
     this.rpdCap = rpdCap;
     this.rpdCount = 0;
     this.rpdReset = nextUtcMidnight();
+    // Per-model sliding TPM buckets, so each model is capped independently at
+    // its own free-tier rate (bigger worker models can be given higher caps).
+    this.tpmBuckets = new Map(); // model -> { tokens, last }
   }
 
   _consumeDailyBudget() {
@@ -115,33 +133,39 @@ class ProviderLimiter {
     }
   }
 
-  async _acquireTokens(weight) {
-    const w = Math.min(Math.max(weight, 1), this.cap);
+  async _acquireTokens(model, weight) {
+    const cap = Math.floor(getTpmCapForModel(this.role, model) * SAFETY);
+    let bucket = this.tpmBuckets.get(model);
+    if (!bucket) {
+      bucket = { tokens: cap, last: Date.now() };
+      this.tpmBuckets.set(model, bucket);
+    }
+    const w = Math.min(Math.max(weight, 1), cap);
     // Busy-wait on a timer until the bucket has enough tokens.
     while (true) {
       const now = Date.now();
-      const elapsed = now - this.last;
+      const elapsed = now - bucket.last;
       if (elapsed > 0) {
-        this.tokens = Math.min(
-          this.cap,
-          this.tokens + (elapsed / this.windowMs) * this.cap,
+        bucket.tokens = Math.min(
+          cap,
+          bucket.tokens + (elapsed / this.windowMs) * cap,
         );
-        this.last = now;
+        bucket.last = now;
       }
-      if (this.tokens >= w) {
-        this.tokens -= w;
+      if (bucket.tokens >= w) {
+        bucket.tokens -= w;
         return;
       }
-      const waitMs = Math.ceil(((w - this.tokens) / this.cap) * this.windowMs) + 25;
+      const waitMs = Math.ceil(((w - bucket.tokens) / cap) * this.windowMs) + 25;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   }
 
-  async run(fn, weight = 1000) {
+  async run(fn, weight = 1000, model) {
     this._consumeDailyBudget(); // fail fast before holding any slot
     await this._acquireConcurrency();
     try {
-      await this._acquireTokens(weight);
+      await this._acquireTokens(model, weight);
       return await fn();
     } finally {
       this._releaseConcurrency();
@@ -161,12 +185,12 @@ function getLimiter(role) {
 
 /**
  * Enqueue a generation job under the role's rate/TPM limits.
- * @param {{ provider: 'orchestrator'|'worker', weight?: number, fn: Function }} job
+ * @param {{ provider: 'orchestrator'|'worker', weight?: number, model?: string, fn: Function }} job
  * @returns {Promise<any>} resolves with the generation result
  */
-async function enqueue({ provider, weight = 1000, fn }) {
+async function enqueue({ provider, weight = 1000, model, fn }) {
   const role = provider === "worker" ? "worker" : "orchestrator";
-  return getLimiter(role).run(fn, weight);
+  return getLimiter(role).run(fn, weight, model);
 }
 
-module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter, RateLimitError };
+module.exports = { enqueue, getLimiter, ROLE_CONFIG, ProviderLimiter, RateLimitError, getTpmCapForModel };

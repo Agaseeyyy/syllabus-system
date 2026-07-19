@@ -43,6 +43,18 @@ function rotateModel(role, provider) {
   return models[i];
 }
 
+// Resolve the actual model name that will be used, advancing the rotation.
+// Kept separate from getVercelModel so the queue can bucket TPM by model.
+function resolveModelName(role, provider, modelOverride) {
+  const prefix = role.toUpperCase(); // "ORCHESTRATOR" or "WORKER"
+  return (
+    modelOverride ||
+    rotateModel(role, provider) ||
+    process.env[`${prefix}_MODEL`] ||
+    process.env.LLM_MODEL
+  );
+}
+
 function getVercelModel(providerOverride, modelOverride, role = "orchestrator") {
   const prefix = role.toUpperCase(); // "ORCHESTRATOR" or "WORKER"
 
@@ -52,11 +64,7 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
   const apiKeyEnvName = `${prefix}_API_KEY`;
   // Rotate over the live model pool (fetched from the provider, self-pruning of
   // deprecated models) so load spreads across separate per-model quota pools.
-  const defaultModelName =
-    modelOverride ||
-    rotateModel(role, provider) ||
-    process.env[`${prefix}_MODEL`] ||
-    process.env.LLM_MODEL;
+  const defaultModelName = resolveModelName(role, provider, modelOverride);
 
   // 2. Rotate Keys
   const apiKey = getNextKey(apiKeyEnvName);
@@ -76,4 +84,4 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
   return client(defaultModelName || "gemma-4-e2b", { structuredOutputs: false });
 }
 
-module.exports = { getVercelModel };
+module.exports = { getVercelModel, resolveModelName };
