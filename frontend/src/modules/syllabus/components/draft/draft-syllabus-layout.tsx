@@ -28,7 +28,13 @@ import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
-export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
+export function DraftSyllabusLayout({
+  syllabi,
+  readOnly = false,
+}: {
+  syllabi: SyllabusDraft;
+  readOnly?: boolean;
+}) {
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
   const {
@@ -65,6 +71,7 @@ export function DraftSyllabusLayout({ syllabi }: { syllabi: SyllabusDraft }) {
     form,
     watchedContents,
     normalizeContentsForTemplate,
+    readOnly,
   });
 
   const structureSidebarNav = {

@@ -25,16 +25,26 @@ import {
 } from "@/shared/components/ui/sidebar";
 
 import { PROGRAM_CHAIR_CHECKLIST } from "@/modules/review/lib/constants";
+import { ActivityFeed } from "@/modules/syllabus/components/approval/activity-feed";
 
 import {
   type PanelContentProps,
   type WorkspaceChecklistItem,
 } from "@/modules/review/types/workspace";
 
+const STATUS_LABEL: Record<string, string> = {
+  PENDING: "Pending Review",
+  DRAFT: "Draft",
+  REVISION: "Under Revision",
+  APPROVED: "Approved",
+};
+
 export function ProgramChairWorkspacePanelContent({
   checkedItems,
   rejectReason,
   onToggleItem,
+  id,
+  status,
 }: PanelContentProps) {
   const checkedCount = checkedItems.length;
 
@@ -108,6 +118,25 @@ export function ProgramChairWorkspacePanelContent({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
+      <SidebarSeparator />
+
+      <SidebarGroup className="p-4">
+        <SidebarGroupContent className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-foreground">
+            Activity
+          </p>
+          {status ? (
+            <p className="text-xs text-muted-foreground">
+              Current status:{" "}
+              <span className="font-medium text-foreground">
+                {STATUS_LABEL[status] ?? status}
+              </span>
+            </p>
+          ) : null}
+          {id ? <ActivityFeed id={id} /> : null}
+        </SidebarGroupContent>
+      </SidebarGroup>
 
       <SidebarSeparator />
 

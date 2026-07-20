@@ -31,6 +31,7 @@ interface DraftHeaderProps {
   onSave?: () => void;
   isSaving?: boolean;
   hasChanges?: boolean;
+  readOnly?: boolean;
 }
 
 export function DraftHeader({
@@ -46,6 +47,7 @@ export function DraftHeader({
   onSave,
   isSaving,
   hasChanges,
+  readOnly = false,
 }: DraftHeaderProps) {
   const programNames = course.programs?.map((program) => program.id).join(", ");
 
@@ -110,7 +112,7 @@ export function DraftHeader({
           {yearLevel ? ` · Year ${yearLevel}` : ""}
         </Badge>
 
-        {onPreview ? (
+        {!readOnly && onPreview ? (
           <Button
             variant="outline"
             className="text-xs"
@@ -129,7 +131,7 @@ export function DraftHeader({
           />
         ) : null}
 
-        {onSave ? (
+        {!readOnly && onSave ? (
           <Button className="text-xs" onClick={onSave} disabled={isSaving}>
             {isSaving ? <Spinner data-icon="inline-start" /> : null}
             {isSaving

@@ -1,4 +1,4 @@
-import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
+import { InstructorSyllabusView } from "@/modules/syllabus/components/approval/instructor-syllabus-view";
 
 import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
 
@@ -20,8 +20,6 @@ export default async function Page({
   console.dir(syllabi);
 
   return (
-    <>
-      <DraftSyllabusLayout syllabi={syllabi} />
-    </>
+    <InstructorSyllabusView syllabi={syllabi} />
   );
 }

@@ -17,11 +17,17 @@ interface WorkspaceLayoutProps {
    * `WorkspaceReviewFooter` is rendered. Pass `null` to hide it entirely.
    */
   footer?: ReactNode;
+  /** Syllabus id, when the workspace is bound to a specific syllabus. */
+  id?: string;
+  /** Syllabus review status (e.g. PENDING, DRAFT, REVISION, APPROVED). */
+  status?: string;
 }
 
 export function WorkspaceLayout({
   role,
   footer,
+  id,
+  status,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -39,6 +45,8 @@ export function WorkspaceLayout({
     rejectReason,
     onToggleItem: toggleItem,
     onRejectReasonChange: setRejectReason,
+    id,
+    status,
   };
   const renderFooter = footer === undefined ? role === "program-chair" : footer !== null;
 

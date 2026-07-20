@@ -18,11 +18,13 @@ export function useDraftSyllabusDraftActions({
   form,
   watchedContents,
   normalizeContentsForTemplate,
+  readOnly = false,
 }: {
   syllabi: SyllabusDraft;
   form: UseFormReturn<SyllabusDraftFormValues>;
   watchedContents: SyllabusContents;
   normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
+  readOnly?: boolean;
 }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export function useDraftSyllabusDraftActions({
 
   const handleSave = useCallback(
     async (data: SyllabusDraftFormValues) => {
+      if (readOnly) return;
       const contents = normalizeContentsForTemplate(data.contents);
       const result = await updateSyllabus(syllabi.id, contents);
       if (!result.ok) {
@@ -45,10 +48,11 @@ export function useDraftSyllabusDraftActions({
       form.reset({ contents });
       toast.success("Syllabus saved successfully");
     },
-    [form, normalizeContentsForTemplate, syllabi.id],
+    [form, normalizeContentsForTemplate, syllabi.id, readOnly],
   );
 
   const handlePreview = useCallback(async () => {
+    if (readOnly) return;
     setPreviewOpen(true);
     setIsPreviewing(true);
     setPreviewError(null);
@@ -66,7 +70,7 @@ export function useDraftSyllabusDraftActions({
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, watchedContents]);
+  }, [normalizeContentsForTemplate, syllabi.id, watchedContents, readOnly]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {

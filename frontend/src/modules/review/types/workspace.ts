@@ -15,4 +15,8 @@ export interface PanelContentProps {
   rejectReason: string;
   onToggleItem: (id: string) => void;
   onRejectReasonChange: (value: string) => void;
+  /** Syllabus id, when the workspace is bound to a specific syllabus. */
+  id?: string;
+  /** Syllabus review status (e.g. PENDING, DRAFT, REVISION, APPROVED). */
+  status?: string;
 }
