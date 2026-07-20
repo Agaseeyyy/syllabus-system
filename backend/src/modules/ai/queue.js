@@ -16,9 +16,9 @@ const env = process.env;
 
 const SAFETY = 0.85; // never consume the full provider cap; leave headroom
 
-// Count configured API keys for a role. Each key is a separate account, so each
-// carries its own daily quota pool -> the daily budget scales with key count.
-function countKeys(prefix) {
+// Count configured API keys under an env prefix (e.g. "GOOGLE", "ORCHESTRATOR").
+// Supports a comma-separated base var plus numbered suffixes (_1, _2, ...).
+function rawKeyCount(prefix) {
   const raw = env[`${prefix}_API_KEY`] || "";
   let n = raw.split(",").map((k) => k.trim()).filter(Boolean).length;
   let i = 1;
@@ -26,7 +26,25 @@ function countKeys(prefix) {
     if ((env[`${prefix}_API_KEY_${i}`] || "").trim()) n++;
     i++;
   }
-  return Math.max(n, 1);
+  return n;
+}
+
+// Configured key count for a role. Each key is a separate account, so each
+// carries its own daily quota pool -> the daily budget scales with key count.
+function countKeys(prefix) {
+  return Math.max(rawKeyCount(prefix), 1);
+}
+
+// Effective distinct-account count backing a role, mirroring the key rotation in
+// llm/client.js: a provider-specific pool (e.g. GOOGLE_API_KEY) is preferred,
+// else the role pool (e.g. ORCHESTRATOR_API_KEY). Each account = an independent
+// per-model quota bucket, so this is the safe ceiling for concurrent in-flight
+// requests on the same model.
+function effectiveKeyCount(rolePrefix, providerEnvName, defaultProvider) {
+  const provider = (env[providerEnvName] || env.LLM_PROVIDER || defaultProvider).toUpperCase();
+  const providerKeys = rawKeyCount(provider);
+  const effective = providerKeys > 0 ? providerKeys : rawKeyCount(rolePrefix);
+  return Math.max(effective, 1);
 }
 
 // Per-key, per-day request allowance (free tiers ~14.4K RPD per model/account).
@@ -41,12 +59,12 @@ const RPD_PER_KEY = Number(env.AI_RPD_PER_KEY) || 14400;
 const ROLE_CONFIG = {
   orchestrator: {
     tpmCap: Number(env.AI_TPM_CAP_ORCHESTRATOR) || 15000,
-    maxConcurrent: Number(env.AI_CONCURRENCY_ORCHESTRATOR) || 2,
+    maxConcurrent: Number(env.AI_CONCURRENCY_ORCHESTRATOR) || Math.max(2, effectiveKeyCount("ORCHESTRATOR", "ORCHESTRATOR_PROVIDER", "google")),
     rpdCap: Number(env.AI_RPD_CAP_ORCHESTRATOR) || RPD_PER_KEY * countKeys("ORCHESTRATOR"),
   },
   worker: {
     tpmCap: Number(env.AI_TPM_CAP_WORKER) || 6000,
-    maxConcurrent: Number(env.AI_CONCURRENCY_WORKER) || 1,
+    maxConcurrent: Number(env.AI_CONCURRENCY_WORKER) || Math.max(1, effectiveKeyCount("WORKER", "WORKER_PROVIDER", "google")),
     rpdCap: Number(env.AI_RPD_CAP_WORKER) || RPD_PER_KEY * countKeys("WORKER"),
   },
 };
@@ -142,10 +160,12 @@ class ProviderLimiter {
   }
 
   _releaseConcurrency() {
-    this.active--;
     if (this.waiters.length > 0) {
+      // Hand the slot directly to the next waiter; active count is unchanged.
       const next = this.waiters.shift();
       next();
+    } else {
+      this.active--;
     }
   }
 

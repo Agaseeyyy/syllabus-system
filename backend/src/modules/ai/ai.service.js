@@ -14,7 +14,7 @@ const {
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { generateObject, generateText, tool } = require("ai");
-const { getVercelModel, resolveModelName } = require("./llm/client");
+const { getVercelModel, resolveModelName, buildProviderCandidates, resolveCandidateModel } = require("./llm/client");
 const { setTpmCapForModel } = require("./queue");
 const aiQueue = require("./queue");
 const bookLookupService = require("../book-lookup/bookLookup.service");
@@ -106,20 +106,17 @@ async function runSyllabusSuggestion({
   const workerProvider = process.env.WORKER_PROVIDER || process.env.LLM_PROVIDER_WORKER || process.env.LLM_PROVIDER || "google";
 
   const isSegmentWorker = mode === "segment" && (includeKeys?.includes("teaching_learning_matrix") || includeKeys?.includes("references"));
-  const activeProvider = isSegmentWorker ? workerProvider : orchestratorProvider;
+  const role = isSegmentWorker ? "worker" : "orchestrator";
+  const primaryProvider = isSegmentWorker ? workerProvider : orchestratorProvider;
 
-  // Resolve the model once so the queue can bucket TPM by model. The same name
-  // is reused as a getVercelModel override and passed to enqueue.
-  const resolvedModel = resolveModelName(
-    isSegmentWorker ? "worker" : "orchestrator",
-    activeProvider,
-    undefined,
-  );
-  const llmModel = getVercelModel(activeProvider, resolvedModel, isSegmentWorker ? "worker" : "orchestrator");
-
-  const isLocal = activeProvider === "local";
-  const isGroq = activeProvider === "groq";
-  const effectiveWithBookLookup = (isLocal || isGroq) ? false : withBookLookup;
+  // Ordered provider candidates for this role. The orchestrator role appends a
+  // configured backup provider (AI_ORCHESTRATOR_FALLBACK_PROVIDER) so a fully
+  // quota-exhausted primary degrades to the backup instead of failing outright.
+  // The worker role stays single-provider by design.
+  const providerCandidates = buildProviderCandidates(role, primaryProvider);
+  const primaryIsLocal = primaryProvider === "local";
+  const primaryIsGroq = primaryProvider === "groq";
+  const primaryEffectiveWithBookLookup = (primaryIsLocal || primaryIsGroq) ? false : withBookLookup;
   const context = syllabusId
     ? await getSyllabusContext(syllabusId)
     : await getCourseContext({
@@ -151,7 +148,7 @@ async function runSyllabusSuggestion({
     );
   }
 
-  if (mode === "full" && (isLocal || isGroq)) {
+  if (mode === "full" && (primaryIsLocal || primaryIsGroq)) {
     return await generateOutlineFirst({
       syllabusId,
       instruction,
@@ -178,13 +175,11 @@ async function runSyllabusSuggestion({
   };
 
   const includesReferences = generationIncludesReferences(structure, schemaOptions);
-  // Gemma/Gemini served via the Google API natively support function calling,
-  // so the orchestrator queries the vector DB through the lookup_book tool.
-  // Providers that cannot call tools (Groq/Llama worker, local) get references
-  // grounded server-side by injecting the retrieved catalog list into the prompt.
-  const canCallTools = effectiveWithBookLookup && (activeProvider === "google" || activeProvider === "gemini");
-  let referenceBookContext = "";
-  if (includesReferences && !canCallTools) {
+  // Pre-compute server-side reference books once (provider-independent). They are
+  // injected into the prompt for any candidate provider that cannot call tools;
+  // the Google/Gemini tool path discovers references itself via generateWithBookLookup.
+  let serverSideReferenceBooks = "";
+  if (includesReferences) {
     const programNames = (context.programs ?? []).map((p) => p.name).join(", ");
     const retrieved = await retrieveReferenceBooks(
       course?.title,
@@ -199,7 +194,7 @@ async function runSyllabusSuggestion({
         refLoop.maxRows = retrieved.length;
       }
     }
-    referenceBookContext = formatReferenceBooks(retrieved);
+    serverSideReferenceBooks = formatReferenceBooks(retrieved);
   }
 
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
@@ -230,8 +225,8 @@ async function runSyllabusSuggestion({
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
         : jsonShapeGuide,
-    withBookLookup: effectiveWithBookLookup,
-    referenceBookContext,
+    withBookLookup: primaryEffectiveWithBookLookup,
+    referenceBookContext: "",
   });
 
   // Thinking is enabled for local provider
@@ -245,48 +240,89 @@ async function runSyllabusSuggestion({
     targetSection: mode === "section" ? targetSection : undefined,
   });
 
-  const result = effectiveWithBookLookup
-    ? await withRetry(() =>
-        generateWithBookLookup({
-          llmModel,
-          activeProvider,
-          systemPrompt,
-          syllabusPrompt,
-          responseSchema,
-          zodSchema,
-          structure,
-          schemaOptions,
-          courseTitle: course.title,
-          courseDescription: effectiveCourseDescription,
-        }),
-      )
-    : await withRetry(() =>
-        generateOnce({
-          llmModel,
-          activeProvider,
-          systemPrompt,
-          syllabusPrompt,
-          responseSchema,
-          zodSchema,
-          structure,
-          schemaOptions,
-        }),
+  // Try each provider candidate in order. On a quota-exhausted / hard provider
+  // failure (non-retryable), advance to the next candidate instead of failing.
+  // Key + model rotation still advance per attempt via resolveCandidateModel /
+  // getVercelModel. The worker role yields a single candidate, so this degrades
+  // to the original single-provider behavior.
+  let lastError;
+  for (const candidate of providerCandidates) {
+    const activeProvider = candidate.provider;
+    const isLocal = activeProvider === "local";
+    const isGroq = activeProvider === "groq";
+    const effectiveWithBookLookup = (isLocal || isGroq) ? false : withBookLookup;
+
+    const resolvedModel = resolveCandidateModel(role, candidate);
+    const llmModel = getVercelModel(activeProvider, resolvedModel, role);
+
+    // Ground references server-side for providers that cannot call tools; the
+    // tool-capable path (generateWithBookLookup) discovers them itself.
+    const systemPromptForProvider =
+      effectiveWithBookLookup || !serverSideReferenceBooks
+        ? systemPrompt
+        : `${systemPrompt}\n\nPROVIDED REFERENCE BOOKS (cite ONLY from this list; do not invent others):\n${serverSideReferenceBooks}\n`;
+
+    try {
+      const result = await aiQueue.enqueue({
+        provider: role,
+        weight: estimateGenerationTokens({ courseDescription, currentContents, instruction, mode }),
+        model: resolvedModel,
+        fn: () =>
+          withRetry(() =>
+            effectiveWithBookLookup
+              ? generateWithBookLookup({
+                  llmModel,
+                  activeProvider,
+                  systemPrompt: systemPromptForProvider,
+                  syllabusPrompt,
+                  responseSchema,
+                  zodSchema,
+                  structure,
+                  schemaOptions,
+                  courseTitle: course.title,
+                  courseDescription: effectiveCourseDescription,
+                })
+              : generateOnce({
+                  llmModel,
+                  activeProvider,
+                  systemPrompt: systemPromptForProvider,
+                  syllabusPrompt,
+                  responseSchema,
+                  zodSchema,
+                  structure,
+                  schemaOptions,
+                }),
+          ),
+      });
+
+      const suggestion =
+        mode === "section"
+          ? pickSection(result.text, schemaOptions.targetSection)
+          : result.text;
+
+      return {
+        mode,
+        targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
+        suggestion,
+        sources: result.sources,
+        templateStructure: template?.structure,
+        usedBookLookup: Boolean(result.usedBookLookup),
+        books: result.books ?? [],
+      };
+    } catch (err) {
+      lastError = err;
+      // Request-level / validation errors won't be fixed by another provider;
+      // surface immediately. Otherwise (quota exhausted, provider hard failure)
+      // fall through to the next candidate provider.
+      if (!isProviderFallbackError(err)) throw err;
+      console.warn(
+        `[ai.service] orchestrator provider "${activeProvider}" failed ` +
+          `(${err?.statusCode ?? err?.status ?? err?.message}); trying next candidate.`,
       );
+    }
+  }
 
-  const suggestion =
-    mode === "section"
-      ? pickSection(result.text, schemaOptions.targetSection)
-      : result.text;
-
-  return {
-    mode,
-    targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
-    suggestion,
-    sources: result.sources,
-    templateStructure: template?.structure,
-    usedBookLookup: Boolean(result.usedBookLookup),
-    books: result.books ?? [],
-  };
+  throw lastError ?? new AppError("All AI providers failed", 502);
 }
 
 async function generateOnce({
@@ -301,38 +337,94 @@ async function generateOnce({
   const isGemini = llmModel.provider?.includes("google");
 
   if (!isGemini) {
-    const result = await generateText({
-      model: llmModel,
-      system: systemPrompt,
-      prompt: syllabusPrompt,
-      responseFormat: "json",
-      temperature: activeProvider === "local" ? 0.7 : 0.2,
-      maxTokens: activeProvider === "groq" ? 8192 : 16000,
-    });
-    // Auto-tune the model's TPM bucket from the provider's rate-limit header,
-    // so the cap tracks the real account-tier limit (env override still wins).
-    // Captured in finally: validation can throw, but the cap still updates.
+    const generateJson = (prompt) =>
+      generateText({
+        model: llmModel,
+        system: systemPrompt,
+        prompt,
+        responseFormat: "json",
+        temperature: activeProvider === "local" ? 0.7 : 0.2,
+        maxTokens: activeProvider === "groq" ? 8192 : 16000,
+      });
+
+    let result = await generateJson(syllabusPrompt);
     try {
       const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
-      return { text: validated, sources: [], usedBookLookup: false, books: [] };
-    } finally {
+      // Auto-tune the model's TPM bucket from the provider's rate-limit header,
+      // so the cap tracks the real account-tier limit (env override still wins).
       const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
       if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
+      return { text: validated, sources: [], usedBookLookup: false, books: [] };
+    } catch (validationError) {
+      // Capture the TPM cap from the failed attempt.
+      const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
+      if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
+
+      // Self-healing: ONE correction pass. Feed the validation error back to
+      // the model with the same schema and re-validate. If it still fails, the
+      // re-validation below throws and propagates as before.
+      const correctionPrompt =
+        `${syllabusPrompt}\n\n` +
+        `Your previous response failed validation with this error:\n` +
+        `${validationError.message}\n\n` +
+        `Correct the output and return valid JSON only, matching the required schema exactly.`;
+
+      const retryResult = await generateJson(correctionPrompt);
+      const retryCap = Number(retryResult.response?.headers?.["x-ratelimit-limit-tokens"]);
+      if (retryCap > 0) setTpmCapForModel(llmModel.modelId, retryCap);
+
+      const validated = parseAndValidate(
+        retryResult.text,
+        zodSchema,
+        structure,
+        schemaOptions,
+      );
+      return { text: validated, sources: [], usedBookLookup: false, books: [] };
     }
   }
 
-  const result = await generateObject({
-    model: llmModel,
-    schema: zodSchema,
-    system: systemPrompt,
-    prompt: syllabusPrompt,
-    temperature: 0.2,
-    maxTokens: 16000,
-  });
-  const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
-  if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
+  try {
+    const result = await generateObject({
+      model: llmModel,
+      schema: zodSchema,
+      system: systemPrompt,
+      prompt: syllabusPrompt,
+      temperature: 0.2,
+      maxTokens: 16000,
+    });
+    // Auto-tune the model's TPM bucket from the provider's rate-limit header,
+    // so the cap tracks the real account-tier limit (env override still wins).
+    const cap = Number(result.response?.headers?.["x-ratelimit-limit-tokens"]);
+    if (cap > 0) setTpmCapForModel(llmModel.modelId, cap);
 
-  return { text: result.object, sources: [], usedBookLookup: false, books: [] };
+    return { text: result.object, sources: [], usedBookLookup: false, books: [] };
+  } catch (objectError) {
+    // generateObject enforces the schema itself and throws on invalid output.
+    // Capture any TPM cap present on the failed response (best-effort), then
+    // attempt ONE self-healing correction with the error injected into the
+    // prompt. We keep using generateObject (no downgrade to generateText).
+    const failedCap = Number(objectError?.response?.headers?.["x-ratelimit-limit-tokens"]);
+    if (failedCap > 0) setTpmCapForModel(llmModel.modelId, failedCap);
+
+    const correctionPrompt =
+      `${syllabusPrompt}\n\n` +
+      `Your previous response failed schema validation with this error:\n` +
+      `${objectError?.message ?? ""}\n\n` +
+      `Correct the output and return JSON that matches the required schema exactly.`;
+
+    const retryResult = await generateObject({
+      model: llmModel,
+      schema: zodSchema,
+      system: systemPrompt,
+      prompt: correctionPrompt,
+      temperature: 0.2,
+      maxTokens: 16000,
+    });
+    const retryCap = Number(retryResult.response?.headers?.["x-ratelimit-limit-tokens"]);
+    if (retryCap > 0) setTpmCapForModel(llmModel.modelId, retryCap);
+
+    return { text: retryResult.object, sources: [], usedBookLookup: false, books: [] };
+  }
 }
 
 // Cache of books discovered by the orchestrator's Phase-1 tool run, keyed by
@@ -356,6 +448,73 @@ function getCachedBookDiscovery(key) {
 
 function setCachedBookDiscovery(key, books) {
   bookDiscoveryCache.set(key, { books: [...books], ts: Date.now() });
+}
+
+// Cache of fully generated syllabus suggestions, keyed by the meaningful
+// generation inputs. A hit returns the cached result synchronously so the
+// caller (and the async job store) gets an instant response for repeated
+// generations with identical inputs. TTL + LRU-ish cap keep memory bounded.
+const finalSuggestionCache = new Map(); // key -> { result, ts }
+const FINAL_SUGGESTION_TTL_MS = Number(process.env.AI_SUGGESTION_CACHE_TTL_MS) || 6 * 60 * 60 * 1000;
+const FINAL_SUGGESTION_MAX_ENTRIES = Number(process.env.AI_SUGGESTION_CACHE_MAX_ENTRIES) || 200;
+
+function finalSuggestionKey({
+  syllabusId,
+  mode = "full",
+  targetSection,
+  includeKeys,
+  currentContents,
+  instruction,
+  courseId,
+  courseDescription,
+  yearLevel,
+  selectedPO,
+  withBookLookup = false,
+}) {
+  const isSegmentWorker =
+    mode === "segment" &&
+    (includeKeys?.includes("teaching_learning_matrix") ||
+      includeKeys?.includes("references"));
+  const role = isSegmentWorker ? "worker" : "orchestrator";
+  const resolvedModel = resolveModelName(role);
+
+  const normalizedPO = Array.isArray(selectedPO)
+    ? selectedPO.map((p) => String(p).trim()).sort()
+    : selectedPO ?? null;
+
+  const subset = {
+    syllabusId: syllabusId ?? null,
+    courseId: courseId ?? null,
+    courseDescription: (courseDescription || "").trim(),
+    mode,
+    targetSection: mode === "section" ? (targetSection || "").trim() : null,
+    includeKeys: (includeKeys ?? []).slice().sort(),
+    currentContents: currentContents ?? null,
+    instruction: (instruction || "").trim(),
+    yearLevel: yearLevel ?? null,
+    selectedPO: normalizedPO,
+    withBookLookup: Boolean(withBookLookup),
+    resolvedModel,
+  };
+  return JSON.stringify(subset);
+}
+
+function getCachedFinalSuggestion(key) {
+  const entry = finalSuggestionCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.ts > FINAL_SUGGESTION_TTL_MS) {
+    finalSuggestionCache.delete(key);
+    return undefined;
+  }
+  return entry.result;
+}
+
+function setCachedFinalSuggestion(key, result) {
+  if (finalSuggestionCache.size >= FINAL_SUGGESTION_MAX_ENTRIES) {
+    const oldestKey = finalSuggestionCache.keys().next().value;
+    if (oldestKey !== undefined) finalSuggestionCache.delete(oldestKey);
+  }
+  finalSuggestionCache.set(key, { result, ts: Date.now() });
 }
 
 async function generateWithBookLookup({
@@ -740,35 +899,54 @@ function isRateLimitError(err) {
   return /rate.?limit|quota|too many requests|\b429\b/i.test(err?.message || "");
 }
 
+// Whether a generation failure should trigger the orchestrator fallback chain
+// (try the next candidate provider) rather than surface immediately.
+// Request-level / validation errors are not provider-specific, so they are
+// re-thrown; quota-exhausted and hard provider failures fall through.
+function isProviderFallbackError(err) {
+  if (!err) return false;
+  if (err instanceof AppError) {
+    const s = err.statusCode ?? err.status;
+    if (s === 400 || s === 404 || s === 502) return false; // bad request / not found / bad AI output
+  }
+  if (err?.status === "AI_INVALID_JSON") return false;
+  const status = err.statusCode ?? err.status;
+  if (status === 429) return true; // provider-side rate limit
+  if (err?.retryable === false) return true; // queue daily budget exhausted
+  if (typeof status === "number" && status >= 500 && status < 600) return true;
+  // Provider-side quota/timeout/resource-exhausted signals.
+  const msg = String(err?.message ?? "");
+  if (/quota|rate.?limit|\b429\b|too many requests|RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|timeout|timed out|high demand/i.test(msg)) {
+    return true;
+  }
+  return false;
+}
+
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
 
 /**
- * Public entry point. Enqueues the generation under the role's rate/TPM limits
- * (orchestrator vs worker) so concurrent requests from many instructors never
- * blow a free-tier provider's tokens-per-minute budget. The returned promise
- * resolves with the same result shape, so the HTTP contract is unchanged.
+ * Public entry point. runSyllabusSuggestion owns the role's rate/TPM limiting
+ * (via the queue) and the orchestrator provider fallback chain, so an exhausted
+ * primary still resolves through the configured backup provider before
+ * surfacing. The returned promise resolves with the same result shape, so the
+ * HTTP contract is unchanged.
  *
- * On a provider 429 that slips past the queue, we re-enqueue (fresh TPM budget)
- * and retry; runSyllabusSuggestion re-resolves a rotated key/model each attempt,
- * so the retry lands on a different quota pool.
+ * This loop adds a light outer retry for provider 429s that slip past the inner
+ * handling; it re-raises immediately on a non-retryable error.
  */
 async function generateSyllabusSuggestion(params) {
-  const isSegmentWorker =
-    params.mode === "segment" &&
-    (params.includeKeys?.includes("teaching_learning_matrix") ||
-      params.includeKeys?.includes("references"));
-  const role = isSegmentWorker ? "worker" : "orchestrator";
-  const weight = estimateGenerationTokens(params);
+  const cacheKey = finalSuggestionKey(params);
+  const cached = getCachedFinalSuggestion(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
   let lastErr;
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
     try {
-      return await aiQueue.enqueue({
-        provider: role,
-        weight,
-        model: resolveModelName(role),
-        fn: () => runSyllabusSuggestion(params),
-      });
+      const result = await runSyllabusSuggestion(params);
+      setCachedFinalSuggestion(cacheKey, result);
+      return result;
     } catch (err) {
       lastErr = err;
       // Non-retryable (e.g. daily budget exhausted) or retries spent -> surface.

@@ -2,6 +2,59 @@
 
 This document combines **(A)** the latest instructor-draft UX work (**Recent session**) with **(B)** cumulative milestones reflected on the feature branch (themes from `git log` and `main...HEAD` stats). Overlap between sections is intentional where both apply.
 
+## Recent session — AI generation reliability & concurrency (Jul 2026)
+
+Hardened the AI syllabus pipeline for multi-user university load: non-blocking
+async generation, provider resilience, result caching, and a corrected
+concurrency limiter. All state remains in-process (single-instance deployment).
+Full env-var reference lives in `docs/ai-configuration.md` (gitignored).
+
+### Async, non-blocking generation
+
+- **Job store** (`backend/src/modules/ai/jobStore.js`) — `POST /api/v1/ai/generate-syllabus` now returns **`202 { jobId }`** immediately; the client polls **`GET /api/v1/ai/generate-syllabus/:jobId`** until `done`/`failed`. In-memory, TTL `AI_JOB_TTL_MS` (30 min). Frontend `generate-ai-suggestion.action.ts` submits then polls; the `{ ok, data } | { ok, error }` return shape is unchanged so `useDraftSyllabusAi` is untouched.
+- Controller runs generation **fire-and-forget** (`runJob`); the rate-limit queue serializes/throttles bursts safely.
+
+### Concurrency limiter (`queue.js`)
+
+- **Drift bug fixed** — `_releaseConcurrency` now hands a freed slot **directly to the next FIFO waiter** instead of decrementing on handoff. Previously the `active` counter drifted negative under staggered load, silently breaking the concurrency cap. Verified: cap holds, `active` stays in `[0, max]`.
+- **Key-scaled concurrency** — `AI_CONCURRENCY_ORCHESTRATOR` / `AI_CONCURRENCY_WORKER` now default to **`max(floor, configured key count)`** for the role's provider (each key = an independent per-model quota bucket). Explicit env value still wins; floors are the historical `2` / `1`. Adds `rawKeyCount` / `effectiveKeyCount` helpers mirroring the key-rotation precedence in `llm/client.js`.
+
+### Provider resilience (`ai.service.js`, `llm/client.js`)
+
+- **Cross-provider fallback** — the orchestrator tries its primary provider, then a configured backup (`AI_ORCHESTRATOR_FALLBACK_PROVIDER` + `AI_ORCHESTRATOR_FALLBACK_MODELS`) on quota-exhaustion / hard failure. Request/validation errors surface immediately. Worker stays single-provider. Adds `buildProviderCandidates` / `resolveCandidateModel`; `isProviderFallbackError` gates the switch.
+- **Self-healing validation** — `generateOnce` runs **one correction pass**, feeding schema/Zod validation errors back to the model and re-generating once (both Gemini and OpenAI-compatible paths).
+
+### Caching
+
+- **Final-suggestion cache** — full results cached by all inputs (course/syllabus, mode, target section, current contents, instruction, resolved model, …). Identical repeat requests return instantly. `AI_SUGGESTION_CACHE_TTL_MS` (6 h), `AI_SUGGESTION_CACHE_MAX_ENTRIES` (200, LRU).
+- Existing per-course **book-discovery cache** retained (`AI_BOOK_CACHE_TTL_MS`).
+
+### Rate limiting (prior groundwork this line of work)
+
+- **Per-model TPM buckets** auto-tuned from each provider's `x-ratelimit-limit-tokens` response header (Groq returns it; Google does not → role default). Precedence: `AI_TPM_CAPS_JSON` > learned header > role default; `0.85` safety margin.
+- **Per-role daily budget (RPD)** scaling with key count, UTC-midnight reset, fail-fast `429` with `Retry-After` for daily-budget exhaustion (`retryable:false`, not retried); transient `429`s retried per `AI_MAX_RETRIES`.
+
+### Validation
+
+- All AI modules load under `bun`; **section-mode generation verified end-to-end over real HTTP** (`202` → poll → `200 done`, valid payload; unknown job → `404`).
+- Cache hit (0 ms) and cross-provider fallback (google → groq on `429`) verified.
+- Concurrency verified under 6 staggered POSTs: peak = cap, no negative drift, clean release.
+- **Not yet run live:** segment/worker path and book-lookup tool-calling; the fallback *success* branch used a queue stub. Prisma client generated for bun at `backend/src/config/generated/prisma`.
+
+### Known follow-ups (deferred by agreement)
+
+- Per-user fair-use limiting (caps are currently global).
+- Persist job store / limiter state (Redis or DB) for restart durability + multi-instance.
+- Add more API keys to raise capacity (concurrency + RPD auto-scale with them).
+
+### Files
+
+- `backend/src/modules/ai/queue.js`, `ai.service.js`, `llm/client.js`, `jobStore.js`, `ai.controller.js`, `ai.routes.js`
+- `frontend/src/modules/syllabus/actions/generate-ai-suggestion.action.ts`
+- `docs/ai-configuration.md` (gitignored env reference)
+
+---
+
 ## Recent session — Draft workspace & Syllabus Assistant (May 2026)
 
 This section summarizes instructor-facing work from the latest iteration: syllabus creation flow, draft landing behavior, the right-hand **Syllabus Assistant** rail, structure sidebar navigation, and how **full-draft AI** applies only to copilot-target sections (not course metadata).

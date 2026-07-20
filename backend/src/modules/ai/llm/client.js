@@ -55,19 +55,76 @@ function resolveModelName(role, provider, modelOverride) {
   );
 }
 
+// Ordered list of (provider, model-pool) candidates for a role. The orchestrator
+// role appends a configured backup provider (AI_ORCHESTRATOR_FALLBACK_PROVIDER)
+// so a fully quota-exhausted primary can degrade to the backup instead of
+// failing. The worker role stays single-provider by design.
+function buildProviderCandidates(role, primaryProvider) {
+  const candidates = [
+    { provider: primaryProvider, isFallback: false, fallbackModels: null },
+  ];
+  if (role === "orchestrator") {
+    const fb = process.env.AI_ORCHESTRATOR_FALLBACK_PROVIDER;
+    if (fb && fb !== primaryProvider) {
+      const fbModels = (process.env.AI_ORCHESTRATOR_FALLBACK_MODELS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      candidates.push({
+        provider: fb,
+        isFallback: true,
+        fallbackModels: fbModels.length ? fbModels : null,
+      });
+    }
+  }
+  return candidates;
+}
+
+// Sensible default model per provider when no explicit fallback model is set.
+const PROVIDER_DEFAULT_MODELS = {
+  groq: "llama-3.1-8b-instant",
+  openai: "gpt-4o-mini",
+  google: "gemini-2.5-pro",
+  gemini: "gemini-2.5-pro",
+};
+
+// Resolve the model to use for a candidate provider, advancing rotation.
+// Fallback candidates use AI_ORCHESTRATOR_FALLBACK_MODELS (rotated) when set,
+// otherwise the provider's sensible default model.
+function resolveCandidateModel(role, candidate) {
+  if (candidate.fallbackModels && candidate.fallbackModels.length) {
+    const bucket = `__fb_${role}`;
+    const i = rotationIndices[bucket] || 0;
+    rotationIndices[bucket] = (i + 1) % candidate.fallbackModels.length;
+    return candidate.fallbackModels[i];
+  }
+  if (candidate.isFallback) {
+    return (
+      PROVIDER_DEFAULT_MODELS[candidate.provider] ||
+      resolveModelName(role, candidate.provider)
+    );
+  }
+  return resolveModelName(role, candidate.provider);
+}
+
 function getVercelModel(providerOverride, modelOverride, role = "orchestrator") {
   const prefix = role.toUpperCase(); // "ORCHESTRATOR" or "WORKER"
 
   // 1. Resolve Provider, Base URL, and Model directly from Environment Configuration
   const provider = providerOverride || process.env[`${prefix}_PROVIDER`] || process.env.LLM_PROVIDER || "google";
-  const baseURL = process.env[`${prefix}_BASE_URL`] || process.env.CUSTOM_BASE_URL;
+  const baseURL =
+    process.env[`${provider.toUpperCase()}_BASE_URL`] ||
+    process.env[`${prefix}_BASE_URL`] ||
+    process.env.CUSTOM_BASE_URL;
   const apiKeyEnvName = `${prefix}_API_KEY`;
   // Rotate over the live model pool (fetched from the provider, self-pruning of
   // deprecated models) so load spreads across separate per-model quota pools.
   const defaultModelName = resolveModelName(role, provider, modelOverride);
 
-  // 2. Rotate Keys
-  const apiKey = getNextKey(apiKeyEnvName);
+  // 2. Rotate Keys — prefer a provider-specific key (e.g. GROQ_API_KEY) so a
+  // fallback provider uses its own credentials, else fall back to the role's key.
+  const apiKey =
+    getNextKey(`${provider.toUpperCase()}_API_KEY`) ?? getNextKey(apiKeyEnvName);
 
   if (provider === "google" || provider === "gemini") {
     const google = createGoogle({ apiKey });
@@ -84,4 +141,4 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
   return client(defaultModelName || "gemma-4-e2b", { structuredOutputs: false });
 }
 
-module.exports = { getVercelModel, resolveModelName };
+module.exports = { getVercelModel, resolveModelName, buildProviderCandidates, resolveCandidateModel };
