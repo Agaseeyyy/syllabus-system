@@ -1,6 +1,5 @@
-const { createLLMClient } = require("../../ai/llm/client");
-
-const llm = createLLMClient();
+const { generateObject, jsonSchema } = require("ai");
+const { getVercelModel } = require("../../ai/llm/client");
 
 const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive search queries to find ALL relevant textbooks.
 
@@ -75,23 +74,16 @@ async function generateKeywords(courses) {
   const systemPrompt = `IMPORTANT: Do NOT think or output any chain-of-thought, reasoning, or <thought> blocks. Go straight to generating the requested JSON output matching the response schema format.`;
 
   try {
-    const result = await llm.chatCompletion({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: prompt }
-      ],
-      responseFormat: {
-        type: "json_schema",
-        json_schema: {
-          name: "keywords",
-          schema: KEYWORD_SCHEMA,
-        },
-      },
+    const result = await generateObject({
+      model: getVercelModel(undefined, undefined, "orchestrator"),
+      schema: jsonSchema(KEYWORD_SCHEMA),
+      system: systemPrompt,
+      prompt,
       temperature: 0.4,
       maxTokens: 4096,
     });
 
-    return parseKeywords(result.text);
+    return parseKeywords(JSON.stringify(result.object));
   } catch (err) {
     console.warn(`[keywordGenerator] Failed to generate keywords:`, err?.message);
     return [];
