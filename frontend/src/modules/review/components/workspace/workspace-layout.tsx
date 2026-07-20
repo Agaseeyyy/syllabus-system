@@ -9,6 +9,7 @@ import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { WorkspaceReviewFooter } from "./workspace-review-footer";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
 interface WorkspaceLayoutProps {
   role: WorkspaceRole;
@@ -21,6 +22,8 @@ interface WorkspaceLayoutProps {
   id?: string;
   /** Syllabus review status (e.g. PENDING, DRAFT, REVISION, APPROVED). */
   status?: string;
+  /** Bound syllabus, rendered by the document viewer. */
+  syllabi?: SyllabusDraft;
 }
 
 export function WorkspaceLayout({
@@ -28,6 +31,7 @@ export function WorkspaceLayout({
   footer,
   id,
   status,
+  syllabi,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -85,7 +89,7 @@ export function WorkspaceLayout({
           transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
           className="flex min-w-0 flex-1 overflow-hidden"
         >
-          <SyllabusDocumentViewer />
+          <SyllabusDocumentViewer syllabi={syllabi} />
         </motion.div>
       </div>
 
