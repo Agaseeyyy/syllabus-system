@@ -32,8 +32,15 @@ function applyVariables(xml, variables) {
   }
 
   for (const { source, items } of variablesBySource.values()) {
-    const names = items.map((item) => item.name);
-    const tag = names.map((name) => `{${name}}`).join(" ");
+    const seen = new Set();
+    const uniqueNames = items
+      .map((item) => item.name)
+      .filter((name) => {
+        if (seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      });
+    const tag = uniqueNames.map((name) => `{${name}}`).join(" ");
     if (source.blockId.startsWith("p_")) {
       const clusteredItems = items.filter((item) =>
         Number.isInteger(item.source?.clusterIndex),
@@ -48,8 +55,8 @@ function applyVariables(xml, variables) {
       }
 
       result =
-        names.length > 1
-          ? replaceParagraphTextClusters(result, source.blockId, names)
+        uniqueNames.length > 1
+          ? replaceParagraphTextClusters(result, source.blockId, uniqueNames)
           : replaceParagraphText(result, source.blockId, tag, {
               preserveLabel: true,
             });
@@ -69,13 +76,13 @@ function applyVariables(xml, variables) {
       }
 
       result =
-        names.length > 1
+        uniqueNames.length > 1
           ? replaceTableCellTextClusters(
               result,
               source.blockId,
               source.rowIndex,
               source.cellIndex,
-              names,
+              uniqueNames,
             )
           : replaceTableCellText(
               result,

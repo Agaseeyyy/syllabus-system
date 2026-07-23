@@ -70,7 +70,7 @@ function replaceValueAfterLabel(xml, matches, tag) {
     const start = match.index ?? -1;
     if (start < 0) continue;
 
-    const replacement = `<w:t${withPreserveSpace(match[1])}>${escapeXml(segments[index])}</w:t>`;
+    const replacement = `<w:t${withPreserveSpace(match[1])}>${segments[index]}</w:t>`;
     result = `${result.slice(0, start)}${replacement}${result.slice(start + match[0].length)}`;
   }
 
