@@ -9,8 +9,6 @@ import {
   FieldLabel,
 } from "@/shared/components/ui/field";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
-import { Textarea } from "@/shared/components/ui/textarea";
-import { isHtml } from "@/shared/utils/rich-text";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type ListLoopFieldsProps = LoopRowsProps & {
@@ -55,22 +53,12 @@ export function ListLoopFields({
                       {rowIndex + 1}.
                     </FieldLabel>
                     <div className="min-w-0 flex-1">
-                      {templateField.richText || isHtml(field.value) ? (
-                        <RichTextEditor
-                          value={String(field.value ?? "")}
-                          onChange={field.onChange}
-                          placeholder={`Enter ${section.label.toLowerCase()}`}
-                        />
-                      ) : (
-                        <Textarea
-                          {...field}
-                          id={field.name}
-                          value={String(field.value ?? "")}
-                          aria-invalid={fieldState.invalid}
-                          className="min-h-10 resize-none"
-                          placeholder={`Enter ${section.label.toLowerCase()}`}
-                        />
-                      )}
+                      <RichTextEditor
+                        value={String(field.value ?? "")}
+                        onChange={field.onChange}
+                        placeholder={`Enter ${section.label.toLowerCase()}`}
+                        variant="inline"
+                      />
                       {fieldState.invalid ? (
                         <FieldError errors={[fieldState.error]} />
                       ) : null}
