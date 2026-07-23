@@ -10,6 +10,7 @@ const {
   generateTaggedStructure,
 } = require("./docx/tag-applicator");
 const { getTemplateSourcePath } = require("./utils/template-paths");
+const { isTemplateControlField } = require("./structure/field-helpers");
 
 async function analyzeTemplate(filePath) {
   if (!filePath) {
@@ -162,6 +163,7 @@ function assertCompiledStructure(expected, extracted) {
     }
 
     for (const field of loop.fields ?? []) {
+      if (isTemplateControlField(field.name)) continue;
       if (!fields.has(field.name)) {
         missingLoopFields.push(`${loop.name}.${field.name}`);
       }
