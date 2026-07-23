@@ -10,6 +10,7 @@ import {
   CheckCircle2Icon,
   CircleIcon,
   LightbulbIcon,
+  PencilIcon,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -45,6 +46,9 @@ export function ProgramChairWorkspacePanelContent({
   onToggleItem,
   id,
   status,
+  sections,
+  openSectionPaths,
+  onComment,
 }: PanelContentProps) {
   const checkedCount = checkedItems.length;
 
@@ -118,6 +122,53 @@ export function ProgramChairWorkspacePanelContent({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
+      {sections?.length ? (
+        <SidebarGroup className="p-4">
+          <SidebarGroupContent className="flex flex-col gap-2">
+            <p className="text-sm font-semibold text-foreground">
+              Review Sections
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Open a section to attach a revision comment.
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {sections.map((section) => {
+                const hasOpen = openSectionPaths?.has(section.id);
+                return (
+                  <div
+                    key={section.id}
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2"
+                  >
+                    <span className="min-w-0 truncate text-sm text-foreground">
+                      {section.label}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {hasOpen ? (
+                        <Badge
+                          variant="outline"
+                          className="border-chart-3/30 bg-chart-3/10 text-chart-3"
+                        >
+                          Open comment
+                        </Badge>
+                      ) : null}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onComment?.(section.id)}
+                        disabled={!onComment}
+                      >
+                        <PencilIcon data-icon="inline-start" />
+                        Comment
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ) : null}
 
       <SidebarSeparator />
 

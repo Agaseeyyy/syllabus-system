@@ -25,7 +25,8 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { Input } from "@/shared/components/ui/input";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
-import { SyllabusDocumentViewer } from "@/modules/review/components/workspace/syllabus-document-viewer";
+import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
+import { getEditableSections } from "@/modules/syllabus/utils/syllabus-sections";
 import {
   type ActivityLog,
   type RevisionNote,
@@ -54,8 +55,12 @@ function openSectionPathsFrom(logs: ActivityLog[]): Set<string> {
 
 export function ProgramChairReviewWorkspace({
   syllabi,
+  pdfBuffer,
+  pdfError,
 }: {
   syllabi: SyllabusDraft;
+  pdfBuffer?: PdfBuffer;
+  pdfError?: string;
 }) {
   const router = useRouter();
   const id = syllabi.id;
@@ -72,6 +77,10 @@ export function ProgramChairReviewWorkspace({
   const openSectionPaths = useMemo(
     () => openSectionPathsFrom(comments),
     [comments],
+  );
+  const sections = useMemo(
+    () => getEditableSections(syllabi.template.structure),
+    [syllabi.template.structure],
   );
 
   async function ensureComments() {
@@ -146,6 +155,11 @@ export function ProgramChairReviewWorkspace({
         id={id}
         status={status}
         syllabi={syllabi}
+        pdfBuffer={pdfBuffer}
+        pdfError={pdfError}
+        sections={sections}
+        openSectionPaths={openSectionPaths}
+        onComment={openWithSection}
         footer={
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -196,12 +210,6 @@ export function ProgramChairReviewWorkspace({
             </div>
           </div>
         }
-      />
-
-      <SyllabusDocumentViewer
-        syllabi={syllabi}
-        openSectionPaths={openSectionPaths}
-        onComment={openWithSection}
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

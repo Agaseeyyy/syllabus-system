@@ -22,9 +22,11 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
           <p className="text-sm font-medium text-foreground whitespace-nowrap">
             {row.original.facultyName}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {row.original.facultyPosition}
-          </p>
+          {row.original.facultyPosition ? (
+            <p className="text-xs text-muted-foreground">
+              {row.original.facultyPosition}
+            </p>
+          ) : null}
         </div>
       </div>
     ),

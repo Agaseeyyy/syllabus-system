@@ -54,9 +54,9 @@ export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) 
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
+    <>
       {status === "REVISION" ? (
-        <Card className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 p-3">
+        <div className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 px-4 py-3">
           <Badge
             variant="outline"
             className="border-chart-3/30 bg-chart-3/10 text-chart-3"
@@ -66,21 +66,12 @@ export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) 
           <p className="text-xs text-muted-foreground">
             Address the open comments below, then submit for review again.
           </p>
-        </Card>
+        </div>
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-hidden">
         <DraftSyllabusLayout syllabi={syllabi} />
       </div>
-
-      <Card className="flex min-h-0 flex-col overflow-hidden p-3">
-        <p className="mb-2 text-sm font-semibold text-foreground">
-          Open Revision Comments
-        </p>
-        <div className="max-h-48 overflow-y-auto">
-          <InstructorRevisionComments id={syllabi.id} />
-        </div>
-      </Card>
-    </div>
+    </>
   );
 }

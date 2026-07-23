@@ -8,7 +8,7 @@ export type ReviewQueueStatus =
 export interface ReviewQueueItem {
   id: string;
   facultyName: string;
-  facultyPosition: string;
+  facultyPosition?: string;
   facultyInitials: string;
   courseCode: string;
   courseTitle: string;

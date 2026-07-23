@@ -1,6 +1,7 @@
 "use client";
 
-import { Sidebar } from "@/shared/components/ui/sidebar";
+import { Sidebar, SidebarContent } from "@/shared/components/ui/sidebar";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import {
   type PanelContentProps,
   type WorkspaceRole,
@@ -27,7 +28,11 @@ export function WorkspaceLeftPanel({
         } as React.CSSProperties
       }
     >
-      <WorkspacePanelContent role={role} {...props} />
+      <SidebarContent className="overflow-hidden">
+        <ScrollArea className="min-h-0 flex-1">
+          <WorkspacePanelContent role={role} {...props} />
+        </ScrollArea>
+      </SidebarContent>
     </Sidebar>
   );
 }

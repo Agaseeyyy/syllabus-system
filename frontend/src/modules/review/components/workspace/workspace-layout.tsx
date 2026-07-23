@@ -6,6 +6,9 @@ import { motion } from "motion/react";
 
 import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
+import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
+import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { WorkspaceReviewFooter } from "./workspace-review-footer";
@@ -24,6 +27,16 @@ interface WorkspaceLayoutProps {
   status?: string;
   /** Bound syllabus, rendered by the document viewer. */
   syllabi?: SyllabusDraft;
+  /** Real PDF preview buffer (takes precedence over the structured viewer). */
+  pdfBuffer?: PdfBuffer;
+  /** Error surfaced while generating the PDF preview. */
+  pdfError?: string;
+  /** Template sections, listed in the side panel for per-section comments. */
+  sections?: EditableSyllabusSection[];
+  /** Section paths that currently have open revision comments. */
+  openSectionPaths?: Set<string>;
+  /** Opens the revision dialog bound to a section path. */
+  onComment?: (path: string) => void;
 }
 
 export function WorkspaceLayout({
@@ -32,6 +45,11 @@ export function WorkspaceLayout({
   id,
   status,
   syllabi,
+  pdfBuffer,
+  pdfError,
+  sections,
+  openSectionPaths,
+  onComment,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -51,6 +69,9 @@ export function WorkspaceLayout({
     onRejectReasonChange: setRejectReason,
     id,
     status,
+    sections,
+    openSectionPaths,
+    onComment,
   };
   const renderFooter = footer === undefined ? role === "program-chair" : footer !== null;
 
@@ -89,7 +110,15 @@ export function WorkspaceLayout({
           transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
           className="flex min-w-0 flex-1 overflow-hidden"
         >
-          <SyllabusDocumentViewer syllabi={syllabi} />
+          {pdfBuffer ? (
+            <RepositoryDocumentViewer bufferData={pdfBuffer} error={pdfError} />
+          ) : pdfError ? (
+            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-destructive">
+              Preview failed: {pdfError}
+            </div>
+          ) : syllabi ? (
+            <SyllabusDocumentViewer syllabi={syllabi} />
+          ) : null}
         </motion.div>
       </div>
 
