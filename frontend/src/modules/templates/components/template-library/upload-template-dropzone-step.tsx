@@ -30,8 +30,12 @@ export type UploadTemplateDropzoneStepProps = {
   templateFiles: File[];
   isUploading: boolean;
   analyzeError: string | null;
+  templateName: string;
+  templateDescription: string;
   onTemplateFilesChange: (files: File[]) => void;
   onSelectedFileChange: (file: File | null) => void;
+  onTemplateNameChange: (name: string) => void;
+  onTemplateDescriptionChange: (description: string) => void;
   onCancel: () => void;
   onUploadAndAnalyze: () => void;
 };
@@ -43,8 +47,12 @@ export function UploadTemplateDropzoneStep({
   templateFiles,
   isUploading,
   analyzeError,
+  templateName,
+  templateDescription,
   onTemplateFilesChange,
   onSelectedFileChange,
+  onTemplateNameChange,
+  onTemplateDescriptionChange,
   onCancel,
   onUploadAndAnalyze,
 }: UploadTemplateDropzoneStepProps) {
@@ -55,7 +63,8 @@ export function UploadTemplateDropzoneStep({
           <FieldLabel htmlFor="name">Template Name</FieldLabel>
           <Input
             name="name"
-            defaultValue={existingTemplate?.name || ""}
+            value={templateName}
+            onChange={(e) => onTemplateNameChange(e.target.value)}
             placeholder="e.g. CICS Standard Syllabus"
           />
         </Field>
@@ -64,7 +73,8 @@ export function UploadTemplateDropzoneStep({
           <FieldLabel htmlFor="description">Description</FieldLabel>
           <Textarea
             name="description"
-            defaultValue={existingTemplate?.description || ""}
+            value={templateDescription}
+            onChange={(e) => onTemplateDescriptionChange(e.target.value)}
             placeholder="Optional context for this template..."
             className="min-h-[80px]"
           />

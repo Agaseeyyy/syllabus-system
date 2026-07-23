@@ -24,10 +24,6 @@ export type UploadTemplateStructureReviewStepProps = {
     lockedFields: LockedFieldsState;
     defaultFields: LockedFieldsState;
   };
-  templateMetadata: {
-    name: string;
-    description: string;
-  };
   onSkip: () => void;
 };
 
@@ -39,12 +35,11 @@ export function UploadTemplateStructureReviewStep({
   totalLoops,
   totalLocked,
   initialStructure,
-  templateMetadata,
   onSkip,
 }: UploadTemplateStructureReviewStepProps) {
   return (
     <div className="grid gap-6">
-      <form action={formAction} className="flex flex-col gap-4 max-h-[80svh]">
+      <form action={formAction} className="flex flex-col gap-4 max-h-[80svh] overflow-hidden">
         {classification ? (
           <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
             <Brain className="size-4 text-primary shrink-0" />
@@ -78,12 +73,6 @@ export function UploadTemplateStructureReviewStep({
             value={JSON.stringify(classification)}
           />
         ) : null}
-        <input type="hidden" name="name" value={templateMetadata.name} />
-        <input
-          type="hidden"
-          name="description"
-          value={templateMetadata.description}
-        />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onSkip}>

@@ -50,6 +50,8 @@ export type UploadTemplateWizardActions = {
   resetWizardPayload: () => void;
   setTemplateFiles: (files: File[]) => void;
   setSelectedFile: (file: File | null) => void;
+  setTemplateName: (name: string) => void;
+  setTemplateDescription: (description: string) => void;
 };
 
 export function useUploadTemplateWizard({
@@ -105,6 +107,7 @@ export function useUploadTemplateWizard({
   }
 
   function resetWizardPayload() {
+    setStep(1);
     setAiAnalysisResult(null);
     setAnalyzeError(null);
     setIsUploading(false);
@@ -117,7 +120,6 @@ export function useUploadTemplateWizard({
 
   useEffect(() => {
     if (open && isReplace) {
-      setStep(1);
       resetFileState();
       resetWizardPayload();
     }
@@ -128,7 +130,6 @@ export function useUploadTemplateWizard({
     successMessage: "Template configuration saved!",
     errorMessage: "Failed to save configuration!",
     onSuccess: () => {
-      setStep(1);
       resetWizardPayload();
     },
   });
@@ -141,15 +142,9 @@ export function useUploadTemplateWizard({
     setAnalyzeError(null);
 
     try {
-      const nameInput = document.querySelector<HTMLInputElement>(
-        'dialog [name="name"]',
-      );
-      const descInput = document.querySelector<HTMLTextAreaElement>(
-        'dialog [name="description"]',
-      );
       const metadata = {
-        name: nameInput?.value || "Untitled Template",
-        description: descInput?.value || "",
+        name: templateMetadata.name || "Untitled Template",
+        description: templateMetadata.description || "",
       };
 
       const createFormData = new FormData();
@@ -272,6 +267,10 @@ export function useUploadTemplateWizard({
       setSelectedFile: (file) => {
         selectedFileRef.current = file;
       },
+      setTemplateName: (name) =>
+        setTemplateMetadata((prev) => ({ ...prev, name })),
+      setTemplateDescription: (description) =>
+        setTemplateMetadata((prev) => ({ ...prev, description })),
     },
   };
 }

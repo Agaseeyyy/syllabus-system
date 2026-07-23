@@ -90,8 +90,12 @@ export function UploadTemplateDialog({
             templateFiles={state.templateFiles}
             isUploading={state.isUploading}
             analyzeError={state.analyzeError}
+            templateName={state.templateMetadata.name}
+            templateDescription={state.templateMetadata.description}
             onTemplateFilesChange={actions.setTemplateFiles}
             onSelectedFileChange={actions.setSelectedFile}
+            onTemplateNameChange={actions.setTemplateName}
+            onTemplateDescriptionChange={actions.setTemplateDescription}
             onCancel={() => setOpen(false)}
             onUploadAndAnalyze={actions.handleUploadAndAnalyze}
           />
@@ -104,7 +108,6 @@ export function UploadTemplateDialog({
             totalLoops={state.totalLoops}
             totalLocked={state.totalLocked}
             initialStructure={state.initialStructure}
-            templateMetadata={state.templateMetadata}
             onSkip={actions.handleSkipToManual}
           />
         )}
