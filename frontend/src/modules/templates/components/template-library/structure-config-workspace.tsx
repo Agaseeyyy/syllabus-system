@@ -56,9 +56,9 @@ function GlobalVariablesTab({
       </div>
 
       <ScrollArea className="flex-1 min-h-0 w-full">
-        <div className="p-6 flex flex-col gap-6 max-w-full">
+        <div className="p-6 flex flex-col gap-6 max-w-full overflow-hidden">
           {variables.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start w-full">
               {columns.map((columnVariables, colIdx) => (
                 <div key={colIdx} className="flex flex-col gap-4">
                   {columnVariables.map((variable) => {
@@ -236,6 +236,10 @@ function LoopItemWorkspaceChild({
 }
 
 // ─── Workspace Loop Tab Editor ──────────────────────────────────────────────
+function isTemplateControlField(name: string) {
+  return String(name ?? "").startsWith("show_");
+}
+
 function LoopWorkspaceEditor({
   loop,
   lockedFields,
@@ -257,7 +261,10 @@ function LoopWorkspaceEditor({
   onAddChild: (loopName: string, itemPath: number[]) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
 }) {
-  const lockedLoopFields = loop.fields.filter((field) => field.locked);
+  const visibleFields = loop.fields.filter(
+    (field) => !isTemplateControlField(field.name),
+  );
+  const lockedLoopFields = visibleFields.filter((field) => field.locked);
   const items = getLockedLoopItems(lockedFields, loop.name);
   const pageIndex = loopPages[loop.name] ?? 0;
   const safeIndex = items.length === 0 ? 0 : Math.min(pageIndex, items.length - 1);
@@ -284,7 +291,7 @@ function LoopWorkspaceEditor({
           <div className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-foreground">Schema Configuration</span>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {loop.fields.map((field) => {
+              {visibleFields.map((field) => {
                 const isLocked = field.locked;
                 return (
                   <div

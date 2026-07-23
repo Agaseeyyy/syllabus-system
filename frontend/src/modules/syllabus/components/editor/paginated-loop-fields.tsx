@@ -62,7 +62,8 @@ export function PaginatedLoopFields({
   const entryLabel = fixedLoopEntryLabel(section.id, safeIndex);
   const rowType = rows[safeIndex]?.row_type;
   const isCareWeek = section.supportsCareWeek && rowType === CARE_WEEK_ROW_TYPE;
-  const visibleFieldNames = isCareWeek ? ["duration"] : undefined;
+  const CARE_WEEK_FIELDS = ["duration", "course_outcomes"];
+  const visibleFieldNames = isCareWeek ? CARE_WEEK_FIELDS : undefined;
   const visibleFieldCount = visibleFieldNames?.length ?? section.fields.length;
   const atRowCap =
     typeof section.maxLength === "number" &&

@@ -6,10 +6,20 @@ const {
   withStructureRenderingMetadata,
 } = require("../structure/rendering");
 
+function isLoopApplicable(loop) {
+  const source = loop.source ?? {};
+  return (
+    (source.tableBlockId && Number.isInteger(source.templateRowIndex)) ||
+    (source.startBlockId && source.endBlockId)
+  );
+}
+
 function generateTaggedStructure(classification) {
   return withStructureRenderingMetadata({
     variables: (classification.variables ?? [])
-      .filter((variable) => !variable.defaultOnly)
+      .filter(
+        (variable) => !variable.defaultOnly && variable.source?.blockId,
+      )
       .map((variable) => ({
         name: variable.name,
         label: variable.label,
@@ -19,7 +29,7 @@ function generateTaggedStructure(classification) {
         richText: variable.richText,
       })),
     loops: (classification.loops ?? [])
-      .filter((loop) => !loop.defaultOnly)
+      .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
       .map((loop) => ({
         name: loop.name,
         label: loop.label,

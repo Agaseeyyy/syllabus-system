@@ -3,6 +3,7 @@ const { addSignatureVariables } = require("./signature-detector");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
+  ROW_CONDITION_RULES,
 } = require("../utils/constants");
 const {
   normalizeName,
@@ -11,13 +12,17 @@ const {
   uniqueFieldName,
   uniqueLoopName,
 } = require("./naming");
+const { isTableInstructionLoop } = require("../structure/rendering");
 
 function enrichClassification(result, semanticStructure) {
   pruneDuplicateLoopVariables(result);
+  pruneDuplicateVariables(result);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
+  addRowConditionControlFields(result, semanticStructure);
+  propagateVariableSources(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   return result;
 }
@@ -32,6 +37,21 @@ function pruneDuplicateLoopVariables(result) {
   result.variables = (result.variables ?? []).filter(
     (variable) => !loopFieldNames.has(variable.name),
   );
+}
+
+function pruneDuplicateVariables(result) {
+  const seen = new Set();
+  result.variables = (result.variables ?? []).filter((variable) => {
+    const key = [
+      variable.name,
+      variable.source?.blockId ?? "",
+      variable.source?.rowIndex ?? "",
+      variable.source?.cellIndex ?? "",
+    ].join(":");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function addMissedListLoops(result, semanticStructure) {
@@ -175,6 +195,49 @@ function pruneUnavailableTableFields(result, semanticStructure) {
   );
 }
 
+function addRowConditionControlFields(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    if (!isTableInstructionLoop(loop)) continue;
+
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+
+    const table = sections.find(
+      (section) => section.blockId === tableBlockId,
+    );
+    if (!table) continue;
+
+    const rows = table.fullRows ?? table.cellPreview ?? [];
+
+    for (const rule of ROW_CONDITION_RULES) {
+      if (loop.fields?.some((field) => field.name === rule.field)) continue;
+
+      const hasMatch = rows.some((row) =>
+        (Array.isArray(row) ? row : []).some(
+          (cell) =>
+            typeof cell === "string" && rule.pattern.test(cell),
+        ),
+      );
+
+      if (hasMatch) {
+        loop.fields.push({
+          name: rule.field,
+          label: toLabel(rule.field),
+          locked: true,
+        });
+      }
+    }
+  }
+}
+
+function toLabel(name) {
+  return String(name ?? "")
+    .replace(/^show_/, "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function groupContainsOnlyTemplateTags(group) {
   return (group.items ?? []).every((item) =>
     /\{[#/]?[\w]+\}/.test(String(item.text ?? "")),
@@ -241,6 +304,72 @@ function looksLikeHeading(text) {
   if (!letters) return false;
   const uppercase = text.replace(/[^A-Z]/g, "").length;
   return uppercase / letters.length > 0.55 || /^[A-Z][\w\s/&-]+$/.test(text);
+}
+
+function propagateVariableSources(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const paragraphs = sections.filter((s) => s.type === "paragraph");
+  const existingBlockIds = new Set(
+    (result.variables ?? []).map((v) => v.source?.blockId).filter(Boolean),
+  );
+
+  const additions = [];
+
+  for (const variable of result.variables ?? []) {
+    if (variable.locked) continue;
+    if (!variable.source?.blockId) continue;
+
+    const value = extractVariableValue(variable, sections);
+    if (!value || value.length < 4) continue;
+
+    const normalizedValue = value.toLowerCase().trim();
+
+    for (const para of paragraphs) {
+      if (para.blockId === variable.source.blockId) continue;
+      if (existingBlockIds.has(para.blockId)) continue;
+
+      const paraText = (para.fullText ?? para.text ?? "").trim();
+      if (paraText.toLowerCase() === normalizedValue) {
+        existingBlockIds.add(para.blockId);
+        additions.push({
+          ...variable,
+          source: {
+            blockId: para.blockId,
+          },
+        });
+      }
+    }
+  }
+
+  if (additions.length > 0) {
+    result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+function extractVariableValue(variable, sections) {
+  const section = sections.find((s) => s.blockId === variable.source?.blockId);
+  if (!section) return null;
+
+  if (section.type === "paragraph") {
+    const text = section.fullText ?? section.text ?? "";
+    return extractValueAfterLabel(text);
+  }
+
+  if (section.type === "table") {
+    const rows = section.fullRows ?? section.cellPreview ?? [];
+    const row = rows[variable.source?.rowIndex];
+    if (!Array.isArray(row)) return null;
+    const cellText = row[variable.source?.cellIndex];
+    if (typeof cellText !== "string") return null;
+    return extractValueAfterLabel(cellText);
+  }
+
+  return null;
+}
+
+function extractValueAfterLabel(text) {
+  const match = text.match(/[:：]\s*(.+)/);
+  return match ? match[1].trim() : text.trim();
 }
 
 module.exports = {

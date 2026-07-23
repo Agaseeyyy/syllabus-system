@@ -1,6 +1,8 @@
 const { extractCells, extractRows, scanDocxBody } = require("./semantic-extractor");
 const { replaceBlock, replaceNth } = require("./block-utils");
-const { replaceTextRuns } = require("./xml-text-replacer");
+const { replaceTextRuns, escapeXml } = require("./xml-text-replacer");
+const { isTemplateControlField } = require("../structure/field-helpers");
+const { ROW_CONDITION_RULES } = require("../utils/constants");
 
 function applyLoops(xml, loops) {
   let result = xml;
@@ -70,14 +72,31 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
     }
     if (fieldsByCell.size === 0) return tableXml;
 
+    const applicableRules = getLoopConditionRules(loop);
+    const variantRows = findConditionVariantRows(rows, rowIndex, applicableRules);
+
     let nextRow = rowXml;
     const firstFieldCell = Math.min(...fieldsByCell.keys());
     const lastFieldCell = Math.max(...fieldsByCell.keys());
+    const hasVariants = variantRows.length > 0;
+    const complementField = applicableRules[0]?.complement;
 
     cells.forEach((cellXml, cellIndex) => {
       let value = fieldsByCell.get(cellIndex) ?? "";
-      if (cellIndex === firstFieldCell) value = `{#${loop.name}}${value}`;
-      if (cellIndex === lastFieldCell) value = `${value}{/${loop.name}}`;
+      if (cellIndex === firstFieldCell) {
+        if (hasVariants && complementField) {
+          value = `{#${loop.name}}{#${complementField}}${value}`;
+        } else {
+          value = `{#${loop.name}}${value}`;
+        }
+      }
+      if (cellIndex === lastFieldCell) {
+        if (hasVariants && complementField) {
+          value = `${value}{/${complementField}}`;
+        } else {
+          value = `${value}{/${loop.name}}`;
+        }
+      }
       if (!value) return;
 
       const taggedCell = replaceTextRuns(cellXml, value);
@@ -87,8 +106,94 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
 
     const keptRows = rows.slice(0, rowIndex);
     keptRows.push(nextRow);
+
+    for (const variant of variantRows) {
+      keptRows.push(
+        tagConditionRow(variant.rowXml, loop, variant.rule, fieldsByCell),
+      );
+    }
+
     return replaceTableRows(tableXml, keptRows);
   });
+}
+
+function getLoopConditionRules(loop) {
+  const fieldNames = new Set((loop.fields ?? []).map((f) => f.name));
+  return ROW_CONDITION_RULES.filter((rule) => fieldNames.has(rule.field));
+}
+
+function findConditionVariantRows(rows, startIndex, rules) {
+  const variants = [];
+  for (const rule of rules) {
+    for (let i = startIndex + 1; i < rows.length; i++) {
+      if (isConditionRow(rows[i], rule.pattern)) {
+        variants.push({ rowXml: rows[i], rule, rowIndex: i });
+        break;
+      }
+    }
+  }
+  return variants;
+}
+
+function isConditionRow(rowXml, pattern) {
+  const matches = [...rowXml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
+  const text = matches.map((m) => m[1] ?? "").join("");
+  return pattern.test(text);
+}
+
+function tagConditionRow(rowXml, loop, rule, fieldsByCell) {
+  const cells = extractCells(rowXml);
+  if (cells.length === 0) return rowXml;
+
+  let nextRow = rowXml;
+  const firstCellIndex = 0;
+  const lastCellIndex = cells.length - 1;
+
+  cells.forEach((cellXml, cellIndex) => {
+    let cell = cellXml;
+
+    if (fieldsByCell.has(cellIndex) && !cellIsMerged(cellXml)) {
+      cell = replaceTextRuns(cellXml, fieldsByCell.get(cellIndex));
+      cell = removeEmptyParagraphs(cell);
+    }
+
+    if (cellIndex === firstCellIndex) {
+      cell = insertTagInCell(cell, `{#${rule.field}}`, "start");
+    }
+    if (cellIndex === lastCellIndex) {
+      cell = insertTagInCell(cell, `{/${rule.field}}{/${loop.name}}`, "end");
+    }
+
+    if (cell !== cellXml) {
+      nextRow = replaceNth(nextRow, cellXml, cell);
+    }
+  });
+
+  return nextRow;
+}
+
+function cellIsMerged(cellXml) {
+  return /<w:gridSpan\s+w:val="[2-9]\d*"\s*\/>/.test(cellXml);
+}
+
+function insertTagInCell(cellXml, tag, position) {
+  const escapedTag = escapeXml(tag);
+  const run = `<w:r><w:t xml:space="preserve">${escapedTag}</w:t></w:r>`;
+
+  if (position === "start") {
+    const match = cellXml.match(/<w:p\b[^>]*>/);
+    if (match) {
+      const index = (match.index ?? 0) + match[0].length;
+      return cellXml.slice(0, index) + run + cellXml.slice(index);
+    }
+  } else {
+    const index = cellXml.lastIndexOf("</w:p>");
+    if (index !== -1) {
+      return cellXml.slice(0, index) + run + cellXml.slice(index);
+    }
+  }
+
+  return cellXml;
 }
 
 function replaceBlockLoop(xml, loop) {

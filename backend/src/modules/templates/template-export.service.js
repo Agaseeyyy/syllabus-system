@@ -15,8 +15,9 @@ const {
   preserveTemplateTableStyles,
 } = require("./docx/style-preserver");
 const {
-  CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
+  ROW_TYPE_FIELD,
+  ROW_CONDITION_RULES,
 } = require("./utils/constants");
 
 async function generateTemplateDocument(id, data) {
@@ -139,17 +140,23 @@ function applyTemplateControlFields(structure, data) {
       continue;
     }
 
+    const matchingRules = ROW_CONDITION_RULES.filter((rule) =>
+      controlFields.includes(rule.field),
+    );
+
     data[loop.name] = data[loop.name].map((row) => {
       if (!row || typeof row !== "object" || Array.isArray(row)) return row;
 
-      const rowType = String(row.row_type ?? NORMAL_WEEK_ROW_TYPE);
-      const isCareWeek = rowType === CARE_WEEK_ROW_TYPE;
+      const rowType = String(row[ROW_TYPE_FIELD] ?? NORMAL_WEEK_ROW_TYPE);
+      const flags = {};
+      for (const rule of matchingRules) {
+        flags[rule.field] = rowType === rule.rowType;
+        if (rule.complement) {
+          flags[rule.complement] = rowType !== rule.rowType;
+        }
+      }
 
-      return {
-        ...row,
-        show_normal_week: !isCareWeek,
-        show_care_week: isCareWeek,
-      };
+      return { ...row, ...flags };
     });
   }
 }

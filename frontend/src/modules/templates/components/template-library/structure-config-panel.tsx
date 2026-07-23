@@ -166,7 +166,7 @@ export function StructureConfigPanel({
 
             {structure.loops.map((loop) => {
               const isTabActive = activeTab === loop.name;
-              const loopLockedCount = loop.fields.filter((f) => f.locked).length;
+              const loopLockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
 
               return (
                 <Button

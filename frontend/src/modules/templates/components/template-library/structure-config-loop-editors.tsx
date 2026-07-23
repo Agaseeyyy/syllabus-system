@@ -23,6 +23,10 @@ import type {
   LoopSectionProps,
 } from "@/modules/templates/types/structure-config-loop";
 
+function isTemplateControlField(name: string) {
+  return String(name ?? "").startsWith("show_");
+}
+
 function getLoopItemChildren(item: LockedLoopItem) {
   return Array.isArray(item.children) ? item.children : [];
 }
@@ -135,7 +139,10 @@ export function LoopSection({
   onAddChildItem,
   onToggleRichText,
 }: LoopSectionProps) {
-  const lockedLoopFields = loop.fields.filter((field) => field.locked);
+  const visibleFields = loop.fields.filter(
+    (field) => !isTemplateControlField(field.name),
+  );
+  const lockedLoopFields = visibleFields.filter((field) => field.locked);
   const items = getLockedLoopItems(lockedFields, loop.name);
 
   return (
@@ -155,14 +162,14 @@ export function LoopSection({
             variant="secondary"
             className="h-5 bg-muted-foreground/10 px-1.5 font-mono text-[10px]"
           >
-            {loop.fields.length}
+            {visibleFields.length}
           </Badge>
         </div>
       </AccordionTrigger>
 
       <AccordionContent className="h-auto border-t border-border/50 bg-muted/5 pb-0">
         <div className="divide-y">
-          {loop.fields.map((field) => (
+          {visibleFields.map((field) => (
             <FieldRow
               key={`${loop.name}-${field.name}`}
               name={toSafeHeaderCase(field.name)}
