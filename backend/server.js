@@ -4,8 +4,14 @@ const app = require("./app");
 config();
 
 const port = process.env.PORT || 8080;
-const host = process.env.HOST || "localhost";
+const host = process.env.HOST || "dual";
 
-app.listen(port, host, () => {
-  console.log(`Backend running on ${host}:${port}`);
-});
+const start = (h) =>
+  app.listen(port, h, () => console.log(`Backend running on ${h}:${port}`));
+
+if (host === "dual") {
+  start("0.0.0.0");
+  start("::1");
+} else {
+  start(host);
+}
