@@ -44,7 +44,7 @@ function getLoopArrayBounds(loop) {
   }
 
   if (isTableInstructionLoop(loop)) {
-    return { minItems: 8, maxItems: 12 };
+    return { minItems: 8, maxItems: 14 };
   }
 
   const fixed = FIXED_LOOP_LENGTHS[loopName];

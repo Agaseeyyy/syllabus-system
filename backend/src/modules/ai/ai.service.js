@@ -11,6 +11,7 @@ const {
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
 } = require("../templates/utils/ai-template-schema");
+const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
 const { generateObject, generateText, tool } = require("ai");
@@ -210,7 +211,7 @@ async function runSyllabusSuggestion({
 
   const programs = context.programs ?? [];
   const mock_curriculum = {
-    weeks: 18,
+    weeks: TERM_WEEKS,
     programs: programs.map((program) => ({
       name: program.name,
     })),

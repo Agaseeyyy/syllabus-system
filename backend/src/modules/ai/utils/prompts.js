@@ -36,6 +36,7 @@ function getSystemPrompt({
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
   const selectedPOCount = Array.isArray(selectedPO) ? selectedPO.length : 0;
+  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
 
   return `You are an expert OBE curriculum designer for ${programNames}, Year ${mock_curriculum.yearLevel}.
 
@@ -58,14 +59,14 @@ CURRICULUM FRAMEWORK TABLES:
 - Put multiple ILO/PEO/PO/CO entries inside their matching cell strings separated by line breaks. Do not create one row per PO or CO.
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
-- CRITICAL: Your weekly matrix array MUST contain between 8 and 12 rows total. Do NOT exceed 12 rows under any circumstances.
-- You MUST group weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 12 or fewer.
+- CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
+- You MUST group weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
 - CRITICAL: The first weekly block (Week 1) MUST be strictly reserved for Course Orientation, grading policies, classroom rules, and institutional Vision, Mission, and Goals (VMG). Do NOT place regular course topics, coding lessons, or core instructional content in Week 1.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
-- If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks. Care-week rows should have a duration and no lesson content, topics, activities, or assessments.
+- If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
+- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to "CARE WEEK — Consultation, Assessment, Reflection, Engagement" (or leave empty if the field does not apply). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
-- Only create care-week rows when the confirmed template schema exposes care-week controls and the user's instruction or existing draft asks for them.
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.
@@ -76,7 +77,8 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 - Main topic title, then subtopics on separate lines — not one long paragraph.
 
 ASSESSMENTS & REQUIREMENTS:
-- Describe tangible projects, exams, or performances where midterm/final (or equivalent) fields exist.
+- The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. The institution uses a two-period term only.
+- Describe tangible projects, exams, or performances where midterm/final fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
 - CRITICAL: Each requirements field description MUST be exactly 2 to 3 full sentences in length. Do NOT make them shorter than 2 sentences.
 
@@ -130,6 +132,7 @@ function getSyllabusPrompt({
   targetSection,
 }) {
   const programNames = getProgramNames(mock_curriculum);
+  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const draftContext = currentContents
     ? `\n\nCurrent Draft JSON:\n${JSON.stringify(currentContents)}`
     : "";
@@ -151,7 +154,9 @@ Course Description: ${courseDescription}${sectionContext}${instructionContext}${
 CRITICAL: Week 1 MUST be strictly "Course Orientation".
 - Week 1 course outcomes (CO) and learning objectives (LO) should ONLY be about understanding grading systems, classroom rules, and VMG.
 - Week 1 course content/topics and activities should ONLY be about orientation, syllabus discussion, and icebreakers/diagnostics.
-- Do NOT place core course topics (like coding, database design, REST APIs, or server-side concepts) in Week 1. All core course topics must start in Week 2/3.`;
+- Do NOT place core course topics (like coding, database design, REST APIs, or server-side concepts) in Week 1. All core course topics must start in Week 2/3.
+
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields filled with "CARE WEEK — Consultation, Assessment, Reflection, Engagement" (or leave empty if the field does not apply).`;
 }
 
 module.exports = {
