@@ -20,20 +20,23 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { Toggle } from "@/shared/components/ui/toggle";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { cn } from "@/shared/lib/utils";
 import { isDraftLandingExcludedSection } from "@/modules/syllabus/utils/syllabus-sections";
-import { BotMessageSquareIcon, Eye, EyeOff } from "lucide-react";
+import { BotMessageSquareIcon, ChevronRightIcon, Eye, EyeOff, MessageSquareWarningIcon } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SectionProgress,
 } from "@/modules/syllabus/types/syllabus";
 import { CompletionGlyph, completionLabel } from "./completion-glyph";
+import { InstructorRevisionComments } from "@/modules/syllabus/components/approval/instructor-revision-comments";
 
 export interface StructureSidebarNavProps {
   sections: EditableSyllabusSection[];
   activeId: string;
   progressBySection: Record<string, SectionProgress>;
   pendingSuggestionSectionIds?: ReadonlySet<string>;
+  syllabusId?: string;
   onNavigate: (sectionId: string) => void;
 }
 
@@ -42,6 +45,7 @@ export function SyllabusStructureSidebarContent({
   activeId,
   progressBySection,
   pendingSuggestionSectionIds,
+  syllabusId,
   onNavigate,
 }: StructureSidebarNavProps) {
   const pendingSet = pendingSuggestionSectionIds ?? new Set<string>();
@@ -175,6 +179,21 @@ export function SyllabusStructureSidebarContent({
             })}
           </SidebarMenu>
         </SidebarGroup>
+
+        {syllabusId ? (
+          <Collapsible>
+            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
+              <ChevronRightIcon className="size-3 shrink-0 transition-transform" />
+              <MessageSquareWarningIcon className="size-3.5 shrink-0" />
+              <span>Revision Comments</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-down data-[state=open]:animate-collapsible-up">
+              <div className="max-h-48 overflow-y-auto rounded-md border border-sidebar-border bg-sidebar-accent/50 p-2 mt-1">
+                <InstructorRevisionComments id={syllabusId} />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        ) : null}
       </SidebarContent>
     </>
   );

@@ -22,7 +22,10 @@ import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
-import { DraftSyllabusLayoutSidebar } from "./draft-syllabus-layout-sidebar";
+import {
+  DraftSyllabusLayoutSidebar,
+  DraftSyllabusMobileAssistantTrigger,
+} from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
@@ -79,6 +82,7 @@ export function DraftSyllabusLayout({
     activeId: activeSection?.id ?? "",
     progressBySection,
     pendingSuggestionSectionIds: ai.pendingSuggestionSectionIds,
+    syllabusId: syllabi.id,
     onNavigate: navigateToSection,
   };
 
@@ -123,6 +127,9 @@ export function DraftSyllabusLayout({
       : undefined;
 
   const copilotSidebar = <DraftSyllabusLayoutSidebar {...copilotProps} />;
+  const mobileAssistantTrigger = (
+    <DraftSyllabusMobileAssistantTrigger {...copilotProps} />
+  );
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
@@ -184,7 +191,7 @@ export function DraftSyllabusLayout({
           activeSection={activeSection}
           form={form}
           sectionAi={sectionAi}
-          assistantTrigger={copilotSidebar}
+          assistantTrigger={mobileAssistantTrigger}
           canGoPrevious={activeIndex > 0 && sections.length > 0}
           canGoNext={sections.length > 0 && activeIndex < sections.length - 1}
           onPrevious={goToPreviousSection}
@@ -192,6 +199,8 @@ export function DraftSyllabusLayout({
           onSave={form.handleSubmit(handleSave)}
           isSaving={form.formState.isSubmitting}
         />
+
+        {copilotSidebar}
       </div>
     </div>
   );
