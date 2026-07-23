@@ -9,7 +9,13 @@ export const metadata: Metadata = {
   description: "Create a new syllabus using templates uploaded",
 };
 
-export default async function CreateSyllabusPage() {
+export default async function CreateSyllabusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ curriculumId?: string }>;
+}) {
+  const { curriculumId } = await searchParams;
+
   const templatesResult = await getTemplates();
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
 
@@ -30,5 +36,11 @@ export default async function CreateSyllabusPage() {
     );
   }
 
-  return <CreateSyllabusWizard courses={courses} templates={templates} />;
+  return (
+    <CreateSyllabusWizard
+      courses={courses}
+      templates={templates}
+      curriculumId={curriculumId}
+    />
+  );
 }

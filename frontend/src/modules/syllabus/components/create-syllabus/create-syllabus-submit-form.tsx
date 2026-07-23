@@ -11,6 +11,7 @@ type CreateSyllabusSubmitFormProps = {
   courseId: string;
   templateId: string;
   yearLevel: number;
+  curriculumId?: string;
   selectedProgramOutcomes: ProgramOutcome[];
   disabled: boolean;
 };
@@ -22,6 +23,7 @@ export function CreateSyllabusSubmitForm({
   courseId,
   templateId,
   yearLevel,
+  curriculumId,
   selectedProgramOutcomes,
   disabled,
 }: CreateSyllabusSubmitFormProps) {
@@ -32,6 +34,7 @@ export function CreateSyllabusSubmitForm({
       <input type="hidden" name="courseId" value={courseId} />
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="yearLevel" value={yearLevel} />
+      <input type="hidden" name="curriculumId" value={curriculumId ?? ""} />
       <input
         type="hidden"
         name="selectedProgramOutcomes"

@@ -45,9 +45,11 @@ function getStepVariants(direction: 1 | -1) {
 export function CreateSyllabusWizard({
   courses,
   templates,
+  curriculumId,
 }: {
   courses: Course[];
   templates: Template[];
+  curriculumId?: string;
 }) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -222,6 +224,7 @@ export function CreateSyllabusWizard({
               courseId={selectedCourseId}
               templateId={template}
               yearLevel={yearLevel}
+              curriculumId={curriculumId ?? selectedCourse?.curriculumId ?? ""}
               selectedProgramOutcomes={selectedProgramOutcomes}
               disabled={isPending || !canNext}
             />

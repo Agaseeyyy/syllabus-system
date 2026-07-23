@@ -13,6 +13,7 @@ type ApiCourse = {
   title: string;
   units: number;
   classes: { type: string }[];
+  curriculum?: { curriculumId: string }[];
 };
 
 export type GetInstructorCoursesForCreationResult =
@@ -51,6 +52,7 @@ export const getInstructorCoursesForCreation = cache(
         title: course.title,
         code: course.courseCode,
         units: course.units + " units",
+        curriculumId: course.curriculum?.[0]?.curriculumId ?? null,
         classes: course.classes
           .map((classItem) =>
             classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),
