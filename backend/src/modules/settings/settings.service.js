@@ -7,17 +7,16 @@ async function get() {
 
   if (!settings) {
     return prisma.systemSettings.create({
-      data: { id: "default", academicYear: "", semester: "" },
+      data: { id: "default", academicYear: "" },
     });
   }
 
   return settings;
 }
 
-async function update({ academicYear, semester }) {
+async function update({ academicYear }) {
   const data = {};
   if (academicYear !== undefined) data.academicYear = academicYear;
-  if (semester !== undefined) data.semester = semester;
 
   return prisma.systemSettings.upsert({
     where: { id: "default" },

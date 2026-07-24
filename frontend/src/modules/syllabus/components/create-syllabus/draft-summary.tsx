@@ -5,7 +5,7 @@ import {
   SidebarHeader,
 } from "@/shared/components/ui/sidebar";
 import { CircleCheck } from "lucide-react";
-import type { SemesterValue, Course } from "@/modules/syllabus/types/wizard";
+import type { Course } from "@/modules/syllabus/types/wizard";
 import { StepDivider } from "./step-divider";
 import { SummaryStepCard } from "./summary-step-card";
 
@@ -13,7 +13,6 @@ import { SummaryStepCard } from "./summary-step-card";
 
 interface DraftSummaryProps {
   step: number;
-  semester: SemesterValue;
   selectedCourse?: Course;
   selectedOutcomeCount: number;
   onGoToStep: (s: number) => void;
@@ -23,7 +22,6 @@ interface DraftSummaryProps {
 
 export function DraftSummary({
   step,
-  semester,
   selectedCourse,
   selectedOutcomeCount,
   onGoToStep,
@@ -40,7 +38,7 @@ export function DraftSummary({
 
       {/* Step cards */}
       <SidebarContent className="px-4 py-4 gap-3">
-        {/* ── Step 1: Academic Context ── */}
+        {/* ── Step 1: Course Selection ── */}
         <StepDivider active={step === 1} />
 
         <SummaryStepCard
@@ -61,45 +59,7 @@ export function DraftSummary({
                       : "text-muted-foreground",
                 )}
               >
-                {step > 1 ? "Academic Context" : "Step 1: Context"}
-              </span>
-            </div>
-          }
-        >
-          <div className="grid grid-cols-1 gap-3">
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                Term
-              </div>
-              <div className="text-sm font-semibold text-foreground">
-                {semester}
-              </div>
-            </div>
-          </div>
-        </SummaryStepCard>
-
-        {/* ── Step 2: Course Selection ── */}
-        <StepDivider active={step === 2} />
-
-        <SummaryStepCard
-          state={step === 2 ? "active" : step > 2 ? "completed" : "pending"}
-          onEdit={step > 2 ? () => onGoToStep(2) : undefined}
-          heading={
-            <div className="flex items-center gap-1.5">
-              {step > 2 && (
-                <CircleCheck className="size-3.5 text-chart-2 shrink-0" />
-              )}
-              <span
-                className={cn(
-                  "text-[11px] font-bold uppercase tracking-wider",
-                  step === 2
-                    ? "text-primary"
-                    : step > 2
-                      ? "text-chart-2"
-                      : "text-muted-foreground",
-                )}
-              >
-                {step > 2 ? "Selected Course" : "Step 2: Course"}
+                {step > 1 ? "Selected Course" : "Step 1: Course"}
               </span>
             </div>
           }
@@ -123,20 +83,20 @@ export function DraftSummary({
           )}
         </SummaryStepCard>
 
-        {/* ── Step 3: Program Outcomes ── */}
-        <StepDivider active={step === 3} />
+        {/* ── Step 2: Program Outcomes ── */}
+        <StepDivider active={step === 2} />
 
         <SummaryStepCard
-          state={step === 3 ? "active" : "pending"}
+          state={step === 2 ? "active" : "pending"}
           heading={
             <div className="flex items-center gap-1.5">
               <span
                 className={cn(
                   "text-[11px] font-bold uppercase tracking-wider",
-                  step === 3 ? "text-primary" : "text-muted-foreground",
+                  step === 2 ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                Step 3: Outcomes
+                Step 2: Outcomes
               </span>
             </div>
           }

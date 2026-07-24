@@ -15,7 +15,9 @@ import { staggerContainer } from "@/shared/lib/animations";
 import { WizardStepCard } from "./wizard-step-card";
 import { CourseCard } from "./course-card";
 import { EmptyCourseSearch } from "./empty-course-search";
-import { Course } from "@/modules/syllabus/types/wizard";
+import { TemplatePicker } from "./template-picker";
+import type { Course } from "@/modules/syllabus/types/wizard";
+import type { Template } from "@/modules/templates/types/template";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -23,6 +25,9 @@ interface CourseStepProps {
   selectedCourseId: string;
   onSelectCourse: (id: string) => void;
   courses: Course[];
+  template: string;
+  templates: Template[];
+  onTemplateChange: (v: string) => void;
 }
 
 // ─── CourseStep ───────────────────────────────────────────────────────────────
@@ -31,6 +36,9 @@ export function CourseStep({
   selectedCourseId,
   onSelectCourse,
   courses,
+  template,
+  templates,
+  onTemplateChange,
 }: CourseStepProps) {
   const [query, setQuery] = React.useState("");
 
@@ -49,15 +57,28 @@ export function CourseStep({
     <WizardStepCard
       icon={<ClipboardList className="size-5" />}
       title="Select Course"
-      description="Select the course you are creating a syllabus for. This list is populated based on your faculty load for the selected academic year."
+      description="Choose the syllabus template, then select the course you are creating a syllabus for."
       className="flex h-full min-h-0 flex-col border-border shadow-sm"
       contentClassName="flex min-h-0 flex-1 flex-col gap-4"
     >
-      {/* Search */}
+      {/* Template */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
+      >
+        <TemplatePicker
+          template={template}
+          templates={templates}
+          onTemplateChange={onTemplateChange}
+        />
+      </motion.div>
+
+      {/* Search */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: "easeOut", delay: 0.05 }}
       >
         <InputGroup>
           <InputGroupAddon>
@@ -95,8 +116,7 @@ export function CourseStep({
             <AlertTitle>Tip</AlertTitle>
             <AlertDescription>
               Don&apos;t see your course? Check that you selected the correct
-              Academic Year in the previous step, or contact the Dean&apos;s
-              office.
+              template, or contact the Dean&apos;s office.
             </AlertDescription>
           </Alert>
         </div>

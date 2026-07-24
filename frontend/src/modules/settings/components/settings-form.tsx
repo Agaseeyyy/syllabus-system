@@ -7,15 +7,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
-import { Separator } from "@/shared/components/ui/separator";
 import { toast } from "sonner";
 import { updateSettingsAction } from "@/modules/settings/actions/update-settings.action";
 import type { Settings } from "@/modules/settings/data/get-settings";
-
-const SEMESTERS = [
-  { value: "1st Semester", label: "1st Semester" },
-  { value: "2nd Semester", label: "2nd Semester" },
-];
 
 function getDynamicYears() {
   const now = new Date();
@@ -40,13 +34,12 @@ interface SettingsFormProps {
 
 export function SettingsForm({ settings }: SettingsFormProps) {
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
-  const [semester, setSemester] = useState(settings.semester);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
   function handleSave() {
     startTransition(async () => {
-      const result = await updateSettingsAction(academicYear, semester);
+      const result = await updateSettingsAction(academicYear);
       if (result.ok) {
         toast.success("Settings saved successfully");
         router.refresh();
@@ -57,16 +50,15 @@ export function SettingsForm({ settings }: SettingsFormProps) {
   }
 
   const years = getDynamicYears();
-  const hasChanges =
-    academicYear !== settings.academicYear || semester !== settings.semester;
+  const hasChanges = academicYear !== settings.academicYear;
 
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
         <CardTitle>Academic Settings</CardTitle>
         <CardDescription>
-          Configure the current academic year and semester. These values are
-          used when creating new syllabi.
+          Configure the current academic year. This value is used when creating
+          new syllabi. Semester is determined by your curriculum assignment.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -80,24 +72,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               {years.map((year) => (
                 <SelectItem key={year.full} value={year.full}>
                   {year.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <Separator />
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="semester">Current Semester</Label>
-          <Select value={semester} onValueChange={setSemester}>
-            <SelectTrigger id="semester">
-              <SelectValue placeholder="Select semester" />
-            </SelectTrigger>
-            <SelectContent>
-              {SEMESTERS.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
                 </SelectItem>
               ))}
             </SelectContent>

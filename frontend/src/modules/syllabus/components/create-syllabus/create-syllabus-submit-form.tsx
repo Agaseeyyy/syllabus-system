@@ -2,11 +2,9 @@ import { SquarePen } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
-import type { SemesterValue } from "@/modules/syllabus/types/wizard";
 
 type CreateSyllabusSubmitFormProps = {
   action: (payload: FormData) => void;
-  semester: SemesterValue;
   courseId: string;
   templateId: string;
   curriculumId?: string;
@@ -16,7 +14,6 @@ type CreateSyllabusSubmitFormProps = {
 
 export function CreateSyllabusSubmitForm({
   action,
-  semester,
   courseId,
   templateId,
   curriculumId,
@@ -25,7 +22,6 @@ export function CreateSyllabusSubmitForm({
 }: CreateSyllabusSubmitFormProps) {
   return (
     <form action={action}>
-      <input type="hidden" name="semester" value={semester} />
       <input type="hidden" name="courseId" value={courseId} />
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="curriculumId" value={curriculumId ?? ""} />

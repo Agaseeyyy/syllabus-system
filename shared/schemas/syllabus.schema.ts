@@ -6,7 +6,7 @@ export const Syllabus = z.object({
     .regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY")
     .optional()
     .default(""),
-  semester: z.enum(["1st Semester", "2nd Semester"]),
+  semester: z.enum(["1st Semester", "2nd Semester"]).optional().default("1st Semester"),
   yearLevel: z
     .number("Year level is required")
     .int("Year level must be an integer")

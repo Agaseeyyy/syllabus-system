@@ -9,7 +9,6 @@ export type UpdateSettingsResult =
 
 export async function updateSettingsAction(
   academicYear: string,
-  semester: string,
 ): Promise<UpdateSettingsResult> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
@@ -18,7 +17,7 @@ export async function updateSettingsAction(
         "Content-Type": "application/json",
         Cookie: (await headers()).get("cookie") ?? "",
       },
-      body: JSON.stringify({ academicYear, semester }),
+      body: JSON.stringify({ academicYear }),
     });
 
     if (!res.ok) {

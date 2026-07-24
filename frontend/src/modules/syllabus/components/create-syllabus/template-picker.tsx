@@ -22,7 +22,7 @@ export function TemplatePicker({
 }) {
   return (
     <div>
-      <StepLabel index={4}>Select Syllabus Template</StepLabel>
+      <StepLabel index={1}>Select Syllabus Template</StepLabel>
       <Select value={template} onValueChange={onTemplateChange}>
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Select a template" />

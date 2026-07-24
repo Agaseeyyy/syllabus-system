@@ -102,7 +102,6 @@ async function createDraft(data, options = {}) {
 
   const settings = await settingsService.get();
   const academicYear = parsedData.data.academicYear || settings.academicYear;
-  const semester = parsedData.data.semester || settings.semester;
 
   const existing = await prisma.syllabus.findUnique({
     where: {
@@ -148,6 +147,7 @@ async function createDraft(data, options = {}) {
       curriculumId_courseId: { curriculumId, courseId },
     },
     select: {
+      semester: true,
       courseDescription: true,
       prerequisites: true,
       instructors: { select: { id: true, name: true, email: true, title: true } },
@@ -166,6 +166,8 @@ async function createDraft(data, options = {}) {
   const instructorIds = assignedInstructorIds.length
     ? assignedInstructorIds
     : [creatorId];
+
+  const semester = curriculumCourse?.semester || "1st Semester";
 
   const buildContent = applyStoredDefaultsToContents(
     initializeSyllabusContent(template.structure),

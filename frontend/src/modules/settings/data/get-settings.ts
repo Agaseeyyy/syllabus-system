@@ -9,7 +9,6 @@ import { API_BASE_URL } from "@/shared/config/constants";
 export type Settings = {
   id: string;
   academicYear: string;
-  semester: string;
   updatedAt: string;
 };
 

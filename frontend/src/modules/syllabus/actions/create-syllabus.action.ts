@@ -11,7 +11,6 @@ export type CreateSyllabusActionState =
       errors: unknown;
       formData: {
         templateId: FormDataEntryValue | null;
-        semester: FormDataEntryValue | null;
         courseId: FormDataEntryValue | null;
         selectedProgramOutcomes: FormDataEntryValue | null;
       };
@@ -28,7 +27,6 @@ export async function createSyllabusAction(
 ) {
   const raw = {
     templateId: formData.get("templateId"),
-    semester: formData.get("semester"),
     courseId: formData.get("courseId"),
     curriculumId: formData.get("curriculumId"),
     selectedProgramOutcomes: formData.get("selectedProgramOutcomes"),
@@ -38,7 +36,6 @@ export async function createSyllabusAction(
   );
 
   const body = {
-    semester: raw.semester,
     templateId: raw.templateId,
     courseId: raw.courseId,
     curriculumId: raw.curriculumId,

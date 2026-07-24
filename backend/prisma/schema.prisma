@@ -206,7 +206,6 @@ model Template {
 model SystemSettings {
   id           String   @id @default("default")
   academicYear String   @default("")
-  semester     String   @default("")
   updatedAt    DateTime @updatedAt
 
   @@map("system_settings")

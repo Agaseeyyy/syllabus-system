@@ -10,13 +10,12 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { Stepper } from "./stepper";
 import { DraftSummary } from "./draft-summary";
-import { AcademicStep } from "./academic-step";
 import { CourseStep } from "./course-step";
 import { ProgramOutcomesStep } from "./program-outcomes-step";
 import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
 import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
 
-import type { SemesterValue, Course } from "@/modules/syllabus/types/wizard";
+import type { Course } from "@/modules/syllabus/types/wizard";
 import { useRouter } from "next/navigation";
 import { Template } from "@/modules/templates/types/template";
 import { createSyllabusAction } from "@/modules/syllabus/actions/create-syllabus.action";
@@ -52,7 +51,6 @@ export function CreateSyllabusWizard({
 }) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [semester, setSemester] = useState<SemesterValue>("1st Semester");
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
   const [template, setTemplate] = useState(templates[0]?.id ?? "");
@@ -76,19 +74,17 @@ export function CreateSyllabusWizard({
   });
 
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 1) return;
     const unlocked = courses.filter((course) => !course.locked);
     if (unlocked.length !== 1) return;
     setSelectedCourseId((current) => current || unlocked[0].id);
   }, [step, courses]);
 
   const canNext =
-    (step === 1 && !!semester && !!template) ||
-    (step === 2 && !!selectedCourseId) ||
-    (step === 3 && selectedOutcomeIds.length > 0);
+    (step === 1 && !!template && !!selectedCourseId) ||
+    (step === 2 && selectedOutcomeIds.length > 0);
 
-  const nextLabel =
-    step === 1 ? "Next: Course Selection" : "Next: Program Outcomes";
+  const nextLabel = "Next: Program Outcomes";
   const backLabel = step === 1 ? "Cancel" : "Back";
 
   function handleBack() {
@@ -100,7 +96,7 @@ export function CreateSyllabusWizard({
   }
 
   function handleNext() {
-    if (step < 3) {
+    if (step < 2) {
       setDirection(1);
       setStep((s) => s + 1);
     }
@@ -127,7 +123,6 @@ export function CreateSyllabusWizard({
       >
         <DraftSummary
           step={step}
-          semester={semester}
           selectedCourse={selectedCourse}
           selectedOutcomeCount={selectedOutcomeIds.length}
           onGoToStep={handleGoToStep}
@@ -165,22 +160,16 @@ export function CreateSyllabusWizard({
               className="min-h-0 flex-1"
             >
               {step === 1 && (
-                <AcademicStep
-                  semester={semester}
-                  template={template}
-                  templates={templates}
-                  onSemesterChange={setSemester}
-                  onTemplateChange={setTemplate}
-                />
-              )}
-              {step === 2 && (
                 <CourseStep
                   selectedCourseId={selectedCourseId}
                   onSelectCourse={setSelectedCourseId}
                   courses={courses}
+                  template={template}
+                  templates={templates}
+                  onTemplateChange={setTemplate}
                 />
               )}
-              {step === 3 && (
+              {step === 2 && (
                 <ProgramOutcomesStep
                   selectedOutcomeIds={selectedOutcomeIds}
                   onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
@@ -203,7 +192,7 @@ export function CreateSyllabusWizard({
             {backLabel}
           </Button>
 
-          {step < 3 ? (
+          {step < 2 ? (
             <Button disabled={!canNext} onClick={handleNext}>
               {nextLabel}
               <ArrowRight data-icon="inline-end" className="size-4" />
@@ -211,7 +200,6 @@ export function CreateSyllabusWizard({
           ) : (
             <CreateSyllabusSubmitForm
               action={action}
-              semester={semester}
               courseId={selectedCourseId}
               templateId={template}
               curriculumId={curriculumId ?? selectedCourse?.curriculumId ?? ""}
