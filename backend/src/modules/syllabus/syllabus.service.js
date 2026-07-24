@@ -112,7 +112,6 @@ async function createDraft(data, options = {}) {
         academicYear,
       },
     },
-    },
     include: {
       instructors: { select: { id: true } },
       courses: { select: { courseCode: true, title: true } },
