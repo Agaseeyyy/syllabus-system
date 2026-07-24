@@ -203,6 +203,15 @@ model Template {
   @@map("template")
 }
 
+model SystemSettings {
+  id           String   @id @default("default")
+  academicYear String   @default("")
+  semester     String   @default("")
+  updatedAt    DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
 model Book {
   id             String    @id @default(cuid())
   title          String

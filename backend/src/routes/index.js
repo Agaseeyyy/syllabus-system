@@ -10,6 +10,7 @@ const curriculumRoutes = require("../modules/courses/curriculum.routes");
 const aiRoutes = require("../modules/ai/ai.routes");
 const usersRoutes = require("../modules/users/users.routes");
 const bookLookupRoutes = require("../modules/book-lookup/bookLookup.routes");
+const settingsRoutes = require("../modules/settings/settings.routes");
 
 const router = Router();
 const apiRouter = Router();
@@ -35,6 +36,7 @@ apiRouter.use("/curriculums", curriculumRoutes);
 apiRouter.use("/ai", aiRoutes);
 apiRouter.use("/book-lookup", bookLookupRoutes);
 apiRouter.use("/users", usersRoutes);
+apiRouter.use("/settings", settingsRoutes);
 
 router.use(API_PREFIX, apiRouter);
 

@@ -8,32 +8,22 @@ import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import type { Template } from "@/modules/templates/types/template";
 import type { SemesterValue } from "@/modules/syllabus/types/wizard";
 import { WizardStepCard } from "./wizard-step-card";
-import { AcademicYearPicker } from "./academic-year-picker";
 import { SemesterPicker } from "./semester-picker";
 import { TemplatePicker } from "./template-picker";
-import { YearLevelPicker } from "./year-level-picker";
 
 interface AcademicStepProps {
-  year: string;
   semester: SemesterValue;
-  yearLevel: number;
   template: string;
   templates: Template[];
-  onYearChange: (v: string) => void;
   onSemesterChange: (v: SemesterValue) => void;
-  onYearLevelChange: (v: number) => void;
   onTemplateChange: (v: string) => void;
 }
 
 export function AcademicStep({
-  year,
   semester,
-  yearLevel,
   template,
   templates,
-  onYearChange,
   onSemesterChange,
-  onYearLevelChange,
   onTemplateChange,
 }: AcademicStepProps) {
   return (
@@ -46,14 +36,9 @@ export function AcademicStep({
     >
       <ScrollArea className="h-full">
         <div className="flex flex-col gap-7 p-4 pt-2">
-          <AcademicYearPicker year={year} onYearChange={onYearChange} />
           <SemesterPicker
             semester={semester}
             onSemesterChange={onSemesterChange}
-          />
-          <YearLevelPicker
-            yearLevel={yearLevel}
-            onYearLevelChange={onYearLevelChange}
           />
           <TemplatePicker
             template={template}

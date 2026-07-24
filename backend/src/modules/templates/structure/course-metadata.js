@@ -60,6 +60,11 @@ function inferCourseMetadataByVariableName(name, meta) {
 
   if (key === "semester") return semester ?? "";
 
+  if (key === "semestersy") {
+    const short = semester === "1st Semester" ? "1st" : "2nd";
+    return `${short} Semester ${academicYear ?? ""}`.trim();
+  }
+
   if (key === "academicyear" || key === "schoolyear" || key === "schyear")
     return academicYear ?? "";
 
@@ -101,6 +106,9 @@ function buildExactCourseMetadataValues({
   const yearLevelStr =
     yearLevel === undefined || yearLevel === null ? "" : String(yearLevel);
 
+  const semesterShort = semester === "1st Semester" ? "1st" : "2nd";
+  const semesterSy = `${semesterShort} Semester ${academicYear ?? ""}`.trim();
+
   return {
     course_title: course.title ?? "",
     courseTitle: course.title ?? "",
@@ -113,6 +121,7 @@ function buildExactCourseMetadataValues({
     description: curriculum?.courseDescription ?? "",
     units: unitsStr,
     semester: semester ?? "",
+    semester_sy: semesterSy,
     academic_year: academicYear ?? "",
     academicYear: academicYear ?? "",
     year_level: yearLevelStr,

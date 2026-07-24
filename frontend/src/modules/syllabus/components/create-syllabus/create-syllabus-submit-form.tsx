@@ -6,11 +6,9 @@ import type { SemesterValue } from "@/modules/syllabus/types/wizard";
 
 type CreateSyllabusSubmitFormProps = {
   action: (payload: FormData) => void;
-  year: string;
   semester: SemesterValue;
   courseId: string;
   templateId: string;
-  yearLevel: number;
   curriculumId?: string;
   selectedProgramOutcomes: ProgramOutcome[];
   disabled: boolean;
@@ -18,22 +16,18 @@ type CreateSyllabusSubmitFormProps = {
 
 export function CreateSyllabusSubmitForm({
   action,
-  year,
   semester,
   courseId,
   templateId,
-  yearLevel,
   curriculumId,
   selectedProgramOutcomes,
   disabled,
 }: CreateSyllabusSubmitFormProps) {
   return (
     <form action={action}>
-      <input type="hidden" name="academicYear" value={year} />
       <input type="hidden" name="semester" value={semester} />
       <input type="hidden" name="courseId" value={courseId} />
       <input type="hidden" name="templateId" value={templateId} />
-      <input type="hidden" name="yearLevel" value={yearLevel} />
       <input type="hidden" name="curriculumId" value={curriculumId ?? ""} />
       <input
         type="hidden"

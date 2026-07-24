@@ -125,7 +125,7 @@ export function AppSidebarDeanStaff({
               tooltip="Settings"
               className="py-5 my-0.5"
             >
-              <Link href="#">
+              <Link href="/dean-staff/settings">
                 <Settings />
                 <span>Settings</span>
               </Link>

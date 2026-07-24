@@ -1,5 +1,6 @@
 const { AppError } = require("../../utils/AppError");
 const { prisma } = require("../../config/db");
+const settingsService = require("../settings/settings.service");
 const {
   initializeSyllabusContent,
   validateTemplateData,
@@ -97,7 +98,11 @@ async function createDraft(data, options = {}) {
   }
 
   const creatorId = options.creatorId ?? parsedData.data.creatorId;
-  const { courseId, curriculumId, academicYear } = parsedData.data;
+  const { courseId, curriculumId } = parsedData.data;
+
+  const settings = await settingsService.get();
+  const academicYear = parsedData.data.academicYear || settings.academicYear;
+  const semester = parsedData.data.semester || settings.semester;
 
   const existing = await prisma.syllabus.findUnique({
     where: {
@@ -106,6 +111,7 @@ async function createDraft(data, options = {}) {
         curriculumId,
         academicYear,
       },
+    },
     },
     include: {
       instructors: { select: { id: true } },
@@ -176,6 +182,8 @@ async function createDraft(data, options = {}) {
   const syllabus = await prisma.syllabus.create({
     data: {
       ...parsedData.data,
+      academicYear,
+      semester,
       creatorId,
       contents: applyCourseMetadataToContents(
         contentsWithPo,
@@ -194,8 +202,8 @@ async function createDraft(data, options = {}) {
                 program: curriculumCourse.curriculum?.program,
               }
             : null,
-          academicYear: parsedData.data.academicYear,
-          semester: parsedData.data.semester,
+          academicYear,
+          semester,
           yearLevel: parsedData.data.yearLevel,
         },
       ),

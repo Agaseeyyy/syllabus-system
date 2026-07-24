@@ -13,7 +13,6 @@ import { SummaryStepCard } from "./summary-step-card";
 
 interface DraftSummaryProps {
   step: number;
-  year: string;
   semester: SemesterValue;
   selectedCourse?: Course;
   selectedOutcomeCount: number;
@@ -24,7 +23,6 @@ interface DraftSummaryProps {
 
 export function DraftSummary({
   step,
-  year,
   semester,
   selectedCourse,
   selectedOutcomeCount,
@@ -68,15 +66,7 @@ export function DraftSummary({
             </div>
           }
         >
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                Year
-              </div>
-              <div className="text-sm font-semibold text-foreground">
-                {year}
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
                 Term
@@ -129,7 +119,7 @@ export function DraftSummary({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Pending selection…</p>
+            <p className="text-sm text-muted-foreground">Pending selection...</p>
           )}
         </SummaryStepCard>
 
@@ -156,7 +146,7 @@ export function DraftSummary({
               {selectedOutcomeCount} selected
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Pending selection…</p>
+            <p className="text-sm text-muted-foreground">Pending selection...</p>
           )}
         </SummaryStepCard>
       </SidebarContent>

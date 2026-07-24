@@ -18,7 +18,6 @@ import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
 
 import type { SemesterValue, Course } from "@/modules/syllabus/types/wizard";
 import { useRouter } from "next/navigation";
-import { GET_CURRENT_YEAR } from "@/modules/syllabus/lib/constants";
 import { Template } from "@/modules/templates/types/template";
 import { createSyllabusAction } from "@/modules/syllabus/actions/create-syllabus.action";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
@@ -53,9 +52,7 @@ export function CreateSyllabusWizard({
 }) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [year, setYear] = useState(GET_CURRENT_YEAR?.full || "");
   const [semester, setSemester] = useState<SemesterValue>("1st Semester");
-  const [yearLevel, setYearLevel] = useState(1);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
   const [template, setTemplate] = useState(templates[0]?.id ?? "");
@@ -86,7 +83,7 @@ export function CreateSyllabusWizard({
   }, [step, courses]);
 
   const canNext =
-    (step === 1 && !!year && !!semester && !!yearLevel && !!template) ||
+    (step === 1 && !!semester && !!template) ||
     (step === 2 && !!selectedCourseId) ||
     (step === 3 && selectedOutcomeIds.length > 0);
 
@@ -130,7 +127,6 @@ export function CreateSyllabusWizard({
       >
         <DraftSummary
           step={step}
-          year={year}
           semester={semester}
           selectedCourse={selectedCourse}
           selectedOutcomeCount={selectedOutcomeIds.length}
@@ -170,14 +166,10 @@ export function CreateSyllabusWizard({
             >
               {step === 1 && (
                 <AcademicStep
-                  year={year}
                   semester={semester}
-                  yearLevel={yearLevel}
                   template={template}
                   templates={templates}
-                  onYearChange={setYear}
                   onSemesterChange={setSemester}
-                  onYearLevelChange={setYearLevel}
                   onTemplateChange={setTemplate}
                 />
               )}
@@ -219,11 +211,9 @@ export function CreateSyllabusWizard({
           ) : (
             <CreateSyllabusSubmitForm
               action={action}
-              year={year}
               semester={semester}
               courseId={selectedCourseId}
               templateId={template}
-              yearLevel={yearLevel}
               curriculumId={curriculumId ?? selectedCourse?.curriculumId ?? ""}
               selectedProgramOutcomes={selectedProgramOutcomes}
               disabled={isPending || !canNext}
