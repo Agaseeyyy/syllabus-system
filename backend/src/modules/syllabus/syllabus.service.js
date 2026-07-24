@@ -181,7 +181,11 @@ async function createDraft(data, options = {}) {
         contentsWithPo,
         template.structure,
         {
-          course,
+          course: {
+            courseCode: course.courseCode,
+            title: course.title,
+            units: course.units + ' units',
+          },
           curriculum: curriculumCourse
             ? {
                 courseDescription: curriculumCourse.courseDescription,
