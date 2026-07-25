@@ -1,19 +1,9 @@
 import { z } from "zod";
 
 export const Syllabus = z.object({
-  academicYear: z
-    .string("Academic year is required")
-    .regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY")
-    .optional()
-    .default(""),
-  semester: z.enum(["1st Semester", "2nd Semester"]).optional().default("1st Semester"),
-  yearLevel: z
-    .number("Year level is required")
-    .int("Year level must be an integer")
-    .min(1)
-    .max(4, "Year level must be between 1 and 4")
-    .optional()
-    .default(1),
+  academicYear: z.string().nullish().default(""),
+  semester: z.string().nullish().default("1st Semester"),
+  yearLevel: z.number().int().nullish().default(1),
   status: z.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]).optional(),
   archived: z.boolean().optional(),
   deprecated: z.boolean().optional(),

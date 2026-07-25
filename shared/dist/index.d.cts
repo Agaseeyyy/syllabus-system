@@ -18,12 +18,9 @@ declare function classesFromInstructorCourseForm(data: InstructorCourseFormValue
 }[];
 
 declare const Syllabus: z.ZodObject<{
-    academicYear: z.ZodString;
-    semester: z.ZodEnum<{
-        "1st Semester": "1st Semester";
-        "2nd Semester": "2nd Semester";
-    }>;
-    yearLevel: z.ZodNumber;
+    academicYear: z.ZodDefault<z.ZodOptional<z.ZodNullable<z.ZodString>>>;
+    semester: z.ZodDefault<z.ZodOptional<z.ZodNullable<z.ZodString>>>;
+    yearLevel: z.ZodDefault<z.ZodOptional<z.ZodNullable<z.ZodNumber>>>;
     status: z.ZodOptional<z.ZodEnum<{
         PENDING: "PENDING";
         DRAFT: "DRAFT";

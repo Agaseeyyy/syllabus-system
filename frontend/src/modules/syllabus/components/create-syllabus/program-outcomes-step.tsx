@@ -14,15 +14,17 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/shared/components/ui/field";
-import { PROGRAM_OUTCOMES } from "@/shared/lib/program-outcomes";
+import type { ProgramOutcome } from "@/modules/templates/types/template";
 import { WizardStepCard } from "./wizard-step-card";
 
 type ProgramOutcomesStepProps = {
+  availableOutcomes: ProgramOutcome[];
   selectedOutcomeIds: string[];
   onSelectedOutcomeIdsChange: (ids: string[]) => void;
 };
 
 export function ProgramOutcomesStep({
+  availableOutcomes,
   selectedOutcomeIds,
   onSelectedOutcomeIdsChange,
 }: ProgramOutcomesStepProps) {
@@ -38,7 +40,7 @@ export function ProgramOutcomesStep({
     <WizardStepCard
       icon={<Target className="size-5" />}
       title="Select Program Outcomes"
-      description="Choose the fixed program outcomes AI should align with for this syllabus."
+      description="Choose the program outcomes for this syllabus."
       className="flex h-full min-h-0 flex-col border-border shadow-sm"
       contentClassName="flex min-h-0 flex-1 flex-col gap-0 p-0"
     >
@@ -48,13 +50,13 @@ export function ProgramOutcomesStep({
           {selectedOutcomeIds.length === 1 ? "" : "s"} selected
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Select at least one to enable AI-assisted drafting.
+          Select at least one to continue.
         </p>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <FieldSet className="p-4 pt-3">
           <FieldGroup data-slot="checkbox-group">
-            {PROGRAM_OUTCOMES.map((outcome) => {
+            {availableOutcomes.map((outcome, index) => {
               const checked = selectedOutcomeIds.includes(outcome.id);
               return (
                 <FieldLabel
@@ -74,9 +76,8 @@ export function ProgramOutcomesStep({
                     />
                     <FieldContent>
                       <FieldTitle>
-                        {outcome.id} · {outcome.label}
+                        PO{index + 1} · {outcome.text}
                       </FieldTitle>
-                      <FieldDescription>{outcome.description}</FieldDescription>
                     </FieldContent>
                   </Field>
                 </FieldLabel>

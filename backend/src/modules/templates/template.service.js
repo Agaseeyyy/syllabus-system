@@ -21,6 +21,7 @@ const {
   hasTemplateStructure,
 } = require("./utils/template-paths");
 const { generateTaggedStructure } = require("./docx/structure");
+const { parseProgramOutcomes, findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 
 function buildLockedFieldsFromClassification(classification) {
   const lockedFields = {};
@@ -62,10 +63,14 @@ async function listTemplates(filters = {}) {
       createdAt: true,
       updatedAt: true,
       status: true,
+      lockedFields: true,
     },
   });
 
-  return templates;
+  return templates.map((t) => ({
+    ...t,
+    programOutcomes: findProgramOutcomesInLockedFields(t.lockedFields),
+  }));
 }
 
 async function findTemplateById(id) {

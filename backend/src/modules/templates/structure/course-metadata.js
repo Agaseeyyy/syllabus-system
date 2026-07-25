@@ -62,7 +62,7 @@ function inferCourseMetadataByVariableName(name, meta) {
 
   if (key === "semestersy") {
     const short = semester === "1st Semester" ? "1st" : "2nd";
-    return `${short} Semester ${academicYear ?? ""}`.trim();
+    return `${short} Semester S/Y ${academicYear ?? ""}`.trim();
   }
 
   if (key === "academicyear" || key === "schoolyear" || key === "schyear")
@@ -107,7 +107,7 @@ function buildExactCourseMetadataValues({
     yearLevel === undefined || yearLevel === null ? "" : String(yearLevel);
 
   const semesterShort = semester === "1st Semester" ? "1st" : "2nd";
-  const semesterSy = `${semesterShort} Semester ${academicYear ?? ""}`.trim();
+  const semesterSy = `${semesterShort} Semester S/Y ${academicYear ?? ""}`.trim();
 
   return {
     course_title: course.title ?? "",
@@ -142,9 +142,7 @@ function applyCourseMetadataToContents(contents, structure, meta) {
 
   const exactValues = buildExactCourseMetadataValues(meta);
   for (const [key, value] of Object.entries(exactValues)) {
-    if (key in next) {
-      next[key] = value;
-    }
+    next[key] = value;
   }
 
   for (const v of structure?.variables ?? []) {

@@ -52,12 +52,20 @@ export function SyllabusStructureSidebarContent({
   const [hideFilledMetadata, setHideFilledMetadata] = useState(true);
 
   const visibleSections = useMemo(() => {
-    if (!hideFilledMetadata) return sections;
-    return sections.filter((section) => {
-      if (section.id === activeId) return true;
-      if (!isDraftLandingExcludedSection(section)) return true;
-      const status = progressBySection[section.id]?.status ?? "empty";
-      return status !== "done";
+    const filtered = hideFilledMetadata
+      ? sections.filter((section) => {
+          if (section.id === activeId) return true;
+          if (!isDraftLandingExcludedSection(section)) return true;
+          const status = progressBySection[section.id]?.status ?? "empty";
+          return status !== "done";
+        })
+      : sections;
+
+    const seen = new Set<string>();
+    return filtered.filter((section) => {
+      if (seen.has(section.id)) return false;
+      seen.add(section.id);
+      return true;
     });
   }, [sections, activeId, progressBySection, hideFilledMetadata]);
 
@@ -110,14 +118,14 @@ export function SyllabusStructureSidebarContent({
           </SidebarGroupLabel>
 
           <SidebarMenu>
-            {visibleSections.map((section) => {
+            {visibleSections.map((section, index) => {
               const progress = progressBySection[section.id];
               const status = progress?.status ?? "empty";
               const isActive = section.id === activeId;
               const hasPendingAi = pendingSet.has(section.id);
 
               return (
-                <SidebarMenuItem key={section.id}>
+                <SidebarMenuItem key={`${section.id}-${index}`}>
                   <SidebarMenuButton
                     isActive={isActive}
                     onClick={() => onNavigate(section.id)}

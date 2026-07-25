@@ -174,10 +174,22 @@ async function createDraft(data, options = {}) {
     template.structure,
     template.lockedFields,
   );
+
+  const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
+  const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
+  const selectedIds = new Set(
+    (parsedData.data.selectedProgramOutcomes ?? [])
+      .map((po) => (typeof po === "string" ? po : po?.id))
+      .filter(Boolean),
+  );
+  const resolvedPOs = selectedIds.size > 0
+    ? availablePOs.filter((po) => selectedIds.has(po.id))
+    : parsedData.data.selectedProgramOutcomes ?? [];
+
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     buildContent,
     template.structure,
-    parsedData.data.selectedProgramOutcomes,
+    resolvedPOs,
   );
 
   const syllabus = await prisma.syllabus.create({

@@ -51,32 +51,31 @@ export function normalizeDraftContents({
   };
 
   for (const variable of structure.variables ?? []) {
-    if (
-      variable.locked &&
-      !isCourseMetadataLikeVariable(variable.name, metaCtx)
-    ) {
-      continue;
-    }
     normalized[variable.name] = toStringValue(contents[variable.name]);
   }
 
   for (const loop of structure.loops ?? []) {
-    const editableFields = getEditableLoopFields(loop);
-    if (editableFields.length === 0) continue;
+    const allFields = loop.fields ?? [];
+    if (allFields.length === 0) continue;
 
     const rows = Array.isArray(contents[loop.name])
       ? (contents[loop.name] as unknown[])
       : [];
 
+    const allFieldNames = allFields.map((f) => f.name);
+    const editableFieldNames = allFields
+      .filter((f) => !f.locked && !f.name.startsWith("show_"))
+      .map((f) => f.name);
+
     const normalizedRows = rows.map((row) =>
       normalizeLoopRow(
         row,
-        editableFields.map((field) => field.name),
+        allFieldNames,
         supportsCareWeekRows(loop),
       ),
     );
 
-    const fieldNames = editableFields.map((field) => field.name);
+    const fieldNames = editableFieldNames;
     const emptyRowOptions = supportsCareWeekRows(loop)
       ? { rowType: NORMAL_ROW_TYPE }
       : undefined;
@@ -155,6 +154,10 @@ function normalizeLoopRow(
       record[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE
         ? CARE_WEEK_ROW_TYPE
         : NORMAL_ROW_TYPE;
+  }
+
+  if (Array.isArray(record.children)) {
+    normalized.children = record.children;
   }
 
   return normalized;

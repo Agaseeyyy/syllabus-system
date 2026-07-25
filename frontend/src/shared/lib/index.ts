@@ -24,7 +24,7 @@ export {
   getSubmissionProgressTone,
   type SubmissionProgressTone,
 } from "./program-chair";
-export { PROGRAM_OUTCOMES, type ProgramOutcome } from "./program-outcomes";
+export type { ProgramOutcome } from "@/modules/templates/types/template";
 export {
   cn,
   getDynamicAcademicYear,

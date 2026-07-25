@@ -1,4 +1,4 @@
-import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
+import type { ProgramOutcome } from "@/modules/templates/types/template";
 
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";

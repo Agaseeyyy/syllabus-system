@@ -2,67 +2,18 @@ const { ClassType, SyllabusStatus } = require("../src/config/generated/prisma");
 const { prisma } = require("../src/config/db");
 const { initializeSyllabusContent } = require("../src/modules/templates/structure");
 
-/** Mirrors frontend/src/lib/program-outcomes.ts (JSON stored on Syllabus). */
+/** Mirrors template lockFields.program_outcomes (JSON stored on Syllabus). */
 const PROGRAM_OUTCOMES = [
-  {
-    id: "PO1",
-    label: "Computing, science, and mathematics",
-    description:
-      "Apply knowledge of computing, science and mathematics appropriate to the discipline.",
-  },
-  {
-    id: "PO2",
-    label: "Best practices and standards",
-    description:
-      "Understand best practices and standards and their applications.",
-  },
-  {
-    id: "PO3",
-    label: "Complex problem analysis",
-    description:
-      "Analyze complex problems, and identify and define the computing requirements appropriate to its solution.",
-  },
-  {
-    id: "PO4",
-    label: "User needs and systems",
-    description:
-      "Identify and analyze user needs and take them into account in the selection, creation, evaluation and administration of computer-based systems.",
-  },
-  {
-    id: "PO5",
-    label: "IT solution integration",
-    description:
-      "Integrate IT-based solutions into the user environment effectively.",
-  },
-  {
-    id: "PO6",
-    label: "Current IT tools and practices",
-    description:
-      "Apply knowledge through the use of current techniques, skills, tools and practices necessary for the IT solutions.",
-  },
-  {
-    id: "PO7",
-    label: "Team roles and leadership",
-    description:
-      "Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal.",
-  },
-  {
-    id: "PO8",
-    label: "IT project planning",
-    description: "Assist in the creation of an effective IT project plan.",
-  },
-  {
-    id: "PO9",
-    label: "Computing impact",
-    description:
-      "Analyze the local and global impact computing information technology on individuals, organizations, and society.",
-  },
-  {
-    id: "PO10",
-    label: "Professional responsibilities",
-    description:
-      "Understand professions, ethical, legal, security and social issues and responsibilities in the utilization of information technology.",
-  },
+  { id: "PO1", text: "Apply knowledge of computing, science and mathematics appropriate to the discipline." },
+  { id: "PO2", text: "Understand best practices and standards and their applications." },
+  { id: "PO3", text: "Analyze complex problems, and identify and define the computing requirements appropriate to its solution." },
+  { id: "PO4", text: "Identify and analyze user needs and take them into account in the selection, creation, evaluation and administration of computer-based systems." },
+  { id: "PO5", text: "Integrate IT-based solutions into the user environment effectively." },
+  { id: "PO6", text: "Apply knowledge through the use of current techniques, skills, tools and practices necessary for the IT solutions." },
+  { id: "PO7", text: "Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal." },
+  { id: "PO8", text: "Assist in the creation of an effective IT project plan." },
+  { id: "PO9", text: "Analyze the local and global impact computing information technology on individuals, organizations, and society." },
+  { id: "PO10", text: "Understand professions, ethical, legal, security and social issues and responsibilities in the utilization of information technology." },
 ];
 
 function poByIds(...ids) {
@@ -126,6 +77,7 @@ const TEMPLATE_SEED = [
         { name: "instructor_name", locked: true },
         { name: "institution_name", locked: true },
         { name: "department_name", locked: true },
+        { name: "program_outcomes", locked: false },
         { name: "consultation_schedule", locked: false },
         { name: "consultation_room", locked: false },
         { name: "course_description", locked: false },
@@ -158,6 +110,18 @@ const TEMPLATE_SEED = [
     lockedFields: {
       institution_name: "Camarines Sur Polytechnic Colleges",
       department_name: "College of Computer Studies",
+      program_outcomes: [
+        { id: "PO1", text: "Apply knowledge of computing, science and mathematics appropriate to the discipline." },
+        { id: "PO2", text: "Understand best practices and standards and their applications." },
+        { id: "PO3", text: "Analyze complex problems, and identify and define the computing requirements appropriate to its solution." },
+        { id: "PO4", text: "Identify and analyze user needs and take them into account in the selection, creation, evaluation and administration of computer-based systems." },
+        { id: "PO5", text: "Integrate IT-based solutions into the user environment effectively." },
+        { id: "PO6", text: "Apply knowledge through the use of current techniques, skills, tools and practices necessary for the IT solutions." },
+        { id: "PO7", text: "Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal." },
+        { id: "PO8", text: "Assist in the creation of an effective IT project plan." },
+        { id: "PO9", text: "Analyze the local and global impact computing information technology on individuals, organizations, and society." },
+        { id: "PO10", text: "Understand professions, ethical, legal, security and social issues and responsibilities in the utilization of information technology." },
+      ],
     },
   },
   {
@@ -179,6 +143,7 @@ const TEMPLATE_SEED = [
         { name: "instructor_name", locked: true },
         { name: "institution_name", locked: true },
         { name: "laboratory_supervisor", locked: true },
+        { name: "program_outcomes", locked: false },
         { name: "laboratory_rules", locked: false },
         { name: "required_software", locked: false },
         { name: "hardware_requirements", locked: false },
@@ -201,6 +166,18 @@ const TEMPLATE_SEED = [
     lockedFields: {
       institution_name: "Camarines Sur Polytechnic Colleges",
       laboratory_supervisor: "College Laboratory Coordinator",
+      program_outcomes: [
+        { id: "PO1", text: "Apply knowledge of computing, science and mathematics appropriate to the discipline." },
+        { id: "PO2", text: "Understand best practices and standards and their applications." },
+        { id: "PO3", text: "Analyze complex problems, and identify and define the computing requirements appropriate to its solution." },
+        { id: "PO4", text: "Identify and analyze user needs and take them into account in the selection, creation, evaluation and administration of computer-based systems." },
+        { id: "PO5", text: "Integrate IT-based solutions into the user environment effectively." },
+        { id: "PO6", text: "Apply knowledge through the use of current techniques, skills, tools and practices necessary for the IT solutions." },
+        { id: "PO7", text: "Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal." },
+        { id: "PO8", text: "Assist in the creation of an effective IT project plan." },
+        { id: "PO9", text: "Analyze the local and global impact computing information technology on individuals, organizations, and society." },
+        { id: "PO10", text: "Understand professions, ethical, legal, security and social issues and responsibilities in the utilization of information technology." },
+      ],
     },
   },
 ];

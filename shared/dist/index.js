@@ -31,9 +31,9 @@ function classesFromInstructorCourseForm(data) {
 // schemas/syllabus.schema.ts
 import { z as z2 } from "zod";
 var Syllabus = z2.object({
-  academicYear: z2.string("Academic year is required").regex(/^\d{4}-\d{4}$/, "Academic year must be in the format YYYY-YYYY"),
-  semester: z2.enum(["1st Semester", "2nd Semester"]),
-  yearLevel: z2.number("Year level is required").int("Year level must be an integer").min(1).max(4, "Year level must be between 1 and 4"),
+  academicYear: z2.string().nullish().default(""),
+  semester: z2.string().nullish().default("1st Semester"),
+  yearLevel: z2.number().int().nullish().default(1),
   status: z2.enum(["PENDING", "DRAFT", "REVISION", "APPROVED"]).optional(),
   archived: z2.boolean().optional(),
   deprecated: z2.boolean().optional(),

@@ -20,7 +20,6 @@ import { useRouter } from "next/navigation";
 import { Template } from "@/modules/templates/types/template";
 import { createSyllabusAction } from "@/modules/syllabus/actions/create-syllabus.action";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { PROGRAM_OUTCOMES } from "@/shared/lib/program-outcomes";
 
 function getStepVariants(direction: 1 | -1) {
   const easeOut: Easing = "easeOut";
@@ -60,9 +59,16 @@ export function CreateSyllabusWizard({
     undefined,
   );
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
-  const selectedProgramOutcomes = PROGRAM_OUTCOMES.filter((outcome) =>
+  const selectedTemplate = templates.find((t) => t.id === template);
+  const availableOutcomes = selectedTemplate?.programOutcomes ?? [];
+  const selectedProgramOutcomes = availableOutcomes.filter((outcome) =>
     selectedOutcomeIds.includes(outcome.id),
   );
+
+  function handleTemplateChange(templateId: string) {
+    setTemplate(templateId);
+    setSelectedOutcomeIds([]);
+  }
 
   useActionFeedback({
     state: state,
@@ -166,11 +172,12 @@ export function CreateSyllabusWizard({
                   courses={courses}
                   template={template}
                   templates={templates}
-                  onTemplateChange={setTemplate}
+                  onTemplateChange={handleTemplateChange}
                 />
               )}
               {step === 2 && (
                 <ProgramOutcomesStep
+                  availableOutcomes={availableOutcomes}
                   selectedOutcomeIds={selectedOutcomeIds}
                   onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
                 />

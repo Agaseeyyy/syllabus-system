@@ -4,7 +4,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
+import type { ProgramOutcome } from "@/modules/templates/types/template";
 
 export function ProgramOutcomesReference({
   selectedOutcomes,

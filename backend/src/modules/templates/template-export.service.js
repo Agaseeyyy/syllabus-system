@@ -35,9 +35,6 @@ async function generateTemplateDocument(id, data) {
   validateTemplateData(template.structure, normalizedData);
 
   const mergedData = { ...normalizedData };
-  const lockedFields = template.lockedFields ?? {};
-
-  mergeLockedAndDefaultFields(mergedData, template.structure, lockedFields);
 
   applyTemplateControlFields(template.structure, mergedData);
 
@@ -58,76 +55,6 @@ async function generateTemplateDocument(id, data) {
     buffer: preserveTemplateTableStyles(buffer, styleSourcePath, template.structure),
     template,
   };
-}
-
-function mergeLockedAndDefaultFields(data, structure, lockedFields) {
-  const variablesByName = new Map(
-    (structure?.variables ?? []).map((variable) => [variable.name, variable]),
-  );
-  const loopsByName = new Map(
-    (structure?.loops ?? []).map((loop) => [loop.name, loop]),
-  );
-
-  for (const [key, storedValue] of Object.entries(lockedFields ?? {})) {
-    const variable = variablesByName.get(key);
-    if (variable) {
-      if (variable.locked || isEmptyValue(data[key])) {
-        data[key] = storedValue;
-      }
-      continue;
-    }
-
-    const loop = loopsByName.get(key);
-    if (loop && Array.isArray(storedValue)) {
-      data[key] = mergeLoopDefaults(data[key], storedValue, loop);
-      continue;
-    }
-
-    if (data[key] === undefined) {
-      data[key] = storedValue;
-    }
-  }
-}
-
-function mergeLoopDefaults(currentValue, defaultRows, loop) {
-  const currentRows = Array.isArray(currentValue) ? currentValue : [];
-  const maxLength = Math.max(currentRows.length, defaultRows.length);
-  const lockedFieldNames = new Set(
-    (loop.fields ?? [])
-      .filter((field) => field?.locked)
-      .map((field) => field.name),
-  );
-  const fieldNames = new Set((loop.fields ?? []).map((field) => field?.name));
-  const rows = [];
-
-  for (let index = 0; index < maxLength; index++) {
-    const current = isPlainObject(currentRows[index]) ? currentRows[index] : {};
-    const defaults = isPlainObject(defaultRows[index]) ? defaultRows[index] : {};
-    const row = { ...current };
-
-    for (const [fieldName, defaultValue] of Object.entries(defaults)) {
-      if (!fieldNames.has(fieldName)) continue;
-      if (lockedFieldNames.has(fieldName) || isEmptyValue(row[fieldName])) {
-        row[fieldName] = defaultValue;
-      }
-    }
-
-    rows.push(row);
-  }
-
-  return rows;
-}
-
-function isPlainObject(value) {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
-
-function isEmptyValue(value) {
-  return (
-    value === undefined ||
-    value === null ||
-    (typeof value === "string" && value.trim() === "")
-  );
 }
 
 function applyTemplateControlFields(structure, data) {

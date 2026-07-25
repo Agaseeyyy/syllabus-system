@@ -1,7 +1,7 @@
 import { SquarePen } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
+import type { ProgramOutcome } from "@/modules/templates/types/template";
 
 type CreateSyllabusSubmitFormProps = {
   action: (payload: FormData) => void;

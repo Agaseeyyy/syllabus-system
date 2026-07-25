@@ -1,4 +1,4 @@
-import type { ProgramOutcome } from "@/shared/lib/program-outcomes";
+import type { ProgramOutcome } from "@/modules/templates/types/template";
 
 export type TemplateField = {
   name: string;
