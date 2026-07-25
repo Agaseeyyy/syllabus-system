@@ -32,6 +32,8 @@ async function generateTemplateDocument(id, data) {
 
   const normalizedData = normalizeCurriculumPoCoContents(data, template.structure);
 
+  flattenNestedLoopChildren(template.structure, normalizedData);
+
   validateTemplateData(template.structure, normalizedData);
 
   const mergedData = { ...normalizedData };
@@ -55,6 +57,32 @@ async function generateTemplateDocument(id, data) {
     buffer: preserveTemplateTableStyles(buffer, styleSourcePath, template.structure),
     template,
   };
+}
+
+function flattenNestedLoopChildren(structure, data) {
+  for (const loop of structure?.loops ?? []) {
+    if (!Array.isArray(data[loop.name])) continue;
+    const primaryField = (loop.fields ?? [])[0]?.name;
+    if (!primaryField) continue;
+
+    data[loop.name] = data[loop.name].map((row) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+      if (!Array.isArray(row.children) || row.children.length === 0) return row;
+
+      const childParts = row.children
+        .map((child) => {
+          if (!child || typeof child !== "object") return "";
+          const raw = String(child[primaryField] ?? "");
+          return raw.replace(/^<p[^>]*>/i, "").replace(/<\/p>$/i, "");
+        })
+        .filter(Boolean);
+
+      if (childParts.length === 0) return row;
+
+      const parentHtml = String(row[primaryField] ?? "").replace(/<\/p>$/i, "");
+      return { ...row, [primaryField]: parentHtml + "<br/>" + childParts.join("<br/>") + "</p>" };
+    });
+  }
 }
 
 function applyTemplateControlFields(structure, data) {
