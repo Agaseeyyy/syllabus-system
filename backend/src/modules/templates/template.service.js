@@ -164,6 +164,12 @@ async function updateTemplate(id, data) {
         throw new AppError("Failed to delete old template file", 500);
       }
     });
+    fs.unlink(existing.originalPath, (err) => {
+       if (err) {
+        console.error("Error deleting original template file:", err);
+        throw new AppError("Failed to delete original template file", 500);
+      }
+    })
   }
 
   return template;
@@ -184,6 +190,13 @@ async function deleteTemplate(id) {
       if (err) {
         console.error("Error deleting template file:", err);
         throw new AppError("Failed to delete template file", 500);
+      }
+    });
+  template.originalPath &&
+    fs.unlink(template.originalPath, (err) => {
+      if (err) {
+        console.error("Error deleting original template file:", err);
+        throw new AppError("Failed to delete original template file", 500);
       }
     });
 

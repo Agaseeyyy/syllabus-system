@@ -31,11 +31,21 @@ async function analyzeTemplateStructure(semanticStructure) {
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.4,
-      maxTokens: 6000,
+      maxTokens: 16000,
+      maxRetries: 3,
+      abortSignal: AbortSignal.timeout(300_000),
+      experimental_repairText: async ({ text }) => {
+        const match = text.match(/\{[\s\S]*\}/);
+        return match ? match[0] : text;
+      },
     });
     parsed = result.object;
-  } catch {
-    throw new AppError("AI returned invalid response for template analysis", 502);
+  } catch (err) {
+    console.error("Template AI Analysis Error:", err);
+    throw new AppError(
+      `AI returned invalid response for template analysis: ${err.message || err}`,
+      502,
+    );
   }
 
   const normalized = withStructureRenderingMetadata(

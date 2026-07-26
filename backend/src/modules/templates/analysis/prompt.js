@@ -12,7 +12,7 @@ Rules:
 - If a line or table cell contains both a visible label and a value, target only the replaceable value. Preserve labels, numbering, punctuation, tabs, and surrounding static text.
 - For every suggested variable, include a source pointing to the exact paragraph or table cell.
 - For every table loop, include the table block ID and one prototype row index.
-- For every list or paragraph/content loop, include startBlockId, endBlockId, and loopOver.
+- For every list or paragraph/content loop, you MUST include startBlockId, endBlockId, and loopOver. Use the startBlockId and endBlockId values provided in the listGroups data — do not guess or omit them.
 - If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.
 - Do not invent fields that are not supported by the document map.
 - Do not duplicate the same field as both a standalone variable and a loop field unless the document truly contains both separately.
@@ -29,7 +29,7 @@ Important:
 1. Use the provided blockId/tableBlockId/rowIndex/cellIndex values exactly.
 2. Use names derived from the document text, not from a fixed backend schema.
 3. For tables, include all meaningful data columns. If a table has subheader rows, account for the visible subheaders in field names.
-4. For numbered or bulleted repeated content, create a loop with source.startBlockId, source.endBlockId, and source.loopOver="list" or "paragraph".
+4. For numbered or bulleted repeated content, create a loop using the listGroup's startBlockId, endBlockId, and set source.loopOver="list". Do NOT use templateRowIndex for list loops.
 5. Preserve static formatted institutional text as-is unless it is clearly a replaceable value.`;
 }
 
@@ -70,8 +70,12 @@ function compactForPrompt(semanticStructure) {
         return compacted;
       }),
     listGroups: (semanticStructure.listGroups ?? []).map((group) => ({
+      id: group.id,
       numId: group.numId,
       level: group.level,
+      startBlockId: group.startBlockId,
+      endBlockId: group.endBlockId,
+      itemCount: group.itemCount,
       items: (group.items ?? []).map((item) => ({
         id: item.id,
         blockId: item.blockId,
