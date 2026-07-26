@@ -132,13 +132,35 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
   }
 
   // 4. OpenAI-Compatible Client Setup
+  // Providers that don't support json_schema response format need json_object fallback
+  const PROVIDERS_WITHOUT_JSON_SCHEMA = ["deepseek", "nvidia", "nvidia-nim", "ollama", "lmstudio"];
+  const needsJsonSchemaFallback = PROVIDERS_WITHOUT_JSON_SCHEMA.some(
+    (p) => provider.toLowerCase().includes(p) || (baseURL || "").toLowerCase().includes(p)
+  );
+
+  const compatFetch = needsJsonSchemaFallback
+    ? async (url, init) => {
+        if (init?.body) {
+          try {
+            const body = JSON.parse(init.body);
+            if (body.response_format?.type === "json_schema") {
+              body.response_format = { type: "json_object" };
+              init = { ...init, body: JSON.stringify(body) };
+            }
+          } catch {}
+        }
+        return fetch(url, init);
+      }
+    : undefined;
+
   const client = createOpenAI({
     baseURL: baseURL || "http://localhost:8080/v1",
     apiKey: apiKey || "",
     compatibility: "compatible",
+    ...(compatFetch ? { fetch: compatFetch } : {}),
   });
 
-  return client(defaultModelName || "gemma-4-e2b", { structuredOutputs: false });
+  return client.chat(defaultModelName || "gemma-4-e2b", { structuredOutputs: false });
 }
 
 module.exports = { getVercelModel, resolveModelName, buildProviderCandidates, resolveCandidateModel };
