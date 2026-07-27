@@ -8,6 +8,17 @@ const { applyVariables } = require("./variable-applicator");
 const { escapeXml } = require("./xml-text-replacer");
 const { TEMPLATE_COMPILED_SUFFIX } = require("../utils/constants");
 
+// Matches a run that has <w:tab/> but no <w:t> (pure-tab run — no visible text content).
+const PURE_TAB_RUN_RE =
+  /<w:r\b[^>]*>(?:(?!<w:t\b)[\s\S])*?<w:tab\s*\/>(?:(?!<w:t\b)(?:(?!<\/w:r>)[\s\S]))*?<\/w:r>/g;
+
+// Matches a run where <w:tab/> appears BEFORE any <w:t> — a "leading tab" fused into
+// a text run (e.g. <w:r><w:rPr/><w:tab/><w:t>Reviewed:</w:t></w:r>).
+// Group 1: run open tag. Group 2: optional <w:rPr>. Group 3: remainder up to </w:r>.
+// The rPr group is bounded by (?:(?!</w:r>) to prevent crossing run boundaries.
+const LEADING_TAB_IN_RUN_RE =
+  /(<w:r\b[^>]*>)((?:<w:rPr>(?:(?!<\/w:r>)[\s\S])*?<\/w:rPr>)?)<w:tab\/>((?=[\s\S]*?<w:t\b)(?:(?!<\/w:r>)[\s\S])*<\/w:r>)/g;
+
 async function applyTagsToDocx(filePath, classification) {
   const content = fs.readFileSync(filePath, "binary");
   const zip = new PizZip(content);
@@ -17,8 +28,10 @@ async function applyTagsToDocx(filePath, classification) {
   }
 
   let xml = documentFile.asText();
+  const colPositions = detectSignatureTabStops(xml);
   xml = applyVariables(xml, classification.variables ?? []);
   xml = normalizeTitleBlockAlignment(xml);
+  xml = normalizeSignatureBlockAlignment(xml, colPositions);
   xml = applyLoops(xml, classification.loops ?? []);
   xml = removeBlocks(xml, classification.removeBlocks ?? []);
 
@@ -32,66 +45,289 @@ function buildCompiledPath(originalPath) {
 }
 
 function normalizeTitleBlockAlignment(xml) {
-  const TAG_PATTERN = /\{course_name\}/;
   const paragraphs = xml.split(/(?=<w:p\b)/);
 
-  let referenceLeft = null;
-  let referenceHanging = null;
-
   for (let i = 0; i < paragraphs.length; i++) {
-    const p = paragraphs[i];
-    if (!TAG_PATTERN.test(p)) continue;
+    const text = getParagraphText(paragraphs[i]).trim();
+    if (!/syllabus/i.test(text)) continue;
 
-    const pprMatch = p.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
-    if (!pprMatch) continue;
-    const pprContent = pprMatch[1];
-    if (/<w:jc\s/.test(pprContent)) continue;
+    const anchorPpr = paragraphs[i].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
+    if (!/<w:jc\s+w:val="center"/.test(anchorPpr)) continue;
 
-    if (referenceLeft === null) {
-      for (let j = i - 1; j >= Math.max(0, i - 8); j--) {
-        const neighbor = paragraphs[j];
-        const texts = [];
-        const textRe = /<w:t[^>]*>([^<]*)<\/w:t>/g;
-        let tm;
-        while ((tm = textRe.exec(neighbor)) !== null) texts.push(tm[1]);
-        const neighborText = texts.join("").trim().toLowerCase();
-        if (neighborText !== "syllabus" && neighborText !== "in") continue;
+    const leftMatch = anchorPpr.match(/w:left="(\d+)"/);
+    const referenceLeft = leftMatch ? leftMatch[1] : "5812";
 
-        const nppr = neighbor.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
-        if (!nppr) continue;
-        const nProps = nppr[1];
-        if (!/<w:jc\s+w:val="center"/.test(nProps)) continue;
-        const leftMatch = nProps.match(/w:left="(\d+)"/);
-        const hangMatch = nProps.match(/w:hanging="(\d+)"/);
-        if (leftMatch) {
-          referenceLeft = leftMatch[1];
-          referenceHanging = hangMatch ? hangMatch[1] : null;
-          break;
-        }
+    paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/, `<w:ind w:left="${referenceLeft}"/>`);
+
+    for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
+      const targetP = paragraphs[j];
+      const targetText = getParagraphText(targetP).trim();
+
+      if (/course information|degree program|course code|institutional learning outcomes|college vision/i.test(targetText)) {
+        break;
       }
-    }
+      if (!targetText) continue;
 
-    if (referenceLeft === null) continue;
+      const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
+      if (!pprMatch) continue;
+      const pprContent = pprMatch[1];
 
-    let newPpr = pprContent.replace(/<w:ind\s[^>]*\/?>/, (indentTag) => {
-      let fixed = indentTag.replace(/w:left="[^"]*"/, `w:left="${referenceLeft}"`);
-      if (referenceHanging) {
-        fixed = fixed.replace(/w:firstLine="[^"]*"/, "");
-        if (!/w:hanging=/.test(fixed)) {
-          fixed = fixed.replace(/\/>/, ` w:hanging="${referenceHanging}"/>`);
-        }
+      const replacementInd = `<w:ind w:left="${referenceLeft}"/>`;
+      let newPpr = pprContent;
+      if (/<w:ind\s/.test(newPpr)) {
+        newPpr = newPpr.replace(/<w:ind\s[^>]*\/?>/, replacementInd);
+      } else {
+        newPpr += replacementInd;
       }
-      return fixed;
-    });
-    if (!/<w:jc\s/.test(newPpr)) {
-      newPpr += '<w:jc w:val="center"/>';
-    }
 
-    paragraphs[i] = p.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
-    break;
+      if (!/<w:jc\s/.test(newPpr)) {
+        newPpr += '<w:jc w:val="center"/>';
+      } else {
+        newPpr = newPpr.replace(/<w:jc\s+w:val="[^"]*"/, '<w:jc w:val="center"');
+      }
+
+      paragraphs[j] = targetP.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
+    }
   }
 
   return paragraphs.join("");
+}
+
+/**
+ * Aligns the signature block: "Prepared By", "Reviewed", "Approved" labels, names, and titles.
+ *
+ * Approach: Parse each signature paragraph into 3 columns by splitting on <w:tab/> runs,
+ * then rebuild with identical paragraph properties and exact tab stops. This ensures
+ * all three columns start at the same pixel positions regardless of text length.
+ */
+function normalizeSignatureBlockAlignment(xml, colPositions) {
+  const [col2Pos, col3Pos] = colPositions;
+  const paras = xml.split(/(?=<w:p\b)/);
+
+  // Find the signature block start — a paragraph containing all three labels.
+  const startIdx = paras.findIndex((p) => {
+    const t = getParagraphText(p);
+    return /prepared\s*by/i.test(t) && /reviewed/i.test(t) && /approved/i.test(t);
+  });
+  if (startIdx === -1) return xml;
+
+  // Collect the 3+ signature paragraphs: labels, names, titles.
+  const blockIdxs = [];
+  for (let i = startIdx; i < Math.min(paras.length, startIdx + 12); i++) {
+    const text = getParagraphText(paras[i]);
+    if (i > startIdx && /course information|learning outcomes/i.test(text)) break;
+    const hasTabs = /<w:tab\s*\/>/.test(paras[i]);
+    const hasSigTags = /\{prepared_by_|\{reviewed_|\{approved_/i.test(text);
+    const hasLabels = /prepared\s*by|reviewed|approved/i.test(text);
+    if (!hasTabs && !hasSigTags && !hasLabels) continue;
+    blockIdxs.push(i);
+  }
+
+  for (const idx of blockIdxs) {
+    paras[idx] = rebuildSignatureParagraph(paras[idx], col2Pos, col3Pos);
+  }
+
+  return paras.join("");
+}
+
+/**
+ * Builds a normalized <w:pPr> for a signature paragraph.
+ * All signature paragraphs get the same paragraph properties so they align identically.
+ */
+function buildSignatureParagraphProperties(col2Pos, col3Pos) {
+  return [
+    "<w:pPr>",
+    '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>',
+    '<w:ind w:firstLine="720"/>',
+    "<w:tabs>",
+    `<w:tab w:val="left" w:pos="${col2Pos}"/>`,
+    `<w:tab w:val="left" w:pos="${col3Pos}"/>`,
+    "</w:tabs>",
+    "</w:pPr>",
+  ].join("");
+}
+
+/**
+ * Rebuilds a single signature paragraph to have exact 3-column alignment.
+ *
+ * 1. Splits the paragraph body into runs and bookmarks.
+ * 2. Splits mixed tab/text runs (e.g. <w:r><w:tab/><w:t>Reviewed:</w:t></w:r>)
+ *    into separate <w:tab/> + <w:t> runs.
+ * 3. Splits elements into columns by <w:tab/> boundaries.
+ * 4. Rebuilds with normalized pPr and exactly one <w:r><w:tab/></w:r> between each column.
+ */
+function rebuildSignatureParagraph(pXml, col2Pos, col3Pos) {
+  // Replace pPr with normalized version.
+  const normalizedPpr = buildSignatureParagraphProperties(col2Pos, col3Pos);
+  const fixedPpr = pXml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, normalizedPpr);
+
+  // Extract the body elements (runs, bookmarks, etc.) between </w:pPr> and </w:p>.
+  const bodyMatch = fixedPpr.match(/<w:pPr>[\s\S]*?<\/w:pPr>([\s\S]*?)<\/w:p>/);
+  if (!bodyMatch) return fixedPpr;
+  const body = bodyMatch[1];
+
+  // Split body into runs, broken down so each <w:tab/> is a separate element.
+  const elements = [];
+  const elementRe = /(<w:r\b[^>]*>[\s\S]*?<\/w:r>|<w:bookmarkStart\b[^>]*\/>|<w:bookmarkEnd\b[^>]*\/>|<w:proofErr\b[^>]*\/>|<w:permStart\b[^>]*\/>|<w:permEnd\b[^>]*\/>|<w:commentRangeStart\b[^>]*\/>|<w:commentRangeEnd\b[^>]*\/>)/g;
+  let match;
+  while ((match = elementRe.exec(body)) !== null) {
+    elements.push(...splitTabRuns(match[1]));
+  }
+
+  // Group elements into text segments (each segment = consecutive non-tab elements).
+  const segments = [];
+  let currentSegment = [];
+  for (const el of elements) {
+    if (isPureTabRun(el)) {
+      if (currentSegment.length > 0) {
+        segments.push(currentSegment);
+        currentSegment = [];
+      }
+    } else {
+      currentSegment.push(el);
+    }
+  }
+  if (currentSegment.length > 0) segments.push(currentSegment);
+
+  // Merge into exactly 3 columns matching the labels row.
+  // Source templates often have extra tab-separated text within a column
+  // (e.g. "Program Chair" TAB ", BSIT" both belong to column 2).
+  let columns;
+  if (segments.length === 3) {
+    columns = segments;
+  } else if (segments.length > 3) {
+    columns = [
+      segments[0],
+      segments.slice(1, -1).flat(),
+      segments[segments.length - 1],
+    ];
+  } else {
+    return fixedPpr;
+  }
+
+  // Rebuild: col1 + <w:r><w:tab/></w:r> + col2 + <w:r><w:tab/></w:r> + col3.
+  const tabRun = "<w:r><w:tab/></w:r>";
+  const newBody = [columns[0], tabRun, columns[1], tabRun, columns[2]].flat().join("");
+
+  return fixedPpr.replace(/<w:pPr>[\s\S]*?<\/w:pPr>[\s\S]*?<\/w:p>/, (match) => {
+    return normalizedPpr + newBody + "</w:p>";
+  });
+}
+
+/** True if this run is a pure tab separator — no <w:t> text content */
+function isPureTabRun(runXml) {
+  return /<w:tab\s*\/>/.test(runXml) && !/<w:t\b/.test(runXml);
+}
+
+/**
+ * Splits a run that contains <w:tab/> inside <w:t> into separate runs.
+ * E.g. <w:r><w:rPr/><w:t>Reviewed:</w:t></w:r> — no tab, keep as-is.
+ *      <w:r><w:rPr/><w:tab/><w:t>Reviewed:</w:t></w:r> — has tab before text, split.
+ *
+ * Returns an array of one or more run strings.
+ */
+function splitTabRuns(runXml) {
+  // Pure tab run with no text — just collapse to a standard form.
+  if (isPureTabRun(runXml)) {
+    return ["<w:r><w:tab/></w:r>"];
+  }
+
+  // Check if this run has <w:tab/> inside <w:t> — if so, it's a text run with an
+  // embedded tab. We don't need to split this — just return as-is.
+  const hasTabInsideText = /<w:t\b[^>]*>[^<]*<w:tab\s*\/>[^<]*<\/w:t>/.test(runXml);
+  if (hasTabInsideText) {
+    // This is a mixed run where tab is inside text content — keep as-is.
+    return [runXml];
+  }
+
+  // No tab at all — just return.
+  if (!/<w:tab\s*\/>/.test(runXml)) {
+    return [runXml];
+  }
+
+  // Run has <w:tab/> in the run body but before <w:t> — this is a leading-tab
+  // mixed run. Split into a tab separator and the original text run.
+  // E.g. <w:r><w:rPr/><w:tab/><w:t>Reviewed:</w:t></w:r>
+  //   → <w:r><w:tab/></w:r> + <w:r><w:rPr/><w:t>Reviewed:</w:t></w:r>
+
+  // Extract run properties for preserving in both parts.
+  const rprSection = runXml.match(/<w:r(?:[\s\S]*?)>(<w:rPr>[\s\S]*?<\/w:rPr>)?/);
+  const rpr = rprSection ? rprSection[1] || "" : "";
+
+  const textOnly = runXml.replace(/<w:tab\s*\/>/, "");
+
+  // If removing the tab leaves text, return tab + text.
+  if (textOnly.includes("<w:t")) {
+    const tabRun = "<w:r><w:tab/></w:r>";
+    return [tabRun, textOnly];
+  }
+
+  // No text left — just a tab run.
+  return ["<w:r><w:tab/></w:r>"];
+}
+
+function getParagraphText(paragraphXml) {
+  if (!paragraphXml) return "";
+  const texts = [];
+  const textRe = /<w:t[^>]*>([^<]*)<\/w:t>/g;
+  let tm;
+  while ((tm = textRe.exec(paragraphXml)) !== null) texts.push(tm[1]);
+  return texts.join("").trim();
+}
+
+/**
+ * Derives the 3-column tab stop positions from the signature block's labels paragraph
+ * ("Prepared By: / Reviewed: / Approved:").
+ *
+ * Uses the original paragraph's tab counts and the document's defaultTabStop to reproduce
+ * the positions the template author intended, without requiring font metrics.
+ *
+ * Formula:
+ *   col2 = firstLine + (N1 + 1) × tabSize   (+1 accounts for col1 text pushing past firstLine)
+ *   col3 = col2    + N2         × tabSize
+ */
+function detectSignatureTabStops(xml) {
+  // Read the document default tab stop (dxa), fallback to Word's default of 720.
+  const settings = xml.match(/<w:defaultTabStop\s+w:val="(\d+)"/)?.[1];
+  const tabSize = settings ? parseInt(settings, 10) : 720;
+
+  // Find the labels paragraph (one that has all three labels on one line).
+  const paraMatches = xml.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g);
+  for (const paraMatch of paraMatches) {
+    const p = paraMatch[0];
+    const text = [...p.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map(m => m[1]).join("");
+    if (!(/prepared\s*by/i.test(text) && /reviewed/i.test(text) && /approved/i.test(text))) continue;
+
+    const ppr = p.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? "";
+    const firstLine = parseInt(ppr.match(/w:firstLine="(\d+)"/)?.[1] ?? "720", 10);
+
+    // Count pure-tab runs between each text cluster (+ leading tabs in mixed runs).
+    const runs = [...p.matchAll(/<w:r\b[^>]*>[\s\S]*?<\/w:r>/g)];
+    let colIdx = 0;
+    const tabCounts = [0, 0, 0];
+    for (const run of runs) {
+      const hasText = /<w:t\b/.test(run[0]);
+      const hasTab  = /<w:tab\s*\/>/.test(run[0]);
+      if (hasTab) tabCounts[colIdx] = (tabCounts[colIdx] ?? 0) + 1;
+      if (hasText) colIdx = Math.min(colIdx + 1, 2);
+    }
+
+    // tabCounts[1] = tabs before "Reviewed:" (N1), tabCounts[2] = tabs before "Approved:" (N2)
+    const N1 = tabCounts[1];
+    const N2 = tabCounts[2];
+    const col2 = firstLine + (N1 + 1) * tabSize;
+    const col3 = col2 + N2 * tabSize;
+    return [col2, col3];
+  }
+
+  // Fallback: equal thirds of the text area.
+  const pgSz = xml.match(/<w:pgSz\b[^>]*\/>/)?.[0] ?? "";
+  const pgMar = xml.match(/<w:pgMar\b[^>]*\/>/)?.[0] ?? "";
+  const w = parseInt(pgSz.match(/w:w="(\d+)"/)?.[1] ?? "12240", 10);
+  const left = parseInt(pgMar.match(/w:left="(\d+)"/)?.[1] ?? "1440", 10);
+  const right = parseInt(pgMar.match(/w:right="(\d+)"/)?.[1] ?? "1440", 10);
+  const textWidth = w - left - right;
+  return [Math.round(textWidth / 3), Math.round((textWidth / 3) * 2)];
 }
 
 module.exports = {
@@ -100,4 +336,6 @@ module.exports = {
   generateTaggedStructure,
   escapeXml,
   normalizeTitleBlockAlignment,
+  normalizeSignatureBlockAlignment,
+  getParagraphText,
 };
