@@ -2,6 +2,8 @@ const SYSTEM_PROMPT = `You are a DOCX template structure analyst.
 
 Your job is to propose editable variables, repeatable loops, and replaceable system/locked values from the document map you receive.
 
+Respond in JSON only.
+
 Rules:
 - Prefer the document's own labels and table headers. Do not rely on fixed syllabus field names.
 - Use snake_case names derived from the visible label/header text.

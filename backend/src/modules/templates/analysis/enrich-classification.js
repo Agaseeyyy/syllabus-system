@@ -22,6 +22,8 @@ function enrichClassification(result, semanticStructure) {
   addMissedListLoops(result, semanticStructure);
   nestChildListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
+  correctTemplateRowIndices(result, semanticStructure);
+  renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
   addRowConditionControlFields(result, semanticStructure);
@@ -322,6 +324,122 @@ function addMissedTableLoops(result, semanticStructure) {
       })),
       reason: "Detected a repeatable table in the DOCX structure.",
     });
+  }
+}
+
+function correctTemplateRowIndices(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+    if (!Number.isInteger(loop.source.templateRowIndex)) continue;
+
+    const table = sections.find((s) => s.blockId === tableBlockId);
+    if (!table) continue;
+
+    const rows = table.fullRows ?? table.cellPreview ?? [];
+    const headerTexts = table.headerTexts ?? [];
+    let idx = loop.source.templateRowIndex;
+
+    while (idx < rows.length - 1) {
+      const row = rows[idx];
+      if (!Array.isArray(row)) break;
+
+      const nonEmpty = row.filter((c) => (c || "").trim().length > 0);
+      const maxLen = Math.max(0, ...nonEmpty.map((c) => c.trim().length));
+
+      const isTitle = nonEmpty.length <= 1 && maxLen > 30;
+      if (isTitle) { idx++; continue; }
+
+      const isHeader = headerTexts.length > 0 && headerTexts.every((h, i) => {
+        const cell = (row[i] || "").trim().toLowerCase().replace(/\s+/g, " ");
+        return h && cell && cell === h.trim().toLowerCase().replace(/\s+/g, " ");
+      });
+      if (isHeader) { idx++; continue; }
+
+      const isSubHeader = nonEmpty.length > 0 && maxLen < 15 &&
+        (() => {
+          const nextRow = rows[idx + 1];
+          if (!Array.isArray(nextRow)) return false;
+          const nextNonEmpty = nextRow.filter((c) => (c || "").trim().length > 0);
+          const nextMaxLen = Math.max(0, ...nextNonEmpty.map((c) => c.trim().length));
+          return nextMaxLen > maxLen * 2;
+        })();
+      if (isSubHeader) { idx++; continue; }
+
+      const tooEmpty = nonEmpty.length <= 1 && row.length > 3;
+      if (tooEmpty) { idx++; continue; }
+
+      break;
+    }
+
+    if (idx !== loop.source.templateRowIndex) {
+      loop.source.templateRowIndex = idx;
+    }
+  }
+}
+
+function renameFieldsFromSubHeaders(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+    if (!Number.isInteger(loop.source.templateRowIndex)) continue;
+
+    const table = sections.find((s) => s.blockId === tableBlockId);
+    if (!table) continue;
+
+    const rows = table.fullRows ?? table.cellPreview ?? [];
+    const headerRow = rows[0];
+    if (!Array.isArray(headerRow)) continue;
+
+    const dataRowIdx = loop.source.templateRowIndex;
+    if (dataRowIdx < 2) continue;
+
+    const subHeaderRow = rows[dataRowIdx - 1];
+    if (!Array.isArray(subHeaderRow)) continue;
+
+    const subHeaderNonEmpty = subHeaderRow.filter(
+      (c) => (c || "").trim().length > 0,
+    );
+    const maxSubLen = Math.max(
+      0,
+      ...subHeaderNonEmpty.map((c) => c.trim().length),
+    );
+    if (maxSubLen >= 20) continue;
+
+    const parentPrefix = normalizeName(
+      (loop.name || "").split("_").slice(0, 2).join("_"),
+    );
+
+    for (const field of loop.fields ?? []) {
+      if (
+        !field.name ||
+        !Number.isInteger(field.cellIndex) ||
+        field.cellIndex < 0
+      )
+        continue;
+
+      const subCell = (subHeaderRow[field.cellIndex] || "").trim();
+      if (!subCell || subCell.length < 2) continue;
+
+      const subName = normalizeName(subCell);
+      const subLower = subCell.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const nameLower = field.name.toLowerCase().replace(/_/g, "");
+      if (nameLower.includes(subLower)) continue;
+
+      const combined = parentPrefix
+        ? normalizeName(parentPrefix + "_" + subName)
+        : subName;
+      const oldName = field.name;
+      field.name = uniqueFieldName(
+        loop.fields.filter((f) => f !== field).map((f) => f.name),
+        combined,
+      );
+      if (field.label === oldName || !field.label) {
+        field.label = subCell;
+      }
+    }
   }
 }
 
