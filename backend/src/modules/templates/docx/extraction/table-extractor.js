@@ -72,14 +72,20 @@ function detectHeaderRow(rows) {
   const wideRows = rows.filter((row) => row.length > 1);
   if (wideRows.length === 0) return rows[0];
 
+  const headerRegex =
+    /core values|learning outcomes|program educational|program outcomes|course outcomes|duration|assessment|grading period|criteria|intended learning/i;
+
+  const candidates = wideRows.filter((row) =>
+    row.some((cell) => headerRegex.test(cell)),
+  );
+
+  if (candidates.length === 0) return wideRows[0];
+
   return (
-    wideRows.find((row) =>
-      row.some((cell) =>
-        /core values|learning outcomes|program educational|program outcomes|course outcomes|duration|assessment|grading period|criteria/i.test(
-          cell,
-        ),
-      ),
-    ) ?? wideRows[0]
+    candidates.find((row) => {
+      const nonEmpty = row.filter((cell) => cell.trim().length > 0).length;
+      return nonEmpty >= 2;
+    }) ?? candidates[0]
   );
 }
 
