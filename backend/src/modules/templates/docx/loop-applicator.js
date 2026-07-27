@@ -239,7 +239,7 @@ function replaceBlockLoop(xml, loop) {
     result = replaceNth(
       result,
       range[0].xml,
-      replaceTextRuns(range[0].xml, taggedValue),
+      stripLoopTagNumPr(replaceTextRuns(range[0].xml, taggedValue)),
     );
     for (const block of range.slice(1)) {
       result = replaceNth(result, block.xml, "");
@@ -272,7 +272,7 @@ function replaceBlockLoop(xml, loop) {
       result = replaceNth(
         result,
         range[0].xml,
-        replaceTextRuns(range[0].xml, taggedValue),
+        stripLoopTagNumPr(replaceTextRuns(range[0].xml, taggedValue)),
       );
       for (const block of range.slice(1)) {
         result = replaceNth(result, block.xml, "");
@@ -289,28 +289,30 @@ function replaceBlockLoop(xml, loop) {
         result = replaceNth(
           result,
           block.xml,
-          replaceTextRuns(block.xml, taggedValue),
+          stripLoopTagNumPr(replaceTextRuns(block.xml, taggedValue)),
         );
       } else if (i === childStartIdx) {
         const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
         const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
-        const taggedBlock = block.xml.includes("</w:p>")
+        let taggedBlock = block.xml.includes("</w:p>")
           ? block.xml.replace("</w:p>", `${run}</w:p>`)
           : block.xml;
+        taggedBlock = stripLoopTagNumPr(taggedBlock);
         result = replaceNth(result, block.xml, taggedBlock);
       } else if (i === childEndIdx) {
         const tag = escapeXml(`{/${nested.name}}`);
         const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
-        const taggedBlock = block.xml.includes("</w:p>")
+        let taggedBlock = block.xml.includes("</w:p>")
           ? block.xml.replace("</w:p>", `${run}</w:p>`)
           : block.xml;
+        taggedBlock = stripLoopTagNumPr(taggedBlock);
         result = replaceNth(result, block.xml, taggedBlock);
       } else if (i === range.length - 1) {
         const taggedValue = `{/${loop.name}}`;
         result = replaceNth(
           result,
           block.xml,
-          replaceTextRuns(block.xml, taggedValue),
+          stripLoopTagNumPr(replaceTextRuns(block.xml, taggedValue)),
         );
       } else if (!inChildRange) {
         result = replaceNth(result, block.xml, "");
@@ -343,11 +345,22 @@ function removeEmptyParagraphs(xml) {
       return "";
     }
 
-    // Strip leftover indentation from the placeholder paragraph so generated
-    // content starts unindented; field-specific indentation is applied during
-    // HTML-to-OOXML conversion (e.g. core_values lettered items).
-    return paragraph.replace(/<w:ind\b[^/]*\/>\s*/g, "");
+    let result = paragraph;
+
+    result = result.replace(/<w:ind\b[^/]*\/>\s*/g, "");
+
+    result = stripLoopTagNumPr(result);
+
+    return result;
   });
+}
+
+function stripLoopTagNumPr(paragraph) {
+  const texts = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
+  const visibleText = texts.map((m) => m[1] ?? "").join("").trim();
+  const isLoopTagOnly = /^\{[#\/]|^\{show_|^\{\/show_/.test(visibleText);
+  if (!isLoopTagOnly) return paragraph;
+  return paragraph.replace(/<w:numPr>[\s\S]*?<\/w:numPr>\s*/g, "");
 }
 
 module.exports = {
