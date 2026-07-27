@@ -231,15 +231,91 @@ function replaceBlockLoop(xml, loop) {
   const fieldName = firstContentFieldName(loop);
   if (!fieldName) return xml;
 
-  const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
-  let result = replaceNth(
-    xml,
-    range[0].xml,
-    replaceTextRuns(range[0].xml, taggedValue),
-  );
+  const nestedLoops = loop.nestedLoops ?? [];
+  let result = xml;
 
-  for (const block of range.slice(1)) {
-    result = replaceNth(result, block.xml, "");
+  if (nestedLoops.length === 0) {
+    const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
+    result = replaceNth(
+      result,
+      range[0].xml,
+      replaceTextRuns(range[0].xml, taggedValue),
+    );
+    for (const block of range.slice(1)) {
+      result = replaceNth(result, block.xml, "");
+    }
+  } else {
+    const nested = nestedLoops[0];
+    const childFieldName = firstContentFieldName(nested);
+    if (!childFieldName) {
+      const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
+      result = replaceNth(
+        result,
+        range[0].xml,
+        replaceTextRuns(range[0].xml, taggedValue),
+      );
+      for (const block of range.slice(1)) {
+        result = replaceNth(result, block.xml, "");
+      }
+      return result;
+    }
+
+    const childStartIdx = range.findIndex(
+      (b) => b.blockId === nested.source?.startBlockId,
+    );
+    const childEndIdx = range.findIndex(
+      (b) => b.blockId === nested.source?.endBlockId,
+    );
+
+    if (childStartIdx === -1 || childEndIdx === -1) {
+      const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
+      result = replaceNth(
+        result,
+        range[0].xml,
+        replaceTextRuns(range[0].xml, taggedValue),
+      );
+      for (const block of range.slice(1)) {
+        result = replaceNth(result, block.xml, "");
+      }
+      return result;
+    }
+
+    for (let i = 0; i < range.length; i++) {
+      const block = range[i];
+      const inChildRange = i >= childStartIdx && i <= childEndIdx;
+
+      if (i === 0) {
+        const taggedValue = `{#${loop.name}}{${fieldName}}`;
+        result = replaceNth(
+          result,
+          block.xml,
+          replaceTextRuns(block.xml, taggedValue),
+        );
+      } else if (i === childStartIdx) {
+        const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
+        const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+        const taggedBlock = block.xml.includes("</w:p>")
+          ? block.xml.replace("</w:p>", `${run}</w:p>`)
+          : block.xml;
+        result = replaceNth(result, block.xml, taggedBlock);
+      } else if (i === childEndIdx) {
+        const tag = escapeXml(`{/${nested.name}}`);
+        const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+        const taggedBlock = block.xml.includes("</w:p>")
+          ? block.xml.replace("</w:p>", `${run}</w:p>`)
+          : block.xml;
+        result = replaceNth(result, block.xml, taggedBlock);
+      } else if (i === range.length - 1) {
+        const taggedValue = `{/${loop.name}}`;
+        result = replaceNth(
+          result,
+          block.xml,
+          replaceTextRuns(block.xml, taggedValue),
+        );
+      } else if (!inChildRange) {
+        result = replaceNth(result, block.xml, "");
+      }
+    }
   }
 
   return result;

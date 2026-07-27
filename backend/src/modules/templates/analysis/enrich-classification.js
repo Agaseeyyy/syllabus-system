@@ -20,6 +20,7 @@ function enrichClassification(result, semanticStructure) {
   pruneDuplicateVariables(result);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
+  nestChildListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
@@ -182,6 +183,93 @@ function addMissedListLoops(result, semanticStructure) {
       reason: "Detected repeated list items in the DOCX structure.",
     });
   }
+}
+
+function nestChildListLoops(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const blockLoops = (result.loops ?? []).filter(
+    (loop) => loop.source?.startBlockId && loop.source?.endBlockId,
+  );
+  if (blockLoops.length === 0) return;
+
+  const sectionOrder = sections.map((s) => s.blockId);
+
+  for (const loop of blockLoops) {
+    if (loop.nestedLoops?.length) continue;
+
+    const startIdx = sectionOrder.indexOf(loop.source.startBlockId);
+    const endIdx = sectionOrder.indexOf(loop.source.endBlockId);
+    if (startIdx === -1 || endIdx === -1) continue;
+
+    const parentSections = sections.slice(startIdx, endIdx + 1);
+    if (parentSections.length < 2) continue;
+
+    const listItems = parentSections.filter(
+      (s) => s.type === "paragraph" && s.list,
+    );
+    if (listItems.length === 0) continue;
+
+    const parentIndent = getParagraphLeftIndent(listItems[listItems.length - 1]);
+    if (parentIndent === null) continue;
+
+    const childParagraphs = parentSections.filter((s) => {
+      if (s.type !== "paragraph" || s.list) return false;
+      const indent = getParagraphLeftIndent(s);
+      return indent !== null && indent > parentIndent;
+    });
+
+    if (childParagraphs.length === 0) continue;
+
+    const childStart = childParagraphs[0].blockId;
+    const childEnd = childParagraphs[childParagraphs.length - 1].blockId;
+
+    const childLabel = extractChildListLabel(childParagraphs);
+    const childBaseName = normalizeName(childLabel || `${loop.name}_sub_items`);
+    const childName = uniqueLoopName(result, childBaseName);
+    const childFieldName = singularizeName(childName);
+
+    const nestedLoop = {
+      name: childName,
+      label: childLabel,
+      source: {
+        startBlockId: childStart,
+        endBlockId: childEnd,
+        loopOver: "list",
+      },
+      minRows: 0,
+      maxRows: childParagraphs.length + 5,
+      fields: [
+        {
+          name: childFieldName,
+          label: childLabel ? singularizeLabel(childLabel) : "Sub Item",
+          locked: false,
+        },
+      ],
+      reason: "Detected nested child items under parent list.",
+    };
+
+    loop.nestedLoops = [nestedLoop];
+  }
+}
+
+function getParagraphLeftIndent(section) {
+  const html = section.fullHtml || "";
+  const cssMatch = html.match(/padding-left:\s*(\d+)px/);
+  if (cssMatch) return parseInt(cssMatch[1], 10);
+
+  const xmlMatch = html.match(/<w:ind\b[^>]*w:left="(\d+)"/);
+  return xmlMatch ? parseInt(xmlMatch[1], 10) : null;
+}
+
+function extractChildListLabel(childParagraphs) {
+  for (const para of childParagraphs) {
+    const text = para.fullText || para.text || "";
+    const match = text.match(/^[\d.]+\.\s*/);
+    if (match) {
+      return text.replace(match[0], "").substring(0, 40).trim();
+    }
+  }
+  return childParagraphs[0]?.fullText?.substring(0, 40)?.trim() || "";
 }
 
 function addMissedTableLoops(result, semanticStructure) {

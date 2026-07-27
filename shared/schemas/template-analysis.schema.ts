@@ -46,7 +46,7 @@ export const SuggestedLoopFieldSchema = z.object({
   binding: z.string().optional(),
 });
 
-export const SuggestedLoopSchema = z.object({
+export const SuggestedLoopSchema: z.ZodType<any> = z.object({
   name: z.string(),
   label: z.string().optional(),
   source: z
@@ -66,6 +66,7 @@ export const SuggestedLoopSchema = z.object({
   minRows: z.number().optional(),
   maxRows: z.number().optional(),
   fields: z.array(SuggestedLoopFieldSchema),
+  nestedLoops: z.lazy(() => z.array(SuggestedLoopSchema)).optional(),
   reason: z.string(),
 });
 
