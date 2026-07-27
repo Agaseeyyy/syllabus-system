@@ -22,7 +22,7 @@ async function analyzeTemplateStructure(semanticStructure) {
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.6,
-      topP: 0.9,
+      topP: 0.8,
       maxTokens: 16000,
       maxRetries: 3,
       abortSignal: AbortSignal.timeout(300_000),

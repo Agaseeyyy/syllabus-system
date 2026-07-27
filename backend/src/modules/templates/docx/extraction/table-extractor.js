@@ -9,6 +9,10 @@ const { MAX_TEXT_LENGTH } = require("../../utils/constants");
  *
  * Always returns a section (even for tables without rows) so that
  * callers can preserve table positions in the semantic structure.
+ *
+ * Grid columns are expanded from gridSpan so that headerTexts and
+ * cellPreview always have a consistent column count matching the
+ * underlying grid.
  */
 function extractTable(blockXml, tableCount, position, options = {}) {
   const includeFullText = Boolean(options.includeFullText);
@@ -21,19 +25,34 @@ function extractTable(blockXml, tableCount, position, options = {}) {
     cells.map((cellXml) => normalizeText(extractText(cellXml))),
   );
 
+  const expandedRows = rowCells.map((cells) => expandGridSpanCells(cells));
+  const expandedTextRows = expandedRows.map((row) =>
+    row.map((cellXml) => normalizeText(extractText(cellXml))),
+  );
+  const rawCellGridSpans = rowCells.map((cells) =>
+    cells.map((cellXml) => {
+      const match = cellXml.match(/<w:gridSpan\s+w:val="(\d+)"/);
+      return match ? parseInt(match[1], 10) : 1;
+    }),
+  );
+
+  const cols = Math.max(0, ...expandedTextRows.map((row) => row.length));
+  const headerRow = detectHeaderRow(expandedTextRows);
+
   return {
     id,
     blockId: id,
     type: "table",
-    rows: tableRows.length,
-    cols: Math.max(0, ...tableRows.map((row) => row.length)),
-    headerTexts: detectHeaderRow(tableRows).map(truncate),
-    cellPreview: tableRows.slice(0, 5).map((row) => row.map(truncate)),
-    fullRows: includeFullText ? tableRows : undefined,
+    rows: expandedTextRows.length,
+    cols,
+    headerTexts: headerRow.map(truncate),
+    cellPreview: expandedTextRows.slice(0, 5).map((row) => row.map(truncate)),
+    fullRows: includeFullText ? expandedTextRows : undefined,
     fullRowsHtml: includeFullText
-      ? rowCells.map((cells) => cells.map(extractHtml))
+      ? expandedRows.map((row) => row.map(extractHtml))
       : undefined,
-    repeatable: tableRows.length > 2,
+    rawCellGridSpans,
+    repeatable: expandedTextRows.length > 2,
     position,
     xml: includeXml ? blockXml : undefined,
   };
@@ -67,6 +86,27 @@ function detectHeaderRow(rows) {
 function truncate(text) {
   if (text.length <= MAX_TEXT_LENGTH) return text;
   return `${text.slice(0, MAX_TEXT_LENGTH)}...`;
+}
+
+function expandGridSpanCells(cells) {
+  const expanded = [];
+  for (const cellXml of cells) {
+    const gridSpan = parseInt(
+      (cellXml.match(/<w:gridSpan\s+w:val="(\d+)"/) || [, "1"])[1],
+      10,
+    );
+    expanded.push(cellXml);
+    for (let i = 1; i < gridSpan; i++) {
+      const emptyCell = cellXml
+        .replace(/<w:t[^>]*>[^<]*<\/w:t>/g, "")
+        .replace(
+          /<w:gridSpan\s+w:val="\d+"/,
+          '<w:gridSpan w:val="1"',
+        );
+      expanded.push(emptyCell);
+    }
+  }
+  return expanded;
 }
 
 module.exports = {

@@ -40,6 +40,20 @@ function blockOrder(blockId) {
   return Number.parseInt(String(blockId ?? "").replace(/^\D+/, ""), 10) || 0;
 }
 
+function buildGridToRawMapping(cells) {
+  const mapping = [];
+  for (let i = 0; i < cells.length; i++) {
+    const gridSpan = parseInt(
+      (cells[i].match(/<w:gridSpan\s+w:val="(\d+)"/) || ["", "1"])[1],
+      10,
+    );
+    for (let g = 0; g < gridSpan; g++) {
+      mapping.push(i);
+    }
+  }
+  return mapping;
+}
+
 function replaceTableRows(tableXml, rows) {
   const firstRow = tableXml.indexOf("<w:tr");
   const lastRowEnd = tableXml.lastIndexOf("</w:tr>");
@@ -58,17 +72,22 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
     const cells = extractCells(rowXml);
     if (cells.length === 0) return tableXml;
 
+    const gridToRaw = buildGridToRawMapping(cells);
     const fieldsByCell = new Map();
     for (const field of loop.fields ?? []) {
       if (
         !field?.name ||
+        isTemplateControlField(field.name) ||
         !Number.isInteger(field.cellIndex) ||
-        field.cellIndex < 0 ||
-        field.cellIndex >= cells.length
+        field.cellIndex < 0
       ) {
         continue;
       }
-      fieldsByCell.set(field.cellIndex, `{${field.name}}`);
+      const rawIdx = gridToRaw[field.cellIndex];
+      if (rawIdx === undefined || rawIdx >= cells.length) continue;
+      if (!fieldsByCell.has(rawIdx)) {
+        fieldsByCell.set(rawIdx, `{${field.name}}`);
+      }
     }
     if (fieldsByCell.size === 0) return tableXml;
 

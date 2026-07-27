@@ -15,12 +15,14 @@ const {
 const { isTableInstructionLoop } = require("../structure/rendering");
 
 function enrichClassification(result, semanticStructure) {
+  pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
   pruneDuplicateVariables(result);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
+  pruneGridSpanConflicts(result, semanticStructure);
   addRowConditionControlFields(result, semanticStructure);
   propagateVariableSources(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
@@ -52,6 +54,72 @@ function pruneDuplicateVariables(result) {
     seen.add(key);
     return true;
   });
+}
+
+function pruneDuplicateLoops(result) {
+  const byTableBlock = new Map();
+  const kept = [];
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) {
+      kept.push(loop);
+      continue;
+    }
+    const existing = byTableBlock.get(tableBlockId);
+    if (!existing) {
+      byTableBlock.set(tableBlockId, loop);
+      kept.push(loop);
+    } else {
+      const moreFields =
+        (loop.fields?.length ?? 0) > (existing.fields?.length ?? 0);
+      if (moreFields) {
+        kept.splice(kept.indexOf(existing), 1, loop);
+        byTableBlock.set(tableBlockId, loop);
+      }
+    }
+  }
+  result.loops = kept;
+}
+
+function pruneGridSpanConflicts(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+
+    const table = sections.find(
+      (section) => section.blockId === tableBlockId,
+    );
+    if (!table || !Array.isArray(table.rawCellGridSpans)) continue;
+
+    const rowIndex = Number.isInteger(loop.source.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : 1;
+    const spans = table.rawCellGridSpans[rowIndex];
+    if (!Array.isArray(spans)) continue;
+
+    const rawCount = spans.length;
+    const expandedToRaw = [];
+    for (let raw = 0; raw < spans.length; raw++) {
+      for (let g = 0; g < spans[raw]; g++) {
+        expandedToRaw.push(raw);
+      }
+    }
+
+    const claimedRawCells = new Set();
+    loop.fields = (loop.fields ?? []).filter((field) => {
+      if (!Number.isInteger(field.cellIndex) || field.cellIndex < 0) return true;
+      if (field.cellIndex >= expandedToRaw.length) return false;
+      const rawIdx = expandedToRaw[field.cellIndex];
+      if (claimedRawCells.has(rawIdx)) return false;
+      claimedRawCells.add(rawIdx);
+      return true;
+    });
+  }
+
+  result.loops = (result.loops ?? []).filter(
+    (loop) => (loop.fields ?? []).length > 0,
+  );
 }
 
 function addMissedListLoops(result, semanticStructure) {
