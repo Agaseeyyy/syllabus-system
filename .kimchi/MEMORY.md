@@ -89,17 +89,23 @@ All 3 PDFs extracted and used as format ground truth:
 9. **Walk bug fix**: Only extracted strings from array items — resources stored as `[{"reference_text": "..."}]` have strings as direct dict values. Added string-value extraction. Verified: 11 matched.
 10. **`generateOutlineFirst` return path**: Added `referenceCheck` — retrieves books and verifies on combined suggestion.
 
-### Phase 3 — Format Alignment (latest)
+### Phase 3 — Format Alignment
 **File**: `prompts.js`
 
 11. **CO format**: Removed inline PO annotations. `"CO1: [verb + outcome]"` only.
 12. **CO verbs**: Lowered Bloom's — removed Design, Develop, Implement, Evaluate, Create. Kept Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform.
-13. **Assessment tasks**: Rule for brief categorical labels only. No descriptions.
-14. **TLA entries**: Rule for brief categorical labels. No sentences.
+13. **Assessment tasks**: Rule for brief categorical labels only. No descriptions. Later updated to 2-4 newline-separated labels per row, reused across rows.
+14. **TLA entries**: Rule for brief categorical labels. No sentences. Later updated to 3-5 newline-separated labels per row for Onsite, 0-2 for Offsite (can be empty).
 15. **LO count**: Target 3-5 per row.
 16. **Week grouping relaxed**: "single-week rows acceptable when focused depth needed"
 17. **Course Reqs 2-sentence**: Exactly 2 sentences with example format. Exempted from conciseness rule.
 18. **Conciseness scoped**: Does not apply to Course Requirement descriptions.
+19. **TLM-assessment alignment**: TLM assessment column must include "Midterm Project" (+ optional "Midterm Examination") in the midterm row, and "Final Project" (+ optional "Final Examination") in the last instructional row. Course Requirements time frames must align with TLM weeks.
+20. **TLA/assessment density**: Changed from 1 label per row to 3-5 TLA labels and 2-4 assessment labels per row (matching PDF pattern).
+21. **Separator**: Changed from comma-separated to newline-separated (PDFs use line breaks).
+
+### Infra
+22. **Gitignore**: Added `*.pdf`, `it317.txt`, `it3111.txt`, `itec321.txt` to prevent PDFs from being committed.
 
 ## Courses Created for Testing
 - IT 317 — `cms5349pu0000v5sen2abern6`

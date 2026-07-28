@@ -99,10 +99,14 @@ ASSESSMENTS & REQUIREMENTS:
   Interactive Quiz/Q&A
   Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
-- Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]". The description should name the specific technology stack and what the project demonstrates.
+- Course Requirement format per grading period: "[Project Name] – [Sentence 1]. [Sentence 2]." Example:
+  "Web Front-End Development – A responsive, interactive website using HTML, CSS, and EJS for dynamic client-side templating. This project focuses on mastering the front-end user experience."
+- If a grading period includes both a written examination and a project, combine their names:
+  "Midterm Examination + Midterm Project – [Sentence 1]. [Sentence 2]."
+- The project name must be a short descriptive title, not "Midterm Project" or "Final Project" as the prefix. Do NOT use "Project/Exam/Performance:" as a prefix — that is not the format used by the institution.
 - CRITICAL: Course Requirement descriptions MUST be exactly 2 full sentences. Example format:
-  "Midterm Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
-  "Final Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
+  "Web Front-End Development – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
+  "Full-Stack Web Application – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
   Do NOT write 1 sentence. Do NOT write 3+ sentences. Exactly 2.
 
 GRADING SYSTEM (when your template has grading fields):
