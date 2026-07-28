@@ -919,6 +919,8 @@ function verifyGeneratedReferences(suggestion, retrievedBooks) {
         }
       } else if (typeof val === "object" && val !== null) {
         walk(val, depth + 1);
+      } else if (typeof val === "string" && val.length > 20 && /\d{4}/.test(val)) {
+        refStrings.push(val);
       }
     }
   };
