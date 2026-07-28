@@ -41,12 +41,14 @@ export function mergeEditedStructureIntoClassification(
   structure: any,
   lockedFields: Record<string, unknown>,
 ) {
-  const originalVariables = new Map<string, any>(
-    (classification.variables ?? []).map((variable: any) => [
-      variable.name,
-      variable,
-    ]),
-  );
+  const originalVariables = new Map<string, any[]>();
+  for (const variable of classification.variables ?? []) {
+    const key = variable.name;
+    if (!originalVariables.has(key)) {
+      originalVariables.set(key, []);
+    }
+    originalVariables.get(key)!.push(variable);
+  }
   const originalLoops = new Map<string, any>(
     (classification.loops ?? []).map((loop: any) => [loop.name, loop]),
   );
@@ -54,11 +56,12 @@ export function mergeEditedStructureIntoClassification(
   return {
     ...classification,
     variables: (structure.variables ?? []).flatMap((variable: any) => {
-      const original = originalVariables.get(variable.name);
-      if (!original?.source) return [];
+      const originals = originalVariables.get(variable.name);
+      if (!originals) return [];
 
-      return [
-        {
+      return originals
+        .filter((original) => original?.source)
+        .map((original) => ({
           ...original,
           name: variable.name,
           locked: Boolean(variable.locked),
@@ -67,8 +70,7 @@ export function mergeEditedStructureIntoClassification(
           binding: variable.locked
             ? original.binding || "locked_value"
             : "user_input",
-        },
-      ];
+        }));
     }),
     loops: (structure.loops ?? []).flatMap((loop: any) => {
       const original = originalLoops.get(loop.name);
