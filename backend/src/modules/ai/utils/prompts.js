@@ -83,7 +83,10 @@ TOPICS / COURSE CONTENT (multi-line text fields):
   ▪ Subtopic three
 
 ASSESSMENTS & REQUIREMENTS:
-- The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. The institution uses a two-period term only.
+- The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period.
+- The TLM assessment column MUST include "Midterm Project" (and optionally "Midterm Examination") as items in the row covering the midterm period (the row just before or at the CARE week).
+- The TLM assessment column MUST include "Final Project" (and optionally "Final Examination") as items in the last instructional row before the final CARE week.
+- Course Requirements time frames MUST align with the TLM weeks where these projects appear.
 - TLM Assessment column entries must be 2-4 newline-separated labels per row, e.g.:
   Participation
   Learning Activity
@@ -96,7 +99,7 @@ ASSESSMENTS & REQUIREMENTS:
   Interactive Quiz/Q&A
   Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
-- Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
+- Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]". The description should name the specific technology stack and what the project demonstrates.
 - CRITICAL: Course Requirement descriptions MUST be exactly 2 full sentences. Example format:
   "Midterm Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
   "Final Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
