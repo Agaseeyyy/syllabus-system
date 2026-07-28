@@ -127,7 +127,7 @@ export function mergeEditedStructureIntoClassification(
               {
                 ...(originalField ?? {}),
                 name: field.name,
-                label: field.label ?? originalField?.label,
+                label: originalField?.label ?? field.name,
                 cellIndex: field.cellIndex ?? originalField?.cellIndex,
                 binding: field.binding ?? originalField?.binding,
                 richText: field.richText ?? originalField?.richText,
