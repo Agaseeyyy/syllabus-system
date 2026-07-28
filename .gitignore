@@ -23,3 +23,7 @@ kimchi-session-*.html
 .worktrees/
 BACKEND_CHANGES.md
 docs/
+*.pdf
+it317.txt
+it3111.txt
+itec321.txt
