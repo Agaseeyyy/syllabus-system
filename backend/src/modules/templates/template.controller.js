@@ -139,7 +139,6 @@ async function exportSyllabus(req, res, next) {
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.end(Buffer.from(buffer));
   } catch (err) {
-    console.error(err);
     next(err);
   }
 }
@@ -224,23 +223,6 @@ async function applyTags(req, res, next) {
     next(err);
   }
 }
-
-module.exports = {
-  list,
-  getTemplateById,
-  store,
-  destroy,
-  getLockedFields,
-  getStructureAndLockedFields,
-  configureStructure,
-  updateLockedFields,
-  exportSyllabus,
-  analyze,
-  compile,
-  applyTags,
-  downloadTemplate,
-};
-
 /**
  * GET /:id/download
  * Download the active template DOCX file.
@@ -274,3 +256,19 @@ async function downloadTemplate(req, res, next) {
     next(err);
   }
 }
+
+module.exports = {
+  list,
+  getTemplateById,
+  store,
+  destroy,
+  getLockedFields,
+  getStructureAndLockedFields,
+  configureStructure,
+  updateLockedFields,
+  exportSyllabus,
+  analyze,
+  compile,
+  applyTags,
+  downloadTemplate,
+};

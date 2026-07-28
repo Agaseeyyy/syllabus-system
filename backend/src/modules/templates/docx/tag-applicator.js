@@ -8,17 +8,6 @@ const { applyVariables } = require("./variable-applicator");
 const { escapeXml } = require("./xml-text-replacer");
 const { TEMPLATE_COMPILED_SUFFIX } = require("../utils/constants");
 
-// Matches a run that has <w:tab/> but no <w:t> (pure-tab run — no visible text content).
-const PURE_TAB_RUN_RE =
-  /<w:r\b[^>]*>(?:(?!<w:t\b)[\s\S])*?<w:tab\s*\/>(?:(?!<w:t\b)(?:(?!<\/w:r>)[\s\S]))*?<\/w:r>/g;
-
-// Matches a run where <w:tab/> appears BEFORE any <w:t> — a "leading tab" fused into
-// a text run (e.g. <w:r><w:rPr/><w:tab/><w:t>Reviewed:</w:t></w:r>).
-// Group 1: run open tag. Group 2: optional <w:rPr>. Group 3: remainder up to </w:r>.
-// The rPr group is bounded by (?:(?!</w:r>) to prevent crossing run boundaries.
-const LEADING_TAB_IN_RUN_RE =
-  /(<w:r\b[^>]*>)((?:<w:rPr>(?:(?!<\/w:r>)[\s\S])*?<\/w:rPr>)?)<w:tab\/>((?=[\s\S]*?<w:t\b)(?:(?!<\/w:r>)[\s\S])*<\/w:r>)/g;
-
 async function applyTagsToDocx(filePath, classification) {
   const content = fs.readFileSync(filePath, "binary");
   const zip = new PizZip(content);

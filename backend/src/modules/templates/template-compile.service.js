@@ -59,14 +59,6 @@ async function compileTemplate(id, classification) {
   assertCompiledStructure(expectedStructure, extractedStructure);
 
   const lockedFields = buildLockedFields(classification);
-  console.log(
-    "[template.service] compile classification.lockedFields:",
-    JSON.stringify(classification.lockedFields ?? {}, null, 2),
-  );
-  console.log(
-    "[template.service] compile saved lockedFields:",
-    JSON.stringify(lockedFields, null, 2),
-  );
 
   return prisma.template.update({
     where: { id },
