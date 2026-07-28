@@ -18,6 +18,7 @@ function enrichClassification(result, semanticStructure) {
   pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
   pruneDuplicateVariables(result);
+  resolveDuplicateVariableNames(result, semanticStructure);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
   nestChildListLoops(result, semanticStructure);
@@ -58,6 +59,62 @@ function pruneDuplicateVariables(result) {
     seen.add(key);
     return true;
   });
+}
+
+function resolveDuplicateVariableNames(result, semanticStructure) {
+  const seen = {};
+  const resolved = [];
+  const sections = semanticStructure.sections ?? [];
+  for (const variable of result.variables ?? []) {
+    const name = variable.name;
+    if (!seen[name]) {
+      seen[name] = 1;
+      resolved.push(variable);
+    } else {
+      seen[name] += 1;
+      const existingNames = resolved.map((v) => v.name);
+      const contextName = deriveDuplicateVariableName(variable, sections, existingNames);
+      variable.name = contextName;
+      resolved.push(variable);
+    }
+  }
+  result.variables = resolved;
+}
+
+function deriveDuplicateVariableName(variable, sections, existingNames) {
+  const blockId = variable.source?.blockId;
+  const section = blockId ? sections.find((s) => s.blockId === blockId) : null;
+
+  const labelSuffix = variable.label?.match(/\((.+?)\)/)?.[1];
+  if (labelSuffix) {
+    const baseName = normalizeName(labelSuffix);
+    const candidate = `${variable.name}_${baseName}`;
+    if (!existingNames.includes(candidate)) return candidate;
+  }
+
+  if (section) {
+    const text = section.fullText ?? section.text ?? "";
+    const labelMatch = text.match(/^([A-Z\s&/,-]+?)\s*:/);
+    if (labelMatch) {
+      const candidate = normalizeName(labelMatch[1].trim());
+      if (candidate !== variable.name && !existingNames.includes(candidate)) {
+        return candidate;
+      }
+    }
+
+    const clusters = section.textClusters;
+    if (Array.isArray(clusters) && clusters.length > 1) {
+      const clusterLabel = String(clusters[0] ?? "").trim();
+      if (clusterLabel && !clusterLabel.startsWith(":")) {
+        const candidate = normalizeName(clusterLabel);
+        if (candidate !== variable.name && !existingNames.includes(candidate)) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  return uniqueFieldName(existingNames, `${variable.name}_section`);
 }
 
 function pruneDuplicateLoops(result) {
@@ -712,7 +769,7 @@ function propagateVariableSources(result, semanticStructure) {
       if (existingBlockIds.has(para.blockId)) continue;
 
       const paraText = (para.fullText ?? para.text ?? "").trim();
-      if (paraText.toLowerCase() === normalizedValue) {
+      if (paraText.toLowerCase() === normalizedValue || extractValueAfterLabel(paraText).toLowerCase() === normalizedValue) {
         existingBlockIds.add(para.blockId);
         additions.push({
           ...variable,
