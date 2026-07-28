@@ -865,6 +865,22 @@ async function generateOutlineFirst(params) {
     ...seg3Result.suggestion,
   };
 
+  // Run reference verification on the combined suggestion
+  let referenceCheck = { verified: 0, unverified: 0, warnings: [] };
+  if (structure.loops?.some((l) => /reference|resource/i.test(l.name))) {
+    const programNames = (context.programs ?? []).map((p) => p.name).join(", ");
+    const retrieved = await retrieveReferenceBooks(
+      context.course?.title,
+      context.effectiveCourseDescription || courseDescription,
+      programNames,
+      25,
+    );
+    referenceCheck = verifyGeneratedReferences(finalSuggestion, retrieved);
+    if (referenceCheck.warnings.length > 0) {
+      console.warn(`[ai.service] ${referenceCheck.warnings.length} reference(s) may not be in catalog`);
+    }
+  }
+
   return {
     mode: "full",
     suggestion: finalSuggestion,
@@ -880,6 +896,7 @@ async function generateOutlineFirst(params) {
       ...(seg2Result.books ?? []),
       ...(seg3Result.books ?? []),
     ],
+    referenceCheck,
   };
 }
 
