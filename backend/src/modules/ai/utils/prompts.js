@@ -47,7 +47,7 @@ CRITICAL OUTPUT RULES:
 - Do not wrap the output in markdown.
 - Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
 - ANTI-REPETITION: Do NOT repeat sentences, phrases, or objectives. Keep learning objectives, course content, and activities short, distinct, and progressive across weeks. Do not copy-paste lines.
-- CONCISENESS: Keep all text fields (especially references, grading system descriptions, and course requirements) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line.
+- CONCISENESS: Keep all text fields (especially references and grading system descriptions) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line. Note: this rule does NOT apply to Course Requirement descriptions — they must follow the length rule below.
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
@@ -88,7 +88,10 @@ ASSESSMENTS & REQUIREMENTS:
 - TLA (Teaching-Learning Activities) entries in Onsite/Offsite columns must be brief categorical labels — e.g., "Live Lecture", "Group Discussion", "Module-Based Learning", "Interactive Quiz/Q&A", "Problem-Based Learning", "Assigned Reading", "Class Solution and Consequence", "Self-Paced Learning", "Virtual Consultation". Do NOT write descriptive sentences.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
-- CRITICAL: Each requirements field description MUST be exactly 2 to 3 full sentences in length. Do NOT make them shorter than 2 sentences.
+- CRITICAL: Course Requirement descriptions MUST be exactly 2 full sentences. Example format:
+  "Midterm Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
+  "Final Project: [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
+  Do NOT write 1 sentence. Do NOT write 3+ sentences. Exactly 2.
 
 GRADING SYSTEM (when your template has grading fields):
 - Use two-period grading: Midterm and Finals only.
