@@ -84,8 +84,8 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. The institution uses a two-period term only.
-- Assessment task labels in TLM assessment columns must be brief categorical labels only — e.g., "Quiz", "Learning Task", "Participation", "Lab Exercise", "Unit Test". Do NOT add descriptions, explanations, or sentences.
-- TLA (Teaching-Learning Activities) entries in Onsite/Offsite columns must be brief categorical labels — e.g., "Live Lecture", "Group Discussion", "Module-Based Learning", "Interactive Quiz/Q&A", "Problem-Based Learning", "Assigned Reading", "Class Solution and Consequence", "Self-Paced Learning", "Virtual Consultation". Do NOT write descriptive sentences.
+- TLM Assessment column entries must be 2-4 comma-separated labels per row, e.g., "Participation, Learning Activity, Quiz". Reuse the same short set of labels (2-4 items) across most rows rather than varying per row. Add exam or project labels only when the row is an exam/project milestone. Do NOT add descriptions, explanations, or sentences.
+- TLM TLA (Onsite/Offsite) column entries must be 3-5 comma-separated labels per row for Onsite, e.g., "Live Lecture, Module-Based Learning, Assigned Reading, Interactive Quiz/Q&A". Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
 - CRITICAL: Course Requirement descriptions MUST be exactly 2 full sentences. Example format:

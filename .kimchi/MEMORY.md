@@ -9,97 +9,137 @@
 - Vercel AI SDK with `json_object` fallback for DeepSeek
 - PostgreSQL + pgvector for reference books
 
-## Reference Syllabi Analyzed
-1. IT 317 — System Integration & Architecture (older format, Feb 2023)
-2. IT 3111 — Information Assurance & Security 1 (mid-era, Feb 2023)
-3. ITEC 321 — Web Systems and Technologies 3 (newest, ISO 9001:2015)
+## Reference Syllabi Analyzed (Full Text)
+All 3 PDFs extracted and used as format ground truth:
+
+1. **IT 317** — System Integration & Architecture (older CSPC format, Feb 2023)
+   - 11 COs, no inline PO annotations
+   - 9 TLM rows (no CARE weeks — Week 9 = "Midterm Examination (Onsite)")
+   - Week grouping: Week 1 solo, Weeks 2-3, 4-5, 6-8, 10-11, 12-13, 14-15, 16-18
+   - Assessment tasks: "Quiz", "Learning Task", "Participation", "Unit Test"
+   - TLA style: "Face-to-Face discussion", "Brainstorming", "Buzz Session", "Group Dynamics"
+   - Course Reqs: Midterm (Concept Paper) + Finals (Enterprise Architecture Proposal)
+
+2. **IT 3111** — Information Assurance & Security 1 (mid-era, Feb 2023)
+   - 7 COs, no inline PO annotations
+   - 9 TLM rows (no CARE weeks)
+   - Week grouping: Week 1 solo, Week 2 solo, Weeks 3-4, 5-7, 8-9, 10 solo, 11-12, 13-15, 16-18
+   - Assessment tasks: "Quiz", "Learning Task", "Participation", "Lab Exercise"
+   - Grading: 40/30/30 with MG/TFG/FG formulas
+
+3. **ITEC 321** — Web Systems and Technologies 3 (newest ISO 9001:2015 format)
+   - 7 COs, no inline PO annotations
+   - 10+2 CARE TLM rows (CARE at Week 9 and 18)
+   - Week grouping: Week 1 solo, Weeks 2-3, Week 4 solo, Weeks 5-6, 7-8, CARE 9, 10-11, 12 solo, 13-14, 15-16, 17 solo, CARE 18
+   - Assessment: "Participation", "Learning Activity", "Quiz"
+   - TLA: "Live Lecture", "Module-Based Learning", "Class Solution and Consequence", "Problem-Based Learning"
+   - Course Reqs: 2 sentences each (what + demonstrates)
+
+### Common Patterns Across All 3
+| Aspect | Pattern |
+|---|---|
+| CO format | `CO1: [Bloom's verb + outcome]` — no inline PO annotations |
+| CO verbs used | Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform, Explore |
+| CO verbs avoided | Design, Develop, Implement, Evaluate, Create (rarely used at CO level) |
+| LOs per row | 3–5 |
+| Assessment tasks | Brief labels: "Quiz", "Learning Task", "Participation", "Lab Exercise", "Unit Test" |
+| TLA onsite | Categorical: "Live Lecture", "Group Discussion", "Lecture", "Brainstorming", "Module-Based Learning" |
+| TLA offsite | "Self-Paced Learning", "Module-Based Learning", "Virtual Consultation" |
+| Course Reqs | 2 sentences: [what student builds] + [what it demonstrates/assesses] |
+| Grading | 40/30/30 (Class Standing 40%, Exam 30%, Project 30%) with MG/TFG/FG formulas |
+| CO count | 7–12 |
+| TLM rows | 8–14 |
+| Week grouping | Mix: Week 1 always solo, some singles, most grouped 2-3 weeks |
+| Course contents | Bullet format (▪) with topic → subtopics |
 
 ## Key Files
-- `backend/src/modules/ai/ai.service.js` — Main orchestration (1026L)
-- `backend/src/modules/ai/utils/prompts.js` — System + syllabus prompts
+- `backend/src/modules/ai/ai.service.js` — Main orchestration
+- `backend/src/modules/ai/utils/prompts.js` — System + syllabus prompts (191L)
 - `backend/src/modules/ai/llm/client.js` — Model resolution + provider setup
 - `backend/src/modules/ai/llm/model-pool.js` — Live model pool (Groq + Google)
 - `backend/src/modules/ai/queue.js` — Rate-limit + TPM budget queue
 - `backend/src/modules/book-lookup/bookLookup.service.js` — Reference retrieval
 - `backend/src/modules/book-lookup/infrastructure/rag.js` — PDF/HTML ingestion
 - `backend/src/modules/book-lookup/embedding.repository.js` — pgvector queries
+- `.kimchi/docs/syllabus-generation-optimization-plan.md` — Full plan document
 
 ## Key Decisions
 1. Keep prompt changes generalist (not course/program-specific)
-2. Use the 3 analyzed syllabi as acceptance criteria, not templates
+2. Use the 3 analyzed syllabi as format acceptance criteria
 3. Add env vars for flexi-learning percentages instead of hardcoding
-4. Post-generation reference verification is optional (Phase 2)
+4. Post-generation reference verification is integrated
 
 ## Changes Made
 
-### Phase 1 — Prompt Improvements (2026-07-29)
-**Files**: `backend/src/modules/ai/utils/prompts.js`, `backend/src/modules/ai/ai.service.js`
+### Phase 1 — Prompt Improvements
+**Files**: `prompts.js`, `ai.service.js`
 
-#### prompts.js
-1. **Week grouping rule**: Added "Never exceed 4 weeks per group. After Week 1, always group at least 2 weeks per instructional row."
+1. **Week grouping rule**: Added "Never exceed 4 weeks per group. After Week 1, always group at least 2 weeks per instructional row." — later relaxed
 2. **Course contents format**: Added bullet format (▪) with example
-3. **CO count range**: Updated from "up to 10" to "up to 15 outcomes"
-4. **Grading formula guidance**: Added full computation formulas (40/30/30 + (MG+TFG)/2)
-5. **Reference rules**: Added "Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim."
-6. **Flexi-learning split**: Added `onsitePct`/`offsitePct` to syllabus prompt context
+3. **CO count range**: "up to 10" → "up to 15 outcomes"
+4. **Grading formulas**: Added 40/30/30 + (MG+TFG)/2
+5. **Reference rules**: Added verbatim matching requirement
+6. **Flexi-learning split**: Added `onsitePct`/`offsitePct` context
+7. **`SYLLABUS_ONSITE_PCT` env var**: Default 70, `offsitePct = 100 - onsitePct`
 
-#### ai.service.js
-7. **`SYLLABUS_ONSITE_PCT` env var**: Added (default 70) → computes `offsitePct = 100 - onsitePct`
+### Phase 2 — Reference Verification
+**File**: `ai.service.js`
 
-### Phase 2 — Reference Verification (2026-07-29)
-**File**: `backend/src/modules/ai/ai.service.js`
-8. **`verifyGeneratedReferences()`**: Deep-walks suggestion for citation strings, fuzzy-matches against retrieved books. In response as `referenceCheck`.
+8. **`verifyGeneratedReferences()`**: Deep-walks suggestion for citation strings, fuzzy-matches against retrieved books. Returns `{verified, unverified, warnings}`.
+9. **Walk bug fix**: Only extracted strings from array items — resources stored as `[{"reference_text": "..."}]` have strings as direct dict values. Added string-value extraction. Verified: 11 matched.
+10. **`generateOutlineFirst` return path**: Added `referenceCheck` — retrieves books and verifies on combined suggestion.
 
-### Courses Created for Testing (2026-07-29)
-- IT 317 (System Integration and Architecture) — cms5349pu0000v5sen2abern6
-- IT 3111 (Information Assurance and Security 1) — cms534giq0004v5sebctqbkui
-- ITEC 321 (Web Systems and Technologies 3) — cmrnnic1f0000yfse2v51ca4w (pre-existing)
+### Phase 3 — Format Alignment (latest)
+**File**: `prompts.js`
 
-## Test Results (2026-07-29)
+11. **CO format**: Removed inline PO annotations. `"CO1: [verb + outcome]"` only.
+12. **CO verbs**: Lowered Bloom's — removed Design, Develop, Implement, Evaluate, Create. Kept Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform.
+13. **Assessment tasks**: Rule for brief categorical labels only. No descriptions.
+14. **TLA entries**: Rule for brief categorical labels. No sentences.
+15. **LO count**: Target 3-5 per row.
+16. **Week grouping relaxed**: "single-week rows acceptable when focused depth needed"
+17. **Course Reqs 2-sentence**: Exactly 2 sentences with example format. Exempted from conciseness rule.
+18. **Conciseness scoped**: Does not apply to Course Requirement descriptions.
 
-### ITEC 321 — Web Systems and Technologies 3
+## Courses Created for Testing
+- IT 317 — `cms5349pu0000v5sen2abern6`
+- IT 3111 — `cms534giq0004v5sebctqbkui`
+- ITEC 321 — `cmrnnic1f0000yfse2v51ca4w`
+
+## Test Results (After Phase 3 — ITEC 321 generated)
 | Check | Result |
-|-------|--------|
-| TLM rows (8-14) | ✅ 11 rows |
-| Week 1 = Orientation | ✅ "Course Orientation" with VMG, policies, icebreaker |
-| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-7, 10-11, 12-13, 14-15, 16-17 |
-| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
-| Single-week after W1 | ❌ Week 8 is single (should be Weeks 6-8) |
-| Contents format | ✅ Bullet (▪) format used |
-| Grading split | ✅ 40/30/30 with detailed descriptions |
-| Course Requirements | ✅ Midterm + Finals only with timeframes |
-| Resources | ✅ 10 items with proper ACM format |
+|---|---|
+| CO count | ✅ 12 |
+| CO format | ✅ Clean, no inline PO |
+| CO verbs | ✅ Explain, Recognize, Describe, Apply, Analyze, Demonstrate, Perform, Examine, Identify |
+| TLM rows | ✅ 10 (8-14 range) |
+| Week 1 orientation | ✅ |
+| Week grouping | ✅ Mix of grouped + singles |
+| CARE weeks | ✅ Week 9 + Week 18 |
+| LOs per row | ✅ 3-4 |
+| Assessment tasks | ✅ "Participation", "Lab Exercise", "Quiz", "Unit Test", "Learning Task" |
+| TLA onsite | ✅ "Live Lecture", "Interactive Quiz/Q&A", "Group Discussion", "Problem-Based Learning" |
+| Course Reqs | ✅ 2 sentences |
+| Resources | ✅ 12 items (off-topic — DB has no web-dev books) |
 
-### IT 317 — System Integration and Architecture
-| Check | Result |
-|-------|--------|
-| TLM rows (8-14) | ✅ 10 rows |
-| Week 1 = Orientation | ✅ "Course Orientation" with VMG, grading, policies |
-| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-8, 10-11, 12-13, 14-15, 16-17 |
-| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
-| Single-week after W1 | ✅ None |
-| Grading split | ✅ 40/30/30 |
-| Course Requirements | ✅ Midterm (Architecture Blueprint) + Finals (Integration Implementation) |
-| Resources | ✅ 10 items (ACM format) |
+### Format Gaps Closed
+| Aspect | Before | After |
+|---|---|---|
+| COs | `CO1: ... (PO1, PO2)` | `CO1: Clean text` |
+| CO verbs | Design, Implement, Develop | Explain, Identify, Apply, Analyze |
+| Assessment | "Lab exercise: Create a CLI tool" | "Lab Exercise" |
+| TLA | "Lecture on Node.js; live coding" | "Live Lecture" |
+| LOs/row | 1-3 | 3-4 |
+| Week grouping | Strict grouping | Mix |
+| Course Reqs | 1 sentence | 2 sentences |
 
-### IT 3111 — Information Assurance and Security 1
-| Check | Result |
-|-------|--------|
-| TLM rows (8-14) | ✅ 10 rows |
-| Week 1 = Orientation | ✅ "Course Orientation" with icebreaker + diagnostic quiz |
-| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-8, 10-11, 12-13, 14-15, 16-17 |
-| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
-| Single-week after W1 | ✅ None |
-| Grading split | ✅ 40/30/30 |
-| Course Requirements | ✅ Midterm (risk assessment) + Finals (security assessment) |
-| Resources | ✅ 10 items (ACM format) |
+## Known Issues
+1. **Resources off-topic**: DB catalog has no Node.js/Express/MySQL books → system returns Data Structures, IoT, Cloud Computing books. Need to seed the DB.
+2. **Reference DB connection**: `retrieveReferenceBooks` returned empty despite DB having data. Might be hitting SQLite instead of PostgreSQL.
+3. **verifyGeneratedReferences false positive**: "2025-2026 Second Semester" matches `\d{4}` regex but isn't a reference.
 
-### Known Issues
-1. **Reference DB empty**: Vector DB has no books → `retrieveReferenceBooks` returns empty list → LLM uses its own training data for references. References look realistic (real publishers, correct ACM format) but can't be DB-verified.
-2. **Single Week 8 in ITEC 321**: Prompt says "group at least 2 weeks" but ITEC 321 rendered Week 8 alone. IT 317/3111 correctly show "Weeks 6-8". May need stronger language or post-processing to enforce this.
-3. **Reference check returns 0/0**: Template loop name is "resources" not "references" → `generationIncludesReferences` doesn't trigger → `retrievedBooks` is empty → verification finds nothing to compare against. Update: add `resources` to the reference detection regex.
-
-### Pending Actions
-- [ ] Fix `generationIncludesReferences` to also match "resources" loop name
-- [ ] Add post-processing step to merge single-week rows with adjacent groups
-- [ ] Seed the reference DB with books matching these courses for proper end-to-end verification
+## Pending Actions
+- [ ] Seed reference DB with course-relevant books (Node.js, Express, MySQL, web dev)
+- [ ] Investigate `retrieveReferenceBooks` DB connection — confirm it hits PostgreSQL
+- [ ] Filter out date-string false positives in reference verification
+- [ ] Add IT 317 and IT 3111 generations to test suite for multi-course validation
