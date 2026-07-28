@@ -12,83 +12,60 @@ function fieldBindingKey(binding) {
     .replace(/[\s_-]/g, ".");
 }
 
+const COURSE_META_PATTERNS = [
+  {
+    exact: ["title", "coursename", "coursetitle", "nameofcourse", "subject", "subjecttitle", "coursesubject"],
+    match: (key) => key.includes("course") && key.includes("title"),
+    get: ({ course }) => course.title ?? "",
+  },
+  {
+    exact: ["coursecode", "code", "subjectcode", "catalognumber", "coursesnumber"],
+    match: (key) => key.includes("course") && key.includes("code"),
+    get: ({ course }) => course.courseCode ?? "",
+  },
+  {
+    exact: ["units", "lecunits", "creditunits", "numberofunits", "courseunits"],
+    match: (key) => key.endsWith("units") || (key.includes("credit") && key.includes("unit")),
+    get: ({ course }) => course.units == null ? "" : String(course.units),
+  },
+  {
+    exact: ["description", "coursedescription", "courseabstract", "overview", "courseoverview"],
+    match: (key) => key.includes("course") && key.includes("description"),
+    get: ({ curriculum }) => curriculum?.courseDescription ?? "",
+  },
+  {
+    exact: ["semester"],
+    get: ({ semester }) => semester ?? "",
+  },
+  {
+    exact: ["semestersy"],
+    get: ({ semester, academicYear }) => {
+      const short = semester === "1st Semester" ? "1st" : "2nd";
+      return `${short} Semester S/Y ${academicYear ?? ""}`.trim();
+    },
+  },
+  {
+    exact: ["academicyear", "schoolyear", "schyear"],
+    get: ({ academicYear }) => academicYear ?? "",
+  },
+  {
+    exact: ["yearlevel", "gradelevel", "studentyear", "yearlvl"],
+    get: ({ yearLevel }) => yearLevel == null ? "" : String(yearLevel),
+  },
+  {
+    exact: ["program", "programs", "programname", "degreeprogram", "courseprogram"],
+    match: (key) => key.includes("program") && key.includes("name"),
+    get: ({ curriculum }) => curriculum?.program?.name ?? "",
+  },
+];
+
 function inferCourseMetadataByVariableName(name, meta) {
   const key = normalizedMetaKey(name);
-  const { course, academicYear, semester, yearLevel, curriculum } = meta;
-
-  const titleMatch =
-    key === "title" ||
-    key === "coursename" ||
-    key === "coursetitle" ||
-    key === "nameofcourse" ||
-    key === "subject" ||
-    key === "subjecttitle" ||
-    key === "coursesubject" ||
-    (key.includes("course") && key.includes("title"));
-  if (titleMatch) return course.title ?? "";
-
-  const codeMatch =
-    key === "coursecode" ||
-    key === "code" ||
-    key === "subjectcode" ||
-    key === "catalognumber" ||
-    key === "coursesnumber" ||
-    (key.includes("course") && key.includes("code"));
-  if (codeMatch) return course.courseCode ?? "";
-
-  const unitsMatch =
-    key === "units" ||
-    key === "lecunits" ||
-    key === "creditunits" ||
-    key === "numberofunits" ||
-    key === "courseunits" ||
-    key.endsWith("units") ||
-    (key.includes("credit") && key.includes("unit"));
-  if (unitsMatch)
-    return course.units === undefined || course.units === null
-      ? ""
-      : String(course.units);
-
-  const descMatch =
-    key === "description" ||
-    key === "coursedescription" ||
-    key === "courseabstract" ||
-    key === "overview" ||
-    key === "courseoverview" ||
-    (key.includes("course") && key.includes("description"));
-  if (descMatch) return meta.curriculum?.courseDescription ?? "";
-
-  if (key === "semester") return semester ?? "";
-
-  if (key === "semestersy") {
-    const short = semester === "1st Semester" ? "1st" : "2nd";
-    return `${short} Semester S/Y ${academicYear ?? ""}`.trim();
+  for (const pattern of COURSE_META_PATTERNS) {
+    if (pattern.exact.includes(key) || (pattern.match && pattern.match(key))) {
+      return pattern.get(meta);
+    }
   }
-
-  if (key === "academicyear" || key === "schoolyear" || key === "schyear")
-    return academicYear ?? "";
-
-  if (
-    key === "yearlevel" ||
-    key === "gradelevel" ||
-    key === "studentyear" ||
-    key === "yearlvl"
-  )
-    return yearLevel === undefined || yearLevel === null
-      ? ""
-      : String(yearLevel);
-
-  const programMatch =
-    key === "program" ||
-    key === "programs" ||
-    key === "programname" ||
-    key === "degreeprogram" ||
-    key === "courseprogram" ||
-    (key.includes("program") && key.includes("name"));
-  if (programMatch) {
-    return curriculum?.program?.name ?? "";
-  }
-
   return undefined;
 }
 

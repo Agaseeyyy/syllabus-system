@@ -1,5 +1,11 @@
 const { cleanupLockedText, normalizeName } = require("./naming");
 
+const MAX_LABEL_LENGTH = 40;
+const SIGNATURE_LOOKAHEAD = 8;
+const MAX_TEXT_LENGTH = 80;
+const PERSON_NAME_UPPERCASE_RATIO = 0.65;
+const HEADING_UPPERCASE_RATIO = 0.55;
+
 function addSignatureVariables(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
 
@@ -101,7 +107,7 @@ function signatureLabels(section) {
   if (clusters.length >= 2) {
     const labels = clusters
       .map((cluster) => String(cluster ?? "").replace(/:$/, "").trim())
-      .filter((cluster) => cluster.length > 0 && cluster.length <= 40);
+      .filter((cluster) => cluster.length > 0 && cluster.length <= MAX_LABEL_LENGTH);
     if (
       labels.length >= 2 &&
       labels.some((label) => /prepared|review|approved/i.test(label))
@@ -114,7 +120,7 @@ function signatureLabels(section) {
     String(section.fullText ?? section.text ?? "").match(/[^:]+:/g) ?? [];
   const labels = matches
     .map((match) => match.replace(/:$/, "").trim())
-    .filter((label) => label.length > 0 && label.length <= 40);
+    .filter((label) => label.length > 0 && label.length <= MAX_LABEL_LENGTH);
   return labels.length >= 2 ? labels : [];
 }
 
@@ -166,7 +172,7 @@ function signatureContinuationBlocks(sections, nameSection, roleSection) {
 
   for (
     let index = roleIndex + 1;
-    index < Math.min(sections.length, roleIndex + 8);
+    index < Math.min(sections.length, roleIndex + SIGNATURE_LOOKAHEAD);
     index += 1
   ) {
     const section = sections[index];
@@ -193,14 +199,14 @@ function textClusters(section) {
 
 function looksLikePersonName(text) {
   const letters = text.replace(/[^a-zA-Z]/g, "");
-  if (!letters || text.length > 80) return false;
+  if (!letters || text.length > MAX_TEXT_LENGTH) return false;
   const uppercase = text.replace(/[^A-Z]/g, "").length;
-  return uppercase / letters.length > 0.65 && /[A-Z]{2,}/.test(text);
+  return uppercase / letters.length > PERSON_NAME_UPPERCASE_RATIO && /[A-Z]{2,}/.test(text);
 }
 
 function looksLikeRoleTitle(text) {
   return (
-    text.length <= 80 &&
+    text.length <= MAX_TEXT_LENGTH &&
     /instructor|chair|dean|director|coordinator|professor|faculty|head/i.test(
       text,
     )
@@ -208,11 +214,11 @@ function looksLikeRoleTitle(text) {
 }
 
 function looksLikeHeading(text) {
-  if (text.length > 80 || /[.!?]$/.test(text)) return false;
+  if (text.length > MAX_TEXT_LENGTH || /[.!?]$/.test(text)) return false;
   const letters = text.replace(/[^a-zA-Z]/g, "");
   if (!letters) return false;
   const uppercase = text.replace(/[^A-Z]/g, "").length;
-  return uppercase / letters.length > 0.55 || /^[A-Z][\w\s/&-]+$/.test(text);
+  return uppercase / letters.length > HEADING_UPPERCASE_RATIO || /^[A-Z][\w\s/&-]+$/.test(text);
 }
 
 module.exports = {

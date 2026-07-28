@@ -290,8 +290,6 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
 }
 
 module.exports = {
-  MIN_LOOP_LENGTHS,
-  FIXED_LOOP_LENGTHS,
   ROW_TYPE_FIELD,
   NORMAL_ROW_TYPE,
   CARE_WEEK_ROW_TYPE,
