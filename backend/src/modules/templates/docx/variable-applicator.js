@@ -116,64 +116,37 @@ function replaceParagraphTextClusterValues(xml, blockId, variables) {
   );
 }
 
-function replaceTableCellText(xml, blockId, rowIndex, cellIndex, value, options = {}) {
+function replaceTableCell(xml, blockId, rowIndex, cellIndex, transform) {
   if (!Number.isInteger(rowIndex) || !Number.isInteger(cellIndex)) return xml;
-
   return replaceBlock(xml, blockId, (tableXml) => {
     const rows = extractRows(tableXml);
     const rowXml = rows[rowIndex];
     if (!rowXml) return tableXml;
-
     const cells = extractCells(rowXml);
     const cellXml = cells[cellIndex];
     if (!cellXml) return tableXml;
-
-    const nextCell = replaceTextRuns(cellXml, value, options);
+    const nextCell = transform(cellXml);
     const nextRow = replaceNth(rowXml, cellXml, nextCell);
     return replaceNth(tableXml, rowXml, nextRow);
   });
+}
+
+function replaceTableCellText(xml, blockId, rowIndex, cellIndex, value, options = {}) {
+  return replaceTableCell(xml, blockId, rowIndex, cellIndex, (cellXml) =>
+    replaceTextRuns(cellXml, value, options),
+  );
 }
 
 function replaceTableCellTextClusters(xml, blockId, rowIndex, cellIndex, names) {
-  if (!Number.isInteger(rowIndex) || !Number.isInteger(cellIndex)) return xml;
-
-  return replaceBlock(xml, blockId, (tableXml) => {
-    const rows = extractRows(tableXml);
-    const rowXml = rows[rowIndex];
-    if (!rowXml) return tableXml;
-
-    const cells = extractCells(rowXml);
-    const cellXml = cells[cellIndex];
-    if (!cellXml) return tableXml;
-
-    const nextCell = replaceTextClusters(cellXml, names.map((name) => `{${name}}`));
-    const nextRow = replaceNth(rowXml, cellXml, nextCell);
-    return replaceNth(tableXml, rowXml, nextRow);
-  });
+  return replaceTableCell(xml, blockId, rowIndex, cellIndex, (cellXml) =>
+    replaceTextClusters(cellXml, names.map((name) => `{${name}}`)),
+  );
 }
 
-function replaceTableCellTextClusterValues(
-  xml,
-  blockId,
-  rowIndex,
-  cellIndex,
-  variables,
-) {
-  if (!Number.isInteger(rowIndex) || !Number.isInteger(cellIndex)) return xml;
-
-  return replaceBlock(xml, blockId, (tableXml) => {
-    const rows = extractRows(tableXml);
-    const rowXml = rows[rowIndex];
-    if (!rowXml) return tableXml;
-
-    const cells = extractCells(rowXml);
-    const cellXml = cells[cellIndex];
-    if (!cellXml) return tableXml;
-
-    const nextCell = replaceTextClusterValues(cellXml, variables);
-    const nextRow = replaceNth(rowXml, cellXml, nextCell);
-    return replaceNth(tableXml, rowXml, nextRow);
-  });
+function replaceTableCellTextClusterValues(xml, blockId, rowIndex, cellIndex, variables) {
+  return replaceTableCell(xml, blockId, rowIndex, cellIndex, (cellXml) =>
+    replaceTextClusterValues(cellXml, variables),
+  );
 }
 
 module.exports = {

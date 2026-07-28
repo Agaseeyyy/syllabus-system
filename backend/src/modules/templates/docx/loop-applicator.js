@@ -215,6 +215,15 @@ function insertTagInCell(cellXml, tag, position) {
   return cellXml;
 }
 
+function insertFlatLoopTags(result, range, loopName, fieldName) {
+  const taggedValue = `{#${loopName}}{${fieldName}}{/${loopName}}`;
+  result = replaceNth(result, range[0].xml, replaceTextRuns(range[0].xml, taggedValue));
+  for (const block of range.slice(1)) {
+    result = replaceNth(result, block.xml, "");
+  }
+  return result;
+}
+
 function replaceBlockLoop(xml, loop) {
   const blocks = scanDocxBody(xml, { includeXml: true }).sections;
   const startIndex = blocks.findIndex(
@@ -235,30 +244,14 @@ function replaceBlockLoop(xml, loop) {
   let result = xml;
 
   if (nestedLoops.length === 0) {
-    const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
-    result = replaceNth(
-      result,
-      range[0].xml,
-      replaceTextRuns(range[0].xml, taggedValue),
-    );
-    for (const block of range.slice(1)) {
-      result = replaceNth(result, block.xml, "");
-    }
-  } else {
-    const nested = nestedLoops[0];
-    const childFieldName = firstContentFieldName(nested);
-    if (!childFieldName) {
-      const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
-      result = replaceNth(
-        result,
-        range[0].xml,
-        replaceTextRuns(range[0].xml, taggedValue),
-      );
-      for (const block of range.slice(1)) {
-        result = replaceNth(result, block.xml, "");
-      }
-      return result;
-    }
+    return insertFlatLoopTags(result, range, loop.name, fieldName);
+  }
+
+  const nested = nestedLoops[0];
+  const childFieldName = firstContentFieldName(nested);
+  if (!childFieldName) {
+    return insertFlatLoopTags(result, range, loop.name, fieldName);
+  }
 
     const childStartIdx = range.findIndex(
       (b) => b.blockId === nested.source?.startBlockId,
@@ -316,8 +309,6 @@ function replaceBlockLoop(xml, loop) {
         result = replaceNth(result, block.xml, "");
       }
     }
-  }
-
   return result;
 }
 

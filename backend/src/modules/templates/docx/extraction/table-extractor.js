@@ -72,8 +72,21 @@ function detectHeaderRow(rows) {
   const wideRows = rows.filter((row) => row.length > 1);
   if (wideRows.length === 0) return rows[0];
 
-  const headerRegex =
-    /core values|learning outcomes|program educational|program outcomes|course outcomes|duration|assessment|grading period|criteria|intended learning/i;
+  const headerRegex = new RegExp(
+    [
+      "core values",
+      "learning outcomes",
+      "program educational",
+      "program outcomes",
+      "course outcomes",
+      "duration",
+      "assessment",
+      "grading period",
+      "criteria",
+      "intended learning",
+    ].join("|"),
+    "i",
+  );
 
   const candidates = wideRows.filter((row) =>
     row.some((cell) => headerRegex.test(cell)),
