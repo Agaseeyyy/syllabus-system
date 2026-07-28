@@ -51,7 +51,7 @@ CRITICAL OUTPUT RULES:
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
-- Typical count: min(${selectedPOCount}, 3) up to 10 outcomes when your schema asks for multiple rows in the curriculum/outcomes loop.
+- Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
 - Prefer lines like: "CO1: [Bloom's verb + outcome] (Aligned PO: PO1, PO2)" in whichever outcome field your template provides.
 
 CURRICULUM FRAMEWORK TABLES:
@@ -60,7 +60,7 @@ CURRICULUM FRAMEWORK TABLES:
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
-- You MUST group weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
+- You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. After Week 1 (orientation), always group at least 2 weeks per instructional row. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
 - CRITICAL: The first weekly block (Week 1) MUST be strictly reserved for Course Orientation, grading policies, classroom rules, and institutional Vision, Mission, and Goals (VMG). Do NOT place regular course topics, coding lessons, or core instructional content in Week 1.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
@@ -74,13 +74,26 @@ LEARNING OBJECTIVES (multi-line text fields):
 - Separate objectives with line breaks; avoid long paragraphs.
 
 TOPICS / COURSE CONTENT (multi-line text fields):
-- Main topic title, then subtopics on separate lines — not one long paragraph.
+- Main topic title on one line, then related subtopics as indented bullet lines (prefixed with ▪) beneath it — not one long paragraph.
+- Example:
+  Main Topic Title
+  ▪ Subtopic one
+  ▪ Subtopic two
+  ▪ Subtopic three
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. The institution uses a two-period term only.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
 - CRITICAL: Each requirements field description MUST be exactly 2 to 3 full sentences in length. Do NOT make them shorter than 2 sentences.
+
+GRADING SYSTEM (when your template has grading fields):
+- Use two-period grading: Midterm and Finals only.
+- Lab course weight: Class Standing 40%, Examination 30%, Project 30%.
+- Include the computation formulas:
+  Midterm Grade = Class Standing (0.40) + Examination (0.30) + Project (0.30)
+  Tentative Final Grade = Class Standing (0.40) + Examination (0.30) + Project (0.30)
+  Final Grade = (Midterm Grade + Tentative Final Grade) / 2
 
 ${
   referenceBookContext
@@ -90,15 +103,18 @@ ${
 - Do NOT invent, hallucinate, or recall any textbooks from your own weights. Cite ONLY titles that appear in the provided list.
 - Use the EXACT title, authors, and year shown in the list. Format each as a clean ACM-style citation: 'Author, A., & Author, B. (Year). Book Title. Publisher.'
 - If the publisher is not shown in the list, omit it entirely — never write the literal word "Publisher".
-- Output ONLY the clean citation string — no notes, no justifications.`
+- Output ONLY the clean citation string — no notes, no justifications.
+- Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim. Never fabricate details.`
     : withBookLookup
     ? `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
 - Every citation MUST correspond to a book returned by the \`lookup_book\` tool. Do NOT invent or recall textbooks from your own weights.
-- Use the exact title, authors, and year from the tool results. ACM-style citation strings. Output ONLY the citation.`
+- Use the exact title, authors, and year from the tool results. ACM-style citation strings. Output ONLY the citation.
+- Every author name, publication year, title, and publisher in your output MUST match the tool results verbatim. Never fabricate details.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
-- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings. Do NOT fabricate books that do not exist — only cite sources you are confident are real.`
+- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings. Do NOT fabricate books that do not exist — only cite sources you are confident are real.
+- For every reference, include authors, year, title, and publisher. Never invent ISBNs or DOIs.`
 }
 
 ${
@@ -133,6 +149,8 @@ function getSyllabusPrompt({
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
+  const onsitePct = mock_curriculum.onsitePct ?? 70;
+  const offsitePct = mock_curriculum.offsitePct ?? 30;
   const draftContext = currentContents
     ? `\n\nCurrent Draft JSON:\n${JSON.stringify(currentContents)}`
     : "";
@@ -148,8 +166,13 @@ function getSyllabusPrompt({
 Program: ${programNames}
 Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks
+Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${sectionContext}${instructionContext}${draftContext}
+
+This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
+- Onsite activities = face-to-face classroom sessions
+- Offsite activities = self-paced study, module-based learning, virtual consultations
 
 CRITICAL: Week 1 MUST be strictly "Course Orientation".
 - Week 1 course outcomes (CO) and learning objectives (LO) should ONLY be about understanding grading systems, classroom rules, and VMG.

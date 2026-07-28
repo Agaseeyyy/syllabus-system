@@ -180,22 +180,23 @@ async function runSyllabusSuggestion({
   // injected into the prompt for any candidate provider that cannot call tools;
   // the Google/Gemini tool path discovers references itself via generateWithBookLookup.
   let serverSideReferenceBooks = "";
+  let retrievedBooks = [];
   if (includesReferences) {
     const programNames = (context.programs ?? []).map((p) => p.name).join(", ");
-    const retrieved = await retrieveReferenceBooks(
+    retrievedBooks = await retrieveReferenceBooks(
       course?.title,
       effectiveCourseDescription,
       programNames,
       25,
     );
-    if (retrieved.length > 0 && retrieved.length < 10) {
+    if (retrievedBooks.length > 0 && retrievedBooks.length < 10) {
       const refLoop = structure.loops.find((l) => /reference/i.test(l.name));
       if (refLoop) {
-        refLoop.minRows = retrieved.length;
-        refLoop.maxRows = retrieved.length;
+        refLoop.minRows = retrievedBooks.length;
+        refLoop.maxRows = retrievedBooks.length;
       }
     }
-    serverSideReferenceBooks = formatReferenceBooks(retrieved);
+    serverSideReferenceBooks = formatReferenceBooks(retrievedBooks);
   }
 
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
@@ -210,12 +211,16 @@ async function runSyllabusSuggestion({
   const jsonShapeGuide = buildJsonShapeGuide(structure);
 
   const programs = context.programs ?? [];
+  const onsitePct = Number(process.env.SYLLABUS_ONSITE_PCT) || 70;
+  const offsitePct = 100 - onsitePct;
   const mock_curriculum = {
     weeks: TERM_WEEKS,
     programs: programs.map((program) => ({
       name: program.name,
     })),
     yearLevel: context.yearLevel,
+    onsitePct,
+    offsitePct,
   };
 
   let systemPrompt = getSystemPrompt({
@@ -301,6 +306,11 @@ async function runSyllabusSuggestion({
           ? pickSection(result.text, schemaOptions.targetSection)
           : result.text;
 
+      const refCheck = verifyGeneratedReferences(suggestion, retrievedBooks);
+      if (refCheck.warnings.length > 0) {
+        console.warn(`[ai.service] ${refCheck.warnings.length} reference(s) may not be in catalog`);
+      }
+
       return {
         mode,
         targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
@@ -309,6 +319,7 @@ async function runSyllabusSuggestion({
         templateStructure: template?.structure,
         usedBookLookup: Boolean(result.usedBookLookup),
         books: result.books ?? [],
+        referenceCheck: refCheck,
       };
     } catch (err) {
       lastError = err;
@@ -870,6 +881,56 @@ async function generateOutlineFirst(params) {
       ...(seg3Result.books ?? []),
     ],
   };
+}
+
+function verifyGeneratedReferences(suggestion, retrievedBooks) {
+  if (!suggestion || typeof suggestion !== "object") {
+    return { verified: 0, unverified: 0, warnings: [] };
+  }
+
+  const refStrings = [];
+  const walk = (obj, depth = 0) => {
+    if (depth > 4 || !obj || typeof obj !== "object") return;
+    for (const val of Object.values(obj)) {
+      if (Array.isArray(val)) {
+        for (const item of val) {
+          if (typeof item === "string" && item.length > 20 && /\d{4}/.test(item)) {
+            refStrings.push(item);
+          } else if (typeof item === "object" && item !== null) {
+            walk(item, depth + 1);
+          }
+        }
+      } else if (typeof val === "object" && val !== null) {
+        walk(val, depth + 1);
+      }
+    }
+  };
+  walk(suggestion);
+
+  if (refStrings.length === 0 || !Array.isArray(retrievedBooks) || retrievedBooks.length === 0) {
+    return { verified: 0, unverified: refStrings.length, warnings: [] };
+  }
+
+  const normalizedBookTitles = retrievedBooks.map((b) => ({
+    original: b,
+    normalized: (b.title || "").toLowerCase().replace(/[^a-z0-9]/g, ""),
+  }));
+
+  const warnings = [];
+  let verified = 0;
+  for (const ref of refStrings) {
+    const normalizedRef = ref.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const match = normalizedBookTitles.some(({ normalized }) =>
+      normalizedRef.includes(normalized) || normalized.includes(normalizedRef),
+    );
+    if (match) {
+      verified++;
+    } else {
+      warnings.push(`Reference not found in catalog: "${ref.slice(0, 120)}"`);
+    }
+  }
+
+  return { verified, unverified: refStrings.length - verified, warnings };
 }
 
 function pickSection(suggestion, targetSection) {
