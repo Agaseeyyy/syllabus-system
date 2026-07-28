@@ -84,8 +84,8 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period.
-- The TLM assessment column MUST include "Midterm Project" (and optionally "Midterm Examination") as items in the row covering the midterm period (the row just before or at the CARE week).
-- The TLM assessment column MUST include "Final Project" (and optionally "Final Examination") as items in the last instructional row before the final CARE week.
+- The TLM assessment column MUST include both "Midterm Project" and "Midterm Examination" as items in the row covering the midterm period (the row just before or at the CARE week).
+- The TLM assessment column MUST include both "Final Project" and "Final Examination" as items in the last instructional row before the final CARE week.
 - Course Requirements time frames MUST align with the TLM weeks where these projects appear.
 - TLM Assessment column entries must be 2-4 newline-separated labels per row, e.g.:
   Participation
@@ -98,16 +98,16 @@ ASSESSMENTS & REQUIREMENTS:
   Assigned Reading
   Interactive Quiz/Q&A
   Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
-- Describe tangible projects, exams, or performances where midterm/final fields exist.
-- Course Requirement format per grading period: "[Project Name] – [Sentence 1]. [Sentence 2]." Example:
+- Course Requirements describe the PROJECT output per grading period. Exam is described separately (if applicable).
+- Course Requirement format for the project: "[Project Name] – [Sentence 1]. [Sentence 2]." Example:
   "Web Front-End Development – A responsive, interactive website using HTML, CSS, and EJS for dynamic client-side templating. This project focuses on mastering the front-end user experience."
-- If a grading period includes both a written examination and a project, combine their names:
-  "Midterm Examination + Midterm Project – [Sentence 1]. [Sentence 2]."
-- The project name must be a short descriptive title, not "Midterm Project" or "Final Project" as the prefix. Do NOT use "Project/Exam/Performance:" as a prefix — that is not the format used by the institution.
-- CRITICAL: Course Requirement descriptions MUST be exactly 2 full sentences. Example format:
-  "Web Front-End Development – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
-  "Full-Stack Web Application – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
-  Do NOT write 1 sentence. Do NOT write 3+ sentences. Exactly 2.
+- If the course has a SEPARATE written examination (not folded into the project), add a new line below the project:
+  "Written Examination: [1 sentence describing what it covers and which weeks, e.g., A major laboratory examination covering topics from Weeks 1 to 9.]"
+- DECIDE whether to include the written examination line based on the course description. Include it for courses with significant theoretical/analytical content (e.g., frameworks, standards, architectures, management). Skip it for purely practical/skills-based courses (e.g., programming, web development, tools) where the project itself serves as the examination.
+- CRITICAL: The project description must be exactly 2 full sentences. The written examination line must be exactly 1 sentence. Example format:
+  Project line — "Web Front-End Development – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
+  Exam line     — "Written Examination: A major examination covering topics from Weeks 2 to 9."
+  Project: exactly 2 full sentences. Exam: exactly 1 full sentence. Do not deviate.
 
 GRADING SYSTEM (when your template has grading fields):
 - Use two-period grading: Midterm and Finals only.
