@@ -3,7 +3,6 @@ const { cleanupLockedText, normalizeName } = require("./naming");
 const MAX_LABEL_LENGTH = 40;
 const SIGNATURE_LOOKAHEAD = 8;
 const MAX_TEXT_LENGTH = 80;
-const PERSON_NAME_UPPERCASE_RATIO = 0.65;
 const HEADING_UPPERCASE_RATIO = 0.55;
 
 function addSignatureVariables(result, semanticStructure) {
@@ -179,13 +178,9 @@ function signatureContinuationBlocks(sections, nameSection, roleSection) {
     const text = cleanupLockedText(section?.fullText ?? section?.text);
     if (!text) continue;
     if (looksLikeHeading(text)) break;
-    if (/effectivity date|rev\.|page \d+/i.test(text)) continue;
+    if (looksLikeMetadata(text)) continue;
     if (textClusters(section).length > 1) break;
-    if (looksLikePersonName(text) || looksLikeRoleTitle(text)) {
-      blocks.push(section.blockId);
-      continue;
-    }
-    if (blocks.length > 0) break;
+    blocks.push(section.blockId);
   }
 
   return blocks.filter(
@@ -197,20 +192,8 @@ function textClusters(section) {
   return Array.isArray(section?.textClusters) ? section.textClusters : [];
 }
 
-function looksLikePersonName(text) {
-  const letters = text.replace(/[^a-zA-Z]/g, "");
-  if (!letters || text.length > MAX_TEXT_LENGTH) return false;
-  const uppercase = text.replace(/[^A-Z]/g, "").length;
-  return uppercase / letters.length > PERSON_NAME_UPPERCASE_RATIO && /[A-Z]{2,}/.test(text);
-}
-
-function looksLikeRoleTitle(text) {
-  return (
-    text.length <= MAX_TEXT_LENGTH &&
-    /instructor|chair|dean|director|coordinator|professor|faculty|head/i.test(
-      text,
-    )
-  );
+function looksLikeMetadata(text) {
+  return /effectivity\s+date|rev\w*\s*\d+|page\s+\d+/i.test(text);
 }
 
 function looksLikeHeading(text) {

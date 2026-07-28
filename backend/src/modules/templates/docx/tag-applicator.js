@@ -52,7 +52,7 @@ function normalizeTitleBlockAlignment(xml) {
       const targetP = paragraphs[j];
       const targetText = getParagraphText(targetP).trim();
 
-      if (/course information|degree program|course code|institutional learning outcomes|college vision/i.test(targetText)) {
+      if (looksLikeSectionHeading(targetText)) {
         break;
       }
       if (!targetText) continue;
@@ -104,7 +104,7 @@ function normalizeSignatureBlockAlignment(xml, colPositions) {
   const blockIdxs = [];
   for (let i = startIdx; i < Math.min(paras.length, startIdx + 12); i++) {
     const text = getParagraphText(paras[i]);
-    if (i > startIdx && /course information|learning outcomes/i.test(text)) break;
+    if (i > startIdx && looksLikeSectionHeading(text)) break;
     const hasTabs = /<w:tab\s*\/>/.test(paras[i]);
     const hasSigTags = /\{prepared_by_|\{reviewed_|\{approved_/i.test(text);
     const hasLabels = /prepared\s*by|reviewed|approved/i.test(text);
@@ -317,6 +317,16 @@ function detectSignatureTabStops(xml) {
   const right = parseInt(pgMar.match(/w:right="(\d+)"/)?.[1] ?? "1440", 10);
   const textWidth = w - left - right;
   return [Math.round(textWidth / 3), Math.round((textWidth / 3) * 2)];
+}
+
+function looksLikeSectionHeading(text) {
+  if (!text || text.length > 60 || text.length < 3) return false;
+  if (/\{[#/]?[\w]+\}/.test(text)) return false;
+  const letters = text.replace(/[^a-zA-Z]/g, "");
+  if (!letters) return false;
+  const uppercase = text.replace(/[^A-Z]/g, "").length;
+  if (uppercase / letters.length > 0.55) return true;
+  return /^[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)*$/.test(text.trim());
 }
 
 module.exports = {
