@@ -37,52 +37,69 @@
 
 #### prompts.js
 1. **Week grouping rule**: Added "Never exceed 4 weeks per group. After Week 1, always group at least 2 weeks per instructional row."
-2. **Course contents format**: Added bullet format (▪) with example:
-   ```
-   Main Topic Title
-   ▪ Subtopic one
-   ▪ Subtopic two
-   ```
+2. **Course contents format**: Added bullet format (▪) with example
 3. **CO count range**: Updated from "up to 10" to "up to 15 outcomes"
-4. **Grading formula guidance**: Added full computation formulas:
-   - Midterm Grade = Class Standing (0.40) + Examination (0.30) + Project (0.30)
-   - Final Grade = (Midterm Grade + Tentative Final Grade) / 2
+4. **Grading formula guidance**: Added full computation formulas (40/30/30 + (MG+TFG)/2)
 5. **Reference rules**: Added "Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim."
-6. **Flexi-learning split**: Added `{onsitePct}% Onsite / {offsitePct}% Offsite` to syllabus prompt context, pulled from `mock_curriculum.onsitePct`/`offsitePct`
+6. **Flexi-learning split**: Added `onsitePct`/`offsitePct` to syllabus prompt context
 
 #### ai.service.js
-7. **`SYLLABUS_ONSITE_PCT` env var**: Added (default 70) → computes `offsitePct = 100 - onsitePct`, passed via `mock_curriculum`
+7. **`SYLLABUS_ONSITE_PCT` env var**: Added (default 70) → computes `offsitePct = 100 - onsitePct`
 
 ### Phase 2 — Reference Verification (2026-07-29)
 **File**: `backend/src/modules/ai/ai.service.js`
-8. **`verifyGeneratedReferences(suggestion, retrievedBooks)`**: New function deep-walks the suggestion object for arrays containing citation-like strings (20+ chars, 4-digit year). Each is fuzzy-matched against `retrievedBooks` titles. Returns `{ verified, unverified, warnings }`.
-9. **Integrated into return path**: After generation, calls `verifyGeneratedReferences` with the retrieved books array. Warnings logged to console and included in response as `referenceCheck` field.
+8. **`verifyGeneratedReferences()`**: Deep-walks suggestion for citation strings, fuzzy-matches against retrieved books. In response as `referenceCheck`.
 
-## Pending Actions
+### Courses Created for Testing (2026-07-29)
+- IT 317 (System Integration and Architecture) — cms5349pu0000v5sen2abern6
+- IT 3111 (Information Assurance and Security 1) — cms534giq0004v5sebctqbkui
+- ITEC 321 (Web Systems and Technologies 3) — cmrnnic1f0000yfse2v51ca4w (pre-existing)
 
-### Phase 4 — Testing
-- [ ] Generate syllabus for IT 317
-- [ ] Generate syllabus for IT 3111
-- [ ] Generate syllabus for ITEC 321
-- [ ] Run comparison checklist on each
+## Test Results (2026-07-29)
 
-## Known Issues
-- DeepSeek doesn't support `json_schema` response format; uses `json_object` fallback
-- Groq free-tier TPM limit (6000) — queue handles this
-- Reference DB may be empty or sparse — falls back to LLM knowledge gracefully
-- `generateOutlineFirst` return path doesn't aggregate segment-level `referenceCheck` at top level (each segment check still runs)
+### ITEC 321 — Web Systems and Technologies 3
+| Check | Result |
+|-------|--------|
+| TLM rows (8-14) | ✅ 11 rows |
+| Week 1 = Orientation | ✅ "Course Orientation" with VMG, policies, icebreaker |
+| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-7, 10-11, 12-13, 14-15, 16-17 |
+| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
+| Single-week after W1 | ❌ Week 8 is single (should be Weeks 6-8) |
+| Contents format | ✅ Bullet (▪) format used |
+| Grading split | ✅ 40/30/30 with detailed descriptions |
+| Course Requirements | ✅ Midterm + Finals only with timeframes |
+| Resources | ✅ 10 items with proper ACM format |
 
-## Reference Courses for Testing
-```
-IT 317: System Integration & Architecture
-  Program: BSIT, Year: 3, Weeks: 18, Prereq: ITEC 222
-  Description: This is an introduction to system integration and architecture...
+### IT 317 — System Integration and Architecture
+| Check | Result |
+|-------|--------|
+| TLM rows (8-14) | ✅ 10 rows |
+| Week 1 = Orientation | ✅ "Course Orientation" with VMG, grading, policies |
+| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-8, 10-11, 12-13, 14-15, 16-17 |
+| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
+| Single-week after W1 | ✅ None |
+| Grading split | ✅ 40/30/30 |
+| Course Requirements | ✅ Midterm (Architecture Blueprint) + Finals (Integration Implementation) |
+| Resources | ✅ 10 items (ACM format) |
 
-IT 3111: Information Assurance and Security 1
-  Program: BSIT, Year: 3, Weeks: 18, Prereq: IT 317/CCIT 105
-  Description: This course introduces information assurance and security...
+### IT 3111 — Information Assurance and Security 1
+| Check | Result |
+|-------|--------|
+| TLM rows (8-14) | ✅ 10 rows |
+| Week 1 = Orientation | ✅ "Course Orientation" with icebreaker + diagnostic quiz |
+| Weeks grouped | ✅ Weeks 2-3, 4-5, 6-8, 10-11, 12-13, 14-15, 16-17 |
+| CARE weeks | ✅ Week 9 (care_week), Week 18 (care_week) |
+| Single-week after W1 | ✅ None |
+| Grading split | ✅ 40/30/30 |
+| Course Requirements | ✅ Midterm (risk assessment) + Finals (security assessment) |
+| Resources | ✅ 10 items (ACM format) |
 
-ITEC 321: Web Systems and Technologies 3
-  Program: BSIT, Year: 3, Weeks: 18, Prereq: ITEC 311
-  Description: This course provides a comprehensive dive into...
-```
+### Known Issues
+1. **Reference DB empty**: Vector DB has no books → `retrieveReferenceBooks` returns empty list → LLM uses its own training data for references. References look realistic (real publishers, correct ACM format) but can't be DB-verified.
+2. **Single Week 8 in ITEC 321**: Prompt says "group at least 2 weeks" but ITEC 321 rendered Week 8 alone. IT 317/3111 correctly show "Weeks 6-8". May need stronger language or post-processing to enforce this.
+3. **Reference check returns 0/0**: Template loop name is "resources" not "references" → `generationIncludesReferences` doesn't trigger → `retrievedBooks` is empty → verification finds nothing to compare against. Update: add `resources` to the reference detection regex.
+
+### Pending Actions
+- [ ] Fix `generationIncludesReferences` to also match "resources" loop name
+- [ ] Add post-processing step to merge single-week rows with adjacent groups
+- [ ] Seed the reference DB with books matching these courses for proper end-to-end verification

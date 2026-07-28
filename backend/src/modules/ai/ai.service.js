@@ -81,7 +81,7 @@ async function retrieveReferenceBooks(courseTitle, courseDescription, programNam
 }
 
 function generationIncludesReferences(structure, schemaOptions) {
-  const refLoop = (structure.loops ?? []).find((l) => /reference/i.test(l.name));
+  const refLoop = (structure.loops ?? []).find((l) => /reference|resource/i.test(l.name));
   if (!refLoop) return false;
   const { mode, targetSection, includeKeys } = schemaOptions;
   if (mode === "section") return targetSection === refLoop.name;
