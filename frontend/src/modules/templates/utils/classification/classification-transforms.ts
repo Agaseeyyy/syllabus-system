@@ -36,12 +36,45 @@ export function buildClassificationFromStructure(
   };
 }
 
+interface ClassificationVariable {
+  name: string;
+  label?: string;
+  source?: { blockId?: string; rowIndex?: number; cellIndex?: number; clusterIndex?: number; clusterEndIndex?: number };
+  locked?: boolean;
+  binding?: string;
+  richText?: boolean;
+  defaultOnly?: boolean;
+  value?: string;
+  reason?: string;
+}
+
+interface ClassificationLoop {
+  name: string;
+  label?: string;
+  source?: { tableBlockId?: string; templateRowIndex?: number; startBlockId?: string; endBlockId?: string; loopOver?: string };
+  fields?: ClassificationField[];
+  minRows?: number;
+  maxRows?: number;
+  defaultOnly?: boolean;
+  rendering?: unknown;
+  nestedLoops?: ClassificationLoop[];
+}
+
+interface ClassificationField {
+  name: string;
+  label?: string;
+  cellIndex?: number;
+  binding?: string;
+  richText?: boolean;
+  locked?: boolean;
+}
+
 export function mergeEditedStructureIntoClassification(
-  classification: any,
-  structure: any,
+  classification: { variables?: ClassificationVariable[]; loops?: ClassificationLoop[]; lockedFields?: unknown[]; removeBlocks?: string[] },
+  structure: TemplateStructure,
   lockedFields: Record<string, unknown>,
 ) {
-  const originalVariables = new Map<string, any[]>();
+  const originalVariables = new Map<string, ClassificationVariable[]>();
   for (const variable of classification.variables ?? []) {
     const key = variable.name;
     if (!originalVariables.has(key)) {
@@ -49,13 +82,13 @@ export function mergeEditedStructureIntoClassification(
     }
     originalVariables.get(key)!.push(variable);
   }
-  const originalLoops = new Map<string, any>(
-    (classification.loops ?? []).map((loop: any) => [loop.name, loop]),
+  const originalLoops = new Map<string, ClassificationLoop>(
+    (classification.loops ?? []).map((loop) => [loop.name, loop]),
   );
 
   return {
     ...classification,
-    variables: (structure.variables ?? []).flatMap((variable: any) => {
+    variables: (structure.variables ?? []).flatMap((variable) => {
       const originals = originalVariables.get(variable.name);
       if (!originals) return [];
 
@@ -72,12 +105,12 @@ export function mergeEditedStructureIntoClassification(
             : "user_input",
         }));
     }),
-    loops: (structure.loops ?? []).flatMap((loop: any) => {
+    loops: (structure.loops ?? []).flatMap((loop) => {
       const original = originalLoops.get(loop.name);
       if (!original?.source) return [];
 
-      const originalFields = new Map<string, any>(
-        (original.fields ?? []).map((field: any) => [field.name, field]),
+      const originalFields = new Map<string, ClassificationField>(
+        (original.fields ?? []).map((field) => [field.name, field]),
       );
 
       return [
@@ -88,7 +121,7 @@ export function mergeEditedStructureIntoClassification(
           maxRows: loop.maxRows ?? original.maxRows ?? 40,
           defaultOnly: loop.defaultOnly ?? original.defaultOnly,
           rendering: loop.rendering ?? original.rendering,
-          fields: (loop.fields ?? []).flatMap((field: any) => {
+          fields: (loop.fields ?? []).flatMap((field) => {
             const originalField = originalFields.get(field.name);
             return [
               {

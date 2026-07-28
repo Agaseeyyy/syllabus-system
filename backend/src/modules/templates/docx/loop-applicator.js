@@ -353,6 +353,9 @@ function removeEmptyParagraphs(xml) {
   });
 }
 
+
+// Strip inherited Word list numbering (numPr) from loop control tags so
+// {#classroom_policies} doesn't render as "1. {#classroom_policies}" in Word.
 function stripLoopTagNumPr(paragraph) {
   const texts = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
   const visibleText = texts.map((m) => m[1] ?? "").join("").trim();

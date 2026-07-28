@@ -65,22 +65,32 @@ function resolveDuplicateVariableNames(result, semanticStructure) {
   const seen = {};
   const resolved = [];
   const sections = semanticStructure.sections ?? [];
+
   for (const variable of result.variables ?? []) {
-    const name = variable.name;
-    if (!seen[name]) {
-      seen[name] = 1;
-      resolved.push(variable);
+    if (!seen[variable.name]) {
+      seen[variable.name] = 1;
+      resolved.push({ ...variable });
     } else {
-      seen[name] += 1;
+      seen[variable.name] += 1;
       const existingNames = resolved.map((v) => v.name);
-      const contextName = deriveDuplicateVariableName(variable, sections, existingNames);
-      variable.name = contextName;
-      resolved.push(variable);
+      resolved.push({
+        ...variable,
+        name: deriveDuplicateVariableName(variable, sections, existingNames),
+      });
     }
   }
+
   result.variables = resolved;
 }
 
+
+/**
+ * Try up to three sources for a unique replacement name before falling back to
+ * `${variable.name}_section` with a numeric suffix if still colliding:
+ * 1. Parenthetical from label: "Course Name (Title)" → `course_name_title`
+ * 2. Uppercase label prefix from section text: "COURSE NAME : Web Systems…"
+ * 3. First text cluster in the section that isn't a label
+ */
 function deriveDuplicateVariableName(variable, sections, existingNames) {
   const blockId = variable.source?.blockId;
   const section = blockId ? sections.find((s) => s.blockId === blockId) : null;
@@ -318,6 +328,13 @@ function nestChildListLoops(result, semanticStructure) {
   }
 }
 
+
+/**
+ * Adjacent list loops with the same Word numId and a gap ≤ 5 paragraphs between
+ * them likely come from a single list that the AI model split across a heading.
+ * Merge them back into one loop covering the full range so the compiled DOCX
+ * uses the correct original name instead of AI-invented _1/_2 suffixes.
+ */
 function mergeSplitListLoops(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
   const sectionOrder = sections.map((s) => s.blockId);
@@ -404,6 +421,12 @@ function mergeSplitListLoops(result, semanticStructure) {
   result.loops = [...nonListLoops, ...mergedLoops];
 }
 
+
+/**
+ * Derive a single name for merged loops: strip _N suffixes, check for common
+ * prefix, or fall back to the first name.  Prioritises the common base so the
+ * compiled DOCX name matches what edit-forms expect.
+ */
 function resolveMergedLoopName(names) {
   const stripped = names.map((n) => n.replace(/_\d+$/, ""));
   const unique = [...new Set(stripped)];
@@ -769,7 +792,8 @@ function propagateVariableSources(result, semanticStructure) {
       if (existingBlockIds.has(para.blockId)) continue;
 
       const paraText = (para.fullText ?? para.text ?? "").trim();
-      if (paraText.toLowerCase() === normalizedValue || extractValueAfterLabel(paraText).toLowerCase() === normalizedValue) {
+      const paraStripped = extractValueAfterLabel(paraText).toLowerCase();
+      if (paraText.toLowerCase() === normalizedValue || paraStripped === normalizedValue) {
         existingBlockIds.add(para.blockId);
         additions.push({
           ...variable,
