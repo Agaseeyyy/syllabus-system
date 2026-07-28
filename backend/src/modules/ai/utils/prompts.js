@@ -52,7 +52,8 @@ CRITICAL OUTPUT RULES:
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
 - Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
-- Prefer lines like: "CO1: [Bloom's verb + outcome] (Aligned PO: PO1, PO2)" in whichever outcome field your template provides.
+- CO format: "CO1: [Bloom\'s verb + outcome]" — do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
+- Use measured Bloom\'s verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
 
 CURRICULUM FRAMEWORK TABLES:
 - When the OUTPUT JSON SHAPE shows a curriculum/framework matrix as an array of 1 object, return exactly one object.
@@ -60,7 +61,7 @@ CURRICULUM FRAMEWORK TABLES:
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
-- You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. After Week 1 (orientation), always group at least 2 weeks per instructional row. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
+- You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. Single-week rows are acceptable when a topic requires focused depth (e.g., standalone labs or exams), but avoid excessive fragmentation. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
 - CRITICAL: The first weekly block (Week 1) MUST be strictly reserved for Course Orientation, grading policies, classroom rules, and institutional Vision, Mission, and Goals (VMG). Do NOT place regular course topics, coding lessons, or core instructional content in Week 1.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
@@ -70,7 +71,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.
-- Start each objective with a Bloom's Taxonomy verb (Identify, Explain, Describe, Apply, Analyze, Examine, Design, Develop, Implement, Evaluate, Create).
+- Aim for 3-5 measurable objectives per row. Start each objective with a Bloom\'s Taxonomy verb (Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform). Avoid high-level verbs like Design, Develop, Implement, Evaluate, Create.
 - Separate objectives with line breaks; avoid long paragraphs.
 
 TOPICS / COURSE CONTENT (multi-line text fields):
@@ -83,6 +84,8 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. The institution uses a two-period term only.
+- Assessment task labels in TLM assessment columns must be brief categorical labels only — e.g., "Quiz", "Learning Task", "Participation", "Lab Exercise", "Unit Test". Do NOT add descriptions, explanations, or sentences.
+- TLA (Teaching-Learning Activities) entries in Onsite/Offsite columns must be brief categorical labels — e.g., "Live Lecture", "Group Discussion", "Module-Based Learning", "Interactive Quiz/Q&A", "Problem-Based Learning", "Assigned Reading", "Class Solution and Consequence", "Self-Paced Learning", "Virtual Consultation". Do NOT write descriptive sentences.
 - Describe tangible projects, exams, or performances where midterm/final fields exist.
 - Always add in front: "Project/Exam/Performance: [description]" when a midterm/final field is present e.g, "Midterm Exam: [description]" or "Final Project: [description]"
 - CRITICAL: Each requirements field description MUST be exactly 2 to 3 full sentences in length. Do NOT make them shorter than 2 sentences.
