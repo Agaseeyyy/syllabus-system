@@ -26,23 +26,25 @@ export function StructureConfigVariablesSection({
       <SectionHeading title="Global Variables" />
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="divide-y">
-          {variables.map((variable) => {
-            const value = lockedFields[variable.name];
-            return (
-              <FieldRow
-                key={variable.name}
-                name={toSafeHeaderCase(variable.name)}
-                locked={variable.locked}
-                systemValue={typeof value === "string" ? value : ""}
-                onLockChange={(locked) => onToggleLock(variable.name, locked)}
-                onValueChange={(val) => onValueChange(variable.name, val)}
-                richText={Boolean(variable.richText)}
-                onRichTextChange={(richText) =>
-                  onToggleRichText(variable.name, richText)
-                }
-              />
-            );
-          })}
+          {variables
+            .filter((v, i, arr) => arr.findIndex((x) => x.name === v.name) === i)
+            .map((variable) => {
+              const value = lockedFields[variable.name];
+              return (
+                <FieldRow
+                  key={variable.name}
+                  name={toSafeHeaderCase(variable.name)}
+                  locked={variable.locked}
+                  systemValue={typeof value === "string" ? value : ""}
+                  onLockChange={(locked) => onToggleLock(variable.name, locked)}
+                  onValueChange={(val) => onValueChange(variable.name, val)}
+                  richText={Boolean(variable.richText)}
+                  onRichTextChange={(richText) =>
+                    onToggleRichText(variable.name, richText)
+                  }
+                />
+              );
+            })}
         </div>
       </div>
     </div>

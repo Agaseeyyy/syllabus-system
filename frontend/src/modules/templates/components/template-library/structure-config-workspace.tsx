@@ -41,9 +41,12 @@ function GlobalVariablesTab({
   onValueChange: (variableName: string, value: string) => void;
   onToggleLock: (variableName: string, locked: boolean) => void;
 }) {
-  const col1 = variables.filter((_, idx) => idx % 3 === 0);
-  const col2 = variables.filter((_, idx) => idx % 3 === 1);
-  const col3 = variables.filter((_, idx) => idx % 3 === 2);
+  const uniqueVariables = Array.from(
+    new Map(variables.map((v) => [v.name, v])).values(),
+  );
+  const col1 = uniqueVariables.filter((_, idx) => idx % 3 === 0);
+  const col2 = uniqueVariables.filter((_, idx) => idx % 3 === 1);
+  const col3 = uniqueVariables.filter((_, idx) => idx % 3 === 2);
   const columns = [col1, col2, col3];
 
   return (
