@@ -21,6 +21,7 @@ function enrichClassification(result, semanticStructure) {
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
   nestChildListLoops(result, semanticStructure);
+  mergeSplitListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   correctTemplateRowIndices(result, semanticStructure);
   renameFieldsFromSubHeaders(result, semanticStructure);
@@ -222,6 +223,12 @@ function nestChildListLoops(result, semanticStructure) {
 
     if (childParagraphs.length === 0) continue;
 
+    const hasTemplateTags = childParagraphs.some((s) => {
+      const text = s.fullText ?? s.text ?? "";
+      return /\{[#/]?[\w]+\}/.test(text);
+    });
+    if (!hasTemplateTags) continue;
+
     const childStart = childParagraphs[0].blockId;
     const childEnd = childParagraphs[childParagraphs.length - 1].blockId;
 
@@ -252,6 +259,108 @@ function nestChildListLoops(result, semanticStructure) {
 
     loop.nestedLoops = [nestedLoop];
   }
+}
+
+function mergeSplitListLoops(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((s) => s.blockId);
+
+  const listLoops = (result.loops ?? []).filter(
+    (loop) =>
+      loop.source?.startBlockId &&
+      loop.source?.endBlockId &&
+      loop.source?.loopOver === "list",
+  );
+  if (listLoops.length < 2) return;
+
+  const ranges = listLoops
+    .map((loop) => ({
+      loop,
+      startIdx: sectionOrder.indexOf(loop.source.startBlockId),
+      endIdx: sectionOrder.indexOf(loop.source.endBlockId),
+    }))
+    .filter((r) => r.startIdx !== -1 && r.endIdx !== -1)
+    .sort((a, b) => a.startIdx - b.startIdx);
+
+  const groups = [];
+  let currentGroup = [ranges[0]];
+
+  for (let i = 1; i < ranges.length; i++) {
+    const prev = currentGroup[currentGroup.length - 1];
+    const next = ranges[i];
+    const gap = next.startIdx - prev.endIdx;
+
+    if (gap >= 1 && gap <= 5) {
+      const endNumId = sections[prev.endIdx]?.list?.numId;
+      const startNumId = sections[next.startIdx]?.list?.numId;
+      if (endNumId && startNumId && endNumId === startNumId) {
+        currentGroup.push(next);
+        continue;
+      }
+    }
+
+    groups.push(currentGroup);
+    currentGroup = [next];
+  }
+  groups.push(currentGroup);
+
+  const mergedLoops = [];
+  for (const group of groups) {
+    if (group.length === 1) {
+      mergedLoops.push(group[0].loop);
+      continue;
+    }
+
+    const startIdx = group[0].startIdx;
+    const endIdx = group[group.length - 1].endIdx;
+    const startBlockId = sectionOrder[startIdx];
+    const endBlockId = sectionOrder[endIdx];
+
+    const mergedName = resolveMergedLoopName(group.map((r) => r.loop.name));
+    const splitNames = new Set(group.map((r) => r.loop.name));
+    const allFields = [];
+    const seenFieldNames = new Set();
+    for (const r of group) {
+      for (const field of r.loop.fields ?? []) {
+        if (seenFieldNames.has(field.name)) continue;
+        if (splitNames.has(field.name)) continue;
+        seenFieldNames.add(field.name);
+        allFields.push(field);
+      }
+    }
+
+    mergedLoops.push({
+      ...group[0].loop,
+      name: mergedName,
+      source: {
+        ...group[0].loop.source,
+        startBlockId,
+        endBlockId,
+      },
+      fields: allFields,
+    });
+  }
+
+  const nonListLoops = (result.loops ?? []).filter(
+    (loop) => !listLoops.includes(loop),
+  );
+  result.loops = [...nonListLoops, ...mergedLoops];
+}
+
+function resolveMergedLoopName(names) {
+  const stripped = names.map((n) => n.replace(/_\d+$/, ""));
+  const unique = [...new Set(stripped)];
+  if (unique.length === 1) return unique[0];
+
+  const words = names[0].split("_");
+  let prefixLen = 0;
+  for (let i = 0; i < words.length; i++) {
+    if (names.every((n) => n.split("_")[i] === words[i])) prefixLen++;
+    else break;
+  }
+  if (prefixLen >= 1) return words.slice(0, prefixLen).join("_");
+
+  return names[0];
 }
 
 function getParagraphLeftIndent(section) {

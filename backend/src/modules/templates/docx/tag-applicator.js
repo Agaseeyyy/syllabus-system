@@ -32,8 +32,8 @@ async function applyTagsToDocx(filePath, classification) {
   xml = applyVariables(xml, classification.variables ?? []);
   xml = normalizeTitleBlockAlignment(xml);
   xml = normalizeSignatureBlockAlignment(xml, colPositions);
-  xml = applyLoops(xml, classification.loops ?? []);
   xml = removeBlocks(xml, classification.removeBlocks ?? []);
+  xml = applyLoops(xml, classification.loops ?? []);
 
   zip.file("word/document.xml", xml);
   return zip.generate({ type: "nodebuffer" });

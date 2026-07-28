@@ -17,7 +17,9 @@ async function analyzeTemplateStructure(semanticStructure) {
   let parsed;
   try {
     const result = await generateText({
-      model: getVercelModel(undefined, undefined, 'orchestrator'),
+      model: getVercelModel(undefined, undefined, 'orchestrator', {
+        extraBody: { thinking: { type: "disabled" } },
+      }),
       output: Output.object({ schema: jsonSchema(RESPONSE_SCHEMA) }),
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
@@ -28,7 +30,12 @@ async function analyzeTemplateStructure(semanticStructure) {
       abortSignal: AbortSignal.timeout(300_000),
     });
     parsed = result.output;
+
+    if (!parsed || (!parsed.variables?.length && !parsed.loops?.length && !parsed.lockedFields?.length)) {
+      throw new AppError('AI returned empty or trivial classification', 502);
+    }
   } catch (err) {
+    if (err instanceof AppError) throw err;
     console.error('Template AI Analysis Error:', err);
     throw new AppError(
       `AI returned invalid response for template analysis: ${err.message || err}`,

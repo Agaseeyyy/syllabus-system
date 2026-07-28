@@ -239,7 +239,7 @@ function replaceBlockLoop(xml, loop) {
     result = replaceNth(
       result,
       range[0].xml,
-      stripLoopTagNumPr(replaceTextRuns(range[0].xml, taggedValue)),
+      replaceTextRuns(range[0].xml, taggedValue),
     );
     for (const block of range.slice(1)) {
       result = replaceNth(result, block.xml, "");
@@ -272,7 +272,7 @@ function replaceBlockLoop(xml, loop) {
       result = replaceNth(
         result,
         range[0].xml,
-        stripLoopTagNumPr(replaceTextRuns(range[0].xml, taggedValue)),
+        replaceTextRuns(range[0].xml, taggedValue),
       );
       for (const block of range.slice(1)) {
         result = replaceNth(result, block.xml, "");
@@ -289,7 +289,7 @@ function replaceBlockLoop(xml, loop) {
         result = replaceNth(
           result,
           block.xml,
-          stripLoopTagNumPr(replaceTextRuns(block.xml, taggedValue)),
+          replaceTextRuns(block.xml, taggedValue),
         );
       } else if (i === childStartIdx) {
         const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
@@ -297,7 +297,6 @@ function replaceBlockLoop(xml, loop) {
         let taggedBlock = block.xml.includes("</w:p>")
           ? block.xml.replace("</w:p>", `${run}</w:p>`)
           : block.xml;
-        taggedBlock = stripLoopTagNumPr(taggedBlock);
         result = replaceNth(result, block.xml, taggedBlock);
       } else if (i === childEndIdx) {
         const tag = escapeXml(`{/${nested.name}}`);
@@ -305,14 +304,13 @@ function replaceBlockLoop(xml, loop) {
         let taggedBlock = block.xml.includes("</w:p>")
           ? block.xml.replace("</w:p>", `${run}</w:p>`)
           : block.xml;
-        taggedBlock = stripLoopTagNumPr(taggedBlock);
         result = replaceNth(result, block.xml, taggedBlock);
       } else if (i === range.length - 1) {
         const taggedValue = `{/${loop.name}}`;
         result = replaceNth(
           result,
           block.xml,
-          stripLoopTagNumPr(replaceTextRuns(block.xml, taggedValue)),
+          replaceTextRuns(block.xml, taggedValue),
         );
       } else if (!inChildRange) {
         result = replaceNth(result, block.xml, "");

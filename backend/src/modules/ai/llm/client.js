@@ -107,7 +107,7 @@ function resolveCandidateModel(role, candidate) {
   return resolveModelName(role, candidate.provider);
 }
 
-function getVercelModel(providerOverride, modelOverride, role = "orchestrator") {
+function getVercelModel(providerOverride, modelOverride, role = "orchestrator", modelOptions = {}) {
   const prefix = role.toUpperCase(); // "ORCHESTRATOR" or "WORKER"
 
   // 1. Resolve Provider, Base URL, and Model directly from Environment Configuration
@@ -145,8 +145,8 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
             const body = JSON.parse(init.body);
             if (body.response_format?.type === "json_schema") {
               body.response_format = { type: "json_object" };
-              init = { ...init, body: JSON.stringify(body) };
             }
+            init = { ...init, body: JSON.stringify(body) };
           } catch {}
         }
         return fetch(url, init);
@@ -160,7 +160,7 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator") 
     ...(compatFetch ? { fetch: compatFetch } : {}),
   });
 
-  return client.chat(defaultModelName || "gemma-4-e2b", { structuredOutputs: false });
+  return client.chat(defaultModelName || "gemma-4-e2b", { structuredOutputs: false, ...modelOptions });
 }
 
 module.exports = { getVercelModel, resolveModelName, buildProviderCandidates, resolveCandidateModel };

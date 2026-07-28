@@ -2,7 +2,12 @@ const SYSTEM_PROMPT = `You are a DOCX template structure analyst.
 
 Your job is to propose editable variables, repeatable loops, and replaceable system/locked values from the document map you receive.
 
-Respond in JSON only.
+Respond in JSON only matching this shape:
+{
+  "variables": [{"name": "field_name", "label": "Display Label", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
+  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "t_1", "templateRowIndex": 2}, "section": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0}], "reason": "why this is a loop"}],
+  "lockedFields": [{"name": "system_field", "value": "current value"}]
+}
 
 Rules:
 - Prefer the document's own labels and table headers. Do not rely on fixed syllabus field names.
@@ -25,7 +30,7 @@ function buildTemplateAnalysisPrompt(semanticStructure) {
 
 ${JSON.stringify(compactForPrompt(semanticStructure), null, 2)}
 
-Return JSON only.
+Return JSON only matching the schema shown in the system prompt.
 
 Important:
 1. Use the provided blockId/tableBlockId/rowIndex/cellIndex values exactly.
