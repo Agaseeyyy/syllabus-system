@@ -65,11 +65,12 @@ function defaultRowsForTableLoop(loop, semanticStructure) {
     .slice(startIndex)
     .map((row) => {
       const next = {};
-      for (const field of loop.fields ?? []) {
+      for (let fi = 0; fi < (loop.fields ?? []).length; fi++) {
+        const field = loop.fields[fi];
         if (!field?.name || !Number.isInteger(field.cellIndex)) continue;
         const value = defaultCellValue(table, row, field.cellIndex);
         if (value) next[field.name] = value;
-        if (isHtml(value)) field.richText = true;
+        if (isHtml(value)) loop.fields[fi] = { ...field, richText: true };
       }
       return next;
     })
@@ -77,9 +78,9 @@ function defaultRowsForTableLoop(loop, semanticStructure) {
 }
 
 function defaultRowsForListLoop(loop, semanticStructure) {
-  const field = (loop.fields ?? []).find((field) => field?.name);
-  const fieldName = field?.name;
-  if (!fieldName) return [];
+  const fieldIndex = (loop.fields ?? []).findIndex((field) => field?.name);
+  if (fieldIndex === -1) return [];
+  const fieldName = loop.fields[fieldIndex].name;
 
   const sections = semanticStructure.sections ?? [];
   const startIndex = sections.findIndex(
@@ -96,7 +97,7 @@ function defaultRowsForListLoop(loop, semanticStructure) {
   );
   if (nestedRows.length > 0) {
     if (nestedRows.some((row) => rowContainsHtml(row, fieldName))) {
-      field.richText = true;
+      loop.fields[fieldIndex] = { ...loop.fields[fieldIndex], richText: true };
     }
     return nestedRows;
   }
@@ -113,7 +114,9 @@ function defaultRowsForListLoop(loop, semanticStructure) {
         [fieldName]: defaultSectionValue(item),
       }))
       .filter((row) => row[fieldName]);
-    if (rows.some((row) => isHtml(row[fieldName]))) field.richText = true;
+    if (rows.some((row) => isHtml(row[fieldName]))) {
+      loop.fields[fieldIndex] = { ...loop.fields[fieldIndex], richText: true };
+    }
     return rows;
   }
 
@@ -123,7 +126,9 @@ function defaultRowsForListLoop(loop, semanticStructure) {
       [fieldName]: defaultSectionValue(section),
     }))
     .filter((row) => row[fieldName]);
-  if (rows.some((row) => isHtml(row[fieldName]))) field.richText = true;
+  if (rows.some((row) => isHtml(row[fieldName]))) {
+    loop.fields[fieldIndex] = { ...loop.fields[fieldIndex], richText: true };
+  }
   return rows;
 }
 

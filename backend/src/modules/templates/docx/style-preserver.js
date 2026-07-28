@@ -8,7 +8,6 @@ function preserveTemplateTableStyles(buffer, sourcePath, structure) {
   try {
     return preserveTemplateTableStylesUnsafe(buffer, sourcePath, structure);
   } catch (error) {
-    console.error("[style-preserver] Failed to preserve table styles:", error);
     return buffer;
   }
 }

@@ -3,9 +3,6 @@ const { getEditableContentFields } = require("./field-helpers");
 
 function validateTemplateData(structure, data) {
   if (!structure) {
-    console.warn(
-      "[template.utils] No structure on template — skipping validation.",
-    );
     return;
   }
 
