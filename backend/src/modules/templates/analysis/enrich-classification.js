@@ -18,7 +18,6 @@ function enrichClassification(result, semanticStructure) {
   pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
   pruneDuplicateVariables(result);
-  resolveDuplicateVariableNames(result, semanticStructure);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
   nestChildListLoops(result, semanticStructure);
@@ -30,6 +29,7 @@ function enrichClassification(result, semanticStructure) {
   pruneGridSpanConflicts(result, semanticStructure);
   addRowConditionControlFields(result, semanticStructure);
   propagateVariableSources(result, semanticStructure);
+  resolveDuplicateVariableNames(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   return result;
 }
