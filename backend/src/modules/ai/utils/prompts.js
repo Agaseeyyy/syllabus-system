@@ -123,7 +123,7 @@ ${
 - CRITICAL: Your "references" array MUST cite books from the "PROVIDED REFERENCE BOOKS" list below.
 - ${referenceBookContext.split("\n").filter(Boolean).length < 10 ? `Only ${referenceBookContext.split("\n").filter(Boolean).length} books were found in the catalog; use ALL of them and do NOT fabricate additional books.` : `Include at least 10 of the most relevant provided books.`}
 - Do NOT invent, hallucinate, or recall any textbooks from your own weights. Cite ONLY titles that appear in the provided list.
-- Use the EXACT title, authors, and year shown in the list. Format each as a clean ACM-style citation: 'Author, A., & Author, B. (Year). Book Title. Publisher.'
+- Use the EXACT title, authors, and year shown in the list. Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
 - If the publisher is not shown in the list, omit it entirely — never write the literal word "Publisher".
 - Output ONLY the clean citation string — no notes, no justifications.
 - Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim. Never fabricate details.`
@@ -131,11 +131,11 @@ ${
     ? `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
 - Every citation MUST correspond to a book returned by the \`lookup_book\` tool. Do NOT invent or recall textbooks from your own weights.
-- Use the exact title, authors, and year from the tool results. ACM-style citation strings. Output ONLY the citation.
+- Use the exact title, authors, and year from the tool results. ACM-style citation: 'Author, A. 2025. Book Title. Publisher.' Output ONLY the citation.
 - Every author name, publication year, title, and publisher in your output MUST match the tool results verbatim. Never fabricate details.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
-- Prefer ${currentYear - 5}–${currentYear} sources; use ACM-style citation strings. Do NOT fabricate books that do not exist — only cite sources you are confident are real.
+- Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
 - For every reference, include authors, year, title, and publisher. Never invent ISBNs or DOIs.`
 }
 

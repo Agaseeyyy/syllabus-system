@@ -57,7 +57,7 @@ function formatReferenceBooks(books) {
         : b.authors || "";
       const parts = [];
       if (authors) parts.push(authors);
-      if (b.year) parts.push(`(${b.year})`);
+      if (b.year) parts.push(`${b.year}.`);
       parts.push(b.title || "");
       if (b.publisher) parts.push(`. ${b.publisher}`);
       if (b.isbn13) parts.push(`ISBN: ${b.isbn13}`);
