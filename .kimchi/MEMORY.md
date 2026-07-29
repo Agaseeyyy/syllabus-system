@@ -107,6 +107,7 @@ All 3 PDFs extracted and used as format ground truth:
 23. **Course Req format (fix 2)**: Changed "combined" format to "separate lines" — exam is on its own line below the project (`Written Examination: [1 sentence]`), matching the actual PDF layout. Added decision rule: include exam line for theory/analytical courses, skip for practical/skills-based. TLM now always includes both exam and project labels.
 24. **ACM citation format**: Fixed `formatReferenceBooks()` and prompt examples — changed `(Year)` to `Year.` (no parentheses) and `&` to `and`, matching proper ACM style.
 25. **Code audit - comments fix**: Removed useless "Thinking is enabled" What-comment. Renamed `isRetryableGoogleError` → `isRetryableError` (handles generic provider errors, not just Google). Added Why-comment for `PROVIDERS_WITHOUT_JSON_SCHEMA` (why these providers need fallback). Added Why-comment for busy-wait in queue TPM bucket (why setTimeout polling vs event scheduler).
+26. **LLM pipeline simplification plan**: Created `.kimchi/docs/simplify-llm-pipeline.md`. After migrating from free-tier multi-provider (Groq, Google) to paid DeepSeek API, the multi-model rotation, TPM queue, provider fallback chain, and Google/Groq-specific code paths are unnecessary complexity. Plan proposes stripping to single-provider flow with concurrency-only queue.
 
 ### Infra
 22. **Gitignore**: Added `*.pdf`, `it317.txt`, `it3111.txt`, `itec321.txt` to prevent PDFs from being committed.
