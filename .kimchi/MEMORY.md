@@ -103,7 +103,8 @@ All 3 PDFs extracted and used as format ground truth:
 19. **TLM-assessment alignment**: TLM assessment column must include "Midterm Project" (+ optional "Midterm Examination") in the midterm row, and "Final Project" (+ optional "Final Examination") in the last instructional row. Course Requirements time frames must align with TLM weeks.
 20. **TLA/assessment density**: Changed from 1 label per row to 3-5 TLA labels and 2-4 assessment labels per row (matching PDF pattern).
 21. **Separator**: Changed from comma-separated to newline-separated (PDFs use line breaks).
-22. **Course Req format**: Removed bad `"Project/Exam: [description]"` prefix rule. Now uses `"Project Name – [2 sentences]"` matching ITEC 321 PDF. When both exam and project exist: `"Midterm Examination + Midterm Project – [2 sentences]"` matching IT 317 PDF.
+22. **Course Req format (fix 1)**: Removed bad `"Project/Exam: [description]"` prefix rule. Changed to `"Project Name – [2 sentences]"` matching ITEC 321 PDF. When both exam and project exist: `"Midterm Examination + Midterm Project – [2 sentences]"` matching IT 317 PDF.
+23. **Course Req format (fix 2)**: Changed "combined" format to "separate lines" — exam is on its own line below the project (`Written Examination: [1 sentence]`), matching the actual PDF layout. Added decision rule: include exam line for theory/analytical courses, skip for practical/skills-based. TLM now always includes both exam and project labels.
 
 ### Infra
 22. **Gitignore**: Added `*.pdf`, `it317.txt`, `it3111.txt`, `itec321.txt` to prevent PDFs from being committed.
