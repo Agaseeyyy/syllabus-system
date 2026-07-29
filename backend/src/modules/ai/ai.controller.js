@@ -2,9 +2,6 @@ const { AppError } = require("../../utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
 
-// Fire-and-forget runner: executes the generation in the background and writes
-// the outcome into the job store. The rate-limit queue inside aiService already
-// serializes/throttles across concurrent jobs, so bursts queue safely here.
 function runJob(job) {
   jobStore.updateJob(job.id, { status: "running" });
   aiService
@@ -13,30 +10,23 @@ function runJob(job) {
       jobStore.updateJob(job.id, { status: "done", result });
     })
     .catch((error) => {
-      // Daily-budget / non-retryable 429 carries retryable=false + resetAt.
       jobStore.updateJob(job.id, {
         status: "failed",
-        error:
-          error?.message ||
-          "Generation failed. Please try again.",
-        retryable: error?.retryable === false,
-        resetAt: error?.resetAt ?? null,
+        error: error?.message || "Generation failed. Please try again.",
       });
     });
 }
 
 async function generateSyllabusSuggestion(req, res, next) {
   try {
-    const { withBookLookup = false, ...rest } = req.body ?? {};
-    const params = { ...rest, withBookLookup: Boolean(withBookLookup) };
+    const params = req.body ?? {};
 
-    // Minimal up-front validation so we can reject obviously bad requests fast.
     if (!params.syllabusId && !params.courseId) {
       return next(new AppError("syllabusId or courseId is required", 400));
     }
 
     const job = jobStore.createJob(params);
-    runJob(job); // do not await — respond immediately
+    runJob(job);
 
     res.status(202).json({ jobId: job.id, status: "pending" });
   } catch (error) {

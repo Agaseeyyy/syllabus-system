@@ -30,7 +30,6 @@ function getSystemPrompt({
   currentYear,
   selectedPO,
   jsonShapeGuide,
-  withBookLookup = false,
   referenceBookContext = "",
 }) {
   const programNames = getProgramNames(mock_curriculum);
@@ -127,12 +126,6 @@ ${
 - If the publisher is not shown in the list, omit it entirely — never write the literal word "Publisher".
 - Output ONLY the clean citation string — no notes, no justifications.
 - Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim. Never fabricate details.`
-    : withBookLookup
-    ? `REFERENCES / RESOURCES LOOPS:
-- CRITICAL: Your references array MUST contain at least 10 items.
-- Every citation MUST correspond to a book returned by the \`lookup_book\` tool. Do NOT invent or recall textbooks from your own weights.
-- Use the exact title, authors, and year from the tool results. ACM-style citation: 'Author, A. 2025. Book Title. Publisher.' Output ONLY the citation.
-- Every author name, publication year, title, and publisher in your output MUST match the tool results verbatim. Never fabricate details.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
 - Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
@@ -149,15 +142,6 @@ ${selectedPOText}
 
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
-${
-  withBookLookup && !referenceBookContext
-    ? `\nTOOLS:
-- You have access to a \`lookup_book\` tool that searches the local school library catalog.
-- IMPORTANT: You MUST verify and search for authoritative textbooks using the \`lookup_book\` tool before generating the syllabus references. Do NOT hallucinate textbook references.
-- You can search for multiple different topics or titles simultaneously by emitting multiple parallel \`lookup_book\` tool calls (e.g., one search for the main course title, and another for a key sub-topic).
-- After receiving the book results, continue and produce the full syllabus JSON in your final answer.`
-    : ""
-}
 `;
 }
 

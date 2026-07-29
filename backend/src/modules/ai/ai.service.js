@@ -51,6 +51,14 @@ async function retrieveReferenceBooks(courseTitle, courseDescription, programNam
   }
 }
 
+/**
+ * Run one full syllabus generation:
+ * 1. Resolve course context (from syllabusId or direct course params)
+ * 2. Retrieve reference books from vector DB
+ * 3. Build schema + prompts
+ * 4. Call LLM through queue + retry
+ * 5. Validate, verify references, return
+ */
 async function runSyllabusSuggestion({
   syllabusId,
   mode = "full",
@@ -155,7 +163,6 @@ async function runSyllabusSuggestion({
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
         : jsonShapeGuide,
-    withBookLookup: false,
     referenceBookContext,
   });
 
@@ -199,12 +206,15 @@ async function runSyllabusSuggestion({
     targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
     suggestion,
     templateStructure: template?.structure,
-    usedBookLookup: false,
     books: retrievedBooks,
     referenceCheck: refCheck,
   };
 }
 
+/**
+ * Call the LLM with JSON response format, then parse + Zod-validate the output.
+ * Low temperature for deterministic structure; 16K tokens for full syllabus output.
+ */
 async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions }) {
   const result = await generateText({
     model: llmModel,
@@ -218,10 +228,8 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
   return validated;
 }
 
-// Cache of fully generated syllabus suggestions, keyed by the meaningful
-// generation inputs. A hit returns the cached result synchronously so the
-// caller (and the async job store) gets an instant response for repeated
-// generations with identical inputs. TTL + LRU-ish cap keep memory bounded.
+// Cache keyed by all generation inputs so identical requests skip the LLM call.
+// TTL + LRU cap prevents unbounded growth.
 const finalSuggestionCache = new Map();
 const FINAL_SUGGESTION_TTL_MS = Number(process.env.AI_SUGGESTION_CACHE_TTL_MS) || 6 * 60 * 60 * 1000;
 const FINAL_SUGGESTION_MAX_ENTRIES = Number(process.env.AI_SUGGESTION_CACHE_MAX_ENTRIES) || 200;
@@ -275,6 +283,12 @@ function setCachedFinalSuggestion(key, result) {
   finalSuggestionCache.set(key, { result, ts: Date.now() });
 }
 
+/**
+ * Extract JSON from raw text, coerce string fields, and validate against Zod schema.
+ * The LLM sometimes wraps JSON in markdown or adds extra text — strip everything
+ * outside the first { … } before parsing. Uses coerceAiStringsFromStructure for
+ * type coercion before Zod validation.
+ */
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   let cleanText = (rawText || "").trim();
   const firstBrace = cleanText.indexOf("{");
@@ -457,11 +471,6 @@ function pickSection(suggestion, targetSection) {
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
 
-/**
- * Public entry point. runSyllabusSuggestion owns the generation call; this outer
- * loop adds a light retry for transient provider failures, surfacing immediately
- * on non-retryable errors.
- */
 async function generateSyllabusSuggestion(params) {
   const cacheKey = finalSuggestionKey(params);
   const cached = getCachedFinalSuggestion(cacheKey);
