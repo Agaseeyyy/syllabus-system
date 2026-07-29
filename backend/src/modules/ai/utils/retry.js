@@ -1,4 +1,4 @@
-function isRetryableGoogleError(error) {
+function isRetryableError(error) {
   const message = String(error?.message ?? "").toLowerCase();
 
 
@@ -53,7 +53,7 @@ async function withRetry(fn, attempts = 10) {
 
       console.warn(`Attempt ${i + 1}/${attempts} failed`, error.message);
 
-      if (!isRetryableGoogleError(error)) {
+      if (!isRetryableError(error)) {
         throw error;
       }
 

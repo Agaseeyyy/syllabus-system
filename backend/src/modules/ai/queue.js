@@ -177,7 +177,11 @@ class ProviderLimiter {
       this.tpmBuckets.set(model, bucket);
     }
     const w = Math.min(Math.max(weight, 1), cap);
-    // Busy-wait on a timer until the bucket has enough tokens.
+    // Busy-wait on a timer: a scheduler with per-model wake-up events would be
+    // more CPU-efficient, but the sliding-bucket math needs the true elapsed
+    // wall-clock time to refill correctly. setTimeout-based polling at 25ms
+    // granularity is simpler and accurate enough for TPM-level (~1.7s per token)
+    // granularity. The wait is IO-free so there's no real throughput loss.
     while (true) {
       const now = Date.now();
       const elapsed = now - bucket.last;

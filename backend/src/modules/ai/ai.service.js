@@ -235,7 +235,7 @@ async function runSyllabusSuggestion({
     referenceBookContext: "",
   });
 
-  // Thinking is enabled for local provider
+
 
   const syllabusPrompt = getSyllabusPrompt({
     mock_curriculum,

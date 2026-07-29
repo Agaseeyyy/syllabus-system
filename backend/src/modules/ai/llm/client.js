@@ -132,8 +132,8 @@ function getVercelModel(providerOverride, modelOverride, role = "orchestrator", 
   }
 
   // 4. OpenAI-Compatible Client Setup
-  // Providers that don't support json_schema response format need json_object fallback
-  const PROVIDERS_WITHOUT_JSON_SCHEMA = ["deepseek", "nvidia", "nvidia-nim", "ollama", "lmstudio"];
+  // These OpenAI-compatible backends don't support the json_schema response standard
+  // (which is a newer OpenAI extension, not part of the base spec). json_object is the closest fallback.
   const needsJsonSchemaFallback = PROVIDERS_WITHOUT_JSON_SCHEMA.some(
     (p) => provider.toLowerCase().includes(p) || (baseURL || "").toLowerCase().includes(p)
   );
