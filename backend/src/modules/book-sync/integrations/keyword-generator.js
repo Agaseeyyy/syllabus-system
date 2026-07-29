@@ -75,7 +75,7 @@ async function generateKeywords(courses) {
 
   try {
     const result = await generateObject({
-      model: getVercelModel(undefined, undefined, "orchestrator"),
+      model: getVercelModel(),
       schema: jsonSchema(KEYWORD_SCHEMA),
       system: systemPrompt,
       prompt,

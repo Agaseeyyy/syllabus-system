@@ -1,8 +1,60 @@
 # Changes Summary
 
-This document combines **(A)** the latest instructor-draft UX work (**Recent session**) with **(B)** cumulative milestones reflected on the feature branch (themes from `git log` and `main...HEAD` stats). Overlap between sections is intentional where both apply.
+This document combines **(A)** recent sessions (newest first) with **(B)** cumulative milestones reflected on the feature branch (themes from `git log` and `main...HEAD` stats). Overlap between sections is intentional where both apply.
 
-## Recent session — AI generation reliability & concurrency (Jul 2026)
+## Recent session — LLM pipeline simplification (Jul 29–30 2026)
+
+Replaced the multi-provider dual-role architecture (Google + Groq,
+orchestrator/worker, TPM/RPD buckets, fallback chain) with a single
+OpenAI-compatible provider (DeepSeek by default, configurable via
+`LLM_PROVIDER`). Rate limiting is now concurrency-only. See
+`docs/ai-configuration.md` for the current env-var reference.
+
+### What changed
+
+| Area | Before | After |
+| --- | --- | --- |
+| Providers | Google (orchestrator) + Groq (worker) + fallback | Single provider (DeepSeek default) |
+| API keys | Per-role comma-separated + numbered rotation | Single `LLM_API_KEY` |
+| Generation role | Orchestrator (schema) + Worker (segment filling) | Single path |
+| Book lookup | `generateWithBookLookup` via tool-calling | Server-side vector DB retrieval before generation |
+| Outline strategy | `generateOutlineFirst` — 3 segments | One-shot generation |
+| Retry | 10 attempts with exhaustive error list | 3 attempts with basic transient check |
+| Queue | TPM bucket + RPD budget + concurrency | Concurrency only (`AI_CONCURRENCY`) |
+| Model pool | Live fetch from `/models`, auto-filter, cache | Single model from `LLM_MODEL` |
+| Schema validation | Self-healing correction pass | One-shot, fail on invalid JSON/Zod error |
+| Book discovery cache | `bookDiscoveryCache` (TTL per course) | Removed — books fetched fresh |
+
+### Files touched
+- `backend/src/modules/ai/llm/client.js` — rewritten
+- `backend/src/modules/ai/llm/model-pool.js` — deleted
+- `backend/src/modules/ai/queue.js` — rewritten
+- `backend/src/modules/ai/utils/retry.js` — simplified
+- `backend/src/modules/ai/ai.service.js` — rewritten
+- `backend/package.json` — removed `@ai-sdk/google`, `@google/genai`
+- `docs/ai-configuration.md` — rewritten for new architecture
+
+### Validation
+- All modules pass `node --check`
+- `ai.service.js`, `ai.controller.js`, `config/db` load without errors
+- No broken imports across backend (verified via search)
+- Dependencies installed and Prisma client generated on bun
+
+### Obsolete env vars
+`ORCHESTRATOR_*`, `WORKER_*`, `GOOGLE_API_KEY`,
+`GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `AI_TPM_*`, `AI_RPD_*`,
+`AI_CONCURRENCY_*` (role-specific), `AI_MODEL_POOL_TTL_MS`,
+`AI_BOOK_CACHE_TTL_MS`, `AI_ORCHESTRATOR_FALLBACK_*`,
+`LLM_PROVIDER_ORCHESTRATOR`, `LLM_PROVIDER_WORKER`,
+`AI_BOOK_CACHE_TTL_MS`.
+
+### Known follow-ups
+- Reference-book retrieval runs on every generation (no per-course cache, unlike the previous `bookDiscoveryCache`). Add a simple cache if vector-DB load becomes an issue.
+- `responseFormat: "json"` relies on provider support for `response_format: { type: "json_object" }`. DeepSeek supports this; other OpenAI-compatible providers may vary.
+
+---
+
+## Session — AI generation reliability & concurrency (Jul 2026)
 
 Hardened the AI syllabus pipeline for multi-user university load: non-blocking
 async generation, provider resilience, result caching, and a corrected
