@@ -14,10 +14,12 @@ const {
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../config/db");
 const { AppError } = require("../../utils/AppError");
-const { generateText } = require("ai");
+const { generateText, stepCountIs, tool } = require("ai");
 const { getVercelModel } = require("./llm/client");
 const aiQueue = require("./queue");
 const bookLookupService = require("../book-lookup/bookLookup.service");
+const { embedOne } = require("../book-lookup/infrastructure/embedding.model");
+const { findBooksByVectorSimilarity } = require("../book-lookup/embedding.repository");
 
 function formatReferenceBooks(books) {
   if (!Array.isArray(books) || books.length === 0) return "";
@@ -35,29 +37,15 @@ function formatReferenceBooks(books) {
       return `${i + 1}. ${parts.filter(Boolean).join(" ")}`;
     })
     .join("\n");
-}
-
-async function retrieveReferenceBooks(courseTitle, courseDescription, programNames, limit = 25) {
-  const query = [courseTitle, programNames, courseDescription]
-    .filter(Boolean)
-    .join(" ")
-    .slice(0, 600);
-  try {
-    const results = await bookLookupService.searchBooks({ query, limit, useVector: true });
-    return Array.isArray(results) ? results : [];
-  } catch (e) {
-    console.error("[ai.service] reference book retrieval failed:", e?.message);
-    return [];
   }
-}
 
-/**
- * Run one full syllabus generation:
+  /**
+   * Run one full syllabus generation:
  * 1. Resolve course context (from syllabusId or direct course params)
- * 2. Retrieve reference books from vector DB
- * 3. Build schema + prompts
+ * 2. If the template has a references/resource loop, pre-fetch books from the catalog
+ * 3. Build schema + prompts (with fetched books if available)
  * 4. Call LLM through queue + retry
- * 5. Validate, verify references, return
+ * 5. Validate, pick section if needed, return
  */
 async function runSyllabusSuggestion({
   syllabusId,
@@ -110,28 +98,6 @@ async function runSyllabusSuggestion({
     includeKeys,
   };
 
-  const includesReferences = (structure.loops ?? []).some((l) => /reference|resource/i.test(l.name));
-
-  let referenceBookContext = "";
-  let retrievedBooks = [];
-  if (includesReferences) {
-    const programNames = (context.programs ?? []).map((p) => p.name).join(", ");
-    retrievedBooks = await retrieveReferenceBooks(
-      course?.title,
-      effectiveCourseDescription,
-      programNames,
-      25,
-    );
-    if (retrievedBooks.length > 0 && retrievedBooks.length < 10) {
-      const refLoop = structure.loops.find((l) => /reference/i.test(l.name));
-      if (refLoop) {
-        refLoop.minRows = retrievedBooks.length;
-        refLoop.maxRows = retrievedBooks.length;
-      }
-    }
-    referenceBookContext = formatReferenceBooks(retrievedBooks);
-  }
-
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
   try {
     assertSchemaNotEmpty(responseSchema, mode, schemaOptions.targetSection);
@@ -155,6 +121,35 @@ async function runSyllabusSuggestion({
     offsitePct,
   };
 
+  const includesReferences = (structure.loops ?? []).some((l) => /reference|resource/i.test(l.name));
+
+  const tools = {};
+  if (includesReferences) {
+    tools.lookupBook = tool({
+      description: "Search the library catalog for textbooks related to a course topic. Use this to find authoritative references for each major topic area.",
+      inputSchema: z.object({
+        query: z.string().describe("A search query for finding relevant textbooks (course name, topic, or subtopic)"),
+      }),
+      execute: async ({ query }) => {
+        try {
+          const queryVector = await embedOne(query);
+          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 10 });
+          if (!vecResults || vecResults.length === 0) return "No textbooks found for this query.";
+          const ids = vecResults.map((r) => r.id);
+          const full = await prisma.book.findMany({
+            where: { id: { in: ids } },
+            include: { authors: true },
+          });
+          const orderMap = new Map(ids.map((id, i) => [id, i]));
+          full.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
+          return formatReferenceBooks(full);
+        } catch (err) {
+          return `Error searching books: ${err.message}`;
+        }
+      },
+    });
+  }
+
   const systemPrompt = getSystemPrompt({
     mock_curriculum,
     currentYear,
@@ -163,7 +158,7 @@ async function runSyllabusSuggestion({
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
         : jsonShapeGuide,
-    referenceBookContext,
+    useToolLookup: includesReferences,
   });
 
   const syllabusPrompt = getSyllabusPrompt({
@@ -187,40 +182,31 @@ async function runSyllabusSuggestion({
           zodSchema,
           structure,
           schemaOptions,
+          tools,
         }),
       ),
   });
 
-  const suggestion =
-    mode === "section"
-      ? pickSection(result, schemaOptions.targetSection)
-      : result;
-
-  const refCheck = verifyGeneratedReferences(suggestion, retrievedBooks);
-  if (refCheck.warnings.length > 0) {
-    console.warn(`[ai.service] ${refCheck.warnings.length} reference(s) may not be in catalog`);
-  }
-
   return {
     mode,
     targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
-    suggestion,
-    templateStructure: template?.structure,
-    books: retrievedBooks,
-    referenceCheck: refCheck,
+    suggestion: mode === "section" ? pickSection(result, schemaOptions.targetSection) : result,
   };
 }
 
 /**
- * Call the LLM with JSON response format, then parse + Zod-validate the output.
- * Low temperature for deterministic structure; 16K tokens for full syllabus output.
+ * Call the LLM with JSON mode. Low temperature for deterministic structure;
+ * 16K tokens for full syllabus output.
  */
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions }) {
+async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools }) {
+  const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
-    model: llmModel,
+    model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
     system: systemPrompt,
     prompt: syllabusPrompt,
-    responseFormat: "json",
+    ...(hasTools
+      ? { tools, stopWhen: stepCountIs(15) }
+      : { responseFormat: "json" }),
     temperature: 0.2,
     maxTokens: 16000,
   });
@@ -402,58 +388,6 @@ async function getSyllabusContext(syllabusId) {
     effectiveCourseDescription: courseDescription,
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
   };
-}
-
-function verifyGeneratedReferences(suggestion, retrievedBooks) {
-  if (!suggestion || typeof suggestion !== "object") {
-    return { verified: 0, unverified: 0, warnings: [] };
-  }
-
-  const refStrings = [];
-  const walk = (obj, depth = 0) => {
-    if (depth > 4 || !obj || typeof obj !== "object") return;
-    for (const val of Object.values(obj)) {
-      if (Array.isArray(val)) {
-        for (const item of val) {
-          if (typeof item === "string" && item.length > 20 && /\d{4}/.test(item)) {
-            refStrings.push(item);
-          } else if (typeof item === "object" && item !== null) {
-            walk(item, depth + 1);
-          }
-        }
-      } else if (typeof val === "object" && val !== null) {
-        walk(val, depth + 1);
-      } else if (typeof val === "string" && val.length > 20 && /\d{4}/.test(val)) {
-        refStrings.push(val);
-      }
-    }
-  };
-  walk(suggestion);
-
-  if (refStrings.length === 0 || !Array.isArray(retrievedBooks) || retrievedBooks.length === 0) {
-    return { verified: 0, unverified: refStrings.length, warnings: [] };
-  }
-
-  const normalizedBookTitles = retrievedBooks.map((b) => ({
-    original: b,
-    normalized: (b.title || "").toLowerCase().replace(/[^a-z0-9]/g, ""),
-  }));
-
-  const warnings = [];
-  let verified = 0;
-  for (const ref of refStrings) {
-    const normalizedRef = ref.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const match = normalizedBookTitles.some(({ normalized }) =>
-      normalizedRef.includes(normalized) || normalized.includes(normalizedRef),
-    );
-    if (match) {
-      verified++;
-    } else {
-      warnings.push(`Reference not found in catalog: "${ref.slice(0, 120)}"`);
-    }
-  }
-
-  return { verified, unverified: refStrings.length - verified, warnings };
 }
 
 function pickSection(suggestion, targetSection) {

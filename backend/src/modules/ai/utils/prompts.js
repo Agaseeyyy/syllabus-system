@@ -30,7 +30,7 @@ function getSystemPrompt({
   currentYear,
   selectedPO,
   jsonShapeGuide,
-  referenceBookContext = "",
+  useToolLookup = false,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -117,26 +117,21 @@ GRADING SYSTEM (when your template has grading fields):
   Final Grade = (Midterm Grade + Tentative Final Grade) / 2
 
 ${
-  referenceBookContext
+  useToolLookup
     ? `REFERENCES / RESOURCES LOOPS:
-- CRITICAL: Your "references" array MUST cite books from the "PROVIDED REFERENCE BOOKS" list below.
-- ${referenceBookContext.split("\n").filter(Boolean).length < 10 ? `Only ${referenceBookContext.split("\n").filter(Boolean).length} books were found in the catalog; use ALL of them and do NOT fabricate additional books.` : `Include at least 10 of the most relevant provided books.`}
-- Do NOT invent, hallucinate, or recall any textbooks from your own weights. Cite ONLY titles that appear in the provided list.
-- Use the EXACT title, authors, and year shown in the list. Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
-- If the publisher is not shown in the list, omit it entirely — never write the literal word "Publisher".
-- Output ONLY the clean citation string — no notes, no justifications.
-- Every author name, publication year, title, and publisher in your output MUST match the provided list verbatim. Never fabricate details.`
+- CRITICAL: Your references array MUST contain at least 10 items.
+- Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make multiple searches for different subtopics to build a comprehensive reference list.
+- Cite ONLY titles returned by the tool. Do NOT invent, recall, or hallucinate textbooks.
+- Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
+- If publisher is not shown, omit it. Never write the literal word "Publisher".
+- Every author name, publication year, title, and publisher MUST match the tool results verbatim.
+- IMPORTANT: Once you have gathered enough references (at least 10), stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
 - Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
 - For every reference, include authors, year, title, and publisher. Never invent ISBNs or DOIs.`
 }
 
-${
-  referenceBookContext
-    ? `\nPROVIDED REFERENCE BOOKS (you MUST cite ONLY from this list; do not invent others):\n${referenceBookContext}\n`
-    : ""
-}
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
 
