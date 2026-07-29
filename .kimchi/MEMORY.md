@@ -105,6 +105,7 @@ All 3 PDFs extracted and used as format ground truth:
 21. **Separator**: Changed from comma-separated to newline-separated (PDFs use line breaks).
 22. **Course Req format (fix 1)**: Removed bad `"Project/Exam: [description]"` prefix rule. Changed to `"Project Name – [2 sentences]"` matching ITEC 321 PDF. When both exam and project exist: `"Midterm Examination + Midterm Project – [2 sentences]"` matching IT 317 PDF.
 23. **Course Req format (fix 2)**: Changed "combined" format to "separate lines" — exam is on its own line below the project (`Written Examination: [1 sentence]`), matching the actual PDF layout. Added decision rule: include exam line for theory/analytical courses, skip for practical/skills-based. TLM now always includes both exam and project labels.
+24. **ACM citation format**: Fixed `formatReferenceBooks()` and prompt examples — changed `(Year)` to `Year.` (no parentheses) and `&` to `and`, matching proper ACM style.
 
 ### Infra
 22. **Gitignore**: Added `*.pdf`, `it317.txt`, `it3111.txt`, `itec321.txt` to prevent PDFs from being committed.
