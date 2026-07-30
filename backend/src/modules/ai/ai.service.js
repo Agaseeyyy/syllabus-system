@@ -206,7 +206,7 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     prompt: syllabusPrompt,
     ...(hasTools
       ? { tools, stopWhen: stepCountIs(15) }
-      : { responseFormat: "json" }),
+      : {}),
     temperature: 0.2,
     maxTokens: 16000,
   });

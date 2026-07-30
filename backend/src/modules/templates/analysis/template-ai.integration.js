@@ -1,5 +1,5 @@
 const { AppError } = require('../../../utils/AppError');
-const { generateText, jsonSchema, Output } = require('ai');
+const { generateText } = require('ai');
 const { getVercelModel } = require('../../ai/llm/client');
 const { SYSTEM_PROMPT, buildTemplateAnalysisPrompt } = require('./prompt');
 const { RESPONSE_SCHEMA } = require('./response-schema.constant');
@@ -20,7 +20,6 @@ async function analyzeTemplateStructure(semanticStructure) {
       model: getVercelModel({
         extraBody: { thinking: { type: "disabled" } },
       }),
-      output: Output.object({ schema: jsonSchema(RESPONSE_SCHEMA) }),
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.0,
@@ -29,13 +28,23 @@ async function analyzeTemplateStructure(semanticStructure) {
       maxRetries: 3,
       abortSignal: AbortSignal.timeout(300_000),
     });
-    parsed = result.output;
+
+    const raw = (result.text || "").trim();
+    const firstBrace = raw.indexOf("{");
+    const lastBrace = raw.lastIndexOf("}");
+    if (firstBrace === -1 || lastBrace === -1) {
+      throw new AppError("AI returned no JSON object", 502);
+    }
+    parsed = JSON.parse(raw.substring(firstBrace, lastBrace + 1));
 
     if (!parsed || (!parsed.variables?.length && !parsed.loops?.length && !parsed.lockedFields?.length)) {
       throw new AppError('AI returned empty or trivial classification', 502);
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
+    if (err instanceof SyntaxError) {
+      throw new AppError(`AI returned invalid JSON: ${err.message}`, 502);
+    }
     console.error('Template AI Analysis Error:', err);
     throw new AppError(
       `AI returned invalid response for template analysis: ${err.message || err}`,

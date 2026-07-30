@@ -1,7 +1,6 @@
 const { config } = require("dotenv");
-const app = require("./app");
-
 config();
+const app = require("./app");
 
 const port = process.env.PORT || 8080;
 const host = process.env.HOST || "dual";
