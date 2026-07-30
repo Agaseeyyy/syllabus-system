@@ -12,7 +12,7 @@ function createKohaSource({ baseUrl, userAgent }) {
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
       },
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(15000),
       redirect: "follow",
     });
 

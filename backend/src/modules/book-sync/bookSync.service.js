@@ -51,14 +51,26 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
 
   const results = [];
   for (const sourceType of sourceTypes) {
-    if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
-      results.push(await syncBooksFromOpenAlex({ queries: finalQueries }));
-    } else if (sourceType === SOURCE_TYPES.OAPEN) {
-      results.push(await syncBooksFromOapen());
-    } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
-      results.push(await syncBooksFromKoha({ queries: finalQueries }));
-    } else {
-      console.warn(`[bookSync] Unknown source type: ${sourceType}`);
+    try {
+      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 120_000 : 600_000;
+      const result = await Promise.race([
+        (async () => {
+          if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
+            return await syncBooksFromOpenAlex({ queries: finalQueries });
+          } else if (sourceType === SOURCE_TYPES.OAPEN) {
+            return await syncBooksFromOapen();
+          } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
+            return await syncBooksFromKoha({ queries: finalQueries });
+          }
+        })(),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`${sourceType} timed out after ${timeoutMs / 1000}s`)), timeoutMs),
+        ),
+      ]);
+      results.push(result);
+    } catch (err) {
+      console.error(`[bookSync] ${sourceType} failed:`, err?.message);
+      results.push({ error: err.message });
     }
   }
 
