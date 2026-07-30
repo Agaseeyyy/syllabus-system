@@ -17,6 +17,7 @@ import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
 import type { SyllabusCourseMetadata } from "@/modules/syllabus/types/syllabus";
 import { DownloadMenu } from "./download-menu";
+import { getOrdinalSuffix } from "@/shared/lib/utils";
 
 interface DraftHeaderProps {
   sidebarContent?: React.ReactNode;
@@ -109,7 +110,7 @@ export function DraftHeader({
         >
           {academicYear || "No year"}
           {semester ? ` · ${semester}` : ""}
-          {yearLevel ? ` · Year ${yearLevel}` : ""}
+          {yearLevel ? ` · ${yearLevel}${getOrdinalSuffix(yearLevel)} Year` : ""}
         </Badge>
 
         {!readOnly && onPreview ? (

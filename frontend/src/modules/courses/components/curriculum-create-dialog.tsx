@@ -272,7 +272,7 @@ export function CurriculumCreateDialog({
                         activeYearTab === year && "bg-background shadow-xs text-foreground"
                       )}
                     >
-                      Year {year}
+                      {year}{getOrdinalSuffix(year)} Year
                     </Button>
                   ))}
                 </div>
