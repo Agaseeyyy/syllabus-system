@@ -31,6 +31,7 @@ function getSystemPrompt({
   selectedPO,
   jsonShapeGuide,
   useToolLookup = false,
+  gradingConfig,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -53,6 +54,9 @@ COURSE OUTCOMES:
 - Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
 - CO format: "CO1: [Bloom\'s verb + outcome]" — do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
 - Use measured Bloom\'s verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
+- COs must describe competencies and concepts — NOT specific tools, software, equipment, or frameworks.
+  WRONG: "Apply [named tool/software]" → RIGHT: "Apply appropriate methods to accomplish tasks"
+  WRONG: "Use named equipment/software" → RIGHT: "Use appropriate techniques to produce outputs"
 
 CURRICULUM FRAMEWORK TABLES:
 - When the OUTPUT JSON SHAPE shows a curriculum/framework matrix as an array of 1 object, return exactly one object.
@@ -62,10 +66,10 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
 - You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. Single-week rows are acceptable when a topic requires focused depth (e.g., standalone labs or exams), but avoid excessive fragmentation. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
-- CRITICAL: The first weekly block (Week 1) MUST be strictly reserved for Course Orientation, grading policies, classroom rules, and institutional Vision, Mission, and Goals (VMG). Do NOT place regular course topics, coding lessons, or core instructional content in Week 1.
+- CRITICAL: The first weekly block (Week 1) MUST be reserved for Course Orientation. Include orientation content (grading policies, classroom rules, VMG) alongside the first introductory topic for the course.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
-- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to "CARE WEEK — Consultation, Assessment, Reflection, Engagement" (or leave empty if the field does not apply). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements.
+- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to institutional care week description. These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
 
 LEARNING OBJECTIVES (multi-line text fields):
@@ -83,38 +87,28 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period.
-- The TLM assessment column MUST include both "Midterm Project" and "Midterm Examination" as items in the row covering the midterm period (the row just before or at the CARE week).
-- The TLM assessment column MUST include both "Final Project" and "Final Examination" as items in the last instructional row before the final CARE week.
+- The TLM assessment column MUST include both "Midterm Project" and "Midterm Examination" as items in the row covering the midterm period.
+- The TLM assessment column MUST include both "Final Project" and "Final Examination" as items in the last instructional row before finals.
 - Course Requirements time frames MUST align with the TLM weeks where these projects appear.
-- TLM Assessment column entries must be 2-4 newline-separated labels per row, e.g.:
-  Participation
-  Learning Activity
-  Quiz
-  Reuse the same short set of labels (2-4 items) across most rows rather than varying per row. Add exam or project labels only when the row is an exam/project milestone. Do NOT add descriptions, explanations, or sentences.
-- TLM TLA (Onsite/Offsite) column entries must be 3-5 newline-separated labels per row for Onsite, e.g.:
-  Live Lecture
-  Module-Based Learning
-  Assigned Reading
-  Interactive Quiz/Q&A
-  Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
+- TLM Assessment column entries must be 2-4 newline-separated short labels per row (2-4 words each, no sentences). Reuse the same short set across most rows rather than varying per row. Add exam or project labels only when the row is an exam/project milestone. Do NOT add descriptions, explanations, or sentences.
+- TLM TLA (Onsite/Offsite) column entries must be 3-5 newline-separated short labels per row for Onsite (2-5 words each, no sentences — e.g., "Lecture", "Group Discussion", "Hands-on Activity", "Q&A Session"). Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
 - Course Requirements describe the PROJECT output per grading period. Exam is described separately (if applicable).
-- Course Requirement format for the project: "[Project Name] – [Sentence 1]. [Sentence 2]." Example:
-  "Web Front-End Development – A responsive, interactive website using HTML, CSS, and EJS for dynamic client-side templating. This project focuses on mastering the front-end user experience."
+- Course Requirement format for the project: "[Project Name] – [Sentence 1]. [Sentence 2]."
 - If the course has a SEPARATE written examination (not folded into the project), add a new line below the project:
   "Written Examination: [1 sentence describing what it covers and which weeks, e.g., A major laboratory examination covering topics from Weeks 1 to 9.]"
 - DECIDE whether to include the written examination line based on the course description. Include it for courses with significant theoretical/analytical content (e.g., frameworks, standards, architectures, management). Skip it for purely practical/skills-based courses (e.g., programming, web development, tools) where the project itself serves as the examination.
-- CRITICAL: The project description must be exactly 2 full sentences. The written examination line must be exactly 1 sentence. Example format:
-  Project line — "Web Front-End Development – [What the student builds — specific technology and scope]. [What this demonstrates or assesses — skills or concepts covered]."
-  Exam line     — "Written Examination: A major examination covering topics from Weeks 2 to 9."
-  Project: exactly 2 full sentences. Exam: exactly 1 full sentence. Do not deviate.
+- CRITICAL: The project description must be exactly 2 full sentences. The written examination line must be exactly 1 sentence. Do not deviate.
 
 GRADING SYSTEM (when your template has grading fields):
-- Use two-period grading: Midterm and Finals only.
-- Lab course weight: Class Standing 40%, Examination 30%, Project 30%.
+- Use two-period grading: Midterm and Finals only.${
+  gradingConfig
+    ? `\n- Weights: Class Standing ${gradingConfig.classStanding}%, Examination ${gradingConfig.examination}%, Project ${gradingConfig.project}%.
 - Include the computation formulas:
-  Midterm Grade = Class Standing (0.40) + Examination (0.30) + Project (0.30)
-  Tentative Final Grade = Class Standing (0.40) + Examination (0.30) + Project (0.30)
-  Final Grade = (Midterm Grade + Tentative Final Grade) / 2
+  Midterm Grade = Class Standing (${(gradingConfig.classStanding / 100).toFixed(2)}) + Examination (${(gradingConfig.examination / 100).toFixed(2)}) + Project (${(gradingConfig.project / 100).toFixed(2)})
+  Tentative Final Grade = Class Standing (${(gradingConfig.classStanding / 100).toFixed(2)}) + Examination (${(gradingConfig.examination / 100).toFixed(2)}) + Project (${(gradingConfig.project / 100).toFixed(2)})
+  Final Grade = (Midterm Grade + Tentative Final Grade) / 2`
+    : ""
+}
 
 ${
   useToolLookup
@@ -153,7 +147,7 @@ function getSyllabusPrompt({
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   const draftContext = currentContents
-    ? `\n\nCurrent Draft JSON:\n${JSON.stringify(currentContents)}`
+    ? `\n\nEXISTING SYLLABUS (use as style reference — follow its CO structure, assessment labels, TLA format, and overall tone):\n${JSON.stringify(currentContents)}`
     : "";
   const sectionContext = targetSection
     ? `\nFocus on this target section when requested: ${targetSection}.`
@@ -169,18 +163,16 @@ Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
-Course Description: ${courseDescription}${sectionContext}${instructionContext}${draftContext}
+Course Description: ${courseDescription}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
 - Offsite activities = self-paced study, module-based learning, virtual consultations
 
-CRITICAL: Week 1 MUST be strictly "Course Orientation".
-- Week 1 course outcomes (CO) and learning objectives (LO) should ONLY be about understanding grading systems, classroom rules, and VMG.
-- Week 1 course content/topics and activities should ONLY be about orientation, syllabus discussion, and icebreakers/diagnostics.
-- Do NOT place core course topics (like coding, database design, REST APIs, or server-side concepts) in Week 1. All core course topics must start in Week 2/3.
+CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields filled with "CARE WEEK — Consultation, Assessment, Reflection, Engagement" (or leave empty if the field does not apply).`;
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).`;
 }
 
 module.exports = {

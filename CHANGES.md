@@ -332,3 +332,26 @@ The sections below (**AI Syllabus Integration Plan** through **shadcn / Componen
 - AI output is intentionally not saved automatically. The instructor must apply the suggestion and then save the draft.
 - Program Outcomes are still app-defined constants, not database-managed records.
 - **Hide filled metadata** only affects **listed** navigation rows; it does not remove fields from the template or block navigation to a hidden row via other means—the **active** section always remains visible in the list while selected.
+
+---
+
+## Recent session — Book sync pipeline fixes (Jul 30 2026)
+
+Fixed three book-sync bugs found during end-to-end testing.
+
+| Bug | Symptom | Fix |
+| --- | ------- | --- |
+| Koha author parsing | CSPC_LIBRARY books stored multi-line raw HTML as a single `Author` name | `parseAuthors()` in `koha.client.js` splits by newline, strips annotations |
+| Enrichment single-batch | Only 50 books per enrichment per run; CSPC_LIBRARY/OAPEN never got embeddings | All 6 enrichment steps now loop until exhaustion |
+| No manual trigger | Only nightly 3 AM cron; couldn't test or recover | `POST /api/v1/book-sync/trigger` + `GET /api/v1/book-sync/status` |
+
+All touched files pass `node --check`. Embedding backfill processed ~210 books on first run.
+
+### Files touched
+- `backend/src/modules/book-sync/utils/koha.client.js`
+- `backend/src/modules/book-sync/embeddings/embeddingBackfill.js`
+- `backend/src/modules/book-sync/enrichment/descriptionBackfill.js`
+- `backend/src/modules/book-sync/enrichment/searchEnrichment.js`
+- `backend/src/modules/book-sync/enrichment/contentIngestion.js`
+- `backend/src/modules/book-sync/bookSync.routes.js` (new)
+- `backend/src/routes/index.js`

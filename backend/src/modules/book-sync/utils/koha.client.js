@@ -23,7 +23,31 @@ function createKohaSource({ baseUrl, userAgent }) {
     return cheerio.load(await response.text());
   }
 
-  function parseIsbn(text) {
+  function parseAuthors(raw) {
+  if (!raw) return [];
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      let name = line
+        .replace(/\[.*?\]/g, "")
+        .replace(/\(.*?\)/g, "")
+        .trim();
+      const suffixes = [", author.", ", editor.", ", translator.", ", illustrator."];
+      for (const s of suffixes) {
+        if (name.endsWith(s)) {
+          name = name.slice(0, -s.length).trim();
+          break;
+        }
+      }
+      name = name.replace(/[.,;:]+$/, "").trim();
+      return name ? { name, openLibraryKey: null } : null;
+    })
+    .filter(Boolean);
+}
+
+function parseIsbn(text) {
     if (!text) return { isbn10: null, isbn13: null };
     const cleaned = text.replace(/[^\dX]/gi, "");
     if (cleaned.length === 13) return { isbn13: cleaned, isbn10: null };
@@ -65,7 +89,7 @@ function createKohaSource({ baseUrl, userAgent }) {
           title: titleText,
           subtitle: null,
           description: null,
-          authors: authorText ? [{ name: authorText, openLibraryKey: null }] : [],
+          authors: parseAuthors(authorText),
           isbn10,
           isbn13,
           publishYear: yearText ? Number(yearText) || null : null,
@@ -112,7 +136,7 @@ function createKohaSource({ baseUrl, userAgent }) {
         title,
         subtitle: null,
         description,
-        authors: authorText ? [{ name: authorText, openLibraryKey: null }] : [],
+        authors: parseAuthors(authorText),
         isbn10,
         isbn13,
         publishYear: yearText ? Number(yearText) || null : null,
