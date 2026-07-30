@@ -148,6 +148,7 @@ async function createDraft(data, options = {}) {
     },
     select: {
       semester: true,
+      yearLevel: true,
       courseDescription: true,
       prerequisites: true,
       instructors: { select: { id: true, name: true, email: true, title: true } },
@@ -167,7 +168,8 @@ async function createDraft(data, options = {}) {
     ? assignedInstructorIds
     : [creatorId];
 
-  const semester = curriculumCourse?.semester || "1st Semester";
+  const semester = curriculumCourse?.semester || parsedData.data.semester || "1st Semester";
+  const yearLevel = curriculumCourse?.yearLevel?.[0] || parsedData.data.yearLevel || 1;
 
   const buildContent = applyStoredDefaultsToContents(
     initializeSyllabusContent(template.structure),
@@ -197,6 +199,7 @@ async function createDraft(data, options = {}) {
       ...parsedData.data,
       academicYear,
       semester,
+      yearLevel,
       creatorId,
       contents: applyCourseMetadataToContents(
         contentsWithPo,
@@ -217,7 +220,7 @@ async function createDraft(data, options = {}) {
             : null,
           academicYear,
           semester,
-          yearLevel: parsedData.data.yearLevel,
+          yearLevel,
         },
       ),
       instructors: {
