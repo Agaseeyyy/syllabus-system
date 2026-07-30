@@ -17,7 +17,7 @@ export function ProgramOutcomesReference({
         <Card key={outcome.id} size="sm">
           <CardHeader>
             <CardTitle>
-              {outcome.id}: {outcome.description}
+              {outcome.id}: {outcome.text}
             </CardTitle>
           </CardHeader>
         </Card>

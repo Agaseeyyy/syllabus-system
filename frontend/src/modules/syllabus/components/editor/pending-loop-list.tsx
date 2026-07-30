@@ -1,6 +1,5 @@
 "use client";
 
-import { toSafeHeaderCase } from "@/shared/lib/utils";
 import {
   fieldsForPreviewRow,
   primaryLoopCellText,
@@ -38,7 +37,7 @@ export function PendingLoopList({
               <div key={key}>
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="break-words whitespace-pre-wrap">
-                  {toSafeHeaderCase(String(row[key]) ?? "").trim() || "—"}
+                  {String(row[key] ?? "").trim() || "—"}
                 </dd>
               </div>
             ))}

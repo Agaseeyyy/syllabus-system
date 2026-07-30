@@ -335,6 +335,23 @@ The sections below (**AI Syllabus Integration Plan** through **shadcn / Componen
 
 ---
 
+## Recent session — Per-source timeouts & Koha fetch timeout (Jul 30 2026)
+
+Added per-source `Promise.race` timeouts so a flaky source doesn't block
+enrichment. Reduced Koha fetch timeout from 60s to 15s.
+
+| Change | Why |
+| ------ | --- |
+| `Promise.race` per source — Koha 120s, others 600s | If a source hangs (e.g., CSPC server unreachable), enrichment still runs |
+| `koha.client.js` timeout 60s → 15s | Faster failure on unresponsive Koha pages |
+| Reverted Koha to use `finalQueries` (AI keywords) | AI keywords work fine — early "Unable to connect" was transient network, not query length |
+
+### Files touched
+- `backend/src/modules/book-sync/bookSync.service.js` — `+12/-9`
+- `backend/src/modules/book-sync/utils/koha.client.js` — `1` line
+
+---
+
 ## Recent session — Book sync pipeline fixes (Jul 30 2026)
 
 Fixed three book-sync bugs found during end-to-end testing.

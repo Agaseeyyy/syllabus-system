@@ -330,6 +330,12 @@ async function findSyllabusById(id) {
         select: {
           id: true,
           name: true,
+          program: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
       template: {

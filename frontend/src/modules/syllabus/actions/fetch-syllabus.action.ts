@@ -29,7 +29,7 @@ export async function fetchSyllabi({
       academicYear: json.academicYear,
       semester: json.semester,
       yearLevel: json.yearLevel,
-      course: json.courses,
+      course: { ...json.courses, programs: json.programs ?? [] },
       selectedProgramOutcomes: json.selectedProgramOutcomes ?? [],
       contents: normalizeDraftContents({
         contents: json.contents ?? {},

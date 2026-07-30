@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { searchBooksAction } from "@/modules/syllabus/actions/search-books.action";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { toSafeHeaderCase } from "@/shared/lib/utils";
 import {
   filterSuggestionToInlineAiCopilotSections,
   pickEditableSuggestionKeys,
@@ -231,7 +232,7 @@ export function useDraftSyllabusAi({
       if (hasExistingAiTargets(current, payload)) {
         setReplaceConfirm({
           title: "Replace existing content?",
-          description: `This will replace content in "${sectionId}" with the AI suggestion.`,
+          description: `This will replace content in "${toSafeHeaderCase(sectionId)}" with the AI suggestion.`,
           onConfirm: apply,
         });
         return;
