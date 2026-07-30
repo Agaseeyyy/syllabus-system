@@ -26,7 +26,13 @@ async function generateKeywords(courses) {
   if (!courses || courses.length === 0) return [];
 
   const courseList = courses
-    .map((c) => `- ${c.title}`)
+    .map((c) => {
+      let line = `- ${c.title}`;
+      if (c.courseDescription?.trim()) {
+        line += `: ${c.courseDescription.trim()}`;
+      }
+      return line;
+    })
     .join("\n");
 
   const prompt = `${KEYWORD_PROMPT}\n\nCourses:\n${courseList}`;

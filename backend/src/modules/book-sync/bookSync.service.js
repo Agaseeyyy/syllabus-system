@@ -16,9 +16,29 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
 
   let finalQueries = queries;
   if (!finalQueries || finalQueries.length === 0) {
-    const courses = await prisma.courses.findMany({
-      select: { title: true, courseCode: true },
+    let courses = [];
+    const ccRows = await prisma.curriculumCourse.findMany({
+      select: {
+        course: { select: { id: true, title: true, courseCode: true } },
+        courseDescription: true,
+      },
     });
+    if (ccRows.length > 0) {
+      const seen = new Set();
+      for (const r of ccRows) {
+        if (seen.has(r.course.id)) continue;
+        seen.add(r.course.id);
+        courses.push({
+          title: r.course.title,
+          courseCode: r.course.courseCode,
+          courseDescription: r.courseDescription,
+        });
+      }
+    } else {
+      courses = await prisma.courses.findMany({
+        select: { title: true, courseCode: true },
+      });
+    }
 
     try {
       finalQueries = await generateKeywords(courses);
