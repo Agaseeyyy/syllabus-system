@@ -1,5 +1,6 @@
 import type {
   SyllabusContents,
+  SyllabusLoopRow,
   TemplateStructure,
 } from "@/modules/syllabus/types/syllabus";
 import {
@@ -53,6 +54,30 @@ export function mergeAiSuggestion(
         fieldNames,
       );
 
+      const existingRows = Array.isArray(contents[key])
+        ? (contents[key] as SyllabusLoopRow[])
+        : [];
+
+      const mergedRows = collapsedRows.map((incomingRow, i) => {
+        const existing = existingRows[i];
+        if (!existing) return incomingRow;
+        const merged = { ...existing };
+        for (const fieldName of fieldNames) {
+          const incomingVal = incomingRow[fieldName];
+          if (typeof incomingVal === "string" && incomingVal.trim()) {
+            merged[fieldName] = incomingVal;
+          }
+        }
+        if (supportsCareWeek && incomingRow[NORMAL_ROW_TYPE]) {
+          merged[NORMAL_ROW_TYPE] = incomingRow[NORMAL_ROW_TYPE];
+        }
+        return merged;
+      });
+
+      const keptExisting = existingRows.slice(collapsedRows.length);
+
+      const combined = [...mergedRows, ...keptExisting];
+
       const fixedLength = FIXED_LOOP_LENGTHS[key];
       const minLength = MIN_LOOP_LENGTHS[key];
       const maxLength = MAX_LOOP_LENGTHS[key];
@@ -62,7 +87,7 @@ export function mergeAiSuggestion(
 
       if (typeof fixedLength === "number") {
         next[key] = resizeLoopRows(
-          collapsedRows,
+          combined,
           fixedLength,
           fieldNames,
           emptyRowOptions,
@@ -71,12 +96,12 @@ export function mergeAiSuggestion(
         let rows =
           typeof minLength === "number"
             ? padLoopRows(
-                collapsedRows,
+                combined,
                 minLength,
                 fieldNames,
                 emptyRowOptions,
               )
-            : collapsedRows;
+            : combined;
         if (typeof maxLength === "number" && rows.length > maxLength) {
           rows = rows.slice(0, maxLength);
         }

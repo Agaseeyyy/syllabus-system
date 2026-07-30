@@ -22,6 +22,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { cn } from "@/shared/lib/utils";
+import { plainTextToHtml } from "@/shared/utils/rich-text";
 
 type RichTextEditorProps = {
   value: string;
@@ -62,7 +63,7 @@ export function RichTextEditor({
         placeholder,
       }),
     ],
-    content: value || EMPTY_HTML,
+    content: plainTextToHtml(value) || EMPTY_HTML,
     editable: !disabled,
     immediatelyRender: false,
     editorProps: {
@@ -85,7 +86,7 @@ export function RichTextEditor({
 
   useEffect(() => {
     if (!editor) return;
-    const next = value || EMPTY_HTML;
+    const next = plainTextToHtml(value) || EMPTY_HTML;
     if (editor.getHTML() !== next) {
       editor.commands.setContent(next, { emitUpdate: false });
     }
