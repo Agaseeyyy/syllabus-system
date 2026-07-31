@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -25,10 +25,10 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { Input } from "@/shared/components/ui/input";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
-import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
 import { getEditableSections } from "@/modules/syllabus/utils/syllabus-sections";
 import {
   type ActivityLog,
+  type CommentAnchor,
   type RevisionNote,
   approveSyllabus,
   fetchComments,
@@ -55,12 +55,10 @@ function openSectionPathsFrom(logs: ActivityLog[]): Set<string> {
 
 export function ProgramChairReviewWorkspace({
   syllabi,
-  pdfBuffer,
-  pdfError,
+  previewUrl,
 }: {
   syllabi: SyllabusDraft;
-  pdfBuffer?: PdfBuffer;
-  pdfError?: string;
+  previewUrl?: string;
 }) {
   const router = useRouter();
   const id = syllabi.id;
@@ -74,6 +72,30 @@ export function ProgramChairReviewWorkspace({
 
   const isEditable = status === "DRAFT" || status === "REVISION";
   const isPending = status === "PENDING";
+
+  const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(undefined);
+  const [pdfError, setPdfError] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    fetch(previewUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: syllabi.contents }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const text = await res.text().catch(() => res.statusText);
+          setPdfError(`Failed to generate preview: ${res.status} ${text.slice(0, 300)}`);
+          return;
+        }
+        const buffer = await res.arrayBuffer();
+        setPdfBuffer(new Uint8Array(buffer));
+      })
+      .catch((err) => {
+        setPdfError(err instanceof Error ? err.message : "Network error");
+      });
+  }, [previewUrl]);
   const openSectionPaths = useMemo(
     () => openSectionPathsFrom(comments),
     [comments],
@@ -148,6 +170,27 @@ export function ProgramChairReviewWorkspace({
     setDialogOpen(true);
   }
 
+  async function handleCommentSubmit(anchor: CommentAnchor, message: string) {
+    if (!message.trim()) return;
+    setSubmitting(true);
+    const result = await requestRevision(id, [
+      {
+        sectionPath: anchor.sectionPath ?? "",
+        message: message.trim(),
+        anchorJson: anchor,
+      },
+    ]);
+    setSubmitting(false);
+    if (result.ok) {
+      toast.success("Comment added");
+      const updated = await fetchComments(id);
+      setComments(updated);
+      router.refresh();
+    } else {
+      toast.error(result.error ?? "Failed to add comment");
+    }
+  }
+
   return (
     <>
       <WorkspaceLayout
@@ -160,6 +203,9 @@ export function ProgramChairReviewWorkspace({
         sections={sections}
         openSectionPaths={openSectionPaths}
         onComment={openWithSection}
+        comments={comments}
+        commentEnabled={isPending}
+        onCommentSubmit={handleCommentSubmit}
         footer={
           <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-3 py-2">
             <div className="flex min-w-0 items-center gap-2">

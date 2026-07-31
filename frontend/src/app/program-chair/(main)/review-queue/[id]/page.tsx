@@ -1,6 +1,5 @@
 import { ProgramChairReviewWorkspace } from "@/modules/review/components/workspace/program-chair-review-workspace";
 import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
-import { getSyllabusPreview } from "@/modules/syllabus/data/get-syllabus-preview";
 
 export const metadata = {
   title: "Review Syllabus | Program Chair",
@@ -14,13 +13,11 @@ export default async function ReviewQueueDetailPage({
 }) {
   const { id } = await params;
   const syllabi = await fetchSyllabi({ id });
-  const preview = await getSyllabusPreview(id, syllabi.contents);
 
   return (
     <ProgramChairReviewWorkspace
       syllabi={syllabi}
-      pdfBuffer={preview.ok ? preview.data : undefined}
-      pdfError={preview.ok ? undefined : preview.error}
+      previewUrl={`/pdf/syllabus/${id}/preview`}
     />
   );
 }
