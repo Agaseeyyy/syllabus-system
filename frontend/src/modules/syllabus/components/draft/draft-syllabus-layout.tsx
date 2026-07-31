@@ -1,8 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +22,7 @@ import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
+import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import {
   DraftSyllabusLayoutSidebar,
@@ -32,8 +30,6 @@ import {
 } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
-import { submitSyllabus } from "@/modules/syllabus/actions/approval.action";
-import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
@@ -44,8 +40,6 @@ export function DraftSyllabusLayout({
   syllabi: SyllabusDraft;
   readOnly?: boolean;
 }) {
-  const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
   const {
@@ -86,27 +80,7 @@ export function DraftSyllabusLayout({
   });
 
   useAutoSave(form, syllabi.id, normalizeContentsForTemplate);
-
-  async function handleSubmit() {
-    if (form.formState.isDirty) {
-      const contents = normalizeContentsForTemplate(form.getValues().contents);
-      const saveResult = await updateSyllabus(syllabi.id, contents);
-      if (!saveResult.ok) {
-        toast.error(saveResult.error ?? "Failed to save before submitting");
-        return;
-      }
-      form.reset({ contents });
-    }
-    setIsSubmitting(true);
-    const result = await submitSyllabus(syllabi.id);
-    setIsSubmitting(false);
-    if (result.ok) {
-      toast.success("Syllabus submitted for review");
-      router.refresh();
-    } else {
-      toast.error(result.error ?? "Failed to submit syllabus");
-    }
-  }
+  const { handleSubmit, isSubmitting } = useSubmitSyllabus(form, syllabi.id, normalizeContentsForTemplate);
 
   const structureSidebarNav = {
     sections,
