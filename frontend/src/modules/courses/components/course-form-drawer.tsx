@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
-import { saveCourse } from "@/modules/courses/actions/save-course";
+import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
 import {
   Drawer,
@@ -159,7 +159,7 @@ export function CourseFormDrawer({
       if (result.ok) {
         onOpenChange(false);
       } else {
-        setError(result.error);
+        setError(result.error ?? null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unexpected error occurred");

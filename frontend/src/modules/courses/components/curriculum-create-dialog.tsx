@@ -7,10 +7,11 @@ import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
 import { z } from "zod";
 
 import {
-  createCurriculumAction,
-  getCurriculumByIdAction,
-  updateCurriculumAction,
-} from "@/modules/courses/actions/curriculum-actions";
+  createCurriculum,
+} from "@/modules/courses/actions/create-curriculum.action";
+import {
+  updateCurriculum,
+} from "@/modules/courses/actions/update-curriculum.action";
 import type { ProgramOption } from "@/modules/courses/types";
 import { getOrdinalSuffix } from "@/shared/lib/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -115,13 +116,14 @@ export function CurriculumCreateDialog({
     setError(null);
     if (curriculumToEdit?.id) {
       setIsLoading(true);
-      getCurriculumByIdAction(curriculumToEdit.id)
+      fetch(`/api/curriculums/${curriculumToEdit.id}`)
+        .then((res) => res.json())
         .then((result) => {
           if (result.ok) {
             reset({
               name: result.data.name,
               programId: result.data.programId,
-              courses: result.data.courses.map((c) => ({
+              courses: result.data.courses.map((c: { courseId: string; yearLevel: number | number[]; semester: string; courseDescription?: string | null; prerequisites?: string | null }) => ({
                 courseId: c.courseId,
                 yearLevel: Array.isArray(c.yearLevel)
                   ? c.yearLevel
@@ -132,7 +134,7 @@ export function CurriculumCreateDialog({
               })),
             });
           } else {
-            setError(result.error);
+            setError(result.error ?? null);
           }
         })
         .finally(() => setIsLoading(false));
@@ -162,12 +164,12 @@ export function CurriculumCreateDialog({
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
     const result = isEditMode && curriculumToEdit
-      ? await updateCurriculumAction(curriculumToEdit.id, {
+      ? await updateCurriculum(curriculumToEdit.id, {
           name: values.name,
           programId: values.programId,
           courses: values.courses,
         })
-      : await createCurriculumAction({
+      : await createCurriculum({
           name: values.name,
           programId: values.programId,
           courses: values.courses,
@@ -180,7 +182,7 @@ export function CurriculumCreateDialog({
       onSuccess?.();
       onOpenChange(false);
     } else {
-      setError(result.error);
+      setError(result.error ?? null);
     }
   });
 

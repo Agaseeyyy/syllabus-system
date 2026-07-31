@@ -3,9 +3,8 @@
 import { useActionState } from "react";
 
 import {
-  deleteCourseByIdAction,
-  type DeleteCourseState,
-} from "@/modules/courses/actions/courses.action";
+  deleteCourseById,
+} from "@/modules/courses/actions/delete-course.action";
 import type { InstructorCourse } from "@/modules/courses/types";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
@@ -24,8 +23,8 @@ export function CourseDeleteDialog({
   onDeleted,
 }: CourseDeleteDialogProps) {
   const [deleteState, deleteAction] = useActionState(
-    deleteCourseByIdAction.bind(null, course?.id ?? ""),
-    undefined as DeleteCourseState,
+    deleteCourseById.bind(null, course?.id ?? ""),
+    undefined,
   );
 
   useActionFeedback({

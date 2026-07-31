@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { submitCourseForm } from "@/modules/courses/actions/courses.action";
+import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import type {
   CoursePrerequisiteOption,
   InstructorCourse,
@@ -18,7 +18,6 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
-import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/lib/utils";
 import {
   hoursByType,
@@ -29,7 +28,6 @@ type CourseFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
-  /** Instructor courses listed in the prerequisite multi-select (current row excluded when editing). */
   courseOptions: CoursePrerequisiteOption[];
   course?: InstructorCourse;
 };
@@ -41,7 +39,8 @@ export function CourseFormDialog({
   courseOptions,
   course,
 }: CourseFormDialogProps) {
-  const [formState, formAction] = useActionState(submitCourseForm, undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const defaults = useMemo(
     () => hoursByType(course?.classes),
@@ -75,24 +74,50 @@ export function CourseFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    const raw = "";
-    setSelectedPrerequisiteCodes(
-      parsePrerequisiteCourseCodes(raw, prerequisiteCatalog),
-    );
-  }, [open, mode, course?.id, prerequisiteCatalog]);
+    setSelectedPrerequisiteCodes([]);
+  }, [open]);
 
-  useActionFeedback({
-    state: formState,
-    successMessage:
-      mode === "create"
-        ? "Course created successfully!"
-        : "Course updated successfully!",
-    errorMessage:
-      mode === "create"
-        ? "Failed to create course!"
-        : "Failed to update course!",
-    onSuccess: () => onOpenChange(false),
-  });
+  useEffect(() => {
+    if (open) setError(null);
+  }, [open]);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const formData = new FormData(e.currentTarget);
+    const raw = {
+      courseCode: String(formData.get("courseCode") ?? "").trim(),
+      title: String(formData.get("title") ?? "").trim(),
+      units: Number(formData.get("units")) || 0,
+      lectureHours: Number(formData.get("lectureHours")) || 0,
+      labHours: Number(formData.get("labHours")) || 0,
+      onlineHours: Number(formData.get("onlineHours")) || 0,
+      courseDescription: String(formData.get("courseDescription") ?? "").trim() || undefined,
+      prerequisites: String(formData.get("prerequisites") ?? "").trim() || undefined,
+    };
+
+    try {
+      const result = await saveCourse({
+        mode,
+        courseId: course?.id,
+        payload: {
+          ...raw,
+          curriculumEntries: [],
+        },
+      });
+      if (result.ok) {
+        onOpenChange(false);
+      } else {
+        setError(result.error ?? null);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const editCourseId = course?.id ?? "";
 
@@ -110,10 +135,14 @@ export function CourseFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="flex flex-col gap-4">
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
           {mode === "edit" ? (
             <input type="hidden" name="courseId" value={editCourseId} />
           ) : null}
+
+          {error && (
+            <p className="text-sm text-destructive">{error}</p>
+          )}
 
           <CourseFormFields
             mode={mode}
@@ -124,7 +153,6 @@ export function CourseFormDialog({
             onPrerequisiteChange={setSelectedPrerequisiteCodes}
             defaults={defaults}
             open={open}
-            formState={formState}
           />
 
           <DialogFooter>
@@ -135,10 +163,11 @@ export function CourseFormDialog({
             >
               Cancel
             </Button>
-            <FormSubmitButton
-              idleText={mode === "create" ? "Create course" : "Save changes"}
-              pendingText={mode === "create" ? "Creating…" : "Saving…"}
-            />
+            <Button type="submit" disabled={submitting}>
+              {submitting
+                ? (mode === "create" ? "Creating…" : "Saving…")
+                : (mode === "create" ? "Create course" : "Save changes")}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

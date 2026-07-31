@@ -19,7 +19,7 @@ export type CourseFormFieldsProps = {
   onPrerequisiteChange: (value: string[]) => void;
   defaults: { lecture: string; lab: string; online: string };
   open: boolean;
-  formState: FormState;
+  formState?: FormState;
 };
 
 export function CourseFormFields({

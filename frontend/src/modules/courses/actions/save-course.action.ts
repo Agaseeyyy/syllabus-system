@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/config/constants";
@@ -21,13 +20,11 @@ type CoursePayload = {
   curriculumEntries: CurriculumEntryInput[];
 };
 
-export type SaveCourseResult = { ok: true } | { ok: false; error: string };
-
 export async function saveCourse(args: {
   mode: "create" | "edit";
   courseId?: string;
   payload: CoursePayload;
-}): Promise<SaveCourseResult> {
+}) {
   const url =
     args.mode === "edit" && args.courseId
       ? `${API_BASE_URL}/v1/courses/${args.courseId}`

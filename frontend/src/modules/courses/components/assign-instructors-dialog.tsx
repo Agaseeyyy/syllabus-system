@@ -4,7 +4,6 @@ import { useActionState, useEffect } from "react";
 
 import {
   assignInstructorsAction,
-  type AssignInstructorsResult,
 } from "@/modules/courses/actions/assign-instructors.action";
 import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
 import { getOrdinalSuffix } from "@/shared/lib/utils";
@@ -56,7 +55,7 @@ export function AssignInstructorsDialog({
       : "";
 
   const [assignState, assignAction] = useActionState(
-    async (_prev: AssignInstructorsResult | undefined, formData: FormData) => {
+    async (_prev: unknown, formData: FormData) => {
       const curriculumId = String(formData.get("curriculumId") ?? "").trim();
       const instructorIds = formData.getAll("instructorIds") as string[];
 
@@ -73,7 +72,7 @@ export function AssignInstructorsDialog({
         instructorIds,
       });
     },
-    undefined as AssignInstructorsResult | undefined,
+    undefined,
   );
 
   useEffect(() => {

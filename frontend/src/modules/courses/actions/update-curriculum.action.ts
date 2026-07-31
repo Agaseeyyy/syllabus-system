@@ -1,0 +1,51 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+
+import { API_BASE_URL } from "@/shared/config/constants";
+
+export async function updateCurriculum(
+  id: string,
+  payload: {
+    name: string;
+    programId: string;
+    courses?: {
+      courseId: string;
+      yearLevel: number[];
+      semester: string;
+      courseDescription?: string | null;
+      prerequisites?: string | null;
+    }[];
+  },
+) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/curriculums/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return {
+        ok: false,
+        error: `Failed to update curriculum: ${res.status} ${text}`,
+      };
+    }
+
+    revalidatePath("/dean-staff/courses");
+    revalidatePath("/program-chair/courses");
+    revalidatePath("/dean-staff/curricula");
+    revalidatePath("/program-chair/curricula");
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
+  }
+}

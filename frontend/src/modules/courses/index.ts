@@ -1,4 +1,3 @@
-export * from "./actions/courses.action";
 export * from "./components/course-form-dialog";
 export * from "./components/courses-data-table";
 export * from "./components/courses-page";
