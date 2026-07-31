@@ -19,7 +19,7 @@ export function useAutoSave(
     const timer = setTimeout(async () => {
       const contents = normalizeContents(form.getValues().contents);
       const result = await updateSyllabus(syllabusId, contents);
-      if (result.ok) form.reset({ contents });
+      if (result.ok) form.reset(form.getValues());
     }, delayMs);
     return () => clearTimeout(timer);
   }, [isDirty, form, syllabusId, normalizeContents, delayMs]);
