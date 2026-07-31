@@ -1,14 +1,19 @@
-import { cache } from "react";
-import { redirect } from "next/navigation";
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
 
-import { getSession } from "@/modules/auth/data/get-session";
-import type { AuthSession } from "@/modules/auth/types";
+import type { AuthSession } from '@/modules/auth/types';
+import { headers } from 'next/headers';
+import { authClient } from '../lib/auth-client';
 
 export const requireUser = cache(async (): Promise<AuthSession> => {
-  const session = await getSession();
+  const { data: session } = await authClient.getSession({
+    fetchOptions: {
+      headers: await headers(),
+    },
+  });
 
   if (!session) {
-    redirect("/login");
+    redirect('/login');
   }
 
   return session;
