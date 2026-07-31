@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,7 @@ import {
   SyllabusStructureSidebar,
   SyllabusStructureSidebarContent,
 } from "./syllabus-structure-sidebar";
+import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
@@ -84,22 +85,7 @@ export function DraftSyllabusLayout({
     readOnly,
   });
 
-  async function handleAutoSave() {
-    if (!form.formState.isDirty) return;
-    const contents = normalizeContentsForTemplate(form.getValues().contents);
-    const result = await updateSyllabus(syllabi.id, contents);
-    if (result.ok) {
-      form.reset({ contents });
-    }
-  }
-
-  useEffect(() => {
-    if (!form.formState.isDirty) return;
-    const timer = setTimeout(() => {
-      void handleAutoSave();
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [form.formState.isDirty, watchedContents]);
+  useAutoSave(form, syllabi.id, normalizeContentsForTemplate);
 
   async function handleSubmit() {
     if (form.formState.isDirty) {
