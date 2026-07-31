@@ -161,16 +161,16 @@ export function ProgramChairReviewWorkspace({
         openSectionPaths={openSectionPaths}
         onComment={openWithSection}
         footer={
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-9 items-center justify-center rounded-full bg-muted">
-                <PencilIcon className="text-chart-3" />
+          <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-full bg-muted">
+                <PencilIcon className="size-3.5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
+                <p className="text-xs font-medium text-foreground">
                   Review Status
                 </p>
-                <p className="truncate text-sm text-muted-foreground">
+                <p className="truncate text-[10px] text-muted-foreground">
                   {isPending
                     ? "Awaiting your decision"
                     : isEditable
@@ -180,14 +180,15 @@ export function ProgramChairReviewWorkspace({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {isEditable ? (
-                <Button variant="outline" onClick={handleSubmit} disabled={submitting}>
-                  Submit for Review
+                <Button variant="outline" size="sm" onClick={handleSubmit} disabled={submitting} className="text-xs">
+                  Submit
                 </Button>
               ) : null}
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => {
                   void ensureComments();
                   setSectionPath("");
@@ -195,17 +196,14 @@ export function ProgramChairReviewWorkspace({
                   setDialogOpen(true);
                 }}
                 disabled={submitting || !isPending}
+                className="text-xs"
               >
-                <PencilIcon data-icon="inline-start" />
+                <PencilIcon data-icon="inline-start" className="size-3" />
                 Request Changes
               </Button>
-              <Separator
-                orientation="vertical"
-                className="hidden data-[orientation=vertical]:h-8 lg:block"
-              />
-              <Button onClick={handleApprove} disabled={submitting || !isPending}>
-                <CheckCircle2Icon data-icon="inline-start" />
-                Approve Syllabus
+              <Button size="sm" onClick={handleApprove} disabled={submitting || !isPending} className="text-xs">
+                <CheckCircle2Icon data-icon="inline-start" className="size-3" />
+                Approve
               </Button>
             </div>
           </div>

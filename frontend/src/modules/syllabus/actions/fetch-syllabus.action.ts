@@ -43,6 +43,8 @@ export async function fetchSyllabi({
         id: json.template?.id ?? "",
         structure,
       },
+      creator: json.creator ?? null,
+      instructors: json.instructors ?? [],
     };
   } catch (error) {
     console.error(error);
@@ -59,6 +61,8 @@ export async function fetchSyllabi({
         id: "",
         structure: { variables: [], loops: [] },
       },
+      creator: null,
+      instructors: [],
     };
   }
 }

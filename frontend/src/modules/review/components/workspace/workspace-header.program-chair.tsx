@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
@@ -15,16 +15,18 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   DownloadIcon,
+  MinusIcon,
   PanelLeftOpen,
+  PlusIcon,
   PrinterIcon,
-  ZoomIn,
-  ZoomOut,
+  RotateCwIcon,
 } from "lucide-react";
 
-import { PROGRAM_CHAIR_HEADER_DEFAULTS } from "@/modules/review/lib/constants";
-
 import type { PanelContentProps } from "@/modules/review/types/workspace";
+import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
@@ -32,23 +34,40 @@ interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
   courseTitle?: string;
   submittedBy?: string;
   draftVersion?: string;
+  instructors?: { id: string; name: string }[];
+  viewerRef?: React.RefObject<PdfViewerHandle | null>;
 }
 
 export function ProgramChairWorkspaceHeader({
-  courseCode = PROGRAM_CHAIR_HEADER_DEFAULTS.courseCode,
-  courseTitle = PROGRAM_CHAIR_HEADER_DEFAULTS.courseTitle,
-  submittedBy = PROGRAM_CHAIR_HEADER_DEFAULTS.submittedBy,
-  draftVersion = PROGRAM_CHAIR_HEADER_DEFAULTS.draftVersion,
+  courseCode,
+  courseTitle,
+  submittedBy,
+  draftVersion,
+  instructors,
   checkedItems,
   rejectReason,
   onToggleItem,
   onRejectReasonChange,
+  viewerRef,
 }: ProgramChairWorkspaceHeaderProps) {
-  const [zoom, setZoom] = useState(100);
+  const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const h = viewerRef?.current;
+      if (!h) return;
+      const total = h.getTotalPages();
+      if (total > 0) {
+        setPdfState({ page: h.getPage(), total, scale: h.getScale() });
+      }
+    }, 300);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <TooltipProvider>
-      <header className="sticky top-0 flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-background px-3 sm:px-4">
+      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
+        {/* Left: navigation + course info */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
@@ -66,59 +85,119 @@ export function ProgramChairWorkspaceHeader({
           </WorkspacePanelSheet>
 
           <div className="flex min-w-0 items-center gap-2">
+          {courseCode && (
             <Badge
               variant="outline"
               className="hidden border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
             >
               {courseCode}
             </Badge>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground sm:text-base">
-                {courseTitle}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                Submitted by {submittedBy} • {draftVersion}
-              </p>
-            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+              {courseTitle ?? "Syllabus"}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {submittedBy ? `Submitted by ${submittedBy}` : "No instructor assigned"}
+              {draftVersion ? ` · ${draftVersion}` : ""}
+            </p>
+          </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <ButtonGroup className="hidden sm:flex">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setZoom((value) => Math.max(50, value - 10))}
-              aria-label="Zoom out"
-            >
-              <ZoomOut />
-            </Button>
-            <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-              {zoom}%
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setZoom((value) => Math.min(200, value + 10))}
-              aria-label="Zoom in"
-            >
-              <ZoomIn />
-            </Button>
-          </ButtonGroup>
+        {/* Right: controls */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2 ml-auto">
+          {pdfState.total > 0 && (
+            <>
+              <ButtonGroup className="hidden sm:flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef?.current?.goToPrevPage()}
+                  disabled={pdfState.page <= 1}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeftIcon />
+                </Button>
+                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                  {pdfState.page}/{pdfState.total}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef?.current?.goToNextPage()}
+                  disabled={pdfState.page >= pdfState.total}
+                  aria-label="Next page"
+                >
+                  <ChevronRightIcon />
+                </Button>
+              </ButtonGroup>
 
-          <div className="hidden items-center sm:flex">
-            <Avatar className="size-7">
-              <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
-                SL
-              </AvatarFallback>
-            </Avatar>
-            <Badge className="-ml-2 rounded-full px-2">AI</Badge>
-          </div>
+              <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
 
-          <Separator
-            orientation="vertical"
-            className="hidden data-[orientation=vertical]:h-5 sm:block"
-          />
+              <ButtonGroup className="hidden sm:flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef?.current?.zoomOut()}
+                  aria-label="Zoom out"
+                >
+                  <MinusIcon />
+                </Button>
+                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                  {Math.round(pdfState.scale * 100)}%
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef?.current?.zoomIn()}
+                  aria-label="Zoom in"
+                >
+                  <PlusIcon />
+                </Button>
+              </ButtonGroup>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hidden sm:flex"
+                onClick={() => viewerRef?.current?.rotate()}
+                aria-label="Rotate"
+              >
+                <RotateCwIcon />
+              </Button>
+
+              <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
+            </>
+          )}
+
+          {instructors?.length ? (
+            <div className="hidden items-center sm:flex">
+              {instructors.map((inst) => {
+                const initials = inst.name
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")
+                  .toUpperCase();
+                return (
+                  <Tooltip key={inst.id}>
+                    <TooltipTrigger asChild>
+                      <Avatar className="size-7 -ml-2 first:ml-0 border border-background">
+                        <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                    </TooltipTrigger>
+                    <TooltipContent sideOffset={8}>{inst.name}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
 
           <ButtonGroup>
             <Tooltip>
@@ -139,11 +218,7 @@ export function ProgramChairWorkspaceHeader({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label="Open review panel"
-                >
+                <Button variant="secondary" size="icon" aria-label="Open review panel">
                   <PanelLeftOpen />
                 </Button>
               </TooltipTrigger>

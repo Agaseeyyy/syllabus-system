@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { PdfViewer } from "@/shared/components/pdf-viewer";
 
 type PdfPreviewDialogProps = {
   open: boolean;
@@ -45,11 +46,7 @@ export function PdfPreviewDialog({
               {error}
             </div>
           ) : fileUrl ? (
-            <iframe
-              className="h-full w-full border-0"
-              src={`/pdfjs/web/viewer.html?file=${encodeURIComponent(fileUrl)}`}
-              title="Syllabus PDF preview"
-            />
+            <PdfViewer fileUrl={fileUrl} />
           ) : null}
         </div>
       </DialogContent>

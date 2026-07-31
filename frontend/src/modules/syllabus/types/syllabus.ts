@@ -56,6 +56,8 @@ export type SyllabusDraft = {
     id: string;
     structure: TemplateStructure;
   };
+  creator?: { id: string; name: string } | null;
+  instructors?: { id: string; name: string }[];
 };
 
 export type SectionStatus = "done" | "active" | "empty";

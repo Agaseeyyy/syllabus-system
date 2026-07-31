@@ -2,14 +2,8 @@
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Progress } from "@/shared/components/ui/progress";
-import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
-import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import {
   ArrowLeftIcon,
-  CheckCircle2Icon,
-  CircleIcon,
-  LightbulbIcon,
   PencilIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +19,6 @@ import {
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
 
-import { PROGRAM_CHAIR_CHECKLIST } from "@/modules/review/lib/constants";
 import { ActivityFeed } from "@/modules/syllabus/components/approval/activity-feed";
 
 import {
@@ -41,145 +34,88 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function ProgramChairWorkspacePanelContent({
-  checkedItems,
-  rejectReason,
-  onToggleItem,
   id,
   status,
   sections,
   openSectionPaths,
   onComment,
 }: PanelContentProps) {
-  const checkedCount = checkedItems.length;
-
   return (
     <>
-      <SidebarHeader className="gap-3 border-b border-border p-4">
+      <SidebarHeader className="gap-2 border-b border-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" className="-ml-2 w-fit">
+            <SidebarMenuButton asChild size="sm" className="-ml-1.5 w-fit text-muted-foreground">
               <Link href="/program-chair/review-queue">
-                <ArrowLeftIcon />
-                <span>Workspace</span>
+                <ArrowLeftIcon className="size-3.5" />
+                <span className="text-xs">Workspace</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-base font-semibold text-foreground">Requirements</p>
-          <p className="text-xs font-medium text-muted-foreground">
-            {checkedCount}/{PROGRAM_CHAIR_CHECKLIST.length} Checked
-          </p>
-        </div>
-        <Progress
-          value={(checkedCount / PROGRAM_CHAIR_CHECKLIST.length) * 100}
-          className="h-1.5"
-        />
+
+        <p className="text-xs font-semibold text-foreground">Sections</p>
       </SidebarHeader>
 
       <SidebarContent className="overflow-y-auto">
-        <SidebarGroup className="p-4">
-          <SidebarGroupContent className="flex flex-col gap-3">
-            {PROGRAM_CHAIR_CHECKLIST.map((item) => (
-              <SelectableCard
-                key={item.id}
-                active={checkedItems.includes(item.id)}
-                title={item.label}
-                description={item.description}
-                indicator={
-                  checkedItems.includes(item.id) ? (
-                    <CheckCircle2Icon className="text-chart-2" />
-                  ) : (
-                    <CircleIcon className="text-muted-foreground" />
-                  )
-                }
-                badge={
-                  item.badge ? (
-                    <Badge
-                      variant="outline"
-                      className="border-primary/30 bg-primary/10 text-primary"
-                    >
-                      {item.badge}
-                    </Badge>
-                  ) : undefined
-                }
-                action={
-                  item.action ? (
-                    <Button variant="secondary" className="w-full">
-                      <LightbulbIcon data-icon="inline-start" />
-                      {item.action}
-                    </Button>
-                  ) : undefined
-                }
-                className={
-                  checkedItems.includes(item.id)
-                    ? "border-border bg-card"
-                    : "border-border bg-card/70 hover:border-primary/30"
-                }
-                onSelect={() => onToggleItem(item.id)}
-              />
-            ))}
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-
-      {sections?.length ? (
-        <SidebarGroup className="p-4">
-          <SidebarGroupContent className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-foreground">
-              Review Sections
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Open a section to attach a revision comment.
-            </p>
-            <div className="flex flex-col gap-1.5">
+        {sections?.length ? (
+          <SidebarGroup className="p-2">
+            <SidebarGroupContent className="flex flex-col gap-1">
               {sections.map((section) => {
                 const hasOpen = openSectionPaths?.has(section.id);
                 return (
                   <div
                     key={section.id}
-                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2 py-1.5"
                   >
-                    <span className="min-w-0 truncate text-sm text-foreground">
+                    <span className="min-w-0 truncate text-xs text-foreground">
                       {section.label}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {hasOpen ? (
                         <Badge
                           variant="outline"
-                          className="border-chart-3/30 bg-chart-3/10 text-chart-3"
+                          className="border-chart-3/30 bg-chart-3/10 text-chart-3 px-1.5 py-0 text-[10px]"
                         >
-                          Open comment
+                          Open
                         </Badge>
                       ) : null}
                       <Button
-                        variant="secondary"
-                        size="sm"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6"
                         onClick={() => onComment?.(section.id)}
                         disabled={!onComment}
                       >
-                        <PencilIcon data-icon="inline-start" />
-                        Comment
+                        <PencilIcon className="size-3" />
                       </Button>
                     </div>
                   </div>
                 );
               })}
-            </div>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      ) : null}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : (
+          <SidebarGroup className="p-2">
+            <SidebarGroupContent>
+              <p className="px-1 text-[10px] text-muted-foreground">
+                No sections available.
+              </p>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
 
       <SidebarSeparator />
 
-      <SidebarGroup className="p-4">
-        <SidebarGroupContent className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-foreground">
+      <SidebarGroup className="p-2">
+        <SidebarGroupContent className="flex flex-col gap-1.5">
+          <p className="px-1 text-[11px] font-semibold text-foreground">
             Activity
           </p>
           {status ? (
-            <p className="text-xs text-muted-foreground">
-              Current status:{" "}
+            <p className="px-1 text-[10px] text-muted-foreground">
+              Status:{" "}
               <span className="font-medium text-foreground">
                 {STATUS_LABEL[status] ?? status}
               </span>
@@ -188,26 +124,8 @@ export function ProgramChairWorkspacePanelContent({
           {id ? <ActivityFeed id={id} /> : null}
         </SidebarGroupContent>
       </SidebarGroup>
-
-      <SidebarSeparator />
-
-      <SidebarFooter className="border-t border-border p-4">
-        <div className="flex items-center gap-3">
-          <Avatar className="size-9">
-            <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
-              SL
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">Review Status</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {rejectReason.trim()
-                ? rejectReason
-                : "Action required on Outcomes & References"}
-            </p>
-          </div>
-        </div>
-      </SidebarFooter>
     </>
   );
 }
+
+

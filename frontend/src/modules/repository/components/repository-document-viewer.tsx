@@ -3,15 +3,16 @@ import { cn } from "@/shared/lib/utils";
 import {
   hasBufferData,
   createPdfUrl,
-  getPdfScrollContainer,
   type PdfBuffer,
 } from "@/modules/repository/utils/pdf-helpers";
 import { useEffect, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";
+import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
 
 export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
+export type { PdfViewerHandle };
 
 export function RepositoryDocumentViewer({
   bufferData,
@@ -19,6 +20,7 @@ export function RepositoryDocumentViewer({
   compareConfig,
   isLoading,
   error,
+  viewerRef,
 }: {
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
@@ -29,16 +31,12 @@ export function RepositoryDocumentViewer({
   };
   isLoading?: boolean;
   error?: string;
+  viewerRef?: React.RefObject<PdfViewerHandle | null>;
 }) {
   const [fileUrl, setFileUrl] = useState<string | undefined>(undefined);
-  const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(
-    undefined,
-  );
-  const [loadedFrames, setLoadedFrames] = useState(0);
-  const leftFrameRef = useRef<HTMLIFrameElement>(null);
-  const rightFrameRef = useRef<HTMLIFrameElement>(null);
-  const syncingRef = useRef(false);
-  const [syncScrollEnabled, setSyncScrollEnabled] = useState(true);
+  const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(undefined);
+  const internalRef = useRef<PdfViewerHandle>(null);
+  const ref = viewerRef ?? internalRef;
 
   useEffect(() => {
     if (!bufferData) return;
@@ -61,66 +59,28 @@ export function RepositoryDocumentViewer({
     };
   }, [compareBufferData]);
 
-  useEffect(() => {
-    setLoadedFrames(0);
-  }, [fileUrl, compareFileUrl]);
-
-  useEffect(() => {
-    if (!syncScrollEnabled || !compareFileUrl || loadedFrames < 2) return;
-
-    const left = getPdfScrollContainer(leftFrameRef.current);
-    const right = getPdfScrollContainer(rightFrameRef.current);
-
-    if (!left || !right) return;
-
-    function syncScroll(source: HTMLElement, target: HTMLElement) {
-      if (syncingRef.current) return;
-      syncingRef.current = true;
-      const sourceScrollableHeight = Math.max(
-        1,
-        source.scrollHeight - source.clientHeight,
-      );
-      const targetScrollableHeight = Math.max(
-        1,
-        target.scrollHeight - target.clientHeight,
-      );
-      const scrollRatio = source.scrollTop / sourceScrollableHeight;
-      target.scrollTop = scrollRatio * targetScrollableHeight;
-      requestAnimationFrame(() => {
-        syncingRef.current = false;
-      });
-    }
-
-    const onLeftScroll = () => syncScroll(left, right);
-    const onRightScroll = () => syncScroll(right, left);
-    left.addEventListener("scroll", onLeftScroll);
-    right.addEventListener("scroll", onRightScroll);
-    return () => {
-      left.removeEventListener("scroll", onLeftScroll);
-      right.removeEventListener("scroll", onRightScroll);
-    };
-  }, [compareFileUrl, loadedFrames, syncScrollEnabled]);
-
   const isCompareMode = Boolean(compareFileUrl);
 
   return (
     <div
       className={cn(
-        "flex flex-col mx-auto h-[90svh] w-full max-w-6xl rounded-md border overflow-hidden",
-        isCompareMode && "max-w-11/12",
+        "flex flex-col min-h-0 w-full overflow-hidden",
+        isCompareMode ? "max-w-11/12" : "h-full",
       )}
     >
-      <RepositoryDocumentViewerToolbar
-        isCompareMode={isCompareMode}
-        syncScrollEnabled={syncScrollEnabled}
-        onSyncScrollToggle={() => setSyncScrollEnabled((enabled) => !enabled)}
-        compareConfig={compareConfig ? {
-          currentId: compareConfig.currentId,
-          currentCourseCode: compareConfig.currentCourseCode,
-          candidates: compareConfig.candidates,
-        } : undefined}
-      />
-      <div className="flex-1 bg-muted/40">
+      {(isCompareMode || compareConfig) && (
+        <RepositoryDocumentViewerToolbar
+          isCompareMode={isCompareMode}
+          syncScrollEnabled={false}
+          onSyncScrollToggle={() => {}}
+          compareConfig={compareConfig ? {
+            currentId: compareConfig.currentId,
+            currentCourseCode: compareConfig.currentCourseCode,
+            candidates: compareConfig.candidates,
+          } : undefined}
+        />
+      )}
+      <div className="flex-1 min-h-0 overflow-hidden">
         {isLoading ? (
           <RepositoryDocumentViewerSkeletonContent />
         ) : error ? (
@@ -135,21 +95,9 @@ export function RepositoryDocumentViewer({
                 : "h-full",
             )}
           >
-            <iframe
-              ref={leftFrameRef}
-              className="h-full w-full rounded-sm border-0"
-              src={`/pdfjs/web/viewer.html?file=${encodeURIComponent(fileUrl)}`}
-              title="Syllabus PDF preview"
-              onLoad={() => setLoadedFrames((value) => value + 1)}
-            />
+            <PdfViewer ref={ref} fileUrl={fileUrl} />
             {compareFileUrl ? (
-              <iframe
-                ref={rightFrameRef}
-                className="h-full w-full rounded-sm border-0"
-                src={`/pdfjs/web/viewer.html?file=${encodeURIComponent(compareFileUrl)}`}
-                title="Comparison syllabus PDF preview"
-                onLoad={() => setLoadedFrames((value) => value + 1)}
-              />
+              <PdfViewer fileUrl={compareFileUrl} />
             ) : null}
           </div>
         ) : null}
