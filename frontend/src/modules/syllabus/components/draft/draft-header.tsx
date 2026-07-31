@@ -156,7 +156,7 @@ export function DraftHeader({
             variant="default"
             className="text-xs bg-emerald-600 hover:bg-emerald-700"
             onClick={onSubmit}
-            disabled={isSubmitting || isSaving || hasChanges}
+            disabled={isSubmitting || isSaving}
           >
             {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
             {isSubmitting ? "Submitting..." : "Submit for Review"}

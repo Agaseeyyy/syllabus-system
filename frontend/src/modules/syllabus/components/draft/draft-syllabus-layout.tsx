@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -83,6 +83,23 @@ export function DraftSyllabusLayout({
     normalizeContentsForTemplate,
     readOnly,
   });
+
+  async function handleAutoSave() {
+    if (!form.formState.isDirty) return;
+    const contents = normalizeContentsForTemplate(form.getValues().contents);
+    const result = await updateSyllabus(syllabi.id, contents);
+    if (result.ok) {
+      form.reset({ contents });
+    }
+  }
+
+  useEffect(() => {
+    if (!form.formState.isDirty) return;
+    const timer = setTimeout(() => {
+      void handleAutoSave();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [form.formState.isDirty, watchedContents]);
 
   async function handleSubmit() {
     if (form.formState.isDirty) {
