@@ -25,6 +25,8 @@ interface DraftHeaderProps {
   academicYear: string;
   semester: string;
   yearLevel: number;
+  status?: string;
+  overallProgress?: number;
   onPreview?: () => void;
   isPreviewing?: boolean;
   onDownload?: (format: DownloadFormat) => void;
@@ -32,6 +34,8 @@ interface DraftHeaderProps {
   onSave?: () => void;
   isSaving?: boolean;
   hasChanges?: boolean;
+  onSubmit?: () => void;
+  isSubmitting?: boolean;
   readOnly?: boolean;
 }
 
@@ -41,6 +45,8 @@ export function DraftHeader({
   academicYear,
   semester,
   yearLevel,
+  status,
+  overallProgress,
   onPreview,
   isPreviewing,
   onDownload,
@@ -48,6 +54,8 @@ export function DraftHeader({
   onSave,
   isSaving,
   hasChanges,
+  onSubmit,
+  isSubmitting,
   readOnly = false,
 }: DraftHeaderProps) {
   const programNames = course.programs?.map((program) => program.id).join(", ");
@@ -140,6 +148,18 @@ export function DraftHeader({
               : hasChanges
                 ? "Save Changes"
                 : "Save Draft"}
+          </Button>
+        ) : null}
+
+        {!readOnly && onSubmit && overallProgress === 100 && status !== "PENDING" && status !== "APPROVED" ? (
+          <Button
+            variant="default"
+            className="text-xs bg-emerald-600 hover:bg-emerald-700"
+            onClick={onSubmit}
+            disabled={isSubmitting || isSaving || hasChanges}
+          >
+            {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
+            {isSubmitting ? "Submitting..." : "Submit for Review"}
           </Button>
         ) : null}
       </div>

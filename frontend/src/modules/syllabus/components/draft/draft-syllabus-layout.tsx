@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +31,8 @@ import {
 } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { submitSyllabus } from "@/modules/syllabus/actions/approval.action";
+import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
@@ -38,6 +43,8 @@ export function DraftSyllabusLayout({
   syllabi: SyllabusDraft;
   readOnly?: boolean;
 }) {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
   const {
@@ -76,6 +83,27 @@ export function DraftSyllabusLayout({
     normalizeContentsForTemplate,
     readOnly,
   });
+
+  async function handleSubmit() {
+    if (form.formState.isDirty) {
+      const contents = normalizeContentsForTemplate(form.getValues().contents);
+      const saveResult = await updateSyllabus(syllabi.id, contents);
+      if (!saveResult.ok) {
+        toast.error(saveResult.error ?? "Failed to save before submitting");
+        return;
+      }
+      form.reset({ contents });
+    }
+    setIsSubmitting(true);
+    const result = await submitSyllabus(syllabi.id);
+    setIsSubmitting(false);
+    if (result.ok) {
+      toast.success("Syllabus submitted for review");
+      router.refresh();
+    } else {
+      toast.error(result.error ?? "Failed to submit syllabus");
+    }
+  }
 
   const structureSidebarNav = {
     sections,
@@ -167,6 +195,8 @@ export function DraftSyllabusLayout({
         academicYear={syllabi.academicYear}
         semester={syllabi.semester}
         yearLevel={syllabi.yearLevel}
+        status={syllabi.status}
+        overallProgress={overallProgress}
         onPreview={handlePreview}
         isPreviewing={isPreviewing}
         onDownload={handleDownload}
@@ -174,6 +204,8 @@ export function DraftSyllabusLayout({
         onSave={form.handleSubmit(handleSave)}
         isSaving={form.formState.isSubmitting}
         hasChanges={form.formState.isDirty}
+        onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
       />
 
       <PdfPreviewDialog
