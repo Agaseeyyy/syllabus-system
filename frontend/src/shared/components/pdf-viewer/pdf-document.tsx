@@ -5,14 +5,14 @@ import { Document, Page, useDocumentContext, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import "./pdf-viewer.css";
-import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import { CommentLayer } from "./comment-layer";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfDocumentProps {
   fileUrl: string;
-  comments?: ActivityLog[];
+  comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }
@@ -51,7 +51,7 @@ function PageRenderer({
   commentEnabled,
   onCommentSubmit,
 }: {
-  comments?: ActivityLog[];
+  comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }) {
@@ -90,7 +90,7 @@ function PageContainer({
   onCommentSubmit,
 }: {
   pageNum: number;
-  comments: ActivityLog[];
+  comments: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }) {

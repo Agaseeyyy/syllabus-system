@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import { captureSelection, type SelectedTextInfo } from "./text-selection-utils";
 import { CommentPopover } from "./comment-popover";
 import { CommentHighlight } from "./comment-highlight";
@@ -9,7 +9,7 @@ import { CommentHighlight } from "./comment-highlight";
 interface CommentLayerProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   pageNumber: number;
-  comments: ActivityLog[];
+  comments: PdfComment[];
   enabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }
@@ -39,22 +39,33 @@ export function CommentLayer({
     const container = containerRef.current;
     if (!container) return;
 
-    function handleMouseUp() {
+    function handleMouseUp(e: MouseEvent) {
       if (!container) return;
+      const target = e.target as HTMLElement;
+      // Interacting with the popover (e.g. clicking the textarea) must not
+      // dismiss it — clicking the input clears the selection, which would
+      // otherwise look like a cancelled selection.
+      if (target.closest(".comment-popover")) return;
       const info = captureSelection(container);
-      if (!info || info.text.length < 2) {
-        // Short/collapsed selection — dismiss
-        setPending(null);
-        return;
-      }
+      // mouseup only ever opens the popover — it never closes it. Closing is
+      // handled exclusively by handleClickOutside (mousedown), matching the
+      // react-pdf-highlighter-plus lifecycle.
+      if (!info || info.text.length < 2) return;
       setPending(info);
+      // Don't try to keep the native selection alive while the popover is
+      // open — focusing the input clears it anyway. The pending amber
+      // highlight (rendered below) represents the selection instead.
+      window.getSelection()?.removeAllRanges();
     }
 
     function handleClickOutside(e: MouseEvent) {
-      if (!container) return;
-      const target = e.target as HTMLElement;
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      // Keep the popover open for clicks inside it; close it for any click
+      // elsewhere — other pages, viewer chrome, or outside the window. This
+      // is per-layer, but the popover lives in one page container, and any
+      // non-popover mousedown in any layer closes its own pending state.
       if (target.closest(".comment-popover")) return;
-      if (!container.contains(target)) return;
       setPending(null);
     }
 
@@ -80,11 +91,29 @@ export function CommentLayer({
   return (
     <>
       {/* Highlight layer — pointer-events: none so native selection works, multiply blend for highlighter effect */}
-      {pageComments.length > 0 && (
+      {(pageComments.length > 0 || pending) && (
         <div className="comment-highlight-layer">
           {pageComments.map((comment) => (
             <CommentHighlight key={comment.id} comment={comment} />
           ))}
+          {/* The pending selection is highlighted in amber while the popover
+              is open, replacing the cleared native selection. */}
+          {pending && (
+            <CommentHighlight
+              key="pending"
+              interactive={false}
+              comment={{
+                id: "pending",
+                note: pending.text,
+                anchorJson: {
+                  pageNumber: pending.pageNumber,
+                  selectedText: pending.text,
+                  boundingRect: pending.boundingRect,
+                  rects: pending.rects,
+                },
+              }}
+            />
+          )}
         </div>
       )}
 

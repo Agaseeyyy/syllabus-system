@@ -3,7 +3,7 @@
 import { Suspense, forwardRef, useImperativeHandle, useState } from "react";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import { PdfDocument } from "./pdf-document";
 
 const SCALE_STEP = 0.25;
@@ -24,7 +24,7 @@ export interface PdfViewerHandle {
 interface PdfViewerProps {
   fileUrl: string;
   className?: string;
-  comments?: ActivityLog[];
+  comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }

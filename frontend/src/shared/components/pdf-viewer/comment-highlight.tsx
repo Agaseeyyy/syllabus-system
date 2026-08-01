@@ -1,12 +1,17 @@
 "use client";
 
-import type { ActivityLog } from "@/modules/syllabus/actions/approval.action";
+import type { PdfComment } from "@/modules/syllabus/actions/approval.action";
 
 interface CommentHighlightProps {
-  comment: ActivityLog;
+  comment: PdfComment;
+  /** Interactive highlights receive clicks; pending/draft highlights don't. */
+  interactive?: boolean;
 }
 
-export function CommentHighlight({ comment }: CommentHighlightProps) {
+export function CommentHighlight({
+  comment,
+  interactive = true,
+}: CommentHighlightProps) {
   const boundingRect = comment.anchorJson?.boundingRect;
   const rects = comment.anchorJson?.rects;
 
@@ -19,8 +24,10 @@ export function CommentHighlight({ comment }: CommentHighlightProps) {
       {parts.map((rect, i) => (
         <div
           key={i}
-          title={comment.note ?? ""}
-          className="pointer-events-auto absolute z-[1] rounded-sm cursor-pointer transition-colors"
+          title={interactive ? (comment.note ?? "") : undefined}
+          className={`absolute z-[1] rounded-sm transition-colors ${
+            interactive ? "pointer-events-auto cursor-pointer" : "pointer-events-none"
+          }`}
           style={{
             position: "absolute",
             top: rect.top,

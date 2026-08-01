@@ -33,21 +33,21 @@ export function CommentPopover({
   const popoverRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Manual focus after delay — autoFocus clears the PDF text selection.
-  // Preserve the selection range across focus so the blue highlight stays.
+  // Focus the textarea with the caret at the end. The PDF selection is
+  // intentionally not preserved here — the pending amber highlight in the
+  // layer represents it while the popover is open.
+  function focusTextarea() {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+  }
+
+  // Manual focus after a short delay — focusing synchronously on mount can
+  // interfere with the selection capture that opened the popover.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const selection = window.getSelection();
-      const range =
-        selection && selection.rangeCount > 0
-          ? selection.getRangeAt(0).cloneRange()
-          : null;
-      textareaRef.current?.focus();
-      if (range && selection) {
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-    }, 100);
+    const timer = setTimeout(focusTextarea, 100);
     return () => clearTimeout(timer);
   }, []);
 
