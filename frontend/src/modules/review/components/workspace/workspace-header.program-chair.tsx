@@ -18,7 +18,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   MinusIcon,
-  PanelLeftOpen,
   PlusIcon,
   PrinterIcon,
 } from "lucide-react";
@@ -220,15 +219,6 @@ export function ProgramChairWorkspaceHeader({
                 variant="icon"
               />
             ) : null}
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="secondary" size="icon" aria-label="Open review panel">
-                  <PanelLeftOpen />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent sideOffset={8}>Review Panel</TooltipContent>
-            </Tooltip>
           </ButtonGroup>
         </div>
       </header>

@@ -156,10 +156,10 @@ export function ProgramChairReviewWorkspace({
               <PencilIcon className="size-3.5 text-muted-foreground" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Review Status
               </p>
-              <p className="truncate text-[10px] text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {isPending
                   ? draftComments.length
                     ? `${draftComments.length} comment${draftComments.length > 1 ? "s" : ""} staged — send when done`
@@ -171,17 +171,15 @@ export function ProgramChairReviewWorkspace({
 
           <div className="flex shrink-0 items-center gap-1.5">
             <Button
-              size="sm"
               onClick={handleSendRevision}
               disabled={submitting || !isPending || !draftComments.length}
-              className="text-xs"
             >
-              <SendIcon data-icon="inline-start" className="size-3" />
+              <SendIcon data-icon="inline-start" />
               Send Revision Request
               {draftComments.length ? ` (${draftComments.length})` : ""}
             </Button>
-            <Button variant="outline" size="sm" onClick={handleApprove} disabled={submitting || !isPending} className="text-xs">
-              <CheckCircle2Icon data-icon="inline-start" className="size-3" />
+            <Button variant="outline" onClick={handleApprove} disabled={submitting || !isPending}>
+              <CheckCircle2Icon data-icon="inline-start" />
               Approve
             </Button>
           </div>

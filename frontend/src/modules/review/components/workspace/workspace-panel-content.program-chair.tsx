@@ -1,13 +1,9 @@
-"use client";
+'use client';
 
-import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-import {
-  ArrowLeftIcon,
-  MessageSquareIcon,
-  Trash2Icon,
-} from "lucide-react";
-import Link from "next/link";
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { ArrowLeftIcon, MessageSquareIcon, Trash2Icon } from 'lucide-react';
+import Link from 'next/link';
 import {
   SidebarContent,
   SidebarFooter,
@@ -18,17 +14,17 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-} from "@/shared/components/ui/sidebar";
+} from '@/shared/components/ui/sidebar';
 
-import { ActivityFeed } from "@/modules/syllabus/components/approval/activity-feed";
+import { ActivityFeed } from '@/modules/syllabus/components/approval/activity-feed';
 
-import type { PanelContentProps } from "@/modules/review/types/workspace";
+import type { PanelContentProps } from '@/modules/review/types/workspace';
 
 const STATUS_LABEL: Record<string, string> = {
-  PENDING: "Pending Review",
-  DRAFT: "Draft",
-  REVISION: "Under Revision",
-  APPROVED: "Approved",
+  PENDING: 'Pending Review',
+  DRAFT: 'Draft',
+  REVISION: 'Under Revision',
+  APPROVED: 'Approved',
 };
 
 export function ProgramChairWorkspacePanelContent({
@@ -43,21 +39,27 @@ export function ProgramChairWorkspacePanelContent({
       <SidebarHeader className="gap-2 border-b border-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" className="-ml-1.5 w-fit text-muted-foreground">
+            <SidebarMenuButton
+              asChild
+              size="sm"
+              className="-ml-1.5 w-fit text-muted-foreground"
+            >
               <Link href="/program-chair/review-queue">
                 <ArrowLeftIcon className="size-3.5" />
-                <span className="text-xs">Workspace</span>
+                <span className="text-xs">Back</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
 
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-foreground">Review Comments</p>
+          <p className="text-sm font-semibold text-foreground">
+            Review Comments
+          </p>
           {draftComments.length ? (
             <Badge
               variant="outline"
-              className="border-chart-3/30 bg-chart-3/10 text-chart-3 px-1.5 py-0 text-[10px]"
+              className="border-chart-3/30 bg-chart-3/10 text-chart-3 px-1.5 py-0 text-xs"
             >
               {draftComments.length} staged
             </Badge>
@@ -69,7 +71,7 @@ export function ProgramChairWorkspacePanelContent({
         {draftComments.length ? (
           <SidebarGroup className="p-2">
             <SidebarGroupContent className="flex flex-col gap-1.5">
-              <p className="px-1 text-[11px] font-semibold text-foreground">
+              <p className="px-1 text-sm font-semibold text-foreground">
                 Staged — not yet sent
               </p>
               {draftComments.map((draft) => (
@@ -78,13 +80,13 @@ export function ProgramChairWorkspacePanelContent({
                   className="flex items-start justify-between gap-2 rounded-md border border-chart-3/30 bg-chart-3/10 px-2 py-1.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-[10px] font-medium text-chart-3">
+                    <p className="text-xs font-medium text-chart-3">
                       Page {draft.anchor.pageNumber}
                       {draft.anchor.sectionPath
                         ? ` · ${draft.anchor.sectionPath}`
-                        : ""}
+                        : ''}
                     </p>
-                    <p className="mt-0.5 line-clamp-3 text-[11px] leading-snug text-foreground">
+                    <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-foreground">
                       {draft.message}
                     </p>
                   </div>
@@ -105,7 +107,7 @@ export function ProgramChairWorkspacePanelContent({
         ) : (
           <SidebarGroup className="p-2">
             <SidebarGroupContent>
-              <p className="flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground">
+              <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
                 <MessageSquareIcon className="size-3 shrink-0" />
                 Select text in the document to add a comment. Comments send
                 together when you finish reviewing.
@@ -119,7 +121,7 @@ export function ProgramChairWorkspacePanelContent({
             <SidebarSeparator />
             <SidebarGroup className="p-2">
               <SidebarGroupContent className="flex flex-col gap-1.5">
-                <p className="px-1 text-[11px] font-semibold text-foreground">
+                <p className="px-1 text-sm font-semibold text-foreground">
                   Submitted
                 </p>
                 {comments.map((comment) => (
@@ -127,14 +129,14 @@ export function ProgramChairWorkspacePanelContent({
                     key={comment.id}
                     className="rounded-md border border-border bg-card px-2 py-1.5"
                   >
-                    <p className="text-[10px] font-medium text-muted-foreground">
-                      Page {comment.anchorJson?.pageNumber ?? "—"}
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Page {comment.anchorJson?.pageNumber ?? '—'}
                       {comment.anchorJson?.sectionPath
                         ? ` · ${comment.anchorJson.sectionPath}`
-                        : ""}
+                        : ''}
                     </p>
-                    <p className="mt-0.5 line-clamp-3 text-[11px] leading-snug text-foreground">
-                      {comment.note ?? "No note"}
+                    <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-foreground">
+                      {comment.note ?? 'No note'}
                     </p>
                   </div>
                 ))}
@@ -144,30 +146,19 @@ export function ProgramChairWorkspacePanelContent({
         ) : null}
 
         <SidebarSeparator />
-
-        <SidebarGroup className="p-2">
-          <SidebarGroupContent className="flex flex-col gap-1.5">
-            <p className="px-1 text-[11px] font-semibold text-foreground">
-              Activity
-            </p>
-            {status ? (
-              <p className="px-1 text-[10px] text-muted-foreground">
-                Status:{" "}
-                <span className="font-medium text-foreground">
-                  {STATUS_LABEL[status] ?? status}
-                </span>
-              </p>
-            ) : null}
-            {id ? <ActivityFeed id={id} /> : null}
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="border-t border-border p-3">
-        <p className="text-[10px] leading-relaxed text-muted-foreground">
-          Staged comments are local drafts. They reach the instructor only
-          after you send the revision request.
-        </p>
+        <p className="px-1 text-sm font-semibold text-foreground">Activity</p>
+        {status ? (
+          <p className="px-1 text-xs text-muted-foreground">
+            Status:{' '}
+            <span className="font-medium text-foreground">
+              {STATUS_LABEL[status] ?? status}
+            </span>
+          </p>
+        ) : null}
+        {id ? <ActivityFeed id={id} /> : null}
       </SidebarFooter>
     </>
   );

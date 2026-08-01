@@ -59,7 +59,7 @@ export function DeanStaffWorkspacePanelContent({
         <SidebarGroup className="p-4">
           <SidebarGroupContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Formatting Checklist
               </p>
               {DEAN_STAFF_CHECKLIST.map((item) => (
@@ -87,12 +87,12 @@ export function DeanStaffWorkspacePanelContent({
 
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Signatures
                 </p>
                 <Badge
                   variant="outline"
-                  className="rounded-full border-chart-2/30 bg-chart-2/10 px-2 py-0.5 text-[10px] font-semibold text-chart-2"
+                  className="rounded-full border-chart-2/30 bg-chart-2/10 px-2 py-0.5 text-xs font-semibold text-chart-2"
                 >
                   Ready to sign
                 </Badge>
@@ -104,7 +104,7 @@ export function DeanStaffWorkspacePanelContent({
                   fallbackClassName="bg-muted text-muted-foreground"
                 />
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border">
-                  <span className="text-[10px] font-bold text-muted-foreground">
+                  <span className="text-xs font-bold text-muted-foreground">
                     +2
                   </span>
                 </div>
@@ -123,7 +123,7 @@ export function DeanStaffWorkspacePanelContent({
             <SidebarSeparator className="mx-0" />
 
             <div className="flex flex-col gap-3">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Return to Finalization Queue
               </p>
               <Textarea
@@ -148,7 +148,7 @@ export function DeanStaffWorkspacePanelContent({
       <SidebarSeparator />
 
       <SidebarFooter className="border-t border-border p-4">
-        <div className="text-xs text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
           Final document control workspace
         </div>
       </SidebarFooter>
