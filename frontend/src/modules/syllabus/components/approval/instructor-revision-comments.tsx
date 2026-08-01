@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2Icon, MessageSquareWarningIcon } from "lucide-react";
+import { CheckCircle2Icon, ExternalLinkIcon, MessageSquareWarningIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -22,7 +22,13 @@ function isResolved(log: ActivityLog, all: ActivityLog[]) {
   );
 }
 
-export function InstructorRevisionComments({ id }: { id: string }) {
+export function InstructorRevisionComments({
+  id,
+  onJumpToPage,
+}: {
+  id: string;
+  onJumpToPage?: (page: number) => void;
+}) {
   const router = useRouter();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,8 +92,31 @@ export function InstructorRevisionComments({ id }: { id: string }) {
               >
                 {comment.sectionPath}
               </Badge>
-              <MessageSquareWarningIcon className="size-4 text-chart-3" />
+              <div className="flex items-center gap-1">
+                {comment.anchorJson?.pageNumber && onJumpToPage && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 text-muted-foreground hover:text-foreground"
+                    onClick={() => onJumpToPage(comment.anchorJson!.pageNumber)}
+                    title={`Go to page ${comment.anchorJson.pageNumber}`}
+                  >
+                    <ExternalLinkIcon className="size-3" />
+                  </Button>
+                )}
+                <MessageSquareWarningIcon className="size-4 text-chart-3" />
+              </div>
             </div>
+            {comment.anchorJson?.selectedText && (
+              <p className="line-clamp-2 border-l-2 border-chart-3/40 pl-2 text-[10px] italic text-muted-foreground">
+                &ldquo;{comment.anchorJson.selectedText}&rdquo;
+                {comment.anchorJson.pageNumber && (
+                  <span className="ml-1 not-italic">
+                    (p. {comment.anchorJson.pageNumber})
+                  </span>
+                )}
+              </p>
+            )}
             <p className="text-sm text-foreground">{comment.note}</p>
             <Button
               variant="secondary"

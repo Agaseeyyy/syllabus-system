@@ -13,6 +13,7 @@ import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { WorkspaceReviewFooter } from "./workspace-review-footer";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
 
 interface WorkspaceLayoutProps {
   role: WorkspaceRole;
@@ -25,6 +26,9 @@ interface WorkspaceLayoutProps {
   sections?: EditableSyllabusSection[];
   openSectionPaths?: Set<string>;
   onComment?: (path: string) => void;
+  comments?: ActivityLog[];
+  commentEnabled?: boolean;
+  onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }
 
 export function WorkspaceLayout({
@@ -38,6 +42,9 @@ export function WorkspaceLayout({
   sections,
   openSectionPaths,
   onComment,
+  comments = [],
+  commentEnabled = false,
+  onCommentSubmit,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -84,6 +91,9 @@ export function WorkspaceLayout({
               bufferData={pdfBuffer}
               error={pdfError}
               viewerRef={viewerRef}
+              comments={comments}
+              commentEnabled={commentEnabled}
+              onCommentSubmit={onCommentSubmit}
             />
           ) : pdfError ? (
             <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-destructive">

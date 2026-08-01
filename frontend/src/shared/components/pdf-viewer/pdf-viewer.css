@@ -1,0 +1,40 @@
+/* PDF.js text layer overrides — must keep selected text transparent so Chrome
+   doesn't paint the invisible text-layer glyphs over the canvas (ghosting). */
+.react-pdf__Page__textContent,
+.textLayer {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  opacity: 1 !important;
+  mix-blend-mode: multiply;
+  display: flex;
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+}
+
+.textLayer span::selection {
+  color: transparent;
+}
+
+.textLayer ::selection {
+  color: transparent !important;
+  background: rgba(0, 120, 255, 0.35);
+}
+
+.textLayer ::-moz-selection {
+  color: transparent !important;
+  background: rgba(0, 120, 255, 0.35);
+}
+
+.comment-highlight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.comment-highlight-layer > div {
+  pointer-events: auto;
+}

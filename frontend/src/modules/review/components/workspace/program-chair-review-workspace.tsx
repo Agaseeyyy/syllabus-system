@@ -96,6 +96,11 @@ export function ProgramChairReviewWorkspace({
         setPdfError(err instanceof Error ? err.message : "Network error");
       });
   }, [previewUrl]);
+  useEffect(() => {
+    if (!id) return;
+    fetchComments(id).then(setComments);
+  }, [id]);
+
   const openSectionPaths = useMemo(
     () => openSectionPathsFrom(comments),
     [comments],

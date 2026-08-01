@@ -10,6 +10,7 @@ import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-v
 import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
+import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
 
 export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
 export type { PdfViewerHandle };
@@ -21,6 +22,9 @@ export function RepositoryDocumentViewer({
   isLoading,
   error,
   viewerRef,
+  comments = [],
+  commentEnabled = false,
+  onCommentSubmit,
 }: {
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
@@ -32,6 +36,9 @@ export function RepositoryDocumentViewer({
   isLoading?: boolean;
   error?: string;
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
+  comments?: ActivityLog[];
+  commentEnabled?: boolean;
+  onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }) {
   const [fileUrl, setFileUrl] = useState<string | undefined>(undefined);
   const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(undefined);
@@ -95,7 +102,13 @@ export function RepositoryDocumentViewer({
                 : "h-full",
             )}
           >
-            <PdfViewer ref={ref} fileUrl={fileUrl} />
+            <PdfViewer
+              ref={ref}
+              fileUrl={fileUrl}
+              comments={comments}
+              commentEnabled={commentEnabled}
+              onCommentSubmit={onCommentSubmit}
+            />
             {compareFileUrl ? (
               <PdfViewer fileUrl={compareFileUrl} />
             ) : null}
