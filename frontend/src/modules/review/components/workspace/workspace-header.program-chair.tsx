@@ -22,7 +22,6 @@ import {
   PanelLeftOpen,
   PlusIcon,
   PrinterIcon,
-  RotateCwIcon,
 } from "lucide-react";
 
 import type { PanelContentProps } from "@/modules/review/types/workspace";
@@ -156,16 +155,6 @@ export function ProgramChairWorkspaceHeader({
                   <PlusIcon />
                 </Button>
               </ButtonGroup>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hidden sm:flex"
-                onClick={() => viewerRef?.current?.rotate()}
-                aria-label="Rotate"
-              >
-                <RotateCwIcon />
-              </Button>
 
               <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
             </>
