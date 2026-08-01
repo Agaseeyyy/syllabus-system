@@ -469,7 +469,7 @@ const COURSE_SEED = [
         templateKey: "obe_v1",
         approvedBy: "College Secretary",
         approvedAt: new Date("2024-03-12T03:00:00.000Z"),
-        deprecated: true,
+        archived: true,
         selectedProgramOutcomes: poByIds("PO9", "PO10"),
         contentSeed: {
           consultation_schedule: "Mondays, 1:00 PM to 2:00 PM",
@@ -638,7 +638,6 @@ async function seedSyllabi({ courses, curricula, templates }) {
           yearLevel: syllabus.yearLevel,
           status: syllabus.status,
           archived: syllabus.archived ?? false,
-          deprecated: syllabus.deprecated ?? false,
           contents,
           selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? null,
           template: {

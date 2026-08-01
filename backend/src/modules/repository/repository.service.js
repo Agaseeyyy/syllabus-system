@@ -37,7 +37,7 @@ async function listRepository() {
   const repository = await prisma.syllabus.findMany({
     select: REPOSITORY_SELECT,
     where: {
-      OR: [{ archived: true }, { deprecated: true }],
+      archived: true,
     },
   });
 

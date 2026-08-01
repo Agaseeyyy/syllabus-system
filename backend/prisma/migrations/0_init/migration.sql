@@ -91,7 +91,6 @@ CREATE TABLE "Syllabus" (
     "yearLevel" INTEGER NOT NULL,
     "status" "SyllabusStatus" NOT NULL DEFAULT 'DRAFT',
     "archived" BOOLEAN,
-    "deprecated" BOOLEAN,
     "contents" JSONB,
     "selectedProgramOutcomes" JSONB,
     "approvedAt" TIMESTAMP(3),

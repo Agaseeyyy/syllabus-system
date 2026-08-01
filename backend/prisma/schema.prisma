@@ -140,7 +140,6 @@ model Syllabus {
   yearLevel               Int
   status                  SyllabusStatus @default(DRAFT)
   archived                Boolean?
-  deprecated              Boolean?
   contents                Json?
   selectedProgramOutcomes Json?
 
