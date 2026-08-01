@@ -33,21 +33,11 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
       hoverScale={1.02}
       hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"
     >
-      <Card
-        className={cn(
-          "h-full border-t-8 ",
-          item.status === "Deprecated"
-            ? "border-t-destructive"
-            : "border-t-chart-3",
-        )}
-      >
+      <Card className={cn("h-full border-t-8 border-t-chart-3")}>
         {/* ── Header with badge and action menu ── */}
         <CardHeader className="gap-3">
           <CardDescription>
-            <CourseCodeBadge
-              code={item.courseCode}
-              color={item.status === "Deprecated" ? "destructive" : "chart-3"}
-            />
+            <CourseCodeBadge code={item.courseCode} color="chart-3" />
           </CardDescription>
           <CardAction>
             <RepositoryCardActions item={item} candidates={candidates} />

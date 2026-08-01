@@ -31,7 +31,6 @@ export type StatusVariant =
   | "Draft"
   // ── Archive statuses ──
   | "Finalized"
-  | "Deprecated"
   // ── Template lifecycle ──
   | "Active"
   | "Archived"
@@ -54,11 +53,6 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
     icon: <IconCircleCheckFilled className="size-3 shrink-0" />,
     className: "bg-chart-2/10 border-chart-2/30 text-chart-2",
     label: "Finalized",
-  },
-  Deprecated: {
-    icon: <IconAlertCircle className="size-3 shrink-0" />,
-    className: "bg-muted/40 border-border text-muted-foreground",
-    label: "Deprecated",
   },
   Approved: {
     icon: <IconCircleCheckFilled className="size-3 shrink-0" />,

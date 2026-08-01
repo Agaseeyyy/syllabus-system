@@ -11,12 +11,7 @@ export function toRepositoryItem(repo: Repository): RepositoryItem {
     semester: repo.semester,
     academicYear: repo.academicYear,
     archived: repo.archived,
-    deprecated: repo.deprecated,
-    status: repo.deprecated
-      ? "Deprecated"
-      : repo.archived
-        ? "Archived"
-        : "Finalized",
+    status: repo.archived ? "Archived" : "Finalized",
     programs: repo.programs,
     instructors: repo.instructors.map((instructor) => ({
       ...instructor,

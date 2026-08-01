@@ -15,7 +15,6 @@ export type Repository = {
       }
     | ArrayLike<number>;
   archived: boolean | null;
-  deprecated: boolean | null;
   instructors: {
     id: string;
     name: string;
@@ -34,8 +33,7 @@ export type RepositoryItem = {
   semester: string;
   academicYear: string;
   archived: boolean | null;
-  deprecated: boolean | null;
-  status: "Deprecated" | "Archived" | "Finalized";
+  status: "Archived" | "Finalized";
   programs: Repository["programs"];
   instructors: {
     id: string;

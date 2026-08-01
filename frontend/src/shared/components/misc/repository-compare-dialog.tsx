@@ -130,8 +130,7 @@ export function RepositoryCompareDialog({
               </EmptyMedia>
               <EmptyTitle>No comparable records found</EmptyTitle>
               <EmptyDescription>
-                Add another archived or deprecated syllabus record before
-                comparing this PDF.
+                Add another archived syllabus record before comparing this PDF.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
