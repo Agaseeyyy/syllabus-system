@@ -1,4 +1,3 @@
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 import { PdfPaneSkeleton } from "./pdf-pane-skeleton";
 
@@ -14,10 +13,6 @@ export function RepositoryDocumentViewerSkeleton({
         compare && "max-w-11/12",
       )}
     >
-      <div className="flex shrink-0 items-center justify-end gap-2 border-b bg-background px-3 py-2">
-        {compare ? <Skeleton className="h-8 w-28" /> : null}
-        <Skeleton className="h-8 w-20" />
-      </div>
       <RepositoryDocumentViewerSkeletonContent compare={compare} />
     </div>
   );
@@ -29,12 +24,12 @@ export function RepositoryDocumentViewerSkeletonContent({
   compare?: boolean;
 }) {
   return (
-    <div className="h-full bg-muted/40">
+    <div className="flex min-h-0 flex-1 flex-col bg-muted/40">
       <div
         className={cn(
           compare
-            ? "grid h-full grid-cols-1 gap-3 p-3 lg:grid-cols-2"
-            : "h-full",
+            ? "grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-2"
+            : "flex min-h-0 flex-1 flex-col",
         )}
       >
         <PdfPaneSkeleton compact={compare} />
