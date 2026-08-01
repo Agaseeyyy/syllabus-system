@@ -75,9 +75,11 @@ export function ProgramChairReviewWorkspace({
 
   const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(undefined);
   const [pdfError, setPdfError] = useState<string | undefined>(undefined);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   useEffect(() => {
     if (!previewUrl) return;
+    setPdfLoading(true);
     fetch(previewUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -94,7 +96,8 @@ export function ProgramChairReviewWorkspace({
       })
       .catch((err) => {
         setPdfError(err instanceof Error ? err.message : "Network error");
-      });
+      })
+      .finally(() => setPdfLoading(false));
   }, [previewUrl]);
   useEffect(() => {
     if (!id) return;
@@ -205,6 +208,8 @@ export function ProgramChairReviewWorkspace({
         syllabi={syllabi}
         pdfBuffer={pdfBuffer}
         pdfError={pdfError}
+        pdfLoading={pdfLoading}
+        hasPreview={!!previewUrl}
         sections={sections}
         openSectionPaths={openSectionPaths}
         onComment={openWithSection}
