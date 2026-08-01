@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Document, Page, useDocumentContext, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -15,23 +15,49 @@ interface PdfDocumentProps {
   comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  onLoadSuccess?: (numPages: number) => void;
+  onPageWidthChange?: (width: number) => void;
+  onScrollApi?: (api: { scrollPageIntoView: (args: { pageNumber: number }) => void }) => void;
+  scale?: number;
 }
+
+type DocumentHandle = {
+  viewer?: React.RefObject<{
+    scrollPageIntoView: (args: { pageNumber: number }) => void;
+  } | null>;
+};
 
 export function PdfDocument({
   fileUrl,
   comments = [],
   commentEnabled = false,
   onCommentSubmit,
+  onLoadSuccess,
+  onPageWidthChange,
+  onScrollApi,
+  scale = 1,
 }: PdfDocumentProps) {
+  const documentRef = useRef<DocumentHandle>(null);
+
   const onDocumentLoadSuccess = useCallback(
     ({ numPages }: { numPages: number }) => {
-      // no-op for now, could propagate to parent
+      onLoadSuccess?.(numPages);
     },
-    [],
+    [onLoadSuccess],
   );
+
+  useEffect(() => {
+    if (!onScrollApi) return;
+    onScrollApi({
+      scrollPageIntoView: (args) => {
+        documentRef.current?.viewer?.current?.scrollPageIntoView(args);
+      },
+    });
+  }, [onScrollApi]);
 
   return (
     <Document
+      ref={documentRef as React.Ref<never>}
       file={fileUrl}
       onLoadSuccess={onDocumentLoadSuccess}
       loading={null}
@@ -41,6 +67,8 @@ export function PdfDocument({
         comments={comments}
         commentEnabled={commentEnabled}
         onCommentSubmit={onCommentSubmit}
+        onPageWidthChange={onPageWidthChange}
+        scale={scale}
       />
     </Document>
   );
@@ -50,10 +78,14 @@ function PageRenderer({
   comments,
   commentEnabled,
   onCommentSubmit,
+  onPageWidthChange,
+  scale = 1,
 }: {
   comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  onPageWidthChange?: (width: number) => void;
+  scale?: number;
 }) {
   const docContext = useDocumentContext();
   const numPages =
@@ -62,6 +94,20 @@ function PageRenderer({
     "numPages" in docContext.pdf
       ? (docContext.pdf as { numPages: number }).numPages
       : 0;
+
+  useEffect(() => {
+    if (!docContext?.pdf || typeof docContext.pdf !== "object") return;
+    const proxy = docContext.pdf as { getPage: (n: number) => Promise<unknown> };
+    proxy
+      .getPage(1)
+      .then((page) => {
+        const viewport = (page as { getViewport: (opts: { scale: number }) => { width: number } }).getViewport({
+          scale: 1,
+        });
+        onPageWidthChange?.(viewport.width);
+      })
+      .catch(() => {});
+  }, [docContext?.pdf, onPageWidthChange]);
 
   const pages = useMemo(() => {
     if (numPages <= 0) return [];
@@ -77,6 +123,7 @@ function PageRenderer({
           comments={comments ?? []}
           commentEnabled={commentEnabled}
           onCommentSubmit={onCommentSubmit}
+          scale={scale}
         />
       ))}
     </>
@@ -88,11 +135,13 @@ function PageContainer({
   comments,
   commentEnabled,
   onCommentSubmit,
+  scale = 1,
 }: {
   pageNum: number;
   comments: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  scale?: number;
 }) {
   const pageElRef = useRef<HTMLDivElement>(null);
 
@@ -104,7 +153,7 @@ function PageContainer({
     >
       <Page
         pageNumber={pageNum}
-        scale={1}
+        scale={scale}
         renderTextLayer={true}
         renderAnnotationLayer={true}
       />
@@ -113,6 +162,7 @@ function PageContainer({
         pageNumber={pageNum}
         comments={comments}
         enabled={commentEnabled}
+        scale={scale}
         onCommentSubmit={onCommentSubmit}
       />
     </div>
