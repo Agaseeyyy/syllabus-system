@@ -175,6 +175,7 @@ model ActivityLogs {
   action       ActivityAction
   note         String?
   sectionPath  String?
+  anchorJson   Json?
   changes      Json?
   resolvedById String?
   resolvedBy   ActivityLogs?  @relation("CommentResolution", fields: [resolvedById], references: [id])

@@ -51,6 +51,7 @@ async function requestRevision({ syllabusId, actorId, notes } = {}) {
             action: "REVISION_REQUESTED",
             sectionPath: note.sectionPath,
             note: note.message,
+            anchorJson: note.anchorJson ?? undefined,
           }))
         : [],
     }),
