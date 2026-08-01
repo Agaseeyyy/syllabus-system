@@ -11,6 +11,7 @@ interface CommentLayerProps {
   pageNumber: number;
   comments: PdfComment[];
   enabled?: boolean;
+  scale?: number;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }
 
@@ -24,6 +25,7 @@ export function CommentLayer({
   pageNumber,
   comments,
   enabled = false,
+  scale = 1,
   onCommentSubmit,
 }: CommentLayerProps) {
   const [pending, setPending] = useState<SelectedTextInfo | null>(null);
@@ -51,7 +53,26 @@ export function CommentLayer({
       // handled exclusively by handleClickOutside (mousedown), matching the
       // react-pdf-highlighter-plus lifecycle.
       if (!info || info.text.length < 2) return;
-      setPending(info);
+      // Rects are captured in the page's rendered (scaled) coordinate space.
+      // Normalize to scale-1 so stored anchors stay zoom-independent.
+      const inv = 1 / scale;
+      setPending({
+        ...info,
+        rects: info.rects.map((r) => ({
+          ...r,
+          top: r.top * inv,
+          left: r.left * inv,
+          width: r.width * inv,
+          height: r.height * inv,
+        })),
+        boundingRect: {
+          ...info.boundingRect,
+          top: info.boundingRect.top * inv,
+          left: info.boundingRect.left * inv,
+          width: info.boundingRect.width * inv,
+          height: info.boundingRect.height * inv,
+        },
+      });
       // Don't try to keep the native selection alive while the popover is
       // open — focusing the input clears it anyway. The pending amber
       // highlight (rendered below) represents the selection instead.
@@ -94,14 +115,13 @@ export function CommentLayer({
       {(pageComments.length > 0 || pending) && (
         <div className="comment-highlight-layer">
           {pageComments.map((comment) => (
-            <CommentHighlight key={comment.id} comment={comment} />
+            <CommentHighlight key={comment.id} comment={comment} scale={scale} />
           ))}
-          {/* The pending selection is highlighted in amber while the popover
-              is open, replacing the cleared native selection. */}
           {pending && (
             <CommentHighlight
               key="pending"
               interactive={false}
+              scale={scale}
               comment={{
                 id: "pending",
                 note: pending.text,
@@ -124,6 +144,7 @@ export function CommentLayer({
           pageNumber={pending.pageNumber}
           boundingRect={pending.boundingRect}
           rects={pending.rects}
+          scale={scale}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
         />

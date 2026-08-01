@@ -9,6 +9,7 @@ interface CommentPopoverProps {
   pageNumber: number;
   boundingRect: SelectedRect;
   rects: SelectedRect[];
+  scale?: number;
   onSubmit: (anchor: CommentAnchor, message: string) => void;
   onCancel: () => void;
 }
@@ -16,19 +17,21 @@ interface CommentPopoverProps {
 /**
  * Floating comment popover positioned near the text selection.
  * Appears when the user selects text in the PDF and submits a comment.
+ * Rects are normalized to scale-1; multiply by `scale` for screen position.
  */
 export function CommentPopover({
   selectedText,
   pageNumber,
   boundingRect,
   rects,
+  scale = 1,
   onSubmit,
   onCancel,
 }: CommentPopoverProps) {
   const [message, setMessage] = useState("");
   const [position, setPosition] = useState<{ top: number; left: number }>({
-    top: boundingRect.top + boundingRect.height + 8,
-    left: boundingRect.left,
+    top: (boundingRect.top + boundingRect.height) * scale + 8,
+    left: boundingRect.left * scale,
   });
   const popoverRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -56,8 +59,8 @@ export function CommentPopover({
     const popover = popoverRef.current;
 
     // Position below the selection
-    let top = boundingRect.top + boundingRect.height + 8;
-    let left = boundingRect.left;
+    let top = (boundingRect.top + boundingRect.height) * scale + 8;
+    let left = boundingRect.left * scale;
 
     // Clamp to viewport
     const popoverRect = popover.getBoundingClientRect();
@@ -65,11 +68,11 @@ export function CommentPopover({
       left = window.innerWidth - 330;
     }
     if (top + popoverRect.height > window.innerHeight) {
-      top = boundingRect.top - popoverRect.height - 8;
+      top = (boundingRect.top - 8) * scale - popoverRect.height;
     }
 
     setPosition({ top, left: Math.max(8, left) });
-  }, [boundingRect]);
+  }, [boundingRect, scale]);
 
   function handleSubmit() {
     if (!message.trim()) return;
