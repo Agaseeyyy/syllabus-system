@@ -18,13 +18,10 @@ export async function deleteRepository(
     if (!response.ok) {
       throw new Error("Failed to delete repository");
     }
-    const json = await response.json();
+    await response.json();
 
     revalidatePath("/instructors/repository");
-    return {
-      success: true,
-      message: json.message ?? "Repository deleted successfully",
-    };
+    return { success: true };
   } catch (err) {
     console.error(err);
 

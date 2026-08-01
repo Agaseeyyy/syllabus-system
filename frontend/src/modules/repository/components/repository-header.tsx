@@ -3,8 +3,7 @@
 import { Repository } from "@/modules/repository/types/repository";
 import { DraftHeader } from "@/modules/syllabus/components/draft/draft-header";
 import type { DownloadFormat } from "@/modules/syllabus/types/download";
-import { downloadRepositoryExport } from "@/modules/repository/actions/download-repository-export.action";
-import { base64ToBytes, triggerDownload } from "@/modules/repository/utils/repository-download";
+import { triggerDownload } from "@/modules/repository/utils/repository-download";
 import { useState } from "react";
 import { toast } from "sonner";
 export function RepositoryHeaderClient({
@@ -20,15 +19,25 @@ export function RepositoryHeaderClient({
     setDownloadingFormat(format);
 
     try {
-      const result = await downloadRepositoryExport(id, format);
+      const res = await fetch(
+        `/pdf/repository/${id}/export?format=${format}`,
+      );
 
-      if (!result.ok) {
-        throw new Error(result.error);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(
+          body?.error ?? "Failed to download archived syllabus",
+        );
       }
 
-      const { base64, filename, mimeType } = result.data;
-      const bytes = base64ToBytes(base64);
-      triggerDownload(new Blob([bytes as BlobPart], { type: mimeType }), filename);
+      const blob = await res.blob();
+      const filename =
+        res.headers
+          .get("content-disposition")
+          ?.match(/filename="?([^"]+)"?/)?.[1] ??
+        `syllabus.${format}`;
+
+      triggerDownload(blob, filename);
     } catch (error) {
       toast.error(
         error instanceof Error

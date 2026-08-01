@@ -23,7 +23,7 @@ export function useRepositoryCardActions(item: RepositoryItem) {
 
   useActionFeedback({
     state,
-    successMessage: state?.message,
+    successMessage: "Repository deleted.",
     onSuccess: () => setDeleteOpen(false),
   });
 

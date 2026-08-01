@@ -117,7 +117,7 @@ export function SyllabiDataTable({
 
   useActionFeedback({
     state: archiveState,
-    successMessage: archiveState?.message,
+    successMessage: "Syllabus added to repository.",
     onSuccess: () => router.refresh(),
     onSettled: () => setArchiveDialogOpen(false),
   });

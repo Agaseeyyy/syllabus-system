@@ -23,12 +23,9 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
       throw new Error("Failed to add to repository: " + res.statusText);
     }
 
-    const json = await res.json();
+    await res.json();
     revalidatePath("/instructors/syllabi-list");
-    return {
-      success: true,
-      message: json.message ?? "Syllabus added to repository successfully",
-    };
+    return { success: true };
   } catch (error) {
     console.error(error);
     return {
