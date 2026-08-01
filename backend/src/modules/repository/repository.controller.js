@@ -1,4 +1,3 @@
-const { AppError } = require("../../utils/AppError");
 const repositoryService = require("./repository.service");
 const {
   CONTENT_TYPE_HEADER,
@@ -39,8 +38,8 @@ async function destroy(req, res, next) {
   try {
     const deleted = await repositoryService.deleteRepository(req.params.id);
     res.json({ message: "Repository deleted successfully", resource: deleted });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 }
 
@@ -59,20 +58,17 @@ async function exportRepository(req, res, next) {
     res.setHeader(CONTENT_TYPE_HEADER, DOCX_MIME_TYPE);
     res.setHeader("Content-Disposition", "attachment; filename=export.docx");
     return res.send(buffer);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 }
 
 async function addToArchive(req, res, next) {
   try {
-    const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
-    if (!ids.length) throw new AppError("No ids provided", 400);
-
-    await repositoryService.addToArchive(ids);
+    await repositoryService.addToArchive(req.body.ids);
     res.json({ message: "Repository archived successfully" });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 }
 

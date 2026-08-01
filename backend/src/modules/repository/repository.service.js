@@ -3,36 +3,41 @@ const { prisma } = require("../../config/db");
 const templateService = require("../templates/template.service");
 const syllabusService = require("../syllabus/syllabus.service");
 const { convertDocxBufferToPdf } = require("../../utils/document-converter");
+
+const REPOSITORY_SELECT = {
+  id: true,
+  semester: true,
+  archived: true,
+  academicYear: true,
+  instructors: {
+    select: {
+      id: true,
+      name: true,
+      image: true,
+      email: true,
+      title: true,
+    },
+  },
+  courses: {
+    select: {
+      courseCode: true,
+      title: true,
+    },
+  },
+  curriculum: {
+    select: {
+      id: true,
+      name: true,
+      program: { select: { id: true, name: true } },
+    },
+  },
+};
+
 async function listRepository() {
   const repository = await prisma.syllabus.findMany({
     select: {
-      id: true,
-      semester: true,
-      archived: true,
+      ...REPOSITORY_SELECT,
       deprecated: true,
-      academicYear: true,
-      instructors: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          email: true,
-          title: true,
-        },
-      },
-      courses: {
-        select: {
-          courseCode: true,
-          title: true,
-        },
-      },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: { select: { id: true, name: true } },
-        },
-      },
     },
     where: {
       OR: [{ archived: true }, { deprecated: true }],
@@ -55,34 +60,7 @@ async function listRepository() {
 async function findRepositoryById(id) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
-    select: {
-      id: true,
-      semester: true,
-      archived: true,
-      academicYear: true,
-      instructors: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          email: true,
-          title: true,
-        },
-      },
-      courses: {
-        select: {
-          courseCode: true,
-          title: true,
-        },
-      },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: { select: { id: true, name: true } },
-        },
-      },
-    },
+    select: REPOSITORY_SELECT,
   });
 
   if (!repository) throw new AppError("Syllabus not found in repository", 404);
@@ -104,32 +82,7 @@ async function previewRepositoryById(id) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
     select: {
-      id: true,
-      semester: true,
-      archived: true,
-      academicYear: true,
-      instructors: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          email: true,
-          title: true,
-        },
-      },
-      courses: {
-        select: {
-          courseCode: true,
-          title: true,
-        },
-      },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: { select: { id: true, name: true } },
-        },
-      },
+      ...REPOSITORY_SELECT,
       templateId: true,
       contents: true,
     },
@@ -175,6 +128,10 @@ async function exportRepository({ format, id }) {
 }
 
 async function addToArchive(ids = []) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new AppError("No ids provided", 400);
+  }
+
   const syllabus = await prisma.syllabus.updateMany({
     where: {
       id: {

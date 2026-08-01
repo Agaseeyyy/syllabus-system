@@ -16,8 +16,8 @@ router
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.findById)
   .delete(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.destroy);
 
-router.route("/:id/preview").get(repositoryController.preview);
+router.route("/:id/preview").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.preview);
 
-router.route("/:id/export").get(repositoryController.exportRepository);
+router.route("/:id/export").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.exportRepository);
 
 module.exports = router;

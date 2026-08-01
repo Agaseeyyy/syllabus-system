@@ -9,8 +9,6 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
     .getAll("ids")
     .filter((id): id is string => typeof id === "string");
 
-  console.log("test", ids);
-
   try {
     const res = await fetch(`${API_BASE_URL}/v1/repository`, {
       method: "PATCH",
