@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, PlusIcon, Settings2, Check, BookOpen, Layers } from "lucide-react";
@@ -96,6 +97,7 @@ export function CourseFormDrawer({
   course,
   curricula,
 }: Props) {
+  const router = useRouter();
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseSchema as any) as any,
     defaultValues: {
@@ -156,10 +158,11 @@ export function CourseFormDrawer({
         courseId: course?.id,
         payload: values,
       });
-      if (result.ok) {
+      if (result.success) {
         onOpenChange(false);
+        router.refresh();
       } else {
-        setError(result.error ?? null);
+        setError(result.errors ?? null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unexpected error occurred");

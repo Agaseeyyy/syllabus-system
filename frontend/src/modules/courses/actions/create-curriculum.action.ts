@@ -29,8 +29,8 @@ export async function createCurriculum(payload: {
     if (!res.ok) {
       const text = await res.text();
       return {
-        ok: false,
-        error: `Failed to create curriculum: ${res.status} ${text}`,
+        success: false,
+        errors: `Failed to create curriculum: ${res.status} ${text}`,
       };
     }
 
@@ -38,11 +38,11 @@ export async function createCurriculum(payload: {
     revalidatePath("/program-chair/courses");
     revalidatePath("/dean-staff/curricula");
     revalidatePath("/program-chair/curricula");
-    return { ok: true };
+    return { success: true };
   } catch (err) {
     return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
+      success: false,
+      errors: err instanceof Error ? err.message : "Network error",
     };
   }
 }

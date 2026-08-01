@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import type {
@@ -39,6 +40,7 @@ export function CourseFormDialog({
   courseOptions,
   course,
 }: CourseFormDialogProps) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -107,10 +109,11 @@ export function CourseFormDialog({
           curriculumEntries: [],
         },
       });
-      if (result.ok) {
+      if (result.success) {
         onOpenChange(false);
+        router.refresh();
       } else {
-        setError(result.error ?? null);
+        setError(result.errors ?? null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unexpected error occurred");

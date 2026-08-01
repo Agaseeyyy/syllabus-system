@@ -208,7 +208,6 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
           }}
           course={assignTarget}
           instructors={instructors}
-          onSuccess={() => window.location.reload()}
         />
       ) : null}
     </div>

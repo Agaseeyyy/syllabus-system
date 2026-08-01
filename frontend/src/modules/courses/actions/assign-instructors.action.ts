@@ -29,18 +29,18 @@ export async function assignInstructorsAction(payload: {
     if (!res.ok) {
       const text = await res.text();
       return {
-        ok: false,
-        error: `Failed to assign instructors: ${res.status} ${text}`,
+        success: false,
+        errors: `Failed to assign instructors: ${res.status} ${text}`,
       };
     }
 
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
-    return { ok: true };
+    return { success: true };
   } catch (err) {
     return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
+      success: false,
+      errors: err instanceof Error ? err.message : "Network error",
     };
   }
 }

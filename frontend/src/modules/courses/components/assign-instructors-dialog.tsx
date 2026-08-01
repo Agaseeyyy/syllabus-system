@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   assignInstructorsAction,
@@ -34,7 +35,7 @@ type AssignInstructorsDialogProps = {
   /** All available instructors (from `getInstructors`). */
   instructors: InstructorOption[];
   /** Called after a successful assignment. */
-  onSuccess: () => void;
+  onSuccess?: () => void;
 };
 
 /**
@@ -48,6 +49,7 @@ export function AssignInstructorsDialog({
   instructors,
   onSuccess,
 }: AssignInstructorsDialogProps) {
+  const router = useRouter();
   // Default curriculumId to the first entry when the course has multiple
   const defaultCurriculumId =
     course.curriculum.length > 0
@@ -61,8 +63,8 @@ export function AssignInstructorsDialog({
 
       if (!curriculumId || instructorIds.length === 0) {
         return {
-          ok: false,
-          error: "Please select a curriculum and at least one instructor.",
+          success: false,
+          errors: "Please select a curriculum and at least one instructor.",
         };
       }
 
@@ -78,11 +80,12 @@ export function AssignInstructorsDialog({
   useEffect(() => {
     if (!assignState) return;
 
-    if (assignState.ok) {
+    if (assignState.success) {
       onOpenChange(false);
-      onSuccess();
+      onSuccess?.();
+      router.refresh();
     }
-  }, [assignState, onOpenChange, onSuccess]);
+  }, [assignState, onOpenChange, onSuccess, router]);
 
   const hasMultipleCurricula = course.curriculum.length > 1;
 
@@ -162,8 +165,8 @@ export function AssignInstructorsDialog({
           </fieldset>
 
           {/* Action feedback */}
-          {assignState?.ok === false && assignState.error ? (
-            <p className="text-destructive text-xs">{assignState.error}</p>
+          {assignState?.success === false && assignState.errors ? (
+            <p className="text-destructive text-xs">{assignState.errors}</p>
           ) : null}
 
           <DialogFooter>

@@ -43,17 +43,18 @@ export async function saveCourse(args: {
     if (!res.ok) {
       const text = await res.text();
       return {
-        ok: false,
-        error: `Failed to save course: ${res.status} ${text}`,
+        success: false,
+        errors: `Failed to save course: ${res.status} ${text}`,
       };
     }
+    revalidatePath("/instructors/courses");
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
-    return { ok: true };
+    return { success: true };
   } catch (err) {
     return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
+      success: false,
+      errors: err instanceof Error ? err.message : "Network error",
     };
   }
 }

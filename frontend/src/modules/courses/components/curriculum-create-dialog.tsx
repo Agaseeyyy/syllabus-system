@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
@@ -97,6 +98,7 @@ export function CurriculumCreateDialog({
   curriculumToEdit,
   onSuccess,
 }: Props) {
+  const router = useRouter();
   const isEditMode = !!curriculumToEdit;
   const form = useForm<Values>({
     resolver: zodResolver(schema as any) as any,
@@ -174,15 +176,16 @@ export function CurriculumCreateDialog({
           programId: values.programId,
           courses: values.courses,
         });
-    if (result.ok) {
+    if (result.success) {
       if (!isEditMode) {
         reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
       }
       setEditingIndex(null);
       onSuccess?.();
       onOpenChange(false);
+      router.refresh();
     } else {
-      setError(result.error ?? null);
+      setError(result.errors ?? null);
     }
   });
 

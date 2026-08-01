@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Eye, Search, ArrowUpDown, Pencil } from "lucide-react";
 import {
   useReactTable,
@@ -55,6 +56,7 @@ interface AdminCurriculaViewProps {
 }
 
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
+  const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<CurriculumOption | null>(null);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
@@ -356,7 +358,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
         curriculumToEdit={editTarget}
         onSuccess={() => {
           setEditTarget(null);
-          window.location.reload();
+          router.refresh();
         }}
       />
     </div>
