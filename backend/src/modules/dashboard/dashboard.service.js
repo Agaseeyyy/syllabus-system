@@ -26,12 +26,7 @@ async function instructorDashboard({ userId }) {
           },
         },
       },
-      OR: [
-        { archived: null },
-        { deprecated: null },
-        { archived: false },
-        { deprecated: false },
-      ],
+      OR: [{ archived: null }, { archived: false }],
     },
     orderBy: {
       updatedAt: "desc",

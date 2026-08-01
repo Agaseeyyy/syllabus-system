@@ -35,10 +35,7 @@ const REPOSITORY_SELECT = {
 
 async function listRepository() {
   const repository = await prisma.syllabus.findMany({
-    select: {
-      ...REPOSITORY_SELECT,
-      deprecated: true,
-    },
+    select: REPOSITORY_SELECT,
     where: {
       OR: [{ archived: true }, { deprecated: true }],
     },
@@ -51,7 +48,6 @@ async function listRepository() {
     semester: item.semester,
     academicYear: item.academicYear,
     archived: item.archived,
-    deprecated: item.deprecated,
     instructors: item.instructors,
     programs: item.curriculum?.program ? [item.curriculum.program] : [],
   }));
