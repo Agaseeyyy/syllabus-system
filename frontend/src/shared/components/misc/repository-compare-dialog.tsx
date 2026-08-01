@@ -70,8 +70,6 @@ export function RepositoryCompareDialog({
     router.push(`/instructors/repository/${currentId}/?compare=${selectedId}`);
   }
 
-  console.log("trigger", trigger);
-
   return (
     <Dialog
       open={open}
