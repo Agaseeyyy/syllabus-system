@@ -1,5 +1,5 @@
 import { cn } from "@/shared/lib/utils";
-import { PdfPaneSkeleton } from "./pdf-pane-skeleton";
+import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 
 export function RepositoryDocumentViewerSkeleton({
   compare = false,

@@ -1,5 +1,5 @@
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { PdfPaneSkeleton } from "@/modules/repository/components/pdf-pane-skeleton";
+import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 
 export function ReviewWorkspaceSkeleton() {
   return (

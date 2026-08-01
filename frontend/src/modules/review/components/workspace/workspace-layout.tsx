@@ -10,7 +10,7 @@ import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
-import { PdfPaneSkeleton } from "@/modules/repository/components/pdf-pane-skeleton";
+import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import type { DraftComment } from "@/modules/review/types/workspace";
