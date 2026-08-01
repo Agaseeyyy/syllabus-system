@@ -27,9 +27,3 @@ export type ProgramOption = {
   id: string;
   name: string;
 };
-
-/** Minimal row for prerequisite picker (course id + code + title). */
-export type CoursePrerequisiteOption = Pick<
-  InstructorCourse,
-  "id" | "courseCode" | "title"
->;

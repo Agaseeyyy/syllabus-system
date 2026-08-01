@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight } from "lucide-react";
 
@@ -51,7 +49,7 @@ export function InstructorCoursesView({
         <div className="max-w-sm">
           <p className="text-sm font-semibold text-foreground">No assigned courses</p>
           <p className="text-xs text-muted-foreground mt-1">
-            You don't have any assigned courses in this academic year yet.
+            You don&apos;t have any assigned courses in this academic year yet.
           </p>
         </div>
       </div>
