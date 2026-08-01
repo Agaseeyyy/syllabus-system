@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/shared/lib/utils";
-import { createPdfUrl, type PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
+import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { useEffect, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";

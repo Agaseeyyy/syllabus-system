@@ -17,7 +17,6 @@ import {
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  DownloadIcon,
   MinusIcon,
   PanelLeftOpen,
   PlusIcon,
@@ -26,6 +25,8 @@ import {
 
 import type { PanelContentProps } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
+import type { DownloadFormat } from "@/shared/types/download";
+import { DownloadMenu } from "@/modules/syllabus/components/draft/download-menu";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
@@ -35,6 +36,10 @@ interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
   draftVersion?: string;
   instructors?: { id: string; name: string }[];
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
+  onPrint?: () => void;
+  onDownload?: (format: DownloadFormat) => void;
+  downloadingFormat?: DownloadFormat | null;
+  pdfReady?: boolean;
 }
 
 export function ProgramChairWorkspaceHeader({
@@ -48,6 +53,10 @@ export function ProgramChairWorkspaceHeader({
   onToggleItem,
   onRejectReasonChange,
   viewerRef,
+  onPrint,
+  onDownload,
+  downloadingFormat,
+  pdfReady = false,
 }: ProgramChairWorkspaceHeaderProps) {
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
 
@@ -191,20 +200,27 @@ export function ProgramChairWorkspaceHeader({
           <ButtonGroup>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Print">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Print"
+                  onClick={onPrint}
+                  disabled={!pdfReady}
+                >
                   <PrinterIcon />
                 </Button>
               </TooltipTrigger>
               <TooltipContent sideOffset={8}>Print</TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Download">
-                  <DownloadIcon />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent sideOffset={8}>Download</TooltipContent>
-            </Tooltip>
+
+            {onDownload ? (
+              <DownloadMenu
+                onDownload={onDownload}
+                downloadingFormat={downloadingFormat}
+                variant="icon"
+              />
+            ) : null}
+
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="secondary" size="icon" aria-label="Open review panel">

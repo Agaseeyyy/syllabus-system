@@ -1,5 +1,9 @@
 import { DOCX_CONTENT_TYPE } from "@/modules/syllabus/lib/constants";
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
+import {
+  filenameFromHeader,
+  triggerDownload,
+} from "@/shared/utils/download-document";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 
 type DownloadSyllabusArgs = {
@@ -33,9 +37,10 @@ export async function downloadSyllabus({
   }
 
   const blob = await response.blob();
-  const filename =
-    getFilename(response.headers.get("content-disposition")) ??
-    `syllabus.${format}`;
+  const filename = filenameFromHeader(
+    response.headers.get("content-disposition"),
+    `syllabus.${format}`,
+  );
 
   triggerDownload(
     new Blob([blob], {
@@ -43,20 +48,4 @@ export async function downloadSyllabus({
     }),
     filename,
   );
-}
-
-function getFilename(contentDisposition: string | null) {
-  return contentDisposition
-    ?.match(/filename="?([^"]+)"?/)?.[1]
-    ?.replace(/[/\\]/g, "-");
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }

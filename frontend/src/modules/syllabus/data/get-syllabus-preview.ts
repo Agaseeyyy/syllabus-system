@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { API_BASE_URL } from "@/shared/config/constants";
-import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
+import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 
 export type GetSyllabusPreviewResult =
   | { ok: true; data: PdfBuffer }

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import { downloadSyllabus } from "@/modules/syllabus/utils/download-syllabus";
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
 import type {
   SyllabusContents,
   SyllabusDraft,

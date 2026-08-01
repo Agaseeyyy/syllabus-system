@@ -26,15 +26,17 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { DownloadMenu } from "@/modules/syllabus/components/draft/download-menu";
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { Repository } from "@/modules/repository/types/repository";
-import { triggerDownload } from "@/modules/repository/utils/repository-download";
+import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
+import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
 import { getOrdinalSuffix } from "@/shared/lib/utils";
 
 type RepositoryWorkspaceHeaderProps = {
   id: string;
   repository: Repository;
+  bufferData?: PdfBuffer;
   compareConfig?: {
     currentId: string;
     currentCourseCode?: string;
@@ -46,6 +48,7 @@ type RepositoryWorkspaceHeaderProps = {
 export function RepositoryWorkspaceHeader({
   id,
   repository,
+  bufferData,
   compareConfig,
   viewerRef,
 }: RepositoryWorkspaceHeaderProps) {
@@ -69,21 +72,29 @@ export function RepositoryWorkspaceHeader({
     setDownloadingFormat(format);
 
     try {
-      const res = await fetch(`/pdf/repository/${id}/export?format=${format}`);
+      await downloadDocument({
+        format,
+        pdfBuffer: bufferData,
+        pdfFilename: `${course?.courseCode ?? repository.courseCode ?? "syllabus"}.pdf`,
+        fetchDocx: async () => {
+          const res = await fetch(`/pdf/repository/${id}/export?format=docx`);
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? "Failed to download archived syllabus");
-      }
+          if (!res.ok) {
+            const body = await res.json().catch(() => null);
+            throw new Error(
+              body?.error ?? "Failed to download archived syllabus",
+            );
+          }
 
-      const blob = await res.blob();
-      const filename =
-        res.headers
-          .get("content-disposition")
-          ?.match(/filename="?([^"]+)"?/)?.[1] ??
-        `syllabus.${format}`;
-
-      triggerDownload(blob, filename);
+          return {
+            blob: await res.blob(),
+            filename: filenameFromHeader(
+              res.headers.get("content-disposition"),
+              "syllabus.docx",
+            ),
+          };
+        },
+      });
     } catch (error) {
       toast.error(
         error instanceof Error

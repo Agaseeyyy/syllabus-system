@@ -20,7 +20,6 @@ import {
   approveSyllabus,
   fetchComments,
   requestRevision,
-  submitSyllabus,
 } from "@/modules/syllabus/actions/approval.action";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
@@ -44,7 +43,6 @@ export function ProgramChairReviewWorkspace({
   const [comments, setComments] = useState<ActivityLog[]>([]);
   const [draftComments, setDraftComments] = useState<DraftComment[]>([]);
 
-  const isEditable = status === "DRAFT" || status === "REVISION";
   const isPending = status === "PENDING";
 
   const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(undefined);
@@ -87,18 +85,6 @@ export function ProgramChairReviewWorkspace({
     }));
     return [...comments, ...drafts];
   }, [comments, draftComments]);
-
-  async function handleSubmit() {
-    setSubmitting(true);
-    const result = await submitSyllabus(id);
-    setSubmitting(false);
-    if (result.ok) {
-      toast.success("Submitted for review");
-      router.refresh();
-    } else {
-      toast.error(result.error ?? "Submission failed");
-    }
-  }
 
   async function handleApprove() {
     setSubmitting(true);
@@ -178,19 +164,12 @@ export function ProgramChairReviewWorkspace({
                   ? draftComments.length
                     ? `${draftComments.length} comment${draftComments.length > 1 ? "s" : ""} staged — send when done`
                     : "Awaiting your decision"
-                  : isEditable
-                    ? "Edits allowed — submit when ready"
-                    : "Reviewed"}
+                  : "Reviewed"}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {isEditable ? (
-              <Button variant="outline" size="sm" onClick={handleSubmit} disabled={submitting} className="text-xs">
-                Submit
-              </Button>
-            ) : null}
             <Button
               size="sm"
               onClick={handleSendRevision}

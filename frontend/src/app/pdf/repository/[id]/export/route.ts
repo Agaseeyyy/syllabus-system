@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
 import { API_BASE_URL } from "@/shared/config/constants";
-import {
-  mimeTypeFor,
-  filenameFromHeader,
-} from "@/modules/repository/utils/export-helpers";
+import { mimeTypeFor } from "@/modules/repository/utils/export-helpers";
+import { filenameFromHeader } from "@/shared/utils/download-document";
 
 export async function GET(
   request: Request,
@@ -38,7 +36,7 @@ export async function GET(
   const bytes = await res.arrayBuffer();
   const filename = filenameFromHeader(
     res.headers.get("content-disposition"),
-    format,
+    `syllabus.${format}`,
   );
 
   return new NextResponse(bytes, {

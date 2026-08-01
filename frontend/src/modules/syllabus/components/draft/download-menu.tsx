@@ -2,7 +2,7 @@
 
 import { DownloadIcon, FileTextIcon } from "lucide-react";
 
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,

@@ -7,7 +7,10 @@ import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
 import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
-import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
+import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
+import { toast } from "sonner";
+import type { DownloadFormat } from "@/shared/types/download";
+import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
@@ -50,12 +53,79 @@ export function WorkspaceLayout({
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
+  const [downloadingFormat, setDownloadingFormat] =
+    useState<DownloadFormat | null>(null);
   const viewerRef = useRef<PdfViewerHandle>(null);
 
   function toggleItem(id: string) {
     setCheckedItems((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
+  }
+
+  function handlePrint() {
+    if (!pdfBuffer) return;
+    const url = createPdfUrl(pdfBuffer);
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.src = url;
+    iframe.onload = () => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    };
+    document.body.appendChild(iframe);
+    const onAfterPrint = () => {
+      document.body.removeChild(iframe);
+      URL.revokeObjectURL(url);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+    window.addEventListener("afterprint", onAfterPrint);
+  }
+
+  async function handleDownload(format: DownloadFormat) {
+    if (!id || !syllabi) return;
+    setDownloadingFormat(format);
+
+    const courseCode = syllabi.course.courseCode;
+
+    try {
+      await downloadDocument({
+        format,
+        pdfBuffer,
+        pdfFilename: `${courseCode ?? "syllabus"}.pdf`,
+        fetchDocx: async () => {
+          const res = await fetch(
+            `/api/v1/templates/${syllabi.template.id}/export`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ syllabus: syllabi.contents }),
+            },
+          );
+          if (!res.ok) {
+            throw new Error("Failed to download DOCX");
+          }
+          return {
+            blob: await res.blob(),
+            filename: filenameFromHeader(
+              res.headers.get("content-disposition"),
+              "syllabus.docx",
+            ),
+          };
+        },
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to download syllabus",
+      );
+    } finally {
+      setDownloadingFormat(null);
+    }
   }
 
   const panelProps = {
@@ -81,6 +151,10 @@ export function WorkspaceLayout({
         courseTitle={syllabi?.course.title}
         submittedBy={syllabi?.creator?.name}
         instructors={syllabi?.instructors}
+        onPrint={handlePrint}
+        onDownload={handleDownload}
+        downloadingFormat={downloadingFormat}
+        pdfReady={!!pdfBuffer}
       />
 
       <div className="flex min-h-0 flex-1">

@@ -57,10 +57,13 @@ router
   .route("/:id/apply-tags")
   .post(requireRole(ROLES.STAFF), templateController.applyTags);
 
-// Export (Dean Staff only)
+// Export (Dean Staff, Program Chair)
 router
   .route("/:id/export")
-  .post(requireRole(ROLES.STAFF), templateController.exportSyllabus);
+  .post(
+    requireRole(ROLES.STAFF, ROLES.PC),
+    templateController.exportSyllabus,
+  );
 
 // Download
 router

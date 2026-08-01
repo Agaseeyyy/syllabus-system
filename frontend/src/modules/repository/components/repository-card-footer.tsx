@@ -1,20 +1,12 @@
-"use client";
-import { CalendarDays, Eye, GitCompare } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-} from "@/shared/components/ui/card";
-import { AvatarGroup } from "@/shared/components/ui/avatar";
-import { Button } from "@/shared/components/ui/button";
-import { CourseCodeBadge, StatusBadge } from "@/shared/components/data-display/status-badge";
-import { PersonAvatar } from "@/shared/components/branding/person-avatar";
-import { cn } from "@/shared/lib/utils";
-import { avatarColorMap } from "@/modules/repository/lib/constants";
-import type { RepositoryItem } from "@/modules/repository/types/repository";
-import { Separator } from "@/shared/components/ui/separator";
+import { Eye, GitCompare } from 'lucide-react';
+import { CardFooter } from '@/shared/components/ui/card';
+import { AvatarGroup } from '@/shared/components/ui/avatar';
+import { Button } from '@/shared/components/ui/button';
+import { StatusBadge } from '@/shared/components/data-display/status-badge';
+import { PersonAvatar } from '@/shared/components/branding/person-avatar';
+import { cn } from '@/shared/lib/utils';
+import { avatarColorMap } from '@/modules/repository/lib/constants';
+import type { RepositoryItem } from '@/modules/repository/types/repository';
 
 type RepositoryCardFooterProps = {
   item: RepositoryItem;
@@ -39,8 +31,8 @@ export function RepositoryCardFooter({
                 initials={instructor.instructorInitials}
                 title={instructor.name}
                 fallbackClassName={cn(
-                  "text-xs font-bold ring-2 ring-card",
-                  avatarColorMap[instructor.instructorColor],
+                  'text-xs font-bold ring-2 ring-card',
+                  avatarColorMap[instructor.instructorColor]
                 )}
                 src={instructor.image}
                 name={instructor.name}

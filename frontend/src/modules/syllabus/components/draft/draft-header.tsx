@@ -14,7 +14,7 @@ import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import Link from "next/link";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
-import type { DownloadFormat } from "@/modules/syllabus/types/download";
+import type { DownloadFormat } from "@/shared/types/download";
 import type { SyllabusCourseMetadata } from "@/modules/syllabus/types/syllabus";
 import { DownloadMenu } from "./download-menu";
 import { getOrdinalSuffix } from "@/shared/lib/utils";
