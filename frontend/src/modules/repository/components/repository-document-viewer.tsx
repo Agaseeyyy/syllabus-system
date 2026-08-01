@@ -1,15 +1,9 @@
 "use client";
 import { cn } from "@/shared/lib/utils";
-import {
-  hasBufferData,
-  createPdfUrl,
-  type PdfBuffer,
-} from "@/modules/repository/utils/pdf-helpers";
+import { createPdfUrl, type PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
 import { useEffect, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
-import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
-import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
 import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 
 export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
@@ -18,7 +12,6 @@ export type { PdfViewerHandle };
 export function RepositoryDocumentViewer({
   bufferData,
   compareBufferData,
-  compareConfig,
   isLoading,
   error,
   viewerRef,
@@ -28,11 +21,6 @@ export function RepositoryDocumentViewer({
 }: {
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
-  compareConfig?: {
-    currentId: string;
-    currentCourseCode?: string;
-    candidates: CompareCandidate[];
-  };
   isLoading?: boolean;
   error?: string;
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
@@ -75,18 +63,6 @@ export function RepositoryDocumentViewer({
         isCompareMode ? "max-w-11/12" : "h-full",
       )}
     >
-      {(isCompareMode || compareConfig) && (
-        <RepositoryDocumentViewerToolbar
-          isCompareMode={isCompareMode}
-          syncScrollEnabled={false}
-          onSyncScrollToggle={() => {}}
-          compareConfig={compareConfig ? {
-            currentId: compareConfig.currentId,
-            currentCourseCode: compareConfig.currentCourseCode,
-            candidates: compareConfig.candidates,
-          } : undefined}
-        />
-      )}
       <div className="flex-1 min-h-0 overflow-hidden">
         {isLoading ? (
           <RepositoryDocumentViewerSkeletonContent />
