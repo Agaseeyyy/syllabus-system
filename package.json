@@ -12,7 +12,11 @@
     "build": "bun run --filter frontend build & bun run --filter shared build",
     "start": "bun run --filter frontend start & bun run --filter backend start"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^26.1.2",
+    "playwright": "^1.62.1"
+  },
   "keywords": [],
   "author": "Agassi Bustarga",
   "license": "ISC",

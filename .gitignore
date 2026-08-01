@@ -27,3 +27,13 @@ docs/
 it317.txt
 it3111.txt
 itec321.txt
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+.playwright-mcp
+.plan.md
+tests/*
