@@ -30,6 +30,13 @@ export type ActivityLog = {
   createdAt: string;
 };
 
+/** Minimal shape needed to render a comment highlight in the PDF viewer. */
+export type PdfComment = {
+  id: string;
+  note?: string | null;
+  anchorJson?: CommentAnchor | null;
+};
+
 function authHeaders() {
   return headers().then((h) => ({
     "Content-Type": "application/json",

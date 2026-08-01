@@ -1,6 +1,6 @@
 // Shared types and panel prop interface for the workspace review panel.
 
-import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 
 export type WorkspaceRole = "dean-staff" | "program-chair";
 
@@ -12,6 +12,13 @@ export interface WorkspaceChecklistItem {
   badge?: string;
 }
 
+/** A revision comment staged locally, not yet submitted to the syllabus. */
+export interface DraftComment {
+  id: string;
+  anchor: CommentAnchor;
+  message: string;
+}
+
 export interface PanelContentProps {
   checkedItems: string[];
   rejectReason: string;
@@ -21,10 +28,10 @@ export interface PanelContentProps {
   id?: string;
   /** Syllabus review status (e.g. PENDING, DRAFT, REVISION, APPROVED). */
   status?: string;
-  /** Template sections listed in the side panel for per-section comments. */
-  sections?: EditableSyllabusSection[];
-  /** Section paths that currently have open revision comments. */
-  openSectionPaths?: Set<string>;
-  /** Opens the revision dialog bound to a section path. */
-  onComment?: (path: string) => void;
+  /** Persisted revision comments on the syllabus. */
+  comments?: PdfComment[];
+  /** Comments staged locally, awaiting batch submission. */
+  draftComments?: DraftComment[];
+  /** Removes a staged draft comment. */
+  onRemoveDraft?: (id: string) => void;
 }

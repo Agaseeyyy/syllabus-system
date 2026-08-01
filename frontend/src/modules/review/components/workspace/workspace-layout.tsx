@@ -8,13 +8,12 @@ import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
 import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { PdfBuffer } from "@/modules/repository/utils/pdf-helpers";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
-import { WorkspaceReviewFooter } from "./workspace-review-footer";
 import { SyllabusPdfSkeleton } from "./syllabus-pdf-skeleton";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
-import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { DraftComment } from "@/modules/review/types/workspace";
 
 interface WorkspaceLayoutProps {
   role: WorkspaceRole;
@@ -26,12 +25,11 @@ interface WorkspaceLayoutProps {
   pdfError?: string;
   pdfLoading?: boolean;
   hasPreview?: boolean;
-  sections?: EditableSyllabusSection[];
-  openSectionPaths?: Set<string>;
-  onComment?: (path: string) => void;
-  comments?: ActivityLog[];
+  comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  draftComments?: DraftComment[];
+  onRemoveDraft?: (id: string) => void;
 }
 
 export function WorkspaceLayout({
@@ -44,12 +42,11 @@ export function WorkspaceLayout({
   pdfError,
   pdfLoading = false,
   hasPreview = false,
-  sections,
-  openSectionPaths,
-  onComment,
   comments = [],
   commentEnabled = false,
   onCommentSubmit,
+  draftComments,
+  onRemoveDraft,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -61,7 +58,6 @@ export function WorkspaceLayout({
     );
   }
 
-  const checkedCount = checkedItems.length;
   const panelProps = {
     role,
     checkedItems,
@@ -70,11 +66,11 @@ export function WorkspaceLayout({
     onRejectReasonChange: setRejectReason,
     id,
     status,
-    sections,
-    openSectionPaths,
-    onComment,
+    comments,
+    draftComments,
+    onRemoveDraft,
   };
-  const renderFooter = footer === undefined ? role === "program-chair" : footer !== null;
+  const renderFooter = footer !== undefined && footer !== null;
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
@@ -113,9 +109,7 @@ export function WorkspaceLayout({
       </div>
 
       {renderFooter ? (
-        <div className="shrink-0">
-          {footer !== undefined ? footer : <WorkspaceReviewFooter checkedCount={checkedCount} />}
-        </div>
+        <div className="shrink-0">{footer}</div>
       ) : null}
     </div>
   );

@@ -10,7 +10,7 @@ import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-v
 import { RepositoryDocumentViewerToolbar } from "./repository-document-viewer-toolbar";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
-import type { ActivityLog, CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 
 export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
 export type { PdfViewerHandle };
@@ -36,7 +36,7 @@ export function RepositoryDocumentViewer({
   isLoading?: boolean;
   error?: string;
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
-  comments?: ActivityLog[];
+  comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
 }) {
