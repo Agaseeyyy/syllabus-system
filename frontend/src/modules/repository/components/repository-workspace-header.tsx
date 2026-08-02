@@ -109,9 +109,13 @@ export function RepositoryWorkspaceHeader({
   const course = repository.course;
   const title = course?.title ?? repository.title;
   const courseCode = course?.courseCode ?? repository.courseCode;
-  const yearLabel = repository.yearLevel
-    ? ` · ${repository.yearLevel}${getOrdinalSuffix(repository.yearLevel)} Year`
-    : "";
+  const metaParts = [
+    repository.academicYear,
+    repository.semester,
+    repository.yearLevel
+      ? `${repository.yearLevel}${getOrdinalSuffix(repository.yearLevel)} Year`
+      : "",
+  ].filter(Boolean);
 
   return (
     <TooltipProvider>
@@ -133,9 +137,7 @@ export function RepositoryWorkspaceHeader({
             {title ?? "Syllabus"}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {repository.academicYear || "No academic year"}
-            {repository.semester ? ` · ${repository.semester}` : ""}
-            {yearLabel}
+            {metaParts.join(" · ") || "Archived syllabus"}
           </p>
         </div>
       </div>

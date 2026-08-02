@@ -120,7 +120,7 @@ export function SyllabiDataTableToolbar({
               <motion.div variants={cardItem}>
                 <Button variant="destructive" onClick={onBulkDeleteClick}>
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Selected
+                  Delete Selected ({rowSelectionCount})
                 </Button>
               </motion.div>
             )}

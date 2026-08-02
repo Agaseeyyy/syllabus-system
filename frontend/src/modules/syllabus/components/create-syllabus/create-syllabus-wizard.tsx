@@ -127,7 +127,7 @@ export function CreateSyllabusWizard({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
-      <h1 className="sr-only">Create New Syllabus</h1>
+      <h1 className="sr-only">Create Syllabus</h1>
       <motion.div
         initial={{ x: -40, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
@@ -154,7 +154,7 @@ export function CreateSyllabusWizard({
             className="px-0 text-xl font-bold text-foreground hover:text-primary"
           >
             <ArrowLeft data-icon="inline-start" className="size-5" />
-            Create New Syllabus
+            Create Syllabus
           </Button>
           <StatusBadge status="Draft" shape="pill" />
         </div>

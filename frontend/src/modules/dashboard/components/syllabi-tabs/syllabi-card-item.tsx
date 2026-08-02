@@ -31,7 +31,7 @@ function getCardAction(
       return { label: "Continue", href: `/instructors/syllabi-list/${id}` };
     case "Pending Review":
     case "Approved":
-      return { label: "View Details", href: `/instructors/syllabi-list/${id}` };
+      return { label: "View", href: `/instructors/syllabi-list/${id}` };
     case "Revision Needed":
       return { label: "Revise", href: `/instructors/draft-syllabus/${id}` };
   }

@@ -27,7 +27,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
 
   return (
     <motion.div
-      className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2"
+      className={`grid grid-cols-1 gap-4 ${lastDraft ? "@xl/main:grid-cols-2" : ""}`}
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
@@ -69,14 +69,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
         </Link>
       </motion.div>
 
-      <motion.div variants={cardItem}>
-        {lastDraft ? (
+      {lastDraft && (
+        <motion.div variants={cardItem}>
           <Link
-            href={
-              lastDraft
-                ? `/instructors/syllabi-list/${lastDraft.id}`
-                : "/instructors/create-syllabus"
-            }
+            href={`/instructors/syllabi-list/${lastDraft.id}`}
             className="group block h-full"
           >
             <InteractiveCard hoverY={-3} hoverScale={1.02}>
@@ -118,34 +114,8 @@ export function QuickActions({ cards }: QuickActionsProps) {
               </Card>
             </InteractiveCard>
           </Link>
-        ) : (
-          <Link
-            href="/instructors/syllabi-list/create-syllabus"
-            className="group block h-full"
-          >
-            <InteractiveCard hoverY={-3} hoverScale={1.02}>
-              <Card className="@container/card h-full min-h-44 cursor-pointer border-dashed flex flex-col">
-                <CardHeader className="flex-1">
-                  <CardDescription />
-                  <CardTitle>
-                    <div className="bg-accent w-fit p-3 rounded-lg">
-                      <ArrowRightIcon className="text-foreground" />
-                    </div>
-                  </CardTitle>
-                </CardHeader>
-                <CardFooter className="flex-col items-start gap-1.5 bg-sidebar border-0">
-                  <p className="font-bold text-2xl text-foreground">
-                    No Drafts Yet
-                  </p>
-                  <p className="text-muted-foreground text-sm">
-                    Start a new syllabus to see your draft here.
-                  </p>
-                </CardFooter>
-              </Card>
-            </InteractiveCard>
-          </Link>
-        )}
-      </motion.div>
+        </motion.div>
+      )}
     </motion.div>
   );
 }

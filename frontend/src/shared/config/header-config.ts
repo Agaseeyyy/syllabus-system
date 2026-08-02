@@ -29,7 +29,7 @@ export const headerConfig: Record<
     description: "Manage and use template libraries for syllabus formatting.",
   },
   "/instructors/repository": {
-    title: "Historical Syllabus Archive",
+    title: "Repository",
     description:
       "Browse and retrieve past syllabi records for accreditation and review.",
   },
