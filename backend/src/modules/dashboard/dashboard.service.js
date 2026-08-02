@@ -17,12 +17,16 @@ async function instructorDashboard({ userId }) {
     },
     where: {
       updatedAt: {
-        gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 2000), // Last 30 days
+        gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
       },
       courses: {
-        instructors: {
+        curriculum: {
           some: {
-            id: userId,
+            instructors: {
+              some: {
+                id: userId,
+              },
+            },
           },
         },
       },
