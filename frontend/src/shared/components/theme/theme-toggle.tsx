@@ -25,7 +25,13 @@ export function ThemeToggle() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={
+            mounted
+              ? isDark
+                ? "Switch to light mode"
+                : "Switch to dark mode"
+              : "Toggle theme"
+          }
           onClick={() => setTheme(isDark ? "light" : "dark")}
           className="text-muted-foreground hover:text-foreground"
         >
