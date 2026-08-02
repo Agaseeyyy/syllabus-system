@@ -28,8 +28,14 @@ const getAuth = async () => {
 
 const { prisma } = require("../config/db");
 
+const PUBLIC_PATHS = ["/api/v1/book-lookup/healthz"];
+
 async function isAuthenticated(req, res, next) {
   try {
+    if (PUBLIC_PATHS.some((p) => req.path.startsWith(p))) {
+      return next();
+    }
+
     const auth = await getAuth();
     const session = await auth.api.getSession({
       headers: req.headers,
