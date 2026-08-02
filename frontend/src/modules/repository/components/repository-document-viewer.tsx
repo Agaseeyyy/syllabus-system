@@ -18,6 +18,7 @@ export function RepositoryDocumentViewer({
   comments = [],
   commentEnabled = false,
   onCommentSubmit,
+  onPageChange,
 }: {
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
@@ -27,6 +28,7 @@ export function RepositoryDocumentViewer({
   comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  onPageChange?: (page: number, totalPages: number, scale: number) => void;
 }) {
   const [fileUrl, setFileUrl] = useState<string | undefined>(undefined);
   const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(undefined);
@@ -75,7 +77,7 @@ export function RepositoryDocumentViewer({
             className={cn(
               isCompareMode
                 ? "grid h-full grid-cols-1 gap-3 p-3 lg:grid-cols-2"
-                : "h-full",
+                : "h-full w-full",
             )}
           >
             <PdfViewer
@@ -84,12 +86,17 @@ export function RepositoryDocumentViewer({
               comments={comments}
               commentEnabled={commentEnabled}
               onCommentSubmit={onCommentSubmit}
+              onPageChange={onPageChange}
             />
             {compareFileUrl ? (
               <PdfViewer fileUrl={compareFileUrl} />
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+            No preview available for this document.
+          </div>
+        )}
       </div>
     </div>
   );

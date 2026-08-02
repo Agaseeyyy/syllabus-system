@@ -41,51 +41,70 @@ export function ProgramOutcomesStep({
       icon={<Target className="size-5" />}
       title="Select Program Outcomes"
       description="Choose the program outcomes for this syllabus."
-      className="flex h-full min-h-0 flex-col border-border shadow-sm"
+      className="flex h-full min-h-0 flex-col border-border"
       contentClassName="flex min-h-0 flex-1 flex-col gap-0 p-0"
     >
-      <div className="sticky top-0 z-10 shrink-0 border-b border-border bg-card px-4 py-3 shadow-[0_1px_0_0_hsl(var(--border))]">
-        <p className="text-sm font-semibold text-foreground">
-          {selectedOutcomeIds.length} outcome
-          {selectedOutcomeIds.length === 1 ? "" : "s"} selected
-        </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Select at least one to continue.
-        </p>
-      </div>
-      <ScrollArea className="min-h-0 flex-1">
-        <FieldSet className="p-4 pt-3">
-          <FieldGroup data-slot="checkbox-group">
-            {availableOutcomes.map((outcome, index) => {
-              const checked = selectedOutcomeIds.includes(outcome.id);
-              return (
-                <FieldLabel
-                  key={outcome.id}
-                  htmlFor={`create-${outcome.id}`}
-                  className={cn(
-                    "rounded-lg border border-transparent p-2 transition-colors hover:bg-muted/40",
-                    checked &&
-                      "border-primary/40 bg-primary/8 shadow-sm hover:bg-primary/10",
-                  )}
-                >
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id={`create-${outcome.id}`}
-                      checked={checked}
-                      onCheckedChange={() => toggleOutcome(outcome.id)}
-                    />
-                    <FieldContent>
-                      <FieldTitle>
-                        PO{index + 1} · {outcome.text}
-                      </FieldTitle>
-                    </FieldContent>
-                  </Field>
-                </FieldLabel>
-              );
-            })}
-          </FieldGroup>
-        </FieldSet>
-      </ScrollArea>
+      {availableOutcomes.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <div className="rounded-2xl bg-muted/40 p-4 border">
+            <Target className="size-6 text-muted-foreground/70" />
+          </div>
+          <div className="max-w-sm">
+            <p className="text-sm font-semibold text-foreground">
+              No program outcomes defined
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              This template doesn&apos;t include program outcomes yet. Choose a
+              different template, or contact your program chair to add them.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="sticky top-0 z-10 shrink-0 border-b border-border bg-card px-4 py-3 shadow-[0_1px_0_0_hsl(var(--border))]">
+            <p className="text-sm font-semibold text-foreground">
+              {selectedOutcomeIds.length} outcome
+              {selectedOutcomeIds.length === 1 ? "" : "s"} selected
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Select at least one to continue.
+            </p>
+          </div>
+          <ScrollArea className="min-h-0 flex-1">
+            <FieldSet className="p-4 pt-3">
+              <FieldGroup data-slot="checkbox-group">
+                {availableOutcomes.map((outcome, index) => {
+                  const checked = selectedOutcomeIds.includes(outcome.id);
+                  return (
+                    <FieldLabel
+                      key={outcome.id}
+                      htmlFor={`create-${outcome.id}`}
+                      className={cn(
+                        "rounded-lg border border-transparent p-2 transition-colors hover:bg-muted/40",
+                        checked &&
+                          "border-primary/40 bg-primary/8 shadow-sm hover:bg-primary/10",
+                      )}
+                    >
+                      <Field orientation="horizontal">
+                        <Checkbox
+                          id={`create-${outcome.id}`}
+                          checked={checked}
+                          onCheckedChange={() => toggleOutcome(outcome.id)}
+                        />
+                        <FieldContent>
+                          <FieldTitle>
+                            PO{index + 1} · {outcome.text}
+                          </FieldTitle>
+                        </FieldContent>
+                      </Field>
+                    </FieldLabel>
+                  );
+                })}
+              </FieldGroup>
+            </FieldSet>
+          </ScrollArea>
+        </>
+      )}
     </WizardStepCard>
   );
 }

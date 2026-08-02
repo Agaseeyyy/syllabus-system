@@ -52,7 +52,7 @@ export function CreateSyllabusWizard({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
-  const [template, setTemplate] = useState(templates[0]?.id ?? "");
+  const [template, setTemplate] = useState("");
   const router = useRouter();
   const [state, action, isPending] = useActionState(
     createSyllabusAction,
@@ -64,6 +64,11 @@ export function CreateSyllabusWizard({
   const selectedProgramOutcomes = availableOutcomes.filter((outcome) =>
     selectedOutcomeIds.includes(outcome.id),
   );
+  const sortedTemplates = [...templates].sort((a, b) => {
+    if (a.status === "active" && b.status !== "active") return -1;
+    if (b.status === "active" && a.status !== "active") return 1;
+    return a.name.localeCompare(b.name);
+  });
 
   function handleTemplateChange(templateId: string) {
     setTemplate(templateId);
@@ -122,6 +127,7 @@ export function CreateSyllabusWizard({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
+      <h1 className="sr-only">Create New Syllabus</h1>
       <motion.div
         initial={{ x: -40, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
@@ -171,7 +177,7 @@ export function CreateSyllabusWizard({
                   onSelectCourse={setSelectedCourseId}
                   courses={courses}
                   template={template}
-                  templates={templates}
+                  templates={sortedTemplates}
                   onTemplateChange={handleTemplateChange}
                 />
               )}

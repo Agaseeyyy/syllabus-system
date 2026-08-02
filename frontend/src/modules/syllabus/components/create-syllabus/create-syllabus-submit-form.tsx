@@ -32,7 +32,7 @@ export function CreateSyllabusSubmitForm({
       />
       <Button type="submit" disabled={disabled}>
         <SquarePen data-icon="inline-start" className="size-4" />
-        Create Draft Workspace
+        Create Draft
       </Button>
     </form>
   );

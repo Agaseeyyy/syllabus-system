@@ -34,9 +34,8 @@ export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) 
             </p>
             <p className="text-xs text-muted-foreground">
               {status === "APPROVED"
-                ? "This syllabus has been approved."
-                : "Awaiting program chair review."}
-              {" "}Resolve any open comments, then resubmit when editing reopens.
+                ? "This syllabus has been approved and is now locked."
+                : "Awaiting program chair review. You'll be able to respond to comments once the review returns."}
             </p>
           </div>
         </Card>
