@@ -32,7 +32,7 @@ export function CourseCard({
             </span>
           </>
         }
-        description={`${course.units} • ${course.classes}`}
+        description={[course.units, course.classes].filter(Boolean).join(" • ")}
         badge={
           course.locked ? (
             <Lock className="size-4 text-muted-foreground/60" />

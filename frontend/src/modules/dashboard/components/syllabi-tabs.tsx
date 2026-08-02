@@ -31,11 +31,11 @@ export function SyllabiTabs({ cards, counts }: SyllabiTabsProps) {
       </div>
 
       <TabsContent value="all">
-        <AnimatedCardGrid cards={cards} emptyMessage="No syllabi." />
+        <AnimatedCardGrid cards={cards} emptyMessage="No syllabi found." />
       </TabsContent>
 
       <TabsContent value="drafts">
-        <AnimatedCardGrid cards={drafts} emptyMessage="No draft syllabi." />
+        <AnimatedCardGrid cards={drafts} emptyMessage="No draft syllabi found." />
       </TabsContent>
 
       <TabsContent value="pending">

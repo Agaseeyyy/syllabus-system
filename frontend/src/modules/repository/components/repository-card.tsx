@@ -10,7 +10,6 @@ import {
 } from "@/shared/components/ui/card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { cn } from "@/shared/lib/utils";
 import { cardItem } from "@/shared/lib/animations";
 import { Separator } from "@/shared/components/ui/separator";
 import { useRouter } from "next/navigation";
@@ -33,11 +32,11 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
       hoverScale={1.02}
       hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"
     >
-      <Card className={cn("h-full border-t-8 border-t-chart-3")}>
+      <Card className="h-full">
         {/* ── Header with badge and action menu ── */}
         <CardHeader className="gap-3">
           <CardDescription>
-            <CourseCodeBadge code={item.courseCode} color="chart-3" />
+            <CourseCodeBadge code={item.courseCode} color="secondary" />
           </CardDescription>
           <CardAction>
             <RepositoryCardActions item={item} candidates={candidates} />
@@ -45,7 +44,7 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
 
           {/* ── Course title ── */}
           <CardTitle
-            className="text-base font-semibold truncate cursor-help"
+            className="text-base font-medium truncate cursor-help"
             title={item.title}
           >
             {item.title}
@@ -54,7 +53,9 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
           {/* ── Semester ── */}
           <CardDescription className="flex items-center gap-1.5 text-xs">
             <CalendarDays className="size-3 shrink-0" />
-            {item.semester}, {item.academicYear}
+            {item.academicYear
+              ? `${item.semester}, ${item.academicYear}`
+              : item.semester}
           </CardDescription>
         </CardHeader>
 
@@ -64,7 +65,6 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
         <RepositoryCardFooter
           item={item}
           onView={() => router.push(`/instructors/repository/${item.id}`)}
-          onCompare={() => {}}
         />
       </Card>
     </InteractiveCard>

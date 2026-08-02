@@ -128,7 +128,7 @@ export function DataTable<TData>({
       {toolbar && <div>{toolbar}</div>}
 
       {/* ── Table ── */}
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="overflow-x-auto rounded-lg border border-border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

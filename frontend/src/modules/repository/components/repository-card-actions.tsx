@@ -101,7 +101,7 @@ export function RepositoryCardActions({
         onOpenChange={setDeleteOpen}
         formAction={formAction}
       />
-      <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
+      <ActionMenu items={menuItems} triggerClassName="-mr-1" />
     </>
   );
 }

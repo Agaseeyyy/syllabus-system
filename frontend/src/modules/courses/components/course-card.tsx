@@ -28,10 +28,10 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
       <Card className="h-fit border-t-4 border-t-chart-1 flex flex-col justify-between">
         <CardHeader className="p-4 pb-2 gap-2">
           <CardDescription>
-            <CourseCodeBadge code={course.courseCode} color="chart-1" />
+            <CourseCodeBadge code={course.courseCode} color="secondary" />
           </CardDescription>
 
-          <CardTitle className="text-base font-semibold truncate cursor-help" title={course.title}>
+          <CardTitle className="text-base font-medium truncate cursor-help" title={course.title}>
             {course.title}
           </CardTitle>
 
@@ -42,7 +42,7 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
 
         {/* Mappings inside Card Body */}
         <CardContent className="px-4 py-3 flex flex-col gap-1.5 border-t border-border/40 bg-muted/5">
-          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+          <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
             Mapped Curricula ({course.curriculum.length})
           </p>
           <div className="flex flex-wrap gap-1">
@@ -53,14 +53,14 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
                 <Badge
                   key={entry.id}
                   variant="secondary"
-                  className="text-[9px] font-medium py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
+                  className="text-xs font-medium py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
                 >
                   {entry.curriculum?.name ?? "Curriculum"}
                 </Badge>
               ))
             )}
             {course.curriculum.length > 3 && (
-              <Badge variant="outline" className="text-[9px] font-mono py-0 px-1.5 border-dashed">
+              <Badge variant="outline" className="text-xs font-mono py-0 px-1.5 border-dashed">
                 +{course.curriculum.length - 3} more
               </Badge>
             )}

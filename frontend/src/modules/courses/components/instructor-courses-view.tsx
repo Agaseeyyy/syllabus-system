@@ -6,7 +6,15 @@ import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syl
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { cn } from "@/shared/lib/utils";
+
+const statusVariantMap: Record<string, "Draft" | "Pending Review" | "Revision Needed" | "Approved"> = {
+  DRAFT: "Draft",
+  PENDING: "Pending Review",
+  REVISION: "Revision Needed",
+  APPROVED: "Approved",
+};
 
 type Props = {
   courses: InstructorCourse[];
@@ -85,17 +93,15 @@ export function InstructorCoursesView({
             >
               <CardContent className="p-5 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono bg-muted text-muted-foreground border rounded-md px-2.5 py-0.5 text-xs font-semibold">
-                    {course.courseCode}
-                  </span>
+                  <CourseCodeBadge code={course.courseCode} color="secondary" />
                   <span className="text-xs text-muted-foreground font-mono">
                     {course.units} {course.units === 1 ? "Unit" : "Units"}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-base leading-snug tracking-tight text-foreground">
+                  <h2 className="font-medium text-base leading-snug tracking-tight text-foreground">
                     {course.title}
-                  </h3>
+                  </h2>
                 </div>
                 <div className="pt-3 border-t border-border/50">
                   <span className="text-xs text-muted-foreground italic">No curriculum assigned.</span>
@@ -123,7 +129,6 @@ export function InstructorCoursesView({
         // Dynamic status badge styling
         const status = syllabus?.status ?? "NONE";
         const isDraft = status === "DRAFT" || status === "REVISION";
-        const isApproved = status === "APPROVED";
 
         return (
           <Card
@@ -136,9 +141,7 @@ export function InstructorCoursesView({
             <CardContent className="p-5 flex flex-col gap-4 justify-between h-full">
               {/* Monospace Code Tag & Units Badge */}
               <div className="flex items-center justify-between">
-                <span className="font-mono bg-primary/5 text-primary border border-primary/10 rounded-md px-2.5 py-0.5 text-xs font-semibold select-none group-hover/card:bg-primary/10 transition-colors">
-                  {course.courseCode}
-                </span>
+                <CourseCodeBadge code={course.courseCode} color="secondary" />
                 <span className="text-xs text-muted-foreground font-mono font-medium">
                   {course.units} {course.units === 1 ? "Unit" : "Units"}
                 </span>
@@ -146,18 +149,18 @@ export function InstructorCoursesView({
 
               {/* Title & Curriculum Details */}
               <div>
-                <h3 className="font-semibold text-base leading-snug tracking-tight text-foreground group-hover/card:text-primary transition-colors">
+                <h2 className="font-medium text-base leading-snug tracking-tight text-foreground group-hover/card:text-primary transition-colors">
                   {course.title}
-                </h3>
+                </h2>
                 <div className="flex flex-col gap-1 mt-2">
                   <span className="text-xs text-muted-foreground font-medium">
                     {entry.curriculum.name}
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase bg-muted/60 px-1.5 py-0.5 rounded border">
+                    <span className="text-xs font-mono text-foreground/70 uppercase bg-muted/60 px-1.5 py-0.5 rounded border">
                       {getAcademicYearLabel(entry.yearLevel)}
                     </span>
-                    <Badge variant="secondary" className="text-[10px] font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
+                    <Badge variant="secondary" className="text-xs font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
                       {entry.semester}
                     </Badge>
                   </div>
@@ -167,24 +170,13 @@ export function InstructorCoursesView({
               {/* Syllabus Draft status area & Trigger Button */}
               <div className="pt-4 border-t border-border/50 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+                  <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
                     Syllabus
                   </span>
                   {syllabus ? (
-                    <div className="flex items-center gap-1.5">
-                      <span className={cn(
-                        "size-1.5 rounded-full animate-pulse",
-                        isApproved ? "bg-emerald-500" : isDraft ? "bg-amber-500" : "bg-neutral-400"
-                      )} />
-                      <span className={cn(
-                        "text-[10px] font-bold font-mono tracking-wide uppercase",
-                        isApproved ? "text-emerald-600" : isDraft ? "text-amber-600" : "text-muted-foreground"
-                      )}>
-                        {status}
-                      </span>
-                    </div>
+                    <StatusBadge status={statusVariantMap[status] ?? status} />
                   ) : (
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase italic">
+                    <span className="text-xs font-mono text-muted-foreground uppercase italic">
                       Not Created
                     </span>
                   )}
@@ -195,7 +187,7 @@ export function InstructorCoursesView({
                     type="button"
                     size="sm"
                     variant={isDraft ? "default" : "outline"}
-                    className="w-full text-xs gap-1.5 shadow-sm group-hover/card:border-primary/20 transition-all duration-300"
+                    className="w-full text-xs gap-1.5 group-hover/card:border-primary/20 transition-all duration-300"
                     asChild
                   >
                     <Link href={`/instructors/syllabi-list/${syllabus.id}`}>
@@ -218,7 +210,7 @@ export function InstructorCoursesView({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="w-full text-xs gap-1.5 border border-dashed shadow-sm hover:border-primary/20 hover:bg-primary/5 transition-all duration-300"
+                    className="w-full text-xs gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300"
                     asChild
                   >
                     <Link href={createHref}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
-import { IconLayoutGrid } from "@tabler/icons-react";
+import { LayoutGrid } from "lucide-react";
 import {
   Eye,
   Copy,
@@ -23,7 +23,7 @@ import type { Template } from "@/modules/templates/types/template";
 function TemplateIcon() {
   return (
     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
-      <IconLayoutGrid className="size-5" />
+      <LayoutGrid className="size-5" />
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function createTemplateColumns(
         <div className="flex items-center gap-3 min-w-56">
           <TemplateIcon />
           <div className="flex flex-col">
-            <span className="font-semibold text-foreground leading-snug">
+            <span className="font-medium text-foreground leading-snug">
               {row.original.name}
             </span>
             <span className="text-xs text-muted-foreground mt-0.5">
@@ -84,9 +84,11 @@ export function createTemplateColumns(
           <div className="text-sm text-foreground">
             {format(new Date(row.original.updatedAt), "MMM d, yyyy")}
           </div>
-          <div className="text-xs text-muted-foreground mt-0.5">
-            by {row.original.modifiedBy || "Unknown"}
-          </div>
+          {row.original.modifiedBy ? (
+            <div className="text-xs text-muted-foreground mt-0.5">
+              by {row.original.modifiedBy}
+            </div>
+          ) : null}
         </div>
       ),
     },
@@ -94,10 +96,7 @@ export function createTemplateColumns(
       accessorKey: "status",
       header: "STATUS",
       cell: ({ row }) => (
-        <StatusBadge
-          status={toStatusVariant(row.original.status)}
-          shape="pill"
-        />
+        <StatusBadge status={toStatusVariant(row.original.status)} />
       ),
     },
     {

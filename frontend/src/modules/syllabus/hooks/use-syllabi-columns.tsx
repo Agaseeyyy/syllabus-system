@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Eye, Pencil, FileDown, Trash2, ArchiveIcon } from "lucide-react";
+import { Eye, Pencil, Trash2, ArchiveIcon } from "lucide-react";
 import { type ColumnDef } from "@tanstack/react-table";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -70,14 +70,16 @@ export function useSyllabiColumns({
       header: "COURSE TITLE",
       cell: ({ row }) => (
         <div className="min-w-45">
-          <div className="font-semibold text-foreground leading-snug">
+          <div className="font-medium text-foreground leading-snug">
             {row.original.courses.title}
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
             {row.original.programs.map((p) => p.id).join(", ")} ·{" "}
             {row.original.yearLevel}
-            {getOrdinalSuffix(row.original.yearLevel)} Year · AY{" "}
-            {row.original.academicYear}
+            {getOrdinalSuffix(row.original.yearLevel)} Year
+            {row.original.academicYear
+              ? ` · AY ${row.original.academicYear}`
+              : ""}
           </div>
         </div>
       ),
@@ -106,7 +108,6 @@ export function useSyllabiColumns({
           <div className="text-sm text-foreground">
             {format(row.original.updatedAt, "MMM d, yyyy")}
           </div>
-          <div className="text-xs text-muted-foreground mt-0.5">by System</div>
         </div>
       ),
     },
@@ -129,12 +130,6 @@ export function useSyllabiColumns({
               icon: Pencil,
               onClick: () =>
                 router.push(`/instructors/syllabi-list/${row.original.id}`),
-            },
-            {
-              type: "item",
-              label: "Download PDF",
-              icon: FileDown,
-              onClick: () => {}, // To do
             },
             { type: "separator" },
             {

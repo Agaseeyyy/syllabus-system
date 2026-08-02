@@ -38,28 +38,28 @@ export function QuickActions({ cards }: QuickActionsProps) {
           className="group block h-full"
         >
           <InteractiveCard hoverY={-3} hoverScale={1.02}>
-            <Card className="@container/card bg-primary h-full min-h-44 cursor-pointer flex flex-col">
+            <Card className="@container/card h-full min-h-44 cursor-pointer ring-1 ring-foreground/10 flex flex-col">
               <CardHeader>
                 <CardDescription />
                 <CardTitle>
-                  <div className="bg-primary-foreground/20 w-fit p-3 rounded-lg">
-                    <WandSparklesIcon className="text-primary-foreground" />
+                  <div className="bg-primary/10 w-fit p-3 rounded-lg">
+                    <WandSparklesIcon className="text-primary" />
                   </div>
                 </CardTitle>
                 <CardAction>
                   <div className="ml-auto">
                     <StatusBadge
                       status="AI Assisted"
-                      className="bg-primary-foreground/15 border-primary-foreground/30 text-primary-foreground"
+                      className="bg-primary/10 border-primary/20 text-primary"
                     />
                   </div>
                 </CardAction>
               </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5 bg-primary border-0">
-                <p className="font-bold fluid-lg text-primary-foreground">
-                  Draft New Syllabus
+              <CardFooter className="flex-col items-start gap-1.5 bg-card border-0">
+                <p className="font-bold fluid-lg text-foreground">
+                  New Syllabus
                 </p>
-                <p className="text-primary-foreground/80 fluid-sm">
+                <p className="text-muted-foreground fluid-sm">
                   Use AI to generate learning outcomes and course outlines in
                   seconds.
                 </p>

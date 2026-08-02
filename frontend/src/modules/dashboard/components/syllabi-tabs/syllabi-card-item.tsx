@@ -30,9 +30,8 @@ function getCardAction(
     case "Draft":
       return { label: "Continue", href: `/instructors/syllabi-list/${id}` };
     case "Pending Review":
-      return { label: "View Details", href: `/instructors/syllabi-list/${id}` };
     case "Approved":
-      return { label: "Download PDF", href: "/syllabi-list" };
+      return { label: "View Details", href: `/instructors/syllabi-list/${id}` };
     case "Revision Needed":
       return { label: "Revise", href: `/instructors/draft-syllabus/${id}` };
   }
@@ -47,14 +46,14 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
       <Card className="@container/card py-3 gap-5 h-full">
         <CardHeader>
           <CardDescription>
-            <CourseCodeBadge code={card.courseCode} color={card.color} />
+            <CourseCodeBadge code={card.courseCode} color="secondary" />
           </CardDescription>
           <CardAction>
-            <ActionMenu items={menuItems} triggerClassName="size-6 -mr-1" />
+            <ActionMenu items={menuItems} triggerClassName="-mr-1" />
           </CardAction>
           <CardTitle
             title={card.title}
-            className="text-base font-semibold tabular-nums fluid-md truncate cursor-help"
+            className="text-base font-medium tabular-nums fluid-md truncate cursor-help"
           >
             {card.title}
           </CardTitle>

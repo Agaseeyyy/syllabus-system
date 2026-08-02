@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, SlidersHorizontal, Bell } from "lucide-react";
+import { Search } from "lucide-react";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
 import {
   InputGroup,
@@ -16,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { Button } from "@/shared/components/ui/button";
 
 type ArchiveFiltersProps = {
   search: string;
@@ -50,7 +49,7 @@ export function RepositoryFilters({
       <DataViewToolbar
         start={
           <>
-            <div className="w-[220px]">
+            <div className="w-full sm:w-[220px]">
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
@@ -62,7 +61,7 @@ export function RepositoryFilters({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     onSearchChange(e.target.value)
                   }
-                  placeholder="Search..."
+                  placeholder="Search archived syllabi..."
                 />
               </InputGroup>
             </div>
@@ -113,14 +112,7 @@ export function RepositoryFilters({
             </Select>
           </>
         }
-        end={
-          <>
-            <Button variant="outline">
-              <SlidersHorizontal data-icon="inline-start" />
-              More Filters
-            </Button>
-          </>
-        }
+        end={null}
       />
     </div>
   );
