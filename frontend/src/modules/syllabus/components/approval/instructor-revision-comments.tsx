@@ -96,8 +96,8 @@ export function InstructorRevisionComments({
                 {comment.anchorJson?.pageNumber && onJumpToPage && (
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="size-6 text-muted-foreground hover:text-foreground"
+                    size="touch"
+                    className="size-11 text-muted-foreground hover:text-foreground"
                     onClick={() => onJumpToPage(comment.anchorJson!.pageNumber)}
                     title={`Go to page ${comment.anchorJson.pageNumber}`}
                   >
@@ -108,7 +108,7 @@ export function InstructorRevisionComments({
               </div>
             </div>
             {comment.anchorJson?.selectedText && (
-              <p className="line-clamp-2 border-l-2 border-chart-3/40 pl-2 text-[10px] italic text-muted-foreground">
+              <p className="line-clamp-2 border-l-2 border-chart-3/40 pl-2 text-xs italic text-muted-foreground">
                 &ldquo;{comment.anchorJson.selectedText}&rdquo;
                 {comment.anchorJson.pageNumber && (
                   <span className="ml-1 not-italic">

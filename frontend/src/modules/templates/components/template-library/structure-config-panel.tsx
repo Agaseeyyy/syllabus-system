@@ -134,7 +134,7 @@ export function StructureConfigPanel({
               variant="outline"
               size="icon-xs"
               onClick={() => handleScrollClick("left")}
-              className="size-7 rounded-full shadow-sm bg-card hover:bg-accent shrink-0 border"
+              className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
             >
               <ChevronLeftIcon className="size-3.5" />
             </Button>
@@ -158,7 +158,7 @@ export function StructureConfigPanel({
               <Braces className="size-4" />
               <span>Global Fields</span>
               {variablesLockedCount > 0 && (
-                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
                   {variablesLockedCount}
                 </span>
               )}
@@ -180,7 +180,7 @@ export function StructureConfigPanel({
                   <Code className="size-4" />
                   <span>{toHeaderCase(loop.name)}</span>
                   {loopLockedCount > 0 && (
-                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
                       {loopLockedCount}
                     </span>
                   )}
@@ -198,7 +198,7 @@ export function StructureConfigPanel({
               variant="outline"
               size="icon-xs"
               onClick={() => handleScrollClick("right")}
-              className="size-7 rounded-full shadow-sm bg-card hover:bg-accent shrink-0 border"
+              className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
             >
               <ChevronRightIcon className="size-3.5" />
             </Button>

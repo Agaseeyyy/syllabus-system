@@ -73,7 +73,7 @@ export function SyllabusStructureSidebarContent({
     <>
       <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/60">
+          <p className="text-xs font-bold uppercase tracking-widest text-sidebar-foreground/60">
             Draft Sections
           </p>
           <Tooltip>
@@ -110,9 +110,9 @@ export function SyllabusStructureSidebarContent({
 
       <SidebarContent className="px-2 py-2">
         <SidebarGroup className="p-0">
-          <SidebarGroupLabel className="flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-widest text-primary">
+          <SidebarGroupLabel className="flex items-center justify-between px-2 text-xs font-semibold uppercase tracking-widest text-primary">
             <span>Editable Fields</span>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-xs">
               {visibleSections.length}
             </Badge>
           </SidebarGroupLabel>
@@ -155,7 +155,7 @@ export function SyllabusStructureSidebarContent({
                           <TooltipTrigger asChild>
                             <Badge
                               variant="secondary"
-                              className="h-5 gap-0.5 px-1 font-mono text-[10px] font-bold uppercase tracking-tight"
+                              className="h-5 gap-0.5 px-1 font-mono text-xs font-bold uppercase tracking-tight"
                               aria-label="Pending AI suggestion"
                             >
                               <BotMessageSquareIcon

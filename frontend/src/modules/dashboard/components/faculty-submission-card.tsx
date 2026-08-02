@@ -44,6 +44,11 @@ export function FacultySubmissionCard({
           <FacultySubmissionRow key={member.id} member={member} />
         ))}
       </motion.div>
+      {process.env.NODE_ENV === "development" && (
+        <p className="mt-auto pt-2 text-center text-xs text-muted-foreground/60">
+          Sample Data
+        </p>
+      )}
     </ProgramChairDashboardCard>
   );
 }

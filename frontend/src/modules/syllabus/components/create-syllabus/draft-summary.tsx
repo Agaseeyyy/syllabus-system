@@ -51,7 +51,7 @@ export function DraftSummary({
               )}
               <span
                 className={cn(
-                  "text-[11px] font-bold uppercase tracking-wider",
+                  "text-xs font-bold uppercase tracking-wider",
                   step === 1
                     ? "text-primary"
                     : step > 1
@@ -92,7 +92,7 @@ export function DraftSummary({
             <div className="flex items-center gap-1.5">
               <span
                 className={cn(
-                  "text-[11px] font-bold uppercase tracking-wider",
+                  "text-xs font-bold uppercase tracking-wider",
                   step === 2 ? "text-primary" : "text-muted-foreground",
                 )}
               >

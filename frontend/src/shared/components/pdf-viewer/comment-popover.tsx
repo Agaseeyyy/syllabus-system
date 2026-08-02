@@ -93,7 +93,7 @@ export function CommentPopover({
       className="comment-popover absolute z-50 w-80 rounded-lg border border-border bg-card shadow-lg p-3"
       style={{ top: position.top, left: position.left }}
     >
-      <p className="mb-2 line-clamp-2 text-[10px] italic text-muted-foreground">
+      <p className="mb-2 line-clamp-2 text-xs italic text-muted-foreground">
         &ldquo;{selectedText}&rdquo;
         <span className="ml-1 not-italic">(p. {pageNumber})</span>
       </p>

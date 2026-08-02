@@ -75,7 +75,7 @@ export function DraftHeader({
 
         <Badge
           variant="outline"
-          className="font-mono text-[10px] font-bold shrink-0 border-border text-muted-foreground"
+          className="font-mono text-xs font-bold shrink-0 border-border text-muted-foreground"
         >
           {course.courseCode}
         </Badge>
@@ -116,7 +116,7 @@ export function DraftHeader({
           variant="secondary"
           className="hidden gap-1.5 text-xs font-medium lg:flex"
         >
-          {academicYear || "No year"}
+          {academicYear || "—"}
           {semester ? ` · ${semester}` : ""}
           {yearLevel ? ` · ${yearLevel}${getOrdinalSuffix(yearLevel)} Year` : ""}
         </Badge>
@@ -154,7 +154,7 @@ export function DraftHeader({
         {!readOnly && onSubmit && overallProgress === 100 && status !== "PENDING" && status !== "APPROVED" ? (
           <Button
             variant="default"
-            className="text-xs bg-emerald-600 hover:bg-emerald-700"
+            className="text-xs"
             onClick={onSubmit}
             disabled={isSubmitting || isSaving}
           >

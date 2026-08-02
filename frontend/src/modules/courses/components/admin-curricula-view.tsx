@@ -136,7 +136,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
       header: () => <div className="text-right">Status</div>,
       cell: () => (
         <div className="text-right">
-          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
             ACTIVE
           </span>
         </div>
@@ -245,7 +245,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             </Button>
           </div>
 
-          <Button onClick={() => setCreateOpen(true)} className="shadow-sm h-9">
+          <Button onClick={() => setCreateOpen(true)} className="h-9">
             <PlusIcon className="mr-2 size-4" />
             New Curriculum
           </Button>

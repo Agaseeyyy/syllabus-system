@@ -281,7 +281,7 @@ export function CurriculumCreateDialog({
                     </Button>
                   ))}
                 </div>
-                <span className="text-[10px] font-mono text-muted-foreground bg-muted/50 border px-2 py-0.5 rounded uppercase">
+                <span className="text-xs font-mono text-muted-foreground bg-muted/50 border px-2 py-0.5 rounded uppercase">
                   {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
                 </span>
               </div>
@@ -301,7 +301,7 @@ export function CurriculumCreateDialog({
                         <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/80">
                           {semester === "1st" ? "First Semester" : "Second Semester"}
                         </span>
-                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                        <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                           {semesterCourses.length} mapped
                         </span>
                       </div>
@@ -328,7 +328,7 @@ export function CurriculumCreateDialog({
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="min-w-0">
-                                      <span className="font-mono bg-primary/5 text-primary text-[10px] font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
+                                      <span className="font-mono bg-primary/5 text-primary text-xs font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
                                         {courseOpt?.courseCode ?? "Code"}
                                       </span>
                                       <span className="text-xs font-medium text-foreground truncate">
@@ -367,7 +367,7 @@ export function CurriculumCreateDialog({
                                         name={`courses.${index}.prerequisites`}
                                         render={({ field: inputField }) => (
                                           <FormItem>
-                                            <FormLabel className="text-[10px] font-semibold text-muted-foreground">Prerequisites</FormLabel>
+                                            <FormLabel className="text-xs font-semibold text-muted-foreground">Prerequisites</FormLabel>
                                             <FormControl>
                                               <Input
                                                 placeholder="e.g. CS 100"
@@ -385,7 +385,7 @@ export function CurriculumCreateDialog({
                                         name={`courses.${index}.courseDescription`}
                                         render={({ field: inputField }) => (
                                           <FormItem>
-                                            <FormLabel className="text-[10px] font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
+                                            <FormLabel className="text-xs font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
                                             <FormControl>
                                               <Textarea
                                                 rows={2}
@@ -421,7 +421,7 @@ export function CurriculumCreateDialog({
                               <span>Add Courses to Semester</span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[320px] p-0" align="start">
+                          <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-0" align="start">
                             <Command>
                               <CommandInput placeholder="Search course code or title..." className="h-8 text-xs" />
                               <CommandList className="max-h-[250px] overflow-y-auto">
@@ -464,7 +464,7 @@ export function CurriculumCreateDialog({
                                           <span className="truncate">{course.title}</span>
                                         </div>
                                         {isSelected && !isCurrentSemester && (
-                                          <span className="text-[9px] text-muted-foreground bg-muted border px-1 rounded ml-1 shrink-0">
+                                          <span className="text-xs text-muted-foreground bg-muted border px-1 rounded ml-1 shrink-0">
                                             Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} · {mappedEntry.semester})
                                           </span>
                                         )}

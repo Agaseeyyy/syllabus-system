@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
@@ -8,6 +7,11 @@ import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
@@ -20,6 +24,7 @@ import {
   MinusIcon,
   PlusIcon,
   PrinterIcon,
+  Settings2Icon,
 } from "lucide-react";
 
 import type { PanelContentProps } from "@/modules/review/types/workspace";
@@ -39,6 +44,7 @@ interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
   onDownload?: (format: DownloadFormat) => void;
   downloadingFormat?: DownloadFormat | null;
   pdfReady?: boolean;
+  pdfState?: { page: number; total: number; scale: number };
 }
 
 export function ProgramChairWorkspaceHeader({
@@ -48,6 +54,7 @@ export function ProgramChairWorkspaceHeader({
   draftVersion,
   instructors,
   checkedItems,
+  draftComments,
   rejectReason,
   onToggleItem,
   onRejectReasonChange,
@@ -56,21 +63,8 @@ export function ProgramChairWorkspaceHeader({
   onDownload,
   downloadingFormat,
   pdfReady = false,
+  pdfState = { page: 0, total: 0, scale: 1 },
 }: ProgramChairWorkspaceHeaderProps) {
-  const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const h = viewerRef?.current;
-      if (!h) return;
-      const total = h.getTotalPages();
-      if (total > 0) {
-        setPdfState({ page: h.getPage(), total, scale: h.getScale() });
-      }
-    }, 300);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
     <TooltipProvider>
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
@@ -78,18 +72,25 @@ export function ProgramChairWorkspaceHeader({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
-          <WorkspacePanelSheet
-            title="Review Requirements"
-            triggerAriaLabel="Open review panel"
-          >
-            <WorkspacePanelContent
-              role="program-chair"
-              checkedItems={checkedItems}
-              rejectReason={rejectReason}
-              onToggleItem={onToggleItem}
-              onRejectReasonChange={onRejectReasonChange}
-            />
-          </WorkspacePanelSheet>
+          <div className="relative">
+            <WorkspacePanelSheet
+              title="Review Requirements"
+              triggerAriaLabel="Open review panel"
+            >
+              <WorkspacePanelContent
+                role="program-chair"
+                checkedItems={checkedItems}
+                rejectReason={rejectReason}
+                onToggleItem={onToggleItem}
+                onRejectReasonChange={onRejectReasonChange}
+              />
+            </WorkspacePanelSheet>
+            {draftComments && draftComments.length > 0 && (
+              <Badge className="absolute -right-1 -top-1 h-4 w-4 rounded-full p-0 text-xs">
+                {draftComments.length}
+              </Badge>
+            )}
+          </div>
 
           <div className="flex min-w-0 items-center gap-2">
           {courseCode && (
@@ -115,57 +116,61 @@ export function ProgramChairWorkspaceHeader({
         {/* Right: controls */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 ml-auto">
           {pdfState.total > 0 && (
-            <>
-              <ButtonGroup className="hidden sm:flex">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef?.current?.goToPrevPage()}
-                  disabled={pdfState.page <= 1}
-                  aria-label="Previous page"
-                >
-                  <ChevronLeftIcon />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="PDF controls">
+                  <Settings2Icon />
                 </Button>
-                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                  {pdfState.page}/{pdfState.total}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef?.current?.goToNextPage()}
-                  disabled={pdfState.page >= pdfState.total}
-                  aria-label="Next page"
-                >
-                  <ChevronRightIcon />
-                </Button>
-              </ButtonGroup>
-
-              <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
-
-              <ButtonGroup className="hidden sm:flex">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef?.current?.zoomOut()}
-                  aria-label="Zoom out"
-                >
-                  <MinusIcon />
-                </Button>
-                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                  {Math.round(pdfState.scale * 100)}%
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef?.current?.zoomIn()}
-                  aria-label="Zoom in"
-                >
-                  <PlusIcon />
-                </Button>
-              </ButtonGroup>
-
-              <Separator orientation="vertical" className="hidden data-[orientation=vertical]:h-5 sm:block" />
-            </>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-auto p-2">
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => viewerRef?.current?.goToPrevPage()}
+                      disabled={pdfState.page <= 1}
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeftIcon />
+                    </Button>
+                    <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                      {pdfState.page}/{pdfState.total}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => viewerRef?.current?.goToNextPage()}
+                      disabled={pdfState.page >= pdfState.total}
+                      aria-label="Next page"
+                    >
+                      <ChevronRightIcon />
+                    </Button>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => viewerRef?.current?.zoomOut()}
+                      aria-label="Zoom out"
+                    >
+                      <MinusIcon />
+                    </Button>
+                    <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                      {Math.round(pdfState.scale * 100)}%
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => viewerRef?.current?.zoomIn()}
+                      aria-label="Zoom in"
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           )}
 
           {instructors?.length ? (
@@ -181,8 +186,8 @@ export function ProgramChairWorkspaceHeader({
                 return (
                   <Tooltip key={inst.id}>
                     <TooltipTrigger asChild>
-                      <Avatar className="size-7 -ml-2 first:ml-0 border border-background">
-                        <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
+                      <Avatar className="size-8 -ml-2 first:ml-0 border border-background">
+                        <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                           {initials}
                         </AvatarFallback>
                       </Avatar>

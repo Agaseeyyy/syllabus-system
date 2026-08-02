@@ -47,13 +47,13 @@ export function UploadTemplateStructureReviewStep({
               AI Detected
             </span>
             <div className="flex gap-1.5 ml-auto">
-              <Badge variant="secondary" className="h-5 text-[10px]">
+              <Badge variant="secondary" className="h-5 text-xs">
                 {totalVars} fields
               </Badge>
-              <Badge variant="secondary" className="h-5 text-[10px]">
+              <Badge variant="secondary" className="h-5 text-xs">
                 {totalLoops} loops
               </Badge>
-              <Badge variant="secondary" className="h-5 text-[10px]">
+              <Badge variant="secondary" className="h-5 text-xs">
                 {totalLocked} locked
               </Badge>
             </div>

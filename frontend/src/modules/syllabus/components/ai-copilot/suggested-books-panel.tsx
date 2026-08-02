@@ -111,19 +111,19 @@ export function SuggestedBooksPanel({
                   <CardTitle className="text-xs font-medium leading-tight">
                     {book.title}
                   </CardTitle>
-                  <CardDescription className="text-[10px] leading-tight">
+                  <CardDescription className="text-xs leading-tight">
                     {book.authors.join(", ") ?? "—"}
                     {book.year !== null ? ` (${book.year})` : ""}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 pt-0 pb-2">
                   {book.publisher ? (
-                    <p className="text-muted-foreground text-[10px]">
+                    <p className="text-muted-foreground text-xs">
                       {book.publisher}
                     </p>
                   ) : null}
                   {book.isbn13 ? (
-                    <p className="text-muted-foreground text-[10px] font-mono">
+                    <p className="text-muted-foreground text-xs font-mono">
                       ISBN-13: {book.isbn13}
                     </p>
                   ) : null}
@@ -131,7 +131,7 @@ export function SuggestedBooksPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="mt-1 h-auto px-2 py-1 text-[10px]"
+                    className="mt-1 h-auto px-2 py-1 text-xs"
                     onClick={() => onAdd(book)}
                   >
                     Add to references

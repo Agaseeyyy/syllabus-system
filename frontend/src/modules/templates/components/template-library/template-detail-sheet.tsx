@@ -170,7 +170,7 @@ export function TemplateDetailSheet({
                         <Badge
                           key={v.name}
                           variant={v.locked ? "default" : "secondary"}
-                          className="font-mono text-[11px] font-normal"
+                          className="font-mono text-xs font-normal"
                         >
                           {v.name}{" "}
                           {v.locked && (
@@ -191,7 +191,7 @@ export function TemplateDetailSheet({
                           <div key={loop.name} className="flex gap-2">
                             <Badge
                               variant="secondary"
-                              className="border-amber-500/20 bg-amber-500/10 font-mono text-[11px] font-normal text-amber-700 dark:text-amber-400"
+                              className="border-chart-3/20 bg-chart-3/10 font-mono text-xs font-normal text-chart-3"
                             >
                               #{loop.name}
                             </Badge>

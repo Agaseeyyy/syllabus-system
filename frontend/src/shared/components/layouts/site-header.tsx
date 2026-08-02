@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Bell, Search } from "lucide-react";
 import {
   FilePlus,
@@ -10,10 +11,12 @@ import {
   Download,
   type LucideIcon,
 } from "lucide-react";
+import { API_BASE_URL } from "@/shared/config/constants";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { Button } from "@/shared/components/ui/button";
+import { ThemeToggle } from "@/shared/components/theme/theme-toggle";
 import {
   InputGroup,
   InputGroupAddon,
@@ -90,6 +93,33 @@ export function SiteHeader() {
   const searchPlaceholder = pageHeader?.searchPlaceholder;
   const showSystemStatus = pageHeader?.showSystemStatus ?? true;
 
+  const [systemOnline, setSystemOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!showSystemStatus) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
+    fetch(`${API_BASE_URL}/v1/book-lookup/healthz`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((res) => {
+        if (!cancelled) setSystemOnline(res.ok);
+      })
+      .catch(() => {
+        if (!cancelled) setSystemOnline(false);
+      })
+      .finally(() => clearTimeout(timeout));
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, [showSystemStatus]);
+
   const unreadCount = RECENT_ACTIVITIES.length;
 
   return (
@@ -111,7 +141,7 @@ export function SiteHeader() {
         {/* Right side actions */}
         <div className="ml-auto flex items-center gap-2">
           {searchPlaceholder ? (
-            <InputGroup className="hidden h-10 w-[min(24rem,36vw)] border-border/70 bg-card/70 shadow-xs lg:flex">
+            <InputGroup className="hidden h-8 w-[min(24rem,36vw)] border-border/70 bg-card/70 shadow-xs lg:flex">
               <InputGroupAddon align="inline-start">
                 <InputGroupText>
                   <Search />
@@ -125,16 +155,25 @@ export function SiteHeader() {
           ) : null}
 
           {showSystemStatus ? (
-            <Status variant="success">
-              <StatusIndicator />
-              <StatusLabel>System Online</StatusLabel>
-            </Status>
-          ) : (
-            <Status variant="error">
-              <StatusIndicator />
-              <StatusLabel>System Offline</StatusLabel>
-            </Status>
-          )}
+            systemOnline === null ? (
+              <Status variant="default">
+                <StatusIndicator />
+                <StatusLabel>Checking…</StatusLabel>
+              </Status>
+            ) : systemOnline ? (
+              <Status variant="success">
+                <StatusIndicator />
+                <StatusLabel>System Online</StatusLabel>
+              </Status>
+            ) : (
+              <Status variant="error">
+                <StatusIndicator />
+                <StatusLabel>System Offline</StatusLabel>
+              </Status>
+            )
+          ) : null}
+
+          <ThemeToggle />
 
           {/* Activity bell popover */}
           {/*<Popover>*/}
@@ -150,7 +189,7 @@ export function SiteHeader() {
               >
                 <Bell className="size-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground leading-none">
+                  <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground leading-none">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}

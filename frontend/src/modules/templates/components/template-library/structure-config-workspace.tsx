@@ -91,7 +91,7 @@ function GlobalVariablesTab({
                               <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
                                 {toSafeHeaderCase(variable.name)}
                               </span>
-                              <span className="text-[10px] text-muted-foreground truncate">
+                              <span className="text-xs text-muted-foreground truncate">
                                 {isLocked ? "Locked" : "Editable"}
                               </span>
                             </div>
@@ -105,7 +105,7 @@ function GlobalVariablesTab({
 
                         {isLocked && (
                           <div className="flex flex-col gap-2 border-t pt-3">
-                            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                               Default Value
                             </label>
                             <RichTextEditor
@@ -306,7 +306,7 @@ function LoopWorkspaceEditor({
                   >
                     <div className="flex flex-col gap-0.5">
                       <span className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         {isLocked ? "System Controlled" : "User Editable"}
                       </span>
                     </div>

@@ -53,7 +53,7 @@ export function FieldRow({
             <span className="truncate text-sm font-medium leading-tight text-foreground">
               {name}
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {locked ? "System Controlled" : "User Editable"}
             </span>
           </div>

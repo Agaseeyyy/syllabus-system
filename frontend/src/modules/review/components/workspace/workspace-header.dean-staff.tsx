@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
-import { IconCircleCheckFilled } from "@tabler/icons-react";
-import { Printer, ZoomIn, ZoomOut } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { Printer } from "lucide-react";
 
 import { DEAN_STAFF_HEADER_DEFAULTS } from "@/modules/review/lib/constants";
 
@@ -31,10 +31,10 @@ export function DeanStaffWorkspaceHeader({
   onToggleItem,
   onRejectReasonChange,
 }: DeanStaffWorkspaceHeaderProps) {
-  const [zoom, setZoom] = useState(100);
   const documentTitle = `${courseCode}: ${courseTitle} — ${draftVersion}`;
 
   return (
+    <TooltipProvider>
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4 gap-4">
       {/* Left: sidebar trigger + approval status + document title */}
       <div className="flex items-center gap-2 min-w-0">
@@ -63,9 +63,9 @@ export function DeanStaffWorkspaceHeader({
 
         <Badge
           variant="outline"
-          className="bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-[11px] px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap hidden sm:flex"
+          className="bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-xs px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap hidden sm:flex"
         >
-          <IconCircleCheckFilled className="size-3 shrink-0" />
+          <CheckCircle2 className="size-3 shrink-0" />
           {status}
         </Badge>
 
@@ -79,39 +79,17 @@ export function DeanStaffWorkspaceHeader({
         </span>
       </div>
 
-      {/* Right: zoom control + preview button */}
-      <div className="flex items-center gap-2 shrink-0">
-        {/* Zoom controls — hidden on very small screens */}
-        <div className="hidden sm:flex items-center rounded-md border border-border bg-background overflow-hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-none border-r border-border hover:bg-accent"
-            onClick={() => setZoom((z) => Math.max(50, z - 10))}
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="size-3.5" />
-          </Button>
-          <span className="text-xs font-medium text-foreground w-12 text-center tabular-nums select-none px-1">
-            {zoom}%
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-none border-l border-border hover:bg-accent"
-            onClick={() => setZoom((z) => Math.min(200, z + 10))}
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="size-3.5" />
-          </Button>
-        </div>
-
-        <Button className="gap-2 font-semibold">
-          <Printer className="size-4" />
-          <span className="hidden sm:inline">Preview PDF</span>
-          <span className="sm:hidden">PDF</span>
-        </Button>
+      <div className="flex items-center gap-1 sm:gap-2 ml-auto">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Print">
+              <Printer className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent sideOffset={8}>Preview PDF</TooltipContent>
+        </Tooltip>
       </div>
     </header>
+    </TooltipProvider>
   );
 }

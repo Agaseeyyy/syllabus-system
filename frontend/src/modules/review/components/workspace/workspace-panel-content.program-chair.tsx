@@ -2,6 +2,8 @@
 
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { SelectableCard } from '@/shared/components/branding/selectable-card';
 import { ArrowLeftIcon, MessageSquareIcon, Trash2Icon } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -17,6 +19,7 @@ import {
 } from '@/shared/components/ui/sidebar';
 
 import { ActivityFeed } from '@/modules/syllabus/components/approval/activity-feed';
+import { PROGRAM_CHAIR_CHECKLIST } from '@/modules/review/lib/constants';
 
 import type { PanelContentProps } from '@/modules/review/types/workspace';
 
@@ -33,6 +36,8 @@ export function ProgramChairWorkspacePanelContent({
   comments = [],
   draftComments = [],
   onRemoveDraft,
+  checkedItems,
+  onToggleItem,
 }: PanelContentProps) {
   return (
     <>
@@ -144,6 +149,45 @@ export function ProgramChairWorkspacePanelContent({
             </SidebarGroup>
           </>
         ) : null}
+
+        <SidebarSeparator />
+
+        <SidebarGroup className="p-2">
+          <SidebarGroupContent className="flex flex-col gap-2">
+            <p className="px-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Review Checklist
+            </p>
+            {PROGRAM_CHAIR_CHECKLIST.map((item) => (
+              <SelectableCard
+                key={item.id}
+                active={checkedItems.includes(item.id)}
+                title={item.label}
+                description={item.description}
+                className="border-border bg-card hover:border-primary/40"
+                badge={
+                  item.badge ? (
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-primary/30 bg-primary/10 px-2 py-0 text-xs font-semibold text-primary"
+                    >
+                      {item.badge}
+                    </Badge>
+                  ) : undefined
+                }
+                indicator={
+                  <Checkbox
+                    id={`checklist-${item.id}`}
+                    checked={checkedItems.includes(item.id)}
+                    onCheckedChange={() => onToggleItem(item.id)}
+                    className="mt-0.5 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                }
+                onSelect={() => onToggleItem(item.id)}
+              />
+            ))}
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         <SidebarSeparator />
       </SidebarContent>

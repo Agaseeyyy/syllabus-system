@@ -99,7 +99,7 @@ export function NavMain({ items }: Props) {
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                     {item.badge != null && item.badge > 0 && (
-                      <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground group-data-[collapsible=icon]:hidden">
+                      <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:hidden">
                         {item.badge > 99 ? "99+" : item.badge}
                       </span>
                     )}

@@ -43,7 +43,7 @@ export function DonutChart({ percentage, size = 180 }: DonutChartProps) {
         <span className="text-4xl font-bold text-foreground leading-none">
           {percentage}%
         </span>
-        <span className="text-[10px] font-medium text-muted-foreground tracking-widest mt-1 uppercase">
+        <span className="text-xs font-medium text-muted-foreground tracking-widest mt-1 uppercase">
           Compliant
         </span>
       </div>

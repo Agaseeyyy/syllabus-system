@@ -50,16 +50,21 @@ const DEFAULT_STATS: ComplianceStat[] = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ProgramComplianceCard({
-  compliancePercentage = 89,
+  compliancePercentage,
   stats = DEFAULT_STATS,
 }: ProgramComplianceCardProps) {
+  // Compliance is derived from the breakdown: everything that is not "Missing".
+  const derivedCompliance =
+    compliancePercentage ??
+    (100 - (stats.find((s) => s.label === "Missing")?.percentage ?? 0));
+
   return (
     <ProgramChairDashboardCard
       title="Program Compliance"
       description="Current semester syllabus status overview."
       contentClassName="flex flex-1 flex-col items-center justify-between gap-6 pb-6"
     >
-          <DonutChart percentage={compliancePercentage} />
+          <DonutChart percentage={derivedCompliance} />
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
             {stats.map((stat) => (
@@ -78,6 +83,10 @@ export function ProgramComplianceCard({
               </div>
             ))}
           </div>
+
+          <p className="mt-2 text-center text-xs text-muted-foreground/60">
+            Sample Data
+          </p>
     </ProgramChairDashboardCard>
   );
 }

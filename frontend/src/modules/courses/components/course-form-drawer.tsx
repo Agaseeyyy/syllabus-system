@@ -214,7 +214,7 @@ export function CourseFormDrawer({
                     <Layers className="size-3.5" />
                     Placements
                     {watchedEntries.length > 0 && (
-                      <span className="ml-1 size-4 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-bold font-mono">
+                      <span className="ml-1 size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
                         {watchedEntries.length}
                       </span>
                     )}
@@ -286,13 +286,13 @@ export function CourseFormDrawer({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="shadow-sm gap-1.5"
+                        className="gap-1.5"
                       >
                         <PlusIcon className="size-4" />
                         Add Placements
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0" align="end">
+                    <PopoverContent className="w-[min(300px,calc(100vw-2rem))] p-0" align="end">
                       <Command>
                         <CommandInput placeholder="Search curriculum..." className="h-8 text-xs" />
                         <CommandList className="max-h-[250px] overflow-y-auto">
@@ -391,7 +391,7 @@ export function CourseFormDrawer({
                                 name={`curriculumEntries.${index}.yearLevel`}
                                 render={({ field }) => (
                                   <FormItem>
-                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">Year Levels</FormLabel>
+                                    <FormLabel className="text-xs font-medium text-muted-foreground">Year Levels</FormLabel>
                                     <FormControl>
                                       <Input
                                         placeholder="e.g. 1"
@@ -417,7 +417,7 @@ export function CourseFormDrawer({
                                 name={`curriculumEntries.${index}.semester`}
                                 render={({ field }) => (
                                   <FormItem>
-                                    <FormLabel className="text-[11px] font-medium text-muted-foreground">Semester</FormLabel>
+                                    <FormLabel className="text-xs font-medium text-muted-foreground">Semester</FormLabel>
                                     <Select
                                       onValueChange={field.onChange}
                                       value={field.value}
@@ -459,7 +459,7 @@ export function CourseFormDrawer({
                                     name={`curriculumEntries.${index}.prerequisites`}
                                     render={({ field: inputField }) => (
                                       <FormItem>
-                                        <FormLabel className="text-[11px] font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
+                                        <FormLabel className="text-xs font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
                                         <FormControl>
                                           <Input
                                             placeholder="e.g. CS 100"
@@ -478,7 +478,7 @@ export function CourseFormDrawer({
                                     name={`curriculumEntries.${index}.courseDescription`}
                                     render={({ field: inputField }) => (
                                       <FormItem>
-                                        <FormLabel className="text-[11px] font-medium text-muted-foreground">
+                                        <FormLabel className="text-xs font-medium text-muted-foreground">
                                           Course Description (this curriculum)
                                         </FormLabel>
                                         <FormControl>

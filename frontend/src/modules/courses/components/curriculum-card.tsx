@@ -26,10 +26,10 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
       <Card className="h-fit border-t-4 border-t-chart-2 flex flex-col justify-between">
         <CardHeader className="p-4 pb-2 gap-2">
           <CardDescription className="flex items-center justify-between gap-2">
-            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
               ACTIVE
             </span>
-            <span className="text-[10px] font-mono text-muted-foreground">
+            <span className="text-xs font-mono text-muted-foreground">
               Program Curriculum
             </span>
           </CardDescription>
@@ -47,7 +47,7 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
 
         {/* Metrics Inside Card Body */}
         <CardContent className="px-4 py-3 flex flex-col gap-1.5 border-t border-border/40 bg-muted/5">
-          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+          <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
             Associated Mappings
           </p>
           <div className="flex items-baseline gap-2">
