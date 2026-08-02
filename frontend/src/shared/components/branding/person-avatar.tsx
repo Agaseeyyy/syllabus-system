@@ -20,8 +20,6 @@ export function PersonAvatar({
   size = "default",
   name,
 }: PersonAvatarProps) {
-  console.log("src: ", src);
-
   return (
     <Avatar size={size} title={title} className={cn("cursor-help", className)}>
       <AvatarImage src={src ?? ""} alt={name} loading="lazy" />

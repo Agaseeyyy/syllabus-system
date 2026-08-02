@@ -1,21 +1,17 @@
 "use client";
-import {
-  IconBook,
-  IconCamera,
-  IconChartBar,
-  IconDashboard,
-  IconDatabase,
-  IconFileAi,
-  IconFileDescription,
-  IconFileWord,
-  IconHelp,
-  IconReport,
-  IconSearch,
-  IconSettings,
-} from "@tabler/icons-react";
+
+import type { ReactNode } from "react";
+import type { TablerIcon } from "@tabler/icons-react";
+import type { LucideIcon } from "lucide-react";
+import { PencilLineIcon } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useTopLoader } from "nextjs-toploader";
 
 import { NavMain } from "@/shared/components/navigation/nav-main";
 import { NavUser } from "@/shared/components/navigation/nav-user";
+import { authClient } from "@/modules/auth/lib/auth-client";
 import {
   Sidebar,
   SidebarContent,
@@ -26,136 +22,41 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
-import { LayoutTemplateIcon, PencilLineIcon, FolderKanban } from "lucide-react";
-import Link from "next/link";
-import { authClient } from "@/modules/auth/lib/auth-client";
-import { useRouter } from "next/navigation";
-import { useTopLoader } from "nextjs-toploader";
-import Image from "next/image";
 
-const data = {
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/instructors/dashboard",
-      icon: IconDashboard,
-    },
-    {
-      title: "My Syllabi",
-      url: "/instructors/syllabi",
-      icon: IconChartBar,
-      subItems: [
-        {
-          title: "Syllabi List",
-          url: "/instructors/syllabi-list",
-        },
-        {
-          title: "Create Syllabus",
-          url: "/instructors/syllabi-list/create-syllabus",
-        },
-      ],
-    },
-    {
-      title: "Templates",
-      url: "/instructors/template-library",
-      icon: LayoutTemplateIcon,
-    },
-    {
-      title: "Courses",
-      url: "/instructors/courses",
-      icon: IconBook,
-    },
-    {
-      title: "Repository",
-      url: "/instructors/repository",
-      icon: FolderKanban,
-    },
-  ],
-  navClouds: [
-    {
-      title: "Capture",
-      icon: IconCamera,
-      isActive: true,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Proposal",
-      icon: IconFileDescription,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Prompts",
-      icon: IconFileAi,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-  ],
-  navSecondary: [
-    {
-      title: "Settings",
-      url: "#",
-      icon: IconSettings,
-    },
-    {
-      title: "Get Help",
-      url: "#",
-      icon: IconHelp,
-    },
-    {
-      title: "Search",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
-  documents: [
-    {
-      name: "Data Library",
-      url: "#",
-      icon: IconDatabase,
-    },
-    {
-      name: "Reports",
-      url: "#",
-      icon: IconReport,
-    },
-    {
-      name: "Word Assistant",
-      url: "#",
-      icon: IconFileWord,
-    },
-  ],
+export type NavItem = {
+  title: string;
+  url: string;
+  icon?: LucideIcon | TablerIcon;
+  badge?: number;
+  subItems?: { title: string; url: string }[];
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+type Brand =
+  | { type: "image"; src: string; alt: string }
+  | { type: "icon" };
+
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  navItems: NavItem[];
+  brand?: Brand;
+  brandName?: ReactNode;
+  subtitle?: string;
+  footer?: ReactNode;
+};
+
+const defaultBrand: Brand = { type: "icon" };
+
+export function AppSidebar({
+  navItems,
+  brand = defaultBrand,
+  brandName = (
+    <>
+      Syllabus<span className="text-primary">Pilot</span>
+    </>
+  ),
+  subtitle = "SYLLABUS SYSTEM",
+  footer,
+  ...props
+}: AppSidebarProps) {
   const router = useRouter();
   const loader = useTopLoader();
   const { data: session } = authClient.useSession();
@@ -184,23 +85,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
               <Link href="/">
-                <div className="flex aspect-square w-auto items-center justify-center rounded-lg">
-                  <Image
-                    src={"/img/logo.png"}
-                    alt="logo"
-                    width={32}
-                    height={32}
-                    loading="lazy"
-                    style={{ width: "auto" }}
-                  />
-                </div>
+                {brand.type === "image" ? (
+                  <div className="flex aspect-square w-auto items-center justify-center rounded-lg">
+                    <Image
+                      src={brand.src}
+                      alt={brand.alt}
+                      width={32}
+                      height={32}
+                      loading="lazy"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <PencilLineIcon className="size-4" />
+                  </div>
+                )}
 
                 <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-semibold text-foreground">
-                    CSPC<span className="text-primary">SAM</span>
+                    {brandName}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    SYLLABUS ASSISTANT MANAGER
+                    {subtitle}
                   </span>
                 </div>
               </Link>
@@ -208,11 +114,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
+
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navItems} />
       </SidebarContent>
+
       <SidebarFooter>
-        <SidebarSeparator className="mb-10" />
+        {footer}
+        <SidebarSeparator className={footer ? "" : "mb-10"} />
         <NavUser user={user} logout={handleLogout} />
       </SidebarFooter>
     </Sidebar>

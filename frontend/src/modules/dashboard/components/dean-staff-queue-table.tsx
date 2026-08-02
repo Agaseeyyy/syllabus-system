@@ -41,7 +41,7 @@ export function DeanStaffQueueTable() {
                 <Filter data-icon="inline-start" />
                 Filter
               </Button>
-              <Button className="shadow-sm">
+              <Button>
                 <Printer data-icon="inline-start" />
                 Batch Print
               </Button>

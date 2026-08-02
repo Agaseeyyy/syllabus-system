@@ -1,6 +1,6 @@
 "use client";
 
-import { IconSearch, IconPlus, IconUpload } from "@tabler/icons-react";
+import { Search, Plus } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -66,7 +66,7 @@ export function SyllabiDataTableToolbar({
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
-                    <IconSearch />
+                    <Search />
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
@@ -125,15 +125,9 @@ export function SyllabiDataTableToolbar({
               </motion.div>
             )}
             <motion.div variants={cardItem}>
-              <Button variant="outline">
-                <IconUpload data-icon="inline-start" />
-                Import
-              </Button>
-            </motion.div>
-            <motion.div variants={cardItem}>
               <Button asChild>
                 <Link href={`${currentPath}/create-syllabus`}>
-                  <IconPlus data-icon="inline-start" />
+                  <Plus data-icon="inline-start" />
                   New Syllabus
                 </Link>
               </Button>

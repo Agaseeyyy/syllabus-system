@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "@aejkatappaja/phantom-ui/ssr.css";
 import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
+import { MotionConfig } from "motion/react";
+import { ThemeProvider } from "@/shared/components/theme/theme-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 
@@ -19,17 +21,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body className={`antialiased font-sans`}>
-        <NextTopLoader
-          showSpinner={true}
-          initialPosition={0.08}
-          shadow="0 0 10px #2563eb,0 0 5px #2563eb"
-          height={2}
-          color="#2563eb"
-        />
-        <Toaster richColors position="top-right" closeButton />
-        <TooltipProvider>{children}</TooltipProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <NextTopLoader
+            showSpinner={true}
+            initialPosition={0.08}
+            shadow="0 0 10px var(--primary),0 0 5px var(--primary)"
+            height={2}
+            color="var(--primary)"
+          />
+          <Toaster richColors position="top-right" closeButton />
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider>{children}</TooltipProvider>
+          </MotionConfig>
+        </ThemeProvider>
       </body>
     </html>
   );

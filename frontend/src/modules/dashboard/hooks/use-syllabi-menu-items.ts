@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, FileEdit, Download, RotateCcw } from "lucide-react";
+import { Eye, FileEdit, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import type { ActionMenuItem } from "@/shared/components/misc/action-menu";
@@ -23,10 +23,6 @@ export function useSyllabiMenuItems(status: SyllabiCard["status"], id: string): 
       onClick: () => router.push(`/instructors/syllabi-list/${id}`),
     },
   ];
-
-  if (status === "Approved") {
-    base.push({ type: "item", label: "Download PDF", icon: Download });
-  }
 
   if (status === "Revision Needed") {
     base.push({

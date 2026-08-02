@@ -21,7 +21,7 @@ export function WorkspaceLeftPanel({
   return (
     <Sidebar
       collapsible="none"
-      className="hidden h-full shrink-0 border-r border-border bg-sidebar md:flex"
+      className="hidden h-full shrink-0 border-r border-border bg-sidebar lg:flex"
       style={
         {
           "--sidebar-width": "20rem",

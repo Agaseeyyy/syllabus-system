@@ -2,6 +2,11 @@
 
 import type { PdfComment } from "@/modules/syllabus/actions/approval.action";
 
+/** Maximum number of rects rendered per comment. Beyond this the rect
+ * normalization has clearly produced garbage, so collapse to the single
+ * bounding rect to avoid flooding the page with highlight strips. */
+const MAX_HIGHLIGHT_RECTS = 6;
+
 interface CommentHighlightProps {
   comment: PdfComment;
   /** Interactive highlights receive clicks; pending/draft highlights don't. */
@@ -19,16 +24,17 @@ export function CommentHighlight({
 
   if (!boundingRect) return null;
 
-  const parts = rects?.length ? rects : [boundingRect];
+  const parts =
+    rects && rects.length <= MAX_HIGHLIGHT_RECTS ? rects : [boundingRect];
 
   return (
     <>
       {parts.map((rect, i) => (
         <div
           key={i}
-          title={interactive ? (comment.note ?? "") : undefined}
-          className={`absolute z-[1] rounded-sm transition-colors ${
-            interactive ? "pointer-events-auto cursor-pointer" : "pointer-events-none"
+          title={comment.note ?? undefined}
+          className={`absolute z-[1] rounded-sm ${
+            interactive ? "cursor-pointer" : "pointer-events-none"
           }`}
           style={{
             position: "absolute",
@@ -36,7 +42,8 @@ export function CommentHighlight({
             left: rect.left * scale,
             width: rect.width * scale,
             height: rect.height * scale,
-            backgroundColor: "rgba(255, 214, 102, 0.95)",
+            backgroundColor: "rgba(230, 177, 60, 0.3)",
+            boxShadow: "inset 0 0 0 1px rgba(230, 177, 60, 0.55)",
           }}
         />
       ))}

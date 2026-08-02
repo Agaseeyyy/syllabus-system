@@ -19,11 +19,13 @@ export type GetReviewQueueResult =
 /** Backend SyllabusStatus enum -> review-queue display label. */
 const STATUS_LABEL: Record<string, ReviewQueueStatus> = {
   PENDING: "Pending Review",
-  REVISION: "Re-submission",
 };
 
-/** Statuses that belong in the PC review queue (need PC action). */
-const REVIEW_STATUSES = new Set(["PENDING", "REVISION"]);
+/** Statuses that belong in the PC review queue (need PC action).
+ * REVISION is excluded: it means the instructor is actively revising and must
+ * resubmit (status returns to PENDING) before the chair can act again.
+ */
+const REVIEW_STATUSES = new Set(["PENDING"]);
 
 function getInitials(name: string): string {
   const parts = name

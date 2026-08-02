@@ -1,6 +1,6 @@
 "use client";
 
-import { IconFolderOpen } from "@tabler/icons-react";
+import { FolderOpen } from "lucide-react";
 import { CardDescription } from "@/shared/components/ui/card";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import Link from "next/link";
@@ -16,7 +16,7 @@ export function CourseRepositoryCard() {
       >
         <div className="flex items-center gap-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
-            <IconFolderOpen className="size-5 text-primary" />
+            <FolderOpen className="size-5 text-primary" />
           </div>
           <CardDescription className="text-sm text-muted-foreground">
             Access master syllabi files

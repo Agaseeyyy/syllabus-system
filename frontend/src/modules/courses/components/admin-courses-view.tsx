@@ -62,11 +62,11 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
   return (
     <div className="flex flex-col gap-6">
       {/* Overview Stats Bento Tiles */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="bg-card/40 border shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
-              <BookOpen className="size-5" />
+      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-3">
+<Card className="bg-card/40 border">
+           <CardContent className="p-4 flex items-center gap-4">
+             <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
+               <BookOpen className="size-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">Total Courses</p>
@@ -74,10 +74,10 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-card/40 border shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
-              <GraduationCap className="size-5" />
+<Card className="bg-card/40 border">
+           <CardContent className="p-4 flex items-center gap-4">
+             <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
+               <GraduationCap className="size-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">Total Curricula</p>
@@ -85,10 +85,10 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-card/40 border shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="rounded-xl bg-amber-500/5 text-amber-600 size-10 flex items-center justify-center border border-amber-500/10">
-              <Users className="size-5" />
+<Card className="bg-card/40 border">
+           <CardContent className="p-4 flex items-center gap-4">
+             <div className="rounded-xl bg-chart-3/5 text-chart-3 size-10 flex items-center justify-center border border-chart-3/10">
+               <Users className="size-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">Unassigned Courses</p>
@@ -156,14 +156,14 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
             type="button"
             variant="outline"
             onClick={() => setCurriculumDialogOpen(true)}
-            className="shadow-sm h-9"
+            className="h-9"
           >
             <Plus className="mr-2 size-4" /> New Curriculum
           </Button>
           <Button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="shadow-sm h-9"
+            className="h-9"
           >
             <Plus className="mr-2 size-4" /> New Course
           </Button>

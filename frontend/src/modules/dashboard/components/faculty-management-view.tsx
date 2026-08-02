@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
-import { IconArrowsSort, IconFilter, IconSearch } from "@tabler/icons-react";
+import { ArrowUpDown, Filter, Search } from "lucide-react";
 import { DownloadIcon } from "lucide-react";
 
 import { cardItem, staggerContainer } from "@/shared/lib/animations";
@@ -61,16 +61,16 @@ export function FacultyManagementView() {
             Faculty List
           </p>
           <Button variant="ghost" size="icon" aria-label="Filter faculty list">
-            <IconFilter />
+            <Filter />
           </Button>
           <Button variant="ghost" size="icon" aria-label="Sort faculty list">
-            <IconArrowsSort />
+            <ArrowUpDown />
           </Button>
         </div>
         <InputGroup className="w-full lg:w-72">
           <InputGroupAddon>
             <InputGroupText>
-              <IconSearch />
+              <Search />
             </InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
@@ -100,6 +100,11 @@ export function FacultyManagementView() {
     >
       <motion.div variants={cardItem}>
         <DataTableCard headerContent={toolbar}>
+          {process.env.NODE_ENV === "development" && (
+            <div className="mx-4 mb-2 rounded-md border border-dashed border-muted-foreground/20 bg-muted/30 px-3 py-1.5 text-center text-xs text-muted-foreground/60">
+              Showing sample data — connect to faculty database for live records
+            </div>
+          )}
           <DataTable
             columns={columns}
             data={filteredFaculty}

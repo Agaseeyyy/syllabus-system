@@ -172,28 +172,11 @@ export function useUploadTemplateWizard({
 
       const analyzeResult = await analyzeTemplateById(createResult.templateId);
 
-      console.log(
-        "[Frontend] analyzeResult:",
-        JSON.stringify(analyzeResult, null, 2),
-      );
-
       if (analyzeResult.success && analyzeResult.classification) {
         const classification = analyzeResult.classification as TemplateClassification;
         const structure = classificationToStructureWithDefaults(
           classification,
           (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
-        );
-        console.log(
-          "[Frontend] classificationToStructure:",
-          JSON.stringify(structure, null, 2),
-        );
-        console.log(
-          "[Frontend] configure lockedFields:",
-          JSON.stringify(structure.lockedFields, null, 2),
-        );
-        console.log(
-          "[Frontend] configure defaultFields:",
-          JSON.stringify(structure.defaultFields, null, 2),
         );
         setAiAnalysisResult({
           classification,

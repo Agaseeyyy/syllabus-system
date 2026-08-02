@@ -1,0 +1,40 @@
+"use client";
+
+import {
+  IconBook,
+  IconChartBar,
+  IconDashboard,
+} from "@tabler/icons-react";
+import { LayoutTemplateIcon, FolderKanban } from "lucide-react";
+import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import type { NavItem } from "@/shared/components/layouts/app-sidebar";
+
+const navItems: NavItem[] = [
+  { title: "Dashboard", url: "/instructors/dashboard", icon: IconDashboard },
+  {
+    title: "My Syllabi",
+    url: "/instructors/syllabi",
+    icon: IconChartBar,
+    subItems: [
+      { title: "Syllabi List", url: "/instructors/syllabi-list" },
+      { title: "Create Syllabus", url: "/instructors/syllabi-list/create-syllabus" },
+    ],
+  },
+  { title: "Templates", url: "/instructors/template-library", icon: LayoutTemplateIcon },
+  { title: "Courses", url: "/instructors/courses", icon: IconBook },
+  { title: "Repository", url: "/instructors/repository", icon: FolderKanban },
+];
+
+export function InstructorSidebar(
+  props: Omit<React.ComponentProps<typeof AppSidebar>, "navItems">,
+) {
+  return (
+    <AppSidebar
+      navItems={navItems}
+      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
+      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      subtitle="SYLLABUS ASSISTANT MANAGER"
+      {...props}
+    />
+  );
+}

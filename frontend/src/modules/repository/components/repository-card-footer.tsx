@@ -1,4 +1,4 @@
-import { Eye, GitCompare } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { CardFooter } from '@/shared/components/ui/card';
 import { AvatarGroup } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
@@ -11,13 +11,11 @@ import type { RepositoryItem } from '@/modules/repository/types/repository';
 type RepositoryCardFooterProps = {
   item: RepositoryItem;
   onView: () => void;
-  onCompare: () => void;
 };
 
 export function RepositoryCardFooter({
   item,
   onView,
-  onCompare,
 }: RepositoryCardFooterProps) {
   return (
     <>
@@ -31,7 +29,7 @@ export function RepositoryCardFooter({
                 initials={instructor.instructorInitials}
                 title={instructor.name}
                 fallbackClassName={cn(
-                  'text-xs font-bold ring-2 ring-card',
+                  'text-xs font-bold ring-1 ring-foreground/10',
                   avatarColorMap[instructor.instructorColor]
                 )}
                 src={instructor.image}
@@ -44,7 +42,7 @@ export function RepositoryCardFooter({
             initials="NA"
             title="No instructor assigned"
             size="default"
-            fallbackClassName="text-xs font-bold ring-2 ring-card bg-muted text-muted-foreground"
+            fallbackClassName="text-xs font-bold ring-1 ring-foreground/10 bg-muted text-muted-foreground"
           />
         )}
         <StatusBadge status={item.status} />
@@ -58,14 +56,6 @@ export function RepositoryCardFooter({
         >
           <Eye data-icon="inline-start" className="size-4" />
           <span className="text-xs font-semibold">View</span>
-        </Button>
-        <Button
-          variant="outline"
-          className="flex-1 hover:bg-muted/50 gap-2 text-muted-foreground hover:text-primary"
-          onClick={onCompare}
-        >
-          <GitCompare data-icon="inline-start" className="size-4" />
-          <span className="text-xs font-semibold">Compare</span>
         </Button>
       </CardFooter>
     </>

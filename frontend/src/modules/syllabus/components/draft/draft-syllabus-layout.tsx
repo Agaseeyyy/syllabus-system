@@ -207,6 +207,7 @@ export function DraftSyllabusLayout({
           onNext={goToNextSection}
           onSave={form.handleSubmit(handleSave)}
           isSaving={form.formState.isSubmitting}
+          hasChanges={form.formState.isDirty}
         />
 
         {copilotSidebar}

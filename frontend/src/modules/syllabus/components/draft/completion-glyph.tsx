@@ -7,7 +7,7 @@ export function CompletionGlyph({ status }: { status: SectionStatus }) {
   if (status === "done") {
     return (
       <CircleCheck
-        className="size-3.5 shrink-0 text-green-600 dark:text-green-500"
+        className="size-3.5 shrink-0 text-chart-2"
         aria-hidden
       />
     );
@@ -15,7 +15,7 @@ export function CompletionGlyph({ status }: { status: SectionStatus }) {
   if (status === "active") {
     return (
       <PenLine
-        className="size-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+        className="size-3.5 shrink-0 text-chart-3"
         aria-hidden
       />
     );

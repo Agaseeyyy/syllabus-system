@@ -167,7 +167,7 @@ export function SyllabusReviewPanel({
                 className="min-h-0"
                 rows={1}
               />
-              <Button type="button" size="icon" variant="secondary" onClick={addNote}>
+              <Button type="button" size="touch" variant="secondary" onClick={addNote}>
                 <PlusIcon />
               </Button>
             </div>
@@ -187,9 +187,9 @@ export function SyllabusReviewPanel({
                     </div>
                     <Button
                       type="button"
-                      size="icon"
+                      size="touch"
                       variant="ghost"
-                      className="text-muted-foreground hover:text-foreground"
+                      className="size-11 text-muted-foreground hover:text-foreground"
                       onClick={() => removeNote(index)}
                       aria-label="Remove comment"
                     >

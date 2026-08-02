@@ -65,7 +65,7 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
     header: () => <span className="flex justify-end pr-2">Action</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <Button asChild>
+        <Button variant="outline" asChild>
           <Link href={`/program-chair/review-queue/${row.original.id}`}>
             Review
             <ArrowRightIcon className="size-3.5" />

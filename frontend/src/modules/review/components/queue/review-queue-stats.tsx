@@ -17,9 +17,9 @@ interface ReviewQueueStatsProps {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ReviewQueueStats({
-  pendingCount = 12,
-  underRevisionCount = 5,
-  approvedYtdCount = 89,
+  pendingCount = 0,
+  underRevisionCount = 0,
+  approvedYtdCount = 0,
 }: ReviewQueueStatsProps) {
   const counts = [pendingCount, underRevisionCount, approvedYtdCount];
 
@@ -34,8 +34,6 @@ export function ReviewQueueStats({
         <motion.div
           key={config.label}
           variants={cardItem}
-          whileHover={{ y: -2, scale: 1.01 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
         >
           <StatCard
             value={counts[i]}

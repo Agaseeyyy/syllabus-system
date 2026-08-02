@@ -2,7 +2,7 @@
 
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
-import { IconBrandGoogleFilled } from '@tabler/icons-react';
+import { Chrome } from 'lucide-react';
 import { authClient } from '@/modules/auth/lib/auth-client';
 
 export function LoginForm({
@@ -12,7 +12,8 @@ export function LoginForm({
   async function handleGoogleLogin() {
     await authClient.signIn.social({
       provider: 'google',
-      callbackURL: '/instructors/dashboard', // TODO: role-aware Google callback
+      // Role-aware: guarded role layouts redirect to each role's home.
+      callbackURL: '/instructors/dashboard',
     });
   }
 
@@ -60,7 +61,7 @@ export function LoginForm({
           onClick={handleGoogleLogin}
           className="w-full bg-white text-gray-900 shadow-lg hover:bg-white/90"
         >
-          <IconBrandGoogleFilled className="mr-2 size-5" />
+          <Chrome className="mr-2 size-5" />
           Continue with Google
         </Button>
 

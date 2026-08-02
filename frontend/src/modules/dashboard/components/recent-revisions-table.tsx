@@ -70,6 +70,11 @@ export function RecentRevisionsTable({
             />
           </TabsContent>
         </DataTableCard>
+        {process.env.NODE_ENV === "development" && (
+          <div className="mx-4 mb-2 rounded-md border border-dashed border-muted-foreground/20 bg-muted/30 px-3 py-1.5 text-center text-xs text-muted-foreground/60">
+            Showing sample data
+          </div>
+        )}
       </Tabs>
     </motion.div>
   );

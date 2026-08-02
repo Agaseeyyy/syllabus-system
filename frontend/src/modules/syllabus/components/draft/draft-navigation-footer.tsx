@@ -6,6 +6,7 @@ type DraftNavigationFooterProps = {
   canGoPrevious: boolean;
   canGoNext: boolean;
   isSaving: boolean;
+  hasChanges: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onSave: () => void;
@@ -16,6 +17,7 @@ export function DraftNavigationFooter({
   canGoPrevious,
   canGoNext,
   isSaving,
+  hasChanges,
   onPrevious,
   onNext,
   onSave,
@@ -45,7 +47,11 @@ export function DraftNavigationFooter({
             Next
           </Button>
           <Button type="button" onClick={onSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save Draft"}
+            {isSaving
+              ? "Saving..."
+              : hasChanges
+                ? "Save Changes"
+                : "Save Draft"}
           </Button>
         </div>
       </div>

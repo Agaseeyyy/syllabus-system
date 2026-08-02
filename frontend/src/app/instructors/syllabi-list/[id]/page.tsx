@@ -17,7 +17,6 @@ export default async function Page({
 }) {
   const { id } = await params;
   const syllabi = await fetchSyllabi({ id });
-  console.dir(syllabi);
 
   return (
     <InstructorSyllabusView syllabi={syllabi} />

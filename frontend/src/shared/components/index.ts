@@ -1,7 +1,8 @@
 export { ActionMenu } from "./misc/action-menu";
-export { AppSidebar } from "./layouts/app-sidebar";
-export { AppSidebarChair } from "./layouts/app-sidebar-chair";
-export { AppSidebarDeanStaff } from "./layouts/app-sidebar-dean-staff";
+export { AppSidebar, type NavItem } from "./layouts/app-sidebar";
+export { ProgramChairSidebar } from "./layouts/sidebar-program-chair";
+export { DeanStaffSidebar } from "./layouts/sidebar-dean-staff";
+export { InstructorSidebar } from "./layouts/sidebar-instructor";
 export { AppPageShell } from "./layouts/app-page-shell";
 export { ChartAreaInteractive } from "./charts/chart-area-interactive";
 export { ConfirmDeleteDialog } from "./feedback/confirm-delete-dialog";
@@ -27,6 +28,8 @@ export { SectionCards } from "./data-display/section-cards";
 export { SelectableCard } from "./branding/selectable-card";
 export { SiteHeader } from "./layouts/site-header";
 export { StatCard } from "./data-display/stat-card";
+export { ThemeToggle } from "./theme/theme-toggle";
+export { ThemeProvider } from "./theme/theme-provider";
 export {
   StatusBadge,
   CourseCodeBadge,

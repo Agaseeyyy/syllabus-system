@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
-import { AppSidebarDeanStaff } from "@/shared/components/layouts/app-sidebar-dean-staff";
+import { DeanStaffSidebar } from "@/shared/components/layouts/sidebar-dean-staff";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
@@ -25,7 +25,7 @@ export default async function DeanStaffLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <AppSidebarDeanStaff variant="inset" />
+      <DeanStaffSidebar variant="inset" />
       <SidebarInset>
         <SiteHeader />
         {children}

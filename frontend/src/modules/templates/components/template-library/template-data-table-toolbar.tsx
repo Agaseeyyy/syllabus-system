@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import { IconSearch, IconPlus, IconFilter } from "@tabler/icons-react";
+import { Search, Plus, Filter } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -50,7 +50,7 @@ export function TemplateDataTableToolbar({
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
-                    <IconSearch />
+                    <Search />
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
@@ -65,7 +65,7 @@ export function TemplateDataTableToolbar({
             <motion.div variants={cardItem}>
               <Select value={statusFilter} onValueChange={onStatusChange}>
                 <SelectTrigger className="w-42 gap-2">
-                  <IconFilter className="text-muted-foreground shrink-0" />
+                  <Filter className="text-muted-foreground shrink-0" />
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -85,7 +85,7 @@ export function TemplateDataTableToolbar({
             {trigger === undefined ? (
               <UploadTemplateDialog>
                 <Button>
-                  <IconPlus data-icon="inline-start" />
+                  <Plus data-icon="inline-start" />
                   New Template
                 </Button>
               </UploadTemplateDialog>

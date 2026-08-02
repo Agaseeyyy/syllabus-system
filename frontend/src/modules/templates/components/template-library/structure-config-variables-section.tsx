@@ -24,7 +24,7 @@ export function StructureConfigVariablesSection({
   return (
     <div className="flex flex-col gap-3">
       <SectionHeading title="Global Variables" />
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="divide-y">
           {variables
             .filter((v, i, arr) => arr.findIndex((x) => x.name === v.name) === i)

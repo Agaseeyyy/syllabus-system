@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useRef, useState, useCallback } from "react";
 
 import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
@@ -33,6 +33,7 @@ interface WorkspaceLayoutProps {
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
   draftComments?: DraftComment[];
   onRemoveDraft?: (id: string) => void;
+  onPdfRetry?: () => void;
 }
 
 export function WorkspaceLayout({
@@ -50,11 +51,13 @@ export function WorkspaceLayout({
   onCommentSubmit,
   draftComments,
   onRemoveDraft,
+  onPdfRetry,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
+  const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const viewerRef = useRef<PdfViewerHandle>(null);
 
   function toggleItem(id: string) {
@@ -142,6 +145,13 @@ export function WorkspaceLayout({
   };
   const renderFooter = footer !== undefined && footer !== null;
 
+  const handlePageChange = useCallback((page: number, total: number, scale: number) => {
+    setPdfState((prev) => {
+      if (prev.page === page && prev.total === total && prev.scale === scale) return prev;
+      return { page, total, scale };
+    });
+  }, []);
+
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
       <WorkspaceHeader
@@ -155,6 +165,7 @@ export function WorkspaceLayout({
         onDownload={handleDownload}
         downloadingFormat={downloadingFormat}
         pdfReady={!!pdfBuffer}
+        pdfState={pdfState}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -171,10 +182,24 @@ export function WorkspaceLayout({
               comments={comments}
               commentEnabled={commentEnabled}
               onCommentSubmit={onCommentSubmit}
+              onPageChange={handlePageChange}
             />
           ) : pdfError ? (
-            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-destructive">
-              Preview failed: {pdfError}
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <p className="text-sm font-medium text-destructive">
+                Preview failed
+              </p>
+              <p className="max-w-md text-xs text-muted-foreground">
+                {pdfError}
+              </p>
+              {onPdfRetry && (
+                <button
+                  onClick={onPdfRetry}
+                  className="mt-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                >
+                  Retry
+                </button>
+              )}
             </div>
           ) : syllabi && !hasPreview ? (
             <SyllabusDocumentViewer syllabi={syllabi} />

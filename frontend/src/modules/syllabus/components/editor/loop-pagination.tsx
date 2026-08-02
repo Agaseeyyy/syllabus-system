@@ -51,7 +51,7 @@ export function LoopPagination({
               <Button
                 type="button"
                 variant={item === safeIndex ? "outline" : "ghost"}
-                size="icon"
+                size="touch"
                 aria-label={`Go to ${fixedLoopEntryLabel(sectionId, item)}`}
                 aria-current={item === safeIndex ? "page" : undefined}
                 onClick={() => onPageChange(item)}

@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
-import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { InstructorSidebar } from "@/shared/components/layouts/sidebar-instructor";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
+
 type Props = {
   children: React.ReactNode;
 };
@@ -24,7 +25,7 @@ export default async function InstructorLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <InstructorSidebar variant="inset" />
       <SidebarInset>
         <SiteHeader />
         {children}

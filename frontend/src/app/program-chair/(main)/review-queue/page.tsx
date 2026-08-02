@@ -31,7 +31,16 @@ async function ReviewQueueContent() {
     return (
       <ReviewQueueAnimatedLayout
         stats={<ReviewQueueStats />}
-        table={<PendingApprovalsTable />}
+        table={
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+            <p className="text-sm font-medium text-destructive">
+              Failed to load review queue
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {result.error ?? "An unexpected error occurred. Please try again."}
+            </p>
+          </div>
+        }
       />
     );
   }

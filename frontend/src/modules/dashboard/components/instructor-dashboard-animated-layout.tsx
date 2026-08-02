@@ -23,7 +23,7 @@ export function InstructorDashboardAnimatedLayout({
       animate="visible"
     >
       <motion.section className="flex flex-col gap-3" variants={fadeSlideUp}>
-        <h1 className="text-lg font-bold text-foreground">Quick Actions</h1>
+        <h2 className="text-lg font-bold text-foreground">Quick Actions</h2>
         {quickActions}
       </motion.section>
 

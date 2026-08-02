@@ -19,6 +19,7 @@ interface WorkspaceHeaderProps extends PanelContentProps {
   onDownload?: (format: DownloadFormat) => void;
   downloadingFormat?: DownloadFormat | null;
   pdfReady?: boolean;
+  pdfState?: { page: number; total: number; scale: number };
 }
 
 export function WorkspaceHeader({

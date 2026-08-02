@@ -26,6 +26,7 @@ export function DraftSyllabusLayoutContent({
   onNext,
   onSave,
   isSaving,
+  hasChanges,
 }: {
   activeSection: EditableSyllabusSection | undefined;
   form: UseFormReturn<SyllabusDraftFormValues>;
@@ -37,6 +38,7 @@ export function DraftSyllabusLayoutContent({
   onNext: () => void;
   onSave: () => void;
   isSaving: boolean;
+  hasChanges: boolean;
 }) {
   return (
     <main className="flex min-w-0 flex-1 flex-col">
@@ -71,6 +73,7 @@ export function DraftSyllabusLayoutContent({
         canGoPrevious={canGoPrevious}
         canGoNext={canGoNext}
         isSaving={isSaving}
+        hasChanges={hasChanges}
         onPrevious={onPrevious}
         onNext={onNext}
         onSave={onSave}

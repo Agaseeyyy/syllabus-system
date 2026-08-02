@@ -10,13 +10,13 @@ import {
   useState,
 } from "react";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import { PdfDocument } from "./pdf-document";
 
 const SCALE_STEP = 0.25;
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 3;
+const FIT_MARGIN = 0.8;
 
 export interface PdfViewerHandle {
   goToPrevPage: () => void;
@@ -34,6 +34,7 @@ export interface PdfViewerProps {
   comments?: PdfComment[];
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
+  onPageChange?: (page: number, totalPages: number, scale: number) => void;
 }
 
 type ScrollApi = {
@@ -41,16 +42,24 @@ type ScrollApi = {
 };
 
 export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function PdfViewer(
-  { fileUrl, className, comments = [], commentEnabled = false, onCommentSubmit },
+  { fileUrl, className, comments = [], commentEnabled = false, onCommentSubmit, onPageChange },
   ref,
 ) {
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [scale, setScale] = useState(1);
   const [pageWidth, setPageWidth] = useState(0);
+  const [overflowX, setOverflowX] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const scrollApiRef = useRef<ScrollApi | null>(null);
   const hasUserZoomed = useRef(false);
+
+  useEffect(() => {
+    if (numPages > 0) {
+      onPageChange?.(currentPage, numPages, scale);
+    }
+  }, [currentPage, numPages, scale, onPageChange]);
 
   const snapScale = (x: number) =>
     Math.round(x / SCALE_STEP) * SCALE_STEP;
@@ -66,14 +75,14 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
   }, []);
 
   useEffect(() => {
-    const el = containerRef.current;
+    const el = scrollAreaRef.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const contentWidth = entry.contentRect.width;
-        if (contentWidth <= 0 || pageWidth <= 0) continue;
+        const viewportWidth = entry.contentRect.width;
+        if (viewportWidth <= 0 || pageWidth <= 0) continue;
         if (hasUserZoomed.current) continue;
-        const fit = contentWidth / pageWidth;
+        const fit = (viewportWidth * FIT_MARGIN) / pageWidth;
         const snapped = snapScale(fit);
         const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
         setScale(clamped);
@@ -82,6 +91,13 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
     ro.observe(el);
     return () => ro.disconnect();
   }, [pageWidth]);
+
+  useEffect(() => {
+    const el = scrollAreaRef.current;
+    if (!el || pageWidth <= 0) return;
+    const scaledWidth = pageWidth * scale;
+    setOverflowX(scaledWidth > el.clientWidth);
+  }, [scale, pageWidth]);
 
   const handlePageWidth = useCallback((w: number) => {
     setPageWidth(w);
@@ -120,21 +136,21 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
   }), [currentPage, numPages, scale]);
 
   return (
-    <ScrollArea
-      className={`h-full ${className ?? ""}`}
-    >
-      <div ref={containerRef} className="flex flex-col items-center gap-4 p-4">
-        <PdfDocument
-          fileUrl={fileUrl}
-          comments={comments}
-          commentEnabled={commentEnabled}
-          onCommentSubmit={onCommentSubmit}
-          onLoadSuccess={setNumPages}
-          onPageWidthChange={handlePageWidth}
-          onScrollApi={handleScrollApi}
-          scale={scale}
-        />
+    <div ref={scrollAreaRef} className={`h-full w-full overflow-hidden ${className ?? ""}`}>
+      <div className="h-full w-full overflow-auto">
+        <div ref={containerRef} className={`flex flex-col gap-4 p-4 ${overflowX ? "items-start" : "items-center"}`}>
+          <PdfDocument
+            fileUrl={fileUrl}
+            comments={comments}
+            commentEnabled={commentEnabled}
+            onCommentSubmit={onCommentSubmit}
+            onLoadSuccess={setNumPages}
+            onPageWidthChange={handlePageWidth}
+            onScrollApi={handleScrollApi}
+            scale={scale}
+          />
+        </div>
       </div>
-    </ScrollArea>
+    </div>
   );
 });

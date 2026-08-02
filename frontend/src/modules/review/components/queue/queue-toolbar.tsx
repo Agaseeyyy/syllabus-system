@@ -17,13 +17,13 @@ import {
 } from "@/shared/components/ui/select";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
 
-export function QueueToolbar({ pendingCount = 12 }: { pendingCount?: number }) {
+export function QueueToolbar({ pendingCount = 0 }: { pendingCount?: number }) {
   return (
     <DataViewToolbar
       start={
         <>
           <Select defaultValue="all">
-            <SelectTrigger className="border-border/70 bg-card/70">
+            <SelectTrigger className="border-border/70 bg-card/70" aria-label="Filter by program">
               <SelectValue placeholder="Program: All" />
             </SelectTrigger>
             <SelectContent>
@@ -41,10 +41,12 @@ export function QueueToolbar({ pendingCount = 12 }: { pendingCount?: number }) {
             Date Range
           </Button>
 
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="hidden h-5 w-px bg-border sm:block" />
-            <span className="font-medium">{pendingCount} Documents Pending</span>
-          </div>
+          {pendingCount !== undefined && (
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <span className="hidden h-5 w-px bg-border sm:block" />
+              <span className="font-medium">{pendingCount} Documents Pending</span>
+            </div>
+          )}
         </>
       }
       end={
@@ -57,7 +59,7 @@ export function QueueToolbar({ pendingCount = 12 }: { pendingCount?: number }) {
             Export List
           </Button>
 
-          <Button className="shadow-sm">
+          <Button>
             <Printer data-icon="inline-start" />
             Batch Format
           </Button>

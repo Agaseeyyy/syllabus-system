@@ -28,8 +28,6 @@ export type ActionMenuItem =
 
 export interface ActionMenuProps {
   items: ActionMenuItem[];
-  /** Size of the trigger button. Defaults to "icon". */
-  triggerSize?: "icon" | "sm";
   /** Extra className on the trigger button. */
   triggerClassName?: string;
   /** Dropdown alignment. Defaults to "end". */
@@ -43,7 +41,6 @@ export interface ActionMenuProps {
 
 export function ActionMenu({
   items,
-  triggerSize = "icon",
   triggerClassName,
   align = "end",
   contentClassName = "w-44",
@@ -53,10 +50,9 @@ export function ActionMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size={triggerSize}
+          size="touch"
           className={cn(
             "text-muted-foreground hover:text-foreground data-[state=open]:bg-accent",
-            triggerSize === "icon" && "size-8",
             triggerClassName,
           )}
         >

@@ -1,4 +1,4 @@
-import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { InstructorSidebar } from "@/shared/components/layouts/sidebar-instructor";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
 export default function CreateRepositoryLayout({ children }: Props) {
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <InstructorSidebar />
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

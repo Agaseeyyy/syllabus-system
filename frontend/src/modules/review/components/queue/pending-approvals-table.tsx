@@ -6,14 +6,13 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { IconFilter, IconRefresh } from "@tabler/icons-react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { useRouter } from "next/navigation";
 
-import { DEFAULT_PENDING_APPROVALS } from "@/modules/review/lib/constants";
-
-import { type ReviewQueueItem, type ReviewQueueStatus } from "@/modules/review/types/queue";
+import { type ReviewQueueItem } from "@/modules/review/types/queue";
 import { columns } from "@/modules/review/utils/pending-approvals-columns";
 
 interface PendingApprovalsTableProps {
@@ -21,22 +20,16 @@ interface PendingApprovalsTableProps {
   newCount?: number;
 }
 
-// ─── Column definitions ───────────────────────────────────────────────────────
-
-const DEFAULT_ITEMS = DEFAULT_PENDING_APPROVALS;
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function PendingApprovalsTable({
-  items = DEFAULT_ITEMS,
-  newCount = 12,
+  items = [],
+  newCount = 0,
 }: PendingApprovalsTableProps) {
+  const router = useRouter();
+
   return (
-    <motion.div
-      variants={cardItem}
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-    >
+    <motion.div variants={cardItem}>
       <DataTableCard
         headerContent={
           <div className="flex flex-col gap-4">
@@ -45,22 +38,24 @@ export function PendingApprovalsTable({
                 <CardTitle className="text-base font-semibold text-foreground">
                   Pending Approvals
                 </CardTitle>
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3"
-                >
-                  {newCount} New
-                </Badge>
+                {items.length > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3"
+                  >
+                    {newCount} awaiting review
+                  </Badge>
+                ) : null}
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" aria-label="Filter">
-                  <IconFilter />
-                </Button>
-                <Button variant="ghost" size="icon" aria-label="Refresh">
-                  <IconRefresh />
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Refresh"
+                onClick={() => router.refresh()}
+              >
+                <RefreshCw />
+              </Button>
             </div>
           </div>
         }
@@ -68,7 +63,7 @@ export function PendingApprovalsTable({
         <DataTable
           columns={columns}
           data={items}
-          emptyLabel="No pending approvals."
+          emptyLabel="No syllabi awaiting review."
           pageSize={5}
           animateRows
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}

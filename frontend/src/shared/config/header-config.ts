@@ -34,7 +34,7 @@ export const headerConfig: Record<
       "Browse and retrieve past syllabi records for accreditation and review.",
   },
   "/instructors/courses": {
-    title: "My Handle Courses",
+    title: "My Courses",
     description: "Manage courses you are teaching.",
   },
 

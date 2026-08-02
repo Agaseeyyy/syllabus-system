@@ -58,7 +58,7 @@ export function CourseStep({
       icon={<ClipboardList className="size-5" />}
       title="Select Course"
       description="Choose the syllabus template, then select the course you are creating a syllabus for."
-      className="flex h-full min-h-0 flex-col border-border shadow-sm"
+      className="flex h-full min-h-0 flex-col border-border"
       contentClassName="flex min-h-0 flex-1 flex-col gap-4"
     >
       {/* Template */}

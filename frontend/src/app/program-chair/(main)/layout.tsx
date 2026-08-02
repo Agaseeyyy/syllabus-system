@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
-import { AppSidebarChair } from "@/shared/components/layouts/app-sidebar-chair";
+import { getReviewQueue } from "@/modules/review/data/get-review-queue";
+import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { ConditionalSiteHeader } from "@/shared/components/layouts/conditional-site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
@@ -18,6 +19,9 @@ export default async function ProgramChairLayout({
     redirect(redirectByRole(session.user.role));
   }
 
+  const queue = await getReviewQueue().catch(() => null);
+  const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
+
   return (
     <SidebarProvider
       defaultOpen={false}
@@ -28,8 +32,8 @@ export default async function ProgramChairLayout({
         } as React.CSSProperties
       }
     >
-      <AppSidebarChair variant="inset" />
-      <SidebarInset>
+      <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />
+      <SidebarInset className="overflow-x-hidden">
         <ConditionalSiteHeader />
         {children}
       </SidebarInset>

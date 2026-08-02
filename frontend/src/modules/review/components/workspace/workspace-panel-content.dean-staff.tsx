@@ -130,6 +130,7 @@ export function DeanStaffWorkspacePanelContent({
                 value={rejectReason}
                 onChange={(e) => onRejectReasonChange(e.target.value)}
                 placeholder="Detailed reason for rejection..."
+                aria-label="Rejection reason"
                 className="min-h-20 resize-none text-sm"
               />
               <Button

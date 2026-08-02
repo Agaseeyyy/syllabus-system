@@ -21,6 +21,8 @@ LEAN-CTX.md
 AGENTS.md.bak
 kimchi-session-*.html
 .worktrees/
+.impeccable
+.opencode
 BACKEND_CHANGES.md
 docs/
 *.pdf
