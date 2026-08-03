@@ -295,10 +295,16 @@ async function updateDraft(id, data, options = {}) {
     validateTemplateData(existing.template.structure, parsedData.data.contents);
   }
 
+  const providedKeys = new Set(Object.keys(data));
+
   const updated = await prisma.syllabus.update({
     where: { id },
     data: {
-      ...parsedData.data,
+      ...Object.fromEntries(
+        Object.entries(parsedData.data ?? {}).filter(([key]) =>
+          providedKeys.has(key),
+        ),
+      ),
     },
     include: {
       template: true,
