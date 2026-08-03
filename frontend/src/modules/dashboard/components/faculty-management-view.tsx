@@ -25,13 +25,17 @@ import {
   InputGroupText,
 } from "@/shared/components/ui/input-group";
 import { cn } from "@/shared/lib/utils";
+import type { FacultyMember } from "@/shared/types/faculty";
 
-import { FACULTY_MEMBERS } from "../data/mock/faculty-management";
 import { columns } from "./faculty-management-view/columns";
 
 type SortMode = "none" | "name-asc" | "name-desc";
 
-export function FacultyManagementView() {
+export function FacultyManagementView({
+  faculty,
+}: {
+  faculty: FacultyMember[];
+}) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("none");
@@ -41,13 +45,13 @@ export function FacultyManagementView() {
   });
 
   const roles = useMemo(
-    () => Array.from(new Set(FACULTY_MEMBERS.map((m) => m.role))).sort(),
-    [],
+    () => Array.from(new Set(faculty.map((m) => m.role))).sort(),
+    [faculty],
   );
 
   const filteredFaculty = useMemo(() => {
     const query = search.trim().toLowerCase();
-    let result = FACULTY_MEMBERS;
+    let result = faculty;
 
     if (roleFilter) {
       result = result.filter((m) => m.role === roleFilter);
@@ -69,7 +73,7 @@ export function FacultyManagementView() {
     }
 
     return result;
-  }, [search, roleFilter, sort]);
+  }, [faculty, search, roleFilter, sort]);
 
   function handleSearch(value: string) {
     setSearch(value);
@@ -193,11 +197,6 @@ export function FacultyManagementView() {
     >
       <motion.div variants={cardItem}>
         <DataTableCard headerContent={toolbar}>
-          {process.env.NODE_ENV === "development" && (
-            <div className="mx-4 mb-2 rounded-md border border-dashed border-muted-foreground/20 bg-muted/30 px-3 py-1.5 text-center text-xs text-muted-foreground/60">
-              Showing sample data — connect to faculty database for live records
-            </div>
-          )}
           <DataTable
             columns={columns}
             data={filteredFaculty}
