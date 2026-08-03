@@ -25,9 +25,13 @@ function isResolved(log: ActivityLog, all: ActivityLog[]) {
 export function InstructorRevisionComments({
   id,
   onJumpToPage,
+  status,
+  canResolve = true,
 }: {
   id: string;
   onJumpToPage?: (page: number) => void;
+  status?: string;
+  canResolve?: boolean;
 }) {
   const router = useRouter();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -61,7 +65,11 @@ export function InstructorRevisionComments({
   if (!open.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        No open revision comments. This syllabus is clear for resubmission.
+        {status === "APPROVED"
+          ? "No open revision comments. This syllabus has been approved."
+          : status === "PENDING"
+            ? "No revision comments yet. Awaiting program chair review."
+            : "No open revision comments. This syllabus is clear for resubmission."}
       </p>
     );
   }
@@ -118,16 +126,18 @@ export function InstructorRevisionComments({
               </p>
             )}
             <p className="text-sm text-foreground">{comment.note}</p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="self-end"
-              onClick={() => handleResolve(comment.id)}
-              disabled={resolving === comment.id}
-            >
-              <CheckCircle2Icon data-icon="inline-start" />
-              Resolve
-            </Button>
+            {canResolve && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="self-end"
+                onClick={() => handleResolve(comment.id)}
+                disabled={resolving === comment.id}
+              >
+                <CheckCircle2Icon data-icon="inline-start" />
+                Resolve
+              </Button>
+            )}
           </Card>
         </li>
       ))}

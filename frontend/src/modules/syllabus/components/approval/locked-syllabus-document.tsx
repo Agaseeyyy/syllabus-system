@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { Spinner } from "@/shared/components/ui/spinner";
+import { PdfViewer } from "@/shared/components/pdf-viewer";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+
+export function LockedSyllabusDocument({
+  syllabi,
+}: {
+  syllabi: SyllabusDraft;
+}) {
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let url: string | null = null;
+
+    (async () => {
+      try {
+        const response = await fetch(
+          `/api/v1/syllabus/${syllabi.id}/preview-pdf`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: syllabi.contents }),
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Unable to generate document preview");
+        }
+        url = URL.createObjectURL(await response.blob());
+        if (active) setFileUrl(url);
+      } catch (error) {
+        if (active) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Unable to generate document preview",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [syllabi.id]);
+
+  return (
+    <div className="h-full min-h-0">
+      {loading ? (
+        <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Spinner data-icon="inline-start" />
+          Loading document...
+        </div>
+      ) : error ? (
+        <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+          {error}
+        </div>
+      ) : fileUrl ? (
+        <PdfViewer fileUrl={fileUrl} />
+      ) : null}
+    </div>
+  );
+}
