@@ -68,9 +68,13 @@ async function listInstructorsWithStats() {
       ),
     ];
     const totalCourses = assignedCourses.length;
-    const approvedCount = instructor.curriculumCourseAssignments.filter(
-      (assignment) => approvedPairs.has(`${assignment.courseId}:${assignment.curriculumId}`),
-    ).length;
+    const approvedCount = new Set(
+      instructor.curriculumCourseAssignments
+        .filter((assignment) =>
+          approvedPairs.has(`${assignment.courseId}:${assignment.curriculumId}`),
+        )
+        .map((assignment) => assignment.courseId),
+    ).size;
     const progress = totalCourses === 0 ? 0 : Math.round((approvedCount / totalCourses) * 100);
 
     return {
