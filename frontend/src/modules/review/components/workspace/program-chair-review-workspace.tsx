@@ -21,6 +21,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { useSidebar } from "@/shared/components/ui/sidebar";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
 import {
@@ -50,6 +51,7 @@ export function ProgramChairReviewWorkspace({
   nextId?: string;
 }) {
   const router = useRouter();
+  const { setOpen: setSidebarOpen } = useSidebar();
   const id = syllabi.id;
   const status = syllabi.status;
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +60,11 @@ export function ProgramChairReviewWorkspace({
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveNote, setApproveNote] = useState("");
   const navigatingRef = useRef(false);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+    return () => setSidebarOpen(true);
+  }, [setSidebarOpen]);
 
   const isPending = status === "PENDING";
   const isLocked = !isPending;
