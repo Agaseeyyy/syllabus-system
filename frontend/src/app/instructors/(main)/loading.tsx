@@ -1,17 +1,21 @@
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 export default function InstructorMainLoading() {
   return (
     <AppPageShell>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-6 w-44" />
-          <Skeleton className="h-3.5 w-64" />
+      <PhantomSkeleton>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-2xl font-semibold">Overview</h1>
+            <p className="text-sm text-muted-foreground">
+              Your syllabi and activity at a glance.
+            </p>
+          </div>
+          <div className="h-28 rounded-xl border border-border bg-surface" />
+          <div className="h-64 rounded-xl border border-border bg-surface" />
         </div>
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
+      </PhantomSkeleton>
     </AppPageShell>
   );
 }

@@ -1,7 +1,3 @@
-"use client";
-
-import { Skeleton } from "@/shared/components/ui/skeleton";
-
 export function SidebarGroupPreview({
   title,
   rows,
@@ -11,9 +7,9 @@ export function SidebarGroupPreview({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Skeleton className="h-3 w-24" aria-label={title} />
+      <p className="text-sm font-medium text-foreground">{title}</p>
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-8 w-full" />
+        <div key={index} className="h-8 w-full rounded-md border border-border/60" />
       ))}
     </div>
   );

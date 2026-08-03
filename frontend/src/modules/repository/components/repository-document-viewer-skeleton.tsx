@@ -20,8 +20,10 @@ export function RepositoryDocumentViewerSkeleton({
 
 export function RepositoryDocumentViewerSkeletonContent({
   compare = false,
+  wrap = true,
 }: {
   compare?: boolean;
+  wrap?: boolean;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-muted/40">
@@ -32,11 +34,9 @@ export function RepositoryDocumentViewerSkeletonContent({
             : "flex min-h-0 flex-1 flex-col",
         )}
       >
-        <PdfPaneSkeleton compact={compare} />
-        {compare ? <PdfPaneSkeleton compact /> : null}
+        <PdfPaneSkeleton compact={compare} wrap={wrap} />
+        {compare ? <PdfPaneSkeleton compact wrap={wrap} /> : null}
       </div>
     </div>
   );
 }
-
-

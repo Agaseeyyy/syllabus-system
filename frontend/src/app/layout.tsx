@@ -3,6 +3,7 @@ import "@aejkatappaja/phantom-ui/ssr.css";
 import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
 import { MotionConfig } from "motion/react";
+import { PhantomUiInit } from "@/shared/components/phantom-ui-init";
 import { ThemeProvider } from "@/shared/components/theme/theme-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
@@ -37,9 +38,10 @@ export default function RootLayout({
             color="var(--primary)"
           />
           <Toaster richColors position="top-right" closeButton />
-          <MotionConfig reducedMotion="user">
-            <TooltipProvider>{children}</TooltipProvider>
-          </MotionConfig>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider>{children}</TooltipProvider>
+        </MotionConfig>
+        <PhantomUiInit />
         </ThemeProvider>
       </body>
     </html>
