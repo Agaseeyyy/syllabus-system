@@ -26,5 +26,13 @@ export function ProgramChairSidebar({
     item.title === "Review Queue" ? { ...item, badge: pendingCount } : item,
   );
 
-  return <AppSidebar navItems={items} {...props} />;
+  return (
+    <AppSidebar
+      navItems={items}
+      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
+      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      subtitle="SYLLABUS ASSISTANT MANAGER"
+      {...props}
+    />
+  );
 }
