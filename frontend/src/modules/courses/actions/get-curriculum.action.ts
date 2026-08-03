@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 
+import { requireUser } from "@/modules/auth/data/require-user";
 import { API_BASE_URL } from "@/shared/config/constants";
 
 export type CurriculumWithCourses = {
@@ -25,6 +26,9 @@ export async function getCurriculumById(
   | { ok: true; data: CurriculumWithCourses }
   | { ok: false; error: string }
 > {
+  const user = await requireUser();
+  if (!user) return { ok: false, error: "Unauthorized" };
+
   try {
     const res = await fetch(`${API_BASE_URL}/v1/curriculums/${id}`, {
       headers: {
