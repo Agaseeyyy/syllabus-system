@@ -6,6 +6,7 @@ import { cache } from "react";
 import { requireUser } from "@/modules/auth/data/require-user";
 import type { SyllabusRevision } from "@/modules/dashboard/components/recent-revisions-table/columns";
 import { API_BASE_URL } from "@/shared/config/constants";
+import { getInitials } from "@/shared/lib/initials";
 import { relativeTime } from "@/shared/lib/relative-time";
 
 export interface FacultySubmissionMember {
@@ -21,7 +22,6 @@ interface BackendFaculty {
   name: string;
   title: string;
   email: string;
-  initials: string;
   assignedCourses: string[];
   totalCourses: number;
   approvedCount: number;
@@ -107,7 +107,7 @@ export const getProgramChairDashboard = cache(
       const faculty: FacultySubmissionMember[] = payload.faculty.map((f) => ({
         id: f.id,
         name: f.name,
-        initials: f.initials,
+        initials: getInitials(f.name),
         coursesAssigned: f.totalCourses,
         submissionPercentage: f.progress,
       }));
