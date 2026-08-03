@@ -25,11 +25,7 @@ export function buildAcademicYears(items: RepositoryItem[]): string[] {
   return [
     "All Years",
     ...Array.from(
-      new Set(
-        items
-          .map((r) => r.semester.match(/\d{4}-\d{4}/)?.[0])
-          .filter(Boolean) as string[],
-      ),
+      new Set(items.map((r) => r.academicYear).filter(Boolean) as string[]),
     ),
   ];
 }

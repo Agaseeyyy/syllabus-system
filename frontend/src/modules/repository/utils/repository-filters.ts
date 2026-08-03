@@ -28,7 +28,9 @@ export function filterRepositoryItems(
   }
 
   if (options.academicYear && options.academicYear !== "All Years") {
-    result = result.filter((item) => item.semester.includes(options.academicYear!));
+    result = result.filter((item) =>
+      item.academicYear.includes(options.academicYear!),
+    );
   }
 
   if (options.program && options.program !== "All Programs") {
