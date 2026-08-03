@@ -1,0 +1,52 @@
+"use server";
+
+import { headers } from "next/headers";
+
+import { API_BASE_URL } from "@/shared/config/constants";
+
+export type CurriculumWithCourses = {
+  id: string;
+  name: string;
+  programId: string;
+  program?: { id: string; name: string };
+  courses: {
+    id: string;
+    courseId: string;
+    yearLevel: number[];
+    semester: string;
+    courseDescription?: string | null;
+    prerequisites?: string | null;
+  }[];
+};
+
+export async function getCurriculumById(
+  id: string,
+): Promise<
+  | { ok: true; data: CurriculumWithCourses }
+  | { ok: false; error: string }
+> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/curriculums/${id}`, {
+      headers: {
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return {
+        ok: false,
+        error: `Failed to fetch curriculum: ${res.status} ${text}`,
+      };
+    }
+
+    const data = (await res.json()) as CurriculumWithCourses;
+    return { ok: true, data };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
+  }
+}

@@ -10,6 +10,7 @@ import { z } from "zod";
 import {
   createCurriculum,
 } from "@/modules/courses/actions/create-curriculum.action";
+import { getCurriculumById } from "@/modules/courses/actions/get-curriculum.action";
 import {
   updateCurriculum,
 } from "@/modules/courses/actions/update-curriculum.action";
@@ -118,8 +119,7 @@ export function CurriculumCreateDialog({
     setError(null);
     if (curriculumToEdit?.id) {
       setIsLoading(true);
-      fetch(`/api/curriculums/${curriculumToEdit.id}`)
-        .then((res) => res.json())
+      getCurriculumById(curriculumToEdit.id)
         .then((result) => {
           if (result.ok) {
             reset({
@@ -130,7 +130,7 @@ export function CurriculumCreateDialog({
                 yearLevel: Array.isArray(c.yearLevel)
                   ? c.yearLevel
                   : [c.yearLevel],
-                semester: c.semester,
+                semester: c.semester.replace(/\s*Semester$/, ""),
                 courseDescription: c.courseDescription ?? null,
                 prerequisites: c.prerequisites ?? null,
               })),
