@@ -2,15 +2,16 @@
   "name": "syllabus-system",
   "version": "1.0.0",
   "description": "Use to run frontend and backend in one command",
+  "packageManager": "pnpm@10.33.2",
   "workspaces": [
     "frontend",
     "backend",
     "shared"
   ],
   "scripts": {
-    "dev": "bun run --elide-lines=0 --filter frontend dev & bun run --elide-lines=0 --filter backend dev",
-    "build": "bun run --filter frontend build & bun run --filter shared build",
-    "start": "bun run --filter frontend start & bun run --filter backend start"
+    "dev": "nub run --filter frontend dev & nub run --filter backend dev",
+    "build": "nub run --filter frontend build & nub run --filter shared build",
+    "start": "nub run --filter frontend start & nub run --filter backend start"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

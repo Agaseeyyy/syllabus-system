@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "bun run server.js",
-    "dev": "bun --watch server.js"
+    "start": "nub server.js",
+    "dev": "nub watch server.js"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.16",

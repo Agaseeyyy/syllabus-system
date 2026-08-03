@@ -18,8 +18,8 @@
     }
   },
   "scripts": {
-    "build": "bun x tsup index.ts schemas/schema.ts --format esm,cjs --dts --out-dir dist --splitting false",
-    "dev": "bun x tsup index.ts schemas/schema.ts --format esm,cjs --dts --watch --out-dir dist --splitting false"
+    "build": "tsup index.ts schemas/schema.ts --format esm,cjs --dts --out-dir dist --splitting false",
+    "dev": "tsup index.ts schemas/schema.ts --format esm,cjs --dts --watch --out-dir dist --splitting false"
   },
   "dependencies": {
     "zod": "^4.3.6"
