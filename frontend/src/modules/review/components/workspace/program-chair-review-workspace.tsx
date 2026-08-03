@@ -240,15 +240,20 @@ export function ProgramChairReviewWorkspace({
               {isPending ? (
                 <>
                   <Button
+                    variant="outline"
                     onClick={handleSendRevision}
                     disabled={submitting || !draftComments.length}
+                    title={
+                      !draftComments.length
+                        ? "Add a comment to enable"
+                        : undefined
+                    }
                   >
                     <SendIcon data-icon="inline-start" />
                     Send Revision Request
                     {draftComments.length ? ` (${draftComments.length})` : ""}
                   </Button>
                   <Button
-                    variant="outline"
                     onClick={() => setApproveOpen(true)}
                     disabled={submitting}
                   >

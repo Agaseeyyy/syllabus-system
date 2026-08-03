@@ -81,10 +81,14 @@ export const columns: ColumnDef<FacultyMember>[] = [
   {
     id: "action",
     header: () => <span className="flex justify-end pr-2">Action</span>,
-    cell: () => (
+    cell: ({ row }) => (
       <div className="flex justify-end">
         <Button variant="outline" asChild>
-          <Link href="/program-chair/review-queue">View Syllabi</Link>
+          <Link
+            href={`/program-chair/review-queue?faculty=${encodeURIComponent(row.original.name)}`}
+          >
+            View Syllabi
+          </Link>
         </Button>
       </div>
     ),

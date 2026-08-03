@@ -4,10 +4,27 @@ import Link from "next/link";
 
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { Button } from "@/shared/components/ui/button";
-import { StatusBadge } from "@/shared/components/data-display/status-badge";
+import {
+  StatusBadge,
+  CourseCodeBadge,
+} from "@/shared/components/data-display/status-badge";
 import { type ReviewQueueItem } from "@/modules/review/types/queue";
 
 export const columns: ColumnDef<ReviewQueueItem>[] = [
+  {
+    id: "action",
+    header: "Action",
+    cell: ({ row }) => (
+      <div className="min-w-32">
+        <Button variant="outline" asChild>
+          <Link href={`/program-chair/review-queue/${row.original.id}`}>
+            Review
+            <ArrowRightIcon className="size-3.5" />
+          </Link>
+        </Button>
+      </div>
+    ),
+  },
   {
     id: "faculty",
     header: "Faculty Name",
@@ -35,11 +52,11 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
     id: "course",
     header: "Course Code & Title",
     cell: ({ row }) => (
-      <div>
-        <p className="text-sm font-semibold text-foreground">
-          {row.original.courseCode}
+      <div className="min-w-0">
+        <CourseCodeBadge code={row.original.courseCode} color="secondary" />
+        <p className="mt-1 text-xs text-muted-foreground">
+          {row.original.courseTitle}
         </p>
-        <p className="text-xs text-muted-foreground">{row.original.courseTitle}</p>
       </div>
     ),
   },
@@ -59,19 +76,5 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
-  },
-  {
-    id: "action",
-    header: () => <span className="flex justify-end pr-2">Action</span>,
-    cell: ({ row }) => (
-      <div className="flex justify-end">
-        <Button variant="outline" asChild>
-          <Link href={`/program-chair/review-queue/${row.original.id}`}>
-            Review
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </Button>
-      </div>
-    ),
   },
 ];

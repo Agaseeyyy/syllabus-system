@@ -9,7 +9,7 @@ import { getRepositoryPreview } from "@/modules/repository/data/get-repository-p
 import { getRepositories } from "@/modules/repository/data/get-repositories";
 
 export const metadata: Metadata = {
-  title: "Repository",
+  title: "Repository | Program Chair",
   description: "View an archived syllabus record.",
 };
 

@@ -1,3 +1,4 @@
+import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
@@ -5,10 +6,12 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default function RepositoryDetailLayout({ children }: Props) {
+export default async function RepositoryDetailLayout({ children }: Props) {
+  const queue = await getReviewQueue().catch(() => null);
+  const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
+
   return (
     <SidebarProvider
-      defaultOpen={false}
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",
@@ -16,7 +19,7 @@ export default function RepositoryDetailLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <ProgramChairSidebar variant="inset" />
+      <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

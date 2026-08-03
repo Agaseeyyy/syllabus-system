@@ -147,6 +147,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                 onClick={() => onEdit(course)}
                 className="size-7 p-0 rounded-md hover:bg-muted"
                 title="Edit Course"
+                aria-label="Edit Course"
               >
                 <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
               </Button>
@@ -156,6 +157,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                 variant="ghost"
                 disabled={course.curriculum.length === 0}
                 title={course.curriculum.length === 0 ? "No curricula mapped" : "Assign Instructors"}
+                aria-label={course.curriculum.length === 0 ? "No curricula mapped" : "Assign Instructors"}
                 onClick={() => onAssign?.(course)}
                 className="size-7 p-0 rounded-md hover:bg-muted"
               >

@@ -10,6 +10,7 @@ export type ReviewQueueStatsData = {
   pendingCount: number;
   underRevisionCount: number;
   approvedYtdCount: number;
+  draftCount: number;
 };
 
 export type GetReviewQueueResult =
@@ -100,6 +101,7 @@ export const getReviewQueue = cache(async (): Promise<GetReviewQueueResult> => {
       pendingCount: syllabi.filter((s) => s.status === "PENDING").length,
       underRevisionCount: syllabi.filter((s) => s.status === "REVISION").length,
       approvedYtdCount: syllabi.filter((s) => s.status === "APPROVED").length,
+      draftCount: syllabi.filter((s) => s.status === "DRAFT").length,
     };
 
     return { ok: true, data: { items, stats } };

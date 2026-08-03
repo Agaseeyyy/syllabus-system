@@ -74,7 +74,7 @@ export function ProgramChairWorkspaceHeader({
 
           <div className="relative">
             <WorkspacePanelSheet
-              title="Review Requirements"
+              title="Review Comments"
               triggerAriaLabel="Open review panel"
             >
               <WorkspacePanelContent

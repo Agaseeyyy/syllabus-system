@@ -13,37 +13,39 @@ interface ComplianceStat {
   dotColor: string;
 }
 
+export type { ComplianceStat };
+
 interface ProgramComplianceCardProps {
   compliancePercentage?: number;
   stats?: ComplianceStat[];
 }
 
-// ─── Default mock data (replace with real data when connected) ────────────────
+// ─── Default mock data (fallback only — dashboard passes real stats) ──────────
 
 const DEFAULT_STATS: ComplianceStat[] = [
   {
     label: "Approved",
-    percentage: 65,
+    percentage: 0,
     color: "text-chart-2",
     dotColor: "bg-chart-2",
   },
   {
     label: "Pending",
-    percentage: 20,
+    percentage: 0,
     color: "text-chart-3",
     dotColor: "bg-chart-3",
   },
   {
-    label: "Drafting",
-    percentage: 10,
-    color: "text-chart-1",
-    dotColor: "bg-chart-1",
+    label: "Draft",
+    percentage: 0,
+    color: "text-muted-foreground",
+    dotColor: "bg-muted-foreground",
   },
   {
-    label: "Missing",
-    percentage: 5,
-    color: "text-destructive",
-    dotColor: "bg-destructive",
+    label: "Under Revision",
+    percentage: 0,
+    color: "text-chart-1",
+    dotColor: "bg-chart-1",
   },
 ];
 
@@ -51,12 +53,23 @@ const DEFAULT_STATS: ComplianceStat[] = [
 
 export function ProgramComplianceCard({
   compliancePercentage,
-  stats = DEFAULT_STATS,
+  stats,
 }: ProgramComplianceCardProps) {
-  // Compliance is derived from the breakdown: everything that is not "Missing".
+  const resolvedStats = stats && stats.length > 0 ? stats : DEFAULT_STATS;
+  const total = resolvedStats.reduce((sum, s) => sum + s.percentage, 0);
+
+  // Compliance is the share of syllabi that are approved.
   const derivedCompliance =
     compliancePercentage ??
-    (100 - (stats.find((s) => s.label === "Missing")?.percentage ?? 0));
+    (total > 0
+      ? Math.round(
+          (resolvedStats.find((s) => s.label === "Approved")?.percentage ?? 0) /
+            total *
+            100,
+        )
+      : 0);
+
+  const usingFallback = !stats || stats.length === 0;
 
   return (
     <ProgramChairDashboardCard
@@ -67,7 +80,7 @@ export function ProgramComplianceCard({
           <DonutChart percentage={derivedCompliance} />
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
-            {stats.map((stat) => (
+            {resolvedStats.map((stat) => (
               <div key={stat.label} className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
@@ -84,9 +97,11 @@ export function ProgramComplianceCard({
             ))}
           </div>
 
-          <p className="mt-2 text-center text-xs text-muted-foreground/60">
-            Sample Data
-          </p>
+          {usingFallback && process.env.NODE_ENV === "development" && (
+            <p className="mt-2 text-center text-xs text-muted-foreground/60">
+              Sample Data
+            </p>
+          )}
     </ProgramChairDashboardCard>
   );
 }

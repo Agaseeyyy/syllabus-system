@@ -14,17 +14,26 @@ export const metadata: Metadata = {
     "Manage syllabus approvals and feedback from faculty submissions.",
 };
 
-export default function ReviewQueuePage() {
+export default function ReviewQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ faculty?: string }>;
+}) {
   return (
     <AppPageShell>
       <Suspense fallback={<ReviewQueueSkeleton />}>
-        <ReviewQueueContent />
+        <ReviewQueueContent searchParams={searchParams} />
       </Suspense>
     </AppPageShell>
   );
 }
 
-async function ReviewQueueContent() {
+async function ReviewQueueContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ faculty?: string }>;
+}) {
+  const { faculty } = await searchParams;
   const result = await getReviewQueue();
 
   if (!result.ok) {
@@ -47,6 +56,13 @@ async function ReviewQueueContent() {
 
   const { items, stats } = result.data;
 
+  const facultyFilter = faculty?.trim() || null;
+  const filteredItems = facultyFilter
+    ? items.filter(
+        (item) => item.facultyName.toLowerCase() === facultyFilter.toLowerCase(),
+      )
+    : items;
+
   return (
     <ReviewQueueAnimatedLayout
       stats={
@@ -55,7 +71,13 @@ async function ReviewQueueContent() {
           approvedYtdCount={stats.approvedYtdCount}
         />
       }
-      table={<PendingApprovalsTable items={items} newCount={items.length} />}
+      table={
+        <PendingApprovalsTable
+          items={filteredItems}
+          newCount={filteredItems.length}
+          facultyFilter={facultyFilter}
+        />
+      }
     />
   );
 }

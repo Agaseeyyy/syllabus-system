@@ -24,6 +24,7 @@ import { RefreshCw } from "lucide-react";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { type ReviewQueueItem } from "@/modules/review/types/queue";
 import { columns } from "@/modules/review/utils/pending-approvals-columns";
@@ -31,6 +32,7 @@ import { columns } from "@/modules/review/utils/pending-approvals-columns";
 interface PendingApprovalsTableProps {
   items?: ReviewQueueItem[];
   newCount?: number;
+  facultyFilter?: string | null;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -38,6 +40,7 @@ interface PendingApprovalsTableProps {
 export function PendingApprovalsTable({
   items = [],
   newCount = 0,
+  facultyFilter = null,
 }: PendingApprovalsTableProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -114,6 +117,20 @@ export function PendingApprovalsTable({
                 </Tooltip>
               </div>
             </div>
+            {facultyFilter ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+                <span className="text-foreground">
+                  Showing syllabi for{" "}
+                  <span className="font-medium">{facultyFilter}</span>
+                </span>
+                <Link
+                  href="/program-chair/review-queue"
+                  className="text-xs font-medium text-primary hover:text-primary/80"
+                >
+                  Clear filter
+                </Link>
+              </div>
+            ) : null}
             <InputGroup className="w-full lg:w-80">
               <InputGroupAddon>
                 <InputGroupText>
