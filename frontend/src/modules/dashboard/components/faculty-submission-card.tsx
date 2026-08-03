@@ -7,7 +7,7 @@ import { ProgramChairSubmissionProgress } from "@/shared/components/misc/program
 import Link from "next/link";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import { motion } from "motion/react";
-import { DEFAULT_FACULTY, type FacultyMember as FacultySubmissionMember } from "../data/mock/faculty-submission";
+import type { FacultySubmissionMember } from "../data/get-program-chair-dashboard";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,9 +17,7 @@ interface FacultySubmissionCardProps {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function FacultySubmissionCard({
-  faculty = DEFAULT_FACULTY,
-}: FacultySubmissionCardProps) {
+export function FacultySubmissionCard({ faculty }: FacultySubmissionCardProps) {
   return (
     <ProgramChairDashboardCard
       title="Faculty Submission Progress"
@@ -34,20 +32,23 @@ export function FacultySubmissionCard({
       }
       contentClassName="flex flex-1 flex-col gap-0 pb-4"
     >
-      <motion.div
-        variants={staggerContainer}
-        initial="hidden"
-        animate="visible"
-        className="flex flex-col divide-y divide-border"
-      >
-        {faculty.map((member) => (
-          <FacultySubmissionRow key={member.id} member={member} />
-        ))}
-      </motion.div>
-      {process.env.NODE_ENV === "development" && (
-        <p className="mt-auto pt-2 text-center text-xs text-muted-foreground/60">
-          Sample Data
-        </p>
+      {faculty && faculty.length > 0 ? (
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="flex flex-col divide-y divide-border"
+        >
+          {faculty.map((member) => (
+            <FacultySubmissionRow key={member.id} member={member} />
+          ))}
+        </motion.div>
+      ) : (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-sm text-muted-foreground">
+            No faculty data available.
+          </p>
+        </div>
       )}
     </ProgramChairDashboardCard>
   );

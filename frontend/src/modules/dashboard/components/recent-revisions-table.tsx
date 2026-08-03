@@ -7,15 +7,12 @@ import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 
 import { columns, type SyllabusRevision } from "./recent-revisions-table/columns";
-import { DEFAULT_REVISIONS } from "../data/mock/recent-revisions";
 
 interface RecentRevisionsTableProps {
   revisions?: SyllabusRevision[];
 }
 
-export function RecentRevisionsTable({
-  revisions = DEFAULT_REVISIONS,
-}: RecentRevisionsTableProps) {
+export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTableProps) {
   return (
     <motion.div
       variants={cardItem}
@@ -34,7 +31,7 @@ export function RecentRevisionsTable({
         <DataTable
           columns={columns}
           data={revisions}
-          emptyLabel="No pending revisions."
+          emptyLabel="No recent revisions."
           pageSize={5}
           animateRows
           paginationLabel={(s, e, t) =>
@@ -42,11 +39,6 @@ export function RecentRevisionsTable({
           }
         />
       </DataTableCard>
-      {process.env.NODE_ENV === "development" && (
-        <div className="mx-4 mb-2 rounded-md border border-dashed border-muted-foreground/20 bg-muted/30 px-3 py-1.5 text-center text-xs text-muted-foreground/60">
-          Showing sample data
-        </div>
-      )}
     </motion.div>
   );
 }

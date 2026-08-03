@@ -7,7 +7,7 @@ import { ProgramChairDashboardCard } from "@/modules/dashboard/components/progra
 import { ProgramComplianceCard } from "@/modules/dashboard/components/program-compliance-card";
 import type { ComplianceStat } from "@/modules/dashboard/components/program-compliance-card";
 import { RecentRevisionsTable } from "@/modules/dashboard/components/recent-revisions-table";
-import type { SyllabusRevision } from "@/modules/dashboard/components/recent-revisions-table/columns";
+import { getProgramChairDashboard } from "@/modules/dashboard/data/get-program-chair-dashboard";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 
 function buildComplianceStats(stats: {
@@ -53,23 +53,10 @@ function buildComplianceStats(stats: {
 }
 
 export default async function ProgramChairDashboard() {
-  const queue = await getReviewQueue().catch(() => null);
-
-  const revisions: SyllabusRevision[] = [];
-
-  if (queue?.ok) {
-    for (const item of queue.data.items) {
-      revisions.push({
-        id: item.id,
-        course: `${item.courseCode} - ${item.courseTitle}`,
-        faculty: item.facultyName,
-        lastModified: item.submissionDate,
-        status: "Pending Review",
-        actionLabel: "Review",
-        actionHref: `/program-chair/review-queue/${item.id}`,
-      });
-    }
-  }
+  const [queue, dashboard] = await Promise.all([
+    getReviewQueue().catch(() => null),
+    getProgramChairDashboard().catch(() => null),
+  ]);
 
   const complianceStats = queue?.ok
     ? buildComplianceStats(queue.data.stats)
@@ -80,8 +67,16 @@ export default async function ProgramChairDashboard() {
       <ProgramChairDashboardAnimatedLayout
         repositoryCard={<CourseRepositoryCard />}
         complianceCard={<ProgramComplianceCard stats={complianceStats} />}
-        facultyCard={<FacultySubmissionCard />}
-        revisionsTable={<RecentRevisionsTable revisions={revisions} />}
+        facultyCard={
+          <FacultySubmissionCard
+            faculty={dashboard?.ok ? dashboard.data.faculty : undefined}
+          />
+        }
+        revisionsTable={
+          <RecentRevisionsTable
+            revisions={dashboard?.ok ? dashboard.data.revisions : undefined}
+          />
+        }
       />
     </AppPageShell>
   );
