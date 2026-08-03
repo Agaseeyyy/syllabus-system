@@ -69,39 +69,31 @@ export function ProgramComplianceCard({
         )
       : 0);
 
-  const usingFallback = !stats || stats.length === 0;
-
   return (
     <ProgramChairDashboardCard
       title="Program Compliance"
       description="Current semester syllabus status overview."
       contentClassName="flex flex-1 flex-col items-center justify-between gap-6 pb-6"
     >
-          <DonutChart percentage={derivedCompliance} />
+      <DonutChart percentage={derivedCompliance} />
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
-            {resolvedStats.map((stat) => (
-              <div key={stat.label} className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={cn("size-2 rounded-full shrink-0", stat.dotColor)}
-                  />
-                  <span className="text-xs text-muted-foreground truncate">
-                    {stat.label}
-                  </span>
-                </div>
-                <span className={cn("text-xs font-semibold shrink-0", stat.color)}>
-                  {stat.percentage}%
-                </span>
-              </div>
-            ))}
+      <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
+        {resolvedStats.map((stat) => (
+          <div key={stat.label} className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={cn("size-2 rounded-full shrink-0", stat.dotColor)}
+              />
+              <span className="text-xs text-muted-foreground truncate">
+                {stat.label}
+              </span>
+            </div>
+            <span className={cn("text-xs font-semibold shrink-0", stat.color)}>
+              {stat.percentage}%
+            </span>
           </div>
-
-          {usingFallback && process.env.NODE_ENV === "development" && (
-            <p className="mt-2 text-center text-xs text-muted-foreground/60">
-              Sample Data
-            </p>
-          )}
+        ))}
+      </div>
     </ProgramChairDashboardCard>
   );
 }
