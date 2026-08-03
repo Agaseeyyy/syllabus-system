@@ -114,40 +114,44 @@ export function useSyllabiColumns({
     {
       id: "actions",
       header: "ACTIONS",
-      cell: ({ row }) => (
-        <ActionMenu
-          items={[
-            {
-              type: "item",
-              label: "View Details",
-              icon: Eye,
-              onClick: () =>
-                router.push(`/instructors/syllabi-list/${row.original.id}`),
-            },
-            {
-              type: "item",
-              label: "Edit",
-              icon: Pencil,
-              onClick: () =>
-                router.push(`/instructors/syllabi-list/${row.original.id}`),
-            },
-            { type: "separator" },
-            {
-              type: "item",
-              label: "Add to Repository",
-              icon: ArchiveIcon,
-              onClick: () => onArchiveClick(row.original.id),
-            },
-            {
-              type: "item",
-              label: "Delete",
-              icon: Trash2,
-              variant: "destructive",
-              onClick: () => onDeleteClick(row.original.id),
-            },
-          ]}
-        />
-      ),
+      cell: ({ row }) => {
+        const uiStatus = toUiSyllabusStatus(row.original.status);
+        const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
+        const primaryLabel =
+          uiStatus === "Draft"
+            ? "Edit"
+            : uiStatus === "Revision Needed"
+              ? "Revise"
+              : "View";
+
+        return (
+          <ActionMenu
+            items={[
+              {
+                type: "item",
+                label: primaryLabel,
+                icon: editable ? Pencil : Eye,
+                onClick: () =>
+                  router.push(`/instructors/syllabi-list/${row.original.id}`),
+              },
+              { type: "separator" },
+              {
+                type: "item",
+                label: "Add to Repository",
+                icon: ArchiveIcon,
+                onClick: () => onArchiveClick(row.original.id),
+              },
+              {
+                type: "item",
+                label: "Delete",
+                icon: Trash2,
+                variant: "destructive",
+                onClick: () => onDeleteClick(row.original.id),
+              },
+            ]}
+          />
+        );
+      },
       enableSorting: false,
       enableHiding: false,
     },

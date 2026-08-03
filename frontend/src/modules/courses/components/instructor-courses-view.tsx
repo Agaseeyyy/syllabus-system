@@ -95,7 +95,7 @@ export function InstructorCoursesView({
                 <div className="flex items-center justify-between">
                   <CourseCodeBadge code={course.courseCode} color="secondary" />
                   <span className="text-xs text-muted-foreground font-mono">
-                    {course.units} {course.units === 1 ? "Unit" : "Units"}
+                    {course.units} {course.units === 1 ? "unit" : "units"}
                   </span>
                 </div>
                 <div>
@@ -143,7 +143,7 @@ export function InstructorCoursesView({
               <div className="flex items-center justify-between">
                 <CourseCodeBadge code={course.courseCode} color="secondary" />
                 <span className="text-xs text-muted-foreground font-mono font-medium">
-                  {course.units} {course.units === 1 ? "Unit" : "Units"}
+                  {course.units} {course.units === 1 ? "unit" : "units"}
                 </span>
               </div>
 

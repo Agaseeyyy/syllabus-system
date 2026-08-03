@@ -86,12 +86,13 @@ export function AppSidebar({
             <SidebarMenuButton asChild size="lg">
               <Link href="/">
                 {brand.type === "image" ? (
-                  <div className="flex aspect-square w-auto items-center justify-center rounded-lg">
+                  <div className="flex size-8 items-center justify-center rounded-lg">
                     <Image
                       src={brand.src}
                       alt={brand.alt}
                       width={32}
                       height={32}
+                      className="size-8"
                       loading="lazy"
                     />
                   </div>

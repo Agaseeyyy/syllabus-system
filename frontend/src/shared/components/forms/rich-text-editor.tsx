@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   Bold,
@@ -58,7 +57,6 @@ export function RichTextEditor({
         maxIndent: 8,
         minIndent: 0,
       }),
-      Underline,
       Placeholder.configure({
         placeholder,
       }),

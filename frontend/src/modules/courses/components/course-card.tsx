@@ -36,7 +36,7 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
           </CardTitle>
 
           <CardDescription className="text-xs">
-            {course.units} {course.units === 1 ? "Unit" : "Units"}
+            {course.units} {course.units === 1 ? "unit" : "units"}
           </CardDescription>
         </CardHeader>
 
