@@ -12,7 +12,6 @@ import {
 } from "@tabler/icons-react";
 
 import type {
-  ReviewQueueItem,
   ReviewQueueStatus,
 } from "@/modules/review/types/queue";
 import type {
@@ -81,88 +80,6 @@ export const REVIEW_QUEUE_STAT_CONFIGS: StatConfig[] = [
     cardClass: "bg-chart-2/10 border-chart-2/20",
     iconBgClass: "bg-chart-2/20",
     iconColorClass: "text-chart-2",
-  },
-];
-
-// ─── Default Pending Approvals ────────────────────────────────────────────────
-
-export const DEFAULT_PENDING_APPROVALS: ReviewQueueItem[] = [
-  {
-    id: "1",
-    facultyName: "Dr. R. Alcantara",
-    facultyPosition: "Assoc. Professor",
-    facultyInitials: "RA",
-    courseCode: "CS 401",
-    courseTitle: "Software Engineering 2",
-    submissionDate: "Oct 24, 2023",
-    submissionTime: "10:45 AM",
-    status: "Pending Review",
-  },
-  {
-    id: "2",
-    facultyName: "Prof. M. Cruz",
-    facultyPosition: "Instructor I",
-    facultyInitials: "MC",
-    courseCode: "IT 102",
-    courseTitle: "Computer Programming 1",
-    submissionDate: "Oct 23, 2023",
-    submissionTime: "04:20 PM",
-    status: "Re-submission",
-  },
-  {
-    id: "3",
-    facultyName: "Prof. J. Santos",
-    facultyPosition: "Asst. Professor",
-    facultyInitials: "JS",
-    courseCode: "CS 101",
-    courseTitle: "Intro to Computing",
-    submissionDate: "Oct 23, 2023",
-    submissionTime: "09:15 AM",
-    status: "Pending Review",
-  },
-  {
-    id: "4",
-    facultyName: "Prof. A. David",
-    facultyPosition: "Instructor II",
-    facultyInitials: "AD",
-    courseCode: "IS 201",
-    courseTitle: "Database Management",
-    submissionDate: "Oct 22, 2023",
-    submissionTime: "02:30 PM",
-    status: "Pending Review",
-  },
-  {
-    id: "5",
-    facultyName: "Prof. G. Lim",
-    facultyPosition: "Senior Lecturer",
-    facultyInitials: "GL",
-    courseCode: "ITE 305",
-    courseTitle: "Systems Integration",
-    submissionDate: "Oct 21, 2023",
-    submissionTime: "11:00 AM",
-    status: "Escalated",
-  },
-  {
-    id: "6",
-    facultyName: "Dr. R. Alcantara",
-    facultyPosition: "Assoc. Professor",
-    facultyInitials: "RA",
-    courseCode: "CS 402",
-    courseTitle: "Software Engineering 3",
-    submissionDate: "Oct 20, 2023",
-    submissionTime: "08:30 AM",
-    status: "Pending Review",
-  },
-  {
-    id: "7",
-    facultyName: "Prof. M. Cruz",
-    facultyPosition: "Instructor I",
-    facultyInitials: "MC",
-    courseCode: "IT 103",
-    courseTitle: "Computer Programming 2",
-    submissionDate: "Oct 19, 2023",
-    submissionTime: "01:15 PM",
-    status: "Re-submission",
   },
 ];
 
