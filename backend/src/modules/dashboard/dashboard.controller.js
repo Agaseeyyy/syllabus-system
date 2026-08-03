@@ -12,6 +12,17 @@ async function instructorDashboard(req, res, next) {
   }
 }
 
+async function programChairDashboard(req, res, next) {
+  try {
+    const dashboard = await dashboardService.programChairDashboard();
+
+    res.json(dashboard);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   instructorDashboard,
+  programChairDashboard,
 };

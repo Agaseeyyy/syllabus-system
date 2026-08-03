@@ -1,4 +1,5 @@
 const { calculateContentCompletion } = require("./utils/completion");
+const { listUsers } = require("../users/users.service");
 const { prisma } = require("../../config/db");
 
 async function instructorDashboard({ userId }) {
@@ -49,6 +50,49 @@ async function instructorDashboard({ userId }) {
   }));
 }
 
+async function programChairDashboard() {
+  const [faculty, recentRevisions] = await Promise.all([
+    listUsers("INSTRUCTOR"),
+    prisma.syllabus.findMany({
+      where: {
+        OR: [{ archived: null }, { archived: false }],
+      },
+      select: {
+        id: true,
+        status: true,
+        updatedAt: true,
+        courses: {
+          select: {
+            courseCode: true,
+            title: true,
+          },
+        },
+        instructors: {
+          select: { name: true },
+          take: 1,
+        },
+      },
+      orderBy: {
+        updatedAt: "desc",
+      },
+      take: 8,
+    }),
+  ]);
+
+  return {
+    faculty,
+    recentRevisions: recentRevisions.map((syllabus) => ({
+      id: syllabus.id,
+      status: syllabus.status,
+      courseCode: syllabus.courses.courseCode,
+      courseTitle: syllabus.courses.title,
+      facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
+      updatedAt: syllabus.updatedAt.toISOString(),
+    })),
+  };
+}
+
 module.exports = {
   instructorDashboard,
+  programChairDashboard,
 };

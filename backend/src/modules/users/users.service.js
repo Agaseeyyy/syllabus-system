@@ -1,10 +1,89 @@
 const { prisma } = require("../../config/db");
 
 async function listUsers(role) {
+  if (role === "INSTRUCTOR") {
+    return listInstructorsWithStats();
+  }
+
   return prisma.user.findMany({
     where: role ? { role } : undefined,
     select: { id: true, name: true, email: true, role: true },
     orderBy: { name: "asc" },
+  });
+}
+
+async function listInstructorsWithStats() {
+  const instructors = await prisma.user.findMany({
+    where: { role: "INSTRUCTOR" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      title: true,
+      curriculumCourseAssignments: {
+        select: {
+          courseId: true,
+          curriculumId: true,
+          course: { select: { courseCode: true } },
+        },
+        orderBy: { course: { courseCode: "asc" } },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const courseIds = [
+    ...new Set(
+      instructors.flatMap((instructor) =>
+        instructor.curriculumCourseAssignments.map((assignment) => assignment.courseId),
+      ),
+    ),
+  ];
+  const curriculumIds = [
+    ...new Set(
+      instructors.flatMap((instructor) =>
+        instructor.curriculumCourseAssignments.map((assignment) => assignment.curriculumId),
+      ),
+    ),
+  ];
+
+  const approvedSyllabi = await prisma.syllabus.findMany({
+    where: {
+      status: "APPROVED",
+      courseId: { in: courseIds },
+      curriculumId: { in: curriculumIds },
+    },
+    select: { courseId: true, curriculumId: true },
+  });
+
+  const approvedPairs = new Set(
+    approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.curriculumId}`),
+  );
+
+  return instructors.map((instructor) => {
+    const assignedCourses = [
+      ...new Set(
+        instructor.curriculumCourseAssignments.map((assignment) => assignment.course.courseCode),
+      ),
+    ];
+    const totalCourses = assignedCourses.length;
+    const approvedCount = instructor.curriculumCourseAssignments.filter(
+      (assignment) => approvedPairs.has(`${assignment.courseId}:${assignment.curriculumId}`),
+    ).length;
+    const progress = totalCourses === 0 ? 0 : Math.round((approvedCount / totalCourses) * 100);
+
+    return {
+      id: instructor.id,
+      name: instructor.name,
+      email: instructor.email,
+      role: instructor.role,
+      title: instructor.title,
+      assignedCourses,
+      totalCourses,
+      approvedCount,
+      progress,
+    };
   });
 }
 
