@@ -12,7 +12,7 @@ import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { cardItem } from "@/shared/lib/animations";
 import { Separator } from "@/shared/components/ui/separator";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 import { RepositoryCardActions } from "./repository-card-actions";
 import { RepositoryCardFooter } from "./repository-card-footer";
@@ -24,6 +24,11 @@ type RepositoryCardProps = {
 
 export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
   const router = useRouter();
+  const pathname = usePathname();
+
+  const basePrefix = pathname.startsWith("/program-chair")
+    ? "/program-chair/repository"
+    : "/instructors/repository";
 
   return (
     <InteractiveCard
@@ -39,7 +44,11 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
             <CourseCodeBadge code={item.courseCode} color="secondary" />
           </CardDescription>
           <CardAction>
-            <RepositoryCardActions item={item} candidates={candidates} />
+            <RepositoryCardActions
+              item={item}
+              candidates={candidates}
+              basePrefix={basePrefix}
+            />
           </CardAction>
 
           {/* ── Course title ── */}
@@ -64,7 +73,7 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
         {/* ── Footer ── */}
         <RepositoryCardFooter
           item={item}
-          onView={() => router.push(`/instructors/repository/${item.id}`)}
+          onView={() => router.push(`${basePrefix}/${item.id}`)}
         />
       </Card>
     </InteractiveCard>

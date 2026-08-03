@@ -4,7 +4,7 @@ import { ArchiveGrid } from "@/modules/repository/components/repository-grid";
 import { getRepositoryItems } from "@/modules/repository/data/get-repository-items";
 
 export const metadata: Metadata = {
-  title: "Repository",
+  title: "Repository | Program Chair",
   description: "View all past syllabi for reference",
 };
 

@@ -10,9 +10,9 @@ import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawe
 import { useCourseFilters } from "@/modules/courses/hooks/use-course-filters";
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
+import { StatCard } from "@/shared/components/data-display/stat-card";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -61,41 +61,32 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Overview Stats Bento Tiles */}
+      {/* Overview Stats Tiles */}
       <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-3">
-<Card className="bg-card/40 border">
-           <CardContent className="p-4 flex items-center gap-4">
-             <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
-               <BookOpen className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Courses</p>
-              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.totalCourses}</h4>
-            </div>
-          </CardContent>
-        </Card>
-<Card className="bg-card/40 border">
-           <CardContent className="p-4 flex items-center gap-4">
-             <div className="rounded-xl bg-primary/5 text-primary size-10 flex items-center justify-center border border-primary/10">
-               <GraduationCap className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Curricula</p>
-              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.totalCurricula}</h4>
-            </div>
-          </CardContent>
-        </Card>
-<Card className="bg-card/40 border">
-           <CardContent className="p-4 flex items-center gap-4">
-             <div className="rounded-xl bg-chart-3/5 text-chart-3 size-10 flex items-center justify-center border border-chart-3/10">
-               <Users className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Unassigned Courses</p>
-              <h4 className="text-2xl font-bold tracking-tight text-foreground mt-0.5">{stats.unassigned}</h4>
-            </div>
-          </CardContent>
-        </Card>
+        <StatCard
+          value={stats.totalCourses}
+          label="Total Courses"
+          icon={BookOpen}
+          cardClassName="bg-card/40 border"
+          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+          iconClassName="text-primary"
+        />
+        <StatCard
+          value={stats.totalCurricula}
+          label="Total Curricula"
+          icon={GraduationCap}
+          cardClassName="bg-card/40 border"
+          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+          iconClassName="text-primary"
+        />
+        <StatCard
+          value={stats.unassigned}
+          label="Unassigned Courses"
+          icon={Users}
+          cardClassName="bg-card/40 border"
+          iconContainerClassName="bg-chart-3/5 text-chart-3 border border-chart-3/10"
+          iconClassName="text-chart-3"
+        />
       </div>
 
       {/* Filter Toolbar */}

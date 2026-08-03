@@ -1,20 +1,28 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { cardItem } from "@/shared/lib/animations";
 import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
-import { DataTable } from "@/shared/components/data-display/data-table";
-import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import { ArrowUpDown, Search } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/shared/components/ui/input-group";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
+import { DataTable } from "@/shared/components/data-display/data-table";
+import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { useRouter } from "next/navigation";
 
 import { type ReviewQueueItem } from "@/modules/review/types/queue";
@@ -32,6 +40,27 @@ export function PendingApprovalsTable({
   newCount = 0,
 }: PendingApprovalsTableProps) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [sortDesc, setSortDesc] = useState(false);
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let result = items;
+    if (q) {
+      result = items.filter(
+        (item) =>
+          item.facultyName.toLowerCase().includes(q) ||
+          item.courseCode.toLowerCase().includes(q) ||
+          item.courseTitle.toLowerCase().includes(q),
+      );
+    }
+    if (sortDesc) {
+      result = [...result].sort(
+        (a, b) => b.submissionDate.localeCompare(a.submissionDate),
+      );
+    }
+    return result;
+  }, [items, query, sortDesc]);
 
   return (
     <motion.div variants={cardItem}>
@@ -53,28 +82,59 @@ export function PendingApprovalsTable({
                 ) : null}
               </div>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Refresh"
-                    onClick={() => router.refresh()}
-                  >
-                    <RefreshCw />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent sideOffset={8}>Refresh</TooltipContent>
-              </Tooltip>
+              <div className="flex items-center gap-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Sort by submission date"
+                      onClick={() => setSortDesc((v) => !v)}
+                      className={sortDesc ? "text-primary" : undefined}
+                    >
+                      <ArrowUpDown />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent sideOffset={8}>
+                    {sortDesc ? "Oldest first" : "Newest first"}
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Refresh"
+                      onClick={() => router.refresh()}
+                    >
+                      <RefreshCw />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent sideOffset={8}>Refresh</TooltipContent>
+                </Tooltip>
+              </div>
             </div>
+            <InputGroup className="w-full lg:w-80">
+              <InputGroupAddon>
+                <InputGroupText>
+                  <Search />
+                </InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Search by faculty or course..."
+                aria-label="Search queue"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </InputGroup>
           </div>
         }
       >
         <DataTable
           columns={columns}
-          data={items}
+          data={filteredItems}
           emptyLabel="No syllabi awaiting review."
-          pageSize={5}
+          pageSize={10}
           animateRows
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
         />

@@ -4,6 +4,7 @@ import { Eye } from "lucide-react";
 import type { CurriculumOption } from "@/modules/courses/types/curriculum";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
+import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/lib/animations";
@@ -26,9 +27,7 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
       <Card className="h-fit border-t-4 border-t-chart-2 flex flex-col justify-between">
         <CardHeader className="p-4 pb-2 gap-2">
           <CardDescription className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
-              ACTIVE
-            </span>
+            <StatusBadge status="Active" />
             <span className="text-xs font-mono text-muted-foreground">
               Program Curriculum
             </span>

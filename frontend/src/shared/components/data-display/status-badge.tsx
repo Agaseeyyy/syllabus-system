@@ -65,9 +65,9 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
     label: "Pending Review",
   },
   "Re-submission": {
-    icon: <IconPencil className="size-3 shrink-0" />,
-    className: "bg-primary/10 border-primary/30 text-primary",
-    label: "Re-submission",
+    icon: <IconAlertCircle className="size-3 shrink-0" />,
+    className: "bg-destructive/10 border-destructive/30 text-destructive",
+    label: "Revision Needed",
   },
   Escalated: {
     icon: <IconAlertCircle className="size-3 shrink-0" />,
@@ -77,7 +77,7 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
   "Revision Req.": {
     icon: <IconAlertCircle className="size-3 shrink-0" />,
     className: "bg-destructive/10 border-destructive/30 text-destructive",
-    label: "Revision Req.",
+    label: "Revision Needed",
   },
   "Revision Needed": {
     icon: <IconAlertCircle className="size-3 shrink-0" />,

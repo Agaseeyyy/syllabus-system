@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import AdminCoursesPage from "@/modules/courses/components/admin-courses-page";
 
 export const metadata: Metadata = {
-  title: "Courses",
+  title: "Courses | Program Chair",
   description: "Manage courses and curricula",
 };
 

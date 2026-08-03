@@ -77,8 +77,9 @@ export function ProgramChairReviewWorkspace({
     })
       .then(async (res) => {
         if (!res.ok) {
-          const text = await res.text().catch(() => res.statusText);
-          setPdfError(`Failed to generate preview: ${res.status} ${text.slice(0, 300)}`);
+          setPdfError(
+            "Unable to generate the document preview. Please try again.",
+          );
           return;
         }
         const buffer = await res.arrayBuffer();

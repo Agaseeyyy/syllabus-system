@@ -77,7 +77,7 @@ export const REVIEW_QUEUE_STAT_CONFIGS: StatConfig[] = [
   },
   {
     icon: IconCircleCheck,
-    label: "Approved",
+    label: "Approved (YTD)",
     cardClass: "bg-chart-2/10 border-chart-2/20",
     iconBgClass: "bg-chart-2/20",
     iconColorClass: "text-chart-2",

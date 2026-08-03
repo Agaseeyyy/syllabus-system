@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/shared/components/misc/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/shared/components/misc/program-chair-submission-progress";
 import type { FacultyMember } from "@/shared/types/faculty";
+import Link from "next/link";
 
 function FacultyCourses({
   assignedCourses,
@@ -82,7 +83,9 @@ export const columns: ColumnDef<FacultyMember>[] = [
     header: () => <span className="flex justify-end pr-2">Action</span>,
     cell: () => (
       <div className="flex justify-end">
-        <Button variant="outline">View Syllabi</Button>
+        <Button variant="outline" asChild>
+          <Link href="/program-chair/review-queue">View Syllabi</Link>
+        </Button>
       </div>
     ),
   },

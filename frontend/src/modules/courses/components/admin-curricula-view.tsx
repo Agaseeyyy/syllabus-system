@@ -44,6 +44,7 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/lib/animations";
@@ -136,9 +137,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
       header: () => <div className="text-right">Status</div>,
       cell: () => (
         <div className="text-right">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
-            ACTIVE
-          </span>
+          <StatusBadge status="Active" />
         </div>
       ),
     },
@@ -309,8 +308,9 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
               <CurriculumCard
                 key={row.original.id}
                 curriculum={row.original}
-                onView={() => {
-                  // Action trigger (view details or programmatic view dialog)
+                onView={(curriculum) => {
+                  setEditTarget(curriculum);
+                  setCreateOpen(true);
                 }}
               />
             ))}

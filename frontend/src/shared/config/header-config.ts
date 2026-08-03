@@ -40,11 +40,11 @@ export const headerConfig: Record<
 
   // ─── Program Chair routes ──────────────────────────────────────────────────
   "/program-chair/dashboard": {
-    title: "Dashboard Overview",
-    description: "Here's what's happening today.",
+    title: "Dashboard",
+    description: "Overview of program compliance, faculty submissions, and recent syllabus revisions.",
   },
   "/program-chair/courses": {
-    title: "Courses & Curricula",
+    title: "Courses",
     description:
       "Manage academic course records, curriculum mappings, and instructor assignments.",
   },
@@ -57,7 +57,7 @@ export const headerConfig: Record<
     description: "Syllabi awaiting your review and approval.",
   },
   "/program-chair/repository": {
-    title: "Course Repository",
+    title: "Repository",
     description: "Master syllabi files for all courses in your program.",
   },
   "/program-chair/faculty": {

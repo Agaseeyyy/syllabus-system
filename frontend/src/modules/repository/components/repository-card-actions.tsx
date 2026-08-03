@@ -11,7 +11,7 @@ import { RepositoryCompareDialog } from "@/shared/components/misc/repository-com
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 
-export function useRepositoryCardActions(item: RepositoryItem) {
+export function useRepositoryCardActions(item: RepositoryItem, basePrefix: string) {
   const router = useRouter();
   const [compareOpen, setCompareOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -33,7 +33,7 @@ export function useRepositoryCardActions(item: RepositoryItem) {
         type: "item",
         label: "View",
         icon: Eye,
-        onClick: () => router.push(`/instructors/repository/${item.id}`),
+        onClick: () => router.push(`${basePrefix}/${item.id}`),
       },
       {
         type: "item",
@@ -52,7 +52,7 @@ export function useRepositoryCardActions(item: RepositoryItem) {
         },
       },
     ],
-    [item.id, router],
+    [item.id, router, basePrefix],
   );
 
   return {
@@ -69,11 +69,13 @@ export function useRepositoryCardActions(item: RepositoryItem) {
 type RepositoryCardActionsProps = {
   item: RepositoryItem;
   candidates: RepositoryItem[];
+  basePrefix: string;
 };
 
 export function RepositoryCardActions({
   item,
   candidates,
+  basePrefix,
 }: RepositoryCardActionsProps) {
   const {
     menuItems,
@@ -83,7 +85,7 @@ export function RepositoryCardActions({
     setDeleteOpen,
     formAction,
     isPending,
-  } = useRepositoryCardActions(item);
+  } = useRepositoryCardActions(item, basePrefix);
 
   return (
     <>
