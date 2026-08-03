@@ -8,6 +8,11 @@ import {
 import { Badge } from "@/shared/components/ui/badge";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -48,14 +53,19 @@ export function PendingApprovalsTable({
                 ) : null}
               </div>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Refresh"
-                onClick={() => router.refresh()}
-              >
-                <RefreshCw />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Refresh"
+                    onClick={() => router.refresh()}
+                  >
+                    <RefreshCw />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent sideOffset={8}>Refresh</TooltipContent>
+              </Tooltip>
             </div>
           </div>
         }

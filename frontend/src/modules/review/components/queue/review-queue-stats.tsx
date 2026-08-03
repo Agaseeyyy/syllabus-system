@@ -10,7 +10,6 @@ import { REVIEW_QUEUE_STAT_CONFIGS } from "@/modules/review/lib/constants";
 
 interface ReviewQueueStatsProps {
   pendingCount?: number;
-  underRevisionCount?: number;
   approvedYtdCount?: number;
 }
 
@@ -18,17 +17,16 @@ interface ReviewQueueStatsProps {
 
 export function ReviewQueueStats({
   pendingCount = 0,
-  underRevisionCount = 0,
   approvedYtdCount = 0,
 }: ReviewQueueStatsProps) {
-  const counts = [pendingCount, underRevisionCount, approvedYtdCount];
+  const counts = [pendingCount, approvedYtdCount];
 
   return (
     <motion.div
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
-      className="grid grid-cols-1 gap-4 @md/main:grid-cols-3"
+      className="grid grid-cols-1 gap-4 @md/main:grid-cols-2"
     >
       {REVIEW_QUEUE_STAT_CONFIGS.map((config, i) => (
         <motion.div

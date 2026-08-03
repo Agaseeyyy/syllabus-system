@@ -213,9 +213,9 @@ export function ProgramChairReviewWorkspace({
         draftComments={draftComments}
         onRemoveDraft={removeDraft}
         footer={
-          <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-3 py-2">
+          <div className="flex flex-col gap-2 border-t border-border bg-background px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-full bg-muted">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
                 <PencilIcon className="size-3.5 text-muted-foreground" />
               </div>
               <div className="min-w-0">

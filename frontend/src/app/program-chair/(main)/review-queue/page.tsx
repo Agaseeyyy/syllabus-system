@@ -52,7 +52,6 @@ async function ReviewQueueContent() {
       stats={
         <ReviewQueueStats
           pendingCount={stats.pendingCount}
-          underRevisionCount={stats.underRevisionCount}
           approvedYtdCount={stats.approvedYtdCount}
         />
       }

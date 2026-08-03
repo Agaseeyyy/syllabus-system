@@ -8,7 +8,6 @@ import {
 
 import {
   IconHourglass,
-  IconClipboardText,
   IconCircleCheck,
 } from "@tabler/icons-react";
 
@@ -75,13 +74,6 @@ export const REVIEW_QUEUE_STAT_CONFIGS: StatConfig[] = [
     cardClass: "bg-chart-3/10 border-chart-3/20",
     iconBgClass: "bg-chart-3/25",
     iconColorClass: "text-chart-3",
-  },
-  {
-    icon: IconClipboardText,
-    label: "Under Revision",
-    cardClass: "bg-primary/10 border-primary/20",
-    iconBgClass: "bg-primary/20",
-    iconColorClass: "text-primary",
   },
   {
     icon: IconCircleCheck,
@@ -196,48 +188,6 @@ export const DEAN_STAFF_CHECKLIST: WorkspaceChecklistItem[] = [
     id: "metadata",
     label: "Metadata Verification",
     description: "Header Control No. and Effective Date",
-  },
-];
-
-// ─── Program Chair Checklist ───────────────────────────────────────────────────
-
-export const PROGRAM_CHAIR_CHECKLIST: WorkspaceChecklistItem[] = [
-  {
-    id: "institutional",
-    label: "Institutional Information",
-    description:
-      "Vision, Mission, and Core Values match current academic year standards.",
-  },
-  {
-    id: "course",
-    label: "Course Information",
-    description:
-      "Course code, title, and prerequisites are valid against curriculum map.",
-  },
-  {
-    id: "outcomes",
-    label: "Learning Outcomes",
-    description:
-      "3 outcomes flagged for revision. Taxonomy levels may be too low for 3rd year.",
-    action: "Review Suggestions",
-    badge: "AI CHECK",
-  },
-  {
-    id: "curriculum",
-    label: "Curriculum Matrix",
-    description:
-      "Alignment between outcomes and assessment methods is consistent.",
-  },
-  {
-    id: "references",
-    label: "References",
-    description:
-      "Bibliography includes at least 3 sources from the last 5 years.",
-  },
-  {
-    id: "grading",
-    label: "Grading System",
-    description: "Pending verification of percentage breakdown.",
   },
 ];
 
