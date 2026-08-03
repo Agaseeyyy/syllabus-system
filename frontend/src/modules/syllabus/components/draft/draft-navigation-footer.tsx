@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ChevronLeftIcon, ChevronRightIcon, SaveIcon } from "lucide-react";
+
 import { Button } from "@/shared/components/ui/button";
 
 type DraftNavigationFooterProps = {
@@ -33,6 +35,7 @@ export function DraftNavigationFooter({
             onClick={onPrevious}
             disabled={!canGoPrevious}
           >
+            <ChevronLeftIcon data-icon="inline-start" />
             Previous
           </Button>
           {assistantTrigger}
@@ -45,8 +48,10 @@ export function DraftNavigationFooter({
             disabled={!canGoNext}
           >
             Next
+            <ChevronRightIcon data-icon="inline-end" />
           </Button>
           <Button type="button" onClick={onSave} disabled={isSaving}>
+            <SaveIcon data-icon="inline-start" />
             {isSaving
               ? "Saving..."
               : hasChanges

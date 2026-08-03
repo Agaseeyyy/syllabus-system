@@ -1,17 +1,16 @@
 "use client";
 
 import { Badge } from "@/shared/components/ui/badge";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/shared/components/ui/breadcrumb";
 import { Button } from "@/shared/components/ui/button";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
+import { EyeIcon, SaveIcon, SendIcon } from "lucide-react";
 import Link from "next/link";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
 import type { DownloadFormat } from "@/shared/types/download";
@@ -61,108 +60,129 @@ export function DraftHeader({
   const programNames = course.programs?.map((program) => program.id).join(", ");
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
-      <div className="flex items-center gap-2 min-w-0">
-        <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
+    <TooltipProvider>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:px-4">
+        {/* Left: navigation + course info */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
-        <WorkspacePanelSheet
-          title="Syllabus Structure"
-          triggerAriaLabel="Open syllabus structure"
-          triggerClassName="text-muted-foreground hover:text-foreground"
-        >
-          {sidebarContent}
-        </WorkspacePanelSheet>
+          <WorkspacePanelSheet
+            title="Syllabus Structure"
+            triggerAriaLabel="Open syllabus structure"
+            triggerClassName="text-muted-foreground hover:text-foreground"
+          >
+            {sidebarContent}
+          </WorkspacePanelSheet>
 
-        <Badge
-          variant="outline"
-          className="font-mono text-xs font-bold shrink-0 border-border text-muted-foreground"
-        >
-          {course.courseCode}
-        </Badge>
-
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild className="line-clamp-1 max-md:max-w-28">
-                <Link
-                  href="/instructors/syllabi-list"
-                  className="truncate text-base font-bold text-foreground transition-colors hover:text-muted-foreground"
-                >
-                  {course.title}
-                </Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator>/</BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-sm text-muted-foreground">
-                {isPreviewing ? "Previewing" : "Drafting"}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        <Badge
-          variant="outline"
-          className="hidden max-w-64 truncate text-xs font-medium xl:flex"
-          title={programNames}
-        >
-          {programNames || "No program"}
-          {course.units ? ` · ${course.units} units` : ""}
-        </Badge>
-
-        <Badge
-          variant="secondary"
-          className="hidden gap-1.5 text-xs font-medium lg:flex"
-        >
-          {academicYear || "—"}
-          {semester ? ` · ${semester}` : ""}
-          {yearLevel ? ` · ${yearLevel}${getOrdinalSuffix(yearLevel)} Year` : ""}
-        </Badge>
-
-        {!readOnly && onPreview ? (
-          <Button
+          <Badge
             variant="outline"
-            className="text-xs"
-            onClick={onPreview}
-            disabled={isPreviewing}
+            className="hidden shrink-0 border-border font-mono text-xs font-bold text-muted-foreground sm:inline-flex"
           >
-            {isPreviewing ? <Spinner data-icon="inline-start" /> : null}
-            {isPreviewing ? "Previewing..." : "Preview"}
-          </Button>
-        ) : null}
+            {course.courseCode}
+          </Badge>
 
-        {onDownload ? (
-          <DownloadMenu
-            onDownload={onDownload}
-            downloadingFormat={downloadingFormat}
-          />
-        ) : null}
+          <div className="flex min-w-0 items-center gap-1.5 text-sm">
+            <Link
+              href="/instructors/syllabi-list"
+              className="truncate font-semibold text-foreground transition-colors hover:text-muted-foreground"
+            >
+              {course.title}
+            </Link>
+            <span className="shrink-0 text-muted-foreground">/</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {isPreviewing ? "Previewing" : "Drafting"}
+            </span>
+          </div>
+        </div>
 
-        {!readOnly && onSave ? (
-          <Button className="text-xs" onClick={onSave} disabled={isSaving}>
-            {isSaving ? <Spinner data-icon="inline-start" /> : null}
-            {isSaving
-              ? "Saving..."
-              : hasChanges
-                ? "Save Changes"
-                : "Save Draft"}
-          </Button>
-        ) : null}
-
-        {!readOnly && onSubmit && overallProgress === 100 && status !== "PENDING" && status !== "APPROVED" ? (
-          <Button
-            variant="default"
-            className="text-xs"
-            onClick={onSubmit}
-            disabled={isSubmitting || isSaving}
+        {/* Right: compact icon controls */}
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <Badge
+            variant="outline"
+            className="hidden max-w-64 truncate text-xs font-medium xl:flex"
+            title={programNames}
           >
-            {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
-            {isSubmitting ? "Submitting..." : "Submit for Review"}
-          </Button>
-        ) : null}
-      </div>
-    </div>
+            {programNames || "No program"}
+            {course.units ? ` · ${course.units} units` : ""}
+          </Badge>
+
+          <Badge
+            variant="secondary"
+            className="hidden gap-1.5 text-xs font-medium lg:flex"
+          >
+            {academicYear || "—"}
+            {semester ? ` · ${semester}` : ""}
+            {yearLevel ? ` · ${yearLevel}${getOrdinalSuffix(yearLevel)} Year` : ""}
+          </Badge>
+
+          {!readOnly && onPreview ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onPreview}
+                  disabled={isPreviewing}
+                  aria-label="Preview"
+                >
+                  {isPreviewing ? <Spinner data-icon="inline-start" /> : <EyeIcon />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>
+                {isPreviewing ? "Previewing…" : "Preview"}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
+
+          {onDownload ? (
+            <DownloadMenu
+              onDownload={onDownload}
+              downloadingFormat={downloadingFormat}
+              variant="icon"
+            />
+          ) : null}
+
+          {!readOnly && onSave ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="default"
+                  size="icon"
+                  onClick={onSave}
+                  disabled={isSaving}
+                  aria-label={hasChanges ? "Save Changes" : "Save Draft"}
+                >
+                  {isSaving ? <Spinner data-icon="inline-start" /> : <SaveIcon />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>
+                {isSaving
+                  ? "Saving…"
+                  : hasChanges
+                    ? "Save Changes"
+                    : "Save Draft"}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
+
+          {!readOnly && onSubmit && overallProgress === 100 && status !== "PENDING" && status !== "APPROVED" ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="default"
+                  size="icon"
+                  onClick={onSubmit}
+                  disabled={isSubmitting || isSaving}
+                  aria-label="Submit for Review"
+                >
+                  {isSubmitting ? <Spinner data-icon="inline-start" /> : <SendIcon />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>Submit for Review</TooltipContent>
+            </Tooltip>
+          ) : null}
+        </div>
+      </header>
+    </TooltipProvider>
   );
 }
