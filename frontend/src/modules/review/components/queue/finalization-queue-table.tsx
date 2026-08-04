@@ -7,15 +7,16 @@ import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { cardItem } from "@/shared/lib/animations";
-import {
-  DEAN_STAFF_FINALIZATION_QUEUE,
-  type DeanStaffQueueItem,
-} from "@/shared/lib/dean-staff";
+import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
 import { createQueueColumns } from "@/modules/review/utils/finalization-queue-columns";
 
-export function FinalizationQueueTable() {
+type FinalizationQueueTableProps = {
+  items: DeanStaffQueueItem[];
+};
+
+export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 5,
@@ -33,7 +34,7 @@ export function FinalizationQueueTable() {
       <DataTableCard headerContent={<QueueToolbar />}>
         <DataTable
           columns={columns}
-          data={DEAN_STAFF_FINALIZATION_QUEUE as DeanStaffQueueItem[]}
+          data={items}
           emptyLabel="No finalization items."
           pagination={pagination}
           onPaginationChange={setPagination}
