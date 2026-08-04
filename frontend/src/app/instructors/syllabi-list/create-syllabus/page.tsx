@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 export default async function CreateSyllabusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ curriculumId?: string }>;
+  searchParams: Promise<{ curriculumId?: string; templateId?: string }>;
 }) {
-  const { curriculumId } = await searchParams;
+  const { curriculumId, templateId } = await searchParams;
 
   const templatesResult = await getTemplates();
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
@@ -41,6 +41,7 @@ export default async function CreateSyllabusPage({
       courses={courses}
       templates={templates}
       curriculumId={curriculumId}
+      templateId={templateId}
     />
   );
 }

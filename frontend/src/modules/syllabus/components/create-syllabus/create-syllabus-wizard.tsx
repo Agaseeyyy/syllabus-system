@@ -43,16 +43,20 @@ export function CreateSyllabusWizard({
   courses,
   templates,
   curriculumId,
+  templateId,
 }: {
   courses: Course[];
   templates: Template[];
   curriculumId?: string;
+  templateId?: string;
 }) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
-  const [template, setTemplate] = useState("");
+  const [template, setTemplate] = useState(
+    () => (templateId && templates.some((t) => t.id === templateId) ? templateId : ""),
+  );
   const router = useRouter();
   const [state, action, isPending] = useActionState(
     createSyllabusAction,
