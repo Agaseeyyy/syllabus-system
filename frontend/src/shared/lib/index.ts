@@ -13,7 +13,6 @@ export {
   sectionStagger,
 } from "./animations";
 export {
-  DEAN_STAFF_FINALIZATION_QUEUE,
   type DeanStaffDashboardAction,
   type DeanStaffDashboardStatus,
   type DeanStaffFinalizationStatus,
