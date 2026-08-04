@@ -39,8 +39,8 @@ export function DeanStaffWorkspaceHeader({
 
         {/* Mobile panel trigger — only visible on small screens */}
         <WorkspacePanelSheet
-          title="Review Panel"
-          triggerAriaLabel="Open review panel"
+          title="Finalization Panel"
+          triggerAriaLabel="Open finalization panel"
           triggerClassName="size-7"
           contentClassName="flex flex-col"
         >
@@ -63,7 +63,7 @@ export function DeanStaffWorkspaceHeader({
 
         <Badge
           variant="outline"
-          className="bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-xs px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap hidden sm:flex"
+          className="flex bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-xs px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap"
         >
           <CheckCircle2 className="size-3 shrink-0" />
           {status}
@@ -82,7 +82,7 @@ export function DeanStaffWorkspaceHeader({
       <div className="flex items-center gap-1 sm:gap-2 ml-auto">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Print">
+            <Button variant="ghost" size="icon" aria-label="Preview PDF">
               <Printer className="size-4" />
             </Button>
           </TooltipTrigger>

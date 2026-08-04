@@ -84,7 +84,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
-              <Link href="/">
+              <Link href="/" aria-label="CSPC Syllabus System home">
                 {brand.type === "image" ? (
                   <div className="flex size-8 items-center justify-center rounded-lg">
                     <Image

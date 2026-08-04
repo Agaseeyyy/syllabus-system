@@ -7,11 +7,21 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Textarea } from "@/shared/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import {
   ArrowLeftIcon,
-  PrinterIcon,
+  CheckCircle2Icon,
   XCircleIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -50,6 +60,13 @@ export function DeanStaffWorkspacePanelContent({
   const router = useRouter();
   const [finalizing, setFinalizing] = useState(false);
   const [returning, setReturning] = useState(false);
+  const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [rejectError, setRejectError] = useState(false);
+
+  const checklistComplete = DEAN_STAFF_CHECKLIST.every((item) =>
+    checkedItems.includes(item.id),
+  );
 
   async function handleFinalize() {
     if (!id) return;
@@ -57,11 +74,20 @@ export function DeanStaffWorkspacePanelContent({
     const result = await finalizeSyllabus({ syllabusId: id });
     setFinalizing(false);
     if (result.ok) {
-      toast.success("Syllabus finalized");
+      toast.success("Syllabus released");
       router.push("/dean-staff/finalization-queue");
     } else {
       toast.error(result.error);
     }
+  }
+
+  function handleRejectClick() {
+    if (!rejectReason.trim()) {
+      setRejectError(true);
+      return;
+    }
+    setRejectError(false);
+    setReturnOpen(true);
   }
 
   async function handleReject() {
@@ -101,7 +127,10 @@ export function DeanStaffWorkspacePanelContent({
       <SidebarContent className="overflow-y-auto">
         <SidebarGroup className="p-4">
           <SidebarGroupContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
+            <div
+              id="finalization-checklist"
+              className="flex flex-col gap-2"
+            >
               <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Formatting Checklist
               </p>
@@ -135,7 +164,7 @@ export function DeanStaffWorkspacePanelContent({
                 </p>
                 <Badge
                   variant="outline"
-                  className="rounded-full border-chart-2/30 bg-chart-2/10 px-2 py-0.5 text-xs font-semibold text-chart-2"
+                  className="rounded-full border-chart-3/30 bg-chart-3/10 px-2 py-0.5 text-xs font-semibold text-chart-3"
                 >
                   Ready to sign
                 </Badge>
@@ -156,39 +185,100 @@ export function DeanStaffWorkspacePanelContent({
 
             <SidebarSeparator className="mx-0" />
 
-            <div className="flex flex-col gap-2">
+            <div
+              id="finalization-release"
+              className="flex flex-col gap-2"
+            >
+              <AlertDialog open={finalizeOpen} onOpenChange={setFinalizeOpen}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Finalize & release?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This releases the syllabus as a controlled copy to the
+                      repository. This cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={finalizing}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleFinalize}
+                      disabled={finalizing}
+                    >
+                      {finalizing ? "Releasing…" : "Finalize & Release"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               <Button
                 className="w-full gap-2 font-semibold"
-                onClick={handleFinalize}
-                disabled={finalizing || returning || !id}
+                onClick={() => setFinalizeOpen(true)}
+                disabled={finalizing || returning || !id || !checklistComplete}
               >
-                <PrinterIcon className="size-4" />
-                {finalizing ? "Finalizing…" : "Finalized & Print Syllabus"}
+                <CheckCircle2Icon className="size-4" />
+                {finalizing ? "Releasing…" : "Finalize & Release"}
               </Button>
+              {!checklistComplete ? (
+                <p className="text-xs text-muted-foreground">
+                  Complete the formatting checklist to release
+                </p>
+              ) : null}
             </div>
 
             <SidebarSeparator className="mx-0" />
 
             <div className="flex flex-col gap-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Return to Finalization Queue
+                Reject & Return to Queue
               </p>
               <Textarea
                 value={rejectReason}
-                onChange={(e) => onRejectReasonChange(e.target.value)}
+                onChange={(e) => {
+                  onRejectReasonChange(e.target.value);
+                  setRejectError(false);
+                }}
                 placeholder="Detailed reason for rejection..."
                 aria-label="Rejection reason"
                 className="min-h-20 resize-none text-sm"
                 disabled={returning}
               />
+              {rejectError ? (
+                <p className="text-xs text-destructive">
+                  Add a reason to return this syllabus
+                </p>
+              ) : null}
+              <AlertDialog open={returnOpen} onOpenChange={setReturnOpen}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Reject & return to queue?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Return this syllabus to the finalization queue? It will be
+                      withdrawn from release.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={returning}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      onClick={handleReject}
+                      disabled={returning}
+                    >
+                      {returning ? "Returning…" : "Reject & Return to Queue"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               <Button
                 variant="destructive"
                 className="w-full gap-2 font-semibold"
-                disabled={!rejectReason.trim() || returning || finalizing}
-                onClick={handleReject}
+                disabled={returning || finalizing}
+                onClick={handleRejectClick}
               >
                 <XCircleIcon className="size-4" />
-                {returning ? "Returning…" : "Reject & Return"}
+                {returning ? "Returning…" : "Reject & Return to Queue"}
               </Button>
             </div>
           </SidebarGroupContent>

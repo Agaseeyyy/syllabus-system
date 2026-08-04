@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 
 import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
@@ -14,6 +14,8 @@ import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-do
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
+import { Button } from "@/shared/components/ui/button";
+import { FileWarning } from "lucide-react";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
 import type { DraftComment } from "@/modules/review/types/workspace";
@@ -34,7 +36,14 @@ interface WorkspaceLayoutProps {
   draftComments?: DraftComment[];
   onRemoveDraft?: (id: string) => void;
   onPdfRetry?: () => void;
+  step?: string;
 }
+
+const STEP_TARGETS: Record<string, string> = {
+  format: "finalization-checklist",
+  watermark: "finalization-release",
+  preview: "finalization-preview",
+};
 
 export function WorkspaceLayout({
   role,
@@ -52,6 +61,7 @@ export function WorkspaceLayout({
   draftComments,
   onRemoveDraft,
   onPdfRetry,
+  step,
 }: WorkspaceLayoutProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
@@ -59,6 +69,20 @@ export function WorkspaceLayout({
     useState<DownloadFormat | null>(null);
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const viewerRef = useRef<PdfViewerHandle>(null);
+
+  useEffect(() => {
+    if (!step) return;
+    const targetId = STEP_TARGETS[step];
+    if (!targetId) return;
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("ring-2", "ring-chart-3/50");
+    const timer = setTimeout(() => {
+      target.classList.remove("ring-2", "ring-chart-3/50");
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [step]);
 
   function toggleItem(id: string) {
     setCheckedItems((prev) =>
@@ -173,7 +197,10 @@ export function WorkspaceLayout({
       <div className="flex min-h-0 flex-1">
         <WorkspaceLeftPanel {...panelProps} />
 
-        <div className="flex min-w-0 flex-1 overflow-hidden">
+        <div
+          id="finalization-preview"
+          className="flex min-w-0 flex-1 overflow-hidden"
+        >
           {pdfLoading && !pdfBuffer ? (
             <PdfPaneSkeleton />
           ) : pdfBuffer ? (
@@ -187,21 +214,30 @@ export function WorkspaceLayout({
               onPageChange={handlePageChange}
             />
           ) : pdfError ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-              <p className="text-sm font-medium text-destructive">
-                Preview failed
-              </p>
-              <p className="max-w-md text-xs text-muted-foreground">
-                {pdfError}
-              </p>
-              {onPdfRetry && (
-                <button
-                  onClick={onPdfRetry}
-                  className="mt-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
-                >
-                  Retry
-                </button>
-              )}
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+              <div className="flex flex-col items-center justify-center gap-3 border-b border-border bg-muted/40 p-6 text-center">
+                <FileWarning className="size-8 text-muted-foreground" />
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm font-medium text-foreground">
+                    Preview unavailable
+                  </p>
+                  <p className="max-w-md text-xs text-muted-foreground">
+                    The PDF preview could not be generated. Review the syllabus
+                    contents below or try again.
+                  </p>
+                </div>
+                {onPdfRetry && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onPdfRetry}
+                    className="mt-1"
+                  >
+                    Retry
+                  </Button>
+                )}
+              </div>
+              {syllabi ? <SyllabusDocumentViewer syllabi={syllabi} /> : null}
             </div>
           ) : syllabi && !hasPreview ? (
             <SyllabusDocumentViewer syllabi={syllabi} />
