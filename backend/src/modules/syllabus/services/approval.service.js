@@ -1,4 +1,6 @@
 const { prisma } = require("../../../config/db");
+const { AppError } = require("../../../utils/AppError");
+const { canViewSyllabus } = require("../syllabus.service");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
   const [syllabus] = await prisma.$transaction([
@@ -71,7 +73,20 @@ async function resolveRevisions({ syllabusId, activityLogId, actorId } = {}) {
   });
 }
 
-async function listComments({ syllabusId } = {}) {
+async function listComments({ syllabusId, actor } = {}) {
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id: syllabusId },
+    select: {
+      creatorId: true,
+      instructors: { select: { id: true } },
+    },
+  });
+
+  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!canViewSyllabus(syllabus, actor)) {
+    throw new AppError("Not authorized to view this syllabus", 403);
+  }
+
   return prisma.activityLogs.findMany({
     where: {
       syllabusId,

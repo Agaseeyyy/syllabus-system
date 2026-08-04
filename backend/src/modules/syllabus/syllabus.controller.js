@@ -53,7 +53,10 @@ async function updateDraft(req, res, next) {
 
 async function findSyllabusById(req, res, next) {
   try {
-    const syllabus = await syllabusService.findSyllabusById(req.params.id);
+    const syllabus = await syllabusService.findSyllabusById(
+      req.params.id,
+      req.user,
+    );
 
     res.json(syllabus);
   } catch (err) {
@@ -67,6 +70,7 @@ async function previewPdf(req, res, next) {
       await syllabusService.generateSyllabusPdfPreview(
         req.params.id,
         req.body.contents,
+        req.user,
       );
 
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
@@ -161,6 +165,7 @@ async function listComments(req, res, next) {
   try {
     const comments = await approvalService.listComments({
       syllabusId: req.params.id,
+      actor: req.user,
     });
 
     res.json({

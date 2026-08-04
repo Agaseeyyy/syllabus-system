@@ -317,7 +317,18 @@ async function updateDraft(id, data, options = {}) {
   return updated;
 }
 
-async function findSyllabusById(id) {
+function canViewSyllabus(syllabus, user) {
+  if (!user) return false;
+  if (user.role === "ADMIN" || user.role === "PC" || user.role === "STAFF") {
+    return true;
+  }
+  return (
+    syllabus.creatorId === user.id ||
+    syllabus.instructors.some((i) => i.id === user.id)
+  );
+}
+
+async function findSyllabusById(id, user) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id },
     select: {
@@ -328,6 +339,7 @@ async function findSyllabusById(id) {
       yearLevel: true,
       selectedProgramOutcomes: true,
       contents: true,
+      creatorId: true,
       courses: {
         select: {
           courseCode: true,
@@ -369,6 +381,9 @@ async function findSyllabusById(id) {
   });
 
   if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!canViewSyllabus(syllabus, user)) {
+    throw new AppError("Not authorized to view this syllabus", 403);
+  }
 
   return {
     id: syllabus.id,
@@ -392,7 +407,7 @@ async function findSyllabusById(id) {
   };
 }
 
-async function generateSyllabusPdfPreview(id, contents) {
+async function generateSyllabusPdfPreview(id, contents, user) {
   if (!contents || typeof contents !== "object") {
     throw new AppError("Invalid syllabus contents", 400);
   }
@@ -400,6 +415,8 @@ async function generateSyllabusPdfPreview(id, contents) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id },
     select: {
+      creatorId: true,
+      instructors: { select: { id: true } },
       templateId: true,
       template: {
         select: {
@@ -415,6 +432,9 @@ async function generateSyllabusPdfPreview(id, contents) {
   });
 
   if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!canViewSyllabus(syllabus, user)) {
+    throw new AppError("Not authorized to view this syllabus", 403);
+  }
 
   const { buffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
@@ -449,4 +469,5 @@ module.exports = {
   findSyllabusById,
   generateSyllabusPdfPreview,
   deleteSyllabus,
+  canViewSyllabus,
 };
