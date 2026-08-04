@@ -23,6 +23,7 @@ export default async function DeanStaffDashboardPage() {
   return (
     <DeanStaffDashboard
       counts={result.data.counts}
+      items={result.data.items}
     />
   );
 }

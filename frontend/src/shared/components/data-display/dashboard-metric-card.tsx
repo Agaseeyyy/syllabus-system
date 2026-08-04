@@ -45,7 +45,7 @@ export function DashboardMetricCard({
   return (
     <Card
       className={cn(
-        "h-full gap-0 border border-border/70 bg-card/95 py-0 shadow-sm",
+        "h-full gap-0 border border-border/70 bg-card/95 py-0",
         cardClassName,
       )}
     >
