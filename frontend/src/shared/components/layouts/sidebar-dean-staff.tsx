@@ -21,7 +21,7 @@ const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: LayoutDashboard },
   { title: "Courses", url: "/dean-staff/courses", icon: BookOpen },
   { title: "Curricula", url: "/dean-staff/curricula", icon: GraduationCap },
-  { title: "Finalization Queue", url: "/dean-staff/finalization-queue", icon: ClipboardCheck },
+  { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
 ];
 
@@ -39,14 +39,14 @@ const footer = (
 );
 
 export function DeanStaffSidebar({
-  finalizationCount = 0,
+  printQueueCount = 0,
   ...props
 }: Omit<React.ComponentProps<typeof AppSidebar>, "navItems"> & {
-  finalizationCount?: number;
+  printQueueCount?: number;
 }) {
   const items = navItems.map((item) =>
-    item.title === "Finalization Queue" && finalizationCount > 0
-      ? { ...item, badge: finalizationCount }
+    item.title === "Print Queue" && printQueueCount > 0
+      ? { ...item, badge: printQueueCount }
       : item,
   );
 

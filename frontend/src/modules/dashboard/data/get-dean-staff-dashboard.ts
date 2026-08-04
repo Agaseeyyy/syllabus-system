@@ -8,10 +8,10 @@ import { API_BASE_URL } from "@/shared/config/constants";
 import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 export type DeanStaffCounts = {
-  pendingWatermarking: number;
-  readyForRelease: number;
-  releasedThisWeek: number;
-  inFinalizationQueue: number;
+  pendingCheck: number;
+  checkedThisWeek: number;
+  returnedThisWeek: number;
+  inPrintQueue: number;
 };
 
 export type GetDeanStaffDashboardResult =

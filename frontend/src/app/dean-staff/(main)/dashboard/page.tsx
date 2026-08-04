@@ -5,7 +5,8 @@ import { getDeanStaffDashboard } from "@/modules/dashboard/data/get-dean-staff-d
 
 export const metadata: Metadata = {
   title: "Dashboard | Dean's Staff",
-  description: "Dean staff finalization dashboard and document control overview.",
+  description:
+    "Dean staff print queue dashboard — track syllabi awaiting format & standards review.",
 };
 
 export default async function DeanStaffDashboardPage() {
