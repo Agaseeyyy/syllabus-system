@@ -22,6 +22,7 @@ export function DeanStaffWorkspaceHeader({
   courseCode,
   courseTitle,
   status,
+  id,
   checkedItems,
   rejectReason,
   onToggleItem,
@@ -45,6 +46,9 @@ export function DeanStaffWorkspaceHeader({
         >
           <WorkspacePanelContent
             role="dean-staff"
+            id={id}
+            courseCode={courseCode}
+            courseTitle={courseTitle}
             checkedItems={checkedItems}
             rejectReason={rejectReason}
             onToggleItem={onToggleItem}
