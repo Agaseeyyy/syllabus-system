@@ -1,10 +1,3 @@
-import type { ElementType } from "react";
-
-import {
-  BadgeInfo,
-  FolderSync,
-} from "lucide-react";
-
 import {
   IconHourglass,
   IconCircleCheck,
@@ -13,35 +6,6 @@ import {
 import type {
   ReviewQueueStatus,
 } from "@/modules/review/types/queue";
-
-// ─── Queue Notes ──────────────────────────────────────────────────────────────
-
-type QueueNote = {
-  title: string;
-  description: string;
-  icon: ElementType;
-  cardClassName: string;
-  iconClassName: string;
-};
-
-export const QUEUE_NOTES: QueueNote[] = [
-  {
-    title: "Batch Formatting",
-    description:
-      "Select multiple rows to apply the college standard formatting template automatically.",
-    icon: BadgeInfo,
-    cardClassName: "border-primary/20 bg-primary/8",
-    iconClassName: "text-primary",
-  },
-  {
-    title: "Repository Sync",
-    description:
-      "Released syllabi are automatically archived in the Accreditation Repository.",
-    icon: FolderSync,
-    cardClassName: "border-chart-2/20 bg-chart-2/8",
-    iconClassName: "text-chart-2",
-  },
-];
 
 // ─── Review Queue Stat Configs ───────────────────────────────────────────────
 

@@ -199,9 +199,9 @@ export function ProgramChairReviewWorkspace({
       : "Awaiting your decision"
     : status === "REVISION"
       ? "Awaiting instructor re-submission"
-      : status === "APPROVED"
-        ? "Approved — released to the repository"
-        : "Read-only";
+        : status === "APPROVED"
+          ? "Approved — sent to the Print Queue"
+          : "Read-only";
 
   return (
     <>
@@ -277,8 +277,8 @@ export function ProgramChairReviewWorkspace({
           <DialogHeader>
             <DialogTitle>Approve syllabus</DialogTitle>
             <DialogDescription>
-              Approving releases this syllabus as a CSPC CONTROLLED COPY.
-              Confirm the details before you sign off.
+              Approving sends this syllabus to the Print Queue for format and
+              standards review. Confirm the details before you sign off.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">

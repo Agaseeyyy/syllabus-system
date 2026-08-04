@@ -31,7 +31,7 @@ export type StatusVariant =
   | "Revision Needed"
   | "Draft"
   // ── Archive statuses ──
-  | "Finalized"
+  | "Checked"
   // ── Template lifecycle ──
   | "Active"
   | "Archived"
@@ -50,10 +50,10 @@ type BadgeConfig = {
 };
 
 const variantConfig: Record<StatusVariant, BadgeConfig> = {
-  Finalized: {
+  Checked: {
     icon: <IconCircleCheckFilled className="size-3 shrink-0" />,
     className: "bg-chart-2/10 border-chart-2/30 text-chart-2",
-    label: "Finalized",
+    label: "Checked",
   },
   Approved: {
     icon: <IconCircleCheckFilled className="size-3 shrink-0" />,

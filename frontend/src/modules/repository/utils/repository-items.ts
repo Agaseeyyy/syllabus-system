@@ -11,7 +11,7 @@ export function toRepositoryItem(repo: Repository): RepositoryItem {
     semester: repo.semester,
     academicYear: repo.academicYear,
     archived: repo.archived,
-    status: repo.archived ? "Archived" : "Finalized",
+    status: repo.archived ? "Archived" : "Checked",
     programs: repo.programs,
     instructors: repo.instructors.map((instructor) => ({
       ...instructor,

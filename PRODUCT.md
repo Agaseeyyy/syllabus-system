@@ -12,23 +12,23 @@ Equal first-class audiences across three institutional roles, plus a system admi
 
 - **Instructor** — builds a syllabus from a template, edits it, submits for review, and responds to revision requests.
 - **Program Chair (PC)** — reviews submitted syllabi in the review queue, stages page-anchored comments, requests revisions or approves.
-- **Dean Staff** — finalizes approved syllabi through the finalization queue (formatting checklist, signatures, controlled-copy watermark), prints, and manages the syllabus repository.
+- **Dean Staff** — reviews PC-approved syllabi in the print queue for format and standards alignment (margins, font, signatories, vision/mission/goals, course code, overall layout), prints them, and marks them checked. Manages the syllabus repository.
 - **Admin** — platform/account administration.
 
 ## Product Purpose
 
-Camarines Sur Polytechnic Colleges uses this system to author, review, approve, finalize, and archive every course syllabus on a single structured template. It replaces ad-hoc document handling so the whole syllabus lifecycle — drafting, review, revision, approval, finalization, and the repository — is tracked, consistent, and versioned.
+Camarines Sur Polytechnic Colleges uses this system to author, review, approve, check, and archive every course syllabus on a single structured template. It replaces ad-hoc document handling so the whole syllabus lifecycle — drafting, review, revision, approval, print-check, and the repository — is tracked, consistent, and versioned.
 
 Success means the full pipeline is meaningfully faster and produces consistent, standards-aligned syllabi: shorter review turnaround, less back-and-forth, enforced template structure, reliable PDF/DOCX output, and a trustworthy archive of approved syllabi.
 
 ## Positioning
 
-A template-driven, approval-tracked syllabus workflow for CSPC: the template structure is the source of truth, comments anchor to specific PDF pages, and final documents carry the institutional "CSPC CONTROLLED COPY" watermark before release. A neighboring tool cannot truthfully claim this institution-specific controlled document pipeline without the same template structure, role workflow, and watermark controls.
+A template-driven, approval-tracked syllabus workflow for CSPC: the template structure is the source of truth, comments anchor to specific PDF pages, and approved syllabi pass through the Print Queue for format and standards review before printing. A neighboring tool cannot truthfully claim this institution-specific pipeline without the same template structure, role workflow, and print-check controls.
 
 ## Operating Context
 
 - Authenticated web app; entry redirects to a login page that signs in with the CSPC account.
-- Three operational workspaces by role: Instructors (dashboard, syllabi list, editor, template library, repository), Program Chair (dashboard, review queue, courses, curricula, faculty), Dean Staff (dashboard, finalization queue, template library, courses, curricula, settings).
+- Three operational workspaces by role: Instructors (dashboard, syllabi list, editor, template library, repository), Program Chair (dashboard, review queue, courses, curricula, faculty), Dean Staff (dashboard, print queue, template library, courses, curricula, settings).
 - Syllabus statuses: `DRAFT`, `PENDING`, `REVISION`, `APPROVED`; syllabi can be archived or deprecated.
 - Review comments anchor to PDF pages (`anchorJson` with page number and section path); revision requests carry structured notes.
 - Approved syllabi generate PDF and DOCX (template-based export) and land in the repository.
