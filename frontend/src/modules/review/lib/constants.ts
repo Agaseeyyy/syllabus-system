@@ -108,15 +108,6 @@ export const DEAN_STAFF_CHECKLIST: WorkspaceChecklistItem[] = [
   },
 ];
 
-// ─── Dean Staff Header Defaults ────────────────────────────────────────────────
-
-export const DEAN_STAFF_HEADER_DEFAULTS = {
-  courseCode: "CS 302",
-  courseTitle: "AI Ethics & Society",
-  draftVersion: "Draft v2.4",
-  status: "PC APPROVED",
-};
-
 // ─── Program Chair Header Defaults ────────────────────────────────────────────
 
 export const PROGRAM_CHAIR_HEADER_DEFAULTS = {

@@ -9,29 +9,25 @@ import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel
 import { CheckCircle2 } from "lucide-react";
 import { Printer } from "lucide-react";
 
-import { DEAN_STAFF_HEADER_DEFAULTS } from "@/modules/review/lib/constants";
-
 import type { PanelContentProps } from "@/modules/review/types/workspace";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface DeanStaffWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
   courseTitle?: string;
-  draftVersion?: string;
   status?: string;
 }
 
 export function DeanStaffWorkspaceHeader({
-  courseCode = DEAN_STAFF_HEADER_DEFAULTS.courseCode,
-  courseTitle = DEAN_STAFF_HEADER_DEFAULTS.courseTitle,
-  draftVersion = DEAN_STAFF_HEADER_DEFAULTS.draftVersion,
-  status = DEAN_STAFF_HEADER_DEFAULTS.status,
+  courseCode,
+  courseTitle,
+  status,
   checkedItems,
   rejectReason,
   onToggleItem,
   onRejectReasonChange,
 }: DeanStaffWorkspaceHeaderProps) {
-  const documentTitle = `${courseCode}: ${courseTitle} — ${draftVersion}`;
+  const documentTitle = [courseCode, courseTitle].filter(Boolean).join(": ");
 
   return (
     <TooltipProvider>
