@@ -8,10 +8,15 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { Button } from "@/shared/components/ui/button";
 import { CardTitle } from "@/shared/components/ui/card";
 import { cardItem } from "@/shared/lib/animations";
+import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
-import { columns, DASHBOARD_QUEUE } from "./dean-staff-queue-table/columns";
+import { columns } from "./dean-staff-queue-table/columns";
 
-export function DeanStaffQueueTable() {
+export function DeanStaffQueueTable({
+  items,
+}: {
+  items: DeanStaffQueueItem[];
+}) {
   return (
     <motion.section
       variants={cardItem}
@@ -51,12 +56,12 @@ export function DeanStaffQueueTable() {
       >
         <DataTable
           columns={columns}
-          data={DASHBOARD_QUEUE}
+          data={items}
           emptyLabel="No finalization items."
           pageSize={4}
           animateRows
-          paginationLabel={() =>
-            "Showing 4 of 12 pending syllabi in the finalization queue"
+          paginationLabel={(start, end, total) =>
+            `Showing ${start}–${end} of ${total} pending syllabi`
           }
         />
       </DataTableCard>

@@ -6,13 +6,10 @@ import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import {
-  DEAN_STAFF_FINALIZATION_QUEUE,
   type DeanStaffDashboardStatus,
   type DeanStaffQueueItem,
 } from "@/shared/lib/dean-staff";
 import { cn } from "@/shared/lib/utils";
-
-export const DASHBOARD_QUEUE = DEAN_STAFF_FINALIZATION_QUEUE.slice(0, 4);
 
 export function DeanStaffQueueStatusBadge({
   status,
