@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { Filter, Printer, Search } from "lucide-react";
+import { Filter, Search } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -123,10 +123,6 @@ export function DeanStaffQueueTable({
                   ))}
                 </PopoverContent>
               </Popover>
-              <Button>
-                <Printer data-icon="inline-start" />
-                Batch Print
-              </Button>
             </div>
           </div>
         }
