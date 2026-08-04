@@ -42,8 +42,7 @@ enum ActivityAction {
   REJECTED
   REVISION_REQUESTED
   REVISION_RESOLVED
-  FINALIZED
-  RELEASED
+  CHECKED
 }
 
 model User {
@@ -142,8 +141,7 @@ model Syllabus {
   yearLevel               Int
   status                  SyllabusStatus @default(DRAFT)
   archived                Boolean?
-  finalizedAt             DateTime?
-  releasedAt              DateTime?
+  checkedAt               DateTime?
   contents                Json?
   selectedProgramOutcomes Json?
 

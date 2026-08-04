@@ -34,13 +34,10 @@ router
   .route("/:id/comments")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listComments);
 router
-  .route("/:id/finalize")
-  .post(requireRole(ROLES.STAFF), syllabusController.finalizeSyllabus);
+  .route("/:id/check")
+  .post(requireRole(ROLES.STAFF), syllabusController.checkSyllabus);
 router
-  .route("/:id/release")
-  .post(requireRole(ROLES.STAFF), syllabusController.releaseSyllabus);
-router
-  .route("/:id/return")
-  .post(requireRole(ROLES.STAFF), syllabusController.returnSyllabus);
+  .route("/:id/return-for-revision")
+  .post(requireRole(ROLES.STAFF), syllabusController.returnForRevision);
 
 module.exports = router;

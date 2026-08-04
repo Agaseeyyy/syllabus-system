@@ -11,24 +11,24 @@ async function findSyllabusOrThrow(syllabusId) {
   return syllabus;
 }
 
-async function finalize({ syllabusId, actorId } = {}) {
+async function markChecked({ syllabusId, actorId } = {}) {
   const syllabus = await findSyllabusOrThrow(syllabusId);
 
   if (syllabus.status !== "APPROVED")
-    throw new AppError("Only approved syllabi can be finalized", 400);
-  if (syllabus.finalizedAt)
-    throw new AppError("Syllabus is already finalized", 400);
+    throw new AppError("Only approved syllabi can be checked", 400);
+  if (syllabus.checkedAt)
+    throw new AppError("Syllabus has already been checked", 400);
 
   const [updated] = await prisma.$transaction([
     prisma.syllabus.update({
       where: { id: syllabusId },
-      data: { finalizedAt: new Date() },
+      data: { checkedAt: new Date() },
     }),
     prisma.activityLogs.create({
       data: {
         syllabusId,
         actorId,
-        action: "FINALIZED",
+        action: "CHECKED",
       },
     }),
   ]);
@@ -36,41 +36,16 @@ async function finalize({ syllabusId, actorId } = {}) {
   return updated;
 }
 
-async function release({ syllabusId, actorId } = {}) {
+async function returnForRevision({ syllabusId, actorId, note } = {}) {
   const syllabus = await findSyllabusOrThrow(syllabusId);
 
-  if (!syllabus.finalizedAt)
-    throw new AppError("Syllabus must be finalized before release", 400);
-  if (syllabus.releasedAt)
-    throw new AppError("Syllabus is already released", 400);
+  if (!syllabus.checkedAt && syllabus.status !== "APPROVED")
+    throw new AppError("Syllabus is not in the print queue", 400);
 
   const [updated] = await prisma.$transaction([
     prisma.syllabus.update({
       where: { id: syllabusId },
-      data: { releasedAt: new Date() },
-    }),
-    prisma.activityLogs.create({
-      data: {
-        syllabusId,
-        actorId,
-        action: "RELEASED",
-      },
-    }),
-  ]);
-
-  return updated;
-}
-
-async function returnToQueue({ syllabusId, actorId, note } = {}) {
-  const syllabus = await findSyllabusOrThrow(syllabusId);
-
-  if (!syllabus.finalizedAt && !syllabus.releasedAt)
-    throw new AppError("Syllabus is not in the finalization pipeline", 400);
-
-  const [updated] = await prisma.$transaction([
-    prisma.syllabus.update({
-      where: { id: syllabusId },
-      data: { finalizedAt: null, releasedAt: null },
+      data: { checkedAt: null, status: "REVISION" },
     }),
     prisma.activityLogs.create({
       data: {
@@ -86,7 +61,6 @@ async function returnToQueue({ syllabusId, actorId, note } = {}) {
 }
 
 module.exports = {
-  finalize,
-  release,
-  returnToQueue,
+  markChecked,
+  returnForRevision,
 };

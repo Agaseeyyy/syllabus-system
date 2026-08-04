@@ -127,40 +127,38 @@ async function deanStaffDashboard() {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const notArchived = { OR: [{ archived: null }, { archived: false }] };
 
-  const [pendingWatermarking, readyForRelease, releasedThisWeek, syllabusRows] =
+  const [pendingCheck, checkedThisWeek, returnedThisWeek, syllabusRows] =
     await Promise.all([
       prisma.syllabus.count({
         where: {
           status: "APPROVED",
-          finalizedAt: null,
-          releasedAt: null,
+          checkedAt: null,
           ...notArchived,
         },
       }),
       prisma.syllabus.count({
         where: {
-          status: "APPROVED",
-          finalizedAt: { not: null },
-          releasedAt: null,
+          checkedAt: { gte: weekAgo },
           ...notArchived,
         },
       }),
-      prisma.syllabus.count({
+      prisma.activityLogs.groupBy({
+        by: ["syllabusId"],
         where: {
-          releasedAt: { gte: weekAgo },
-          ...notArchived,
+          action: "REJECTED",
+          createdAt: { gte: weekAgo },
         },
       }),
       prisma.syllabus.findMany({
         where: {
           status: "APPROVED",
-          releasedAt: null,
+          checkedAt: null,
           ...notArchived,
         },
         select: {
           id: true,
           updatedAt: true,
-          finalizedAt: true,
+          checkedAt: true,
           courses: {
             select: {
               courseCode: true,
@@ -197,7 +195,6 @@ async function deanStaffDashboard() {
         (log) => log.action === "APPROVED",
       );
       const approvalDate = approvalLog?.createdAt ?? syllabus.updatedAt;
-      const finalized = syllabus.finalizedAt !== null;
 
       return {
         id: syllabus.id,
@@ -207,14 +204,10 @@ async function deanStaffDashboard() {
         facultyInitials: getFacultyInitials(syllabus.instructors[0]?.name),
         program: syllabus.curriculum?.program?.name ?? "",
         approvalDate,
-        finalizationStatus: finalized ? "In Review" : "Awaiting Format",
-        dashboardStatus: finalized ? "Processing" : "PC Approved",
-        dashboardActions: finalized
-          ? ["preview"]
-          : ["format", "watermark", "preview"],
-        queueActions: finalized
-          ? ["preview"]
-          : ["format", "watermark", "preview"],
+        checkStatus: syllabus.checkedAt ? "Checked" : "Awaiting Check",
+        dashboardStatus: "PC Approved",
+        dashboardActions: ["preview"],
+        queueActions: ["preview"],
       };
     })
     .sort((a, b) => b.approvalDate - a.approvalDate)
@@ -225,10 +218,10 @@ async function deanStaffDashboard() {
 
   return {
     counts: {
-      pendingWatermarking,
-      readyForRelease,
-      releasedThisWeek,
-      inFinalizationQueue: pendingWatermarking,
+      pendingCheck,
+      checkedThisWeek,
+      returnedThisWeek: returnedThisWeek.length,
+      inPrintQueue: pendingCheck,
     },
     items,
   };

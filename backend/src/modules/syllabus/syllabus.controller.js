@@ -177,15 +177,15 @@ async function listComments(req, res, next) {
   }
 }
 
-async function finalizeSyllabus(req, res, next) {
+async function checkSyllabus(req, res, next) {
   try {
-    const syllabus = await finalizationService.finalize({
+    const syllabus = await finalizationService.markChecked({
       syllabusId: req.params.id,
       actorId: req.user.id,
     });
 
     res.json({
-      message: "Syllabus finalized successfully",
+      message: "Syllabus checked successfully",
       resources: syllabus,
     });
   } catch (err) {
@@ -193,32 +193,16 @@ async function finalizeSyllabus(req, res, next) {
   }
 }
 
-async function releaseSyllabus(req, res, next) {
+async function returnForRevision(req, res, next) {
   try {
-    const syllabus = await finalizationService.release({
-      syllabusId: req.params.id,
-      actorId: req.user.id,
-    });
-
-    res.json({
-      message: "Syllabus released successfully",
-      resources: syllabus,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function returnSyllabus(req, res, next) {
-  try {
-    const syllabus = await finalizationService.returnToQueue({
+    const syllabus = await finalizationService.returnForRevision({
       syllabusId: req.params.id,
       actorId: req.user.id,
       note: req.body.note,
     });
 
     res.json({
-      message: "Syllabus returned to queue successfully",
+      message: "Syllabus returned for revision",
       resources: syllabus,
     });
   } catch (err) {
@@ -238,7 +222,6 @@ module.exports = {
   requestRevision,
   resolveRevisions,
   listComments,
-  finalizeSyllabus,
-  releaseSyllabus,
-  returnSyllabus,
+  checkSyllabus,
+  returnForRevision,
 };
