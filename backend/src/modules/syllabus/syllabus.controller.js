@@ -1,5 +1,6 @@
 const syllabusService = require("./syllabus.service");
 const approvalService = require("./services/approval.service");
+const finalizationService = require("./services/finalization.service");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../constants/http");
 
 async function listSyllabus(req, res, next) {
@@ -171,6 +172,55 @@ async function listComments(req, res, next) {
   }
 }
 
+async function finalizeSyllabus(req, res, next) {
+  try {
+    const syllabus = await finalizationService.finalize({
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+    });
+
+    res.json({
+      message: "Syllabus finalized successfully",
+      resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function releaseSyllabus(req, res, next) {
+  try {
+    const syllabus = await finalizationService.release({
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+    });
+
+    res.json({
+      message: "Syllabus released successfully",
+      resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function returnSyllabus(req, res, next) {
+  try {
+    const syllabus = await finalizationService.returnToQueue({
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+      note: req.body.note,
+    });
+
+    res.json({
+      message: "Syllabus returned to queue successfully",
+      resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
@@ -183,4 +233,7 @@ module.exports = {
   requestRevision,
   resolveRevisions,
   listComments,
+  finalizeSyllabus,
+  releaseSyllabus,
+  returnSyllabus,
 };
