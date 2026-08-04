@@ -10,6 +10,7 @@ import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-s
 import { InstructorRevisionComments } from "@/modules/syllabus/components/approval/instructor-revision-comments";
 import { LockedSyllabusDocument } from "@/modules/syllabus/components/approval/locked-syllabus-document";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { ActivityLog } from "@/shared/types/approval";
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending Review",
@@ -25,7 +26,13 @@ const LOCKED_DESCRIPTION: Record<string, string> = {
     "Awaiting program chair review. You'll be able to respond to comments once the review returns.",
 };
 
-export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) {
+export function InstructorSyllabusView({
+  syllabi,
+  initialComments,
+}: {
+  syllabi: SyllabusDraft;
+  initialComments: ActivityLog[];
+}) {
   const status = syllabi.status;
   const locked = status === "PENDING" || status === "APPROVED";
 
@@ -59,6 +66,7 @@ export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) 
                 id={syllabi.id}
                 status={status}
                 canResolve={false}
+                initialComments={initialComments}
               />
             </div>
           </Card>
@@ -84,7 +92,7 @@ export function InstructorSyllabusView({ syllabi }: { syllabi: SyllabusDraft }) 
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        <DraftSyllabusLayout syllabi={syllabi} />
+        <DraftSyllabusLayout syllabi={syllabi} initialComments={initialComments} />
       </div>
     </>
   );

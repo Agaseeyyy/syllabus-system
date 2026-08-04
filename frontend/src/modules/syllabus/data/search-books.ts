@@ -1,6 +1,7 @@
 "use server";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 import { readApiError } from "@/modules/syllabus/utils/api-error";
@@ -24,6 +25,7 @@ export async function searchBooks(
   query: string,
   maxResults?: number,
 ): Promise<{ ok: true; books: BookSearchResult[] } | { ok: false; error: string }> {
+  await requireUser();
   try {
     const res = await fetch(`${API_BASE_URL}/v1/book-lookup/search`, {
       method: "POST",

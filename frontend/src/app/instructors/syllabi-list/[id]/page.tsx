@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { InstructorSyllabusView } from "@/modules/syllabus/components/approval/instructor-syllabus-view";
 
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
+import { getComments } from "@/modules/syllabus/data/get-comments";
 
 const STATUS_TITLE: Record<string, string> = {
   DRAFT: "Draft Syllabus",
@@ -32,9 +33,12 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const syllabi = await getSyllabus({ id });
+  const [syllabi, initialComments] = await Promise.all([
+    getSyllabus({ id }),
+    getComments(id),
+  ]);
 
   return (
-    <InstructorSyllabusView syllabi={syllabi} />
+    <InstructorSyllabusView syllabi={syllabi} initialComments={initialComments} />
   );
 }

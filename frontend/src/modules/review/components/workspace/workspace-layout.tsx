@@ -17,7 +17,7 @@ import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { FileWarning } from "lucide-react";
 import type { SyllabusDraft } from "@/shared/types/syllabus";
-import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
+import type { ActivityLog, CommentAnchor, PdfComment } from "@/shared/types/approval";
 import type { DraftComment } from "@/modules/review/types/workspace";
 
 interface WorkspaceLayoutProps {
@@ -26,6 +26,7 @@ interface WorkspaceLayoutProps {
   id?: string;
   status?: string;
   syllabi?: SyllabusDraft;
+  activity?: ActivityLog[];
   pdfBuffer?: PdfBuffer;
   pdfError?: string;
   pdfLoading?: boolean;
@@ -49,6 +50,7 @@ export function WorkspaceLayout({
   id,
   status,
   syllabi,
+  activity,
   pdfBuffer,
   pdfError,
   pdfLoading = false,
@@ -152,6 +154,7 @@ export function WorkspaceLayout({
     onRejectReasonChange: setRejectReason,
     id,
     status,
+    activity,
     comments,
     draftComments,
     onRemoveDraft,

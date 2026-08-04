@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2Icon, ExternalLinkIcon, MessageSquareWarningIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +10,6 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
 import type { ActivityLog } from "@/shared/types/approval";
-import { getComments } from "@/modules/syllabus/data/get-comments";
 import { resolveComment } from "@/modules/syllabus/actions/resolve-comment.action";
 
 function isResolved(log: ActivityLog, all: ActivityLog[]) {
@@ -22,42 +21,22 @@ function isResolved(log: ActivityLog, all: ActivityLog[]) {
 
 export function InstructorRevisionComments({
   id,
+  initialComments,
   onJumpToPage,
   status,
   canResolve = true,
 }: {
   id: string;
+  initialComments: ActivityLog[];
   onJumpToPage?: (page: number) => void;
   status?: string;
   canResolve?: boolean;
 }) {
   const router = useRouter();
-  const [logs, setLogs] = useState<ActivityLog[]>([]);
-  const [loading, setLoading] = useState(true);
   const [resolving, setResolving] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    getComments(id)
-      .then((data) => {
-        if (active) setLogs(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [id]);
-
-  if (loading) {
-    return (
-      <p className="text-sm text-muted-foreground">Loading comments…</p>
-    );
-  }
-
-  const open = logs.filter(
-    (log) => log.action === "REVISION_REQUESTED" && !isResolved(log, logs),
+  const open = initialComments.filter(
+    (log) => log.action === "REVISION_REQUESTED" && !isResolved(log, initialComments),
   );
 
   if (!open.length) {
@@ -79,8 +58,6 @@ export function InstructorRevisionComments({
     if (result.ok) {
       toast.success("Comment resolved");
       router.refresh();
-      const data = await getComments(id);
-      setLogs(data);
     } else {
       toast.error(result.error ?? "Unable to resolve comment");
     }

@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { API_BASE_URL } from "@/shared/lib/config/constants";

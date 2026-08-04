@@ -1,6 +1,6 @@
 // Shared types and panel prop interface for the workspace review panel.
 
-import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
+import type { ActivityLog, CommentAnchor, PdfComment } from "@/shared/types/approval";
 
 export type WorkspaceRole = "dean-staff" | "program-chair";
 
@@ -24,6 +24,8 @@ export interface PanelContentProps {
   courseTitle?: string;
   /** Persisted revision comments on the syllabus. */
   comments?: PdfComment[];
+  /** Activity feed logs for the syllabus. */
+  activity?: ActivityLog[];
   /** Comments staged locally, awaiting batch submission. */
   draftComments?: DraftComment[];
   /** Removes a staged draft comment. */

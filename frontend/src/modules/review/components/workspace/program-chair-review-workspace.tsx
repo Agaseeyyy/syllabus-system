@@ -25,7 +25,6 @@ import { useSidebar } from "@/shared/components/ui/sidebar";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
 import { approveSyllabus } from "@/modules/review/actions/approve-syllabus.action";
-import { getComments } from "@/modules/syllabus/data/get-comments";
 import { requestRevision } from "@/modules/syllabus/actions/request-revision.action";
 import type {
   ActivityLog,
@@ -45,17 +44,20 @@ export function ProgramChairReviewWorkspace({
   syllabi,
   previewUrl,
   nextId,
+  initialComments,
+  activity,
 }: {
   syllabi: SyllabusDraft;
   previewUrl?: string;
   nextId?: string;
+  initialComments: ActivityLog[];
+  activity: ActivityLog[];
 }) {
   const router = useRouter();
   const { setOpen: setSidebarOpen } = useSidebar();
   const id = syllabi.id;
   const status = syllabi.status;
   const [submitting, setSubmitting] = useState(false);
-  const [comments, setComments] = useState<ActivityLog[]>([]);
   const [draftComments, setDraftComments] = useState<DraftComment[]>([]);
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveNote, setApproveNote] = useState("");
@@ -97,10 +99,6 @@ export function ProgramChairReviewWorkspace({
       })
       .finally(() => setPdfLoading(false));
   }, [previewUrl, pdfRetryKey]);
-  useEffect(() => {
-    if (!id) return;
-    getComments(id).then(setComments);
-  }, [id]);
 
   useEffect(() => {
     if (!draftComments.length) return;
@@ -133,8 +131,8 @@ export function ProgramChairReviewWorkspace({
       note: d.message,
       anchorJson: d.anchor,
     }));
-    return [...comments, ...drafts];
-  }, [comments, draftComments]);
+    return [...initialComments, ...drafts];
+  }, [initialComments, draftComments]);
 
   async function handleApprove() {
     setSubmitting(true);
@@ -184,8 +182,6 @@ export function ProgramChairReviewWorkspace({
       toast.success(
         `Revision requested with ${notes.length} comment${notes.length > 1 ? "s" : ""}`,
       );
-      const updated = await getComments(id);
-      setComments(updated);
       navigatingRef.current = true;
       router.refresh();
     } else {
@@ -210,6 +206,7 @@ export function ProgramChairReviewWorkspace({
         id={id}
         status={status}
         syllabi={syllabi}
+        activity={activity}
         pdfBuffer={pdfBuffer}
         pdfError={pdfError}
         pdfLoading={pdfLoading}

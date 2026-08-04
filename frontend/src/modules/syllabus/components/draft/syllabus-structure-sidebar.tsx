@@ -30,6 +30,7 @@ import type {
 } from "@/modules/syllabus/types/syllabus";
 import { CompletionGlyph, completionLabel } from "./completion-glyph";
 import { InstructorRevisionComments } from "@/modules/syllabus/components/approval/instructor-revision-comments";
+import type { ActivityLog } from "@/shared/types/approval";
 
 export interface StructureSidebarNavProps {
   sections: EditableSyllabusSection[];
@@ -37,6 +38,7 @@ export interface StructureSidebarNavProps {
   progressBySection: Record<string, SectionProgress>;
   pendingSuggestionSectionIds?: ReadonlySet<string>;
   syllabusId?: string;
+  initialComments?: ActivityLog[];
   onNavigate: (sectionId: string) => void;
 }
 
@@ -46,6 +48,7 @@ export function SyllabusStructureSidebarContent({
   progressBySection,
   pendingSuggestionSectionIds,
   syllabusId,
+  initialComments,
   onNavigate,
 }: StructureSidebarNavProps) {
   const pendingSet = pendingSuggestionSectionIds ?? new Set<string>();
@@ -197,7 +200,10 @@ export function SyllabusStructureSidebarContent({
             </CollapsibleTrigger>
             <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-down data-[state=open]:animate-collapsible-up">
               <div className="max-h-48 overflow-y-auto rounded-md border border-sidebar-border bg-sidebar-accent/50 p-2 mt-1">
-                <InstructorRevisionComments id={syllabusId} />
+                <InstructorRevisionComments
+                  id={syllabusId}
+                  initialComments={initialComments ?? []}
+                />
               </div>
             </CollapsibleContent>
           </Collapsible>

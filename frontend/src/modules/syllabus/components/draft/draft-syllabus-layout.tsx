@@ -32,13 +32,16 @@ import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { ActivityLog } from "@/shared/types/approval";
 
 export function DraftSyllabusLayout({
   syllabi,
   readOnly = false,
+  initialComments = [],
 }: {
   syllabi: SyllabusDraft;
   readOnly?: boolean;
+  initialComments?: ActivityLog[];
 }) {
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
@@ -88,6 +91,7 @@ export function DraftSyllabusLayout({
     progressBySection,
     pendingSuggestionSectionIds: ai.pendingSuggestionSectionIds,
     syllabusId: syllabi.id,
+    initialComments,
     onNavigate: navigateToSection,
   };
 

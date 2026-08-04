@@ -1,6 +1,8 @@
 import { ProgramChairReviewWorkspace } from "@/modules/review/components/workspace/program-chair-review-workspace";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
+import { getActivity } from "@/modules/syllabus/data/get-activity";
+import { getComments } from "@/modules/syllabus/data/get-comments";
 
 export const metadata = {
   title: "Review Syllabus | Program Chair",
@@ -13,9 +15,11 @@ export default async function ReviewQueueDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [syllabi, queue] = await Promise.all([
+  const [syllabi, queue, initialComments, activity] = await Promise.all([
     getSyllabus({ id }),
     getReviewQueue(),
+    getComments(id),
+    getActivity(id),
   ]);
 
   const items = queue.ok ? queue.data.items : [];
@@ -27,6 +31,8 @@ export default async function ReviewQueueDetailPage({
       syllabi={syllabi}
       previewUrl={`/pdf/syllabus/${id}/preview`}
       nextId={nextId}
+      initialComments={initialComments}
+      activity={activity}
     />
   );
 }

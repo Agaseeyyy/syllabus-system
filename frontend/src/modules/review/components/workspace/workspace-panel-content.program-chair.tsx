@@ -21,10 +21,10 @@ import { ActivityFeed } from '@/modules/syllabus/components/approval/activity-fe
 import type { PanelContentProps } from '@/modules/review/types/workspace';
 
 export function ProgramChairWorkspacePanelContent({
-  id,
   comments = [],
   draftComments = [],
   onRemoveDraft,
+  activity,
 }: PanelContentProps) {
   return (
     <>
@@ -142,7 +142,7 @@ export function ProgramChairWorkspacePanelContent({
 
       <SidebarFooter className="border-t border-border p-3">
         <p className="px-1 text-sm font-semibold text-foreground">Activity</p>
-        {id ? <ActivityFeed id={id} /> : null}
+        <ActivityFeed logs={activity ?? []} />
       </SidebarFooter>
     </>
   );
