@@ -1,12 +1,14 @@
 "use server";
 
 import { headers } from "next/headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 /**
  * Analyze a DOCX template using AI.
  * Returns semantic structure + classification suggestions.
  */
 export async function analyzeTemplate(prevState: unknown, formData: FormData) {
+  await requireUser();
   const file = formData.get("file");
 
   if (!(file instanceof File) || file.size === 0) {

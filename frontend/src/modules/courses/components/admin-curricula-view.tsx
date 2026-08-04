@@ -16,7 +16,11 @@ import {
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CurriculumCard } from "./curriculum-card";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
-import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
+import type {
+  AdminCourse,
+  CurriculumEditTarget,
+  CurriculumOption,
+} from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -52,14 +56,14 @@ import { cn } from "@/shared/utils/utils";
 
 interface AdminCurriculaViewProps {
   courses: AdminCourse[];
-  curricula: CurriculumOption[];
+  curricula: CurriculumEditTarget[];
   programs: ProgramOption[];
 }
 
 export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<CurriculumOption | null>(null);
+  const [editTarget, setEditTarget] = useState<CurriculumEditTarget | null>(null);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -151,7 +155,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             variant="ghost"
             size="sm"
             onClick={() => {
-              setEditTarget(row.original);
+              setEditTarget(row.original as CurriculumEditTarget);
               setCreateOpen(true);
             }}
             className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
@@ -309,7 +313,7 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
                 key={row.original.id}
                 curriculum={row.original}
                 onView={(curriculum) => {
-                  setEditTarget(curriculum);
+                  setEditTarget(curriculum as CurriculumEditTarget);
                   setCreateOpen(true);
                 }}
               />

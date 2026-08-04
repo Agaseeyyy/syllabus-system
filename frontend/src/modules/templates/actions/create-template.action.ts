@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function createTemplate(prevState: unknown, formData: FormData) {
+  await requireUser();
   const raw = {
     name: formData.get("name"),
     description: formData.get("description"),

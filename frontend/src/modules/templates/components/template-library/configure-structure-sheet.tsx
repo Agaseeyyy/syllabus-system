@@ -12,7 +12,6 @@ import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { StructureConfigPanel } from "./structure-config-panel";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
-import { getStructureAndLockedFields } from "@/modules/templates/actions/get-structure-and-locked-fields.action";
 import { useActionState, useCallback } from "react";
 import {
   classificationToStructureWithDefaults,
@@ -29,12 +28,14 @@ import {
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
 import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
+import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 
 type ConfigureStructureSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  refreshKey?: number;
   template: { id: string; name: string };
+  /** Structure config fetched server-side for the selected template. */
+  initialConfiguration?: TemplateConfigurationInitial | null;
   onSaved?: () => void;
 };
 
@@ -46,8 +47,8 @@ type LoadedTemplateConfiguration = TemplateConfiguration & {
 export function ConfigureStructureSheet({
   open,
   onOpenChange,
-  refreshKey,
   template,
+  initialConfiguration,
   onSaved,
 }: ConfigureStructureSheetProps) {
   const configureStructureActionWithId = configureStructure.bind(
@@ -59,45 +60,49 @@ export function ConfigureStructureSheet({
     undefined,
   );
 
-  const loadTemplateConfiguration = useCallback(async (templateId: string) => {
-    const result = await getStructureAndLockedFields(templateId);
-    if (!result.success) return null;
+  const savedStructure = initialConfiguration?.structure ?? null;
+  const hasSavedStructure =
+    (savedStructure?.variables?.length ?? 0) > 0 ||
+    (savedStructure?.loops?.length ?? 0) > 0;
+  const needsAnalysis =
+    !!initialConfiguration &&
+    (!hasSavedStructure || !initialConfiguration.fileHasStructure);
 
-    const savedStructure = result.structure ?? { variables: [], loops: [] };
-    const hasSavedStructure =
-      (savedStructure.variables?.length ?? 0) > 0 ||
-      (savedStructure.loops?.length ?? 0) > 0;
+  const loadAnalyzedConfiguration = useCallback(async (templateId: string) => {
+    const analyzeResult = await analyzeTemplateById(templateId);
+    if (!analyzeResult.success || !analyzeResult.classification) return null;
 
-    if (!hasSavedStructure || !result.fileHasStructure) {
-      const analyzeResult = await analyzeTemplateById(templateId);
-      if (!analyzeResult.success || !analyzeResult.classification) return null;
-
-      const config = classificationToStructureWithDefaults(
-        analyzeResult.classification as TemplateClassification,
-        (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
-      );
-
-      return {
-        ...config,
-        classification: analyzeResult.classification as TemplateClassification,
-      };
-    }
+    const config = classificationToStructureWithDefaults(
+      analyzeResult.classification as TemplateClassification,
+      (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
+    );
 
     return {
-      structure: savedStructure,
-      lockedFields: result.lockedFields,
-      defaultFields: (result.lockedFields ?? {}) as LockedFieldsState,
-      classification: null,
+      ...config,
+      classification: analyzeResult.classification as TemplateClassification,
     };
   }, []);
 
-  const { data: config, loading } =
+  const { data: analyzedConfig, loading: analyzing } =
     useTemplateConfiguration<LoadedTemplateConfiguration>({
-      open,
+      open: open && needsAnalysis,
       templateId: template.id,
-      load: loadTemplateConfiguration,
-      refreshKey,
+      load: loadAnalyzedConfiguration,
     });
+
+  const config: LoadedTemplateConfiguration | null = needsAnalysis
+    ? analyzedConfig
+    : initialConfiguration
+      ? {
+          structure: savedStructure ?? { variables: [], loops: [] },
+          lockedFields: (initialConfiguration.lockedFields ?? {}) as LockedFieldsState,
+          defaultFields: (initialConfiguration.lockedFields ?? {}) as LockedFieldsState,
+          classification: null,
+        }
+      : null;
+
+  const loading =
+    initialConfiguration === undefined || (needsAnalysis && analyzing);
 
   useActionFeedback({
     state,

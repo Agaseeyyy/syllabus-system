@@ -3,8 +3,10 @@
 import { API_BASE_URL } from "@/shared/lib/config/constants";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function addToRepository(prevState: unknown, formData: FormData) {
+  await requireUser();
   const ids = formData
     .getAll("ids")
     .filter((id): id is string => typeof id === "string");

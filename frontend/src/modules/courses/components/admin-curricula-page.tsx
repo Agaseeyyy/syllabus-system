@@ -3,6 +3,7 @@ import { AlertCircleIcon } from "lucide-react";
 import { AdminCurriculaView } from "@/modules/courses/components/admin-curricula-view";
 import { getAdminCourses } from "@/modules/courses/data/get-admin-courses";
 import { getPrograms } from "@/modules/courses/data/get-programs";
+import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 
@@ -13,7 +14,22 @@ export default async function AdminCurriculaPage() {
   ]);
 
   const courses = result.ok ? result.data.courses : [];
-  const curricula = result.ok ? result.data.curricula : [];
+  const curricula: CurriculumEditTarget[] = result.ok
+    ? result.data.curricula.map((curriculum) => ({
+        ...curriculum,
+        entries: result.data.courses.flatMap((course) =>
+          course.curriculum
+            .filter((entry) => entry.curriculumId === curriculum.id)
+            .map((entry) => ({
+              courseId: course.id,
+              yearLevel: entry.yearLevel,
+              semester: entry.semester,
+              courseDescription: entry.courseDescription ?? null,
+              prerequisites: entry.prerequisites ?? null,
+            })),
+        ),
+      }))
+    : [];
   const loadError = result.ok ? null : result.error;
 
   const programs = programsResult.ok ? programsResult.data : [];

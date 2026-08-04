@@ -3,12 +3,14 @@
 import { API_BASE_URL } from "@/shared/lib/config/constants";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteRepository(
   id: string,
   prevState: unknown,
   formData: FormData,
 ) {
+  await requireUser();
   try {
     const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
       method: "DELETE",

@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteCourseById(
   courseId: string,
   _prev: unknown,
   _formData: FormData,
 ) {
+  await requireUser();
   if (!courseId) {
     return { success: false, errors: "Missing course id" };
   }

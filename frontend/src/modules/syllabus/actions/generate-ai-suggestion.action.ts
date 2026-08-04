@@ -6,6 +6,7 @@ import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type { SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import type {
   SyllabusContents,
   SyllabusDraft,
@@ -25,7 +26,9 @@ export async function generateSyllabusAiSuggestion({
   currentContents: SyllabusContents;
   instruction?: string;
   withBookLookup?: boolean;
-}): Promise<{ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
+}): Promise<{
+ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
+  await requireUser();
   try {
     const submit = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
       method: "POST",

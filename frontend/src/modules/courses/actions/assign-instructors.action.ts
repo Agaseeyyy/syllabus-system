@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function assignInstructorsAction(payload: {
   courseId: string;
   curriculumId: string;
   instructorIds: string[];
 }) {
+  await requireUser();
   try {
     const res = await fetch(
       `${API_BASE_URL}/v1/courses/${payload.courseId}/assign-instructors`,

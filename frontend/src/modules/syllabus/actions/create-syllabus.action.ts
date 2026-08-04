@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 
 import { parseSelectedProgramOutcomes } from "@/modules/syllabus/utils/parse-program-outcomes";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type CreateSyllabusActionState =
   | null
@@ -25,6 +26,7 @@ export async function createSyllabusAction(
   prevState: unknown,
   formData: FormData,
 ) {
+  await requireUser();
   const raw = {
     templateId: formData.get("templateId"),
     courseId: formData.get("courseId"),

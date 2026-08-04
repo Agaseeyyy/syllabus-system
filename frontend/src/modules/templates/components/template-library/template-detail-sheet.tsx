@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
 import { format } from "date-fns";
 import { Download, Settings2 } from "lucide-react";
 import {
@@ -13,21 +12,18 @@ import {
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import { getStructureAndLockedFields } from "@/modules/templates/actions/get-structure-and-locked-fields.action";
-import { TemplateStructure } from "@/modules/templates/types/template-structure";
+import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
-import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
 import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 // Reusing the type from TemplateDataTable for the mock type
 type TemplateDetailSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  refreshKey?: number;
   template?: {
     id: string;
     name: string;
@@ -37,33 +33,22 @@ type TemplateDetailSheetProps = {
     updatedAt: string;
     modifiedBy: string;
   };
+  /** Structure config fetched server-side for the selected template. */
+  initialConfiguration?: TemplateConfigurationInitial | null;
   onConfigureClick: () => void;
 };
 
 export function TemplateDetailSheet({
   open,
   onOpenChange,
-  refreshKey,
   template,
+  initialConfiguration,
   onConfigureClick,
 }: TemplateDetailSheetProps) {
-  const templateId = template?.id;
-
-  const loadStructure = useCallback(async (nextTemplateId: string) => {
-    const result = await getStructureAndLockedFields(nextTemplateId);
-    if (!result.success) return null;
-    return result.structure;
-  }, []);
-
-  const { data: structure, loading } =
-    useTemplateConfiguration<TemplateStructure>({
-      open,
-      templateId,
-      load: loadStructure,
-      refreshKey,
-    });
-
   if (!template) return null;
+
+  const structure = initialConfiguration?.structure ?? null;
+  const loading = initialConfiguration === undefined;
 
   const hasStructure =
     ((structure?.variables.length ?? 0) > 0) ||
@@ -136,9 +121,7 @@ export function TemplateDetailSheet({
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (templateId) {
-                      window.open(`${API_BASE_URL}/v1/templates/${templateId}/download`, "_blank");
-                    }
+                    window.open(`${API_BASE_URL}/v1/templates/${template.id}/download`, "_blank");
                   }}
                   className="gap-2"
                 >

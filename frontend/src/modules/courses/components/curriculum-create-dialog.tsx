@@ -10,10 +10,10 @@ import { z } from "zod";
 import {
   createCurriculum,
 } from "@/modules/courses/actions/create-curriculum.action";
-import { getCurriculumById } from "@/modules/courses/actions/get-curriculum.action";
 import {
   updateCurriculum,
 } from "@/modules/courses/actions/update-curriculum.action";
+import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -87,7 +87,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   courses?: CourseOption[];
   programs?: ProgramOption[];
-  curriculumToEdit?: { id: string; name: string; programId: string } | null;
+  curriculumToEdit?: CurriculumEditTarget | null;
   onSuccess?: () => void;
 };
 
@@ -106,7 +106,6 @@ export function CurriculumCreateDialog({
     defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   // Navigation states for visual semester board
   const [activeYearTab, setActiveYearTab] = useState<number>(1);
@@ -118,28 +117,19 @@ export function CurriculumCreateDialog({
     if (!open) return;
     setError(null);
     if (curriculumToEdit?.id) {
-      setIsLoading(true);
-      getCurriculumById(curriculumToEdit.id)
-        .then((result) => {
-          if (result.ok) {
-            reset({
-              name: result.data.name,
-              programId: result.data.programId,
-              courses: result.data.courses.map((c: { courseId: string; yearLevel: number | number[]; semester: string; courseDescription?: string | null; prerequisites?: string | null }) => ({
-                courseId: c.courseId,
-                yearLevel: Array.isArray(c.yearLevel)
-                  ? c.yearLevel
-                  : [c.yearLevel],
-                semester: c.semester.replace(/\s*Semester$/, ""),
-                courseDescription: c.courseDescription ?? null,
-                prerequisites: c.prerequisites ?? null,
-              })),
-            });
-          } else {
-            setError(result.error ?? null);
-          }
-        })
-        .finally(() => setIsLoading(false));
+      reset({
+        name: curriculumToEdit.name,
+        programId: curriculumToEdit.programId,
+        courses: curriculumToEdit.entries.map((c) => ({
+          courseId: c.courseId,
+          yearLevel: Array.isArray(c.yearLevel)
+            ? c.yearLevel
+            : [c.yearLevel],
+          semester: c.semester.replace(/\s*Semester$/, ""),
+          courseDescription: c.courseDescription ?? null,
+          prerequisites: c.prerequisites ?? null,
+        })),
+      });
     } else {
       reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
     }
@@ -495,7 +485,7 @@ export function CurriculumCreateDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit">
                 {isEditMode ? "Save changes" : "Create Curriculum"}
               </Button>
             </DialogFooter>

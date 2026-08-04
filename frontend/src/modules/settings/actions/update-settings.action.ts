@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type UpdateSettingsResult =
   | { ok: true }
@@ -10,6 +11,7 @@ export type UpdateSettingsResult =
 export async function updateSettingsAction(
   academicYear: string,
 ): Promise<UpdateSettingsResult> {
+  await requireUser();
   try {
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
       method: "PATCH",

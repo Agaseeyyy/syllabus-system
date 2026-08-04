@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteTemplate(id: string, prevState: unknown) {
+  await requireUser();
   if (!id) {
     return {
       success: false,

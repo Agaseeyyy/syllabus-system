@@ -11,12 +11,14 @@ import {
   structureHasSourceMetadata,
 } from "@/modules/templates/utils/classification/classification-transforms";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function configureStructure(
   id: string,
   prevState: unknown,
   formData: FormData,
 ) {
+  await requireUser();
   const raw = {
     structure: JSON.parse(String(formData.get("structure") ?? "{}")),
     lockedFields: JSON.parse(String(formData.get("lockedFields") ?? "{}")),

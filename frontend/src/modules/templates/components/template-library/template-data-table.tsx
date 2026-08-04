@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
@@ -18,6 +19,7 @@ import {
   type TemplateColumnMode,
 } from "@/modules/templates/hooks/use-template-columns";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
+import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
@@ -30,13 +32,21 @@ export type TemplateDataTableProps = {
   mode?: TemplateColumnMode;
   /** Href template for the "Use this template" button. Must include `{id}`. */
   useHref?: string;
+  /** Template selected via the `?template=` URL param — drives server-side config fetch. */
+  selectedTemplateId?: string;
+  /** Structure config fetched server-side for the selected template. */
+  initialConfiguration?: TemplateConfigurationInitial | null;
 };
 
 export function TemplateDataTable({
   data: initialData,
   mode = "manage",
   useHref,
+  selectedTemplateId,
+  initialConfiguration,
 }: TemplateDataTableProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const canManage = mode === "manage";
 
   const [search, setSearch] = useState("");
@@ -45,13 +55,12 @@ export function TemplateDataTable({
     pageIndex: 0,
     pageSize: 15,
   });
-  const [templateRefreshKey, setTemplateRefreshKey] = useState(0);
 
   // Action states
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
-    null,
+    () => initialData.find((item) => item.id === selectedTemplateId) ?? null,
   );
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(!!selectedTemplateId);
   const [configOpen, setConfigOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -65,6 +74,13 @@ export function TemplateDataTable({
     deleteTemplateWithId,
     undefined,
   );
+  const selectTemplate = useCallback(
+    (template: Template) => {
+      setSelectedTemplate(template);
+      router.replace(`${pathname}?template=${template.id}`, { scroll: false });
+    },
+    [router, pathname],
+  );
 
   useActionFeedback({
     state: deleteState,
@@ -73,6 +89,9 @@ export function TemplateDataTable({
     onSuccess: () => {
       setDeleteOpen(false);
       setSelectedTemplate(null);
+      if (selectedTemplateId) {
+        router.replace(pathname, { scroll: false });
+      }
     },
   });
 
@@ -81,11 +100,11 @@ export function TemplateDataTable({
       createTemplateColumns(
         {
           onView: (template) => {
-            setSelectedTemplate(template);
+            selectTemplate(template);
             setDetailOpen(true);
           },
           onConfigure: (template) => {
-            setSelectedTemplate(template);
+            selectTemplate(template);
             setConfigOpen(true);
           },
           onReplace: (template) => {
@@ -99,7 +118,7 @@ export function TemplateDataTable({
         },
         { mode, useHref },
       ),
-    [mode, useHref],
+    [mode, useHref, selectTemplate],
   );
 
   const filteredData = useMemo(() => {
@@ -168,8 +187,8 @@ export function TemplateDataTable({
         <TemplateDetailSheet
           open={detailOpen}
           onOpenChange={setDetailOpen}
-          refreshKey={templateRefreshKey}
           template={selectedTemplate}
+          initialConfiguration={initialConfiguration}
           onConfigureClick={() => {
             setDetailOpen(false);
             // Small delay so drawer animation works smoothly
@@ -185,14 +204,17 @@ export function TemplateDataTable({
             setConfigOpen(open);
             if (!open) {
               setSelectedTemplate(null);
+              if (selectedTemplateId) {
+                router.replace(pathname, { scroll: false });
+              }
             }
           }}
-          refreshKey={templateRefreshKey}
-          onSaved={() => setTemplateRefreshKey((value) => value + 1)}
+          onSaved={() => router.refresh()}
           template={{
             name: selectedTemplate.name,
             id: selectedTemplate.id,
           }}
+          initialConfiguration={initialConfiguration}
         />
       ) : null}
 

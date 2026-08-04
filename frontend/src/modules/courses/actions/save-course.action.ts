@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 type CurriculumEntryInput = {
   curriculumId: string;
@@ -25,6 +26,7 @@ export async function saveCourse(args: {
   courseId?: string;
   payload: CoursePayload;
 }) {
+  await requireUser();
   const url =
     args.mode === "edit" && args.courseId
       ? `${API_BASE_URL}/v1/courses/${args.courseId}`

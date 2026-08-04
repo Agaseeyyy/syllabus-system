@@ -2,11 +2,13 @@
 
 import { headers } from "next/headers";
 import { Agent, setGlobalDispatcher } from "undici";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 // Configure global undici dispatcher to allow up to 30-minute timeouts for local LLM processing
 setGlobalDispatcher(new Agent({ headersTimeout: 1800000, bodyTimeout: 1800000 }));
 
 export async function analyzeTemplateById(templateId: string) {
+  await requireUser();
   if (!templateId) {
     return {
       success: false,

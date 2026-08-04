@@ -6,6 +6,20 @@ export type CurriculumOption = {
   _count?: { courses: number };
 };
 
+/** Course entry as the curriculum edit dialog expects it. */
+export type CurriculumEditEntry = {
+  courseId: string;
+  yearLevel: number[];
+  semester: string;
+  courseDescription?: string | null;
+  prerequisites?: string | null;
+};
+
+/** Curriculum row enriched with its course entries for the edit dialog. */
+export type CurriculumEditTarget = CurriculumOption & {
+  entries: CurriculumEditEntry[];
+};
+
 export type CurriculumEntry = {
   curriculumId: string;
   yearLevel: number[];

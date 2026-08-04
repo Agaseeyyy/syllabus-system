@@ -5,6 +5,7 @@ import { requireUser } from "@/modules/auth";
 import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/shared/lib/auth/role";
 import { TemplateDataTable } from "@/modules/templates/components/template-library/template-data-table";
 import { getTemplates } from "@/modules/templates/data/get-templates";
+import { getTemplateConfiguration } from "@/modules/templates/data/get-template-configuration";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
 export const metadata: Metadata = {
@@ -12,13 +13,22 @@ export const metadata: Metadata = {
   description: "Upload, configure, and manage syllabus templates.",
 };
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string }>;
+}) {
   const session = await requireUser();
   if (!isRoleGuardDisabled() && session.user.role !== ROLES.STAFF) {
     redirect(redirectByRole(session.user.role));
   }
 
-  const result = await getTemplates();
+  const { template: templateId } = await searchParams;
+
+  const [result, configuration] = await Promise.all([
+    getTemplates(),
+    templateId ? getTemplateConfiguration(templateId) : Promise.resolve(null),
+  ]);
   const templateData = result.ok ? result.data.templates : [];
 
   if (!result.ok) {
@@ -27,7 +37,11 @@ export default async function Page() {
 
   return (
     <AppPageShell>
-      <TemplateDataTable data={templateData} />
+      <TemplateDataTable
+        data={templateData}
+        selectedTemplateId={templateId}
+        initialConfiguration={configuration?.success ? configuration : null}
+      />
     </AppPageShell>
   );
 }

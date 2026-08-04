@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 /**
  * Apply AI classification to a template.
@@ -13,6 +14,7 @@ export async function applyTagsToTemplate(
   templateId: string,
   classification: unknown,
 ) {
+  await requireUser();
   if (!templateId) {
     return {
       success: false,
