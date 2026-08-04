@@ -28,6 +28,10 @@ export interface PanelContentProps {
   id?: string;
   /** Syllabus review status (e.g. PENDING, DRAFT, REVISION, APPROVED). */
   status?: string;
+  /** Syllabus course code, when the workspace is bound to a syllabus. */
+  courseCode?: string;
+  /** Syllabus course title, when the workspace is bound to a syllabus. */
+  courseTitle?: string;
   /** Persisted revision comments on the syllabus. */
   comments?: PdfComment[];
   /** Comments staged locally, awaiting batch submission. */

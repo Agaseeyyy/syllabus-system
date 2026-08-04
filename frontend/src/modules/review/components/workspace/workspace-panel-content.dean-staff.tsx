@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -25,6 +28,10 @@ import {
 } from "@/shared/components/ui/sidebar";
 
 import { DEAN_STAFF_CHECKLIST } from "@/modules/review/lib/constants";
+import {
+  finalizeSyllabus,
+  returnSyllabusToQueue,
+} from "@/modules/syllabus/actions/finalization.action";
 
 import {
   type PanelContentProps,
@@ -36,7 +43,43 @@ export function DeanStaffWorkspacePanelContent({
   rejectReason,
   onToggleItem,
   onRejectReasonChange,
+  courseCode,
+  courseTitle,
+  id,
 }: PanelContentProps) {
+  const router = useRouter();
+  const [finalizing, setFinalizing] = useState(false);
+  const [returning, setReturning] = useState(false);
+
+  async function handleFinalize() {
+    if (!id) return;
+    setFinalizing(true);
+    const result = await finalizeSyllabus({ syllabusId: id });
+    setFinalizing(false);
+    if (result.ok) {
+      toast.success("Syllabus finalized");
+      router.push("/dean-staff/finalization-queue");
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleReject() {
+    if (!id || !rejectReason.trim()) return;
+    setReturning(true);
+    const result = await returnSyllabusToQueue({
+      syllabusId: id,
+      reason: rejectReason.trim(),
+    });
+    setReturning(false);
+    if (result.ok) {
+      toast.success("Syllabus returned to the finalization queue");
+      router.push("/dean-staff/finalization-queue");
+    } else {
+      toast.error(result.error);
+    }
+  }
+
   return (
     <>
       <SidebarHeader className="gap-3 border-b border-border p-4">
@@ -51,7 +94,7 @@ export function DeanStaffWorkspacePanelContent({
           </SidebarMenuItem>
         </SidebarMenu>
         <p className="text-xs text-muted-foreground leading-snug">
-          CS 302 — AI Ethics &amp; Society
+          {courseCode && courseTitle ? `${courseCode} — ${courseTitle}` : ""}
         </p>
       </SidebarHeader>
 
@@ -114,9 +157,13 @@ export function DeanStaffWorkspacePanelContent({
             <SidebarSeparator className="mx-0" />
 
             <div className="flex flex-col gap-2">
-              <Button className="w-full gap-2 font-semibold">
+              <Button
+                className="w-full gap-2 font-semibold"
+                onClick={handleFinalize}
+                disabled={finalizing || returning || !id}
+              >
                 <PrinterIcon className="size-4" />
-                Finalized &amp; Print Syllabus
+                {finalizing ? "Finalizing…" : "Finalized & Print Syllabus"}
               </Button>
             </div>
 
@@ -132,14 +179,16 @@ export function DeanStaffWorkspacePanelContent({
                 placeholder="Detailed reason for rejection..."
                 aria-label="Rejection reason"
                 className="min-h-20 resize-none text-sm"
+                disabled={returning}
               />
               <Button
                 variant="destructive"
                 className="w-full gap-2 font-semibold"
-                disabled={!rejectReason.trim()}
+                disabled={!rejectReason.trim() || returning || finalizing}
+                onClick={handleReject}
               >
                 <XCircleIcon className="size-4" />
-                Reject &amp; Return
+                {returning ? "Returning…" : "Reject & Return"}
               </Button>
             </div>
           </SidebarGroupContent>

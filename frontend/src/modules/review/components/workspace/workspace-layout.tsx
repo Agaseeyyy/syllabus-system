@@ -142,6 +142,8 @@ export function WorkspaceLayout({
     comments,
     draftComments,
     onRemoveDraft,
+    courseCode: syllabi?.course.courseCode,
+    courseTitle: syllabi?.course.title,
   };
   const renderFooter = footer !== undefined && footer !== null;
 
