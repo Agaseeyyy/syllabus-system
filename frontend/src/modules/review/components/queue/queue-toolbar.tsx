@@ -1,68 +1,71 @@
 "use client";
 
-import {
-  CalendarRange,
-  Download,
-  Printer,
-} from "lucide-react";
+import { Search } from "lucide-react";
 
-import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
 
-export function QueueToolbar({ pendingCount = 0 }: { pendingCount?: number }) {
+type QueueToolbarProps = {
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
+  selectedProgram: string;
+  onProgramChange: (value: string) => void;
+  programs: string[];
+  pendingCount: number;
+};
+
+export function QueueToolbar({
+  searchQuery,
+  onSearchQueryChange,
+  selectedProgram,
+  onProgramChange,
+  programs,
+  pendingCount,
+}: QueueToolbarProps) {
   return (
     <DataViewToolbar
       start={
         <>
-          <Select defaultValue="all">
-            <SelectTrigger className="border-border/70 bg-card/70" aria-label="Filter by program">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search by code, title, or faculty..."
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              className="bg-card/25 pl-9"
+            />
+          </div>
+
+          <Select value={selectedProgram} onValueChange={onProgramChange}>
+            <SelectTrigger
+              className="border-border/70 bg-card/70"
+              aria-label="Filter by program"
+            >
               <SelectValue placeholder="Program: All" />
             </SelectTrigger>
             <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">Program: All</SelectItem>
-                <SelectItem value="bscs">BSCS</SelectItem>
-                <SelectItem value="bsit">BSIT</SelectItem>
-                <SelectItem value="bsis">BSIS</SelectItem>
-              </SelectGroup>
+              <SelectItem value="all">Program: All</SelectItem>
+              {programs.map((program) => (
+                <SelectItem key={program} value={program}>
+                  {program}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
-          <Button variant="outline" className="border-border/70 bg-card/70">
-            <CalendarRange data-icon="inline-start" />
-            Date Range
-          </Button>
-
-          {pendingCount !== undefined && (
+          {pendingCount > 0 && (
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="hidden h-5 w-px bg-border sm:block" />
               <span className="font-medium">{pendingCount} Documents Pending</span>
             </div>
           )}
-        </>
-      }
-      end={
-        <>
-          <Button
-            variant="outline"
-            className="border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
-          >
-            <Download data-icon="inline-start" />
-            Export List
-          </Button>
-
-          <Button>
-            <Printer data-icon="inline-start" />
-            Batch Format
-          </Button>
         </>
       }
     />

@@ -77,31 +77,34 @@ export function createQueueColumns(): ColumnDef<DeanStaffQueueItem>[] {
     {
       id: "actions",
       header: "ACTIONS",
-      cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
-          {row.original.queueActions.includes("format") ? (
-            <QueueActionButton
-              label={`Format ${row.original.courseCode}`}
-              href={`/dean-staff/finalization-queue/${row.original.id}`}
-              icon={<FileStack />}
-            />
-          ) : null}
-          {row.original.queueActions.includes("watermark") ? (
-            <QueueActionButton
-              label={`Watermark ${row.original.courseCode}`}
-              href={`/dean-staff/finalization-queue/${row.original.id}`}
-              icon={<Droplets />}
-            />
-          ) : null}
-          {row.original.queueActions.includes("preview") ? (
-            <QueueActionButton
-              label={`Preview ${row.original.courseCode}`}
-              href={`/dean-staff/finalization-queue/${row.original.id}`}
-              icon={<Eye />}
-            />
-          ) : null}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const base = `/dean-staff/finalization-queue/${row.original.id}`;
+        return (
+          <div className="flex items-center justify-end gap-1">
+            {row.original.queueActions.includes("format") ? (
+              <QueueActionButton
+                label={`Format ${row.original.courseCode}`}
+                href={`${base}?step=format`}
+                icon={<FileStack />}
+              />
+            ) : null}
+            {row.original.queueActions.includes("watermark") ? (
+              <QueueActionButton
+                label={`Watermark ${row.original.courseCode}`}
+                href={`${base}?step=watermark`}
+                icon={<Droplets />}
+              />
+            ) : null}
+            {row.original.queueActions.includes("preview") ? (
+              <QueueActionButton
+                label={`Preview ${row.original.courseCode}`}
+                href={`${base}?step=preview`}
+                icon={<Eye />}
+              />
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 }
