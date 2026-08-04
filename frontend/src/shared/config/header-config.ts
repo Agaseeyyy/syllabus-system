@@ -81,10 +81,10 @@ export const headerConfig: Record<
     title: "Curricula",
     description: "Manage academic programs and curriculum course mappings.",
   },
-  "/dean-staff/finalization-queue": {
-    title: "Finalization Queue",
+  "/dean-staff/print-queue": {
+    title: "Print Queue",
     description:
-      "Process PC-approved syllabi for final formatting and watermarking.",
+      "Review PC-approved syllabi for format and standards alignment, then print and mark them checked.",
     searchPlaceholder: "Search course code or faculty...",
     showSystemStatus: false,
   },

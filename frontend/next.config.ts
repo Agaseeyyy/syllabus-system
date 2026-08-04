@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/dean-staff/finalization-queue/:path*",
+        destination: "/dean-staff/print-queue/:path*",
+        permanent: true,
+      },
+    ];
+  },
   allowedDevOrigins: ["agatech.indevs.in"],
   experimental: {
     serverActions: {

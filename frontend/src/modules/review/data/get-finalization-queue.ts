@@ -7,12 +7,12 @@ import { requireUser } from "@/modules/auth/data/require-user";
 import { API_BASE_URL } from "@/shared/config/constants";
 import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
-export type GetFinalizationQueueResult =
+export type GetPrintQueueResult =
   | { ok: true; data: DeanStaffQueueItem[] }
   | { ok: false; error: string };
 
-export const getFinalizationQueue = cache(
-  async (): Promise<GetFinalizationQueueResult> => {
+export const getPrintQueue = cache(
+  async (): Promise<GetPrintQueueResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
@@ -26,7 +26,7 @@ export const getFinalizationQueue = cache(
       if (!res.ok) {
         return {
           ok: false,
-          error: `Failed to fetch finalization queue: ${res.statusText}`,
+          error: `Failed to fetch print queue: ${res.statusText}`,
         };
       }
 

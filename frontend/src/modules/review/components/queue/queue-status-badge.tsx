@@ -2,17 +2,17 @@
 
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
-import type { DeanStaffFinalizationStatus } from "@/shared/lib/dean-staff";
+import type { DeanStaffCheckStatus } from "@/shared/lib/dean-staff";
 
 export function QueueStatusBadge({
   status,
 }: {
-  status: DeanStaffFinalizationStatus;
+  status: DeanStaffCheckStatus;
 }) {
   const className =
-    status === "Awaiting Format"
+    status === "Awaiting Check"
       ? "border-chart-3/30 bg-chart-3/10 text-chart-3"
-      : "border-primary/30 bg-primary/10 text-primary";
+      : "border-chart-2/30 bg-chart-2/10 text-chart-2";
 
   return (
     <Badge

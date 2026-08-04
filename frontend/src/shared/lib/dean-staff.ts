@@ -1,7 +1,7 @@
-export type DeanStaffDashboardStatus = "PC Approved" | "Processing";
-export type DeanStaffFinalizationStatus = "Awaiting Format" | "In Review";
-export type DeanStaffDashboardAction = "watermark" | "preview";
-export type DeanStaffQueueAction = "format" | "watermark" | "preview";
+export type DeanStaffCheckStatus = "Awaiting Check" | "Checked";
+export type DeanStaffDashboardStatus = "PC Approved";
+export type DeanStaffDashboardAction = "preview";
+export type DeanStaffQueueAction = "preview";
 
 export type DeanStaffQueueItem = {
   id: string;
@@ -11,8 +11,8 @@ export type DeanStaffQueueItem = {
   facultyInitials: string;
   program: string;
   approvalDate: string;
+  checkStatus: DeanStaffCheckStatus;
   dashboardStatus: DeanStaffDashboardStatus;
-  finalizationStatus: DeanStaffFinalizationStatus;
   dashboardActions: DeanStaffDashboardAction[];
   queueActions: DeanStaffQueueAction[];
 };

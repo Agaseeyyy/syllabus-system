@@ -13,9 +13,9 @@ export {
   sectionStagger,
 } from "./animations";
 export {
+  type DeanStaffCheckStatus,
   type DeanStaffDashboardAction,
   type DeanStaffDashboardStatus,
-  type DeanStaffFinalizationStatus,
   type DeanStaffQueueAction,
   type DeanStaffQueueItem,
 } from "./dean-staff";

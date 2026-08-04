@@ -1,15 +1,10 @@
 import { type ColumnDef } from "@tanstack/react-table";
-import {
-  Droplets,
-  Eye,
-  FileStack,
-} from "lucide-react";
-import Link from "next/link";
+import { Eye } from "lucide-react";
 
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
-import type { DeanStaffFinalizationStatus, DeanStaffQueueItem } from "@/shared/lib/dean-staff";
+import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 // ─── Columns ──────────────────────────────────────────────────────────────────
 
@@ -68,43 +63,25 @@ export function createQueueColumns(): ColumnDef<DeanStaffQueueItem>[] {
       ),
     },
     {
-      accessorKey: "finalizationStatus",
+      accessorKey: "checkStatus",
       header: "STATUS",
       cell: ({ row }) => (
-        <QueueStatusBadge status={row.original.finalizationStatus} />
+        <QueueStatusBadge status={row.original.checkStatus} />
       ),
     },
     {
       id: "actions",
       header: "ACTIONS",
-      cell: ({ row }) => {
-        const base = `/dean-staff/finalization-queue/${row.original.id}`;
-        return (
+      cell: ({ row }) =>
+        row.original.queueActions.includes("preview") ? (
           <div className="flex items-center justify-end gap-1">
-            {row.original.queueActions.includes("format") ? (
-              <QueueActionButton
-                label={`Format ${row.original.courseCode}`}
-                href={`${base}?step=format`}
-                icon={<FileStack />}
-              />
-            ) : null}
-            {row.original.queueActions.includes("watermark") ? (
-              <QueueActionButton
-                label={`Watermark ${row.original.courseCode}`}
-                href={`${base}?step=watermark`}
-                icon={<Droplets />}
-              />
-            ) : null}
-            {row.original.queueActions.includes("preview") ? (
-              <QueueActionButton
-                label={`Preview ${row.original.courseCode}`}
-                href={`${base}?step=preview`}
-                icon={<Eye />}
-              />
-            ) : null}
+            <QueueActionButton
+              label={`Review ${row.original.courseCode}`}
+              href={`/dean-staff/print-queue/${row.original.id}?step=preview`}
+              icon={<Eye />}
+            />
           </div>
-        );
-      },
+        ) : null,
     },
   ];
 }

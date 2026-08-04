@@ -63,7 +63,9 @@ export function QueueToolbar({
           {pendingCount > 0 && (
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="hidden h-5 w-px bg-border sm:block" />
-              <span className="font-medium">{pendingCount} Documents Pending</span>
+              <span className="font-medium">
+                {pendingCount} awaiting check
+              </span>
             </div>
           )}
         </>
