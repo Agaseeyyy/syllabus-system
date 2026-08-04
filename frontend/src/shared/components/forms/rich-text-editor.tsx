@@ -103,8 +103,6 @@ export function RichTextEditor({
     editor.isActive("orderedList") ? "orderedList" : null,
   ].filter(Boolean) as string[];
 
-
-
   return (
     <div
       className={cn(
