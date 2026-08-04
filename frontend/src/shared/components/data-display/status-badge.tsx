@@ -9,7 +9,7 @@ import {
   IconCircleFilled,
 } from "@tabler/icons-react";
 import { Badge } from "@/shared/components/ui/badge";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

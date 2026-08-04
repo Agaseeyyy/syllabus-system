@@ -1,6 +1,6 @@
 // Shared types and panel prop interface for the workspace review panel.
 
-import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 
 export type WorkspaceRole = "dean-staff" | "program-chair";
 

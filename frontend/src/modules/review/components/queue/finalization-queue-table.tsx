@@ -7,7 +7,7 @@ import { Eye } from "lucide-react";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { cardItem } from "@/shared/lib/animations";
+import { cardItem } from "@/shared/utils/animations";
 import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";

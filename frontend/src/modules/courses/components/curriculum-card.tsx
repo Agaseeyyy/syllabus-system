@@ -7,7 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription }
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { Separator } from "@/shared/components/ui/separator";
-import { cardItem } from "@/shared/lib/animations";
+import { cardItem } from "@/shared/utils/animations";
 
 type CurriculumCardProps = {
   curriculum: CurriculumOption;

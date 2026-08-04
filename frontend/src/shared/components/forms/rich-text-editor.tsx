@@ -20,7 +20,7 @@ import { IndentParagraph } from "./tiptap-indent-extension";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml } from "@/shared/utils/rich-text";
 
 type RichTextEditorProps = {

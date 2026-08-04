@@ -1,7 +1,7 @@
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 
 import { SyllabusDocumentRenderer } from "@/modules/syllabus/components/approval/syllabus-document-renderer";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraft } from "@/shared/types/syllabus";
 
 export function SyllabusDocumentViewer({
   syllabi,

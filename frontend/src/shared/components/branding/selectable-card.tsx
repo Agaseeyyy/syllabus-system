@@ -1,6 +1,6 @@
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 interface SelectableCardProps extends Omit<ComponentProps<"div">, "title"> {
   active?: boolean;

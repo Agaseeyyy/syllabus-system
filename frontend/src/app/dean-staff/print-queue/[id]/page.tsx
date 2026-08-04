@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
-import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
+import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getSyllabusPreview } from "@/modules/syllabus/data/get-syllabus-preview";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export default async function DeanStaffPrintQueueWorkspacePage({
 }) {
   const { id } = await params;
   const { step } = await searchParams;
-  const syllabi = await fetchSyllabi({ id });
+  const syllabi = await getSyllabus({ id });
   const preview = await getSyllabusPreview(id, syllabi.contents);
 
   async function retryPreview() {

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { PanelLeftOpen } from "lucide-react";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,

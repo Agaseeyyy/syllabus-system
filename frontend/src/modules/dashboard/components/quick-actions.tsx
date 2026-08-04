@@ -14,9 +14,9 @@ import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { staggerContainer, cardItem } from "@/shared/lib/animations";
+import { staggerContainer, cardItem } from "@/shared/utils/animations";
 import type { SyllabiCard } from "@/shared/types/dashboard";
-import { completionColorMap, progressColorMap } from "@/shared/lib/dashboard-colors";
+import { completionColorMap, progressColorMap } from "@/shared/utils/dashboard-colors";
 
 interface QuickActionsProps {
   cards: SyllabiCard[];

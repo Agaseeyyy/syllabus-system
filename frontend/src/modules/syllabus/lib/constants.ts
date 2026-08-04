@@ -1,6 +1,6 @@
 import { SemesterValue } from "@/modules/syllabus/types/wizard";
 import type { CopilotContext } from "@/modules/syllabus/types/ai";
-import { getDynamicAcademicYear } from "@/shared/lib/utils";
+import { getDynamicAcademicYear } from "@/shared/utils/utils";
 
 export const SEMESTERS: {
   value: SemesterValue;

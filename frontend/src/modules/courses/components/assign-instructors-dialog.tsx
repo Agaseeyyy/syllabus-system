@@ -7,7 +7,7 @@ import {
   assignInstructorsAction,
 } from "@/modules/courses/actions/assign-instructors.action";
 import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
-import { getOrdinalSuffix } from "@/shared/lib/utils";
+import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
 import {

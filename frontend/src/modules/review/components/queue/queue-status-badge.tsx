@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import type { DeanStaffCheckStatus } from "@/shared/lib/dean-staff";
 
 export function QueueStatusBadge({

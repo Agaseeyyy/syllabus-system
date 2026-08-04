@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { cardItem, staggerContainer } from "@/shared/lib/animations";
+import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { StatCard } from "@/shared/components/data-display/stat-card";
 
 import { REVIEW_QUEUE_STAT_CONFIGS } from "@/modules/review/lib/constants";

@@ -1,21 +1,16 @@
-"use server";
+import "server-only";
 
-import { headers } from "next/headers";
-
-import { API_BASE_URL } from "@/shared/config/constants";
+import { authHeaders } from "@/shared/lib/auth-headers";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
-export async function fetchSyllabi({
-  id,
-}: {
-  id: string;
-}): Promise<SyllabusDraft> {
+export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
-      headers: await headers(),
+      headers: await authHeaders(),
     });
   } catch (error) {
     console.error(error);
@@ -26,7 +21,7 @@ export async function fetchSyllabi({
     if (res.status === 403 || res.status === 404) {
       throw new Error("Syllabus not found or you don't have access to it.");
     }
-    console.error(`fetchSyllabi: ${res.status} ${res.statusText}`);
+    console.error(`getSyllabus: ${res.status} ${res.statusText}`);
     return createFallbackDraft(id);
   }
 

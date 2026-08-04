@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Progress } from "@/shared/components/ui/progress";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 interface ProgressSummaryProps {
   value: number;

@@ -1,4 +1,4 @@
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 type DataViewToolbarProps = {
   start: React.ReactNode;

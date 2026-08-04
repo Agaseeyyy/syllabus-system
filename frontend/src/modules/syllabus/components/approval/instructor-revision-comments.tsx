@@ -9,11 +9,9 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
-import {
-  type ActivityLog,
-  fetchComments,
-  resolveComment,
-} from "@/modules/syllabus/actions/approval.action";
+import type { ActivityLog } from "@/shared/types/approval";
+import { getComments } from "@/modules/syllabus/data/get-comments";
+import { resolveComment } from "@/modules/syllabus/actions/resolve-comment.action";
 
 function isResolved(log: ActivityLog, all: ActivityLog[]) {
   return all.some(
@@ -40,7 +38,7 @@ export function InstructorRevisionComments({
 
   useEffect(() => {
     let active = true;
-    fetchComments(id)
+    getComments(id)
       .then((data) => {
         if (active) setLogs(data);
       })
@@ -81,7 +79,7 @@ export function InstructorRevisionComments({
     if (result.ok) {
       toast.success("Comment resolved");
       router.refresh();
-      const data = await fetchComments(id);
+      const data = await getComments(id);
       setLogs(data);
     } else {
       toast.error(result.error ?? "Unable to resolve comment");

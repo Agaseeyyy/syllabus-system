@@ -1,4 +1,4 @@
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 
 export function RepositoryDocumentViewerSkeleton({

@@ -339,3 +339,21 @@ DESIGN TOKENS — Edit here to restyle the entire product.
 }
 
 <!-- Anti-generic-UI/UX-Design-Rule-End -->
+
+<!-- Folder-Conventions-Start -->
+
+POLICY: Folder Conventions — lib vs utils (enforced by eslint-plugin-boundaries)
+Version: 1.0
+
+- `utils/` = pure, deterministic helpers: no side effects, no server imports, no `server-only`.
+  One file per concern (parse, merge, format, filter, display config, column defs).
+- `lib/` = server-coupled code (auth guards/clients), domain constants, type-only files,
+  mock/placeholder data, non-pure mapping that feeds the data layer.
+- Shared layer: `src/shared/utils` may NOT import `src/shared/lib` (enforced in
+  eslint.config.mjs via sharedUtils/sharedLib elements; lib may import utils, both may
+  import `src/shared/types` and `src/shared/components`).
+- Module level (convention only): `src/modules/*/utils` may import its own module's
+  `lib/constants` but never `server-only` code or other modules' internals.
+- Prefer `src/shared/types` for type-only files; don't scatter type definitions in lib.
+
+<!-- Folder-Conventions-End -->

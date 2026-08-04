@@ -3,9 +3,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
-import { API_BASE_URL } from "@/shared/config/constants";
-import { getInitials } from "@/shared/lib/initials";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { getInitials } from "@/shared/utils/initials";
 import type { FacultyMember } from "@/shared/types/faculty";
 
 export type GetFacultyResult =

@@ -13,7 +13,7 @@ import {
 } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
-import { getOrdinalSuffix } from "@/shared/lib/utils";
+import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -37,8 +37,8 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { Separator } from "@/shared/components/ui/separator";
-import { cardItem } from "@/shared/lib/animations";
-import { cn } from "@/shared/lib/utils";
+import { cardItem } from "@/shared/utils/animations";
+import { cn } from "@/shared/utils/utils";
 
 type Props = {
   courses: AdminCourse[];

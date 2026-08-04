@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { InstructorSyllabusView } from "@/modules/syllabus/components/approval/instructor-syllabus-view";
 
-import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
+import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 
 const STATUS_TITLE: Record<string, string> = {
   DRAFT: "Draft Syllabus",
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const syllabi = await fetchSyllabi({ id });
+  const syllabi = await getSyllabus({ id });
   return {
     title: STATUS_TITLE[syllabi.status] ?? "Syllabus",
     description: "View and manage your syllabus content.",
@@ -32,7 +32,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const syllabi = await fetchSyllabi({ id });
+  const syllabi = await getSyllabus({ id });
 
   return (
     <InstructorSyllabusView syllabi={syllabi} />

@@ -16,3 +16,14 @@ export interface ReviewQueueItem {
   submissionTime: string;
   status: ReviewQueueStatus;
 }
+
+export type ReviewQueueStatsData = {
+  pendingCount: number;
+  underRevisionCount: number;
+  approvedYtdCount: number;
+  draftCount: number;
+};
+
+export type GetReviewQueueResult =
+  | { ok: true; data: { items: ReviewQueueItem[]; stats: ReviewQueueStatsData } }
+  | { ok: false; error: string };

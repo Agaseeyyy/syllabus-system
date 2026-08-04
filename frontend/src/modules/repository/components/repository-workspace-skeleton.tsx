@@ -1,7 +1,7 @@
 "use client";
 
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
-import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
+import { RepositoryDocumentViewerSkeletonContent } from "@/shared/components/document-viewer/repository-document-viewer-skeleton";
 
 export function RepositoryWorkspaceSkeleton({
   compare = false,

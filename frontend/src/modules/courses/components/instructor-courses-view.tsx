@@ -2,12 +2,12 @@ import Link from "next/link";
 import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight } from "lucide-react";
 
 import type { InstructorCourse } from "@/modules/courses/types";
-import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
+import type { InstructorSyllabus } from "@/shared/types/instructor-syllabus";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 const statusVariantMap: Record<string, "Draft" | "Pending Review" | "Revision Needed" | "Approved"> = {
   DRAFT: "Draft",

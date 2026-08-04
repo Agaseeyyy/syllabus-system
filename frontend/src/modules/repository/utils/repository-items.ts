@@ -1,4 +1,4 @@
-import { getInstructorInitials } from "@/shared/lib/utils";
+import { getInstructorInitials } from "@/shared/utils/utils";
 
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 import type { Repository } from "@/modules/repository/types/repository";

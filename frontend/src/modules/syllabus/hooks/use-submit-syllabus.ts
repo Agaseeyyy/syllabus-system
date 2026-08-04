@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { submitSyllabus } from "@/modules/syllabus/actions/approval.action";
+import { submitSyllabus } from "@/modules/syllabus/actions/submit-syllabus.action";
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { UseFormReturn } from "react-hook-form";
 import type { SyllabusContents, SyllabusDraftFormValues } from "@/modules/syllabus/types/syllabus";

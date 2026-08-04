@@ -15,8 +15,8 @@ import Link from "next/link";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
 import type { DownloadFormat } from "@/shared/types/download";
 import type { SyllabusCourseMetadata } from "@/modules/syllabus/types/syllabus";
-import { DownloadMenu } from "./download-menu";
-import { getOrdinalSuffix } from "@/shared/lib/utils";
+import { DownloadMenu } from "@/shared/components/download/download-menu";
+import { getOrdinalSuffix } from "@/shared/utils/utils";
 
 interface DraftHeaderProps {
   sidebarContent?: React.ReactNode;

@@ -36,7 +36,7 @@ import {
 import {
   checkSyllabus,
   returnSyllabusForRevision,
-} from "@/modules/syllabus/actions/finalization.action";
+} from "@/modules/review/actions/finalization.action";
 
 import type { PanelContentProps } from "@/modules/review/types/workspace";
 

@@ -3,9 +3,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Repository } from "@/modules/repository/types/repository";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 export type GetRepositoryResult =
   | { ok: true; data: Repository }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { PdfComment } from "@/shared/types/approval";
 
 /** Maximum number of rects rendered per comment. Beyond this the rect
  * normalization has clearly produced garbage, so collapse to the single

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { fadeSlideUp } from "@/shared/lib/animations";
+import { fadeSlideUp } from "@/shared/utils/animations";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 import { TemplateDetailSheet } from "./template-detail-sheet";
 import { ConfigureStructureSheet } from "./configure-structure-sheet";

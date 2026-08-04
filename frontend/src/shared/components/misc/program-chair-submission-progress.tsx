@@ -1,5 +1,5 @@
 import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
-import { getSubmissionProgressTone } from "@/shared/lib/program-chair";
+import { getSubmissionProgressTone } from "@/shared/utils/program-chair";
 
 type ProgramChairSubmissionProgressProps = {
   completed: number;

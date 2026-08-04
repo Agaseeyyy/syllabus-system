@@ -3,8 +3,8 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 export type GetPrintQueueResult =

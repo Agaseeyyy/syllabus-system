@@ -5,7 +5,7 @@ import { useRef, useState, useCallback, useEffect } from "react";
 
 import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
-import { RepositoryDocumentViewer } from "@/modules/repository/components/repository-document-viewer";
+import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { toast } from "sonner";
@@ -16,8 +16,8 @@ import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { FileWarning } from "lucide-react";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
-import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { SyllabusDraft } from "@/shared/types/syllabus";
+import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import type { DraftComment } from "@/modules/review/types/workspace";
 
 interface WorkspaceLayoutProps {

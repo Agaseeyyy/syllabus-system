@@ -1,6 +1,6 @@
 "use server";
 
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 

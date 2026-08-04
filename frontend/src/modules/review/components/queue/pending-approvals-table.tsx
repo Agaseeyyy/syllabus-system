@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { cardItem } from "@/shared/lib/animations";
+import { cardItem } from "@/shared/utils/animations";
 import {
   CardTitle,
 } from "@/shared/components/ui/card";

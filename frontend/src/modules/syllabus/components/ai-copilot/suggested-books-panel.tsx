@@ -13,7 +13,7 @@ import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 
-import type { BookSearchResult } from "@/modules/syllabus/actions/search-books.action";
+import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 
 export type SuggestedBooksPanelProps = {
   books: BookSearchResult[];

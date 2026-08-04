@@ -5,7 +5,7 @@ import { Document, Page, useDocumentContext, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import "./pdf-viewer.css";
-import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { CommentLayer } from "./comment-layer";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;

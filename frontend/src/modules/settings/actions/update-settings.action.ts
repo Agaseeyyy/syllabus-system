@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 export type UpdateSettingsResult =
   | { ok: true }

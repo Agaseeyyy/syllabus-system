@@ -8,7 +8,6 @@ import { ProgramComplianceCard } from "@/modules/dashboard/components/program-co
 import type { ComplianceStat } from "@/modules/dashboard/components/program-compliance-card";
 import { RecentRevisionsTable } from "@/modules/dashboard/components/recent-revisions-table";
 import { getProgramChairDashboard } from "@/modules/dashboard/data/get-program-chair-dashboard";
-import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 
 function buildComplianceStats(stats: {
   pendingCount: number;
@@ -52,15 +51,21 @@ function buildComplianceStats(stats: {
   ];
 }
 
-export default async function ProgramChairDashboard() {
-  const [queue, dashboard] = await Promise.all([
-    getReviewQueue().catch(() => null),
-    getProgramChairDashboard().catch(() => null),
-  ]);
+type ProgramChairDashboardProps = {
+  queueStats?: {
+    pendingCount: number;
+    underRevisionCount: number;
+    approvedYtdCount: number;
+    draftCount: number;
+  } | null;
+};
 
-  const complianceStats = queue?.ok
-    ? buildComplianceStats(queue.data.stats)
-    : undefined;
+export default async function ProgramChairDashboard({
+  queueStats,
+}: ProgramChairDashboardProps) {
+  const dashboard = await getProgramChairDashboard().catch(() => null);
+
+  const complianceStats = queueStats ? buildComplianceStats(queueStats) : undefined;
 
   return (
     <AppPageShell>

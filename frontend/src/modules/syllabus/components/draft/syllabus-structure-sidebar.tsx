@@ -21,7 +21,7 @@ import {
 } from "@/shared/components/ui/tooltip";
 import { Toggle } from "@/shared/components/ui/toggle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { isDraftLandingExcludedSection } from "@/modules/syllabus/utils/syllabus-sections";
 import { BotMessageSquareIcon, ChevronRightIcon, Eye, EyeOff, MessageSquareWarningIcon } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";

@@ -1,6 +1,6 @@
 "use client";
 
-import { cardItem, staggerContainer } from "@/shared/lib/animations";
+import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/shared/components/misc/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/shared/components/misc/program-chair-submission-progress";

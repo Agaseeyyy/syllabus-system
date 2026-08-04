@@ -15,7 +15,7 @@ import {
   FileUploadList,
   FileUploadTrigger,
 } from "@/shared/components/ui/file-upload";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 export const title = "Document Dropzone";
 

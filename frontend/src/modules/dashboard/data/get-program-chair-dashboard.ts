@@ -3,11 +3,11 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabusRevision } from "@/modules/dashboard/components/recent-revisions-table/columns";
-import { API_BASE_URL } from "@/shared/config/constants";
-import { getInitials } from "@/shared/lib/initials";
-import { relativeTime } from "@/shared/lib/relative-time";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { getInitials } from "@/shared/utils/initials";
+import { relativeTime } from "@/shared/utils/relative-time";
 
 export interface FacultySubmissionMember {
   id: string;

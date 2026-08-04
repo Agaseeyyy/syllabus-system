@@ -14,7 +14,7 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { Button } from "../ui/button";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 type ConfirmDeleteDialogProps = {
   open: boolean;

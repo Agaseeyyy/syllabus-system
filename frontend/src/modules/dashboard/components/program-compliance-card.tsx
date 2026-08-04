@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import { DonutChart } from "@/shared/components/data-display/donut-chart";
 

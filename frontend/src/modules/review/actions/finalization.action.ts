@@ -1,21 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { requireUser } from "@/modules/auth/data/require-user";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { authHeaders } from "@/shared/lib/auth-headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 export type FinalizationResult =
   | { ok: true; message?: string }
   | { ok: false; error: string };
-
-function authHeaders() {
-  return headers().then((h) => ({
-    "Content-Type": "application/json",
-    Cookie: h.get("cookie") ?? "",
-  }));
-}
 
 export async function checkSyllabus({
   syllabusId,

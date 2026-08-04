@@ -24,16 +24,16 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { useSidebar } from "@/shared/components/ui/sidebar";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
-import {
-  type ActivityLog,
-  type CommentAnchor,
-  type PdfComment,
-  type RevisionNote,
-  approveSyllabus,
-  fetchComments,
-  requestRevision,
-} from "@/modules/syllabus/actions/approval.action";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import { approveSyllabus } from "@/modules/review/actions/approve-syllabus.action";
+import { getComments } from "@/modules/syllabus/data/get-comments";
+import { requestRevision } from "@/modules/syllabus/actions/request-revision.action";
+import type {
+  ActivityLog,
+  CommentAnchor,
+  PdfComment,
+  RevisionNote,
+} from "@/shared/types/approval";
+import type { SyllabusDraft } from "@/shared/types/syllabus";
 
 type DraftComment = {
   id: string;
@@ -99,7 +99,7 @@ export function ProgramChairReviewWorkspace({
   }, [previewUrl, pdfRetryKey]);
   useEffect(() => {
     if (!id) return;
-    fetchComments(id).then(setComments);
+    getComments(id).then(setComments);
   }, [id]);
 
   useEffect(() => {
@@ -184,7 +184,7 @@ export function ProgramChairReviewWorkspace({
       toast.success(
         `Revision requested with ${notes.length} comment${notes.length > 1 ? "s" : ""}`,
       );
-      const updated = await fetchComments(id);
+      const updated = await getComments(id);
       setComments(updated);
       navigatingRef.current = true;
       router.refresh();

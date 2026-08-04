@@ -7,7 +7,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/shared/components/ui/empty";
-import { fadeSlideUp } from "@/shared/lib/animations";
+import { fadeSlideUp } from "@/shared/utils/animations";
 
 export function RepositoryGridEmpty() {
   return (

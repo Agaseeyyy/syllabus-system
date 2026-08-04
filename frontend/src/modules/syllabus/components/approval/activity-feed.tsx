@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-import { fetchActivity } from "@/modules/syllabus/actions/approval.action";
+import { getActivity } from "@/modules/syllabus/data/get-activity";
 import { ActivityTimeline } from "@/modules/syllabus/components/approval/activity-timeline";
 
 export function ActivityFeed({ id }: { id: string }) {
-  const [logs, setLogs] = useState<ReturnType<typeof fetchActivity> extends Promise<infer T> ? T : never>([]);
+  const [logs, setLogs] = useState<ReturnType<typeof getActivity> extends Promise<infer T> ? T : never>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetchActivity(id)
+    getActivity(id)
       .then((data) => {
         if (active) setLogs(data);
       })

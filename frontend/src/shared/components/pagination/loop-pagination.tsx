@@ -8,7 +8,7 @@ import {
   PaginationEllipsis,
   PaginationItem,
 } from "@/shared/components/ui/pagination";
-import { fixedLoopEntryLabel } from "@/modules/syllabus/utils/syllabus-section";
+import { fixedLoopEntryLabel } from "@/shared/utils/section-pagination";
 
 type LoopPaginationProps = {
   sectionId: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { staggerContainer, cardItem, fadeSlideUp } from "@/shared/lib/animations";
+import { staggerContainer, cardItem, fadeSlideUp } from "@/shared/utils/animations";
 
 interface DashboardAnimatedLayoutProps {
   repositoryCard: React.ReactNode;

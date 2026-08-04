@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 import { getRepositories } from "./get-repositories";

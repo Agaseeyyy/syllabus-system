@@ -11,7 +11,7 @@ import { useTopLoader } from "nextjs-toploader";
 
 import { NavMain } from "@/shared/components/navigation/nav-main";
 import { NavUser } from "@/shared/components/navigation/nav-user";
-import { authClient } from "@/modules/auth/lib/auth-client";
+import { authClient } from "@/shared/lib/auth/auth-client";
 import {
   Sidebar,
   SidebarContent,

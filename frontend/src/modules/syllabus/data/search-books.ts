@@ -1,8 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
-
-import { API_BASE_URL } from "@/shared/config/constants";
+import { authHeaders } from "@/shared/lib/auth-headers";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 
@@ -21,17 +20,14 @@ export type BookSearchResult = {
  * Server action: POST /api/v1/book-lookup/search.
  * Forwards the session cookie to authenticate the backend request.
  */
-export async function searchBooksAction(
+export async function searchBooks(
   query: string,
   maxResults?: number,
 ): Promise<{ ok: true; books: BookSearchResult[] } | { ok: false; error: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/book-lookup/search`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify({
         query,
         ...(maxResults !== undefined ? { maxResults } : {}),

@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 import { Lock, Check } from "lucide-react";
 
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
-import { cardItem } from "@/shared/lib/animations";
-import { cn } from "@/shared/lib/utils";
+import { cardItem } from "@/shared/utils/animations";
+import { cn } from "@/shared/utils/utils";
 import type { Course } from "@/modules/syllabus/types/wizard";
 
 export function CourseCard({

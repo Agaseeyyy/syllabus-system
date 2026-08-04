@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CommentAnchor } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor } from "@/shared/types/approval";
 import type { SelectedRect } from "./text-selection-utils";
 
 interface CommentPopoverProps {

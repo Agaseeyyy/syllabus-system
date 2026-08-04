@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { sectionStagger, fadeSlideUp } from "@/shared/lib/animations";
+import { sectionStagger, fadeSlideUp } from "@/shared/utils/animations";
 import type { ReactNode } from "react";
 
 // ─── Animated layout wrapper for the dashboard page ───────────────────────────

@@ -7,7 +7,7 @@ import {
 
 import { Badge } from "@/shared/components/ui/badge";
 
-import type { ActivityLog } from "@/modules/syllabus/actions/approval.action";
+import type { ActivityLog } from "@/shared/types/approval";
 
 const ACTION_META: Record<
   string,

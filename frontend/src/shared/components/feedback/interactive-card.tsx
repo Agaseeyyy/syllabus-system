@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 import { motion } from "motion/react";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 interface InteractiveCardProps extends Omit<ComponentProps<typeof motion.div>, "transition"> {
   hoverY?: number;

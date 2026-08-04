@@ -2,7 +2,7 @@
 
 import { FileEdit } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { staggerContainer, tabFade } from "@/shared/lib/animations";
+import { staggerContainer, tabFade } from "@/shared/utils/animations";
 import {
   Empty,
   EmptyDescription,

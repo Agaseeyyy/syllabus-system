@@ -1,5 +1,5 @@
 import { ProgramChairReviewWorkspace } from "@/modules/review/components/workspace/program-chair-review-workspace";
-import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
+import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 
 export const metadata = {
@@ -14,7 +14,7 @@ export default async function ReviewQueueDetailPage({
 }) {
   const { id } = await params;
   const [syllabi, queue] = await Promise.all([
-    fetchSyllabi({ id }),
+    getSyllabus({ id }),
     getReviewQueue(),
   ]);
 

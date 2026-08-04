@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 
 export type GetSyllabusPreviewResult =

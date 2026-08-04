@@ -21,7 +21,7 @@ import {
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
 import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 // Reusing the type from TemplateDataTable for the mock type
 type TemplateDetailSheetProps = {

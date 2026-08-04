@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldLabel } from "@/shared/components/ui/fiel
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Switch } from "@/shared/components/ui/switch";
 import { isHtml } from "@/shared/utils/rich-text";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 export function FieldRow({
   name,

@@ -15,7 +15,7 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 const COURSE_METADATA_FIELDS = new Set([
   "course_title",

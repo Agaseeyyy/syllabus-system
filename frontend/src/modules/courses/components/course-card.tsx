@@ -8,7 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription }
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { Separator } from "@/shared/components/ui/separator";
-import { cardItem } from "@/shared/lib/animations";
+import { cardItem } from "@/shared/utils/animations";
 
 type CourseCardProps = {
   course: AdminCourse;

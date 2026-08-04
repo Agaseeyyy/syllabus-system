@@ -1,0 +1,31 @@
+export type InstructorSyllabusStatus =
+  | "PENDING"
+  | "DRAFT"
+  | "REVISION"
+  | "APPROVED";
+
+export type InstructorSyllabus = {
+  id: string;
+  status: InstructorSyllabusStatus;
+  updatedAt: string;
+  academicYear: string;
+  semester: string;
+  yearLevel: number;
+  courses: {
+    id: string;
+    courseCode: string;
+    title: string;
+  };
+  programs: {
+    id: string;
+    name: string;
+  }[];
+  curriculum: {
+    id: string;
+    name: string;
+  } | null;
+  instructors: {
+    id: string;
+    name: string;
+  }[];
+};

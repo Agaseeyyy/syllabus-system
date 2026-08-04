@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { Spinner } from "@/shared/components/ui/spinner";
-import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { PdfDocument } from "./pdf-document";
 
 const SCALE_STEP = 0.25;

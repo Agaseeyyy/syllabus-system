@@ -5,7 +5,7 @@ import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react"
 
-import { cn } from "@/shared/lib/utils"
+import { cn } from "@/shared/utils/utils"
 import { Button } from "@/shared/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 

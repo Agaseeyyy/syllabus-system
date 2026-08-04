@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 export function StepNode({
   label,

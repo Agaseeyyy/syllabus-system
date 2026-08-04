@@ -3,9 +3,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import type { InstructorOption } from "@/modules/courses/types/curriculum";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 
 export type GetInstructorsResult =
   | { ok: true; users: InstructorOption[] }

@@ -5,9 +5,9 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import { searchBooksAction } from "@/modules/syllabus/actions/search-books.action";
+import { searchBooks } from "@/modules/syllabus/data/search-books";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import {
   filterSuggestionToInlineAiCopilotSections,
   pickEditableSuggestionKeys,
@@ -23,7 +23,7 @@ import type {
   SyllabusDraft,
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
-import type { BookSearchResult } from "@/modules/syllabus/actions/search-books.action";
+import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import type { SyllabusDraft as SyllabusDraftT } from "@/modules/syllabus/types/syllabus";
 import { formatBookReference } from "@/modules/syllabus/components/ai-copilot/suggested-books-panel";
 
@@ -136,7 +136,7 @@ export function useDraftSyllabusAi({
       }
       setIsSuggestingBooks(true);
       setSuggestBooksError(null);
-      const result = await searchBooksAction(query);
+      const result = await searchBooks(query);
       setIsSuggestingBooks(false);
       if (!result.ok) {
         setSuggestBooksError(result.error);

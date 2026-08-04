@@ -7,7 +7,7 @@ import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
 import type { Repository } from "@/modules/repository/types/repository";
 import { RepositoryWorkspaceHeader } from "./repository-workspace-header";
-import { RepositoryDocumentViewer } from "./repository-document-viewer";
+import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
 
 type RepositoryWorkspaceProps = {
   id: string;

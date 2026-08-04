@@ -1,4 +1,4 @@
 export * from "./components/login-form";
-export * from "./data/require-user";
-export * from "./lib/auth-client";
-export * from "./types";
+export * from "@/shared/lib/auth/require-user";
+export * from "@/shared/lib/auth/auth-client";
+export * from "@/shared/lib/auth/types";

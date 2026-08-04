@@ -7,7 +7,7 @@ import { RepositoryCard } from "./repository-card";
 import { RepositoryGridEmpty } from "./repository-grid-empty";
 import { RepositoryGridSort } from "./repository-grid-sort";
 import { filterRepositoryItems } from "@/modules/repository/utils/repository-filters";
-import { staggerContainer, fadeSlideUp } from "@/shared/lib/animations";
+import { staggerContainer, fadeSlideUp } from "@/shared/utils/animations";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 
 type Props = {

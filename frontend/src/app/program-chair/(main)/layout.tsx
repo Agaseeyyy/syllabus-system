@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/lib/auth/role";
+import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/shared/lib/auth/role";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { ConditionalSiteHeader } from "@/shared/components/layouts/conditional-site-header";

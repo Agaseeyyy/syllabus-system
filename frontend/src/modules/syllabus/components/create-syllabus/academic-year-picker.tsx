@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import { YEARS } from "@/modules/syllabus/lib/constants";
-import { staggerContainer, cardItem } from "@/shared/lib/animations";
-import { cn } from "@/shared/lib/utils";
+import { staggerContainer, cardItem } from "@/shared/utils/animations";
+import { cn } from "@/shared/utils/utils";
 import { CheckIndicator } from "./check-indicator";
 import { StepLabel } from "./step-label";
 

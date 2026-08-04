@@ -1,17 +1,153 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+import boundaries from 'eslint-plugin-boundaries';
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    plugins: { boundaries },
+    settings: {
+      // Resolve `@/*` tsconfig path aliases so boundaries can classify imports.
+      'import/resolver': {
+        typescript: { project: './tsconfig.json' },
+        node: { extensions: ['.js', '.jsx', '.ts', '.tsx', '.mjs'] },
+      },
+      'boundaries/include': ['src/**/*'],
+      'boundaries/ignore': ['src/proxy.ts'],
+      'boundaries/elements': [
+        {
+          partialMatch: false,
+          type: 'shared',
+          pattern: ['src/shared/types', 'src/shared/components', 'src/shared/hooks'],
+        },
+        {
+          // Pure helpers: deterministic, no side effects, no server imports.
+          partialMatch: false,
+          type: 'sharedUtils',
+          pattern: ['src/shared/utils'],
+        },
+        {
+          // Server-coupled code, constants, type-only files, mock data.
+          partialMatch: false,
+          type: 'sharedLib',
+          pattern: ['src/shared/lib'],
+        },
+        {
+          partialMatch: false,
+          type: 'module',
+          capture: ['moduleName'],
+          pattern: ['src/modules/*'],
+        },
+        {
+          partialMatch: false,
+          type: 'app',
+          capture: ['_', 'fileName'],
+          pattern: ['src/app', 'src/lib'],
+        },
+        {
+          partialMatch: false,
+          type: 'neverImport',
+          pattern: ['src/types'],
+        },
+      ],
+    },
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          policies: [
+            {
+              from: { element: { type: 'shared' } },
+              allow: {
+                to: {
+                  element: {
+                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib'] },
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'sharedUtils' } },
+              allow: {
+                to: {
+                  element: { types: { anyOf: ['sharedUtils', 'shared'] } },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'sharedLib' } },
+              allow: {
+                to: {
+                  element: {
+                    types: { anyOf: ['sharedLib', 'sharedUtils', 'shared'] },
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'module' } },
+              allow: {
+                to: {
+                  element: {
+                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib'] },
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { types: { anyOf: ['app', 'neverImport'] } } },
+              allow: {
+                to: {
+                  element: {
+                    types: {
+                      anyOf: ['shared', 'sharedUtils', 'sharedLib', 'module'],
+                    },
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: {
+                  element: { type: 'app', captured: { fileName: '*.css' } },
+                },
+              },
+            },
+            // Review workspace composes the syllabus module's review UI:
+            // the requestRevision server action and getComments data fetcher,
+            // the SyllabusDocumentRenderer, and the ActivityFeed. Approve
+            // action itself lives in modules/review/actions.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'review' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'syllabus' },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+      'boundaries/no-unknown-dependencies': 'error',
+      'boundaries/no-unknown-files': 'error',
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
   ]),
 ]);
 

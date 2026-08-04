@@ -10,7 +10,7 @@ import {
   getEditableSections,
   isCourseMetadataLikeVariable,
 } from "@/modules/syllabus/utils/syllabus-sections";
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type {
   SyllabusContents,
   SyllabusDraft,

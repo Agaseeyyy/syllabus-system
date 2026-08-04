@@ -24,7 +24,7 @@ import {
   EmptyTitle,
 } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 export type CompareCandidate = {
   id: string;

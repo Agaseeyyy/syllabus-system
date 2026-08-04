@@ -11,7 +11,7 @@ import {
   Download,
   type LucideIcon,
 } from "lucide-react";
-import { API_BASE_URL } from "@/shared/config/constants";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
@@ -28,10 +28,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
-import { headerConfig } from "@/shared/config/header-config";
+import { headerConfig } from "@/shared/lib/config/header-config";
 import { RECENT_ACTIVITIES, activityConfig } from "@/shared/lib/activity";
 import { usePathname } from "next/navigation";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import type { RecentActivity } from "@/shared/lib/activity";
 import { Status, StatusIndicator, StatusLabel } from "../ui/status";
 

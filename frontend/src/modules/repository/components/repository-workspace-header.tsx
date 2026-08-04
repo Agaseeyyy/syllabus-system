@@ -25,13 +25,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { DownloadMenu } from "@/modules/syllabus/components/draft/download-menu";
+import { DownloadMenu } from "@/shared/components/download/download-menu";
 import type { DownloadFormat } from "@/shared/types/download";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { Repository } from "@/modules/repository/types/repository";
 import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
-import { getOrdinalSuffix } from "@/shared/lib/utils";
+import { getOrdinalSuffix } from "@/shared/utils/utils";
 
 type RepositoryWorkspaceHeaderProps = {
   id: string;

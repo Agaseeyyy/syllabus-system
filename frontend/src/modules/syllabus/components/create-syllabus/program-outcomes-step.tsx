@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { Target } from "lucide-react";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -14,7 +14,7 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/shared/components/ui/field";
-import type { ProgramOutcome } from "@/modules/templates/types/template";
+import type { ProgramOutcome } from "@/shared/types/template";
 import { WizardStepCard } from "./wizard-step-card";
 
 type ProgramOutcomesStepProps = {

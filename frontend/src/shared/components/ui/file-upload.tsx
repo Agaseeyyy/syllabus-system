@@ -14,7 +14,7 @@ import {
   Slot as SlotPrimitive,
 } from "radix-ui";
 import * as React from "react";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { useAsRef } from "@/shared/hooks/use-as-ref";
 import { useLazyRef } from "@/shared/hooks/use-lazy-ref";
 

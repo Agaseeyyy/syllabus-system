@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { cardItem, staggerContainer } from "@/shared/lib/animations";
+import { cardItem, staggerContainer } from "@/shared/utils/animations";
 
 import type { InstructorSyllabusStatus } from "@/modules/syllabus/types/instructor-syllabus";
 

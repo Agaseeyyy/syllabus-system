@@ -1,7 +1,7 @@
 import type { ElementType, ReactNode } from "react";
 
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 interface StatCardProps {
   value: ReactNode;

@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 export function PdfPaneSkeleton({

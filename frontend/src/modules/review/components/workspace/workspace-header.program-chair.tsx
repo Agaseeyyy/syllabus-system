@@ -30,7 +30,7 @@ import {
 import type { PanelContentProps } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { DownloadFormat } from "@/shared/types/download";
-import { DownloadMenu } from "@/modules/syllabus/components/draft/download-menu";
+import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {

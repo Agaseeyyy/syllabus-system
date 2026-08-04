@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import type { Template } from "@/modules/templates/types/template";
+import type { Template } from "@/shared/types/template";
 import { StepLabel } from "./step-label";
 
 export function TemplatePicker({

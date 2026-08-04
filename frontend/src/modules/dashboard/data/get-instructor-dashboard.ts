@@ -4,10 +4,10 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requireUser } from "@/modules/auth/data/require-user";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabiCard, Syllabus } from "@/modules/dashboard/types";
-import { API_BASE_URL } from "@/shared/config/constants";
-import { toUiSyllabusStatus } from "@/shared/lib/utils";
+import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { toUiSyllabusStatus } from "@/shared/utils/utils";
 
 export type GetInstructorDashboardResult =
   | { ok: true; data: SyllabiCard[] }

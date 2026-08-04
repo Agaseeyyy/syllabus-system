@@ -1,4 +1,4 @@
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 
 export type LoopPreviewColumn = { name: string; label: string };

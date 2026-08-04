@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { staggerContainer, cardItem } from "@/shared/lib/animations";
+import { staggerContainer, cardItem } from "@/shared/utils/animations";
 
 interface ReviewQueueAnimatedLayoutProps {
   stats: React.ReactNode;

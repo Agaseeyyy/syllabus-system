@@ -1,8 +1,8 @@
-import type { ProgramOutcome } from "@/modules/templates/types/template";
+import type { ProgramOutcome } from "@/shared/types/template";
 
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";
-import type { BookSearchResult } from "@/modules/syllabus/actions/search-books.action";
+import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 
 export type CopilotContext =
   | "framework"

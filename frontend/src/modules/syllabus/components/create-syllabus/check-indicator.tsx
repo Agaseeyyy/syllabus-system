@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 export function CheckIndicator({ selected }: { selected: boolean }) {
   return (

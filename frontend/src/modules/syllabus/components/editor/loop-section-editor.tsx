@@ -11,7 +11,7 @@ import {
 } from "@/shared/components/ui/card";
 import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import { buildEmptyLoopRow } from "@/modules/syllabus/utils/syllabus-contents";
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";

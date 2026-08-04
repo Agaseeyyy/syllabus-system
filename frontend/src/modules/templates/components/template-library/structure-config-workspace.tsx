@@ -1,7 +1,7 @@
 "use client";
 
 import { Braces, Code, Plus, Trash2, Lock } from "lucide-react";
-import { cn, toSafeHeaderCase } from "@/shared/lib/utils";
+import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { LockedFieldsState, LockedLoopItem } from "@/modules/templates/types/template-classification";
@@ -10,8 +10,8 @@ import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
-import { buildPageIndices } from "@/modules/syllabus/utils/syllabus-section";
-import { LoopPagination } from "@/modules/syllabus/components/editor/loop-pagination";
+import { buildPageIndices } from "@/shared/utils/section-pagination";
+import { LoopPagination } from "@/shared/components/pagination/loop-pagination";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 
 type StructureConfigWorkspaceProps = {

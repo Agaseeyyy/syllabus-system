@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowUpDown, Check, Filter, Search } from "lucide-react";
 
-import { cardItem, staggerContainer } from "@/shared/lib/animations";
+import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -24,7 +24,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/shared/components/ui/input-group";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import type { FacultyMember } from "@/shared/types/faculty";
 
 import { columns } from "./faculty-management-view/columns";

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { Pencil } from "lucide-react";
 
 interface SummaryStepCardProps {

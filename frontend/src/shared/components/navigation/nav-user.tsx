@@ -17,7 +17,7 @@ import {
   useSidebar,
 } from "@/shared/components/ui/sidebar";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { getInstructorInitials } from "@/shared/lib/utils";
+import { getInstructorInitials } from "@/shared/utils/utils";
 
 export function NavUser({
   user,

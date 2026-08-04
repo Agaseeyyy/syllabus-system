@@ -11,7 +11,7 @@ import {
   StatusBadge,
   CourseCodeBadge,
 } from "@/shared/components/data-display/status-badge";
-import { getOrdinalSuffix, toUiSyllabusStatus } from "@/shared/lib/utils";
+import { getOrdinalSuffix, toUiSyllabusStatus } from "@/shared/utils/utils";
 
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
 

@@ -47,8 +47,8 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { Separator } from "@/shared/components/ui/separator";
-import { cardItem } from "@/shared/lib/animations";
-import { cn } from "@/shared/lib/utils";
+import { cardItem } from "@/shared/utils/animations";
+import { cn } from "@/shared/utils/utils";
 
 interface AdminCurriculaViewProps {
   courses: AdminCourse[];

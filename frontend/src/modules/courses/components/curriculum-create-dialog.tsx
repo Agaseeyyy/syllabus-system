@@ -15,7 +15,7 @@ import {
   updateCurriculum,
 } from "@/modules/courses/actions/update-curriculum.action";
 import type { ProgramOption } from "@/modules/courses/types";
-import { getOrdinalSuffix } from "@/shared/lib/utils";
+import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -56,7 +56,7 @@ import {
   CommandList,
 } from "@/shared/components/ui/command";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 const courseEntrySchema = z.object({
   courseId: z.string().min(1, "Select a course"),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type {

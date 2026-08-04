@@ -59,7 +59,7 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 const curriculumEntrySchema = z.object({
   curriculumId: z.string().min(1, "Select a curriculum"),

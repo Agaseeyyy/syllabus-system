@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { cardItem, staggerContainer } from "@/shared/lib/animations";
+import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 
 export type TemplateDataTableToolbarProps = {

@@ -1,9 +1,9 @@
 'use client';
 
-import { cn } from '@/shared/lib/utils';
+import { cn } from '@/shared/utils/utils';
 import { Button } from '@/shared/components/ui/button';
 import { Chrome } from 'lucide-react';
-import { authClient } from '@/modules/auth/lib/auth-client';
+import { authClient } from '@/shared/lib/auth/auth-client';
 
 export function LoginForm({
   className,

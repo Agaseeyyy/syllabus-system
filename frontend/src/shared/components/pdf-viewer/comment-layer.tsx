@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CommentAnchor, PdfComment } from "@/modules/syllabus/actions/approval.action";
+import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { captureSelection, type SelectedTextInfo } from "./text-selection-utils";
 import { CommentPopover } from "./comment-popover";
 import { CommentHighlight } from "./comment-highlight";

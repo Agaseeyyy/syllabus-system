@@ -11,13 +11,13 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/shared/components/ui/input-group";
-import { staggerContainer } from "@/shared/lib/animations";
+import { staggerContainer } from "@/shared/utils/animations";
 import { WizardStepCard } from "./wizard-step-card";
 import { CourseCard } from "./course-card";
 import { EmptyCourseSearch } from "./empty-course-search";
 import { TemplatePicker } from "./template-picker";
 import type { Course } from "@/modules/syllabus/types/wizard";
-import type { Template } from "@/modules/templates/types/template";
+import type { Template } from "@/shared/types/template";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 

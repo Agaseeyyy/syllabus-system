@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 import { useUploadTemplateWizard } from "@/modules/templates/hooks/use-upload-template-dialog";
 import {
   UploadTemplateDropzoneStep,

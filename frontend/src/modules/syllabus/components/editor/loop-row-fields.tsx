@@ -7,7 +7,7 @@ import {
   FieldLabel,
 } from "@/shared/components/ui/field";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
-import { toSafeHeaderCase } from "@/shared/lib/utils";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type LoopRowFieldsProps = LoopEditorProps & {

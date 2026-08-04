@@ -1,5 +1,5 @@
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/utils/utils";
 
 type ProgramChairFacultyIdentityProps = {
   initials: string;
