@@ -3,7 +3,6 @@
 import {
   BookOpen,
   ClipboardCheck,
-  FolderKanban,
   GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
@@ -22,8 +21,7 @@ const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: LayoutDashboard },
   { title: "Courses", url: "/dean-staff/courses", icon: BookOpen },
   { title: "Curricula", url: "/dean-staff/curricula", icon: GraduationCap },
-  { title: "Finalization Queue", url: "/dean-staff/finalization-queue", icon: ClipboardCheck, badge: 12 },
-  { title: "Repository", url: "#", icon: FolderKanban },
+  { title: "Finalization Queue", url: "/dean-staff/finalization-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
 ];
 
@@ -40,8 +38,26 @@ const footer = (
   </SidebarMenu>
 );
 
-export function DeanStaffSidebar(
-  props: Omit<React.ComponentProps<typeof AppSidebar>, "navItems">,
-) {
-  return <AppSidebar navItems={navItems} footer={footer} {...props} />;
+export function DeanStaffSidebar({
+  finalizationCount = 0,
+  ...props
+}: Omit<React.ComponentProps<typeof AppSidebar>, "navItems"> & {
+  finalizationCount?: number;
+}) {
+  const items = navItems.map((item) =>
+    item.title === "Finalization Queue" && finalizationCount > 0
+      ? { ...item, badge: finalizationCount }
+      : item,
+  );
+
+  return (
+    <AppSidebar
+      navItems={items}
+      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
+      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      subtitle="SYLLABUS ASSISTANT MANAGER"
+      footer={footer}
+      {...props}
+    />
+  );
 }
