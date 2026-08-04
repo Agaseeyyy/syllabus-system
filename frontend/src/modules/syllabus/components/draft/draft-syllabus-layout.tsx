@@ -104,6 +104,14 @@ export function DraftSyllabusLayout({
     fullDraftReviewBannerCount: ai.fullDraftBannerCount,
     onDismissFullDraftBanner: ai.dismissFullDraftBanner,
     onReviewSuggestions: ai.reviewPendingSuggestions,
+
+    suggestedBooks: ai.suggestedBooks,
+    isSuggestingBooks: ai.isSuggestingBooks,
+    suggestBooksError: ai.suggestBooksError,
+    bookQuery: ai.bookQuery,
+    onBookQueryChange: ai.setBookQuery,
+    onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
+    onAddBookToReferences: ai.addBookToReferences,
   };
 
   const poCount = syllabi.selectedProgramOutcomes.length;
