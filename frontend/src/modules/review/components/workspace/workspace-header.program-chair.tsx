@@ -53,10 +53,8 @@ export function ProgramChairWorkspaceHeader({
   submittedBy,
   draftVersion,
   instructors,
-  checkedItems,
   draftComments,
   rejectReason,
-  onToggleItem,
   onRejectReasonChange,
   viewerRef,
   onPrint,
@@ -79,9 +77,7 @@ export function ProgramChairWorkspaceHeader({
             >
               <WorkspacePanelContent
                 role="program-chair"
-                checkedItems={checkedItems}
                 rejectReason={rejectReason}
-                onToggleItem={onToggleItem}
                 onRejectReasonChange={onRejectReasonChange}
               />
             </WorkspacePanelSheet>

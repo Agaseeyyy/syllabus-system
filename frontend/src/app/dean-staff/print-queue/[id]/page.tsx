@@ -6,11 +6,12 @@ import { fetchSyllabi } from "@/modules/syllabus/actions/fetch-syllabus.action";
 import { getSyllabusPreview } from "@/modules/syllabus/data/get-syllabus-preview";
 
 export const metadata: Metadata = {
-  title: "Finalization Workspace | Dean's Staff",
-  description: "Finalize syllabus formatting, watermarking, and release steps.",
+  title: "Print Queue Workspace | Dean's Staff",
+  description:
+    "Print queue workspace: review format, verify standards, print, and mark checked.",
 };
 
-export default async function DeanStaffFinalizationWorkspacePage({
+export default async function DeanStaffPrintQueueWorkspacePage({
   params,
   searchParams,
 }: {
@@ -24,7 +25,7 @@ export default async function DeanStaffFinalizationWorkspacePage({
 
   async function retryPreview() {
     "use server";
-    revalidatePath(`/dean-staff/finalization-queue/${id}`);
+    revalidatePath(`/dean-staff/print-queue/${id}`);
   }
 
   return (

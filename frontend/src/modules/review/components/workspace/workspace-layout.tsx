@@ -40,9 +40,7 @@ interface WorkspaceLayoutProps {
 }
 
 const STEP_TARGETS: Record<string, string> = {
-  format: "finalization-checklist",
-  watermark: "finalization-release",
-  preview: "finalization-preview",
+  preview: "print-preview",
 };
 
 export function WorkspaceLayout({
@@ -63,7 +61,6 @@ export function WorkspaceLayout({
   onPdfRetry,
   step,
 }: WorkspaceLayoutProps) {
-  const [checkedItems, setCheckedItems] = useState<string[]>([]);
   const [rejectReason, setRejectReason] = useState("");
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
@@ -83,12 +80,6 @@ export function WorkspaceLayout({
     }, 2000);
     return () => clearTimeout(timer);
   }, [step]);
-
-  function toggleItem(id: string) {
-    setCheckedItems((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
-    );
-  }
 
   function handlePrint() {
     if (!pdfBuffer) return;
@@ -157,9 +148,7 @@ export function WorkspaceLayout({
 
   const panelProps = {
     role,
-    checkedItems,
     rejectReason,
-    onToggleItem: toggleItem,
     onRejectReasonChange: setRejectReason,
     id,
     status,
@@ -179,27 +168,31 @@ export function WorkspaceLayout({
   }, []);
 
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-background">
-      <WorkspaceHeader
-        {...panelProps}
-        viewerRef={viewerRef}
-        courseCode={syllabi?.course.courseCode}
-        courseTitle={syllabi?.course.title}
-        submittedBy={syllabi?.creator?.name}
-        instructors={syllabi?.instructors}
-        onPrint={handlePrint}
-        onDownload={handleDownload}
-        downloadingFormat={downloadingFormat}
-        pdfReady={!!pdfBuffer}
-        pdfState={pdfState}
-      />
+    <div className="flex h-svh flex-col overflow-hidden bg-background print:h-auto print:overflow-visible">
+      <div className="print:hidden">
+        <WorkspaceHeader
+          {...panelProps}
+          viewerRef={viewerRef}
+          courseCode={syllabi?.course.courseCode}
+          courseTitle={syllabi?.course.title}
+          submittedBy={syllabi?.creator?.name}
+          instructors={syllabi?.instructors}
+          onPrint={handlePrint}
+          onDownload={handleDownload}
+          downloadingFormat={downloadingFormat}
+          pdfReady={!!pdfBuffer}
+          pdfState={pdfState}
+        />
+      </div>
 
-      <div className="flex min-h-0 flex-1">
-        <WorkspaceLeftPanel {...panelProps} />
+      <div className="flex min-h-0 flex-1 print:block print:min-h-0">
+        <div className="print:hidden">
+          <WorkspaceLeftPanel {...panelProps} />
+        </div>
 
         <div
-          id="finalization-preview"
-          className="flex min-w-0 flex-1 overflow-hidden"
+          id="print-preview"
+          className="flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
         >
           {pdfLoading && !pdfBuffer ? (
             <PdfPaneSkeleton />
@@ -246,7 +239,7 @@ export function WorkspaceLayout({
       </div>
 
       {renderFooter ? (
-        <div className="shrink-0">{footer}</div>
+        <div className="shrink-0 print:hidden">{footer}</div>
       ) : null}
     </div>
   );

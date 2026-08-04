@@ -2,7 +2,6 @@ import type { ElementType } from "react";
 
 import {
   BadgeInfo,
-  Droplets,
   FolderSync,
 } from "lucide-react";
 
@@ -14,10 +13,6 @@ import {
 import type {
   ReviewQueueStatus,
 } from "@/modules/review/types/queue";
-import type {
-  PanelContentProps,
-  WorkspaceChecklistItem,
-} from "@/modules/review/types/workspace";
 
 // ─── Queue Notes ──────────────────────────────────────────────────────────────
 
@@ -37,14 +32,6 @@ export const QUEUE_NOTES: QueueNote[] = [
     icon: BadgeInfo,
     cardClassName: "border-primary/20 bg-primary/8",
     iconClassName: "text-primary",
-  },
-  {
-    title: "Watermarking",
-    description:
-      'Final documents must be watermarked with "CSPC CONTROLLED COPY" before release.',
-    icon: Droplets,
-    cardClassName: "border-chart-3/20 bg-chart-3/8",
-    iconClassName: "text-chart-3",
   },
   {
     title: "Repository Sync",
@@ -80,31 +67,6 @@ export const REVIEW_QUEUE_STAT_CONFIGS: StatConfig[] = [
     cardClass: "bg-chart-2/10 border-chart-2/20",
     iconBgClass: "bg-chart-2/20",
     iconColorClass: "text-chart-2",
-  },
-];
-
-// ─── Dean Staff Checklist ──────────────────────────────────────────────────────
-
-export const DEAN_STAFF_CHECKLIST: WorkspaceChecklistItem[] = [
-  {
-    id: "margins",
-    label: "ISO Standard Margins",
-    description: 'Left: 1.5", Top/Bottom/Right: 1.0"',
-  },
-  {
-    id: "font",
-    label: "Font Consistency",
-    description: "Arial 11pt body text, Arial 12pt bold headings",
-  },
-  {
-    id: "signatory",
-    label: "Signatory Alignment",
-    description: "Verify spacing for Faculty, Chair, and Dean",
-  },
-  {
-    id: "metadata",
-    label: "Metadata Verification",
-    description: "Header Control No. and Effective Date",
   },
 ];
 

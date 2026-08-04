@@ -6,8 +6,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
-import { CheckCircle2 } from "lucide-react";
-import { Printer } from "lucide-react";
+import { CheckCircle2, Clock, Printer } from "lucide-react";
 
 import type { PanelContentProps } from "@/modules/review/types/workspace";
 import { WorkspacePanelContent } from "./workspace-panel-content";
@@ -23,12 +22,16 @@ export function DeanStaffWorkspaceHeader({
   courseTitle,
   status,
   id,
-  checkedItems,
   rejectReason,
-  onToggleItem,
   onRejectReasonChange,
 }: DeanStaffWorkspaceHeaderProps) {
   const documentTitle = [courseCode, courseTitle].filter(Boolean).join(": ");
+  const isChecked = status === "Checked" || status === "CHECKED";
+  const badgeLabel = isChecked ? "Checked" : "Awaiting Check";
+  const BadgeIcon = isChecked ? CheckCircle2 : Clock;
+  const badgeClassName = isChecked
+    ? "bg-chart-2/10 border-chart-2/30 text-chart-2"
+    : "bg-chart-3/10 border-chart-3/30 text-chart-3";
 
   return (
     <TooltipProvider>
@@ -39,8 +42,8 @@ export function DeanStaffWorkspaceHeader({
 
         {/* Mobile panel trigger — only visible on small screens */}
         <WorkspacePanelSheet
-          title="Finalization Panel"
-          triggerAriaLabel="Open finalization panel"
+          title="Print Panel"
+          triggerAriaLabel="Open print panel"
           triggerClassName="size-7"
           contentClassName="flex flex-col"
         >
@@ -49,9 +52,7 @@ export function DeanStaffWorkspaceHeader({
             id={id}
             courseCode={courseCode}
             courseTitle={courseTitle}
-            checkedItems={checkedItems}
             rejectReason={rejectReason}
-            onToggleItem={onToggleItem}
             onRejectReasonChange={onRejectReasonChange}
           />
         </WorkspacePanelSheet>
@@ -63,10 +64,10 @@ export function DeanStaffWorkspaceHeader({
 
         <Badge
           variant="outline"
-          className="flex bg-chart-2/10 border-chart-2/30 text-chart-2 font-bold text-xs px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap"
+          className={`flex font-bold text-xs px-3 py-1 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap ${badgeClassName}`}
         >
-          <CheckCircle2 className="size-3 shrink-0" />
-          {status}
+          <BadgeIcon className="size-3 shrink-0" />
+          {badgeLabel}
         </Badge>
 
         <Separator
@@ -88,6 +89,10 @@ export function DeanStaffWorkspaceHeader({
           </TooltipTrigger>
           <TooltipContent sideOffset={8}>Preview PDF</TooltipContent>
         </Tooltip>
+        <Button variant="outline" onClick={() => window.print()}>
+          <Printer className="size-4" />
+          Print
+        </Button>
       </div>
     </header>
     </TooltipProvider>

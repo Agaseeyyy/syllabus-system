@@ -17,7 +17,7 @@ function authHeaders() {
   }));
 }
 
-export async function finalizeSyllabus({
+export async function checkSyllabus({
   syllabusId,
 }: {
   syllabusId: string;
@@ -27,49 +27,23 @@ export async function finalizeSyllabus({
 
   try {
     const res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/${syllabusId}/finalize`,
+      `${API_BASE_URL}/v1/syllabus/${syllabusId}/check`,
       {
         method: "POST",
         headers: await authHeaders(),
       },
     );
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
-    revalidatePath(`/dean-staff/finalization-queue/${syllabusId}`);
-    revalidatePath("/dean-staff/finalization-queue");
+    revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
+    revalidatePath("/dean-staff/print-queue");
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to finalize syllabus" };
+    return { ok: false, error: "Unable to check syllabus" };
   }
 }
 
-export async function releaseSyllabus({
-  syllabusId,
-}: {
-  syllabusId: string;
-}): Promise<FinalizationResult> {
-  const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
-
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/${syllabusId}/release`,
-      {
-        method: "POST",
-        headers: await authHeaders(),
-      },
-    );
-    if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
-    revalidatePath(`/dean-staff/finalization-queue/${syllabusId}`);
-    revalidatePath("/dean-staff/finalization-queue");
-    return { ok: true };
-  } catch (error) {
-    console.error(error);
-    return { ok: false, error: "Unable to release syllabus" };
-  }
-}
-
-export async function returnSyllabusToQueue({
+export async function returnSyllabusForRevision({
   syllabusId,
   reason,
 }: {
@@ -81,7 +55,7 @@ export async function returnSyllabusToQueue({
 
   try {
     const res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/${syllabusId}/return`,
+      `${API_BASE_URL}/v1/syllabus/${syllabusId}/return-for-revision`,
       {
         method: "POST",
         headers: await authHeaders(),
@@ -89,11 +63,11 @@ export async function returnSyllabusToQueue({
       },
     );
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
-    revalidatePath(`/dean-staff/finalization-queue/${syllabusId}`);
-    revalidatePath("/dean-staff/finalization-queue");
+    revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
+    revalidatePath("/dean-staff/print-queue");
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to return syllabus to queue" };
+    return { ok: false, error: "Unable to return syllabus for revision" };
   }
 }

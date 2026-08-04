@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Textarea } from "@/shared/components/ui/textarea";
 import {
   AlertDialog,
@@ -16,7 +15,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
-import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
@@ -35,51 +33,41 @@ import {
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
 
-import { DEAN_STAFF_CHECKLIST } from "@/modules/review/lib/constants";
 import {
-  finalizeSyllabus,
-  returnSyllabusToQueue,
+  checkSyllabus,
+  returnSyllabusForRevision,
 } from "@/modules/syllabus/actions/finalization.action";
 
-import {
-  type PanelContentProps,
-  type WorkspaceChecklistItem,
-} from "@/modules/review/types/workspace";
+import type { PanelContentProps } from "@/modules/review/types/workspace";
 
 export function DeanStaffWorkspacePanelContent({
-  checkedItems,
   rejectReason,
-  onToggleItem,
   onRejectReasonChange,
   courseCode,
   courseTitle,
   id,
 }: PanelContentProps) {
   const router = useRouter();
-  const [finalizing, setFinalizing] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [returning, setReturning] = useState(false);
-  const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [rejectError, setRejectError] = useState(false);
 
-  const checklistComplete = DEAN_STAFF_CHECKLIST.every((item) =>
-    checkedItems.includes(item.id),
-  );
-
-  async function handleFinalize() {
+  async function handleCheck() {
     if (!id) return;
-    setFinalizing(true);
-    const result = await finalizeSyllabus({ syllabusId: id });
-    setFinalizing(false);
+    setChecking(true);
+    const result = await checkSyllabus({ syllabusId: id });
+    setChecking(false);
     if (result.ok) {
-      toast.success("Syllabus released");
-      router.push("/dean-staff/finalization-queue");
+      toast.success("Syllabus checked");
+      router.push("/dean-staff/print-queue");
     } else {
       toast.error(result.error);
     }
   }
 
-  function handleRejectClick() {
+  function handleReturnClick() {
     if (!rejectReason.trim()) {
       setRejectError(true);
       return;
@@ -88,17 +76,17 @@ export function DeanStaffWorkspacePanelContent({
     setReturnOpen(true);
   }
 
-  async function handleReject() {
+  async function handleReturn() {
     if (!id || !rejectReason.trim()) return;
     setReturning(true);
-    const result = await returnSyllabusToQueue({
+    const result = await returnSyllabusForRevision({
       syllabusId: id,
       reason: rejectReason.trim(),
     });
     setReturning(false);
     if (result.ok) {
-      toast.success("Syllabus returned to the finalization queue");
-      router.push("/dean-staff/finalization-queue");
+      toast.success("Syllabus returned for revision");
+      router.push("/dean-staff/print-queue");
     } else {
       toast.error(result.error);
     }
@@ -110,9 +98,9 @@ export function DeanStaffWorkspacePanelContent({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="sm" className="-ml-2 w-fit">
-              <Link href="/dean-staff/finalization-queue">
+              <Link href="/dean-staff/print-queue">
                 <ArrowLeftIcon />
-                <span>Workspace</span>
+                <span>Print Queue</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -125,82 +113,44 @@ export function DeanStaffWorkspacePanelContent({
       <SidebarContent className="overflow-y-auto">
         <SidebarGroup className="p-4">
           <SidebarGroupContent className="flex flex-col gap-4">
-            <div
-              id="finalization-checklist"
-              className="flex flex-col gap-2"
-            >
-              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Formatting Checklist
-              </p>
-              {DEAN_STAFF_CHECKLIST.map((item) => (
-                <SelectableCard
-                  key={item.id}
-                  active={checkedItems.includes(item.id)}
-                  title={item.label}
-                  description={item.description}
-                  className="border-border bg-card hover:border-primary/40"
-                  indicator={
-                    <Checkbox
-                      id={item.id}
-                      checked={checkedItems.includes(item.id)}
-                      onCheckedChange={() => onToggleItem(item.id)}
-                      className="mt-0.5 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  }
-                  onSelect={() => onToggleItem(item.id)}
-                />
-              ))}
-            </div>
-
-            <SidebarSeparator className="mx-0" />
-
-            <div
-              id="finalization-release"
-              className="flex flex-col gap-2"
-            >
-              <AlertDialog open={finalizeOpen} onOpenChange={setFinalizeOpen}>
+            <div className="flex flex-col gap-2">
+              <AlertDialog open={checkOpen} onOpenChange={setCheckOpen}>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Finalize & release?</AlertDialogTitle>
+                    <AlertDialogTitle>Mark as checked?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This releases the syllabus as a controlled copy to the
-                      repository. This cannot be undone.
+                      This removes the syllabus from the print queue. It stays
+                      available in the repository.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel disabled={finalizing}>
+                    <AlertDialogCancel disabled={checking}>
                       Cancel
                     </AlertDialogCancel>
                     <AlertDialogAction
-                      onClick={handleFinalize}
-                      disabled={finalizing}
+                      onClick={handleCheck}
+                      disabled={checking}
                     >
-                      {finalizing ? "Releasing…" : "Finalize & Release"}
+                      {checking ? "Checking…" : "Mark as Checked"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
               <Button
                 className="w-full gap-2 font-semibold"
-                onClick={() => setFinalizeOpen(true)}
-                disabled={finalizing || returning || !id || !checklistComplete}
+                onClick={() => setCheckOpen(true)}
+                disabled={checking || returning || !id}
               >
                 <CheckCircle2Icon className="size-4" />
-                {finalizing ? "Releasing…" : "Finalize & Release"}
+                {checking ? "Checking…" : "Mark as Checked"}
               </Button>
-              {!checklistComplete ? (
-                <p className="text-xs text-muted-foreground">
-                  Complete the formatting checklist to release
-                </p>
-              ) : null}
             </div>
 
             <SidebarSeparator className="mx-0" />
 
             <div className="flex flex-col gap-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Reject & Return to Queue
+                Return for Revision
               </p>
               <Textarea
                 value={rejectReason}
@@ -208,8 +158,8 @@ export function DeanStaffWorkspacePanelContent({
                   onRejectReasonChange(e.target.value);
                   setRejectError(false);
                 }}
-                placeholder="Detailed reason for rejection..."
-                aria-label="Rejection reason"
+                placeholder="Detailed reason for return..."
+                aria-label="Revision reason"
                 className="min-h-20 resize-none text-sm"
                 disabled={returning}
               />
@@ -221,10 +171,10 @@ export function DeanStaffWorkspacePanelContent({
               <AlertDialog open={returnOpen} onOpenChange={setReturnOpen}>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Reject & return to queue?</AlertDialogTitle>
+                    <AlertDialogTitle>Return for revision?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Return this syllabus to the finalization queue? It will be
-                      withdrawn from release.
+                      Return this syllabus to the author for revision? It will
+                      be withdrawn from the print queue.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -233,10 +183,10 @@ export function DeanStaffWorkspacePanelContent({
                     </AlertDialogCancel>
                     <AlertDialogAction
                       variant="destructive"
-                      onClick={handleReject}
+                      onClick={handleReturn}
                       disabled={returning}
                     >
-                      {returning ? "Returning…" : "Reject & Return to Queue"}
+                      {returning ? "Returning…" : "Return for Revision"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -244,11 +194,11 @@ export function DeanStaffWorkspacePanelContent({
               <Button
                 variant="destructive"
                 className="w-full gap-2 font-semibold"
-                disabled={returning || finalizing}
-                onClick={handleRejectClick}
+                disabled={returning || checking}
+                onClick={handleReturnClick}
               >
                 <XCircleIcon className="size-4" />
-                {returning ? "Returning…" : "Reject & Return to Queue"}
+                {returning ? "Returning…" : "Return for Revision"}
               </Button>
             </div>
           </SidebarGroupContent>
@@ -259,7 +209,7 @@ export function DeanStaffWorkspacePanelContent({
 
       <SidebarFooter className="border-t border-border p-4">
         <div className="text-sm text-muted-foreground">
-          Final document control workspace
+          Print queue workspace
         </div>
       </SidebarFooter>
     </>
