@@ -164,6 +164,7 @@ interface FileUploadContextValue {
   disabled: boolean;
   dir: Direction;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  setInputFiles: (files: FileList) => void;
   urlCache: WeakMap<File, string>;
 }
 
@@ -256,13 +257,13 @@ function FileUpload(props: FileUploadProps) {
     onUpload,
   });
 
-  const store = React.useMemo<Store>(() => {
-    let state: StoreState = {
-      files,
-      dragOver: false,
-      invalid: invalid,
-    };
+  const storeStateRef = React.useRef<StoreState>({
+    files,
+    dragOver: false,
+    invalid: invalid,
+  });
 
+  const store = React.useMemo<Store>(() => {
     function reducer(state: StoreState, action: StoreAction): StoreState {
       switch (action.type) {
         case "ADD_FILES": {
@@ -388,9 +389,9 @@ function FileUpload(props: FileUploadProps) {
     }
 
     return {
-      getState: () => state,
+      getState: () => storeStateRef.current,
       dispatch: (action) => {
-        state = reducer(state, action);
+        storeStateRef.current = reducer(storeStateRef.current, action);
         for (const listener of listeners) {
           listener();
         }
@@ -400,7 +401,7 @@ function FileUpload(props: FileUploadProps) {
         return () => listeners.delete(listener);
       },
     };
-  }, [listeners, files, invalid, propsRef, urlCache]);
+  }, [listeners, files, propsRef, urlCache, storeStateRef]);
 
   const acceptTypes = React.useMemo(
     () => accept?.split(",").map((t) => t.trim()) ?? null,
@@ -632,9 +633,15 @@ function FileUpload(props: FileUploadProps) {
       dir,
       disabled,
       inputRef,
+      setInputFiles: (files: FileList) => {
+        const inputElement = inputRef.current;
+        if (!inputElement) return;
+        inputElement.files = files;
+        inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+      },
       urlCache,
     }),
-    [dropzoneId, inputId, listId, labelId, dir, disabled, urlCache],
+    [dropzoneId, inputId, listId, labelId, dir, disabled, inputRef, urlCache],
   );
 
   const RootPrimitive = asChild ? SlotPrimitive.Slot : "div";
@@ -781,18 +788,15 @@ function FileUploadDropzone(props: FileUploadDropzoneProps) {
       store.dispatch({ type: "SET_DRAG_OVER", dragOver: false });
 
       const files = Array.from(event.dataTransfer.files);
-      const inputElement = context.inputRef.current;
-      if (!inputElement) return;
 
       const dataTransfer = new DataTransfer();
       for (const file of files) {
         dataTransfer.items.add(file);
       }
 
-      inputElement.files = dataTransfer.files;
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+      context.setInputFiles(dataTransfer.files);
     },
-    [store, context.inputRef, propsRef],
+    [store, context, propsRef],
   );
 
   const onPaste = React.useCallback(
@@ -820,18 +824,14 @@ function FileUploadDropzone(props: FileUploadDropzoneProps) {
 
       if (files.length === 0) return;
 
-      const inputElement = context.inputRef.current;
-      if (!inputElement) return;
-
       const dataTransfer = new DataTransfer();
       for (const file of files) {
         dataTransfer.items.add(file);
       }
 
-      inputElement.files = dataTransfer.files;
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+      context.setInputFiles(dataTransfer.files);
     },
-    [store, context.inputRef, propsRef],
+    [store, context, propsRef],
   );
 
   const onKeyDown = React.useCallback(

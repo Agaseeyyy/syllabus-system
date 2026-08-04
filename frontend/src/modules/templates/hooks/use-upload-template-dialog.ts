@@ -3,7 +3,6 @@
 import {
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -56,10 +55,8 @@ export type UploadTemplateWizardActions = {
 
 export function useUploadTemplateWizard({
   existingTemplate,
-  open,
 }: {
   existingTemplate: ExistingTemplate | undefined;
-  open: boolean;
 }): { state: UploadTemplateWizardState; actions: UploadTemplateWizardActions } {
   const isReplace = Boolean(existingTemplate?.id);
 
@@ -117,13 +114,6 @@ export function useUploadTemplateWizard({
       description: existingTemplate?.description ?? "",
     });
   }
-
-  useEffect(() => {
-    if (open && isReplace) {
-      resetFileState();
-      resetWizardPayload();
-    }
-  }, [open, isReplace, existingTemplate?.id]);
 
   useActionFeedback({
     state: configureStructureState,

@@ -244,7 +244,7 @@ function populateCourseMetadata({
       course.programs?.map((program) => program.name).join(", ") ?? "",
   };
 
-  let next = Object.fromEntries(
+  const next = Object.fromEntries(
     Object.entries(contents).map(([key, value]) => [
       key,
       typeof value === "string" &&

@@ -42,13 +42,16 @@ export function UploadTemplateDialog({
 
   const { state, actions } = useUploadTemplateWizard({
     existingTemplate: existingTemplate ?? undefined,
-    open,
   });
 
   return (
     <Dialog
       open={open}
       onOpenChange={(value) => {
+        if (value && existingTemplate) {
+          actions.resetFileState();
+          actions.resetWizardPayload();
+        }
         setOpen(value);
         if (!value) {
           actions.resetFileState();

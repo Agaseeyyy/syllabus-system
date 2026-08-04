@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Easing } from "motion/react";
 
@@ -88,12 +88,10 @@ export function CreateSyllabusWizard({
     },
   });
 
-  useEffect(() => {
-    if (step !== 1) return;
-    const unlocked = courses.filter((course) => !course.locked);
-    if (unlocked.length !== 1) return;
-    setSelectedCourseId((current) => current || unlocked[0].id);
-  }, [step, courses]);
+  const unlockedCourses = courses.filter((course) => !course.locked);
+  if (step === 1 && unlockedCourses.length === 1 && !selectedCourseId) {
+    setSelectedCourseId(unlockedCourses[0].id);
+  }
 
   const canNext =
     (step === 1 && !!template && !!selectedCourseId) ||

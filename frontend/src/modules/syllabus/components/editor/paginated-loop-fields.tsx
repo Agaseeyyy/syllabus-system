@@ -35,11 +35,13 @@ export function PaginatedLoopFields({
   const panelRef = useRef<HTMLDivElement>(null);
   const skipScrollRef = useRef(true);
 
-  useEffect(() => {
+  const [prevRowCount, setPrevRowCount] = useState(rows.length);
+  if (prevRowCount !== rows.length) {
+    setPrevRowCount(rows.length);
     setPageIndex((current) =>
       rows.length === 0 ? 0 : Math.min(current, rows.length - 1),
     );
-  }, [rows.length]);
+  }
 
   useEffect(() => {
     if (skipScrollRef.current) {

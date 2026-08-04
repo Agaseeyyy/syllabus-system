@@ -76,9 +76,18 @@ export function ProgramChairReviewWorkspace({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfRetryKey, setPdfRetryKey] = useState(0);
 
+  const [prevPdfKey, setPrevPdfKey] = useState("");
+  const pdfKey = `${previewUrl ?? ""}:${pdfRetryKey}`;
+  if (pdfKey !== prevPdfKey) {
+    setPrevPdfKey(pdfKey);
+    if (previewUrl) {
+      setPdfLoading(true);
+      setPdfError(undefined);
+    }
+  }
+
   useEffect(() => {
     if (!previewUrl) return;
-    setPdfLoading(true);
     fetch(previewUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

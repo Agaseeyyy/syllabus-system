@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
+import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
 import { z } from "zod";
@@ -102,7 +103,7 @@ export function CurriculumCreateDialog({
   const router = useRouter();
   const isEditMode = !!curriculumToEdit;
   const form = useForm<Values>({
-    resolver: zodResolver(schema as any) as any,
+    resolver: zodResolver(schema) as Resolver<Values>,
     defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);

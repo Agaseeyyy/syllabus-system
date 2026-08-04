@@ -8,11 +8,14 @@ import { MESSAGES } from "@/modules/syllabus/lib/constants";
 export function DraftCreationLoadingOverlay({ open }: { open: boolean }) {
   const [msgIndex, setMsgIndex] = useState(0);
 
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open) setMsgIndex(0);
+  }
+
   useEffect(() => {
-    if (!open) {
-      setMsgIndex(0);
-      return;
-    }
+    if (!open) return;
     const id = window.setInterval(() => {
       setMsgIndex((i) => (i + 1) % MESSAGES.length);
     }, 1400);

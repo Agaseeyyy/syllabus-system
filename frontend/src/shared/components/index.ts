@@ -4,7 +4,6 @@ export { ProgramChairSidebar } from "./layouts/sidebar-program-chair";
 export { DeanStaffSidebar } from "./layouts/sidebar-dean-staff";
 export { InstructorSidebar } from "./layouts/sidebar-instructor";
 export { AppPageShell } from "./layouts/app-page-shell";
-export { ChartAreaInteractive } from "./charts/chart-area-interactive";
 export { ConfirmDeleteDialog } from "./feedback/confirm-delete-dialog";
 export { DashboardMetricCard } from "./data-display/dashboard-metric-card";
 export { DataTable, type DataTableProps } from "./data-display/data-table";

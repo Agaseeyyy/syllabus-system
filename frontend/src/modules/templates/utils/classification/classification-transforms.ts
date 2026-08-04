@@ -32,7 +32,7 @@ export function buildClassificationFromStructure(
     lockedFields: Object.entries(lockedFields ?? {})
       .filter(([, value]) => typeof value === "string" || Array.isArray(value))
       .map(([name, value]) => ({ name, value })),
-    removeBlocks: (structure as any).removeBlocks,
+    removeBlocks: structure.removeBlocks,
   };
 }
 

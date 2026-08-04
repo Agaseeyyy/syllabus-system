@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
+import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, PlusIcon, Settings2, Check, BookOpen, Layers } from "lucide-react";
 import { z } from "zod";
@@ -99,7 +100,7 @@ export function CourseFormDrawer({
 }: Props) {
   const router = useRouter();
   const form = useForm<CourseFormValues>({
-    resolver: zodResolver(courseSchema as any) as any,
+    resolver: zodResolver(courseSchema) as Resolver<CourseFormValues>,
     defaultValues: {
       courseCode: "",
       title: "",

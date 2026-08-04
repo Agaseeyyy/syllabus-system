@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { getDraftLandingSectionIndex } from "@/modules/syllabus/utils/ai-copilot";
 import {
@@ -20,14 +20,18 @@ export function useDraftSyllabusNavigation(
   const sections = useMemo(() => getEditableSections(structure), [structure]);
   const landingIndex = useMemo(() => getDraftLandingSectionIndex(sections), [sections]);
   const [activeIndex, setActiveIndex] = useState(landingIndex);
-  useEffect(() => {
+  const [prevLandingIndex, setPrevLandingIndex] = useState(landingIndex);
+  if (prevLandingIndex !== landingIndex) {
+    setPrevLandingIndex(landingIndex);
     setActiveIndex(landingIndex);
-  }, [landingIndex]);
-  useEffect(() => {
+  }
+  const [prevSectionCount, setPrevSectionCount] = useState(sections.length);
+  if (prevSectionCount !== sections.length) {
+    setPrevSectionCount(sections.length);
     setActiveIndex((current) =>
       sections.length === 0 ? 0 : Math.min(current, sections.length - 1),
     );
-  }, [sections.length]);
+  }
   const activeSection = sections[activeIndex] ?? sections[0];
   const progressBySection = useMemo(
     () =>

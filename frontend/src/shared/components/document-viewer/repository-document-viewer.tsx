@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/shared/utils/utils";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
@@ -30,31 +30,23 @@ export function RepositoryDocumentViewer({
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
   onPageChange?: (page: number, totalPages: number, scale: number) => void;
 }) {
-  const [fileUrl, setFileUrl] = useState<string | undefined>(undefined);
-  const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(undefined);
+  const fileUrl = useMemo(
+    () => (bufferData ? createPdfUrl(bufferData) : undefined),
+    [bufferData],
+  );
+  const compareFileUrl = useMemo(
+    () => (compareBufferData ? createPdfUrl(compareBufferData) : undefined),
+    [compareBufferData],
+  );
   const internalRef = useRef<PdfViewerHandle>(null);
   const ref = viewerRef ?? internalRef;
 
   useEffect(() => {
-    if (!bufferData) return;
-    const url = createPdfUrl(bufferData);
-    setFileUrl(url);
     return () => {
-      URL.revokeObjectURL(url);
+      if (fileUrl) URL.revokeObjectURL(fileUrl);
+      if (compareFileUrl) URL.revokeObjectURL(compareFileUrl);
     };
-  }, [bufferData]);
-
-  useEffect(() => {
-    if (!compareBufferData) {
-      setCompareFileUrl(undefined);
-      return;
-    }
-    const url = createPdfUrl(compareBufferData);
-    setCompareFileUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [compareBufferData]);
+  }, [fileUrl, compareFileUrl]);
 
   const isCompareMode = Boolean(compareFileUrl);
 

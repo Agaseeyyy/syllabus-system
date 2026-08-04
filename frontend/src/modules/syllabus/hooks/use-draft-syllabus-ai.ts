@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -62,19 +62,20 @@ export function useDraftSyllabusAi({
     [pendingByKey, sections],
   );
 
-  useEffect(() => {
+  const sectionsKey = useMemo(
+    () => sections.map((section) => section.id).join("|"),
+    [sections],
+  );
+  const [prevSectionsKey, setPrevSectionsKey] = useState("");
+  if (sectionsKey !== prevSectionsKey) {
+    setPrevSectionsKey(sectionsKey);
     setPendingByKey((prev) => {
       const cleaned = filterSuggestionToInlineAiCopilotSections(prev, sections);
-      const prevKeys = Object.keys(prev).sort().join("|");
-      const nextKeys = Object.keys(cleaned).sort().join("|");
-      if (prevKeys !== nextKeys) return cleaned;
-      return prev;
+      return Object.keys(cleaned).length === Object.keys(prev).length
+        ? prev
+        : cleaned;
     });
-  }, [sections, pendingByKey]);
-
-  useEffect(() => {
-    if (Object.keys(pendingAiByKey).length === 0) setFullDraftBannerCount(null);
-  }, [pendingAiByKey]);
+  }
 
   const pendingSuggestionSectionIds = useMemo(
     () => new Set(Object.keys(pendingAiByKey)),
@@ -279,7 +280,8 @@ export function useDraftSyllabusAi({
     pendingAiByKey,
     pendingSectionCount: Object.keys(pendingAiByKey).length,
     pendingSuggestionSectionIds,
-    fullDraftBannerCount,
+    fullDraftBannerCount:
+      Object.keys(pendingAiByKey).length === 0 ? null : fullDraftBannerCount,
     generatingSectionId,
     isGeneratingFull,
     fullDraftInstruction,
