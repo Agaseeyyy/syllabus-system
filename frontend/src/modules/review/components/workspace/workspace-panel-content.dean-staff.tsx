@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -17,7 +16,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
-import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { SelectableCard } from "@/shared/components/branding/selectable-card";
 import {
   ArrowLeftIcon,
@@ -153,34 +151,6 @@ export function DeanStaffWorkspacePanelContent({
                   onSelect={() => onToggleItem(item.id)}
                 />
               ))}
-            </div>
-
-            <SidebarSeparator className="mx-0" />
-
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Signatures
-                </p>
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-chart-3/30 bg-chart-3/10 px-2 py-0.5 text-xs font-semibold text-chart-3"
-                >
-                  Ready to sign
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2">
-                <PersonAvatar
-                  initials="RA"
-                  className="size-8 shrink-0"
-                  fallbackClassName="bg-muted text-muted-foreground"
-                />
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border">
-                  <span className="text-xs font-bold text-muted-foreground">
-                    +2
-                  </span>
-                </div>
-              </div>
             </div>
 
             <SidebarSeparator className="mx-0" />

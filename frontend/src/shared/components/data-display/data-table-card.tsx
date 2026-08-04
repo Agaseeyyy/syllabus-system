@@ -24,7 +24,7 @@ export function DataTableCard({
   return (
     <Card
       className={cn(
-        "border border-border/70 bg-card/95 py-0 shadow-lg",
+        "border border-border/70 bg-card/95 py-0",
         className,
       )}
     >

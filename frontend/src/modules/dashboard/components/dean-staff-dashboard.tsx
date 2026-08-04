@@ -1,23 +1,22 @@
 import {
+  ArrowRight,
   CheckCheck,
   ClipboardCheck,
   Droplets,
   History,
 } from "lucide-react";
+import Link from "next/link";
 
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { DashboardMetricCard } from "@/shared/components/data-display/dashboard-metric-card";
+import { Button } from "@/shared/components/ui/button";
 
-import { DeanStaffQueueTable } from "@/modules/dashboard/components/dean-staff-queue-table";
 import type { DeanStaffCounts } from "@/modules/dashboard/data/get-dean-staff-dashboard";
-import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
 
 export default function DeanStaffDashboard({
   counts,
-  items,
 }: {
   counts: DeanStaffCounts;
-  items: DeanStaffQueueItem[];
 }) {
   const statusCards = [
     {
@@ -72,7 +71,24 @@ export default function DeanStaffDashboard({
           </div>
         </section>
 
-        <DeanStaffQueueTable items={items} />
+        <section className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-card px-4 py-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="text-base font-medium text-foreground">
+              Finalization Queue
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {counts.inFinalizationQueue}{" "}
+              {counts.inFinalizationQueue === 1 ? "syllabus" : "syllabi"}{" "}
+              awaiting final document control.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="h-8 shrink-0 gap-2">
+            <Link href="/dean-staff/finalization-queue">
+              Open queue
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </section>
       </div>
     </AppPageShell>
   );

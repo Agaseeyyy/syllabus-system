@@ -2,7 +2,6 @@
 
 export * from "./components/course-repository-card";
 export * from "./components/dean-staff-dashboard";
-export * from "./components/dean-staff-queue-table";
 export * from "./components/faculty-submission-card";
 export * from "./components/instructor-dashboard";
 export * from "./components/instructor-dashboard-animated-layout";
