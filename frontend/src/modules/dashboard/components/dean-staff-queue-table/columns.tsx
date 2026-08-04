@@ -35,6 +35,49 @@ export function DeanStaffQueueStatusBadge({
   );
 }
 
+export function DeanStaffQueueItemActions({
+  item,
+}: {
+  item: DeanStaffQueueItem;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-1">
+      {item.dashboardActions.includes("watermark") ? (
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="size-8 text-muted-foreground hover:text-foreground"
+          aria-label={`Apply watermark to ${item.courseCode}`}
+        >
+          <Link
+            href={`/dean-staff/finalization-queue/${item.id}?step=watermark`}
+          >
+            <Droplets />
+          </Link>
+        </Button>
+      ) : null}
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        className="size-8 text-muted-foreground hover:text-foreground"
+        aria-label={`Preview ${item.courseCode}`}
+      >
+        <Link
+          href={`/dean-staff/finalization-queue/${item.id}?step=preview`}
+        >
+          {item.dashboardActions.includes("watermark") ? (
+            <FileStack />
+          ) : (
+            <Eye />
+          )}
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
 export const columns: ColumnDef<DeanStaffQueueItem>[] = [
   {
     id: "courseCode",
@@ -43,8 +86,7 @@ export const columns: ColumnDef<DeanStaffQueueItem>[] = [
       <div className="flex items-center gap-3">
         <CourseCodeBadge code={row.original.courseCode} color="primary" />
         <div className="min-w-0">
-          <p className="font-semibold text-foreground">{row.original.courseCode}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm font-semibold text-foreground">
             {row.original.courseTitle}
           </p>
         </div>
@@ -54,11 +96,21 @@ export const columns: ColumnDef<DeanStaffQueueItem>[] = [
   {
     accessorKey: "facultyName",
     header: "Faculty Member",
-    cell: ({ row }) => (
-      <span className="text-sm font-medium text-foreground whitespace-nowrap">
-        {row.original.facultyName}
-      </span>
-    ),
+    cell: ({ row }) => {
+      const facultyName = row.original.facultyName;
+      return (
+        <span
+          className={cn(
+            "text-sm whitespace-nowrap",
+            facultyName
+              ? "font-medium text-foreground"
+              : "text-muted-foreground",
+          )}
+        >
+          {facultyName || "Unassigned"}
+        </span>
+      );
+    },
   },
   {
     accessorKey: "program",
@@ -88,37 +140,6 @@ export const columns: ColumnDef<DeanStaffQueueItem>[] = [
   {
     id: "actions",
     header: () => <span className="flex justify-end pr-2">Actions</span>,
-    cell: ({ row }) => (
-      <div className="flex items-center justify-end gap-1">
-        {row.original.dashboardActions.includes("watermark") ? (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="size-9 text-muted-foreground hover:text-foreground"
-            aria-label={`Apply watermark to ${row.original.courseCode}`}
-          >
-            <Link href={`/dean-staff/finalization-queue/${row.original.id}`}>
-              <Droplets />
-            </Link>
-          </Button>
-        ) : null}
-        <Button
-          asChild
-          variant="ghost"
-          size="icon"
-          className="size-9 text-muted-foreground hover:text-foreground"
-          aria-label={`Preview ${row.original.courseCode}`}
-        >
-          <Link href={`/dean-staff/finalization-queue/${row.original.id}`}>
-            {row.original.dashboardActions.includes("watermark") ? (
-              <FileStack />
-            ) : (
-              <Eye />
-            )}
-          </Link>
-        </Button>
-      </div>
-    ),
+    cell: ({ row }) => <DeanStaffQueueItemActions item={row.original} />,
   },
 ];

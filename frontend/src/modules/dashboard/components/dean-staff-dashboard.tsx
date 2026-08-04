@@ -23,44 +23,26 @@ export default function DeanStaffDashboard({
     {
       value: counts.pendingWatermarking,
       label: "Pending Watermarking",
-      status: "Pending",
       icon: Droplets,
-      progressValue: 64,
-      note: "",
-      iconWrapperClassName: "bg-chart-3/14",
-      iconClassName: "text-chart-3",
-      statusClassName: "border-chart-3/30 bg-chart-3/10 text-chart-3",
-      progressClassName: "[&_[data-slot=progress-indicator]]:bg-chart-3",
+      note: "Awaiting final document control",
     },
     {
       value: counts.readyForRelease,
       label: "Ready for Release",
-      status: "Ready",
       icon: CheckCheck,
-      progressValue: 92,
-      note: "",
-      iconWrapperClassName: "bg-chart-2/14",
-      iconClassName: "text-chart-2",
-      statusClassName: "border-chart-2/30 bg-chart-2/10 text-chart-2",
-      progressClassName: "[&_[data-slot=progress-indicator]]:bg-chart-2",
+      note: "Cleared for release",
     },
     {
       value: counts.releasedThisWeek,
       label: "Released this Week",
       icon: History,
       note: "Last 7 days",
-      iconWrapperClassName: "bg-primary/14",
-      iconClassName: "text-primary",
-      noteClassName: "text-primary",
     },
     {
       value: counts.inFinalizationQueue,
       label: "In Finalization Queue",
       icon: ClipboardCheck,
       note: "Awaiting watermark",
-      iconWrapperClassName: "bg-primary/14",
-      iconClassName: "text-primary",
-      noteClassName: "text-primary",
     },
   ];
 
@@ -83,15 +65,8 @@ export default function DeanStaffDashboard({
                 key={card.label}
                 value={card.value}
                 label={card.label}
-                status={card.status}
                 icon={card.icon}
-                progressValue={card.progressValue}
                 note={card.note}
-                iconWrapperClassName={card.iconWrapperClassName}
-                iconClassName={card.iconClassName}
-                statusClassName={card.statusClassName}
-                progressClassName={card.progressClassName}
-                noteClassName={card.noteClassName}
               />
             ))}
           </div>
