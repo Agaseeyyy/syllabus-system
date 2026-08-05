@@ -44,7 +44,14 @@ export function SyllabiDataTable({
   const router = useRouter();
 
   const academicYears = useMemo(
-    () => Array.from(new Set(initialData.map((item) => item.academicYear))),
+    () =>
+      Array.from(
+        new Set(
+          initialData
+            .map((item) => item.academicYear)
+            .filter((year): year is string => Boolean(year)),
+        ),
+      ),
     [initialData],
   );
 
