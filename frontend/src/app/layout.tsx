@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "@aejkatappaja/phantom-ui/ssr.css";
 import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
@@ -7,6 +8,7 @@ import { PhantomUiInit } from "@/shared/components/phantom-ui-init";
 import { ThemeProvider } from "@/shared/components/theme/theme-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
+import { NavRemountProvider } from "@/shared/components/nav-remount-provider";
 
 export const metadata: Metadata = {
   title: {
@@ -39,7 +41,11 @@ export default function RootLayout({
           />
           <Toaster richColors position="top-right" closeButton />
         <MotionConfig reducedMotion="user">
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>
+            <Suspense fallback={null}>
+              <NavRemountProvider>{children}</NavRemountProvider>
+            </Suspense>
+          </TooltipProvider>
         </MotionConfig>
         <PhantomUiInit />
         </ThemeProvider>

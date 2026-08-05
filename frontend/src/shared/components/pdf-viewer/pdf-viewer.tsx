@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Spinner } from "@/shared/components/ui/spinner";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
+import { useNavRemountKey } from "@/shared/components/nav-remount-provider";
 import { PdfDocument } from "./pdf-document";
 
 const SCALE_STEP = 0.25;
@@ -50,6 +51,7 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
   const [scale, setScale] = useState(1);
   const [pageWidth, setPageWidth] = useState(0);
   const [overflowX, setOverflowX] = useState(false);
+  const navRemountKey = useNavRemountKey();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const scrollApiRef = useRef<ScrollApi | null>(null);
@@ -140,6 +142,7 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
       <div className="h-full w-full overflow-auto">
         <div ref={containerRef} className={`flex flex-col gap-4 p-4 ${overflowX ? "items-start" : "items-center"}`}>
           <PdfDocument
+            key={`${fileUrl}:${navRemountKey}`}
             fileUrl={fileUrl}
             comments={comments}
             commentEnabled={commentEnabled}
