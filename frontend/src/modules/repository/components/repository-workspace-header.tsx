@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
@@ -52,6 +53,10 @@ export function RepositoryWorkspaceHeader({
   compareConfig,
   viewerRef,
 }: RepositoryWorkspaceHeaderProps) {
+  const pathname = usePathname();
+  const basePrefix = pathname.startsWith("/program-chair")
+    ? "/program-chair/repository"
+    : "/instructors/repository";
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
@@ -207,6 +212,7 @@ export function RepositoryWorkspaceHeader({
           {compareConfig ? (
             <Tooltip>
               <RepositoryCompareDialog
+                basePrefix={basePrefix}
                 currentId={compareConfig.currentId}
                 currentCourseCode={compareConfig.currentCourseCode}
                 candidates={compareConfig.candidates}

@@ -59,9 +59,6 @@ export const CONTEXT_COPY: Record<
   },
 };
 
-export const DOCX_CONTENT_TYPE =
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
 export const MESSAGES = [
   "Creating draft workspace...",
   "Applying course metadata...",

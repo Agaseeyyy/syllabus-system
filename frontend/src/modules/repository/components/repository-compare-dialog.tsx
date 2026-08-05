@@ -35,6 +35,7 @@ export type CompareCandidate = {
 };
 
 type RepositoryCompareDialogProps = {
+  basePrefix: string;
   currentId: string;
   currentCourseCode?: string;
   candidates: CompareCandidate[];
@@ -44,6 +45,7 @@ type RepositoryCompareDialogProps = {
 };
 
 export function RepositoryCompareDialog({
+  basePrefix,
   currentId,
   currentCourseCode,
   candidates,
@@ -67,7 +69,7 @@ export function RepositoryCompareDialog({
     if (!selectedId) return;
 
     loader.start();
-    router.push(`/instructors/repository/${currentId}/?compare=${selectedId}`);
+    router.push(`${basePrefix}/${currentId}/?compare=${selectedId}`);
   }
 
   return (

@@ -2,6 +2,7 @@ import type { SyllabusCourseMetadata } from "@/shared/types/syllabus";
 
 export type Repository = {
   id: string;
+  createdAt: string;
   repositoryId?: string;
   courseCode: string;
   title: string;
@@ -28,6 +29,7 @@ export type Repository = {
 
 export type RepositoryItem = {
   id: string;
+  createdAt: string;
   courseCode: string;
   title: string;
   semester: string;

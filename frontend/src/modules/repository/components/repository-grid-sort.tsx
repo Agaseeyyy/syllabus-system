@@ -1,3 +1,5 @@
+import { Button } from "@/shared/components/ui/button";
+
 type RepositoryGridSortProps = {
   count: number;
   sortBy: "newest" | "oldest";
@@ -16,12 +18,15 @@ export function RepositoryGridSort({
       </span>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <span>Sort By:</span>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
           onClick={onSortToggle}
-          className="font-semibold text-foreground flex items-center gap-0.5 hover:text-primary transition-colors cursor-pointer"
+          className="h-auto px-1 font-semibold text-foreground hover:text-primary hover:bg-transparent"
         >
           {sortBy === "newest" ? "Newest First" : "Oldest First"}
-        </button>
+        </Button>
       </div>
     </div>
   );

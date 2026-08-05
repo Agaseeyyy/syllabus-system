@@ -1,4 +1,4 @@
-import { DOCX_CONTENT_TYPE } from "@/modules/syllabus/lib/constants";
+import { DOCX_MIME } from "@/shared/constants/mime";
 import type { DownloadFormat } from "@/shared/types/download";
 import {
   filenameFromHeader,
@@ -44,7 +44,7 @@ export async function downloadSyllabus({
 
   triggerDownload(
     new Blob([blob], {
-      type: format === "pdf" ? "application/pdf" : DOCX_CONTENT_TYPE,
+      type: format === "pdf" ? "application/pdf" : DOCX_MIME,
     }),
     filename,
   );

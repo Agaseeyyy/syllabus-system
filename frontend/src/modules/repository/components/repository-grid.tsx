@@ -17,7 +17,7 @@ type Props = {
   instructors: string[];
 };
 
-export function ArchiveGrid({
+export function RepositoryGrid({
   items,
   academicYears,
   programs,

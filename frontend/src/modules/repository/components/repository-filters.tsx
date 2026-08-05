@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 
-type ArchiveFiltersProps = {
+type RepositoryFiltersProps = {
   search: string;
   onSearchChange: (v: string) => void;
   academicYear: string;
@@ -43,7 +43,7 @@ export function RepositoryFilters({
   academicYears,
   programs,
   instructors,
-}: ArchiveFiltersProps) {
+}: RepositoryFiltersProps) {
   return (
     <div className="border-b border-border px-4 py-4 lg:px-6">
       <DataViewToolbar

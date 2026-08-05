@@ -6,6 +6,7 @@ import type { Repository } from "@/modules/repository/types/repository";
 export function toRepositoryItem(repo: Repository): RepositoryItem {
   return {
     id: repo.id,
+    createdAt: repo.createdAt,
     courseCode: repo.courseCode,
     title: repo.title,
     semester: repo.semester,

@@ -6,6 +6,7 @@ const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter"
 
 const REPOSITORY_SELECT = {
   id: true,
+  createdAt: true,
   semester: true,
   archived: true,
   academicYear: true,
@@ -43,6 +44,7 @@ async function listRepository() {
 
   return repository.map((item) => ({
     id: item.id,
+    createdAt: item.createdAt,
     courseCode: item.courses.courseCode,
     title: item.courses.title,
     semester: item.semester,

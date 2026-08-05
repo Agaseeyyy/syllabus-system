@@ -45,11 +45,15 @@ export function filterRepositoryItems(
     );
   }
 
-  result = [...result].sort((a, b) =>
-    options.sortBy === "oldest"
-      ? a.id.localeCompare(b.id)
-      : b.id.localeCompare(a.id),
-  );
+  const sortTime = (value: string): number => {
+    const time = Date.parse(value);
+    return Number.isFinite(time) ? time : 0;
+  };
+
+  result = [...result].sort((a, b) => {
+    const diff = sortTime(a.createdAt) - sortTime(b.createdAt);
+    return options.sortBy === "oldest" ? diff : -diff;
+  });
 
   return result;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
-import { ArchiveGrid } from "@/modules/repository/components/repository-grid";
+import { RepositoryGrid } from "@/modules/repository/components/repository-grid";
 import { getRepositoryItems } from "@/modules/repository/data/get-repository-items";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function RepositoryPage() {
 
   return (
     <AppPageShell>
-      <ArchiveGrid
+      <RepositoryGrid
         items={items}
         academicYears={academicYears}
         programs={programs}
