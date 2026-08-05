@@ -43,8 +43,16 @@ export function RepositoryDocumentViewer({
 
   useEffect(() => {
     return () => {
-      if (fileUrl) URL.revokeObjectURL(fileUrl);
-      if (compareFileUrl) URL.revokeObjectURL(compareFileUrl);
+      // Delay revocation so pdf.js can finish fetching the URL (and React
+      // StrictMode's simulated unmount in dev does not kill an in-flight
+      // load). Revoking immediately races the pdf.js worker fetch and
+      // produces "Unexpected server response (0)" / "Failed to load PDF".
+      if (fileUrl) {
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 2000);
+      }
+      if (compareFileUrl) {
+        setTimeout(() => URL.revokeObjectURL(compareFileUrl), 2000);
+      }
     };
   }, [fileUrl, compareFileUrl]);
 

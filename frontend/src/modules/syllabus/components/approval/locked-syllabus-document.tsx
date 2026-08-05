@@ -53,7 +53,8 @@ export function LockedSyllabusDocument({
 
     return () => {
       active = false;
-      if (url) URL.revokeObjectURL(url);
+      const createdUrl = url;
+      if (createdUrl) setTimeout(() => URL.revokeObjectURL(createdUrl), 2000);
     };
   }, [syllabi.id, syllabi.template.id, syllabi.contents]);
 

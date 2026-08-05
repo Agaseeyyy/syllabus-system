@@ -37,7 +37,7 @@ export function useDraftSyllabusDraftActions({
   const [downloadingFormat, setDownloadingFormat] = useState<DownloadFormat | null>(null);
 
   useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl) setTimeout(() => URL.revokeObjectURL(previewUrl), 2000);
   }, [previewUrl]);
 
   const handleSave = useCallback(
