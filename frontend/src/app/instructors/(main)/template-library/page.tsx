@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/shared/lib/auth/role";
+import { ROLES } from "@/shared/constants/roles";
+import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { TemplateDataTable } from "@/modules/templates/components/template-library/template-data-table";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getTemplates } from "@/modules/templates/data/get-templates";

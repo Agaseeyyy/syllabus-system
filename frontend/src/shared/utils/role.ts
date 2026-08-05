@@ -1,18 +1,4 @@
-export const ROLES = {
-  ADMIN: "ADMIN",
-  INSTRUCTOR: "INSTRUCTOR",
-  PC: "PC",
-  STAFF: "STAFF",
-} as const;
-
-export type Role = (typeof ROLES)[keyof typeof ROLES];
-
-export const ROLE_LABELS: Record<Role, string> = {
-  ADMIN: "Admin",
-  INSTRUCTOR: "Instructor",
-  PC: "Program Chair",
-  STAFF: "Dean Staff",
-};
+import { ROLES, type Role } from "../constants/roles";
 
 export function hasRole(userRole: string | null | undefined, ...allowed: Role[]): boolean {
   return !!userRole && allowed.includes(userRole as Role);

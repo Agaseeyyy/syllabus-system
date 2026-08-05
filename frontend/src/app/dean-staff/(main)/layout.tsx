@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
-import { ROLES, redirectByRole, isRoleGuardDisabled } from "@/shared/lib/auth/role";
+import { ROLES } from "@/shared/constants/roles";
+import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { DeanStaffSidebar } from "@/shared/components/layouts/sidebar-dean-staff";
 import { getPrintQueue } from "@/modules/review/data/get-finalization-queue";
 import { SiteHeader } from "@/shared/components/layouts/site-header";

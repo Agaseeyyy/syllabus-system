@@ -13,7 +13,7 @@ import { DashboardMetricCard } from "@/shared/components/data-display/dashboard-
 import { Button } from "@/shared/components/ui/button";
 
 import type { DeanStaffCounts } from "@/modules/dashboard/data/get-dean-staff-dashboard";
-import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
+import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
 
 export default function DeanStaffDashboard({
   counts,

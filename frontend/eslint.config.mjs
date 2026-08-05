@@ -23,13 +23,20 @@ const eslintConfig = defineConfig([
           pattern: ['src/shared/types', 'src/shared/components', 'src/shared/hooks'],
         },
         {
+          // Pure domain data: roles, header configs. No imports of project
+          // code.
+          partialMatch: false,
+          type: 'sharedConstants',
+          pattern: ['src/shared/constants'],
+        },
+        {
           // Pure helpers: deterministic, no side effects, no server imports.
           partialMatch: false,
           type: 'sharedUtils',
           pattern: ['src/shared/utils'],
         },
         {
-          // Server-coupled code, constants, type-only files, mock data.
+          // Server-coupled code: auth guards/clients, env config.
           partialMatch: false,
           type: 'sharedLib',
           pattern: ['src/shared/lib'],
@@ -64,7 +71,7 @@ const eslintConfig = defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib'] },
+                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib', 'sharedConstants'] },
                   },
                 },
               },
@@ -73,7 +80,7 @@ const eslintConfig = defineConfig([
               from: { element: { type: 'sharedUtils' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['sharedUtils', 'shared'] } },
+                  element: { types: { anyOf: ['sharedUtils', 'shared', 'sharedConstants'] } },
                 },
               },
             },
@@ -82,7 +89,7 @@ const eslintConfig = defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['sharedLib', 'sharedUtils', 'shared'] },
+                    types: { anyOf: ['sharedLib', 'sharedUtils', 'shared', 'sharedConstants'] },
                   },
                 },
               },
@@ -92,7 +99,7 @@ const eslintConfig = defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib'] },
+                    types: { anyOf: ['shared', 'sharedUtils', 'sharedLib', 'sharedConstants'] },
                   },
                 },
               },
@@ -103,7 +110,7 @@ const eslintConfig = defineConfig([
                 to: {
                   element: {
                     types: {
-                      anyOf: ['shared', 'sharedUtils', 'sharedLib', 'module'],
+                      anyOf: ['shared', 'sharedUtils', 'sharedLib', 'sharedConstants', 'module'],
                     },
                   },
                 },

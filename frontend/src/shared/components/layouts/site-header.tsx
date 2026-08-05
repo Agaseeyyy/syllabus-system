@@ -28,11 +28,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
-import { headerConfig } from "@/shared/lib/config/header-config";
-import { RECENT_ACTIVITIES, activityConfig } from "@/shared/lib/activity";
+import { headerConfig } from "@/shared/constants/header-config";
+import { RECENT_ACTIVITIES, activityConfig } from "@/shared/types/activity";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/utils";
-import type { RecentActivity } from "@/shared/lib/activity";
+import type { RecentActivity } from "@/shared/types/activity";
 import { Status, StatusIndicator, StatusLabel } from "../ui/status";
 
 // ─── Icon map ─────────────────────────────────────────────────────────────────

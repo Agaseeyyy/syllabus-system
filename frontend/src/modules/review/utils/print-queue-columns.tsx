@@ -4,7 +4,7 @@ import { Eye } from "lucide-react";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
-import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
+import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
 
 // ─── Columns ──────────────────────────────────────────────────────────────────
 

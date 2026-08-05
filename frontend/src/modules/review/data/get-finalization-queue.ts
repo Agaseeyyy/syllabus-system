@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/config/constants";
-import type { DeanStaffQueueItem } from "@/shared/lib/dean-staff";
+import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
 
 export type GetPrintQueueResult =
   | { ok: true; data: DeanStaffQueueItem[] }

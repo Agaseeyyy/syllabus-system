@@ -2,7 +2,7 @@
 
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/utils/utils";
-import type { DeanStaffCheckStatus } from "@/shared/lib/dean-staff";
+import type { DeanStaffCheckStatus } from "@/shared/types/dean-staff";
 
 export function QueueStatusBadge({
   status,
