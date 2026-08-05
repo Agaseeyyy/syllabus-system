@@ -7,10 +7,9 @@ const cors = require("cors");
 const indexRouter = require("./src/routes/index");
 const {
   betterAuthMiddleware,
-  getAuth,
   isAuthenticated,
-} = require("./src/middlewares/auth");
-const errorHandler = require("./src/middlewares/error");
+} = require("./src/shared/lib/middlewares/auth");
+const errorHandler = require("./src/shared/lib/middlewares/error");
 const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
 
 const app = express();

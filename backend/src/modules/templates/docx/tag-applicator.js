@@ -198,7 +198,7 @@ function rebuildSignatureParagraph(pXml, col2Pos, col3Pos) {
   const tabRun = "<w:r><w:tab/></w:r>";
   const newBody = [columns[0], tabRun, columns[1], tabRun, columns[2]].flat().join("");
 
-  return fixedPpr.replace(/<w:pPr>[\s\S]*?<\/w:pPr>[\s\S]*?<\/w:p>/, (match) => {
+  return fixedPpr.replace(/<w:pPr>[\s\S]*?<\/w:pPr>[\s\S]*?<\/w:p>/, () => {
     return normalizedPpr + newBody + "</w:p>";
   });
 }
@@ -238,10 +238,6 @@ function splitTabRuns(runXml) {
   // mixed run. Split into a tab separator and the original text run.
   // E.g. <w:r><w:rPr/><w:tab/><w:t>Reviewed:</w:t></w:r>
   //   → <w:r><w:tab/></w:r> + <w:r><w:rPr/><w:t>Reviewed:</w:t></w:r>
-
-  // Extract run properties for preserving in both parts.
-  const rprSection = runXml.match(/<w:r(?:[\s\S]*?)>(<w:rPr>[\s\S]*?<\/w:rPr>)?/);
-  const rpr = rprSection ? rprSection[1] || "" : "";
 
   const textOnly = runXml.replace(/<w:tab\s*\/>/, "");
 

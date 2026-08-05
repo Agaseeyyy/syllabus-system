@@ -1,4 +1,4 @@
-const { prisma } = require("../../../config/db");
+const { prisma } = require("../../../shared/lib/db");
 const { searchDuckDuckGo, fetchPageContent } = require("../utils/duckduckgo.client");
 
 async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
@@ -18,7 +18,7 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
     const batch = allBooks.filter((b) => {
       const desc = b.description || "";
       if (desc.length < 200) return true;
-      if (desc.match(/^[\d\w\s,;:.\-\/]+pages/i)) return true;
+      if (desc.match(/^[\d\w\s,;:.\-/]+pages/i)) return true;
       return false;
     });
 

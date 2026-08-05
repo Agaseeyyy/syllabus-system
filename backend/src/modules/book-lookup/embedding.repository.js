@@ -1,5 +1,5 @@
-const { Prisma } = require("../../config/generated/prisma");
-const { prisma } = require("../../config/db");
+const { Prisma } = require("../../shared/lib/db/generated/prisma");
+const { prisma } = require("../../shared/lib/db");
 
 
 function vectorToString(vec) {
@@ -21,25 +21,6 @@ async function findBooksMissingEmbeddings(limit = 100) {
         b.isbn13
       FROM book b
       WHERE b.embedding IS NULL
-      LIMIT ${safeLimit}
-    `
-  );
-
-  return rows;
-}
-
-
-async function findAuthorsMissingEmbeddings(limit = 100) {
-  const safeLimit = Math.max(1, Math.min(limit, 1000));
-
-  const rows = await prisma.$queryRaw(
-    Prisma.sql`
-      SELECT
-        a.id,
-        a.name,
-        a."normalizedName"
-      FROM author a
-      WHERE a.embedding IS NULL
       LIMIT ${safeLimit}
     `
   );

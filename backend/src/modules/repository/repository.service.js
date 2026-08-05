@@ -1,8 +1,8 @@
-const { AppError } = require("../../utils/AppError");
-const { prisma } = require("../../config/db");
+const { AppError } = require("../../shared/utils/AppError");
+const { prisma } = require("../../shared/lib/db");
 const templateService = require("../templates/template.service");
 const syllabusService = require("../syllabus/syllabus.service");
-const { convertDocxBufferToPdf } = require("../../utils/document-converter");
+const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 
 const REPOSITORY_SELECT = {
   id: true,

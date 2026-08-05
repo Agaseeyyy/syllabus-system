@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const { AppError } = require("../../utils/AppError");
+const { AppError } = require("../../shared/utils/AppError");
 const { DEFAULT_MAX_RESULTS, MAX_MAX_RESULTS } = require("./utils/constants");
 const { searchBooks: searchSvc, getBookById: getSvc } = require("./bookLookup.service");
 
@@ -62,7 +62,7 @@ async function getBookById(req, res, next) {
 }
 
 
-async function healthz(_req, res, _next) {
+async function healthz(_req, res) {
   res.status(200).json({ ok: true, status: "healthy" });
 }
 

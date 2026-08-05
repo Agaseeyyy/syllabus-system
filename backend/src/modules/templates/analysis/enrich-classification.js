@@ -169,7 +169,6 @@ function pruneGridSpanConflicts(result, semanticStructure) {
     const spans = table.rawCellGridSpans[rowIndex];
     if (!Array.isArray(spans)) continue;
 
-    const rawCount = spans.length;
     const expandedToRaw = [];
     for (let raw = 0; raw < spans.length; raw++) {
       for (let g = 0; g < spans[raw]; g++) {
@@ -330,7 +329,7 @@ function nestChildListLoops(result, semanticStructure) {
 
 
 /**
- * Adjacent list loops with the same Word numId and a gap ≤ 5 paragraphs between
+ * Adjacent list loops with the same Word numId and a gap ≤ 5 paragraphs between
  * them likely come from a single list that the AI model split across a heading.
  * Merge them back into one loop covering the full range so the compiled DOCX
  * uses the correct original name instead of AI-invented _1/_2 suffixes.

@@ -1,4 +1,4 @@
-const { prisma } = require("../../config/db");
+const { prisma } = require("../../shared/lib/db");
 
 async function createSyncJob(sourceType, metadata = {}) {
   return prisma.bookSyncJob.create({

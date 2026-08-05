@@ -1,4 +1,4 @@
-const { prisma } = require("../../config/db");
+const { prisma } = require("../../shared/lib/db");
 const { MAX_BOOK_AGE_YEARS } = require("./utils/constants");
 const { mergeSourceTags, normalizeAuthorName } = require("./utils/bookSync.utils");
 

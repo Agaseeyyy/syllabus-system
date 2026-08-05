@@ -1,7 +1,6 @@
-const crypto = require("crypto");
 const { z } = require("zod");
-const { AppError } = require("../../utils/AppError");
-const { prisma } = require("../../config/db");
+const { AppError } = require("../../shared/utils/AppError");
+const { prisma } = require("../../shared/lib/db");
 const {
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,

@@ -1,5 +1,5 @@
-const { AppError } = require("../../utils/AppError");
-const { prisma } = require("../../config/db");
+const { AppError } = require("../../shared/utils/AppError");
+const { prisma } = require("../../shared/lib/db");
 
 function normalizeCurriculumCourses(courses) {
   if (!Array.isArray(courses)) return [];

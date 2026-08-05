@@ -7,7 +7,7 @@ const KEEP_EXISTING_FILL = Symbol("KEEP_EXISTING_FILL");
 function preserveTemplateTableStyles(buffer, sourcePath, structure) {
   try {
     return preserveTemplateTableStylesUnsafe(buffer, sourcePath, structure);
-  } catch (error) {
+  } catch {
     return buffer;
   }
 }

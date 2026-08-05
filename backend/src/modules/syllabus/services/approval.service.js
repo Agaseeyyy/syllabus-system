@@ -1,5 +1,5 @@
-const { prisma } = require("../../../config/db");
-const { AppError } = require("../../../utils/AppError");
+const { prisma } = require("../../../shared/lib/db");
+const { AppError } = require("../../../shared/utils/AppError");
 const { canViewSyllabus } = require("../syllabus.service");
 
 async function submitForReview({ syllabusId, actorId } = {}) {

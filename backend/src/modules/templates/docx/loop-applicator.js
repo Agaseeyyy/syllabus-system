@@ -350,7 +350,7 @@ function removeEmptyParagraphs(xml) {
 function stripLoopTagNumPr(paragraph) {
   const texts = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
   const visibleText = texts.map((m) => m[1] ?? "").join("").trim();
-  const isLoopTagOnly = /^\{[#\/]|^\{show_|^\{\/show_/.test(visibleText);
+  const isLoopTagOnly = /^\{[#/]|^\{show_|^\{\/show_/.test(visibleText);
   if (!isLoopTagOnly) return paragraph;
   return paragraph.replace(/<w:numPr>[\s\S]*?<\/w:numPr>\s*/g, "");
 }

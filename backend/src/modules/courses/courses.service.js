@@ -1,5 +1,5 @@
-const { AppError } = require("../../utils/AppError");
-const { prisma } = require("../../config/db");
+const { AppError } = require("../../shared/utils/AppError");
+const { prisma } = require("../../shared/lib/db");
 
 const COURSE_INCLUDE = {
   classes: { select: { type: true, hours: true } },
@@ -165,9 +165,6 @@ async function updateCourse({ courseId, data }) {
   }
 
   const {
-    courseCode,
-    title,
-    units,
     curriculumEntries: rawEntries,
     classes,
   } = data;

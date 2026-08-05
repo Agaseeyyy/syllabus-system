@@ -1,4 +1,4 @@
-const { AppError } = require("../../utils/AppError");
+const { AppError } = require("../../shared/utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
 

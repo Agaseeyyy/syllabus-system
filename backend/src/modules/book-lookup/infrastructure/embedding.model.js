@@ -1,7 +1,7 @@
 "use strict";
 
 const { pipeline } = require("@huggingface/transformers");
-const { AppError } = require("../../../utils/AppError");
+const { AppError } = require("../../../shared/utils/AppError");
 const { DEFAULT_EMBEDDING_MODEL } = require("../utils/constants");
 
 const MODEL = process.env.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL;

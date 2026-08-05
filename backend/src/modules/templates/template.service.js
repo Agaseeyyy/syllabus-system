@@ -1,8 +1,8 @@
-const { prisma } = require("../../config/db");
+const { prisma } = require("../../shared/lib/db");
 const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
-const { AppError } = require("../../utils/AppError");
-const { ROLES } = require("../../constants/roles");
+const { AppError } = require("../../shared/utils/AppError");
+const { ROLES } = require("../../shared/lib/constants/roles");
 const {
   extractTemplateStructure,
 } = require("./structure/structure-extractor");
@@ -21,7 +21,7 @@ const {
   hasTemplateStructure,
 } = require("./utils/template-paths");
 const { generateTaggedStructure } = require("./docx/structure");
-const { parseProgramOutcomes, findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
+const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 
 function buildLockedFieldsFromClassification(classification) {
   const lockedFields = {};
