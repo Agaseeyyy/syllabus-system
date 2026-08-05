@@ -1,0 +1,27 @@
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
+import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/syllabi-data-table";
+import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
+
+const placeholderSyllabi: InstructorSyllabus[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `loading-${i}`,
+  status: "DRAFT",
+  updatedAt: new Date().toISOString(),
+  academicYear: "2025-2026",
+  semester: "1st Semester",
+  yearLevel: 1,
+  courses: { id: `c-${i}`, courseCode: "IT 101", title: "Introduction to Computing" },
+  programs: [{ id: "p-1", name: "BSIT" }],
+  curriculum: { id: "cur-1", name: "BSIT Curriculum" },
+  instructors: [{ id: "i-1", name: "Jane Doe" }],
+}));
+
+export default function SyllabiListLoading() {
+  return (
+    <AppPageShell>
+      <PhantomSkeleton>
+        <SyllabiDataTable data={placeholderSyllabi} />
+      </PhantomSkeleton>
+    </AppPageShell>
+  );
+}
