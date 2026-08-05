@@ -1,7 +1,7 @@
 import "server-only";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 import { getInitials } from "@/shared/utils/initials";
 import type { FacultyMember } from "@/shared/types/faculty";
 

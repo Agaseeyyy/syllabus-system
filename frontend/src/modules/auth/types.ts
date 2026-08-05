@@ -1,1 +1,1 @@
-export * from "@/shared/lib/auth/types";
+export * from "@/shared/lib/auth/auth-client";

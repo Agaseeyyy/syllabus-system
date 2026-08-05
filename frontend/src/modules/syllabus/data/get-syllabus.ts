@@ -1,7 +1,7 @@
 import "server-only";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";

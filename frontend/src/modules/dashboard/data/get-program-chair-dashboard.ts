@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabusRevision } from "@/modules/dashboard/components/recent-revisions-table/columns";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 import { getInitials } from "@/shared/utils/initials";
 import { relativeTime } from "@/shared/utils/relative-time";
 

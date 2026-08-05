@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 
 export type GetSyllabusListResult =
   | { ok: true; data: InstructorSyllabus[] }

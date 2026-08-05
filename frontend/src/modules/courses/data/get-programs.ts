@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { ProgramOption } from "@/modules/courses/types";
-import { API_BASE_URL } from "@/shared/lib/config/constants";
+import { API_BASE_URL } from "@/shared/lib/constants";
 
 export type GetProgramsResult =
   | { ok: true; data: ProgramOption[] }

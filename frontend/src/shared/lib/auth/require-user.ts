@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 
-import type { AuthSession } from "./types";
+import type { AuthSession } from "./auth-client";
 import { headers } from 'next/headers';
 import { authClient } from './auth-client';
 
