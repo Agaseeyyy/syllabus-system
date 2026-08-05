@@ -10,7 +10,6 @@ import {
 } from "@/shared/components/ui/card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { cardItem } from "@/shared/utils/animations";
 import { Separator } from "@/shared/components/ui/separator";
 import { usePathname, useRouter } from "next/navigation";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
@@ -32,7 +31,6 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
 
   return (
     <InteractiveCard
-      variants={cardItem}
       hoverY={-3}
       hoverScale={1.02}
       hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"

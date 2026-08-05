@@ -2,7 +2,6 @@
 
 import type * as React from "react";
 import { Search, Plus, Filter } from "lucide-react";
-import { motion } from "motion/react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
@@ -20,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 
 export type TemplateDataTableToolbarProps = {
@@ -39,14 +37,11 @@ export function TemplateDataTableToolbar({
   trigger,
 }: TemplateDataTableToolbarProps) {
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="visible">
+    <div>
       <DataViewToolbar
         start={
           <>
-            <motion.div
-              variants={cardItem}
-              className="min-w-56 flex-1 max-w-sm"
-            >
+            <div className="min-w-56 flex-1 max-w-sm">
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
@@ -60,9 +55,9 @@ export function TemplateDataTableToolbar({
                   className="fluid-sm"
                 />
               </InputGroup>
-            </motion.div>
+            </div>
 
-            <motion.div variants={cardItem}>
+            <div>
               <Select value={statusFilter} onValueChange={onStatusChange}>
                 <SelectTrigger className="w-42 gap-2">
                   <Filter className="text-muted-foreground shrink-0" />
@@ -77,11 +72,11 @@ export function TemplateDataTableToolbar({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </motion.div>
+            </div>
           </>
         }
         end={
-          <motion.div variants={cardItem}>
+          <div>
             {trigger === undefined ? (
               <UploadTemplateDialog>
                 <Button>
@@ -92,9 +87,9 @@ export function TemplateDataTableToolbar({
             ) : (
               trigger
             )}
-          </motion.div>
+          </div>
         }
       />
-    </motion.div>
+    </div>
   );
 }

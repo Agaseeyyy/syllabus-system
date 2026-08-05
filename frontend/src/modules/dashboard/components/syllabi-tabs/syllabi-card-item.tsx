@@ -15,7 +15,6 @@ import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/s
 import { ActionMenu } from "@/shared/components/ui/action-menu";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
-import { cardItem } from "@/shared/utils/animations";
 import Link from "next/link";
 
 import type { SyllabiCard } from "@/shared/types/dashboard";
@@ -42,7 +41,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
   const menuItems = useSyllabiMenuItems(card.status, card.id);
 
   return (
-    <InteractiveCard variants={cardItem}>
+    <InteractiveCard>
       <Card className="@container/card py-3 gap-5 h-full">
         <CardHeader>
           <CardDescription>

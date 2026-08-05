@@ -2,7 +2,6 @@
 
 import { Search, Plus } from "lucide-react";
 import { Trash2 } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
@@ -21,8 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { cardItem, staggerContainer } from "@/shared/utils/animations";
-
 import type { InstructorSyllabusStatus } from "@/modules/syllabus/types/instructor-syllabus";
 
 type SyllabiDataTableToolbarProps = {
@@ -51,18 +48,11 @@ export function SyllabiDataTableToolbar({
   currentPath,
 }: SyllabiDataTableToolbarProps) {
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <div>
       <DataViewToolbar
         start={
           <>
-            <motion.div
-              variants={cardItem}
-              className="min-w-50 max-w-xs flex-1"
-            >
+            <div className="min-w-50 max-w-xs flex-1">
               <InputGroup>
                 <InputGroupAddon>
                   <InputGroupText>
@@ -76,9 +66,9 @@ export function SyllabiDataTableToolbar({
                   onChange={(e) => onSearchChange(e.target.value)}
                 />
               </InputGroup>
-            </motion.div>
+            </div>
 
-            <motion.div variants={cardItem}>
+            <div>
               <Select value={ayFilter} onValueChange={onAyFilterChange}>
                 <SelectTrigger className="w-38.75">
                   <SelectValue placeholder="All A.Y." />
@@ -94,9 +84,9 @@ export function SyllabiDataTableToolbar({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </motion.div>
+            </div>
 
-            <motion.div variants={cardItem}>
+            <div>
               <Select value={statusFilter} onValueChange={onStatusChange}>
                 <SelectTrigger className="w-37">
                   <SelectValue placeholder="All Statuses" />
@@ -111,30 +101,30 @@ export function SyllabiDataTableToolbar({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </motion.div>
+            </div>
           </>
         }
         end={
           <div className="flex gap-2 flex-col sm:flex-row">
             {rowSelectionCount > 0 && (
-              <motion.div variants={cardItem}>
+              <div>
                 <Button variant="destructive" onClick={onBulkDeleteClick}>
                   <Trash2 className="w-4 h-4 mr-2" />
                   Delete Selected ({rowSelectionCount})
                 </Button>
-              </motion.div>
+              </div>
             )}
-            <motion.div variants={cardItem}>
+            <div>
               <Button asChild>
                 <Link href={`${currentPath}/create-syllabus`}>
                   <Plus data-icon="inline-start" />
                   New Syllabus
                 </Link>
               </Button>
-            </motion.div>
+            </div>
           </div>
         }
       />
-    </motion.div>
+    </div>
   );
 }

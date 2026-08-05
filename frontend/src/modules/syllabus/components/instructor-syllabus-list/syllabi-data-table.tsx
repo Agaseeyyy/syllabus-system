@@ -3,13 +3,11 @@
 import { useMemo, useState, useActionState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
-import { motion } from "motion/react";
 import { ArchiveIcon } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
-import { fadeSlideUp } from "@/shared/utils/animations";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { deleteSyllabus } from "@/modules/syllabus/actions/delete-syllabus.action";
 import { addToRepository } from "@/modules/syllabus/actions/add-to-repository.action";
@@ -136,12 +134,7 @@ export function SyllabiDataTable({
 
   return (
     <>
-      <motion.div
-        variants={fadeSlideUp}
-        initial="hidden"
-        animate="visible"
-        className="flex flex-col gap-4"
-      >
+      <div className="flex flex-col gap-4">
         <DataTableCard
           headerContent={
             <SyllabiDataTableToolbar
@@ -167,12 +160,11 @@ export function SyllabiDataTable({
             paginationLabel={(start, end, total) =>
               `Showing ${start}-${end} of ${total} syllabi`
             }
-            animateRows
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
           />
         </DataTableCard>
-      </motion.div>
+      </div>
 
       <ConfirmDeleteDialog
         open={deleteDialogOpen}

@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { RepositoryFilters } from "./repository-filters";
 import { RepositoryCard } from "./repository-card";
 import { RepositoryGridEmpty } from "./repository-grid-empty";
 import { RepositoryGridSort } from "./repository-grid-sort";
 import { filterRepositoryItems } from "@/modules/repository/utils/repository-filters";
-import { staggerContainer, fadeSlideUp } from "@/shared/utils/animations";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 
 type Props = {
@@ -38,12 +36,7 @@ export function RepositoryGrid({
   });
 
   return (
-    <motion.div
-      className="flex flex-col flex-1"
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="flex flex-col flex-1">
       <RepositoryFilters
         search={search}
         onSearchChange={setSearch}
@@ -65,25 +58,16 @@ export function RepositoryGrid({
       />
 
       <div className="pb-6">
-        <AnimatePresence mode="wait">
-          {filtered.length === 0 ? (
-            <RepositoryGridEmpty />
-          ) : (
-            <motion.div
-              key={`grid-${filtered.length}-${search}-${academicYear}-${program}-${instructor}-${sortBy}`}
-              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            >
-              {filtered.map((item) => (
-                <RepositoryCard key={item.id} item={item} candidates={items} />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {filtered.length === 0 ? (
+          <RepositoryGridEmpty />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {filtered.map((item) => (
+              <RepositoryCard key={item.id} item={item} candidates={items} />
+            ))}
+          </div>
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }

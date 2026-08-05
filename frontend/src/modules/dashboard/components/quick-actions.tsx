@@ -13,8 +13,6 @@ import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
 import Link from "next/link";
-import { motion } from "motion/react";
-import { staggerContainer, cardItem } from "@/shared/utils/animations";
 import type { SyllabiCard } from "@/shared/types/dashboard";
 import { completionColorMap, progressColorMap } from "@/shared/utils/dashboard-colors";
 
@@ -26,13 +24,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
   const lastDraft = cards.find((c) => c.status === "Draft");
 
   return (
-    <motion.div
+    <div
       className={`grid grid-cols-1 gap-4 ${lastDraft ? "@xl/main:grid-cols-2" : ""}`}
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
     >
-      <motion.div variants={cardItem}>
+      <div>
         <Link
           href="/instructors/syllabi-list/create-syllabus"
           className="group block h-full"
@@ -67,10 +62,10 @@ export function QuickActions({ cards }: QuickActionsProps) {
             </Card>
           </InteractiveCard>
         </Link>
-      </motion.div>
+      </div>
 
       {lastDraft && (
-        <motion.div variants={cardItem}>
+        <div>
           <Link
             href={`/instructors/syllabi-list/${lastDraft.id}`}
             className="group block h-full"
@@ -114,8 +109,8 @@ export function QuickActions({ cards }: QuickActionsProps) {
               </Card>
             </InteractiveCard>
           </Link>
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 }

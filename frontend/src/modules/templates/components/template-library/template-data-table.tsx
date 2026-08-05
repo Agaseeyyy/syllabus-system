@@ -1,12 +1,10 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "motion/react";
 
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { fadeSlideUp } from "@/shared/utils/animations";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 import { TemplateDetailSheet } from "./template-detail-sheet";
 import { ConfigureStructureSheet } from "./configure-structure-sheet";
@@ -153,12 +151,7 @@ export function TemplateDataTable({
   }
 
   return (
-    <motion.div
-      variants={fadeSlideUp}
-      initial="hidden"
-      animate="visible"
-      className="flex flex-col gap-4"
-    >
+    <div className="flex flex-col gap-4">
       <DataTableCard
         headerContent={
           <TemplateDataTableToolbar
@@ -179,7 +172,6 @@ export function TemplateDataTable({
           paginationLabel={(start, end, total) =>
             `Showing ${start}-${end} of ${total} templates`
           }
-          animateRows
         />
       </DataTableCard>
 
@@ -255,6 +247,6 @@ export function TemplateDataTable({
           formAction={deleteAction}
         />
       ) : null}
-    </motion.div>
+    </div>
   );
 }
