@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { InstructorCoursesView } from "@/modules/courses/components/instructor-courses-view";
-import { getInstructorCourses } from "@/modules/courses/data/get-courses";
+import { getInstructorCourses } from "@/modules/courses/data/get-instructor-courses";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";

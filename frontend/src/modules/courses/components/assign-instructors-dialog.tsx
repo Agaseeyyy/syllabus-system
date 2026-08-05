@@ -4,7 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import {
-  assignInstructorsAction,
+  assignInstructors,
 } from "@/modules/courses/actions/assign-instructors.action";
 import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
@@ -68,7 +68,7 @@ export function AssignInstructorsDialog({
         };
       }
 
-      return assignInstructorsAction({
+      return assignInstructors({
         courseId: course.id,
         curriculumId,
         instructorIds,

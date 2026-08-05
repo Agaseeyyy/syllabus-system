@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
-export async function assignInstructorsAction(payload: {
+export async function assignInstructors(payload: {
   courseId: string;
   curriculumId: string;
   instructorIds: string[];

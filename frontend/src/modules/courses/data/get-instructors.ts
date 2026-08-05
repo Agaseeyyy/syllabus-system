@@ -17,7 +17,7 @@ export const getInstructors = cache(
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/v1/users?role=`, {
+      const res = await fetch(`${API_BASE_URL}/v1/users?role=INSTRUCTOR`, {
         headers: await headers(),
         cache: "no-store",
       });

@@ -4,32 +4,44 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { Course } from "@/shared/types/wizard";
+import type { InstructorCourse } from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/lib/api";
+
+type ApiCourseCurriculum = {
+  id: string;
+  curriculumId: string;
+  courseId: string;
+  yearLevel: number[];
+  semester: string;
+  courseDescription: string | null;
+  prerequisites?: string | null;
+  curriculum: {
+    id: string;
+    name: string;
+    program?: { id: string; name: string } | null;
+  };
+  instructors: { id: string; name: string; email: string }[];
+};
 
 type ApiCourse = {
   id: string;
   courseCode: string;
   title: string;
   units: number;
-  classes: { type: string }[];
-  curriculum?: { curriculumId: string }[];
+  classes?: { type: string; hours: number }[];
+  curriculum?: ApiCourseCurriculum[];
 };
 
-export type GetInstructorCoursesForCreationResult =
-  | { ok: true; data: Course[] }
+export type GetInstructorCoursesResult =
+  | { ok: true; data: { courses: InstructorCourse[] } }
   | { ok: false; error: string };
 
 /**
- * Fetches the courses available to the signed-in instructor and maps them into
- * the `Course` shape consumed by the Create Syllabus wizard.
- *
- * NOTE: Named `getInstructorCoursesForCreation` to avoid colliding with the
- * existing `getInstructorCourses` exported from `./get-courses`, which returns
- * the `{ courses, programs, error }` shape used by the Courses page.
+ * Fetches the courses owned by the signed-in instructor. Uses request-scoped
+ * caching and never throws to the caller.
  */
-export const getInstructorCoursesForCreation = cache(
-  async (): Promise<GetInstructorCoursesForCreationResult> => {
+export const getInstructorCourses = cache(
+  async (): Promise<GetInstructorCoursesResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
@@ -42,25 +54,22 @@ export const getInstructorCoursesForCreation = cache(
       if (!res.ok) {
         return {
           ok: false,
-          error: `Failed to fetch instructor courses: ${res.statusText}`,
+          error: `Failed to fetch courses: ${res.statusText}`,
         };
       }
 
       const json = (await res.json()) as { courses: ApiCourse[] };
-      const courses: Course[] = json.courses.map((course) => ({
-        id: course.id,
-        title: course.title,
-        code: course.courseCode,
-        units: course.units + " units",
-        curriculumId: course.curriculum?.[0]?.curriculumId ?? null,
-        classes: course.classes
-          .map((classItem) =>
-            classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),
-          )
-          .join("/"),
+
+      const courses: InstructorCourse[] = json.courses.map((c) => ({
+        id: c.id,
+        courseCode: c.courseCode,
+        title: c.title,
+        units: c.units,
+        classes: c.classes ?? [],
+        curriculum: c.curriculum ?? [],
       }));
 
-      return { ok: true, data: courses };
+      return { ok: true, data: { courses } };
     } catch (err) {
       console.error(err);
       return {
