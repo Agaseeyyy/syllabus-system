@@ -180,7 +180,10 @@ export async function fetchPdfBlob(
       );
     }
     const blob = await response.blob();
-    if (blob.size > 0) await storePdfBlob(key, blob);
+    if (blob.size === 0) {
+      throw new Error("The document preview could not be generated.");
+    }
+    await storePdfBlob(key, blob);
     return blob;
   })().finally(() => {
     inflight.delete(key);
