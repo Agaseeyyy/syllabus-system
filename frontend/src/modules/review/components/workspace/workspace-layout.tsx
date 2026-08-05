@@ -7,7 +7,7 @@ import type { WorkspaceRole } from "@/modules/review/types/workspace";
 import { SyllabusDocumentViewer } from "./syllabus-document-viewer";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
-import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
+import { printPdfBuffer, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { toast } from "sonner";
 import type { DownloadFormat } from "@/shared/types/download";
 import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
@@ -85,26 +85,7 @@ export function WorkspaceLayout({
 
   function handlePrint() {
     if (!pdfBuffer) return;
-    const url = createPdfUrl(pdfBuffer);
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    iframe.src = url;
-    iframe.onload = () => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    };
-    document.body.appendChild(iframe);
-    const onAfterPrint = () => {
-      document.body.removeChild(iframe);
-      URL.revokeObjectURL(url);
-      window.removeEventListener("afterprint", onAfterPrint);
-    };
-    window.addEventListener("afterprint", onAfterPrint);
+    printPdfBuffer(pdfBuffer);
   }
 
   async function handleDownload(format: DownloadFormat) {

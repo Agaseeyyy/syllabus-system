@@ -1,14 +1,9 @@
 "use client";
 
-import { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  CheckCircle2Icon,
-  PencilIcon,
-  SendIcon,
-  LockIcon,
-} from "lucide-react";
+import { CheckCircle2Icon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -24,6 +19,9 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { useSidebar } from "@/shared/components/ui/sidebar";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
+import { ReviewWorkspaceFooter } from "@/modules/review/components/workspace/review-workspace-footer";
+import { usePdfPreview } from "@/modules/review/hooks/use-pdf-preview";
+import { useStagedCommentGuard } from "@/modules/review/hooks/use-staged-comment-guard";
 import { approveSyllabus } from "@/modules/review/actions/approve-syllabus.action";
 import { requestRevision } from "@/modules/syllabus/actions/request-revision.action";
 import type {
@@ -61,7 +59,10 @@ export function ProgramChairReviewWorkspace({
   const [draftComments, setDraftComments] = useState<DraftComment[]>([]);
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveNote, setApproveNote] = useState("");
-  const navigatingRef = useRef(false);
+
+  const { buffer: pdfBuffer, error: pdfError, loading: pdfLoading, retry: retryPdf } =
+    usePdfPreview(previewUrl, syllabi.contents);
+  const { markNavigating } = useStagedCommentGuard(draftComments.length > 0);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -69,69 +70,6 @@ export function ProgramChairReviewWorkspace({
   }, [setSidebarOpen]);
 
   const isPending = status === "PENDING";
-  const isLocked = !isPending;
-
-  const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(undefined);
-  const [pdfError, setPdfError] = useState<string | undefined>(undefined);
-  const [pdfLoading, setPdfLoading] = useState(false);
-  const [pdfRetryKey, setPdfRetryKey] = useState(0);
-
-  const [prevPdfKey, setPrevPdfKey] = useState("");
-  const pdfKey = `${previewUrl ?? ""}:${pdfRetryKey}`;
-  if (pdfKey !== prevPdfKey) {
-    setPrevPdfKey(pdfKey);
-    if (previewUrl) {
-      setPdfLoading(true);
-      setPdfError(undefined);
-    }
-  }
-
-  useEffect(() => {
-    if (!previewUrl) return;
-    fetch(previewUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: syllabi.contents }),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          setPdfError(
-            "Unable to generate the document preview. Please try again.",
-          );
-          return;
-        }
-        const buffer = await res.arrayBuffer();
-        setPdfBuffer(new Uint8Array(buffer));
-      })
-      .catch((err) => {
-        setPdfError(err instanceof Error ? err.message : "Network error");
-      })
-      .finally(() => setPdfLoading(false));
-  }, [previewUrl, pdfRetryKey]);
-
-  useEffect(() => {
-    if (!draftComments.length) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [draftComments.length]);
-
-  useEffect(() => {
-    if (!draftComments.length) return;
-    const handler = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement).closest("a[href]");
-      if (target && !navigatingRef.current) {
-        if (!window.confirm("You have staged comments that haven't been sent. Leave anyway?")) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
-      }
-    };
-    document.addEventListener("click", handler, true);
-    return () => document.removeEventListener("click", handler, true);
-  }, [draftComments.length]);
 
   // Draft comments render as highlights alongside persisted ones.
   const viewerComments = useMemo<PdfComment[]>(() => {
@@ -151,13 +89,8 @@ export function ProgramChairReviewWorkspace({
       toast.success("Syllabus approved");
       setApproveOpen(false);
       setApproveNote("");
-      if (nextId) {
-        navigatingRef.current = true;
-        router.push(`/program-chair/review-queue/${nextId}`);
-      } else {
-        navigatingRef.current = true;
-        router.push("/program-chair/review-queue");
-      }
+      markNavigating();
+      router.push(nextId ? `/program-chair/review-queue/${nextId}` : "/program-chair/review-queue");
     } else {
       toast.error(result.error ?? "Approval failed");
     }
@@ -169,7 +102,7 @@ export function ProgramChairReviewWorkspace({
       ...prev,
       { id: crypto.randomUUID(), anchor, message: message.trim() },
     ]);
-    toast.info("Comment staged — send when done reviewing");
+    toast.info("Comment staged, send when done reviewing");
   }
 
   function removeDraft(id: string) {
@@ -191,22 +124,12 @@ export function ProgramChairReviewWorkspace({
       toast.success(
         `Revision requested with ${notes.length} comment${notes.length > 1 ? "s" : ""}`,
       );
-      navigatingRef.current = true;
+      markNavigating();
       router.refresh();
     } else {
       toast.error(result.error ?? "Failed to send revision request");
     }
   }
-
-  const statusNote = isPending
-    ? draftComments.length
-      ? `${draftComments.length} comment${draftComments.length > 1 ? "s" : ""} staged — send when done`
-      : "Awaiting your decision"
-    : status === "REVISION"
-      ? "Awaiting instructor re-submission"
-        : status === "APPROVED"
-          ? "Approved — sent to the Print Queue"
-          : "Read-only";
 
   return (
     <>
@@ -220,61 +143,21 @@ export function ProgramChairReviewWorkspace({
         pdfError={pdfError}
         pdfLoading={pdfLoading}
         hasPreview={!!previewUrl}
-        onPdfRetry={() => setPdfRetryKey((k) => k + 1)}
+        onPdfRetry={retryPdf}
         comments={viewerComments}
         commentEnabled={isPending}
         onCommentSubmit={handleStageComment}
         draftComments={draftComments}
         onRemoveDraft={removeDraft}
         footer={
-          <div className="flex flex-col gap-2 border-t border-border bg-background px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
-                <PencilIcon className="size-3.5 text-muted-foreground" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">
-                  Review Status
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {statusNote}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              {isPending ? (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={handleSendRevision}
-                    disabled={submitting || !draftComments.length}
-                    title={
-                      !draftComments.length
-                        ? "Add a comment to enable"
-                        : undefined
-                    }
-                  >
-                    <SendIcon data-icon="inline-start" />
-                    Send Revision Request
-                    {draftComments.length ? ` (${draftComments.length})` : ""}
-                  </Button>
-                  <Button
-                    onClick={() => setApproveOpen(true)}
-                    disabled={submitting}
-                  >
-                    <CheckCircle2Icon data-icon="inline-start" />
-                    Approve
-                  </Button>
-                </>
-              ) : (
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <LockIcon className="size-3.5" />
-                  Not actionable in this state
-                </span>
-              )}
-            </div>
-          </div>
+          <ReviewWorkspaceFooter
+            status={status}
+            isPending={isPending}
+            draftCommentCount={draftComments.length}
+            submitting={submitting}
+            onSendRevision={handleSendRevision}
+            onApprove={() => setApproveOpen(true)}
+          />
         }
       />
 

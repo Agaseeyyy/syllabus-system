@@ -33,12 +33,3 @@ export const REVIEW_QUEUE_STAT_CONFIGS: StatConfig[] = [
     iconColorClass: "text-chart-2",
   },
 ];
-
-// ─── Program Chair Header Defaults ────────────────────────────────────────────
-
-export const PROGRAM_CHAIR_HEADER_DEFAULTS = {
-  courseCode: "ITE 304",
-  courseTitle: "Software Engineering I",
-  submittedBy: "Prof. A. Santos",
-  draftVersion: "v1.2",
-};

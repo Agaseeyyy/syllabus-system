@@ -4,7 +4,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
 import { CheckCircle2, Clock, Printer } from "lucide-react";
 
@@ -81,14 +81,6 @@ export function DeanStaffWorkspaceHeader({
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2 ml-auto">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Preview PDF">
-              <Printer className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent sideOffset={8}>Preview PDF</TooltipContent>
-        </Tooltip>
         <Button variant="outline" onClick={() => window.print()}>
           <Printer className="size-4" />
           Print

@@ -106,7 +106,7 @@ export function DeanStaffWorkspacePanelContent({
           </SidebarMenuItem>
         </SidebarMenu>
         <p className="text-xs text-muted-foreground leading-snug">
-          {courseCode && courseTitle ? `${courseCode} — ${courseTitle}` : ""}
+          {courseCode && courseTitle ? `${courseCode} · ${courseTitle}` : ""}
         </p>
       </SidebarHeader>
 

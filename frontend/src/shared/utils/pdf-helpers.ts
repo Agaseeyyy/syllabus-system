@@ -29,3 +29,28 @@ export function createPdfUrl(bufferData: PdfBuffer) {
 export function getPdfScrollContainer(frame: HTMLIFrameElement | null) {
   return frame?.contentDocument?.getElementById("viewerContainer");
 }
+
+// ─── Print a PDF buffer via a hidden iframe ─────────────────────────────────────
+
+export function printPdfBuffer(bufferData: PdfBuffer) {
+  const url = createPdfUrl(bufferData);
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.src = url;
+  iframe.onload = () => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+  };
+  document.body.appendChild(iframe);
+  const onAfterPrint = () => {
+    document.body.removeChild(iframe);
+    URL.revokeObjectURL(url);
+    window.removeEventListener("afterprint", onAfterPrint);
+  };
+  window.addEventListener("afterprint", onAfterPrint);
+}

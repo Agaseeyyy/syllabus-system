@@ -1,0 +1,82 @@
+"use client";
+
+import { CheckCircle2Icon, LockIcon, PencilIcon, SendIcon } from "lucide-react";
+
+import { Button } from "@/shared/components/ui/button";
+
+type ReviewWorkspaceFooterProps = {
+  status: string;
+  isPending: boolean;
+  draftCommentCount: number;
+  submitting: boolean;
+  onSendRevision: () => void;
+  onApprove: () => void;
+};
+
+function statusNote(
+  status: string,
+  isPending: boolean,
+  draftCommentCount: number,
+) {
+  if (!isPending) {
+    if (status === "REVISION") return "Awaiting instructor re-submission";
+    if (status === "APPROVED") return "Approved, sent to the Print Queue";
+    return "Read-only";
+  }
+  return draftCommentCount
+    ? `${draftCommentCount} comment${draftCommentCount > 1 ? "s" : ""} staged, send when done`
+    : "Awaiting your decision";
+}
+
+export function ReviewWorkspaceFooter({
+  status,
+  isPending,
+  draftCommentCount,
+  submitting,
+  onSendRevision,
+  onApprove,
+}: ReviewWorkspaceFooterProps) {
+  const note = statusNote(status, isPending, draftCommentCount);
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border bg-background px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
+          <PencilIcon className="size-3.5 text-muted-foreground" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground">Review Status</p>
+          <p className="truncate text-xs text-muted-foreground">{note}</p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        {isPending ? (
+          <>
+            <Button
+              variant="outline"
+              onClick={onSendRevision}
+              disabled={submitting || !draftCommentCount}
+              title={
+                !draftCommentCount ? "Add a comment to enable" : undefined
+              }
+            >
+              <SendIcon data-icon="inline-start" />
+              Send Revision Request
+              {draftCommentCount ? ` (${draftCommentCount})` : ""}
+            </Button>
+            <Button onClick={onApprove} disabled={submitting}>
+              <CheckCircle2Icon data-icon="inline-start" />
+              Approve
+            </Button>
+          </>
+        ) : (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LockIcon className="size-3.5" />
+            Not actionable in this state
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

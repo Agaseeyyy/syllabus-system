@@ -122,7 +122,7 @@ export function ProgramChairWorkspacePanelContent({
                     className="rounded-md border border-border bg-card px-2 py-1.5"
                   >
                     <p className="text-xs font-medium text-muted-foreground">
-                      Page {comment.anchorJson?.pageNumber ?? '—'}
+                      Page {comment.anchorJson?.pageNumber ?? "N/A"}
                       {comment.anchorJson?.sectionPath
                         ? ` · ${comment.anchorJson.sectionPath}`
                         : ''}

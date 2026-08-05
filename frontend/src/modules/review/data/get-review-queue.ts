@@ -4,6 +4,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import {
   mapToQueueItem,
   REVIEW_STATUSES,
@@ -12,6 +13,9 @@ import {
 import type { GetReviewQueueResult, ReviewQueueStatsData } from "@/modules/review/types/queue";
 
 export const getReviewQueue = cache(async (): Promise<GetReviewQueueResult> => {
+  const user = await requireUser();
+  if (!user) return { ok: false, error: "Unauthorized" };
+
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
       headers: await headers(),
