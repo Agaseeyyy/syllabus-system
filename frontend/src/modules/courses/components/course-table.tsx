@@ -5,6 +5,7 @@ import { Pencil, UserPlus, GraduationCap } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { Badge } from "@/shared/components/ui/badge";
@@ -91,7 +92,7 @@ export function CourseTable({
                   {entry.yearLevel
                     .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`)
                     .join("/")}{" "}
-                  · {entry.semester}
+                  · {normalizeSemesterValue(entry.semester)}
                 </Badge>
               ))
             )}

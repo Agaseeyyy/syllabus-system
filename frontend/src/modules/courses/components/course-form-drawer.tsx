@@ -11,7 +11,11 @@ import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
-import { courseSchema, type CourseFormValues } from "@/modules/courses/lib/schemas";
+import {
+  courseSchema,
+  normalizeSemesterValue,
+  type CourseFormValues,
+} from "@/modules/courses/lib/schemas";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -19,7 +23,6 @@ import {
   DrawerClose,
   DrawerContent,
   DrawerDescription,
-  DrawerFooter,
   DrawerHeader,
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
@@ -106,7 +109,7 @@ export function CourseFormDrawer({
         curriculumEntries: course.curriculum.map((entry) => ({
           curriculumId: entry.curriculumId,
           yearLevel: entry.yearLevel,
-          semester: entry.semester,
+          semester: normalizeSemesterValue(entry.semester),
           courseDescription: entry.courseDescription ?? "",
           prerequisites: entry.prerequisites ?? "",
         })),

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight } from "lucide-react";
 
 import type { InstructorCourse } from "@/modules/courses/types";
+import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import type { InstructorSyllabus } from "@/shared/types/instructor-syllabus";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -123,7 +124,7 @@ export function InstructorCoursesView({
           `?courseId=${encodeURIComponent(course.id)}` +
           `&curriculumId=${encodeURIComponent(entry.curriculumId)}` +
           `&academicYear=${encodeURIComponent(currentAcademicYear)}` +
-          `&semester=${encodeURIComponent(entry.semester)}` +
+          `&semester=${encodeURIComponent(normalizeSemesterValue(entry.semester))}` +
           `&yearLevel=${encodeURIComponent(String(entry.yearLevel[0] ?? 1))}`;
 
         // Dynamic status badge styling
@@ -161,7 +162,7 @@ export function InstructorCoursesView({
                       {getAcademicYearLabel(entry.yearLevel)}
                     </span>
                     <Badge variant="secondary" className="text-xs font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
-                      {entry.semester}
+                      {normalizeSemesterValue(entry.semester)}
                     </Badge>
                   </div>
                 </div>
