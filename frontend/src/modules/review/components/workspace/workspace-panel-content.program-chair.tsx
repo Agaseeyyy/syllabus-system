@@ -64,7 +64,7 @@ export function ProgramChairWorkspacePanelContent({
           <SidebarGroup className="p-2">
             <SidebarGroupContent className="flex flex-col gap-1.5">
               <p className="px-1 text-sm font-semibold text-foreground">
-                Staged — not yet sent
+                Staged, not yet sent
               </p>
               {draftComments.map((draft) => (
                 <div

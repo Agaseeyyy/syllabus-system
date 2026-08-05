@@ -31,7 +31,7 @@ export default async function InstructorDashboard() {
           <AlertDescription>
             <p>
               We couldn&apos;t load your recent syllabus activity. Your syllabi
-              are safe — try again.
+              are safe. Try again.
             </p>
             <DashboardRetry />
           </AlertDescription>
