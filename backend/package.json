@@ -23,7 +23,6 @@
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.6",
     "debug": "~2.6.9",
-    "docx2pdf-converter": "^2.1.1",
     "docxtemplater": "^3.68.6",
     "dotenv": "^17.4.2",
     "easy-template-x": "^7.2.4",

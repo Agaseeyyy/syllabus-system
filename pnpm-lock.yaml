@@ -138,9 +138,6 @@ importers:
       debug:
         specifier: ~2.6.9
         version: 2.6.9(supports-color@8.1.1)
-      docx2pdf-converter:
-        specifier: ^2.1.1
-        version: 2.1.1
       docxtemplater:
         specifier: ^3.68.6
         version: 3.68.6
@@ -3966,9 +3963,6 @@ packages:
   doctrine@2.1.0:
     resolution: {integrity: sha512-35mSku4ZXK0vfCuHEDAwt55dg2jNajHZ1odvF+8SSr82EsZY4QmXfuWso8oEd8zRhVObSN18aM0CjSdoBX7zIw==}
     engines: {node: '>=0.10.0'}
-
-  docx2pdf-converter@2.1.1:
-    resolution: {integrity: sha512-XUxY4D6HGuWVdOXuEygko1TyA1y2vejqY6iv7KrKT2St99UxreokeP/ic70XcGQuZRXTwWo5GY0haiq9HCHU4Q==}
 
   docxtemplater@3.68.6:
     resolution: {integrity: sha512-gpctSJS9680VYzYvc8g9ClqcvQl6P6EOeK3u32CsdZGy3mSqOgjLZm4D94ufIR0yN+yGp3EwTTnhV8GUJZ5pOw==}
@@ -10038,10 +10032,6 @@ snapshots:
   doctrine@2.1.0:
     dependencies:
       esutils: 2.0.3
-
-  docx2pdf-converter@2.1.1:
-    dependencies:
-      adm-zip: 0.5.17
 
   docxtemplater@3.68.6:
     dependencies:
