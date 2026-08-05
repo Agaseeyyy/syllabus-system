@@ -14,6 +14,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import { formatBookReference } from "@/modules/syllabus/utils/book-references";
 
 export type SuggestedBooksPanelProps = {
   books: BookSearchResult[];
@@ -24,24 +25,6 @@ export type SuggestedBooksPanelProps = {
   onSearch: () => void;
   onAdd: (book: BookSearchResult) => void;
 };
-
-/**
- * Formats a BookSearchResult into a compact reference string.
- */
-function formatBookReference(book: BookSearchResult): string {
-  const parts: string[] = [book.title];
-  if (book.authors.length > 0) {
-    parts.push(`· ${book.authors.join(", ")}`);
-  }
-  const meta: string[] = [];
-  if (book.year !== null) meta.push(String(book.year));
-  if (book.publisher !== null) meta.push(book.publisher);
-  if (meta.length > 0) {
-    parts.push(`(${meta.join(", ")})`);
-  }
-  if (book.isbn13 !== null) parts.push(`ISBN-13: ${book.isbn13}`);
-  return parts.join(" ");
-}
 
 export function SuggestedBooksPanel({
   books,
@@ -147,5 +130,3 @@ export function SuggestedBooksPanel({
     </div>
   );
 }
-
-export { formatBookReference };

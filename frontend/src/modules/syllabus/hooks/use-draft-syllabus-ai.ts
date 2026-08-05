@@ -5,7 +5,7 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import { searchBooks } from "@/modules/syllabus/data/search-books";
+import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import {
@@ -23,8 +23,6 @@ import type {
   SyllabusDraft,
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
-import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
-import { formatBookReference } from "@/modules/syllabus/components/ai-copilot/suggested-books-panel";
 
 export function useDraftSyllabusAi({
   syllabi,
@@ -50,11 +48,17 @@ export function useDraftSyllabusAi({
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
 
-  // --- Chunk 4: Suggested books ---
-  const [suggestedBooks, setSuggestedBooks] = useState<BookSearchResult[]>([]);
-  const [isSuggestingBooks, setIsSuggestingBooks] = useState(false);
-  const [suggestBooksError, setSuggestBooksError] = useState<string | null>(null);
-  const [bookQuery, setBookQuery] = useState("");
+  // Suggested-books state (query, results, add-to-references)
+  const {
+    suggestedBooks,
+    isSuggestingBooks,
+    suggestBooksError,
+    bookQuery,
+    setBookQuery,
+    suggestBooks,
+    addBookToReferences,
+    setSuggestedBooks,
+  } = useSuggestedBooks(form);
 
   const pendingAiByKey = useMemo(
     () => filterSuggestionToInlineAiCopilotSections(pendingByKey, sections),
@@ -134,55 +138,6 @@ export function useDraftSyllabusAi({
     ],
   );
 
-  // --- Chunk 4: suggestBooks (manual lookup) ---
-  const suggestBooks = useCallback(
-    async (query: string) => {
-      if (!query.trim()) {
-        setSuggestBooksError("Enter a search query");
-        return;
-      }
-      setIsSuggestingBooks(true);
-      setSuggestBooksError(null);
-      const result = await searchBooks(query);
-      setIsSuggestingBooks(false);
-      if (!result.ok) {
-        setSuggestBooksError(result.error);
-        return;
-      }
-      setSuggestedBooks(result.books);
-      if (result.books.length === 0) {
-        toast.message("No books found for that query.");
-      }
-    },
-    [],
-  );
-
-  // --- Chunk 4: addBookToReferences ---
-  const addBookToReferences = useCallback(
-    (book: BookSearchResult) => {
-      const refStr = formatBookReference(book);
-      const current = form.getValues("contents");
-      const refs = current.references;
-
-      if (Array.isArray(refs)) {
-        toast.error(
-          "This syllabus uses structured reference rows. Please copy the book details manually.",
-        );
-        return;
-      }
-
-      const updatedRef = refs ? `${refs}\n${refStr}` : refStr;
-      const updated = { ...current, references: updatedRef };
-      form.setValue("contents", updated, {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true,
-      });
-      toast.success(`Added "${book.title}" to references`);
-    },
-    [form],
-  );
-
   const runFullDraftGenerate = useCallback(async (): Promise<boolean> => {
     if (syllabi.selectedProgramOutcomes.length === 0) {
       toast.error("Select at least one program outcome first");
@@ -221,6 +176,7 @@ export function useDraftSyllabusAi({
     fullDraftInstruction,
     normalizeContentsForTemplate,
     sections,
+    setSuggestedBooks,
     syllabi.id,
     syllabi.selectedProgramOutcomes.length,
   ]);
