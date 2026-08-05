@@ -110,7 +110,7 @@ export function DraftHeader({
             variant="secondary"
             className="hidden gap-1.5 text-xs font-medium lg:flex"
           >
-            {academicYear || "—"}
+            {academicYear || "N/A"}
             {semester ? ` · ${semester}` : ""}
             {yearLevel ? ` · ${yearLevel}${getOrdinalSuffix(yearLevel)} Year` : ""}
           </Badge>

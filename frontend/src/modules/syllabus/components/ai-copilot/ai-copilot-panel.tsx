@@ -72,7 +72,7 @@ export function AICopilotPanel({
             <span className="truncate text-sm">SAM</span>
           </h2>
           <Badge variant="outline" className="shrink-0 text-xs whitespace-normal text-right">
-            {activeSection?.label ?? "—"}
+            {activeSection?.label ?? "N/A"}
           </Badge>
         </div>
         <p className="text-muted-foreground text-sm">{copy.description}</p>

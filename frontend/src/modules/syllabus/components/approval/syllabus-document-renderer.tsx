@@ -139,7 +139,7 @@ function LoopSection({
                         {toSafeHeaderCase(key)}
                       </dt>
                       <dd className="min-w-0 flex-1 text-foreground">
-                        {typeof raw === "string" && raw.trim() ? raw : "—"}
+                        {typeof raw === "string" && raw.trim() ? raw : "N/A"}
                       </dd>
                     </div>
                   ))}

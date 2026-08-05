@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 import type { RevisionNote } from "@/shared/types/approval";
@@ -11,6 +12,9 @@ export async function requestRevision(
   id: string,
   notes: RevisionNote[],
 ): Promise<{ ok: boolean; error?: string }> {
+  const user = await requireUser();
+  if (!user) return { ok: false, error: "Unauthorized" };
+
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/request-revision`, {
       method: "POST",

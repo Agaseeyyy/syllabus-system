@@ -22,7 +22,7 @@ export type CreateSyllabusActionState =
     };
 
 /** First argument is previous state from `useActionState`; second is the submitted `FormData`. */
-export async function createSyllabusAction(
+export async function createSyllabus(
   prevState: unknown,
   formData: FormData,
 ) {

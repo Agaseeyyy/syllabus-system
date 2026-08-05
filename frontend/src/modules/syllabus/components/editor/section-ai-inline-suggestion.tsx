@@ -72,7 +72,7 @@ export function SectionAiInlineSuggestion({
       {hasPending ? (
         <div className="space-y-2 border-t border-primary/15 pt-3">
           <p className="text-xs font-medium text-foreground">
-            Suggested update — review before accepting
+            Suggested update, review before accepting
           </p>
           <PendingPreview pending={pending} loopPreviewColumns={loopPreviewColumns} />
           <div className="flex flex-wrap gap-2">

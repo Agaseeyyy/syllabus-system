@@ -37,7 +37,7 @@ export function PendingLoopList({
               <div key={key}>
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="break-words whitespace-pre-wrap">
-                  {String(row[key] ?? "").trim() || "—"}
+                  {String(row[key] ?? "").trim() || "N/A"}
                 </dd>
               </div>
             ))}

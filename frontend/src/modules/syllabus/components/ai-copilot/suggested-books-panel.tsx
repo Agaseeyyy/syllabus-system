@@ -31,7 +31,7 @@ export type SuggestedBooksPanelProps = {
 function formatBookReference(book: BookSearchResult): string {
   const parts: string[] = [book.title];
   if (book.authors.length > 0) {
-    parts.push(`— ${book.authors.join(", ")}`);
+    parts.push(`· ${book.authors.join(", ")}`);
   }
   const meta: string[] = [];
   if (book.year !== null) meta.push(String(book.year));
@@ -112,7 +112,7 @@ export function SuggestedBooksPanel({
                     {book.title}
                   </CardTitle>
                   <CardDescription className="text-xs leading-tight">
-                    {book.authors.join(", ") ?? "—"}
+                    {book.authors.join(", ") || "N/A"}
                     {book.year !== null ? ` (${book.year})` : ""}
                   </CardDescription>
                 </CardHeader>
