@@ -6,7 +6,6 @@ import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
-import { z } from "zod";
 
 import {
   createCurriculum,
@@ -14,6 +13,12 @@ import {
 import {
   updateCurriculum,
 } from "@/modules/courses/actions/update-curriculum.action";
+import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
+import {
+  curriculumSchema,
+  normalizeSemesterValue,
+  type CurriculumFormValues,
+} from "@/modules/courses/lib/schemas";
 import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
@@ -27,7 +32,6 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
-import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Form,
   FormControl,
@@ -59,24 +63,6 @@ import {
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/utils/utils";
 
-const courseEntrySchema = z.object({
-  courseId: z.string().min(1, "Select a course"),
-  yearLevel: z
-    .array(z.number().int().min(1).max(6))
-    .min(1, "At least one year"),
-  semester: z.string().min(1, "Semester is required"),
-  courseDescription: z.string().optional().nullable(),
-  prerequisites: z.string().optional().nullable(),
-});
-
-const schema = z.object({
-  name: z.string().min(1, "Curriculum name is required"),
-  programId: z.string().min(1, "Program is required"),
-  courses: z.array(courseEntrySchema),
-});
-
-type Values = z.infer<typeof schema>;
-
 type CourseOption = {
   id: string;
   courseCode: string;
@@ -102,11 +88,12 @@ export function CurriculumCreateDialog({
 }: Props) {
   const router = useRouter();
   const isEditMode = !!curriculumToEdit;
-  const form = useForm<Values>({
-    resolver: zodResolver(schema) as Resolver<Values>,
+  const form = useForm<CurriculumFormValues>({
+    resolver: zodResolver(curriculumSchema) as Resolver<CurriculumFormValues>,
     defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   // Navigation states for visual semester board
   const [activeYearTab, setActiveYearTab] = useState<number>(1);
@@ -126,7 +113,7 @@ export function CurriculumCreateDialog({
           yearLevel: Array.isArray(c.yearLevel)
             ? c.yearLevel
             : [c.yearLevel],
-          semester: c.semester.replace(/\s*Semester$/, ""),
+          semester: normalizeSemesterValue(c.semester),
           courseDescription: c.courseDescription ?? null,
           prerequisites: c.prerequisites ?? null,
         })),
@@ -140,7 +127,6 @@ export function CurriculumCreateDialog({
     name: "courses",
   });
 
-  const availableCourses = courses;
   const watchedCourses = watch("courses") || [];
 
   const handleAddCourse = (year: number, semester: string, courseId: string) => {
@@ -156,6 +142,7 @@ export function CurriculumCreateDialog({
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
+    setSubmitting(true);
     const result = isEditMode && curriculumToEdit
       ? await updateCurriculum(curriculumToEdit.id, {
           name: values.name,
@@ -167,6 +154,7 @@ export function CurriculumCreateDialog({
           programId: values.programId,
           courses: values.courses,
         });
+    setSubmitting(false);
     if (result.success) {
       if (!isEditMode) {
         reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
@@ -237,7 +225,7 @@ export function CurriculumCreateDialog({
                       <SelectContent>
                         {programs.map((program) => (
                           <SelectItem key={program.id} value={program.id}>
-                            {program.id} — {program.name}
+                            {program.id} · {program.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -279,7 +267,7 @@ export function CurriculumCreateDialog({
 
               {/* Curricula Semesters Grid Split */}
               <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4">
-                {["1st", "2nd"].map((semester) => {
+                {["1st Semester", "2nd Semester"].map((semester) => {
                   const semesterCourses = getSemesterCourses(activeYearTab, semester);
 
                   return (
@@ -290,7 +278,7 @@ export function CurriculumCreateDialog({
                       {/* Semester Header */}
                       <div className="px-4 py-3 border-b bg-muted/15 flex items-center justify-between shrink-0">
                         <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/80">
-                          {semester === "1st" ? "First Semester" : "Second Semester"}
+                          {semester === "1st Semester" ? "First Semester" : "Second Semester"}
                         </span>
                         <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                           {semesterCourses.length} mapped
@@ -307,7 +295,7 @@ export function CurriculumCreateDialog({
                           ) : (
                             semesterCourses.map(({ field, index }) => {
                               // Find the full course code/title option
-                              const courseOpt = availableCourses.find((c) => c.id === field.courseId);
+                              const courseOpt = courses.find((c) => c.id === field.courseId);
 
                               return (
                                 <div
@@ -351,46 +339,12 @@ export function CurriculumCreateDialog({
                                   </div>
 
                                   {/* Collapsible Row Details Form */}
-                                  {editingIndex === index && (
-                                    <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2.5 animate-in fade-in duration-200">
-                                      <FormField
-                                        control={control}
-                                        name={`courses.${index}.prerequisites`}
-                                        render={({ field: inputField }) => (
-                                          <FormItem>
-                                            <FormLabel className="text-xs font-semibold text-muted-foreground">Prerequisites</FormLabel>
-                                            <FormControl>
-                                              <Input
-                                                placeholder="e.g. CS 100"
-                                                {...inputField}
-                                                value={inputField.value ?? ""}
-                                                className="text-xs h-7 px-2"
-                                              />
-                                            </FormControl>
-                                            <FormMessage />
-                                          </FormItem>
-                                        )}
-                                      />
-                                      <FormField
-                                        control={control}
-                                        name={`courses.${index}.courseDescription`}
-                                        render={({ field: inputField }) => (
-                                          <FormItem>
-                                            <FormLabel className="text-xs font-semibold text-muted-foreground">Course Description (Override)</FormLabel>
-                                            <FormControl>
-                                              <Textarea
-                                                rows={2}
-                                                {...inputField}
-                                                value={inputField.value ?? ""}
-                                                className="text-xs min-h-[44px] px-2 py-1"
-                                              />
-                                            </FormControl>
-                                            <FormMessage />
-                                          </FormItem>
-                                        )}
-                                      />
-                                    </div>
-                                  )}
+                                  <PlacementDetailsFields
+                                    control={control}
+                                    namePrefix={`courses.${index}`}
+                                    expanded={editingIndex === index}
+                                    variant="board"
+                                  />
                                 </div>
                               );
                             })
@@ -420,7 +374,7 @@ export function CurriculumCreateDialog({
                                   No courses found
                                 </CommandEmpty>
                                 <CommandGroup>
-                                  {availableCourses.map((course) => {
+                                  {courses.map((course) => {
                                     // A course is selected if it is mapped to ANY semester in the curriculum
                                     const mappedEntry = watchedCourses.find((wc) => wc.courseId === course.id);
                                     const isSelected = !!mappedEntry;
@@ -483,11 +437,18 @@ export function CurriculumCreateDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={submitting}
               >
                 Cancel
               </Button>
-              <Button type="submit">
-                {isEditMode ? "Save changes" : "Create Curriculum"}
+              <Button type="submit" disabled={submitting}>
+                {submitting
+                  ? isEditMode
+                    ? "Saving..."
+                    : "Creating..."
+                  : isEditMode
+                    ? "Save changes"
+                    : "Create Curriculum"}
               </Button>
             </DialogFooter>
           </form>

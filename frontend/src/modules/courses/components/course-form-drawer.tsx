@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2, PlusIcon, Settings2, Check, BookOpen, Layers } from "lucide-react";
-import { z } from "zod";
+import { AlertCircle, BookOpen, Check, Layers, PlusIcon, Trash2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
+import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
+import { courseSchema, type CourseFormValues } from "@/modules/courses/lib/schemas";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -24,7 +24,6 @@ import {
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
 import { Input } from "@/shared/components/ui/input";
-import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Form,
   FormControl,
@@ -33,13 +32,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
 import {
   Popover,
   PopoverContent,
@@ -61,27 +53,6 @@ import {
 } from "@/shared/components/ui/tabs";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/utils/utils";
-
-const curriculumEntrySchema = z.object({
-  curriculumId: z.string().min(1, "Select a curriculum"),
-  yearLevel: z
-    .array(z.number().int().min(1).max(6))
-    .min(1, "At least one year"),
-  semester: z.string().min(1, "Semester is required"),
-  courseDescription: z.string().optional().nullable(),
-  prerequisites: z.string().optional().nullable(),
-});
-
-const courseSchema = z.object({
-  courseCode: z.string().min(1, "Course code is required"),
-  title: z.string().min(1, "Title is required"),
-  units: z.coerce.number().int().min(1, "Units must be at least 1"),
-  curriculumEntries: z
-    .array(curriculumEntrySchema)
-    .min(1, "At least one curriculum entry is required"),
-});
-
-type CourseFormValues = z.infer<typeof courseSchema>;
 
 type Props = {
   open: boolean;
@@ -319,7 +290,7 @@ export function CourseFormDrawer({
                                       append({
                                         curriculumId: c.id,
                                         yearLevel: [1],
-                                        semester: "1st",
+                                        semester: "1st Semester",
                                         courseDescription: "",
                                         prerequisites: "",
                                       });
@@ -385,118 +356,14 @@ export function CourseFormDrawer({
                               </Button>
                             </div>
 
-                            {/* Inputs Grid */}
-                            <div className="grid grid-cols-2 gap-4">
-                              <FormField
-                                control={control}
-                                name={`curriculumEntries.${index}.yearLevel`}
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel className="text-xs font-medium text-muted-foreground">Year Levels</FormLabel>
-                                    <FormControl>
-                                      <Input
-                                        placeholder="e.g. 1"
-                                        value={field.value?.join(",") ?? ""}
-                                        onChange={(e) =>
-                                          field.onChange(
-                                            e.target.value
-                                              .split(",")
-                                              .map((v) => Number(v.trim()))
-                                              .filter((n) => !Number.isNaN(n)),
-                                          )
-                                        }
-                                        className="text-xs h-9"
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-
-                              <FormField
-                                control={control}
-                                name={`curriculumEntries.${index}.semester`}
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel className="text-xs font-medium text-muted-foreground">Semester</FormLabel>
-                                    <Select
-                                      onValueChange={field.onChange}
-                                      value={field.value}
-                                    >
-                                      <FormControl>
-                                        <SelectTrigger className="w-full text-xs h-9">
-                                          <SelectValue placeholder="Select semester" />
-                                        </SelectTrigger>
-                                      </FormControl>
-                                      <SelectContent>
-                                        <SelectItem value="1st Semester">1st Semester</SelectItem>
-                                        <SelectItem value="2nd Semester">2nd Semester</SelectItem>
-                                        <SelectItem value="Summer">Summer</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                            </div>
-
-                            {/* Extended config toggle */}
-                            <div className="flex flex-col gap-3 mt-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setEditingIndex(isExpanded ? null : index)}
-                                className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
-                              >
-                                <Settings2 className="size-3.5" />
-                                <span>{isExpanded ? "Hide Details" : "Configure Prerequisites & Description"}</span>
-                              </Button>
-
-                              {isExpanded && (
-                                <div className="flex flex-col gap-3 pt-2 border-t border-border/50 animate-in fade-in duration-200">
-                                  <FormField
-                                    control={control}
-                                    name={`curriculumEntries.${index}.prerequisites`}
-                                    render={({ field: inputField }) => (
-                                      <FormItem>
-                                        <FormLabel className="text-xs font-medium text-muted-foreground">Prerequisites (this curriculum)</FormLabel>
-                                        <FormControl>
-                                          <Input
-                                            placeholder="e.g. CS 100"
-                                            {...inputField}
-                                            value={inputField.value ?? ""}
-                                            className="text-xs h-9"
-                                          />
-                                        </FormControl>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-
-                                  <FormField
-                                    control={control}
-                                    name={`curriculumEntries.${index}.courseDescription`}
-                                    render={({ field: inputField }) => (
-                                      <FormItem>
-                                        <FormLabel className="text-xs font-medium text-muted-foreground">
-                                          Course Description (this curriculum)
-                                        </FormLabel>
-                                        <FormControl>
-                                          <Textarea
-                                            rows={2}
-                                            {...inputField}
-                                            value={inputField.value ?? ""}
-                                            className="text-xs min-h-[60px]"
-                                          />
-                                        </FormControl>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                </div>
-                              )}
-                            </div>
+                            <PlacementDetailsFields
+                              control={control}
+                              namePrefix={`curriculumEntries.${index}`}
+                              expanded={isExpanded}
+                              onToggle={() =>
+                                setEditingIndex(isExpanded ? null : index)
+                              }
+                            />
                           </div>
                         );
                       })
