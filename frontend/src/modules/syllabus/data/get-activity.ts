@@ -1,7 +1,7 @@
 import "server-only";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 import type { ActivityLog } from "@/shared/types/approval";
 

@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Repository } from "@/modules/repository/types/repository";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 export type GetRepositoryPreviewResult =
   | { ok: true; data: Repository }

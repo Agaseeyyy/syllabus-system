@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Course } from "@/shared/types/wizard";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 type ApiCourse = {
   id: string;

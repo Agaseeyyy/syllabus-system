@@ -6,7 +6,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabiCard, Syllabus } from "@/modules/dashboard/types";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { toUiSyllabusStatus } from "@/shared/utils/utils";
 
 export type GetInstructorDashboardResult =

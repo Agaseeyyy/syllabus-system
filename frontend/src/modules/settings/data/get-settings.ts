@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 export type Settings = {
   id: string;

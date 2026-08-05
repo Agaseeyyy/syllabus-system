@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 import type { RevisionNote } from "@/shared/types/approval";
 

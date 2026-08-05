@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 
 export type FinalizationResult =
   | { ok: true; message?: string }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
 import type { DownloadFormat } from "@/shared/types/download";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { mimeTypeFor } from "@/modules/repository/utils/export-helpers";
 import { filenameFromHeader } from "@/shared/utils/download-document";
 

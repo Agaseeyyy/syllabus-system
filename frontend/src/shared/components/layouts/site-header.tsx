@@ -11,7 +11,7 @@ import {
   Download,
   type LucideIcon,
 } from "lucide-react";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
