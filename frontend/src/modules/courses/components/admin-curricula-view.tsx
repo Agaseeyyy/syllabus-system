@@ -2,16 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, PlusIcon, BookOpen, LayoutGrid, List, Eye, Search, ArrowUpDown, Pencil } from "lucide-react";
 import {
-  useReactTable,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  flexRender,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table";
+  GraduationCap,
+  PlusIcon,
+  LayoutGrid,
+  List,
+  Search,
+  Pencil,
+} from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CurriculumCard } from "./curriculum-card";
@@ -31,28 +30,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/shared/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
+import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
-import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { Separator } from "@/shared/components/ui/separator";
-import { cardItem } from "@/shared/utils/animations";
-import { cn } from "@/shared/utils/utils";
+import { SortableHeader } from "@/shared/components/data-display/sortable-header";
 
 interface AdminCurriculaViewProps {
   courses: AdminCourse[];
@@ -60,12 +41,22 @@ interface AdminCurriculaViewProps {
   programs: ProgramOption[];
 }
 
-export function AdminCurriculaView({ courses, curricula, programs }: AdminCurriculaViewProps) {
+const PAGE_SIZE = 9;
+
+export function AdminCurriculaView({
+  courses,
+  curricula,
+  programs,
+}: AdminCurriculaViewProps) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<CurriculumEditTarget | null>(null);
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 9 });
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [editTarget, setEditTarget] = useState<CurriculumEditTarget | null>(
+    null,
+  );
+  const [pagination, setPagination] = useState({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  });
 
   const {
     searchQuery,
@@ -78,119 +69,92 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
   } = useCurriculumFilters(curricula);
 
   // Column definitions with interactive sorting headers
-  const columns = useMemo<ColumnDef<CurriculumOption>[]>(() => [
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
-        >
-          Curriculum Name
-          <ArrowUpDown className="ml-1.5 size-3" />
-        </Button>
-      ),
-      cell: ({ row }) => (
-        <span className="font-semibold text-foreground group-hover/row:text-primary transition-colors">
-          {row.original.name}
-        </span>
-      ),
-    },
-    {
-      id: "program",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
-        >
-          Program
-          <ArrowUpDown className="ml-1.5 size-3" />
-        </Button>
-      ),
-      cell: ({ row }) => (
-        <span className="text-muted-foreground text-xs font-medium">
-          {row.original.program?.name ?? "N/A"}
-        </span>
-      ),
-    },
-    {
-      id: "coursesMapped",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="hover:bg-muted/50 -ml-3 text-xs font-semibold uppercase tracking-wider h-8 text-muted-foreground hover:text-foreground"
-        >
-          Courses Mapped
-          <ArrowUpDown className="ml-1.5 size-3" />
-        </Button>
-      ),
-      cell: ({ row }) => {
-        const courseCount = row.original._count?.courses ?? 0;
-        return (
-          <span className="font-mono text-foreground font-bold">
-            {courseCount}
+  const columns = useMemo<ColumnDef<CurriculumOption>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Curriculum Name</SortableHeader>
+        ),
+        cell: ({ row }) => (
+          <span className="font-semibold text-foreground transition-colors">
+            {row.original.name}
           </span>
-        );
+        ),
       },
-    },
-    {
-      id: "status",
-      header: () => <div className="text-right">Status</div>,
-      cell: () => (
-        <div className="text-right">
-          <StatusBadge status="Active" />
-        </div>
-      ),
-    },
-    {
-      id: "actions",
-      header: () => <div className="text-right">Actions</div>,
-      cell: ({ row }) => (
-        <div className="text-right">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setEditTarget(row.original as CurriculumEditTarget);
-              setCreateOpen(true);
-            }}
-            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-            title="Edit curriculum"
-          >
-            <Pencil className="size-3.5" />
-          </Button>
-        </div>
-      ),
-    },
-  ], []);
-
-  // Unified TanStack Table hook to manage pagination/sorting state
-  const table = useReactTable({
-    data: filteredCurricula,
-    columns,
-    state: {
-      pagination,
-      sorting,
-    },
-    onPaginationChange: setPagination,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  });
-
-  const pageRows = table.getRowModel().rows;
-  const totalRows = filteredCurricula.length;
-  const startRow = totalRows === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
-  const endRow = Math.min((pagination.pageIndex + 1) * pagination.pageSize, totalRows);
+      {
+        id: "program",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Program</SortableHeader>
+        ),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-xs font-medium">
+            {row.original.program?.name ?? "N/A"}
+          </span>
+        ),
+      },
+      {
+        id: "coursesMapped",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Courses Mapped</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const courseCount = row.original._count?.courses ?? 0;
+          return (
+            <span className="font-mono text-foreground font-bold">
+              {courseCount}
+            </span>
+          );
+        },
+      },
+      {
+        id: "status",
+        header: () => <div className="text-right">Status</div>,
+        cell: () => (
+          <div className="text-right">
+            <StatusBadge status="Active" />
+          </div>
+        ),
+      },
+      {
+        id: "actions",
+        header: () => <div className="text-right">Actions</div>,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEditTarget(row.original as CurriculumEditTarget);
+                setCreateOpen(true);
+              }}
+              className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+              title="Edit curriculum"
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [],
+  );
 
   const sortedPrograms = useMemo(() => {
     return [...programs].sort((a, b) => a.name.localeCompare(b.name));
   }, [programs]);
+
+  const totalRows = filteredCurricula.length;
+  const pageCount = Math.max(1, Math.ceil(totalRows / pagination.pageSize));
+  const startRow = pagination.pageIndex * pagination.pageSize + 1;
+  const endRow = Math.min(
+    (pagination.pageIndex + 1) * pagination.pageSize,
+    totalRows,
+  );
+  const pageRows = filteredCurricula.slice(startRow - 1, endRow);
+  const paginationLabel = (start: number, end: number, total: number) =>
+    `Showing ${start}–${end} of ${total} curricula`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -261,93 +225,94 @@ export function AdminCurriculaView({ courses, curricula, programs }: AdminCurric
             <GraduationCap className="size-8 text-muted-foreground" />
           </div>
           <div className="max-w-sm">
-            <p className="text-sm font-semibold text-foreground">No curricula found</p>
+            <p className="text-sm font-semibold text-foreground">
+              No curricula found
+            </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Try adjusting your filters or create a new curriculum to get started.
+              Try adjusting your filters or create a new curriculum to get
+              started.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)} className="mt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCreateOpen(true)}
+            className="mt-2"
+          >
             Create a curriculum
           </Button>
         </div>
       ) : (
         <DataTableCard title="Curriculum Records" className="p-0">
-          <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
-            {viewMode === "list" ? (
-              /* Reusable Shared Table Layout */
-              <div className="overflow-hidden rounded-lg border border-border">
-                <Table>
-                  <TableHeader>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <TableRow key={headerGroup.id} className="bg-card hover:bg-card border-border">
-                        {headerGroup.headers.map((header) => (
-                          <TableHead
-                            key={header.id}
-                            className="text-xs font-semibold tracking-wider text-muted-foreground py-3 uppercase"
-                          >
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(header.column.columnDef.header, header.getContext())}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableHeader>
-                  <TableBody>
-                    {pageRows.map((row) => (
-                      <TableRow key={row.id} className="hover:bg-muted/15 transition-colors group/row">
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id} className="py-3">
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+          {viewMode === "list" ? (
+            <DataTable
+              columns={columns}
+              data={filteredCurricula}
+              emptyLabel="No curricula found."
+              pageSize={PAGE_SIZE}
+              pagination={pagination}
+              onPaginationChange={setPagination}
+              paginationLabel={paginationLabel}
+            />
+          ) : (
+            <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {pageRows.map((curriculum) => (
+                  <CurriculumCard
+                    key={curriculum.id}
+                    curriculum={curriculum}
+                    onView={(curriculum) => {
+                      setEditTarget(curriculum as CurriculumEditTarget);
+                      setCreateOpen(true);
+                    }}
+                  />
+                ))}
               </div>
-            ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {pageRows.map((row) => (
-              <CurriculumCard
-                key={row.original.id}
-                curriculum={row.original}
-                onView={(curriculum) => {
-                  setEditTarget(curriculum as CurriculumEditTarget);
-                  setCreateOpen(true);
-                }}
-              />
-            ))}
-          </div>
-        )}
 
-            {/* Unified Pagination Controls */}
-            <div className="flex items-center justify-between px-1 mt-2">
-              <p className="text-sm text-muted-foreground">
-                Showing <span className="font-medium text-foreground">{startRow}</span>–
-                <span className="font-medium text-foreground">{endRow}</span> of{" "}
-                <span className="font-medium text-foreground">{totalRows}</span> curricula
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
-                >
-                  Next
-                </Button>
+              <div className="flex items-center justify-between px-1 mt-2">
+                <p className="text-sm text-muted-foreground">
+                  Showing{" "}
+                  <span className="font-medium text-foreground">
+                    {startRow}
+                  </span>
+                  –<span className="font-medium text-foreground">{endRow}</span>{" "}
+                  of{" "}
+                  <span className="font-medium text-foreground">
+                    {totalRows}
+                  </span>{" "}
+                  curricula
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setPagination((p) => ({
+                        ...p,
+                        pageIndex: p.pageIndex - 1,
+                      }))
+                    }
+                    disabled={pagination.pageIndex === 0}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setPagination((p) => ({
+                        ...p,
+                        pageIndex: p.pageIndex + 1,
+                      }))
+                    }
+                    disabled={pagination.pageIndex >= pageCount - 1}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </DataTableCard>
       )}
 
