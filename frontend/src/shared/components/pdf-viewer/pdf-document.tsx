@@ -8,9 +8,7 @@ import "./pdf-viewer.css";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { CommentLayer } from "./comment-layer";
 
-// Serve the pdf.js worker from our own static assets instead of a third-party
-// CDN (unpkg), which is flaky in production and on restricted networks.
-pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfDocumentProps {
   fileUrl: string;
