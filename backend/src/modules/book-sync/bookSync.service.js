@@ -1,4 +1,4 @@
-const { prisma } = require("../../config/db");
+const { prisma } = require("../../shared/lib/db");
 const { SOURCE_TYPES } = require("./utils/constants");
 const { buildSearchQueriesFromCourses } = require("./utils/bookSync.utils");
 const { generateKeywords } = require("./integrations/keyword-generator");

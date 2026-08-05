@@ -12,12 +12,11 @@ const {
   coerceAiStringsFromStructure,
 } = require("../templates/utils/ai-template-schema");
 const { TERM_WEEKS } = require("../templates/utils/constants");
-const { prisma } = require("../../config/db");
-const { AppError } = require("../../utils/AppError");
+const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 const { generateText, stepCountIs, tool } = require("ai");
 const { getVercelModel } = require("./llm/client");
 const aiQueue = require("./queue");
-const bookLookupService = require("../book-lookup/bookLookup.service");
 const { embedOne } = require("../book-lookup/infrastructure/embedding.model");
 const { findBooksByVectorSimilarity } = require("../book-lookup/embedding.repository");
 

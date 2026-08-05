@@ -1,8 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 const { TemplateHandler, createDefaultPlugins } = require("easy-template-x");
-const { prisma } = require("../../config/db");
-const { AppError } = require("../../utils/AppError");
+const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 const { processRichTextFields } = require("./utils/ooxml/html-to-ooxml");
 const { RichTextRunsPlugin } = require("./utils/ooxml/rich-text-runs-plugin");
 const { isTemplateControlField } = require("./structure/field-helpers");

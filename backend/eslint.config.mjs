@@ -1,11 +1,176 @@
+import { defineConfig, globalIgnores } from "eslint/config";
 import js from "@eslint/js";
 import globals from "globals";
 import json from "@eslint/json";
-import { defineConfig } from "eslint/config";
+import boundaries from "eslint-plugin-boundaries";
 
 export default defineConfig([
   { files: ["**/*.{js,mjs,cjs}"], plugins: { js }, extends: ["js/recommended"], languageOptions: { globals: globals.node } },
   { files: ["**/*.js"], languageOptions: { sourceType: "commonjs" } },
+  {
+    files: ["**/*.js"],
+    rules: {
+      // Express error middleware must keep the 4-arg signature; `_`-prefixed
+      // args and empty catches are intentional.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+      'no-empty': ['error', { allowEmptyCatch: true }],
+    },
+  },
   { files: ["**/*.json"], plugins: { json }, language: "json/json", extends: ["json/recommended"] },
   { files: ["**/*.jsonc"], plugins: { json }, language: "json/jsonc", extends: ["json/recommended"] },
+  {
+    plugins: { boundaries },
+    settings: {
+      // Node resolver for CommonJS `require()` — backend uses no path aliases.
+      'import/resolver': {
+        node: { extensions: ['.js', '.mjs', '.json'] },
+      },
+      'boundaries/include': ['src/**/*'],
+      // Prisma-generated client is checked into src via `prisma generate` but
+      // gitignored; the plugin can't resolve its files in a fresh clone.
+      'boundaries/ignore': ['src/shared/lib/db/generated/**'],
+      'boundaries/elements': [
+        {
+          // Pure helpers: deterministic, no side effects, no server imports.
+          partialMatch: false,
+          type: 'sharedUtils',
+          pattern: ['src/shared/utils'],
+        },
+        {
+          // Server-coupled code: config (db/auth/upload), domain constants,
+          // middlewares, and impure conversion helpers.
+          partialMatch: false,
+          type: 'sharedLib',
+          pattern: ['src/shared/lib'],
+        },
+        {
+          partialMatch: false,
+          type: 'module',
+          capture: ['moduleName'],
+          pattern: ['src/modules/*'],
+        },
+        {
+          // Route composition layer: mounts every module's router.
+          partialMatch: false,
+          type: 'app',
+          pattern: ['src/routes'],
+        },
+      ],
+    },
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          policies: [
+            {
+              from: { element: { type: 'sharedUtils' } },
+              allow: {
+                to: {
+                  element: { types: { anyOf: ['sharedUtils'] } },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'sharedLib' } },
+              allow: {
+                to: {
+                  element: { types: { anyOf: ['sharedLib', 'sharedUtils'] } },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'module' } },
+              allow: {
+                to: {
+                  element: { types: { anyOf: ['sharedUtils', 'sharedLib'] } },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: {
+                  element: {
+                    types: { anyOf: ['sharedUtils', 'sharedLib', 'module'] },
+                  },
+                },
+              },
+            },
+            // Cross-module service composition. Backend services legitimately
+            // compose other modules' services, so each edge is allowed
+            // explicitly instead of moving code into shared.
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'book-sync' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'book-sync' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'templates' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'syllabus' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'dashboard' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'users' } } },
+              },
+            },
+          ],
+        },
+      ],
+      'boundaries/no-unknown-dependencies': 'error',
+      'boundaries/no-unknown-files': 'error',
+    },
+  },
+  globalIgnores([
+    'node_modules/**',
+    'dev.db',
+    'public/**',
+    'src/shared/lib/db/generated/**',
+  ]),
 ]);

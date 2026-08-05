@@ -7,8 +7,8 @@ const {
   deleteCourse,
   assignInstructors,
 } = require("./courses.controller");
-const requireRole = require("../../middlewares/requireRole");
-const { ROLES } = require("../../constants/roles");
+const requireRole = require("../../shared/lib/middlewares/requireRole");
+const { ROLES } = require("../../shared/lib/constants/roles");
 
 const router = Router();
 

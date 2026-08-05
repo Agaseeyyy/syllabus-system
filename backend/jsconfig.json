@@ -4,8 +4,7 @@
     "module": "commonjs",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@config/*": ["./src/config/*"]
+      "@/*": ["./src/*"]
     },
     "checkJs": true,
     "jsx": "preserve"

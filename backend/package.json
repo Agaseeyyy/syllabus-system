@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "nub server.js",
-    "dev": "nub watch server.js"
+    "dev": "nub watch server.js",
+    "lint": "eslint"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.16",
@@ -43,6 +44,7 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.6.0",
     "eslint": "^9.39.4",
+    "eslint-plugin-boundaries": "^7.1.0",
     "globals": "^17.7.0",
     "prettier": "^3.8.3",
     "prisma": "^7.8.0",

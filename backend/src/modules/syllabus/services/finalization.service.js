@@ -1,5 +1,5 @@
-const { prisma } = require("../../../config/db");
-const { AppError } = require("../../../utils/AppError");
+const { prisma } = require("../../../shared/lib/db");
+const { AppError } = require("../../../shared/utils/AppError");
 
 async function findSyllabusOrThrow(syllabusId) {
   const syllabus = await prisma.syllabus.findUnique({

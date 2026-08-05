@@ -1,9 +1,3 @@
-function normalizeStructureFieldKey(name) {
-  return String(name ?? "")
-    .toLowerCase()
-    .replace(/_/g, "");
-}
-
 function formatProgramOutcomesMultiline(selectedProgramOutcomes) {
   if (
     !Array.isArray(selectedProgramOutcomes) ||

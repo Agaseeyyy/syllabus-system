@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const repositoryController = require("./repository.controller");
-const requireRole = require("../../middlewares/requireRole");
-const { ROLES } = require("../../constants/roles");
+const requireRole = require("../../shared/lib/middlewares/requireRole");
+const { ROLES } = require("../../shared/lib/constants/roles");
 
 const router = Router();
 

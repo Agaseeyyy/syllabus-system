@@ -9,7 +9,7 @@ const {
 const { upsertBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromOapen({ limitPerCollection = 10 } = {}) {
+async function syncBooksFromOapen() {
   const job = await createSyncJob(SOURCE_TYPES.OAPEN);
   let fetched = 0;
   let created = 0;
@@ -40,7 +40,7 @@ async function syncBooksFromOapen({ limitPerCollection = 10 } = {}) {
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
-      } catch (err) {
+      } catch {
         failed += 1;
       }
     }

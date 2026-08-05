@@ -1,8 +1,7 @@
-const { AppError } = require('../../../utils/AppError');
+const { AppError } = require('../../../shared/utils/AppError');
 const { generateText } = require('ai');
 const { getVercelModel } = require('../../ai/llm/client');
 const { SYSTEM_PROMPT, buildTemplateAnalysisPrompt } = require('./prompt');
-const { RESPONSE_SCHEMA } = require('./response-schema.constant');
 const { normalizeClassification } = require('./normalize-classification');
 const { enrichClassification } = require('./enrich-classification');
 const { withStructureRenderingMetadata } = require('../structure/rendering');

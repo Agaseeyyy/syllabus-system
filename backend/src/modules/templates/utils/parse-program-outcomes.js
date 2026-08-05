@@ -37,7 +37,7 @@ function findProgramOutcomesInLockedFields(lockedFields) {
   }
 
   // 2. Inside any loop's rows (e.g., outcome_matrix[0].program_outcomes)
-  for (const [key, val] of Object.entries(lockedFields)) {
+  for (const val of Object.values(lockedFields)) {
     if (!Array.isArray(val) || val.length === 0) continue;
     for (const row of val) {
       if (row && typeof row === "object" && typeof row.program_outcomes === "string") {

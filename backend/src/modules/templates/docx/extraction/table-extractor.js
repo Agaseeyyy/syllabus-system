@@ -21,9 +21,6 @@ function extractTable(blockXml, tableCount, position, options = {}) {
 
   const rows = extractRows(blockXml);
   const rowCells = rows.map((rowXml) => extractCells(rowXml));
-  const tableRows = rowCells.map((cells) =>
-    cells.map((cellXml) => normalizeText(extractText(cellXml))),
-  );
 
   const expandedRows = rowCells.map((cells) => expandGridSpanCells(cells));
   const expandedTextRows = expandedRows.map((row) =>
@@ -80,7 +77,7 @@ function expandGridSpanCells(cells) {
   const expanded = [];
   for (const cellXml of cells) {
     const gridSpan = parseInt(
-      (cellXml.match(/<w:gridSpan\s+w:val="(\d+)"/) || [, "1"])[1],
+      (cellXml.match(/<w:gridSpan\s+w:val="(\d+)"/) || [undefined, "1"])[1],
       10,
     );
     expanded.push(cellXml);

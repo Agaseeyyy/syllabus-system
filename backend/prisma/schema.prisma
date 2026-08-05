@@ -5,7 +5,7 @@
 
 generator client {
   provider     = "prisma-client-js"
-  output       = "../src/config/generated/prisma"
+  output       = "../src/shared/lib/db/generated/prisma"
   moduleFormat = "cjs"
 }
 

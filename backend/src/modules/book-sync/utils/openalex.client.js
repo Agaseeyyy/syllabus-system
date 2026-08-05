@@ -75,7 +75,7 @@ function mapOpenAlexWork(work) {
   const oa = work.open_access || {};
   const loc = work.primary_location || {};
   let pdfUrl = null;
-  let landingUrl = null;
+  let landingUrl;
   if (oa.is_oa) {
     pdfUrl = loc.pdf_url || oa.oa_url || null;
   }

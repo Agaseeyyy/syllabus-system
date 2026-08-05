@@ -1,11 +1,11 @@
 const { Router } = require("express");
 const { runNightlySync } = require("./book-sync.job");
-const { AppError } = require("../../utils/AppError");
+const { AppError } = require("../../shared/utils/AppError");
 
 const router = Router();
 
 router.get("/status", async (req, res) => {
-  const { prisma } = require("../../config/db");
+  const { prisma } = require("../../shared/lib/db");
   const total = await prisma.book.count();
   const withEmb = await prisma.book.findFirst({ where: { embeddedAt: { not: null } } }).then(r => !!r);
   const lastJobs = await prisma.bookSyncJob.findMany({ take: 5, orderBy: { startedAt: "desc" } });

@@ -1,4 +1,4 @@
-function errorHandler(err, req, res, next) {
+function errorHandler(err, req, res, _next) {
   if (err?.name === "ZodError" || err?.name === "ZodValidationError") {
     return res.status(400).json({
       success: false,

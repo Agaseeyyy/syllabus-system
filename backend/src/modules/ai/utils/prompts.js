@@ -52,8 +52,8 @@ CRITICAL OUTPUT RULES:
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
 - Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
-- CO format: "CO1: [Bloom\'s verb + outcome]" — do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
-- Use measured Bloom\'s verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
+- CO format: "CO1: [Bloom's verb + outcome]" — do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
+- Use measured Bloom's verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
 - COs must describe competencies and concepts — NOT specific tools, software, equipment, or frameworks.
   WRONG: "Apply [named tool/software]" → RIGHT: "Apply appropriate methods to accomplish tasks"
   WRONG: "Use named equipment/software" → RIGHT: "Use appropriate techniques to produce outputs"
@@ -74,7 +74,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.
-- Aim for 3-5 measurable objectives per row. Start each objective with a Bloom\'s Taxonomy verb (Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform). Avoid high-level verbs like Design, Develop, Implement, Evaluate, Create.
+- Aim for 3-5 measurable objectives per row. Start each objective with a Bloom's Taxonomy verb (Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform). Avoid high-level verbs like Design, Develop, Implement, Evaluate, Create.
 - Separate objectives with line breaks; avoid long paragraphs.
 
 TOPICS / COURSE CONTENT (multi-line text fields):

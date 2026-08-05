@@ -60,7 +60,7 @@ async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
-      } catch (err) {
+      } catch {
         failed += 1;
       }
     }

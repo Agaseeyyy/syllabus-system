@@ -1,5 +1,5 @@
-const { ClassType, SyllabusStatus } = require("../src/config/generated/prisma");
-const { prisma } = require("../src/config/db");
+const { ClassType, SyllabusStatus } = require("../src/shared/lib/db/generated/prisma");
+const { prisma } = require("../src/shared/lib/db");
 const { initializeSyllabusContent } = require("../src/modules/templates/structure");
 
 /** Mirrors template lockFields.program_outcomes (JSON stored on Syllabus). */

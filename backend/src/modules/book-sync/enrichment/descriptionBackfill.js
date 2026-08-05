@@ -1,4 +1,4 @@
-const { prisma } = require("../../../config/db");
+const { prisma } = require("../../../shared/lib/db");
 const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/integrations/content-scraper");
 
 async function backfillDescriptions({ batchSize = 20, concurrency = 5 } = {}) {
