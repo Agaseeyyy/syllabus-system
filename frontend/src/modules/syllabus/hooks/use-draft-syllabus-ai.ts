@@ -24,7 +24,6 @@ import type {
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
-import type { SyllabusDraft as SyllabusDraftT } from "@/modules/syllabus/types/syllabus";
 import { formatBookReference } from "@/modules/syllabus/components/ai-copilot/suggested-books-panel";
 
 export function useDraftSyllabusAi({
@@ -125,7 +124,14 @@ export function useDraftSyllabusAi({
       setPendingByKey((prev) => ({ ...prev, ...scoped }));
       toast.success("Suggestion ready — review below.");
     },
-    [editableSectionIds, form, sections, syllabi.id, syllabi.selectedProgramOutcomes.length],
+    [
+      editableSectionIds,
+      form,
+      normalizeContentsForTemplate,
+      sections,
+      syllabi.id,
+      syllabi.selectedProgramOutcomes.length,
+    ],
   );
 
   // --- Chunk 4: suggestBooks (manual lookup) ---
@@ -209,7 +215,15 @@ export function useDraftSyllabusAi({
     setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
     setFullDraftBannerCount(count);
     return true;
-  }, [editableSectionIds, form, fullDraftInstruction, syllabi.id, syllabi.selectedProgramOutcomes.length, sections]);
+  }, [
+    editableSectionIds,
+    form,
+    fullDraftInstruction,
+    normalizeContentsForTemplate,
+    sections,
+    syllabi.id,
+    syllabi.selectedProgramOutcomes.length,
+  ]);
 
   const acceptPendingKey = useCallback(
     (sectionId: string) => {

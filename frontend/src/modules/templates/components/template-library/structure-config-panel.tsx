@@ -70,7 +70,9 @@ export function StructureConfigPanel({
       frameId = requestAnimationFrame(checkScroll);
     };
 
-    checkScroll();
+    // Defer the initial check so state updates run outside the effect's
+    // synchronous commit phase (avoids cascading render warnings).
+    frameId = requestAnimationFrame(checkScroll);
     el.addEventListener("scroll", handleScroll);
     window.addEventListener("resize", handleScroll);
 
@@ -83,17 +85,8 @@ export function StructureConfigPanel({
       window.removeEventListener("resize", handleScroll);
       observer.disconnect();
     };
-  }, [structure]);
-
-  // Re-run check on active tab toggles
-  useEffect(() => {
-    const el = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
-    if (!el) return;
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
-    setShowLeftArrow((prev) => (prev !== left ? left : prev));
-    setShowRightArrow((prev) => (prev !== right ? right : prev));
-  }, [activeTab]);
+    // activeTab re-runs the initial check so arrows update on tab toggles.
+  }, [structure, activeTab]);
 
   const handleScrollClick = (direction: "left" | "right") => {
     const el = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');

@@ -58,20 +58,26 @@ export function CommentPopover({
     if (!popoverRef.current) return;
     const popover = popoverRef.current;
 
-    // Position below the selection
-    let top = (boundingRect.top + boundingRect.height) * scale + 8;
-    let left = boundingRect.left * scale;
+    // Measure and clamp after paint. Deferred to a frame callback so the
+    // state update does not run synchronously inside the effect commit.
+    const frameId = requestAnimationFrame(() => {
+      // Position below the selection
+      let top = (boundingRect.top + boundingRect.height) * scale + 8;
+      let left = boundingRect.left * scale;
 
-    // Clamp to viewport
-    const popoverRect = popover.getBoundingClientRect();
-    if (left + 320 > window.innerWidth) {
-      left = window.innerWidth - 330;
-    }
-    if (top + popoverRect.height > window.innerHeight) {
-      top = (boundingRect.top - 8) * scale - popoverRect.height;
-    }
+      // Clamp to viewport
+      const popoverRect = popover.getBoundingClientRect();
+      if (left + 320 > window.innerWidth) {
+        left = window.innerWidth - 330;
+      }
+      if (top + popoverRect.height > window.innerHeight) {
+        top = (boundingRect.top - 8) * scale - popoverRect.height;
+      }
 
-    setPosition({ top, left: Math.max(8, left) });
+      setPosition({ top, left: Math.max(8, left) });
+    });
+
+    return () => cancelAnimationFrame(frameId);
   }, [boundingRect, scale]);
 
   function handleSubmit() {
