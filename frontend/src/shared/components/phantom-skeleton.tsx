@@ -13,6 +13,7 @@ export function PhantomSkeleton({ children, style }: PhantomSkeletonProps) {
       loading
       animation="shimmer"
       reveal={0}
+      suppressHydrationWarning
       style={{ display: "block", ...style } as Record<string, string>}
     >
       {children}
