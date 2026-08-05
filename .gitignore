@@ -7,7 +7,6 @@ shared/dist/schemas
 .cursor
 .agents
 .rtk
-AGENTS.md
 CLAUDE.md
 .mimocode
 frontend/public/pdfjs

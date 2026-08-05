@@ -37,11 +37,19 @@ export default defineConfig([
           pattern: ['src/shared/utils'],
         },
         {
-          // Server-coupled code: config (db/auth/upload), domain constants,
-          // middlewares, and impure conversion helpers.
+          // Server-coupled code: db/auth/upload instances, domain constants,
+          // and impure conversion helpers.
           partialMatch: false,
           type: 'sharedLib',
           pattern: ['src/shared/lib'],
+        },
+        {
+          // Express glue: auth/requireRole/error handlers and upload wrapper.
+          // Own layer because it consumes lib instances but is not itself a
+          // config/instance concern.
+          partialMatch: false,
+          type: 'sharedMiddlewares',
+          pattern: ['src/shared/middlewares'],
         },
         {
           partialMatch: false,
@@ -72,6 +80,14 @@ export default defineConfig([
               },
             },
             {
+              from: { element: { type: 'sharedMiddlewares' } },
+              allow: {
+                to: {
+                  element: { types: { anyOf: ['sharedLib', 'sharedUtils'] } },
+                },
+              },
+            },
+            {
               from: { element: { type: 'sharedLib' } },
               allow: {
                 to: {
@@ -83,7 +99,9 @@ export default defineConfig([
               from: { element: { type: 'module' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['sharedUtils', 'sharedLib'] } },
+                  element: {
+                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares'] },
+                  },
                 },
               },
             },
@@ -92,7 +110,7 @@ export default defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['sharedUtils', 'sharedLib', 'module'] },
+                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares', 'module'] },
                   },
                 },
               },

@@ -4,7 +4,7 @@ let authHandler = null;
 async function betterAuthMiddleware(req, res, next) {
   try {
     if (!authHandler) {
-      const authModule = await import("../auth.mjs");
+      const authModule = await import("../lib/auth.mjs");
       const { toNodeHandler } = await import("better-auth/node");
 
       authInstance = authModule.auth;
@@ -20,13 +20,13 @@ async function betterAuthMiddleware(req, res, next) {
 
 const getAuth = async () => {
   if (!authInstance) {
-    const authModule = await import("../auth.mjs");
+    const authModule = await import("../lib/auth.mjs");
     authInstance = authModule.auth;
   }
   return authInstance;
 };
 
-const { prisma } = require("../db");
+const { prisma } = require("../lib/db");
 
 const PUBLIC_PATHS = ["/api/v1/book-lookup/healthz"];
 

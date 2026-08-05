@@ -1,5 +1,5 @@
 const multer = require('multer');
-const templateUpload = require('../upload');
+const templateUpload = require('../lib/upload');
 
 module.exports = function uploadSingleTemplate(req, res, next) {
   templateUpload.single('file')(req, res, (err) => {
