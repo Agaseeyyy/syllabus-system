@@ -8,7 +8,7 @@ export type UpdateSettingsResult =
   | { ok: true }
   | { ok: false; error: string };
 
-export async function updateSettingsAction(
+export async function updateSettings(
   academicYear: string,
 ): Promise<UpdateSettingsResult> {
   await requireUser();

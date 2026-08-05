@@ -5,12 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
-
-export type Settings = {
-  id: string;
-  academicYear: string;
-  updatedAt: string;
-};
+import type { Settings } from "@/modules/settings/types/settings";
 
 export type GetSettingsResult =
   | { ok: true; data: Settings }

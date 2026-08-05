@@ -8,25 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { toast } from "sonner";
-import { updateSettingsAction } from "@/modules/settings/actions/update-settings.action";
-import type { Settings } from "@/modules/settings/data/get-settings";
-
-function getDynamicYears() {
-  const now = new Date();
-  const currentFullYear = now.getFullYear();
-  const baseYear = now.getMonth() < 7 ? currentFullYear - 1 : currentFullYear;
-
-  const generateYear = (start: number) => {
-    const end = start + 1;
-    return { full: `${start}-${end}`, label: `${start}-${end}` };
-  };
-
-  return [
-    generateYear(baseYear - 1),
-    generateYear(baseYear),
-    generateYear(baseYear + 1),
-  ];
-}
+import { updateSettings } from "@/modules/settings/actions/update-settings.action";
+import type { Settings } from "@/modules/settings/types/settings";
+import { getDynamicAcademicYear } from "@/shared/utils/utils";
 
 interface SettingsFormProps {
   settings: Settings;
@@ -39,7 +23,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
 
   function handleSave() {
     startTransition(async () => {
-      const result = await updateSettingsAction(academicYear);
+      const result = await updateSettings(academicYear);
       if (result.ok) {
         toast.success("Settings saved successfully");
         router.refresh();
@@ -49,7 +33,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     });
   }
 
-  const years = getDynamicYears();
+  const years = getDynamicAcademicYear().map((year) => year.full);
   const hasChanges = academicYear !== settings.academicYear;
 
   return (
@@ -70,8 +54,8 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             </SelectTrigger>
             <SelectContent>
               {years.map((year) => (
-                <SelectItem key={year.full} value={year.full}>
-                  {year.label}
+                <SelectItem key={year} value={year}>
+                  {year}
                 </SelectItem>
               ))}
             </SelectContent>
