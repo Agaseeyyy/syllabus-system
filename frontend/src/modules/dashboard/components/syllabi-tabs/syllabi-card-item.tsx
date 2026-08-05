@@ -12,7 +12,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { ActionMenu } from "@/shared/components/misc/action-menu";
+import { ActionMenu } from "@/shared/components/ui/action-menu";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
 import { cardItem } from "@/shared/utils/animations";

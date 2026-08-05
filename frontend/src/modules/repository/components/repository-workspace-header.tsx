@@ -18,7 +18,7 @@ import {
 import {
   RepositoryCompareDialog,
   type CompareCandidate,
-} from "@/shared/components/misc/repository-compare-dialog";
+} from "@/modules/repository/components/repository-compare-dialog";
 import {
   Tooltip,
   TooltipContent,

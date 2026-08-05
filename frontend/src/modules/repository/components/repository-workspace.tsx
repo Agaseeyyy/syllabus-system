@@ -4,7 +4,7 @@ import { useRef } from "react";
 
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
-import type { CompareCandidate } from "@/shared/components/misc/repository-compare-dialog";
+import type { CompareCandidate } from "@/modules/repository/components/repository-compare-dialog";
 import type { Repository } from "@/modules/repository/types/repository";
 import { RepositoryWorkspaceHeader } from "./repository-workspace-header";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";

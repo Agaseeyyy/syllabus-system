@@ -6,7 +6,7 @@ import { Eye, Pencil, Trash2, ArchiveIcon } from "lucide-react";
 import { type ColumnDef } from "@tanstack/react-table";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
-import { ActionMenu } from "@/shared/components/misc/action-menu";
+import { ActionMenu } from "@/shared/components/ui/action-menu";
 import {
   StatusBadge,
   CourseCodeBadge,

@@ -1,13 +1,13 @@
 "use client";
 
 import { Eye, GitCompare, Trash2 } from "lucide-react";
-import type { ActionMenuItem } from "@/shared/components/misc/action-menu";
-import { ActionMenu } from "@/shared/components/misc/action-menu";
+import type { ActionMenuItem } from "@/shared/components/ui/action-menu";
+import { ActionMenu } from "@/shared/components/ui/action-menu";
 import { useRouter } from "next/navigation";
 import { useActionState, useMemo, useState } from "react";
 import { deleteRepository } from "@/modules/repository/actions/delete-repository.action";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { RepositoryCompareDialog } from "@/shared/components/misc/repository-compare-dialog";
+import { RepositoryCompareDialog } from "@/modules/repository/components/repository-compare-dialog";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 

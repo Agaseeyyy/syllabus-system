@@ -2,8 +2,8 @@
 
 import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { Button } from "@/shared/components/ui/button";
-import { ProgramChairFacultyIdentity } from "@/shared/components/misc/program-chair-faculty-identity";
-import { ProgramChairSubmissionProgress } from "@/shared/components/misc/program-chair-submission-progress";
+import { ProgramChairFacultyIdentity } from "@/modules/dashboard/components/program-chair-faculty-identity";
+import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/program-chair-submission-progress";
 import Link from "next/link";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import { motion } from "motion/react";

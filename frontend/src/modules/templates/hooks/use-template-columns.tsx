@@ -16,7 +16,7 @@ import { format } from "date-fns";
 
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
-import { ActionMenu } from "@/shared/components/misc/action-menu";
+import { ActionMenu } from "@/shared/components/ui/action-menu";
 import type { StatusVariant } from "@/shared/components/data-display/status-badge";
 import type { Template } from "@/modules/templates/types/template";
 

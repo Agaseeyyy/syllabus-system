@@ -1,4 +1,4 @@
-export { ActionMenu } from "./misc/action-menu";
+export { ActionMenu } from "./ui/action-menu";
 export { AppSidebar, type NavItem } from "./layouts/app-sidebar";
 export { ProgramChairSidebar } from "./layouts/sidebar-program-chair";
 export { DeanStaffSidebar } from "./layouts/sidebar-dean-staff";
@@ -18,10 +18,7 @@ export { NavMain } from "./navigation/nav-main";
 export { NavSecondary } from "./navigation/nav-secondary";
 export { NavUser } from "./navigation/nav-user";
 export { PersonAvatar } from "./branding/person-avatar";
-export { ProgramChairFacultyIdentity } from "./misc/program-chair-faculty-identity";
-export { ProgramChairSubmissionProgress } from "./misc/program-chair-submission-progress";
 export { ProgressSummary } from "./data-display/progress-summary";
-export { RepositoryCompareDialog } from "./misc/repository-compare-dialog";
 export { RichTextEditor } from "./forms/rich-text-editor";
 export { SectionCards } from "./data-display/section-cards";
 export { SelectableCard } from "./branding/selectable-card";
@@ -34,5 +31,4 @@ export {
   CourseCodeBadge,
   type StatusVariant,
 } from "./data-display/status-badge";
-export { SyllabusDocumentPreview } from "./misc/syllabus-document-preview";
 export { WorkspacePanelSheet } from "./layouts/workspace-panel-sheet";

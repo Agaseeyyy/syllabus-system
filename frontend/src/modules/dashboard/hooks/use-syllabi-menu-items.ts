@@ -3,7 +3,7 @@
 import { Eye, FileEdit, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import type { ActionMenuItem } from "@/shared/components/misc/action-menu";
+import type { ActionMenuItem } from "@/shared/components/ui/action-menu";
 import type { SyllabiCard } from "@/shared/types/dashboard";
 
 export function useSyllabiMenuItems(status: SyllabiCard["status"], id: string): ActionMenuItem[] {
