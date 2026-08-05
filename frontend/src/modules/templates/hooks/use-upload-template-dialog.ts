@@ -53,6 +53,52 @@ export type UploadTemplateWizardActions = {
   setTemplateDescription: (description: string) => void;
 };
 
+// ─── Pure helpers ─────────────────────────────────────────────────────────────
+
+type ActionResult = {
+  success?: boolean;
+  templateId?: string;
+  errors?: Record<string, unknown>;
+};
+
+function buildCreateFormData(opts: {
+  file: File;
+  metadata: { name: string; description: string };
+  existingTemplateId?: string;
+}): FormData {
+  const formData = new FormData();
+  formData.set("name", opts.metadata.name);
+  formData.set("description", opts.metadata.description);
+  formData.set("file", opts.file);
+  if (opts.existingTemplateId) {
+    formData.set("templateId", opts.existingTemplateId);
+  }
+  return formData;
+}
+
+function firstError(result: ActionResult | null | undefined, key: string): string {
+  const value = result?.errors?.[key];
+  return Array.isArray(value) ? value.join(", ") : "";
+}
+
+function uploadErrorMessage(result: ActionResult | null | undefined, isReplace: boolean): string {
+  return (
+    firstError(result, "name") ||
+    firstError(result, "file") ||
+    (isReplace ? "Failed to replace template" : "Failed to create template")
+  );
+}
+
+function analysisErrorMessage(result: ActionResult | null | undefined, isReplace: boolean): string {
+  return (
+    firstError(result, "api") ||
+    firstError(result, "network") ||
+    (isReplace
+      ? "Analysis failed. Template replaced - you can configure manually."
+      : "Analysis failed. Template created - you can configure manually.")
+  );
+}
+
 export function useUploadTemplateWizard({
   existingTemplate,
 }: {
@@ -137,23 +183,17 @@ export function useUploadTemplateWizard({
         description: templateMetadata.description || "",
       };
 
-      const createFormData = new FormData();
-      createFormData.set("name", metadata.name);
-      createFormData.set("description", metadata.description);
-      createFormData.set("file", file);
-      if (existingTemplate?.id) {
-        createFormData.set("templateId", existingTemplate.id);
-      }
-
-      const createResult = await uploadTemplate(undefined, createFormData);
+      const createResult = await uploadTemplate(
+        undefined,
+        buildCreateFormData({
+          file,
+          metadata,
+          existingTemplateId: existingTemplate?.id,
+        }),
+      );
 
       if (!createResult?.success || !createResult?.templateId) {
-        setAnalyzeError(
-          createResult?.errors?.name?.join(", ") ||
-            createResult?.errors?.file?.join(", ") ||
-            (isReplace ? "Failed to replace template" : "Failed to create template"),
-        );
-        setIsUploading(false);
+        setAnalyzeError(uploadErrorMessage(createResult, isReplace));
         return;
       }
 
@@ -163,27 +203,15 @@ export function useUploadTemplateWizard({
       const analyzeResult = await analyzeTemplateById(createResult.templateId);
 
       if (analyzeResult.success && analyzeResult.classification) {
-        const classification = analyzeResult.classification as TemplateClassification;
-        const structure = classificationToStructureWithDefaults(
-          classification,
-          (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
-        );
         setAiAnalysisResult({
-          classification,
+          classification: analyzeResult.classification as TemplateClassification,
           semanticStructure: (analyzeResult.semanticStructure ??
             null) as TemplateSemanticStructure | null,
         });
-        setStep(2);
       } else {
-        setAnalyzeError(
-          analyzeResult.errors?.api?.[0] ||
-            analyzeResult.errors?.network?.[0] ||
-            (isReplace
-              ? "Analysis failed. Template replaced - you can configure manually."
-              : "Analysis failed. Template created - you can configure manually."),
-        );
-        setStep(2);
+        setAnalyzeError(analysisErrorMessage(analyzeResult, isReplace));
       }
+      setStep(2);
     } catch {
       setAnalyzeError(
         isReplace
