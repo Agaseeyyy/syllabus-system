@@ -3,17 +3,9 @@
 import { cn } from "@/shared/utils/utils";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";
 import { DonutChart } from "@/shared/components/data-display/donut-chart";
+import type { ComplianceStat } from "@/modules/dashboard/types/compliance";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface ComplianceStat {
-  label: string;
-  percentage: number;
-  color: string;
-  dotColor: string;
-}
-
-export type { ComplianceStat };
+export type { ComplianceStat } from "@/modules/dashboard/types/compliance";
 
 interface ProgramComplianceCardProps {
   compliancePercentage?: number;

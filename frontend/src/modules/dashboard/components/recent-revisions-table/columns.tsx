@@ -3,18 +3,12 @@ import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
+import type {
+  RevisionStatus,
+  SyllabusRevision,
+} from "@/modules/dashboard/types/revisions";
 
-export type RevisionStatus = "Pending Review" | "Revision Req." | "Approved";
-
-export interface SyllabusRevision {
-  id: string;
-  course: string;
-  faculty: string;
-  lastModified: string;
-  status: RevisionStatus;
-  actionLabel: string;
-  actionHref: string;
-}
+export type { RevisionStatus, SyllabusRevision } from "@/modules/dashboard/types/revisions";
 
 export const columns: ColumnDef<SyllabusRevision>[] = [
   {

@@ -134,7 +134,7 @@ export default function DeanStaffDashboard({
                   </div>
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <p className="truncate text-sm font-medium text-foreground">
-                      {item.courseCode} — {item.courseTitle}
+                      {item.courseCode} · {item.courseTitle}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {item.facultyName}

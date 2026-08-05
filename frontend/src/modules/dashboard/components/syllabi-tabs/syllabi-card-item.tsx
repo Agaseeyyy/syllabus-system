@@ -20,7 +20,7 @@ import Link from "next/link";
 
 import type { SyllabiCard } from "@/shared/types/dashboard";
 import { completionColorMap, progressColorMap } from "@/shared/utils/dashboard-colors";
-import { useSyllabiMenuItems } from "../../hooks/use-syllabi-menu-items";
+import { useSyllabiMenuItems } from "@/modules/dashboard/hooks/use-syllabi-menu-items";
 
 function getCardAction(
   status: SyllabiCard["status"],

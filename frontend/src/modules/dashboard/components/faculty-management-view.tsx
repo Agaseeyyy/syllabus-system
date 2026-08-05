@@ -129,24 +129,28 @@ export function FacultyManagementView({
               <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Filter by role
               </p>
-              <button
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent"
+              <Button
+                type="button"
+                variant="ghost"
+                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm text-foreground"
                 onClick={() => handleRoleFilter(null)}
               >
                 All roles
                 {!roleFilter ? <Check className="size-4 text-primary" /> : null}
-              </button>
+              </Button>
               {roles.map((role) => (
-                <button
+                <Button
                   key={role}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent"
+                  type="button"
+                  variant="ghost"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm text-foreground"
                   onClick={() => handleRoleFilter(role)}
                 >
                   <span className="truncate">{role}</span>
                   {roleFilter === role ? (
                     <Check className="size-4 shrink-0 text-primary" />
                   ) : null}
-                </button>
+                </Button>
               ))}
             </PopoverContent>
           </Popover>
