@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
-import { getSyllabusPreview } from "@/modules/syllabus/data/get-syllabus-preview";
 
 export const metadata: Metadata = {
   title: "Print Queue Workspace | Dean's Staff",
@@ -21,12 +19,6 @@ export default async function DeanStaffPrintQueueWorkspacePage({
   const { id } = await params;
   const { step } = await searchParams;
   const syllabi = await getSyllabus({ id });
-  const preview = await getSyllabusPreview(id, syllabi.contents);
-
-  async function retryPreview() {
-    "use server";
-    revalidatePath(`/dean-staff/print-queue/${id}`);
-  }
 
   return (
     <WorkspaceLayout
@@ -35,12 +27,10 @@ export default async function DeanStaffPrintQueueWorkspacePage({
       id={id}
       status={syllabi.status}
       syllabi={syllabi}
-      pdfBuffer={preview.ok ? preview.data : undefined}
-      pdfError={preview.ok ? undefined : preview.error}
+      previewUrl={`/pdf/syllabus/${id}/preview`}
       hasPreview
       comments={[]}
       commentEnabled={false}
-      onPdfRetry={retryPreview}
       step={step}
     />
   );

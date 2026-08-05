@@ -11,6 +11,7 @@ import { printPdfBuffer, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { toast } from "sonner";
 import type { DownloadFormat } from "@/shared/types/download";
 import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
+import { usePdfPreview } from "@/modules/review/hooks/use-pdf-preview";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
@@ -27,6 +28,7 @@ interface WorkspaceLayoutProps {
   status?: string;
   syllabi?: SyllabusDraft;
   activity?: ActivityLog[];
+  previewUrl?: string;
   pdfBuffer?: PdfBuffer;
   pdfError?: string;
   pdfLoading?: boolean;
@@ -51,6 +53,7 @@ export function WorkspaceLayout({
   status,
   syllabi,
   activity,
+  previewUrl,
   pdfBuffer,
   pdfError,
   pdfLoading = false,
@@ -63,6 +66,11 @@ export function WorkspaceLayout({
   onPdfRetry,
   step,
 }: WorkspaceLayoutProps) {
+  const fetched = usePdfPreview(previewUrl, syllabi?.contents ?? {});
+  const buffer = previewUrl ? fetched.buffer : pdfBuffer;
+  const previewError = previewUrl ? fetched.error : pdfError;
+  const loading = previewUrl ? fetched.loading : pdfLoading;
+  const retry = previewUrl ? fetched.retry : onPdfRetry;
   const [rejectReason, setRejectReason] = useState("");
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
@@ -84,8 +92,8 @@ export function WorkspaceLayout({
   }, [step]);
 
   function handlePrint() {
-    if (!pdfBuffer) return;
-    printPdfBuffer(pdfBuffer);
+    if (!buffer) return;
+    printPdfBuffer(buffer);
   }
 
   async function handleDownload(format: DownloadFormat) {
@@ -97,7 +105,7 @@ export function WorkspaceLayout({
     try {
       await downloadDocument({
         format,
-        pdfBuffer,
+        pdfBuffer: buffer,
         pdfFilename: `${courseCode ?? "syllabus"}.pdf`,
         fetchDocx: async () => {
           const res = await fetch(
@@ -164,7 +172,7 @@ export function WorkspaceLayout({
           onPrint={handlePrint}
           onDownload={handleDownload}
           downloadingFormat={downloadingFormat}
-          pdfReady={!!pdfBuffer}
+          pdfReady={!!buffer}
           pdfState={pdfState}
         />
       </div>
@@ -178,19 +186,19 @@ export function WorkspaceLayout({
           id="print-preview"
           className="flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
         >
-          {pdfLoading && !pdfBuffer ? (
+          {loading && !buffer ? (
             <PdfPaneSkeleton />
-          ) : pdfBuffer ? (
+          ) : buffer ? (
             <RepositoryDocumentViewer
-              bufferData={pdfBuffer}
-              error={pdfError}
+              bufferData={buffer}
+              error={previewError}
               viewerRef={viewerRef}
               comments={comments}
               commentEnabled={commentEnabled}
               onCommentSubmit={onCommentSubmit}
               onPageChange={handlePageChange}
             />
-          ) : pdfError ? (
+          ) : previewError ? (
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <div className="flex flex-col items-center justify-center gap-3 border-b border-border bg-muted/40 p-6 text-center">
                 <FileWarning className="size-8 text-muted-foreground" />
@@ -203,11 +211,11 @@ export function WorkspaceLayout({
                     contents below or try again.
                   </p>
                 </div>
-                {onPdfRetry && (
+                {retry && (
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={onPdfRetry}
+                    onClick={retry}
                     className="mt-1"
                   >
                     Retry

@@ -22,7 +22,7 @@ export function LockedSyllabusDocument({
     (async () => {
       try {
         const response = await fetch(
-          `/api/v1/syllabus/${syllabi.id}/preview-pdf`,
+          `/pdf/syllabus/${syllabi.id}/preview`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

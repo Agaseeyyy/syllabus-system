@@ -57,7 +57,7 @@ export function useDraftSyllabusDraftActions({
     setIsPreviewing(true);
     setPreviewError(null);
     try {
-      const response = await fetch(`/api/v1/syllabus/${syllabi.id}/preview-pdf`, {
+      const response = await fetch(`/pdf/syllabus/${syllabi.id}/preview`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: normalizeContentsForTemplate(watchedContents) }),

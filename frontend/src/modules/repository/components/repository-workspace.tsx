@@ -3,17 +3,17 @@
 import { useRef } from "react";
 
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
-import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 import type { CompareCandidate } from "@/modules/repository/components/repository-compare-dialog";
 import type { Repository } from "@/modules/repository/types/repository";
+import { useRepositoryPreview } from "@/modules/repository/hooks/use-repository-preview";
 import { RepositoryWorkspaceHeader } from "./repository-workspace-header";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
+import { RepositoryErrorState } from "./repository-error-state";
 
 type RepositoryWorkspaceProps = {
   id: string;
   repository: Repository;
-  bufferData?: PdfBuffer;
-  compareBufferData?: PdfBuffer;
+  compareWith?: string;
   compareConfig?: {
     currentId: string;
     currentCourseCode?: string;
@@ -24,11 +24,17 @@ type RepositoryWorkspaceProps = {
 export function RepositoryWorkspace({
   id,
   repository,
-  bufferData,
-  compareBufferData,
+  compareWith,
   compareConfig,
 }: RepositoryWorkspaceProps) {
   const viewerRef = useRef<PdfViewerHandle>(null);
+
+  const {
+    buffer: bufferData,
+    error,
+    loading,
+  } = useRepositoryPreview(id);
+  const { buffer: compareBufferData } = useRepositoryPreview(compareWith);
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
@@ -40,11 +46,19 @@ export function RepositoryWorkspace({
         viewerRef={viewerRef}
       />
       <div className="flex min-h-0 flex-1">
-        <RepositoryDocumentViewer
-          bufferData={bufferData}
-          compareBufferData={compareBufferData}
-          viewerRef={viewerRef}
-        />
+        {error && !bufferData ? (
+          <div className="flex w-full items-start justify-center overflow-auto p-8">
+            <RepositoryErrorState description={error} />
+          </div>
+        ) : (
+          <RepositoryDocumentViewer
+            bufferData={bufferData}
+            compareBufferData={compareBufferData}
+            isLoading={loading}
+            error={error}
+            viewerRef={viewerRef}
+          />
+        )}
       </div>
     </div>
   );
