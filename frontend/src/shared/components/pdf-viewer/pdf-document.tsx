@@ -8,7 +8,7 @@ import "./pdf-viewer.css";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { CommentLayer } from "./comment-layer";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfDocumentProps {
   fileUrl: string;
