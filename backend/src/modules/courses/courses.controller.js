@@ -1,5 +1,5 @@
 const courseService = require("./courses.service");
-const { ROLES } = require("../../shared/lib/constants/roles");
+const { ROLES } = require("../../shared/constants/roles");
 const { prisma } = require("../../shared/lib/db");
 
 async function getCourses(req, res, next) {

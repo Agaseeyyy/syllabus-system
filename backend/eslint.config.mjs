@@ -37,8 +37,14 @@ export default defineConfig([
           pattern: ['src/shared/utils'],
         },
         {
-          // Server-coupled code: db/auth/upload instances, domain constants,
-          // and impure conversion helpers.
+          // Pure domain data: roles, MIME types, route paths. No imports.
+          partialMatch: false,
+          type: 'sharedConstants',
+          pattern: ['src/shared/constants'],
+        },
+        {
+          // Server-coupled code: db/auth/upload instances and impure
+          // conversion helpers.
           partialMatch: false,
           type: 'sharedLib',
           pattern: ['src/shared/lib'],
@@ -75,7 +81,7 @@ export default defineConfig([
               from: { element: { type: 'sharedUtils' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['sharedUtils'] } },
+                  element: { types: { anyOf: ['sharedUtils', 'sharedConstants'] } },
                 },
               },
             },
@@ -83,7 +89,7 @@ export default defineConfig([
               from: { element: { type: 'sharedMiddlewares' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['sharedLib', 'sharedUtils'] } },
+                  element: { types: { anyOf: ['sharedLib', 'sharedUtils', 'sharedConstants'] } },
                 },
               },
             },
@@ -91,7 +97,7 @@ export default defineConfig([
               from: { element: { type: 'sharedLib' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['sharedLib', 'sharedUtils'] } },
+                  element: { types: { anyOf: ['sharedLib', 'sharedUtils', 'sharedConstants'] } },
                 },
               },
             },
@@ -100,7 +106,7 @@ export default defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares'] },
+                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares', 'sharedConstants'] },
                   },
                 },
               },
@@ -110,7 +116,7 @@ export default defineConfig([
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares', 'module'] },
+                    types: { anyOf: ['sharedUtils', 'sharedLib', 'sharedMiddlewares', 'sharedConstants', 'module'] },
                   },
                 },
               },

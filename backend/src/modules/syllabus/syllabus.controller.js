@@ -1,7 +1,7 @@
 const syllabusService = require("./syllabus.service");
 const approvalService = require("./services/approval.service");
 const finalizationService = require("./services/finalization.service");
-const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/lib/constants/http");
+const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/http");
 
 async function listSyllabus(req, res, next) {
   try {

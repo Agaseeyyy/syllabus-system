@@ -3,7 +3,7 @@ const {
   CONTENT_TYPE_HEADER,
   DOCX_MIME_TYPE,
   PDF_MIME_TYPE,
-} = require("../../shared/lib/constants/http");
+} = require("../../shared/constants/http");
 
 async function list(req, res, next) {
   try {

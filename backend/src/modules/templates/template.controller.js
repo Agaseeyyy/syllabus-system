@@ -1,7 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
 const templateService = require("./template.service");
 const fs = require("fs");
-const { CONTENT_TYPE_HEADER, DOCX_MIME_TYPE } = require("../../shared/lib/constants/http");
+const { CONTENT_TYPE_HEADER, DOCX_MIME_TYPE } = require("../../shared/constants/http");
 
 async function list(req, res, next) {
   try {
