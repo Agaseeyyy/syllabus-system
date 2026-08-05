@@ -135,6 +135,50 @@ function GlobalVariablesTab({
 }
 
 // ─── Workspace Loop Item Child Editor (Recursive, Stacks Vertically) ─────────
+
+/**
+ * Renders locked fields split across two columns (even/odd indices). Used by
+ * both the primary row editor and the recursive child editor so the
+ * field-input markup lives in one place.
+ */
+function LockedFieldColumns({
+  fields,
+  itemKey,
+  getValue,
+  onValueChange,
+  placeholder,
+}: {
+  fields: TemplateStructure["loops"][number]["fields"];
+  itemKey: string;
+  getValue: (fieldName: string) => string;
+  onValueChange: (fieldName: string, value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+      {[0, 1].map((parity) => (
+        <div key={parity} className="flex flex-col gap-4">
+          {fields
+            .filter((_, idx) => idx % 2 === parity)
+            .map((field) => (
+              <Field key={`${itemKey}-${field.name}`}>
+                <FieldLabel className="text-sm font-semibold">
+                  {toSafeHeaderCase(field.name)}
+                </FieldLabel>
+                <RichTextEditor
+                  value={getValue(field.name)}
+                  onChange={(v) => onValueChange(field.name, v)}
+                  placeholder={placeholder ?? `Enter value for ${field.name}...`}
+                  variant="inline"
+                />
+              </Field>
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function LoopItemWorkspaceChild({
   loopName,
   item,
@@ -181,42 +225,15 @@ function LoopItemWorkspaceChild({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-        <div className="flex flex-col gap-4">
-          {lockedFields.filter((_, idx) => idx % 2 === 0).map((field) => {
-            const rawItemVal = item[field.name];
-            const val = typeof rawItemVal === "string" ? rawItemVal : "";
-            return (
-              <Field key={`${loopName}-${itemPath.join("-")}-${field.name}`}>
-                <FieldLabel className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</FieldLabel>
-                <RichTextEditor
-                  value={val}
-                  onChange={(v) => onValueChange(loopName, itemPath, field.name, v)}
-                  placeholder={`Enter value for ${field.name}...`}
-                  variant="inline"
-                />
-              </Field>
-            );
-          })}
-        </div>
-        <div className="flex flex-col gap-4">
-          {lockedFields.filter((_, idx) => idx % 2 === 1).map((field) => {
-            const rawItemVal = item[field.name];
-            const val = typeof rawItemVal === "string" ? rawItemVal : "";
-            return (
-              <Field key={`${loopName}-${itemPath.join("-")}-${field.name}`}>
-                <FieldLabel className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</FieldLabel>
-                <RichTextEditor
-                  value={val}
-                  onChange={(v) => onValueChange(loopName, itemPath, field.name, v)}
-                  placeholder={`Enter value for ${field.name}...`}
-                  variant="inline"
-                />
-              </Field>
-            );
-          })}
-        </div>
-      </div>
+      <LockedFieldColumns
+        fields={lockedFields}
+        itemKey={`${loopName}-${itemPath.join("-")}`}
+        getValue={(fieldName) => {
+          const raw = item[fieldName];
+          return typeof raw === "string" ? raw : "";
+        }}
+        onValueChange={(fieldName, v) => onValueChange(loopName, itemPath, fieldName, v)}
+      />
 
       {children.length > 0 && (
         <div className="flex flex-col gap-3">
@@ -364,43 +381,19 @@ function LoopWorkspaceEditor({
                     </div>
                   </div>
 
-                  {/* Primary Row Locked Fields Inputs - INDEPENDENT TWO-COLUMN FLEX STACKS */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                    <div className="flex flex-col gap-4">
-                      {lockedLoopFields.filter((_, idx) => idx % 2 === 0).map((field) => {
-                        const rawActiveVal = activeItem[field.name];
-                        const val = typeof rawActiveVal === "string" ? rawActiveVal : "";
-                        return (
-                          <Field key={`${loop.name}-${safeIndex}-${field.name}`}>
-                            <FieldLabel className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</FieldLabel>
-                            <RichTextEditor
-                              value={val}
-                              onChange={(v) => onItemValueChange(loop.name, [safeIndex], field.name, v)}
-                              placeholder={`Enter default value...`}
-                              variant="inline"
-                            />
-                          </Field>
-                        );
-                      })}
-                    </div>
-                    <div className="flex flex-col gap-4">
-                      {lockedLoopFields.filter((_, idx) => idx % 2 === 1).map((field) => {
-                        const rawActiveVal = activeItem[field.name];
-                        const val = typeof rawActiveVal === "string" ? rawActiveVal : "";
-                        return (
-                          <Field key={`${loop.name}-${safeIndex}-${field.name}`}>
-                            <FieldLabel className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</FieldLabel>
-                            <RichTextEditor
-                              value={val}
-                              onChange={(v) => onItemValueChange(loop.name, [safeIndex], field.name, v)}
-                              placeholder={`Enter default value...`}
-                              variant="inline"
-                            />
-                          </Field>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {/* Primary Row Locked Fields Inputs */}
+                  <LockedFieldColumns
+                    fields={lockedLoopFields}
+                    itemKey={`${loop.name}-${safeIndex}`}
+                    getValue={(fieldName) => {
+                      const raw = activeItem[fieldName];
+                      return typeof raw === "string" ? raw : "";
+                    }}
+                    onValueChange={(fieldName, v) =>
+                      onItemValueChange(loop.name, [safeIndex], fieldName, v)
+                    }
+                    placeholder="Enter default value..."
+                  />
 
                   {/* Nested Loop Item Children Workspace */}
                   {children.length > 0 && (
