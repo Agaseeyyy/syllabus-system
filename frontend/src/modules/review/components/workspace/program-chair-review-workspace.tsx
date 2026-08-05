@@ -61,7 +61,7 @@ export function ProgramChairReviewWorkspace({
   const [approveNote, setApproveNote] = useState("");
 
   const { buffer: pdfBuffer, error: pdfError, loading: pdfLoading, retry: retryPdf } =
-    usePdfPreview(previewUrl, syllabi.contents);
+    usePdfPreview(previewUrl, syllabi.contents, syllabi.id, syllabi.template.id);
   const { markNavigating } = useStagedCommentGuard(draftComments.length > 0);
 
   useEffect(() => {

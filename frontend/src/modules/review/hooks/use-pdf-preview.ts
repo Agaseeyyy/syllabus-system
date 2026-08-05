@@ -3,17 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { SyllabusContents } from "@/shared/types/syllabus";
+import {
+  createPdfCacheKey,
+  fetchPdfBlob,
+} from "@/shared/utils/pdf-cache";
 
 /**
  * Fetches and caches the generated PDF preview for a syllabus draft.
  *
- * The preview is (re)generated whenever `previewUrl` or `retry` changes.
- * `contents` is read through a ref so the effect deps stay stable: a changed
- * draft does not refetch the preview until the caller bumps `retry`.
+ * The preview is (re)generated whenever `previewUrl`, `syllabusId`, or
+ * `templateId` changes. `contents` is read through a ref so the effect deps
+ * stay stable: a changed draft does not refetch the preview until the caller
+ * bumps `retry`. Hits go through the client-side IndexedDB cache, so
+ * repeated previews of unchanged contents are instant and offline.
  */
 export function usePdfPreview(
   previewUrl: string | undefined,
   contents: SyllabusContents,
+  syllabusId?: string,
+  templateId?: string,
 ) {
   const [buffer, setBuffer] = useState<Uint8Array | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -41,24 +49,37 @@ export function usePdfPreview(
   useEffect(() => {
     if (!previewUrl) return;
 
-    fetch(previewUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: contentsRef.current }),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          setError("Unable to generate the document preview. Please try again.");
-          return;
+    let cancelled = false;
+
+    (async () => {
+      const cacheKey = await createPdfCacheKey(
+        ["syllabus", syllabusId, templateId],
+        contentsRef.current,
+      );
+
+      try {
+        const blob = await fetchPdfBlob(cacheKey, () =>
+          fetch(previewUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: contentsRef.current }),
+          }),
+        );
+        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
+        if (!cancelled) setBuffer(pdfBuffer);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Network error");
         }
-        const pdfBuffer = await res.arrayBuffer();
-        setBuffer(new Uint8Array(pdfBuffer));
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : "Network error");
-      })
-      .finally(() => setLoading(false));
-  }, [previewUrl, retryKey]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [previewUrl, retryKey, syllabusId, templateId]);
 
   return {
     buffer,

@@ -12,6 +12,10 @@ import type {
   SyllabusDraft,
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
+import {
+  createPdfCacheKey,
+  fetchPdfBlob,
+} from "@/shared/utils/pdf-cache";
 
 export function useDraftSyllabusDraftActions({
   syllabi,
@@ -57,20 +61,26 @@ export function useDraftSyllabusDraftActions({
     setIsPreviewing(true);
     setPreviewError(null);
     try {
-      const response = await fetch(`/pdf/syllabus/${syllabi.id}/preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: normalizeContentsForTemplate(watchedContents) }),
-      });
-      if (!response.ok) throw new Error("Unable to generate PDF preview");
-      setPreviewUrl(URL.createObjectURL(await response.blob()));
+      const contents = normalizeContentsForTemplate(watchedContents);
+      const cacheKey = await createPdfCacheKey(
+        ["syllabus", syllabi.id, syllabi.template.id],
+        contents,
+      );
+      const blob = await fetchPdfBlob(cacheKey, () =>
+        fetch(`/pdf/syllabus/${syllabi.id}/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents }),
+        }),
+      );
+      setPreviewUrl(URL.createObjectURL(blob));
     } catch (error) {
       setPreviewUrl(null);
       setPreviewError(error instanceof Error ? error.message : "Unable to generate PDF preview");
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, watchedContents, readOnly]);
+  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents, readOnly]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {

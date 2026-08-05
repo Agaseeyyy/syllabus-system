@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PdfViewer } from "@/shared/components/pdf-viewer";
+import {
+  createPdfCacheKey,
+  fetchPdfBlob,
+} from "@/shared/utils/pdf-cache";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
 export function LockedSyllabusDocument({
@@ -21,18 +25,18 @@ export function LockedSyllabusDocument({
 
     (async () => {
       try {
-        const response = await fetch(
-          `/pdf/syllabus/${syllabi.id}/preview`,
-          {
+        const cacheKey = await createPdfCacheKey(
+          ["syllabus", syllabi.id, syllabi.template.id],
+          syllabi.contents,
+        );
+        const blob = await fetchPdfBlob(cacheKey, () =>
+          fetch(`/pdf/syllabus/${syllabi.id}/preview`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ contents: syllabi.contents }),
-          },
+          }),
         );
-        if (!response.ok) {
-          throw new Error("Unable to generate document preview");
-        }
-        url = URL.createObjectURL(await response.blob());
+        url = URL.createObjectURL(blob);
         if (active) setFileUrl(url);
       } catch (error) {
         if (active) {
@@ -51,7 +55,7 @@ export function LockedSyllabusDocument({
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [syllabi.id]);
+  }, [syllabi.id, syllabi.template.id, syllabi.contents]);
 
   return (
     <div className="h-full min-h-0">

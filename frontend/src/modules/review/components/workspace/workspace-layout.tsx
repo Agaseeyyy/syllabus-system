@@ -66,7 +66,12 @@ export function WorkspaceLayout({
   onPdfRetry,
   step,
 }: WorkspaceLayoutProps) {
-  const fetched = usePdfPreview(previewUrl, syllabi?.contents ?? {});
+  const fetched = usePdfPreview(
+    previewUrl,
+    syllabi?.contents ?? {},
+    id,
+    syllabi?.template?.id,
+  );
   const buffer = previewUrl ? fetched.buffer : pdfBuffer;
   const previewError = previewUrl ? fetched.error : pdfError;
   const loading = previewUrl ? fetched.loading : pdfLoading;
