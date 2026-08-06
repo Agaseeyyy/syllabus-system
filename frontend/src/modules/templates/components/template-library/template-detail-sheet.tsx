@@ -13,11 +13,11 @@ import {
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
-import { Spinner } from "@/shared/components/ui/spinner";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/shared/components/ui/toggle-group";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import {
@@ -214,21 +214,22 @@ export function TemplateDetailSheet({
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden">
-          {loading ? (
-            <div className="flex h-full items-center justify-center">
-              <Spinner />
-            </div>
-          ) : error ? (
-            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-              {error}
-            </div>
-          ) : fileUrl ? (
-            <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
-          ) : (
-            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-              No preview available for this template.
-            </div>
-          )}
+          <PhantomSkeleton
+            loading={loading}
+            style={{ height: "100%" }}
+          >
+            {error ? (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                {error}
+              </div>
+            ) : fileUrl ? (
+              <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
+            ) : (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                No preview available for this template.
+              </div>
+            )}
+          </PhantomSkeleton>
         </div>
       </SheetContent>
     </Sheet>
