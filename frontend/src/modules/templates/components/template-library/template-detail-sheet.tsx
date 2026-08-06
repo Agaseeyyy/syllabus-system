@@ -1,7 +1,8 @@
 "use client";
 
 import { format } from "date-fns";
-import { Download, Settings2 } from "lucide-react";
+import { Download, Eye, Settings2 } from "lucide-react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -18,6 +19,7 @@ import {
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
 } from "./template-sheet-state";
+import { TemplatePreviewDialog } from "./template-preview-dialog";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 // Reusing the type from TemplateDataTable for the mock type
@@ -45,6 +47,8 @@ export function TemplateDetailSheet({
   initialConfiguration,
   onConfigureClick,
 }: TemplateDetailSheetProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   if (!template) return null;
 
   const structure = initialConfiguration?.structure ?? null;
@@ -117,6 +121,15 @@ export function TemplateDetailSheet({
                 </p>
               </div>
               <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPreviewOpen(true)}
+                  className="gap-2"
+                >
+                  <Eye className="size-3.5" />
+                  Preview
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -204,6 +217,12 @@ export function TemplateDetailSheet({
           </div>
         </div>
       </SheetContent>
+
+      <TemplatePreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        template={{ id: template.id, name: template.name, updatedAt: template.updatedAt }}
+      />
     </Sheet>
   );
 }

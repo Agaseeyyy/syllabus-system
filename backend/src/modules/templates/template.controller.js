@@ -1,6 +1,9 @@
 const { AppError } = require("../../shared/utils/AppError");
 const templateService = require("./template.service");
 const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { CONTENT_TYPE_HEADER, DOCX_MIME_TYPE } = require("../../shared/constants/http");
 
 async function list(req, res, next) {
@@ -224,6 +227,50 @@ async function applyTags(req, res, next) {
   }
 }
 /**
+ * GET /:id/preview
+ * Return the active template DOCX rendered as PDF bytes. Converted PDFs are
+ * cached on disk keyed by template id + file mtime, so the ~2.8s LibreOffice
+ * cold start only happens once per file version.
+ */
+async function previewTemplate(req, res, next) {
+  try {
+    const { id } = req.params;
+    const template = await templateService.findTemplateById(id);
+    const filePath = template.path || template.originalPath;
+
+    if (!filePath) {
+      throw new AppError("Template has no associated file", 404);
+    }
+
+    const absolutePath = path.resolve(filePath);
+
+    if (!fs.existsSync(absolutePath)) {
+      throw new AppError("Template file not found on disk", 404);
+    }
+
+    const { mtimeMs } = fs.statSync(absolutePath);
+    const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
+    const cachePath = path.join(cacheDir, `${id}-${Math.round(mtimeMs)}.pdf`);
+
+    let pdfBuffer;
+    if (fs.existsSync(cachePath)) {
+      pdfBuffer = fs.readFileSync(cachePath);
+    } else {
+      pdfBuffer = await convertDocxBufferToPdf(fs.readFileSync(absolutePath));
+      fs.mkdirSync(cacheDir, { recursive: true });
+      fs.writeFileSync(cachePath, pdfBuffer);
+    }
+
+    res.json({
+      buffer: pdfBuffer,
+      filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * GET /:id/download
  * Download the active template DOCX file.
  */
@@ -270,5 +317,6 @@ module.exports = {
   analyze,
   compile,
   applyTags,
+  previewTemplate,
   downloadTemplate,
 };

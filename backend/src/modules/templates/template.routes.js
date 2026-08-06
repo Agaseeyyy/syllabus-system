@@ -57,6 +57,14 @@ router
   .route("/:id/apply-tags")
   .post(requireRole(ROLES.STAFF), templateController.applyTags);
 
+// Preview (Dean Staff, Instructor, Program Chair)
+router
+  .route("/:id/preview")
+  .get(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.previewTemplate,
+  );
+
 // Export (Dean Staff, Program Chair)
 router
   .route("/:id/export")
