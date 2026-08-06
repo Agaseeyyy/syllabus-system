@@ -102,7 +102,7 @@ export function TemplateDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-md w-full p-0 flex flex-col overflow-hidden">
+      <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 overflow-hidden">
         <div className="p-6 pb-4">
           <SheetHeader className="text-left space-y-2">
             <div className="flex items-start justify-between gap-4">
