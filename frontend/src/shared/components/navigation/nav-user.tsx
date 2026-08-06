@@ -35,26 +35,7 @@ export function NavUser({
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        {!user.name ? (
-          <PhantomSkeleton>
-            <div className="flex w-full items-center gap-2 p-2">
-              <Avatar className="size-8 shrink-0 rounded-lg">
-                <AvatarFallback className="rounded-lg">
-                  {getInstructorInitials("Jane Doe")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium text-foreground">
-                  Jane Doe
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  jane@cspc.edu.ph
-                </span>
-              </div>
-              <IconDotsVertical className="ml-auto size-4" />
-            </div>
-          </PhantomSkeleton>
-        ) : (
+        <PhantomSkeleton loading={!user.name}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild className="bg-secondary border py-7">
               <SidebarMenuButton
@@ -64,13 +45,15 @@ export function NavUser({
                 <Avatar className="h-8 w-8 rounded-lg">
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback className="rounded-lg">
-                    {getInstructorInitials(user.name)}
+                    {getInstructorInitials(user.name || "Jane Doe")}
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
+                  <span className="truncate font-medium">
+                    {user.name || "Jane Doe"}
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {user.email}
+                    {user.email || "jane@cspc.edu.ph"}
                   </span>
                 </div>
                 <IconDotsVertical className="ml-auto size-4" />
@@ -91,13 +74,15 @@ export function NavUser({
                       loading="lazy"
                     />
                     <AvatarFallback className="rounded-lg">
-                      {getInstructorInitials(user.name)}
+                      {getInstructorInitials(user.name || "Jane Doe")}
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
+                    <span className="truncate font-medium">
+                      {user.name || "Jane Doe"}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
+                      {user.email || "jane@cspc.edu.ph"}
                     </span>
                   </div>
                 </div>
@@ -109,7 +94,7 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        </PhantomSkeleton>
       </SidebarMenuItem>
     </SidebarMenu>
   );

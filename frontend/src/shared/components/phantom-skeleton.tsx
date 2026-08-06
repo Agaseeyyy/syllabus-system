@@ -5,12 +5,17 @@ import type { CSSProperties, ReactNode } from "react";
 interface PhantomSkeletonProps {
   children: ReactNode;
   style?: CSSProperties;
+  loading?: boolean;
 }
 
-export function PhantomSkeleton({ children, style }: PhantomSkeletonProps) {
+export function PhantomSkeleton({
+  children,
+  style,
+  loading = true,
+}: PhantomSkeletonProps) {
   return (
     <phantom-ui
-      loading
+      loading={loading}
       animation="shimmer"
       reveal={0}
       suppressHydrationWarning
