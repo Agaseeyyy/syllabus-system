@@ -16,8 +16,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { getInstructorInitials } from "@/shared/utils/utils";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 export function NavUser({
   user,
@@ -36,14 +36,24 @@ export function NavUser({
     <SidebarMenu>
       <SidebarMenuItem>
         {!user.name ? (
-          <div className="flex w-full items-center gap-4 p-2">
-            <Skeleton className="size-8 shrink-0 rounded-lg" />
-            <div className="grid gap-2">
-              <Skeleton className="h-4 w-[150px]" />
-              <Skeleton className="h-4 w-[100px]" />
+          <PhantomSkeleton>
+            <div className="flex w-full items-center gap-2 p-2">
+              <Avatar className="size-8 shrink-0 rounded-lg">
+                <AvatarFallback className="rounded-lg">
+                  {getInstructorInitials("Jane Doe")}
+                </AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-medium text-foreground">
+                  Jane Doe
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  jane@cspc.edu.ph
+                </span>
+              </div>
+              <IconDotsVertical className="ml-auto size-4" />
             </div>
-            <Skeleton className="h-5 w-3 ml-auto" />
-          </div>
+          </PhantomSkeleton>
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild className="bg-secondary border py-7">
