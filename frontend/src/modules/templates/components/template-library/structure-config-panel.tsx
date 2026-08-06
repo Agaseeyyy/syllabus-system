@@ -14,9 +14,16 @@ import { Button } from "@/shared/components/ui/button";
 import { Braces, Code, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 
+export type StructureConfigPanelState = {
+  structure: TemplateStructure;
+  lockedFields: LockedFieldsState;
+  defaultFields: LockedFieldsState;
+};
+
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
   defaultFields?: LockedFieldsState;
+  onStateChange?: (state: StructureConfigPanelState) => void;
 };
 
 export function StructureConfigPanel({
@@ -24,6 +31,7 @@ export function StructureConfigPanel({
   lockedFields: initialLockedFields,
   defaultFields: initialDefaultFields,
   className,
+  onStateChange,
 }: StructureConfigPanelProps) {
   const {
     structure,
@@ -47,6 +55,10 @@ export function StructureConfigPanel({
   });
 
   const variablesLockedCount = structure.variables.filter((v) => v.locked).length;
+
+  useEffect(() => {
+    onStateChange?.({ structure, lockedFields, defaultFields });
+  }, [structure, lockedFields, defaultFields, onStateChange]);
 
   // ScrollArea Root ref tracking and indicators
   const scrollAreaRef = useRef<HTMLDivElement>(null);

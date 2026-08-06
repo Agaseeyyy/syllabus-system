@@ -1,0 +1,115 @@
+const CONTROL_FIELD_PREFIX = "show_";
+
+const SAMPLE_VALUES = {
+  coursecode: "CSPC 101",
+  coursetitle: "Introduction to Computing",
+  coursename: "Introduction to Computing",
+  course: "Introduction to Computing",
+  coursedescription:
+    "This course introduces the fundamental concepts of computing systems, hardware, software, and problem solving.",
+  instructor: "Dr. Jane Doe",
+  instructorname: "Dr. Jane Doe",
+  faculty: "Dr. Jane Doe",
+  facultyname: "Dr. Jane Doe",
+  teacher: "Dr. Jane Doe",
+  semester: "1st Semester",
+  term: "Term 1",
+  academicyear: "2025-2026",
+  schoolyear: "2025-2026",
+  yearlevel: "1st Year",
+  program: "Bachelor of Science in Computer Science",
+  programname: "Bachelor of Science in Computer Science",
+  college: "College of Computer Studies",
+  university: "University of Example",
+  institution: "University of Example",
+  curriculum: "BSCS Curriculum (2025)",
+  curriculumframework: "BSCS Curriculum (2025)",
+  units: "3",
+  creditunits: "3",
+  lecturehours: "2",
+  labhours: "1",
+  prereq: "None",
+  preq: "None",
+  email: "sample@example.com",
+};
+
+function normalizeKey(name) {
+  return String(name ?? "")
+    .toLowerCase()
+    .replace(/[_\s-]/g, "");
+}
+
+function readableName(name) {
+  return String(name ?? "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_\s-]+/g, " ")
+    .trim();
+}
+
+function sampleTextForField(name, label, index = 0) {
+  const key = normalizeKey(name);
+  if (SAMPLE_VALUES[key]) return SAMPLE_VALUES[key];
+  if (key === "week" || key.includes("weeknumber") || key === "duration") {
+    return `Week ${index + 1}`;
+  }
+  if (
+    key.includes("date") ||
+    key.includes("deadline") ||
+    key.includes("calendar")
+  ) {
+    return `2025-06-${String((index % 28) + 1).padStart(2, "0")}`;
+  }
+  const base = `Sample ${label ?? readableName(name)}`;
+  return index > 0 ? `${base} ${index + 1}` : base;
+}
+
+function buildSampleLoopRows(loop, lockedValue) {
+  const lockedItems = Array.isArray(lockedValue) ? lockedValue : [];
+  const isSingleRow = loop.rendering?.rowMode === "single";
+  const minRows = Math.max(Number(loop.minRows) || 1, 1);
+  const maxRows = Number.isFinite(Number(loop.maxRows))
+    ? Number(loop.maxRows)
+    : Infinity;
+
+  let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
+  if (Number.isFinite(maxRows)) count = Math.min(count, maxRows);
+  count = Math.max(count, 1);
+
+  const rows = [];
+  for (let index = 0; index < count; index += 1) {
+    const lockedRow = lockedItems[index] ?? lockedItems[0] ?? {};
+    const row = {};
+    for (const field of loop.fields ?? []) {
+      if (String(field.name ?? "").startsWith(CONTROL_FIELD_PREFIX)) continue;
+      const value = lockedRow[field.name];
+      row[field.name] =
+        typeof value === "string" && value.trim() !== ""
+          ? value
+          : sampleTextForField(field.name, field.label, index);
+    }
+    if (Array.isArray(lockedRow.children) && lockedRow.children.length > 0) {
+      row.children = lockedRow.children;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function buildSampleContents(structure, lockedFields = {}) {
+  const contents = {};
+  for (const variable of structure?.variables ?? []) {
+    const value = lockedFields[variable.name];
+    contents[variable.name] =
+      typeof value === "string" && value.trim() !== ""
+        ? value
+        : sampleTextForField(variable.name, variable.label);
+  }
+  for (const loop of structure?.loops ?? []) {
+    contents[loop.name] = buildSampleLoopRows(loop, lockedFields[loop.name]);
+  }
+  return contents;
+}
+
+module.exports = {
+  buildSampleContents,
+};

@@ -20,6 +20,8 @@ const {
   getTemplateActivePath,
   hasTemplateStructure,
 } = require("./utils/template-paths");
+const { buildSampleContents } = require("./utils/build-sample-contents");
+const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { generateTaggedStructure } = require("./docx/structure");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 
@@ -258,6 +260,32 @@ async function configureStructure(id, { structure, lockedFields }) {
   });
 }
 
+async function previewSampleTemplate(id, { lockedFields, structure: clientStructure }) {
+  const template = await findTemplateById(id);
+  const structure = hasTemplateStructure(template.structure)
+    ? template.structure
+    : clientStructure ?? null;
+
+  if (!hasTemplateStructure(structure)) {
+    throw new AppError("Template has no structure to preview", 400);
+  }
+
+  const filePath = getTemplateActivePath(template);
+  if (!filePath) {
+    throw new AppError("Template has no associated file path", 404);
+  }
+
+  const { buffer } = await generateTemplateDocument(
+    id,
+    buildSampleContents(structure, lockedFields),
+  );
+
+  return {
+    buffer: await convertDocxBufferToPdf(buffer),
+    filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
+  };
+}
+
 async function updateLockedFields(id, lockedFields) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
@@ -279,6 +307,7 @@ module.exports = {
   findStructureAndLockedFields,
   configureStructure,
   updateLockedFields,
+  previewSampleTemplate,
   analyzeTemplate,
   analyzeTemplateById,
   compileTemplate,

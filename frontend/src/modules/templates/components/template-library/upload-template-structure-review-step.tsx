@@ -1,11 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Brain } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { DialogFooter } from "@/shared/components/ui/dialog";
-import { StructureConfigPanel } from "./structure-config-panel";
+import {
+  StructureConfigPanel,
+  type StructureConfigPanelState,
+} from "./structure-config-panel";
+import { TemplatePreviewPane } from "./template-preview-pane";
 import type {
   LockedFieldsState,
   TemplateClassification,
@@ -37,9 +42,17 @@ export function UploadTemplateStructureReviewStep({
   initialStructure,
   onSkip,
 }: UploadTemplateStructureReviewStepProps) {
+  const [configState, setConfigState] =
+    useState<StructureConfigPanelState | null>(null);
+
+  const previewState = configState ?? initialStructure;
+
   return (
-    <div className="grid gap-6">
-      <form action={formAction} className="flex flex-col gap-4 max-h-[80svh] overflow-hidden">
+    <div className="grid min-h-0 grid-cols-2 gap-4 overflow-hidden">
+      <form
+        action={formAction}
+        className="flex min-h-0 flex-col gap-4 overflow-hidden"
+      >
         {classification ? (
           <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
             <Brain className="size-4 text-primary shrink-0" />
@@ -65,6 +78,7 @@ export function UploadTemplateStructureReviewStep({
           structure={initialStructure.structure}
           lockedFields={initialStructure.lockedFields}
           defaultFields={initialStructure.defaultFields}
+          onStateChange={setConfigState}
         />
         {classification ? (
           <input
@@ -81,6 +95,13 @@ export function UploadTemplateStructureReviewStep({
           <Button type="submit">Save Configuration</Button>
         </DialogFooter>
       </form>
+
+      <TemplatePreviewPane
+        templateId={createdTemplateId}
+        structure={previewState.structure}
+        lockedFields={previewState.lockedFields}
+        defaultFields={previewState.defaultFields}
+      />
     </div>
   );
 }

@@ -271,6 +271,30 @@ async function previewTemplate(req, res, next) {
   }
 }
 
+async function previewSample(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { lockedFields, structure } = req.body ?? {};
+
+    if (
+      !lockedFields ||
+      typeof lockedFields !== "object" ||
+      Array.isArray(lockedFields)
+    ) {
+      throw new AppError("Invalid sample configuration", 400);
+    }
+
+    const result = await templateService.previewSampleTemplate(id, {
+      lockedFields,
+      structure,
+    });
+
+    res.json({ buffer: result.buffer, filename: result.filename });
+  } catch (err) {
+    next(err);
+  }
+}
+
 /**
  * GET /:id/download
  * Download the active template DOCX file.
@@ -319,5 +343,6 @@ module.exports = {
   compile,
   applyTags,
   previewTemplate,
+  previewSample,
   downloadTemplate,
 };

@@ -9,10 +9,11 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { StructureConfigPanel } from "./structure-config-panel";
+import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
+import { TemplatePreviewPane } from "./template-preview-pane";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
-import { useActionState, useCallback } from "react";
+import { useActionState, useCallback, useState } from "react";
 import {
   classificationToStructureWithDefaults,
 } from "@/modules/templates/utils/classification/template-classification";
@@ -59,6 +60,8 @@ export function ConfigureStructureSheet({
     configureStructureActionWithId,
     undefined,
   );
+  const [configState, setConfigState] =
+    useState<StructureConfigPanelState | null>(null);
 
   const savedStructure = initialConfiguration?.structure ?? null;
   const hasSavedStructure =
@@ -119,58 +122,72 @@ export function ConfigureStructureSheet({
       <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full">
         <form
           action={action}
-          className="flex min-h-0 flex-1 flex-col gap-6"
+          className="grid min-h-0 flex-1 grid-cols-2 gap-4 overflow-hidden"
         >
-          <SheetHeader className="text-left">
-            <SheetTitle>Configure Structure</SheetTitle>
-            <SheetDescription>
-              Manage fields for{" "}
-              <span className="font-medium text-foreground">
-                {template.name}
-              </span>
-              . Locked fields require system values instead of user input.
-            </SheetDescription>
-          </SheetHeader>
-          <TemplateSheetBody>
-            {loading ? (
-              <TemplateSheetLoadingState />
-            ) : config ? (
-              <>
-                <StructureConfigPanel
-                  structure={config.structure}
-                  lockedFields={config.lockedFields}
-                  defaultFields={config.defaultFields}
-                />
-                {config.classification ? (
-                  <input
-                    type="hidden"
-                    name="classification"
-                    value={JSON.stringify(config.classification)}
+          <div className="flex min-h-0 flex-col gap-6 overflow-hidden">
+            <SheetHeader className="text-left">
+              <SheetTitle>Configure Structure</SheetTitle>
+              <SheetDescription>
+                Manage fields for{" "}
+                <span className="font-medium text-foreground">
+                  {template.name}
+                </span>
+                . Locked fields require system values instead of user input.
+              </SheetDescription>
+            </SheetHeader>
+            <TemplateSheetBody>
+              {loading ? (
+                <TemplateSheetLoadingState />
+              ) : config ? (
+                <>
+                  <StructureConfigPanel
+                    structure={config.structure}
+                    lockedFields={config.lockedFields}
+                    defaultFields={config.defaultFields}
+                    onStateChange={setConfigState}
                   />
-                ) : null}
-              </>
-            ) : (
-              <TemplateSheetEmptyState
-                title="No structure found"
-                description="This template has not been configured with editable structure yet."
-              />
-            )}
-          </TemplateSheetBody>
+                  {config.classification ? (
+                    <input
+                      type="hidden"
+                      name="classification"
+                      value={JSON.stringify(config.classification)}
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <TemplateSheetEmptyState
+                  title="No structure found"
+                  description="This template has not been configured with editable structure yet."
+                />
+              )}
+            </TemplateSheetBody>
 
-          <SheetFooter className="mt-auto">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <FormSubmitButton
-              idleText="Save Configuration"
-              pendingText="Saving..."
-              disabled={loading || !config}
-            />
-          </SheetFooter>
+            <SheetFooter className="mt-auto">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
+              </Button>
+              <FormSubmitButton
+                idleText="Save Configuration"
+                pendingText="Saving..."
+                disabled={loading || !config}
+              />
+            </SheetFooter>
+          </div>
+
+          <TemplatePreviewPane
+            templateId={template.id}
+            structure={
+              configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
+            }
+            lockedFields={
+              (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
+            }
+            defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
+          />
         </form>
       </SheetContent>
     </Sheet>

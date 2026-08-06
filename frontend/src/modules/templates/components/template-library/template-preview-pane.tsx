@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+
+import { Button } from "@/shared/components/ui/button";
+import { ButtonGroup } from "@/shared/components/ui/button-group";
+import { Spinner } from "@/shared/components/ui/spinner";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/shared/components/ui/toggle-group";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
+import {
+  PdfViewer,
+  type PdfViewerHandle,
+} from "@/shared/components/pdf-viewer";
+import { createPdfUrl } from "@/shared/utils/pdf-helpers";
+import { createPdfCacheKey, fetchPdfBlob } from "@/shared/utils/pdf-cache";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+
+type PreviewMode = "document" | "sample";
+
+type TemplatePreviewPaneProps = {
+  templateId: string;
+  structure: TemplateStructure;
+  lockedFields: LockedFieldsState;
+  defaultFields: LockedFieldsState;
+};
+
+export function TemplatePreviewPane({
+  templateId,
+  structure,
+  lockedFields,
+  defaultFields,
+}: TemplatePreviewPaneProps) {
+  const [mode, setMode] = useState<PreviewMode>("document");
+  const [docBuffer, setDocBuffer] = useState<Uint8Array | undefined>(undefined);
+  const [docError, setDocError] = useState<string | undefined>(undefined);
+  const [docLoading, setDocLoading] = useState(false);
+  const [sampleBuffer, setSampleBuffer] = useState<Uint8Array | undefined>(
+    undefined,
+  );
+  const [sampleError, setSampleError] = useState<string | undefined>(undefined);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const viewerRef = useRef<PdfViewerHandle>(null);
+  const [pdfState, setPdfState] = useState({ scale: 1 });
+
+  useEffect(() => {
+    if (!templateId) return;
+
+    let cancelled = false;
+    setDocLoading(true);
+    setDocError(undefined);
+
+    (async () => {
+      const cacheKey = await createPdfCacheKey([
+        "template",
+        templateId,
+        "compiled",
+      ]);
+      try {
+        const blob = await fetchPdfBlob(cacheKey, () =>
+          fetch(`/pdf/templates/${templateId}/preview?variant=compiled`),
+        );
+        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
+        if (!cancelled) setDocBuffer(pdfBuffer);
+      } catch (err) {
+        if (!cancelled) {
+          setDocError(
+            err instanceof Error ? err.message : "Unable to load the preview",
+          );
+        }
+      } finally {
+        if (!cancelled) setDocLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [templateId]);
+
+  useEffect(() => {
+    if (!templateId) return;
+
+    let cancelled = false;
+    const timeout = setTimeout(async () => {
+      setSampleLoading(true);
+      setSampleError(undefined);
+      try {
+        const payload = { structure, lockedFields, defaultFields };
+        const cacheKey = await createPdfCacheKey(
+          ["template", templateId, "sample"],
+          payload,
+        );
+        const blob = await fetchPdfBlob(cacheKey, () =>
+          fetch(`/pdf/templates/${templateId}/preview-sample`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
+        );
+        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
+        if (!cancelled) setSampleBuffer(pdfBuffer);
+      } catch (err) {
+        if (!cancelled) {
+          setSampleError(
+            err instanceof Error
+              ? err.message
+              : "Unable to generate the sample preview",
+          );
+        }
+      } finally {
+        if (!cancelled) setSampleLoading(false);
+      }
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [templateId, structure, lockedFields, defaultFields]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const h = viewerRef.current;
+      if (!h) return;
+      setPdfState({ scale: h.getScale() });
+    }, 300);
+    return () => clearInterval(interval);
+  }, []);
+
+  const buffer = mode === "document" ? docBuffer : sampleBuffer;
+  const error = mode === "document" ? docError : sampleError;
+  const loading =
+    mode === "document" ? docLoading : sampleLoading && !sampleBuffer;
+  const updating = mode === "sample" && sampleLoading && Boolean(sampleBuffer);
+
+  const fileUrl = useMemo(
+    () => (buffer ? createPdfUrl(buffer) : undefined),
+    [buffer],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (fileUrl) {
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 2000);
+      }
+    };
+  }, [fileUrl]);
+
+  return (
+    <div className="flex h-[75svh] min-h-0 flex-col overflow-hidden rounded-xl border bg-card/30">
+      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="outline"
+          value={mode}
+          onValueChange={(value) => {
+            if (value) setMode(value as PreviewMode);
+          }}
+          aria-label="Preview mode"
+        >
+          <ToggleGroupItem value="document" className="h-7 px-2 text-xs">
+            Document
+          </ToggleGroupItem>
+          <ToggleGroupItem value="sample" className="h-7 px-2 text-xs">
+            Filled Sample
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <span className="ml-auto flex items-center gap-2">
+          {updating ? (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Spinner className="size-3" />
+              Updating...
+            </span>
+          ) : null}
+          {fileUrl && !loading && !error ? (
+            <ButtonGroup>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => viewerRef.current?.zoomOut()}
+                aria-label="Zoom out"
+              >
+                <Minus className="size-3.5" />
+              </Button>
+              <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                {Math.round(pdfState.scale * 100)}%
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => viewerRef.current?.zoomIn()}
+                aria-label="Zoom in"
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            </ButtonGroup>
+          ) : null}
+        </span>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {!templateId ? (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+            Save the template to preview it.
+          </div>
+        ) : (
+          <PhantomSkeleton loading={loading}>
+            {error ? (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                {error}
+              </div>
+            ) : fileUrl ? (
+              <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
+            ) : (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                {mode === "sample"
+                  ? "Generate a sample preview to see how locked values render."
+                  : "No preview available for this template."}
+              </div>
+            )}
+          </PhantomSkeleton>
+        )}
+      </div>
+    </div>
+  );
+}
