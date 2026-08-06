@@ -180,7 +180,6 @@ export function TemplateDataTable({
           open={detailOpen}
           onOpenChange={setDetailOpen}
           template={selectedTemplate}
-          initialConfiguration={initialConfiguration}
           onConfigureClick={() => {
             setDetailOpen(false);
             // Small delay so drawer animation works smoothly
