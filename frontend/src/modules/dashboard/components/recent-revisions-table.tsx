@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "motion/react";
-import { cardItem } from "@/shared/utils/animations";
 import { CardTitle } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -14,11 +12,7 @@ interface RecentRevisionsTableProps {
 
 export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTableProps) {
   return (
-    <motion.div
-      variants={cardItem}
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-    >
+    <div>
       <DataTableCard
         headerContent={
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -33,12 +27,11 @@ export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTablePro
           data={revisions}
           emptyLabel="No recent revisions."
           pageSize={5}
-          animateRows
           paginationLabel={(s, e, t) =>
             `Showing ${s}–${e} of ${t} pending`
           }
         />
       </DataTableCard>
-    </motion.div>
+    </div>
   );
 }

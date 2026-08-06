@@ -1,8 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
-import { cardItem } from "@/shared/utils/animations";
 import {
   CardTitle,
 } from "@/shared/components/ui/card";
@@ -66,7 +64,7 @@ export function PendingApprovalsTable({
   }, [items, query, sortDesc]);
 
   return (
-    <motion.div variants={cardItem}>
+    <div>
       <DataTableCard
         headerContent={
           <div className="flex flex-col gap-4">
@@ -152,10 +150,9 @@ export function PendingApprovalsTable({
           data={filteredItems}
           emptyLabel="No syllabi awaiting review."
           pageSize={10}
-          animateRows
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
         />
       </DataTableCard>
-    </motion.div>
+    </div>
   );
 }

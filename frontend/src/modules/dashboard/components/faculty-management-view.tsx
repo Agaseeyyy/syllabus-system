@@ -1,10 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
 import { ArrowUpDown, Check, Filter, Search } from "lucide-react";
 
-import { cardItem, staggerContainer } from "@/shared/utils/animations";
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -93,16 +91,8 @@ export function FacultyManagementView({
   }
 
   const toolbar = (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-      className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-    >
-      <motion.div
-        variants={cardItem}
-        className="flex flex-col gap-3 lg:flex-row lg:items-center"
-      >
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex items-center gap-3">
           <p className="text-base font-semibold text-foreground">
             Faculty List
@@ -188,18 +178,13 @@ export function FacultyManagementView({
             onChange={(event) => handleSearch(event.target.value)}
           />
         </InputGroup>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-      className="flex flex-col gap-4"
-    >
-      <motion.div variants={cardItem}>
+    <div className="flex flex-col gap-4">
+      <div>
         <DataTableCard headerContent={toolbar}>
           <DataTable
             columns={columns}
@@ -211,10 +196,9 @@ export function FacultyManagementView({
             paginationLabel={(start, end, total) =>
               `Showing ${start} to ${end} of ${total} faculty`
             }
-            animateRows
           />
         </DataTableCard>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

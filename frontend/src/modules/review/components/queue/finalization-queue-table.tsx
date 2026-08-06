@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
 import { Eye } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { cardItem } from "@/shared/utils/animations";
 import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
@@ -52,11 +50,7 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
   }, [items, searchQuery, selectedProgram]);
 
   return (
-    <motion.section
-      variants={cardItem}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className="flex flex-col gap-4"
-    >
+    <section className="flex flex-col gap-4">
       <DataTableCard
         headerContent={
           <QueueToolbar
@@ -79,7 +73,6 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
             paginationLabel={(start, end, total) =>
               `Showing ${start}–${end} of ${total} entries`
             }
-            animateRows
           />
         </div>
 
@@ -138,6 +131,6 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
           )}
         </div>
       </DataTableCard>
-    </motion.section>
+    </section>
   );
 }
