@@ -226,17 +226,15 @@ async function applyTags(req, res, next) {
     next(err);
   }
 }
-/**
- * GET /:id/preview
- * Return the active template DOCX rendered as PDF bytes. Converted PDFs are
- * cached on disk keyed by template id + file mtime, so the ~2.8s LibreOffice
- * cold start only happens once per file version.
- */
 async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
+    const { variant = "compiled" } = req.query;
     const template = await templateService.findTemplateById(id);
-    const filePath = template.path || template.originalPath;
+    const filePath =
+      variant === "original"
+        ? template.originalPath || template.path
+        : template.path || template.originalPath;
 
     if (!filePath) {
       throw new AppError("Template has no associated file", 404);
@@ -250,7 +248,10 @@ async function previewTemplate(req, res, next) {
 
     const { mtimeMs } = fs.statSync(absolutePath);
     const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
-    const cachePath = path.join(cacheDir, `${id}-${Math.round(mtimeMs)}.pdf`);
+    const cachePath = path.join(
+      cacheDir,
+      `${id}-${variant}-${Math.round(mtimeMs)}.pdf`,
+    );
 
     let pdfBuffer;
     if (fs.existsSync(cachePath)) {
@@ -263,7 +264,7 @@ async function previewTemplate(req, res, next) {
 
     res.json({
       buffer: pdfBuffer,
-      filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
+      filename: `${template.name.replace(/\s+/g, "_")}-${variant}.pdf`,
     });
   } catch (err) {
     next(err);

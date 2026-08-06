@@ -14,6 +14,10 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Spinner } from "@/shared/components/ui/spinner";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/shared/components/ui/toggle-group";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import {
@@ -48,6 +52,7 @@ export function TemplateDetailSheet({
   const [loading, setLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
+  const [variant, setVariant] = useState<"compiled" | "original">("compiled");
 
   useEffect(() => {
     if (!open || !template) return;
@@ -61,12 +66,13 @@ export function TemplateDetailSheet({
       const cacheKey = await createPdfCacheKey([
         "template",
         template.id,
+        variant,
         template.updatedAt,
       ]);
 
       try {
         const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${template.id}/preview`),
+          fetch(`/pdf/templates/${template.id}/preview?variant=${variant}`),
         );
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setBuffer(pdfBuffer);
@@ -84,7 +90,7 @@ export function TemplateDetailSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, template?.id, template?.updatedAt]);
+  }, [open, template?.id, template?.updatedAt, variant]);
 
   const fileUrl = useMemo(
     () => (buffer ? createPdfUrl(buffer) : undefined),
@@ -114,7 +120,6 @@ export function TemplateDetailSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 overflow-hidden">
-        {/* Compact header: title + badge on one line, description below */}
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
           <SheetHeader className="text-left">
             <SheetTitle className="text-lg leading-tight">
@@ -128,7 +133,6 @@ export function TemplateDetailSheet({
           ) : null}
         </div>
 
-        {/* Toolbar: metadata pills + action buttons + zoom in one row */}
         <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground flex-wrap">
           <Badge variant="secondary" className="capitalize text-xs">
             {template.status}
@@ -141,6 +145,23 @@ export function TemplateDetailSheet({
           <span className="hidden sm:inline">
             Created {format(new Date(template.createdAt), "MMM d, yyyy")}
           </span>
+          <ToggleGroup
+            type="single"
+            size="sm"
+            variant="outline"
+            value={variant}
+            onValueChange={(value) => {
+              if (value) setVariant(value as "compiled" | "original");
+            }}
+            aria-label="Preview version"
+          >
+            <ToggleGroupItem value="original" className="h-7 px-2 text-xs">
+              Original
+            </ToggleGroupItem>
+            <ToggleGroupItem value="compiled" className="h-7 px-2 text-xs">
+              Compiled
+            </ToggleGroupItem>
+          </ToggleGroup>
           <span className="ml-auto" />
           {fileUrl && !loading && !error ? (
             <ButtonGroup className="mr-1">
@@ -192,7 +213,6 @@ export function TemplateDetailSheet({
           </Button>
         </div>
 
-        {/* PDF viewer — takes all remaining space */}
         <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <div className="flex h-full items-center justify-center">

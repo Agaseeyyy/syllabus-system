@@ -4,18 +4,23 @@ import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const { searchParams } = new URL(request.url);
+  const variant = searchParams.get("variant") ?? "compiled";
   const headersList = await headers();
 
-  const res = await fetch(`${API_BASE_URL}/v1/templates/${id}/preview`, {
-    headers: {
-      Cookie: headersList.get("cookie") ?? "",
+  const res = await fetch(
+    `${API_BASE_URL}/v1/templates/${id}/preview?variant=${variant}`,
+    {
+      headers: {
+        Cookie: headersList.get("cookie") ?? "",
+      },
+      cache: "no-store",
     },
-    cache: "no-store",
-  });
+  );
 
   if (!res.ok) {
     const text = await res.text().catch(() => res.statusText);
