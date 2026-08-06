@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
-import { Download, Settings2 } from "lucide-react";
+import { Download, Minus, Plus, Settings2 } from "lucide-react";
 
 import {
   Sheet,
@@ -13,9 +13,10 @@ import {
 } from "@/shared/components/ui/sheet";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Separator } from "@/shared/components/ui/separator";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { PdfViewer } from "@/shared/components/pdf-viewer";
+import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import {
   createPdfCacheKey,
@@ -47,6 +48,8 @@ export function TemplateDetailSheet({
   const [buffer, setBuffer] = useState<Uint8Array | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
+  const viewerRef = useRef<PdfViewerHandle>(null);
+  const [pdfState, setPdfState] = useState({ scale: 1 });
 
   useEffect(() => {
     if (!open || !template) return;
@@ -97,6 +100,16 @@ export function TemplateDetailSheet({
       }
     };
   }, [fileUrl]);
+
+  useEffect(() => {
+    if (!open) return;
+    const interval = setInterval(() => {
+      const h = viewerRef.current;
+      if (!h) return;
+      setPdfState({ scale: h.getScale() });
+    }, 300);
+    return () => clearInterval(interval);
+  }, [open]);
 
   if (!template) return null;
 
@@ -176,6 +189,35 @@ export function TemplateDetailSheet({
 
         <Separator />
 
+        {fileUrl && !loading && !error ? (
+          <>
+            <div className="flex items-center justify-center gap-2 px-6 py-2">
+              <ButtonGroup>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef.current?.zoomOut()}
+                  aria-label="Zoom out"
+                >
+                  <Minus className="size-4" />
+                </Button>
+                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                  {Math.round(pdfState.scale * 100)}%
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => viewerRef.current?.zoomIn()}
+                  aria-label="Zoom in"
+                >
+                  <Plus className="size-4" />
+                </Button>
+              </ButtonGroup>
+            </div>
+            <Separator />
+          </>
+        ) : null}
+
         <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <div className="flex h-full items-center justify-center">
@@ -186,7 +228,7 @@ export function TemplateDetailSheet({
               {error}
             </div>
           ) : fileUrl ? (
-            <PdfViewer fileUrl={fileUrl} />
+            <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
           ) : (
             <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
               No preview available for this template.
