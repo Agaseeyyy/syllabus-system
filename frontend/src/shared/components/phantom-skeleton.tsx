@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from 'react';
 
 interface PhantomSkeletonProps {
   children: ReactNode;
@@ -17,9 +17,11 @@ export function PhantomSkeleton({
     <phantom-ui
       loading={loading}
       animation="shimmer"
-      reveal={0}
+      reveal={0.6}
+      shimmer-color="rgba(122,162,247,0.40)"
+      background-color="rgba(122,162,247,0.1)"
       suppressHydrationWarning
-      style={{ display: "block", ...style } as Record<string, string>}
+      style={{ display: 'block', ...style } as Record<string, string>}
     >
       {children}
     </phantom-ui>
