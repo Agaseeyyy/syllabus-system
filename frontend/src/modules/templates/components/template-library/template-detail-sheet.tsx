@@ -7,14 +7,12 @@ import { Download, Minus, Plus, Settings2 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/shared/components/ui/sheet";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
-import { Separator } from "@/shared/components/ui/separator";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
@@ -116,108 +114,85 @@ export function TemplateDetailSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 overflow-hidden">
-        <div className="p-6 pb-4">
-          <SheetHeader className="text-left space-y-2">
-            <div className="flex items-start justify-between gap-4">
-              <SheetTitle className="text-xl">{template.name}</SheetTitle>
-            </div>
-            <SheetDescription>
-              {template.description || "No description provided."}
-            </SheetDescription>
+        {/* Compact header: title + badge on one line, description below */}
+        <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
+          <SheetHeader className="text-left">
+            <SheetTitle className="text-lg leading-tight">
+              {template.name}
+            </SheetTitle>
           </SheetHeader>
+          {template.description ? (
+            <p className="text-xs text-muted-foreground line-clamp-1">
+              {template.description}
+            </p>
+          ) : null}
         </div>
 
-        <Separator />
-
-        <div className="flex flex-col gap-4 p-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">
-                Status
-              </p>
-              <Badge variant="secondary" className="capitalize">
-                {template.status}
-              </Badge>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">
-                Last Modified
-              </p>
-              <p className="text-sm">
-                {format(new Date(template.updatedAt), "MMM d, yyyy")}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">
-                Created
-              </p>
-              <p className="text-sm">
-                {format(new Date(template.createdAt), "MMM d, yyyy")}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">
-                Modified By
-              </p>
-              <p className="text-sm">{template.modifiedBy || "Unknown"}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                window.open(`${API_BASE_URL}/v1/templates/${template.id}/download`, "_blank");
-              }}
-              className="gap-2"
-            >
-              <Download className="size-3.5" />
-              Download DOCX
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onConfigureClick}
-              className="gap-2"
-            >
-              <Settings2 className="size-3.5" />
-              Configure
-            </Button>
-          </div>
+        {/* Toolbar: metadata pills + action buttons + zoom in one row */}
+        <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground flex-wrap">
+          <Badge variant="secondary" className="capitalize text-xs">
+            {template.status}
+          </Badge>
+          <span className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">
+            Modified {format(new Date(template.updatedAt), "MMM d, yyyy")}
+          </span>
+          <span className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">
+            Created {format(new Date(template.createdAt), "MMM d, yyyy")}
+          </span>
+          <span className="ml-auto" />
+          {fileUrl && !loading && !error ? (
+            <ButtonGroup className="mr-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => viewerRef.current?.zoomOut()}
+                aria-label="Zoom out"
+              >
+                <Minus className="size-3.5" />
+              </Button>
+              <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                {Math.round(pdfState.scale * 100)}%
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => viewerRef.current?.zoomIn()}
+                aria-label="Zoom in"
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            </ButtonGroup>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => {
+              window.open(
+                `${API_BASE_URL}/v1/templates/${template.id}/download`,
+                "_blank",
+              );
+            }}
+          >
+            <Download className="size-3" />
+            DOCX
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={onConfigureClick}
+          >
+            <Settings2 className="size-3" />
+            Configure
+          </Button>
         </div>
 
-        <Separator />
-
-        {fileUrl && !loading && !error ? (
-          <>
-            <div className="flex items-center justify-center gap-2 px-6 py-2">
-              <ButtonGroup>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef.current?.zoomOut()}
-                  aria-label="Zoom out"
-                >
-                  <Minus className="size-4" />
-                </Button>
-                <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                  {Math.round(pdfState.scale * 100)}%
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => viewerRef.current?.zoomIn()}
-                  aria-label="Zoom in"
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </ButtonGroup>
-            </div>
-            <Separator />
-          </>
-        ) : null}
-
+        {/* PDF viewer — takes all remaining space */}
         <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <div className="flex h-full items-center justify-center">
