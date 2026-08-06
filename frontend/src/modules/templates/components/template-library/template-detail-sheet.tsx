@@ -1,30 +1,30 @@
-"use client";
+'use client';
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
-import { Download, Minus, Plus, Settings2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { format } from 'date-fns';
+import { Download, Minus, Plus, Settings2 } from 'lucide-react';
 
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@/shared/components/ui/sheet";
-import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-import { ButtonGroup } from "@/shared/components/ui/button-group";
+} from '@/shared/components/ui/sheet';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { ButtonGroup } from '@/shared/components/ui/button-group';
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@/shared/components/ui/toggle-group";
-import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
-import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
-import { createPdfUrl } from "@/shared/utils/pdf-helpers";
+} from '@/shared/components/ui/toggle-group';
+import { PhantomSkeleton } from '@/shared/components/phantom-skeleton';
 import {
-  createPdfCacheKey,
-  fetchPdfBlob,
-} from "@/shared/utils/pdf-cache";
-import { API_BASE_URL } from "@/shared/lib/api";
+  PdfViewer,
+  type PdfViewerHandle,
+} from '@/shared/components/pdf-viewer';
+import { createPdfUrl } from '@/shared/utils/pdf-helpers';
+import { createPdfCacheKey, fetchPdfBlob } from '@/shared/utils/pdf-cache';
+import { API_BASE_URL } from '@/shared/lib/api';
 
 type TemplateDetailSheetProps = {
   open: boolean;
@@ -52,7 +52,7 @@ export function TemplateDetailSheet({
   const [loading, setLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
-  const [variant, setVariant] = useState<"compiled" | "original">("compiled");
+  const [variant, setVariant] = useState<'compiled' | 'original'>('compiled');
 
   useEffect(() => {
     if (!open || !template) return;
@@ -60,11 +60,10 @@ export function TemplateDetailSheet({
     let cancelled = false;
     setLoading(true);
     setError(undefined);
-    setBuffer(undefined);
 
     (async () => {
       const cacheKey = await createPdfCacheKey([
-        "template",
+        'template',
         template.id,
         variant,
         template.updatedAt,
@@ -72,14 +71,14 @@ export function TemplateDetailSheet({
 
       try {
         const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${template.id}/preview?variant=${variant}`),
+          fetch(`/pdf/templates/${template.id}/preview?variant=${variant}`)
         );
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setBuffer(pdfBuffer);
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : "Unable to load the preview",
+            err instanceof Error ? err.message : 'Unable to load the preview'
           );
         }
       } finally {
@@ -94,7 +93,7 @@ export function TemplateDetailSheet({
 
   const fileUrl = useMemo(
     () => (buffer ? createPdfUrl(buffer) : undefined),
-    [buffer],
+    [buffer]
   );
 
   useEffect(() => {
@@ -139,11 +138,11 @@ export function TemplateDetailSheet({
           </Badge>
           <span className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">
-            Modified {format(new Date(template.updatedAt), "MMM d, yyyy")}
+            Modified {format(new Date(template.updatedAt), 'MMM d, yyyy')}
           </span>
           <span className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">
-            Created {format(new Date(template.createdAt), "MMM d, yyyy")}
+            Created {format(new Date(template.createdAt), 'MMM d, yyyy')}
           </span>
           <ToggleGroup
             type="single"
@@ -151,7 +150,7 @@ export function TemplateDetailSheet({
             variant="outline"
             value={variant}
             onValueChange={(value) => {
-              if (value) setVariant(value as "compiled" | "original");
+              if (value) setVariant(value as 'compiled' | 'original');
             }}
             aria-label="Preview version"
           >
@@ -195,7 +194,7 @@ export function TemplateDetailSheet({
             onClick={() => {
               window.open(
                 `${API_BASE_URL}/v1/templates/${template.id}/download`,
-                "_blank",
+                '_blank'
               );
             }}
           >
@@ -214,10 +213,7 @@ export function TemplateDetailSheet({
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden">
-          <PhantomSkeleton
-            loading={loading}
-            style={{ height: "100%" }}
-          >
+          <PhantomSkeleton loading={loading}>
             {error ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {error}
