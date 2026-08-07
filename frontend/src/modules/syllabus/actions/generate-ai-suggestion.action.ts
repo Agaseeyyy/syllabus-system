@@ -16,13 +16,15 @@ export async function generateSyllabusAiSuggestion({
   syllabusId,
   mode,
   targetSection,
+  includeKeys,
   currentContents,
   instruction,
   withBookLookup,
 }: {
   syllabusId: string;
-  mode: "full" | "section";
+  mode: "full" | "section" | "segment";
   targetSection?: string;
+  includeKeys?: string[];
   currentContents: SyllabusContents;
   instruction?: string;
   withBookLookup?: boolean;
@@ -40,6 +42,7 @@ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
         syllabusId,
         mode,
         targetSection,
+        includeKeys,
         currentContents,
         instruction,
         withBookLookup,

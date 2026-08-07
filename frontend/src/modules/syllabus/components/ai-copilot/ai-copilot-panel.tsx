@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { BotIcon, X } from "lucide-react";
+import { BotIcon, Send, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import MultiSelect from "@/shared/components/ui/multi-select";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
-
 
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
@@ -30,13 +30,13 @@ export function AICopilotPanel({
   fullDraftInstruction,
   onFullDraftInstructionChange,
   isGeneratingFull,
-  isInlineSectionGenerating,
-  pendingSectionCount,
+  scopeOptions = [],
+  selectedSectionIds,
+  onSelectedSectionIdsChange,
+  pendingSectionCount = 0,
   onGenerateFullDraft,
-  onAcceptAllPending,
-  fullDraftReviewBannerCount,
-  onDismissFullDraftBanner,
   onReviewSuggestions,
+  onAcceptAllPending,
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -47,12 +47,12 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
+  const [dismissedBanner, setDismissedBanner] = useState(false);
   const quickPrompts = FULL_DRAFT_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
-  const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
-  const showReviewStrip =
-    fullDraftReviewBannerCount !== null && fullDraftReviewBannerCount > 0;
-  const showDismissedPending = !showReviewStrip && pendingSectionCount > 0;
+  const busy = isGeneratingFull;
+  const scoped = selectedSectionIds.length > 0;
+  const showReadyBanner = pendingSectionCount > 0 && !dismissedBanner;
 
   function handleQuickPrompt(prompt: string) {
     const next = fullDraftInstruction
@@ -99,52 +99,12 @@ export function AICopilotPanel({
           </TabsList>
 
           <TabsContent value="assist" className="flex min-h-0 flex-1 flex-col">
-            {showReviewStrip ? (
-              <div className="mb-2 flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {fullDraftReviewBannerCount} section suggestion
-                    {fullDraftReviewBannerCount === 1 ? "" : "s"} ready
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="ml-auto size-6 text-muted-foreground"
-                    onClick={onDismissFullDraftBanner}
-                    aria-label="Dismiss notice"
-                  >
-                    <X className="size-3.5" />
-                  </Button>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-7 flex-1 text-xs"
-                    onClick={onReviewSuggestions}
-                  >
-                    Review in sections
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 flex-1 text-xs"
-                    disabled={pendingSectionCount === 0}
-                    onClick={() => onAcceptAllPending()}
-                  >
-                    Accept all ({pendingSectionCount})
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
             <ScrollArea className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  Generate suggestions for the entire syllabus at once. Nothing
-                  applies until you accept each section inline.
+                  Generate a full draft for the whole syllabus, or pick
+                  specific sections below to focus the draft. Suggestions
+                  appear inline in each section, ready for review.
                 </p>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -155,7 +115,7 @@ export function AICopilotPanel({
                       variant="outline"
                       size="sm"
                       className="h-auto px-2 py-1 text-xs font-normal"
-                      disabled={!canUseAi || fullDraftBusy}
+                      disabled={!canUseAi || busy}
                       onClick={() => handleQuickPrompt(prompt)}
                     >
                       {prompt}
@@ -168,53 +128,83 @@ export function AICopilotPanel({
                     Select at least one program outcome to enable AI
                     generation.
                   </p>
-                ) : isInlineSectionGenerating ? (
-                  <p className="text-muted-foreground text-xs">
-                    Finish the in-progress section regeneration first.
-                  </p>
-                ) : null}
-
-                {showDismissedPending ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => onAcceptAllPending()}
-                  >
-                    Accept all pending ({pendingSectionCount})
-                  </Button>
                 ) : null}
               </div>
             </ScrollArea>
 
-            <div className="shrink-0 border-t pt-2.5">
-              <textarea
-                value={fullDraftInstruction}
-                rows={4}
-                disabled={!canUseAi || isGeneratingFull}
-                placeholder="Instructions for the entire syllabus…"
-                className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
-                style={{ outline: "none" }}
-                onChange={(e) =>
-                  onFullDraftInstructionChange(e.target.value)
-                }
+            <div className="shrink-0 space-y-2 border-t pt-2.5">
+              {showReadyBanner ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {pendingSectionCount} section suggestion
+                      {pendingSectionCount === 1 ? "" : "s"} ready
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="ml-auto size-6 text-muted-foreground"
+                      onClick={() => setDismissedBanner(true)}
+                      aria-label="Dismiss notice"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-7 flex-1 text-xs"
+                      onClick={onReviewSuggestions}
+                    >
+                      Review in sections
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 flex-1 text-xs"
+                      disabled={pendingSectionCount === 0}
+                      onClick={() => onAcceptAllPending()}
+                    >
+                      Accept all ({pendingSectionCount})
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              <MultiSelect
+                options={scopeOptions}
+                value={selectedSectionIds}
+                onChange={onSelectedSectionIdsChange}
+                placeholder="Whole syllabus (full mode)…"
+                disabled={!canUseAi || busy}
               />
-              <div className="flex justify-end pt-1">
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={fullDraftInstruction}
+                  rows={4}
+                  disabled={!canUseAi || busy}
+                  placeholder="Instructions for the syllabus…"
+                  className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
+                  style={{ outline: "none" }}
+                  onChange={(e) =>
+                    onFullDraftInstructionChange(e.target.value)
+                  }
+                />
                 <Button
                   type="button"
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  disabled={!canUseAi || fullDraftBusy}
+                  size="icon"
+                  className="mb-1 size-8 shrink-0 rounded-full"
+                  disabled={!canUseAi || busy}
                   onClick={() => void onGenerateFullDraft()}
+                  aria-label={scoped ? "Generate selected sections" : "Generate full draft"}
                 >
-                  {isGeneratingFull ? (
-                    <>
-                      <Spinner data-icon="inline-start" />
-                      Generating…
-                    </>
+                  {busy ? (
+                    <Spinner />
                   ) : (
-                    "Generate full draft"
+                    <Send className="size-4" aria-hidden />
                   )}
                 </Button>
               </div>

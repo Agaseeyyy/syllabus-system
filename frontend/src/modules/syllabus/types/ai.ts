@@ -17,13 +17,13 @@ export type AICopilotPanelProps = {
   fullDraftInstruction: string;
   onFullDraftInstructionChange: (value: string) => void;
   isGeneratingFull: boolean;
-  isInlineSectionGenerating: boolean;
+  scopeOptions?: { id: string; label: string; value: string }[];
+  selectedSectionIds: string[];
+  onSelectedSectionIdsChange: (ids: string[]) => void;
   pendingSectionCount: number;
   onGenerateFullDraft: () => Promise<boolean>;
-  onAcceptAllPending: () => void;
-  fullDraftReviewBannerCount: number | null;
-  onDismissFullDraftBanner: () => void;
   onReviewSuggestions: () => void;
+  onAcceptAllPending: () => void;
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];
@@ -36,7 +36,7 @@ export type AICopilotPanelProps = {
 };
 
 export type SyllabusAiSuggestion = {
-  mode: "full" | "section";
+  mode: "full" | "section" | "segment";
   targetSection?: string;
   suggestion: Partial<SyllabusContents>;
   sources?: { title: string; uri: string }[];

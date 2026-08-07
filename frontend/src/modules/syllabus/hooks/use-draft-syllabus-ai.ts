@@ -7,15 +7,14 @@ import { toast } from "sonner";
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
-import { toSafeHeaderCase } from "@/shared/utils/utils";
-import {
-  filterSuggestionToInlineAiCopilotSections,
-  pickEditableSuggestionKeys,
-} from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import {
   mergeAiSuggestion,
   hasExistingAiTargets,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
+import {
+  filterSuggestionToInlineAiCopilotSections,
+  pickEditableSuggestionKeys,
+} from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import type { ReplaceContentConfirm } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
@@ -42,10 +41,9 @@ export function useDraftSyllabusAi({
     [sections],
   );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
-  const [fullDraftBannerCount, setFullDraftBannerCount] = useState<number | null>(null);
-  const [generatingSectionId, setGeneratingSectionId] = useState<string | null>(null);
-  const [isGeneratingFull, setIsGeneratingFull] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
+  const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
 
   // Suggested-books state (query, results, add-to-references)
@@ -78,6 +76,9 @@ export function useDraftSyllabusAi({
         ? prev
         : cleaned;
     });
+    setSelectedSectionIds((prev) =>
+      prev.filter((id) => editableSectionIds.has(id)),
+    );
   }
 
   const pendingSuggestionSectionIds = useMemo(
@@ -85,7 +86,6 @@ export function useDraftSyllabusAi({
     [pendingAiByKey],
   );
 
-  const dismissFullDraftBanner = useCallback(() => setFullDraftBannerCount(null), []);
   const reviewPendingSuggestions = useCallback(() => {
     for (let i = 0; i < sections.length; i++) {
       if (pendingAiByKey[sections[i].id] !== undefined) {
@@ -95,63 +95,23 @@ export function useDraftSyllabusAi({
     }
   }, [pendingAiByKey, sections, setActiveIndex]);
 
-  const regenerateSection = useCallback(
-    async (sectionId: string, instruction: string) => {
-      const section = sections.find((s) => s.id === sectionId);
-      if (!section || !isInlineAiCopilotSection(section)) {
-        toast.error("AI section generation isn't available for this part of the syllabus.");
-        return;
-      }
-      if (syllabi.selectedProgramOutcomes.length === 0) {
-        toast.error("Select at least one program outcome first");
-        return;
-      }
-      setGeneratingSectionId(sectionId);
-      const result = await generateSyllabusAiSuggestion({
-        syllabusId: syllabi.id,
-        mode: "section",
-        targetSection: sectionId,
-        currentContents: normalizeContentsForTemplate(form.getValues("contents")),
-        instruction: instruction.trim() || undefined,
-      });
-      setGeneratingSectionId(null);
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      const picked = pickEditableSuggestionKeys(result.data.suggestion, editableSectionIds);
-      const scoped = filterSuggestionToInlineAiCopilotSections(picked, sections);
-      if (Object.keys(scoped).length === 0) {
-        toast.message("No editable suggestion returned for this section.");
-        return;
-      }
-      setPendingByKey((prev) => ({ ...prev, ...scoped }));
-      toast.success("Suggestion ready — review below.");
-    },
-    [
-      editableSectionIds,
-      form,
-      normalizeContentsForTemplate,
-      sections,
-      syllabi.id,
-      syllabi.selectedProgramOutcomes.length,
-    ],
-  );
-
-  const runFullDraftGenerate = useCallback(async (): Promise<boolean> => {
+  const runGenerate = useCallback(async (): Promise<boolean> => {
     if (syllabi.selectedProgramOutcomes.length === 0) {
       toast.error("Select at least one program outcome first");
       return false;
     }
-    setIsGeneratingFull(true);
+    const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
+    const mode = scoped.length === 0 ? "full" : "segment";
+    setIsGenerating(true);
     const result = await generateSyllabusAiSuggestion({
       syllabusId: syllabi.id,
-      mode: "full",
+      mode,
+      includeKeys: mode === "segment" ? scoped : undefined,
       currentContents: normalizeContentsForTemplate(form.getValues("contents")),
       instruction: fullDraftInstruction.trim() || undefined,
       withBookLookup: true,
     });
-    setIsGeneratingFull(false);
+    setIsGenerating(false);
     if (!result.ok) {
       toast.error(result.error);
       return false;
@@ -168,7 +128,6 @@ export function useDraftSyllabusAi({
       setSuggestedBooks(result.data.books);
     }
     setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
-    setFullDraftBannerCount(count);
     return true;
   }, [
     editableSectionIds,
@@ -176,6 +135,7 @@ export function useDraftSyllabusAi({
     fullDraftInstruction,
     normalizeContentsForTemplate,
     sections,
+    selectedSectionIds,
     setSuggestedBooks,
     syllabi.id,
     syllabi.selectedProgramOutcomes.length,
@@ -183,8 +143,6 @@ export function useDraftSyllabusAi({
 
   const acceptPendingKey = useCallback(
     (sectionId: string) => {
-      const sec = sections.find((s) => s.id === sectionId);
-      if (!sec || !isInlineAiCopilotSection(sec)) return;
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
       const payload = { [sectionId]: slice };
@@ -203,14 +161,14 @@ export function useDraftSyllabusAi({
       if (hasExistingAiTargets(current, payload)) {
         setReplaceConfirm({
           title: "Replace existing content?",
-          description: `This will replace content in "${toSafeHeaderCase(sectionId)}" with the AI suggestion.`,
+          description: `This will replace the existing content in this section with the AI suggestion.`,
           onConfirm: apply,
         });
         return;
       }
       apply();
     },
-    [form, pendingByKey, sections, syllabi.template.structure],
+    [form, pendingByKey, syllabi.template.structure],
   );
 
   const rejectPendingKey = useCallback((sectionId: string) => {
@@ -250,20 +208,17 @@ export function useDraftSyllabusAi({
     pendingAiByKey,
     pendingSectionCount: Object.keys(pendingAiByKey).length,
     pendingSuggestionSectionIds,
-    fullDraftBannerCount:
-      Object.keys(pendingAiByKey).length === 0 ? null : fullDraftBannerCount,
-    generatingSectionId,
-    isGeneratingFull,
+    isGenerating,
     fullDraftInstruction,
     setFullDraftInstruction,
+    selectedSectionIds,
+    setSelectedSectionIds,
     replaceConfirm,
     setReplaceConfirm,
-    regenerateSection,
+    runGenerate,
     acceptPendingKey,
     rejectPendingKey,
     acceptAllPending,
-    runFullDraftGenerate,
-    dismissFullDraftBanner,
     reviewPendingSuggestions,
 
     // --- Chunk 4: Suggested books ---
