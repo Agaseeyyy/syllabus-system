@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BotIcon, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -12,38 +12,17 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
-import { inferCopilotContext } from "@/modules/syllabus/utils/ai-copilot";
+
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
-const QUICK_PROMPTS: Record<string, string[]> = {
-  framework: [
-    "Emphasize outcomes aligned to PO3",
-    "Simplify outcome language for clarity",
-    "Add measurable action verbs to each CO",
-  ],
-  tlm: [
-    "Balance onsite and offsite activities",
-    "Add variety to teaching methods",
-    "Ensure every week maps to a CO",
-  ],
-  requirements: [
-    "Generate assessments aligned to COs",
-    "Add rubric criteria for each requirement",
-    "Balance formative and summative items",
-  ],
-  resources: [
-    "Suggest recent textbooks for this course",
-    "Add more locally available references",
-    "Update to latest edition publications",
-  ],
-  unsupported: [
-    "Generate a complete OBE syllabus draft",
-    "Align all sections to the selected POs",
-    "Improve tone and academic phrasing",
-  ],
-};
+const FULL_DRAFT_PROMPTS = [
+  "Emphasize OBE alignment throughout",
+  "Use formal academic tone",
+  "Ensure all COs map to the selected POs",
+  "Balance assessment types across requirements",
+];
 
 export function AICopilotPanel({
   activeSection,
@@ -68,11 +47,7 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
-  const context = useMemo(
-    () => inferCopilotContext(activeSection),
-    [activeSection],
-  );
-  const quickPrompts = QUICK_PROMPTS[context] ?? QUICK_PROMPTS.unsupported;
+  const quickPrompts = FULL_DRAFT_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
   const showReviewStrip =
