@@ -1,15 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { BotIcon } from "lucide-react";
 
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
 import { cn } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 
@@ -46,44 +40,40 @@ export function SectionAiInline({
   const hasPending = pending !== undefined;
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="mt-4 overflow-hidden rounded-lg border border-primary/25 bg-primary/5"
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          className="flex h-auto min-h-11 w-full items-center gap-2 rounded-none px-3 py-2.5 text-left hover:bg-primary/10"
-        >
-          <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
-          <span className="flex flex-1 flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              AI assistant
-            </span>
-            {hasPending ? (
-              <Badge variant="secondary" className="font-normal">
-                Review suggestion
-              </Badge>
-            ) : null}
-            {isGenerating ? (
-              <Badge variant="outline" className="font-normal">
-                Generating…
-              </Badge>
-            ) : null}
+    <div className="mt-4">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 py-2 text-left text-xs text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <BotIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="font-medium">SAM</span>
+        {hasPending ? (
+          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            Suggestion ready
           </span>
-          <ChevronDown
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
-              open && "rotate-180",
-            )}
-            aria-hidden
-          />
-        </Button>
-      </CollapsibleTrigger>
+        ) : null}
+        {isGenerating ? (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Generating…
+          </span>
+        ) : null}
+        <svg
+          className={cn(
+            "ml-auto size-3 shrink-0 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <path d="M4 6l4 4 4-4" />
+        </svg>
+      </button>
 
-      <CollapsibleContent className="border-t border-primary/15 px-3 pb-3 pt-2">
+      {open ? (
         <SectionAiInlineSuggestion
           sectionId={sectionId}
           pending={pending}
@@ -91,6 +81,8 @@ export function SectionAiInline({
           isGenerating={isGenerating}
           disabled={disabled}
           disabledHint={disabledHint}
+          instruction={instruction}
+          onInstructionChange={setInstruction}
           onAccept={onAccept}
           onReject={onReject}
           onRegenerate={(value) => {
@@ -98,7 +90,7 @@ export function SectionAiInline({
             setInstruction("");
           }}
         />
-      </CollapsibleContent>
-    </Collapsible>
+      ) : null}
+    </div>
   );
 }

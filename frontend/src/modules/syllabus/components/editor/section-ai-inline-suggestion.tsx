@@ -1,8 +1,7 @@
 "use client";
 
 import { Button } from "@/shared/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/shared/components/ui/field";
-import { Textarea } from "@/shared/components/ui/textarea";
+import { Spinner } from "@/shared/components/ui/spinner";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
 import { PendingPreview } from "./pending-preview";
@@ -16,6 +15,8 @@ export type SectionAiInlineSuggestionProps = {
   isGenerating: boolean;
   disabled: boolean;
   disabledHint?: string;
+  instruction: string;
+  onInstructionChange: (value: string) => void;
   onAccept: () => void;
   onReject: () => void;
   onRegenerate: (instruction: string) => void;
@@ -28,6 +29,8 @@ export function SectionAiInlineSuggestion({
   isGenerating,
   disabled,
   disabledHint,
+  instruction,
+  onInstructionChange,
   onAccept,
   onReject,
   onRegenerate,
@@ -35,56 +38,56 @@ export function SectionAiInlineSuggestion({
   const hasPending = pending !== undefined;
 
   return (
-    <div className="space-y-3">
-      {!disabled ? (
-        <Field>
-          <FieldLabel htmlFor={`section-ai-instruction-${sectionId}`}>
-            Instructions for this section (optional)
-          </FieldLabel>
-          <Textarea
-            id={`section-ai-instruction-${sectionId}`}
-            rows={2}
-            placeholder="e.g. emphasize outcomes aligned to PO3…"
-            disabled={isGenerating}
-            className="resize-none text-sm"
-            onChange={() => {
-              /* controlled by parent via instruction prop pattern if needed */
-            }}
-          />
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="w-fit"
-            disabled={isGenerating}
-            onClick={() => onRegenerate("")}
-          >
-            {isGenerating ? "Generating…" : "Regenerate section"}
-          </Button>
-        </Field>
-      ) : (
-        <FieldDescription className="text-xs">
-          {disabledHint ??
-            "AI generation is unavailable for this section right now."}
-        </FieldDescription>
-      )}
-
+    <div className="flex flex-col gap-3">
       {hasPending ? (
-        <div className="space-y-2 border-t border-primary/15 pt-3">
-          <p className="text-xs font-medium text-foreground">
-            Suggested update, review before accepting
-          </p>
+        <div className="flex flex-col gap-2">
           <PendingPreview pending={pending} loopPreviewColumns={loopPreviewColumns} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={onAccept}>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" className="h-7 text-xs" onClick={onAccept}>
               Accept
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={onReject}>
+            <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={onReject}>
               Reject
             </Button>
           </div>
         </div>
       ) : null}
+
+      {!disabled ? (
+        <div className="flex flex-col gap-1.5">
+          <textarea
+            id={`section-ai-instruction-${sectionId}`}
+            value={instruction}
+            rows={2}
+            disabled={isGenerating}
+            placeholder="Instructions for this section…"
+            className="w-full resize-none rounded-lg border bg-transparent px-2.5 py-2 text-sm placeholder:text-muted-foreground/60 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+            onChange={(e) => onInstructionChange(e.target.value)}
+          />
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 px-3 text-xs"
+              disabled={isGenerating || (!instruction.trim() && !hasPending)}
+              onClick={() => onRegenerate(instruction)}
+            >
+              {isGenerating ? (
+                <>
+                  <Spinner data-icon="inline-start" />
+                  Generating…
+                </>
+              ) : (
+                "Regenerate section"
+              )}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {disabledHint ?? "AI generation is unavailable for this section."}
+        </p>
+      )}
     </div>
   );
 }
