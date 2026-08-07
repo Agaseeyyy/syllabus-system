@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BotIcon, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -12,9 +12,39 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
+import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
+import { inferCopilotContext } from "@/modules/syllabus/utils/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
+
+const QUICK_PROMPTS: Record<string, string[]> = {
+  framework: [
+    "Emphasize outcomes aligned to PO3",
+    "Simplify outcome language for clarity",
+    "Add measurable action verbs to each CO",
+  ],
+  tlm: [
+    "Balance onsite and offsite activities",
+    "Add variety to teaching methods",
+    "Ensure every week maps to a CO",
+  ],
+  requirements: [
+    "Generate assessments aligned to COs",
+    "Add rubric criteria for each requirement",
+    "Balance formative and summative items",
+  ],
+  resources: [
+    "Suggest recent textbooks for this course",
+    "Add more locally available references",
+    "Update to latest edition publications",
+  ],
+  unsupported: [
+    "Generate a complete OBE syllabus draft",
+    "Align all sections to the selected POs",
+    "Improve tone and academic phrasing",
+  ],
+};
 
 export function AICopilotPanel({
   activeSection,
@@ -39,11 +69,24 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
+  const context = useMemo(
+    () => inferCopilotContext(activeSection),
+    [activeSection],
+  );
+  const copy = CONTEXT_COPY[context];
+  const quickPrompts = QUICK_PROMPTS[context] ?? QUICK_PROMPTS.unsupported;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
   const showReviewStrip =
     fullDraftReviewBannerCount !== null && fullDraftReviewBannerCount > 0;
   const showDismissedPending = !showReviewStrip && pendingSectionCount > 0;
+
+  function handleQuickPrompt(prompt: string) {
+    const next = fullDraftInstruction
+      ? `${fullDraftInstruction.trim()}\n${prompt}`
+      : prompt;
+    onFullDraftInstructionChange(next);
+  }
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground">
@@ -125,17 +168,38 @@ export function AICopilotPanel({
             ) : null}
 
             <ScrollArea className="min-h-0 flex-1">
-              <div className="flex flex-col gap-2 pb-2 pr-3">
+              <div className="flex flex-col gap-4 pb-4 pr-3">
+                <p className="text-muted-foreground text-xs leading-relaxed">
+                  {copy.description}
+                </p>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {quickPrompts.map((prompt) => (
+                    <Button
+                      key={prompt}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-auto px-2 py-1 text-xs font-normal"
+                      disabled={!canUseAi || fullDraftBusy}
+                      onClick={() => handleQuickPrompt(prompt)}
+                    >
+                      {prompt}
+                    </Button>
+                  ))}
+                </div>
+
                 {!canUseAi ? (
-                  <p className="text-center text-muted-foreground text-xs">
+                  <p className="text-muted-foreground text-xs">
                     Select at least one program outcome to enable AI
                     generation.
                   </p>
                 ) : isInlineSectionGenerating ? (
-                  <p className="text-center text-muted-foreground text-xs">
+                  <p className="text-muted-foreground text-xs">
                     Finish the in-progress section regeneration first.
                   </p>
                 ) : null}
+
                 {showDismissedPending ? (
                   <Button
                     type="button"
