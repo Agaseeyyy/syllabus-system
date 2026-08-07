@@ -69,7 +69,7 @@ export function SectionAiInlineSuggestion({
               type="button"
               size="sm"
               className="h-7 px-3 text-xs"
-              disabled={isGenerating || (!instruction.trim() && !hasPending)}
+              disabled={isGenerating}
               onClick={() => onRegenerate(instruction)}
             >
               {isGenerating ? (
