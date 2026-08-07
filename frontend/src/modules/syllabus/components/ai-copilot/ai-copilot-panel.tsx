@@ -141,6 +141,42 @@ export function AICopilotPanel({
                       onFullDraftInstructionChange(e.target.value)
                     }
                   />
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={!canUseAi || fullDraftBusy}
+                    onClick={() => void onGenerateFullDraft()}
+                  >
+                    {isGeneratingFull ? (
+                      <>
+                        <Spinner data-icon="inline-start" />
+                        Generating…
+                      </>
+                    ) : (
+                      "Generate full draft"
+                    )}
+                  </Button>
+                  {showDismissedPending ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => onAcceptAllPending()}
+                    >
+                      Accept all pending ({pendingSectionCount})
+                    </Button>
+                  ) : null}
+                  {!canUseAi ? (
+                    <p className="text-center text-muted-foreground text-xs">
+                      Select at least one program outcome to enable AI
+                      generation.
+                    </p>
+                  ) : isInlineSectionGenerating ? (
+                    <p className="text-center text-muted-foreground text-xs">
+                      Finish the in-progress section regeneration first.
+                    </p>
+                  ) : null}
                 </div>
 
                 {canUseAi ? (
@@ -180,46 +216,6 @@ export function AICopilotPanel({
             </ScrollArea>
           </TabsContent>
         </Tabs>
-      </div>
-
-      <div className="flex shrink-0 flex-col gap-2 border-t px-4 py-3">
-        {showDismissedPending ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={() => onAcceptAllPending()}
-          >
-            Accept all pending ({pendingSectionCount})
-          </Button>
-        ) : null}
-
-        <Button
-          type="button"
-          className="w-full"
-          disabled={!canUseAi || fullDraftBusy}
-          onClick={() => void onGenerateFullDraft()}
-        >
-          {isGeneratingFull ? (
-            <>
-              <Spinner data-icon="inline-start" />
-              Generating…
-            </>
-          ) : (
-            "Generate full draft"
-          )}
-        </Button>
-
-        {!canUseAi ? (
-          <p className="text-center text-muted-foreground text-xs">
-            Select at least one program outcome to enable AI generation.
-          </p>
-        ) : isInlineSectionGenerating ? (
-          <p className="text-center text-muted-foreground text-xs">
-            Finish the in-progress section regeneration first.
-          </p>
-        ) : null}
       </div>
     </div>
   );
