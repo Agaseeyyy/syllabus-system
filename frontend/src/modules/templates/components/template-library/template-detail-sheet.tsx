@@ -213,7 +213,7 @@ export function TemplateDetailSheet({
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden">
-          <PhantomSkeleton loading={loading}>
+          <PhantomSkeleton loading={loading} style={{ height: "100%" }}>
             {error ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {error}

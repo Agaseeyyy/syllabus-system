@@ -235,7 +235,7 @@ export function TemplatePreviewPane({
             Save the template to preview it.
           </div>
         ) : (
-          <PhantomSkeleton loading={loading}>
+          <PhantomSkeleton loading={loading} style={{ height: "100%" }}>
             {error ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {error}
