@@ -1,22 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
-import { BotIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BotIcon, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
@@ -39,7 +33,6 @@ export function AICopilotPanel({
   onDismissFullDraftBanner,
   onReviewSuggestions,
 
-  // --- Chunk 4: Suggested books ---
   suggestedBooks = [],
   isSuggestingBooks = false,
   suggestBooksError = null,
@@ -48,6 +41,7 @@ export function AICopilotPanel({
   onSearchBooks,
   onAddBookToReferences,
 }: AICopilotPanelProps) {
+  const [tab, setTab] = useState<"assist" | "reference">("assist");
   const context = useMemo(
     () => inferCopilotContext(activeSection),
     [activeSection],
@@ -55,118 +49,172 @@ export function AICopilotPanel({
   const copy = CONTEXT_COPY[context];
   const canUseAi = selectedProgramOutcomes.length > 0;
   const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
-
-  async function handleGenerateFullDraft() {
-    await onGenerateFullDraft();
-  }
+  const showReviewStrip =
+    fullDraftReviewBannerCount !== null && fullDraftReviewBannerCount > 0;
+  const showDismissedPending = !showReviewStrip && pendingSectionCount > 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
-      <header className="flex shrink-0 flex-col gap-2 px-4 pb-3 pt-4">
+      <header className="flex shrink-0 flex-col gap-1.5 px-4 pb-3 pt-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
             <BotIcon
-              className="shrink-0 text-muted-foreground size-6"
+              className="shrink-0 text-muted-foreground size-5"
               aria-hidden
             />
             <span className="truncate text-sm">SAM</span>
           </h2>
-          <Badge variant="outline" className="shrink-0 text-xs whitespace-normal text-right">
+          <Badge
+            variant="outline"
+            className="shrink-0 text-xs whitespace-normal text-right"
+          >
             {activeSection?.label ?? "N/A"}
           </Badge>
         </div>
-        <p className="text-muted-foreground text-sm">{copy.description}</p>
+        <p className="text-muted-foreground text-xs">{copy.description}</p>
       </header>
 
       <Separator />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pb-2 pt-4">
-        <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
-          Selected Program Outcomes (Reference)
-        </SidebarGroupLabel>
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="flex flex-col gap-3 pr-3 pb-2">
-            {selectedProgramOutcomes.length > 0 ? (
-              <ProgramOutcomesReference
-                selectedOutcomes={selectedProgramOutcomes}
-              />
-            ) : (
-              <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
-                <EmptyDescription>
-                  No program outcomes on this draft. They are set when the
-                  syllabus is created.
-                </EmptyDescription>
-              </Empty>
-            )}
-          </div>
-        </ScrollArea>
+      <div className="flex min-h-0 flex-1 flex-col px-4">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value as "assist" | "reference")}
+          className="flex min-h-0 flex-1 flex-col gap-3 py-3"
+        >
+          <TabsList className="w-full">
+            <TabsTrigger value="assist" className="flex-1">
+              Assist
+            </TabsTrigger>
+            <TabsTrigger value="reference" className="flex-1">
+              Reference
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="assist" className="flex min-h-0 flex-1 flex-col">
+            {showReviewStrip ? (
+              <div className="mb-3 flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-foreground">
+                    {fullDraftReviewBannerCount} section suggestion
+                    {fullDraftReviewBannerCount === 1 ? "" : "s"} ready
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="ml-auto size-6 text-muted-foreground"
+                    onClick={onDismissFullDraftBanner}
+                    aria-label="Dismiss notice"
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Open each section to review and accept individually.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-7 flex-1 text-xs"
+                    onClick={onReviewSuggestions}
+                  >
+                    Review in sections
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 flex-1 text-xs"
+                    disabled={pendingSectionCount === 0}
+                    onClick={() => onAcceptAllPending()}
+                  >
+                    Accept all ({pendingSectionCount})
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="flex flex-col gap-5 pb-2 pr-3">
+                <div className="flex flex-col gap-2">
+                  <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+                    Full Syllabus Draft
+                  </SidebarGroupLabel>
+                  <p className="text-muted-foreground text-xs">
+                    Generates suggestions for many sections at once. Nothing
+                    applies until you accept each section inline.
+                  </p>
+                  <Textarea
+                    value={fullDraftInstruction}
+                    rows={3}
+                    disabled={!canUseAi || isGeneratingFull}
+                    placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
+                    className="max-h-32 max-w-prose resize-none scroll-auto"
+                    onChange={(e) =>
+                      onFullDraftInstructionChange(e.target.value)
+                    }
+                  />
+                </div>
+
+                {canUseAi ? (
+                  <SuggestedBooksPanel
+                    books={suggestedBooks}
+                    isLoading={isSuggestingBooks}
+                    error={suggestBooksError}
+                    query={bookQuery}
+                    onQueryChange={onBookQueryChange ?? (() => {})}
+                    onSearch={onSearchBooks ?? (() => {})}
+                    onAdd={onAddBookToReferences ?? (() => {})}
+                  />
+                ) : null}
+              </div>
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="reference" className="flex min-h-0 flex-1 flex-col">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="flex flex-col gap-3 pb-2 pr-3">
+                <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+                  Selected Program Outcomes
+                </SidebarGroupLabel>
+                {selectedProgramOutcomes.length > 0 ? (
+                  <ProgramOutcomesReference
+                    selectedOutcomes={selectedProgramOutcomes}
+                  />
+                ) : (
+                  <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
+                    <EmptyDescription>
+                      No program outcomes on this draft. They are set when the
+                      syllabus is created.
+                    </EmptyDescription>
+                  </Empty>
+                )}
+              </div>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
       </div>
 
-      {fullDraftReviewBannerCount !== null && fullDraftReviewBannerCount > 0 ? (
-        <>
-          <div className="flex shrink-0 flex-col gap-3 px-4 py-3">
-            <Card className="border-primary/35 bg-primary/10" size="sm">
-              <CardHeader>
-                <CardTitle>
-                  {fullDraftReviewBannerCount} section suggestion
-                  {fullDraftReviewBannerCount === 1 ? "" : "s"} ready
-                </CardTitle>
-                <CardDescription>
-                  Review them in the section list or open each section to accept
-                  individually.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 pt-0">
-                <Button type="button" onClick={onReviewSuggestions}>
-                  Review suggestions
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={pendingSectionCount === 0}
-                  onClick={() => onAcceptAllPending()}
-                >
-                  Accept all
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-muted-foreground"
-                  onClick={onDismissFullDraftBanner}
-                >
-                  Dismiss notice
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </>
-      ) : null}
-
-      <section className="flex shrink-0 flex-col gap-4 px-4 pb-5 pt-4">
-        <div className="flex flex-col gap-2">
-          <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
-            Full Syllabus Draft
-          </SidebarGroupLabel>
-          <p className="text-muted-foreground text-xs">
-            Generates suggestions for many sections at once. Nothing applies
-            until you accept each section inline (or use Accept all below).
-          </p>
-        </div>
-
-        <Textarea
-          value={fullDraftInstruction}
-          rows={4}
-          disabled={!canUseAi || isGeneratingFull}
-          placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
-          className="max-h-32 max-w-prose resize-none scroll-auto"
-          onChange={(e) => onFullDraftInstructionChange(e.target.value)}
-        />
+      <div className="flex shrink-0 flex-col gap-2 border-t px-4 py-3">
+        {showDismissedPending ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={() => onAcceptAllPending()}
+          >
+            Accept all pending ({pendingSectionCount})
+          </Button>
+        ) : null}
 
         <Button
           type="button"
           className="w-full"
           disabled={!canUseAi || fullDraftBusy}
-          onClick={() => void handleGenerateFullDraft()}
+          onClick={() => void onGenerateFullDraft()}
         >
           {isGeneratingFull ? (
             <>
@@ -178,46 +226,16 @@ export function AICopilotPanel({
           )}
         </Button>
 
-        {fullDraftReviewBannerCount === null ||
-        fullDraftReviewBannerCount === 0 ? (
-          <div className="flex justify-center">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-auto"
-              disabled={pendingSectionCount === 0}
-              onClick={() => onAcceptAllPending()}
-            >
-              Accept all pending ({pendingSectionCount})
-            </Button>
-          </div>
-        ) : null}
-
         {!canUseAi ? (
-          <p className="text-center text-muted-foreground">
-            Select at least one program outcome on this syllabus to enable AI
-            generation.
+          <p className="text-center text-muted-foreground text-xs">
+            Select at least one program outcome to enable AI generation.
           </p>
         ) : isInlineSectionGenerating ? (
-          <p className="text-center text-muted-foreground">
-            Finish the in-progress section regeneration before running a full
-            draft.
+          <p className="text-center text-muted-foreground text-xs">
+            Finish the in-progress section regeneration first.
           </p>
         ) : null}
-
-        {/* --- Chunk 4: Suggested books panel --- */}
-        {canUseAi ? (
-          <SuggestedBooksPanel
-            books={suggestedBooks}
-            isLoading={isSuggestingBooks}
-            error={suggestBooksError}
-            query={bookQuery}
-            onQueryChange={onBookQueryChange ?? (() => {})}
-            onSearch={onSearchBooks ?? (() => {})}
-            onAdd={onAddBookToReferences ?? (() => {})}
-          />
-        ) : null}
-      </section>
+      </div>
     </div>
   );
 }
