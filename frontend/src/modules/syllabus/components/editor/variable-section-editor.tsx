@@ -16,7 +16,7 @@ import {
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
-import { SectionAiInline } from "./section-ai-inline";
+import { SectionAiDiff } from "./section-ai-diff";
 
 type VariableSectionEditorProps = {
   section: EditableVariableSection;
@@ -30,6 +30,9 @@ export function VariableSectionEditor({
   sectionAi,
 }: VariableSectionEditorProps) {
   const fieldName = `contents.${section.id}` as SyllabusPath;
+  const hasPending =
+    typeof sectionAi?.pendingForSection === "string" &&
+    sectionAi.pendingForSection.trim().length > 0;
 
   return (
     <Card>
@@ -47,31 +50,28 @@ export function VariableSectionEditor({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>{section.label}</FieldLabel>
-                <RichTextEditor
-                  value={String(field.value ?? "")}
-                  onChange={field.onChange}
-                  disabled={section.readOnly}
-                  placeholder={`Enter ${section.label.toLowerCase()}`}
-                  variant="inline"
-                />
-                {fieldState.invalid ? (
-                  <FieldError errors={[fieldState.error]} />
-                ) : null}
-                {sectionAi ? (
-                  <SectionAiInline
-                    sectionId={section.id}
-                    pending={
-                      typeof sectionAi.pendingForSection === "string"
-                        ? sectionAi.pendingForSection
+                {hasPending && sectionAi ? (
+                  <SectionAiDiff
+                    pending={sectionAi.pendingForSection as string}
+                    existing={
+                      typeof sectionAi.existingForSection === "string"
+                        ? sectionAi.existingForSection
                         : undefined
                     }
-                    isGenerating={sectionAi.isGeneratingThisSection}
-                    disabled={sectionAi.sectionAiDisabled}
-                    disabledHint={sectionAi.sectionAiDisabledHint}
                     onAccept={sectionAi.onAcceptSectionPending}
                     onReject={sectionAi.onRejectSectionPending}
-                    onRegenerate={sectionAi.onRegenerateSection}
                   />
+                ) : (
+                  <RichTextEditor
+                    value={String(field.value ?? "")}
+                    onChange={field.onChange}
+                    disabled={section.readOnly}
+                    placeholder={`Enter ${section.label.toLowerCase()}`}
+                    variant="inline"
+                  />
+                )}
+                {fieldState.invalid ? (
+                  <FieldError errors={[fieldState.error]} />
                 ) : null}
               </Field>
             )}

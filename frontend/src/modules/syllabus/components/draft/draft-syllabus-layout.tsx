@@ -30,6 +30,7 @@ import {
 } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
@@ -100,14 +101,20 @@ export function DraftSyllabusLayout({
     selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
     fullDraftInstruction: ai.fullDraftInstruction,
     onFullDraftInstructionChange: ai.setFullDraftInstruction,
-    isGeneratingFull: ai.isGeneratingFull,
-    isInlineSectionGenerating: ai.generatingSectionId !== null,
+    isGeneratingFull: ai.isGenerating,
+    scopeOptions: sections
+      .filter(isInlineAiCopilotSection)
+      .map((section) => ({
+        id: section.id,
+        label: section.label,
+        value: section.id,
+      })),
+    selectedSectionIds: ai.selectedSectionIds,
+    onSelectedSectionIdsChange: ai.setSelectedSectionIds,
     pendingSectionCount: ai.pendingSectionCount,
-    onGenerateFullDraft: ai.runFullDraftGenerate,
-    onAcceptAllPending: ai.acceptAllPending,
-    fullDraftReviewBannerCount: ai.fullDraftBannerCount,
-    onDismissFullDraftBanner: ai.dismissFullDraftBanner,
+    onGenerateFullDraft: ai.runGenerate,
     onReviewSuggestions: ai.reviewPendingSuggestions,
+    onAcceptAllPending: ai.acceptAllPending,
 
     suggestedBooks: ai.suggestedBooks,
     isSuggestingBooks: ai.isSuggestingBooks,
@@ -119,27 +126,28 @@ export function DraftSyllabusLayout({
   };
 
   const poCount = syllabi.selectedProgramOutcomes.length;
+  const currentContents = form.getValues("contents");
   const sectionAi: SectionAiBindings | undefined =
     activeSection && isInlineAiCopilotSection(activeSection)
       ? {
           pendingForSection: ai.pendingAiByKey[activeSection.id],
-          isGeneratingThisSection: ai.generatingSectionId === activeSection.id,
+          existingForSection: existingHasContent(
+            currentContents[activeSection.id],
+          )
+            ? currentContents[activeSection.id]
+            : undefined,
+          isGeneratingThisSection: ai.isGenerating,
           sectionAiDisabled:
             (activeSection.kind === "variable" && activeSection.readOnly) ||
-            poCount === 0 ||
-            ai.isGeneratingFull,
-          sectionAiDisabledHint: ai.isGeneratingFull
-            ? "Wait for the full syllabus draft to finish before regenerating this section."
-            : activeSection.kind === "variable" && activeSection.readOnly
+            poCount === 0,
+          sectionAiDisabledHint:
+            activeSection.kind === "variable" && activeSection.readOnly
               ? "This field is fixed by the template."
               : poCount === 0
                 ? "This syllabus needs at least one program outcome before AI can run."
                 : undefined,
           onAcceptSectionPending: () => ai.acceptPendingKey(activeSection.id),
           onRejectSectionPending: () => ai.rejectPendingKey(activeSection.id),
-          onRegenerateSection: (instruction: string) => {
-            void ai.regenerateSection(activeSection.id, instruction);
-          },
         }
       : undefined;
 

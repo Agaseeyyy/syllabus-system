@@ -169,7 +169,7 @@ export function SyllabusStructureSidebarContent({
                             </Badge>
                           </TooltipTrigger>
                           <TooltipContent side="left">
-                            Pending AI suggestion, open section to review
+                            Pending AI suggestion, review in the assistant panel
                           </TooltipContent>
                         </Tooltip>
                       ) : null}

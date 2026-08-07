@@ -16,9 +16,8 @@ import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
-import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
-import { SectionAiInline } from "./section-ai-inline";
-import type { LoopEditorProps, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
+import type { LoopEditorProps, SectionAiBindings, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
+import { SectionAiDiff } from "./section-ai-diff";
 
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
@@ -113,7 +112,22 @@ export function LoopSectionEditor({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {isSingleFieldLoop ? (
+        {sectionAi && Array.isArray(sectionAi.pendingForSection) ? (
+          <SectionAiDiff
+            pending={sectionAi.pendingForSection}
+            existing={
+              Array.isArray(sectionAi.existingForSection)
+                ? sectionAi.existingForSection
+                : undefined
+            }
+            loopPreviewColumns={section.fields.map((field) => ({
+              name: field.name,
+              label: toSafeHeaderCase(field.name),
+            }))}
+            onAccept={sectionAi.onAcceptSectionPending}
+            onReject={sectionAi.onRejectSectionPending}
+          />
+        ) : isSingleFieldLoop ? (
           <ListLoopFields
             section={section}
             control={control}
@@ -140,26 +154,6 @@ export function LoopSectionEditor({
             onAddRow={addRow}
           />
         )}
-        {sectionAi ? (
-          <SectionAiInline
-            sectionId={section.id}
-            pending={
-              Array.isArray(sectionAi.pendingForSection)
-                ? sectionAi.pendingForSection
-                : undefined
-            }
-            loopPreviewColumns={section.fields.map((field) => ({
-              name: field.name,
-              label: toSafeHeaderCase(field.name),
-            }))}
-            isGenerating={sectionAi.isGeneratingThisSection}
-            disabled={sectionAi.sectionAiDisabled}
-            disabledHint={sectionAi.sectionAiDisabledHint}
-            onAccept={sectionAi.onAcceptSectionPending}
-            onReject={sectionAi.onRejectSectionPending}
-            onRegenerate={sectionAi.onRegenerateSection}
-          />
-        ) : null}
       </CardContent>
     </Card>
   );

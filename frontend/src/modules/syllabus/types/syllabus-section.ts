@@ -9,12 +9,12 @@ import type { SyllabusDraftFormValues } from "./wizard";
 
 export type SectionAiBindings = {
   pendingForSection: SyllabusContents[string] | undefined;
+  existingForSection: SyllabusContents[string] | undefined;
   isGeneratingThisSection: boolean;
   sectionAiDisabled: boolean;
   sectionAiDisabledHint?: string;
   onAcceptSectionPending: () => void;
   onRejectSectionPending: () => void;
-  onRegenerateSection: (instruction: string) => void;
 };
 
 export type SectionControl = Control<SyllabusDraftFormValues>;

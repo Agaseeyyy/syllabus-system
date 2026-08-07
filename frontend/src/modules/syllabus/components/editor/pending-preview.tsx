@@ -1,6 +1,8 @@
 "use client";
 
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { RichTextRenderer } from "@/shared/components/forms/rich-text-renderer";
+import { isHtml } from "@/shared/utils/rich-text";
 import {
   nonEmptyValues,
   type LoopPreviewColumn,
@@ -18,9 +20,13 @@ export function PendingPreview({
   if (typeof pending === "string") {
     return (
       <ScrollArea className="h-[min(12rem,42vh)] w-full">
-        <pre className="min-w-0 whitespace-pre-wrap break-words text-xs leading-relaxed">
-          {pending || "(empty)"}
-        </pre>
+        {isHtml(pending) ? (
+          <RichTextRenderer value={pending} />
+        ) : (
+          <pre className="min-w-0 whitespace-pre-wrap break-words text-xs leading-relaxed">
+            {pending || "(empty)"}
+          </pre>
+        )}
       </ScrollArea>
     );
   }

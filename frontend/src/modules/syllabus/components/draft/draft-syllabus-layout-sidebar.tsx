@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { BotIcon } from "lucide-react";
 
 import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
 import { Button } from "@/shared/components/ui/button";
@@ -24,7 +24,7 @@ export function DraftSyllabusMobileAssistantTrigger(
       <Sheet>
         <SheetTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="shrink-0">
-            <Sparkles data-icon="inline-start" />
+            <BotIcon data-icon="inline-start" />
             Assistant
           </Button>
         </SheetTrigger>
