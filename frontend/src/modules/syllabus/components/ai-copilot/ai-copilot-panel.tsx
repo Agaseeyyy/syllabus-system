@@ -47,7 +47,7 @@ export function AICopilotPanel({
   const showDismissedPending = !showReviewStrip && pendingSectionCount > 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
+    <div className="flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground">
       <header className="flex shrink-0 flex-col gap-1.5 px-4 pb-3 pt-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
@@ -178,6 +178,30 @@ export function AICopilotPanel({
                     </p>
                   ) : null}
                 </div>
+              </div>
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="reference" className="flex min-h-0 flex-1 flex-col">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="flex flex-col gap-5 pb-2 pr-3">
+                <div className="flex flex-col gap-3">
+                  <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+                    Selected Program Outcomes
+                  </SidebarGroupLabel>
+                  {selectedProgramOutcomes.length > 0 ? (
+                    <ProgramOutcomesReference
+                      selectedOutcomes={selectedProgramOutcomes}
+                    />
+                  ) : (
+                    <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
+                      <EmptyDescription>
+                        No program outcomes on this draft. They are set when the
+                        syllabus is created.
+                      </EmptyDescription>
+                    </Empty>
+                  )}
+                </div>
 
                 {canUseAi ? (
                   <SuggestedBooksPanel
@@ -190,28 +214,6 @@ export function AICopilotPanel({
                     onAdd={onAddBookToReferences ?? (() => {})}
                   />
                 ) : null}
-              </div>
-            </ScrollArea>
-          </TabsContent>
-
-          <TabsContent value="reference" className="flex min-h-0 flex-1 flex-col">
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="flex flex-col gap-3 pb-2 pr-3">
-                <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
-                  Selected Program Outcomes
-                </SidebarGroupLabel>
-                {selectedProgramOutcomes.length > 0 ? (
-                  <ProgramOutcomesReference
-                    selectedOutcomes={selectedProgramOutcomes}
-                  />
-                ) : (
-                  <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
-                    <EmptyDescription>
-                      No program outcomes on this draft. They are set when the
-                      syllabus is created.
-                    </EmptyDescription>
-                  </Empty>
-                )}
               </div>
             </ScrollArea>
           </TabsContent>
