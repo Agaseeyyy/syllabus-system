@@ -157,6 +157,7 @@ export function AICopilotPanel({
                 disabled={!canUseAi || isGeneratingFull}
                 placeholder="Instructions for the entire syllabus…"
                 className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
+                style={{ outline: "none" }}
                 onChange={(e) =>
                   onFullDraftInstructionChange(e.target.value)
                 }
