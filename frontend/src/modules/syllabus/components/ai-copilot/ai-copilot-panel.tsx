@@ -12,7 +12,6 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
-import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
 import { inferCopilotContext } from "@/modules/syllabus/utils/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
@@ -73,7 +72,6 @@ export function AICopilotPanel({
     () => inferCopilotContext(activeSection),
     [activeSection],
   );
-  const copy = CONTEXT_COPY[context];
   const quickPrompts = QUICK_PROMPTS[context] ?? QUICK_PROMPTS.unsupported;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
@@ -170,7 +168,8 @@ export function AICopilotPanel({
             <ScrollArea className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  {copy.description}
+                  Generate suggestions for the entire syllabus at once. Nothing
+                  applies until you accept each section inline.
                 </p>
 
                 <div className="flex flex-wrap gap-1.5">
