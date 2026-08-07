@@ -13,6 +13,7 @@ const {
 } = require("../templates/utils/ai-template-schema");
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../shared/lib/db");
+const { Prisma } = require("../../shared/lib/db/generated/prisma");
 const { AppError } = require("../../shared/utils/AppError");
 const { generateText, stepCountIs, tool } = require("ai");
 const { getVercelModel } = require("./llm/client");
@@ -357,6 +358,29 @@ async function getSyllabusContext(syllabusId) {
   let courseDescription = "";
   let programs = [];
 
+  if (syllabus.courseId) {
+    const [contentDescription] = await prisma.$queryRaw(
+      Prisma.sql`
+        SELECT
+          contents->>'description' AS "description",
+          contents->>'courseDescription' AS "courseDescription",
+          contents->>'course_description' AS "course_description",
+          contents->>'overview' AS "overview",
+          contents->>'courseoverview' AS "courseoverview"
+        FROM syllabus
+        WHERE id = ${syllabusId}
+      `,
+    );
+
+    courseDescription = [
+      contentDescription?.description,
+      contentDescription?.courseDescription,
+      contentDescription?.course_description,
+      contentDescription?.overview,
+      contentDescription?.courseoverview,
+    ].find((value) => typeof value === "string" && value.trim().length > 0) ?? "";
+  }
+
   if (syllabus.curriculumId && syllabus.courseId) {
     const curriculumCourse = await prisma.curriculumCourse.findUnique({
       where: {
@@ -375,7 +399,9 @@ async function getSyllabusContext(syllabusId) {
       },
     });
 
-    courseDescription = curriculumCourse?.courseDescription ?? "";
+    if (!courseDescription) {
+      courseDescription = curriculumCourse?.courseDescription ?? "";
+    }
     programs = curriculumCourse?.curriculum?.program ? [curriculumCourse.curriculum.program] : [];
   }
 
