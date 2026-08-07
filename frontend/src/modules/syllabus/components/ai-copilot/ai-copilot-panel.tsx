@@ -131,31 +131,36 @@ export function AICopilotPanel({
                   <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
                     Full Syllabus Draft
                   </SidebarGroupLabel>
-                  <Textarea
-                    value={fullDraftInstruction}
-                    rows={3}
-                    disabled={!canUseAi || isGeneratingFull}
-                    placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
-                    className="max-h-32 max-w-prose resize-none scroll-auto"
-                    onChange={(e) =>
-                      onFullDraftInstructionChange(e.target.value)
-                    }
-                  />
-                  <Button
-                    type="button"
-                    className="w-full"
-                    disabled={!canUseAi || fullDraftBusy}
-                    onClick={() => void onGenerateFullDraft()}
-                  >
-                    {isGeneratingFull ? (
-                      <>
-                        <Spinner data-icon="inline-start" />
-                        Generating…
-                      </>
-                    ) : (
-                      "Generate full draft"
-                    )}
-                  </Button>
+                  <div className="flex flex-col gap-2 rounded-xl border bg-card/40 p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+                    <Textarea
+                      value={fullDraftInstruction}
+                      rows={3}
+                      disabled={!canUseAi || isGeneratingFull}
+                      placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
+                      className="min-h-14 max-h-32 max-w-prose resize-none scroll-auto border-0 bg-transparent p-2 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent"
+                      onChange={(e) =>
+                        onFullDraftInstructionChange(e.target.value)
+                      }
+                    />
+                    <div className="flex items-center justify-end border-t px-1 pt-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-7 px-3 text-xs"
+                        disabled={!canUseAi || fullDraftBusy}
+                        onClick={() => void onGenerateFullDraft()}
+                      >
+                        {isGeneratingFull ? (
+                          <>
+                            <Spinner data-icon="inline-start" />
+                            Generating…
+                          </>
+                        ) : (
+                          "Generate full draft"
+                        )}
+                      </Button>
+                    </div>
+                  </div>
                   {showDismissedPending ? (
                     <Button
                       type="button"
