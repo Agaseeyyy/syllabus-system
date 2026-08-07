@@ -246,8 +246,12 @@ function assertSchemaNotEmpty(schema, mode, targetSection) {
  * @param {Record<string, unknown>} parsed
  */
 function coerceAiStringsFromStructure(parsed, structure, options) {
-  const { mode, targetSection } = options;
-  const include = (key) => mode !== "section" || key === targetSection;
+  const { mode, targetSection, includeKeys } = options;
+  const include = (key) => {
+    if (mode === "section") return key === targetSection;
+    if (mode === "segment") return includeKeys?.includes(key);
+    return true;
+  };
   const src =
     parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? parsed

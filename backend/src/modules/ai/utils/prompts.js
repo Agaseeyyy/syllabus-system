@@ -141,6 +141,7 @@ function getSyllabusPrompt({
   currentContents,
   instruction,
   targetSection,
+  includeKeys,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -151,7 +152,9 @@ function getSyllabusPrompt({
     : "";
   const sectionContext = targetSection
     ? `\nFocus on this target section when requested: ${targetSection}.`
-    : "";
+    : Array.isArray(includeKeys) && includeKeys.length > 0
+      ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
+      : "";
   const instructionContext = instruction?.trim()
     ? `\nInstructor instruction: ${instruction.trim()}`
     : "";

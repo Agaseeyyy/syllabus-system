@@ -92,6 +92,10 @@ async function runSyllabusSuggestion({
     throw new AppError("Section target is required for section generation", 400);
   }
 
+  if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
+    throw new AppError("At least one section is required for selected-section generation", 400);
+  }
+
   const schemaOptions = {
     mode,
     targetSection: mode === "section" ? targetSection.trim() : undefined,
@@ -107,6 +111,10 @@ async function runSyllabusSuggestion({
 
   const zodSchema = buildZodSchema(structure, schemaOptions);
   const jsonShapeGuide = buildJsonShapeGuide(structure);
+  const selectedSectionHint =
+    mode === "segment" && Array.isArray(includeKeys) && includeKeys.length > 0
+      ? `\n\nSELECTED SECTIONS MODE: emit only these template sections (schema is restricted to them):\n${includeKeys.join("\n")}`
+      : "";
 
   const programs = context.programs ?? [];
   const onsitePct = Number(process.env.SYLLABUS_ONSITE_PCT) || 70;
@@ -157,7 +165,7 @@ async function runSyllabusSuggestion({
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
-        : jsonShapeGuide,
+        : `${jsonShapeGuide}${selectedSectionHint}`,
     useToolLookup: includesReferences,
   });
 
@@ -168,6 +176,7 @@ async function runSyllabusSuggestion({
     currentContents,
     instruction,
     targetSection: mode === "section" ? targetSection : undefined,
+    includeKeys: mode === "segment" ? includeKeys : undefined,
   });
 
   const llmModel = getVercelModel();
