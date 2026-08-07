@@ -217,7 +217,7 @@ export function AICopilotPanel({
             <div className="shrink-0 border-t pt-2.5">
               <textarea
                 value={fullDraftInstruction}
-                rows={2}
+                rows={4}
                 disabled={!canUseAi || isGeneratingFull}
                 placeholder="Instructions for the entire syllabus…"
                 className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
