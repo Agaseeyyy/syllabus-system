@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { RichTextRenderer } from "@/shared/components/forms/rich-text-renderer";
 import { LoopPagination } from "@/shared/components/pagination/loop-pagination";
 import { isHtml } from "@/shared/utils/rich-text";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import {
   buildPageIndices,
   fixedLoopEntryLabel,
@@ -40,11 +41,9 @@ function FieldText({ value }: { value: string }) {
 }
 
 function DiffRowBlock({
-  label,
   tone,
   text,
 }: {
-  label: string;
   tone: "current" | "suggested";
   text: string;
 }) {
@@ -84,15 +83,6 @@ export function SectionAiDiff({
 
   const safeIndex =
     pendingRows.length > 0 ? Math.min(rowIndex, pendingRows.length - 1) : 0;
-  const hasExisting = existing !== undefined;
-
-  function rowText(
-    rows: SyllabusLoopRow[],
-    index: number,
-    fallback: string,
-  ) {
-    return rows[index] ? primaryLoopCellText(rows[index], loopPreviewColumns) : fallback;
-  }
 
   // Every entry listed like the live single-column field (e.g. OBE rows).
   if (Array.isArray(pending) && !multiColumn) {
@@ -110,52 +100,28 @@ export function SectionAiDiff({
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 {existingText ? (
-                  <DiffRowBlock label={section.label} tone="current" text={existingText} />
+                  <DiffRowBlock tone="current" text={existingText} />
                 ) : null}
-                <DiffRowBlock label={section.label} tone="suggested" text={suggestedText} />
+                <DiffRowBlock tone="suggested" text={suggestedText} />
               </div>
             </div>
           );
         })}
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 px-3 text-xs"
-            onClick={onReject}
-          >
-            Reject
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="success"
-            className="h-7 px-3 text-xs"
-            onClick={onAccept}
-          >
-            Accept
-          </Button>
-        </div>
+        <Actions onReject={onReject} onAccept={onAccept} />
       </div>
     );
   }
 
-  const suggestedText =
-    typeof pending === "string"
-      ? pending
-      : rowText(pendingRows, safeIndex, "");
-  const existingText = existingRows[safeIndex]
-    ? primaryLoopCellText(existingRows[safeIndex], loopPreviewColumns)
-    : undefined;
   const pageItems =
     multiColumn && pendingRows.length > 1
       ? buildPageIndices(safeIndex, pendingRows.length)
       : [0];
+  const suggestedRow = pendingRows[safeIndex];
+  const existingRow = existingRows[safeIndex];
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="truncate text-sm font-medium">
           {typeof pending === "string"
             ? section.label
@@ -163,16 +129,53 @@ export function SectionAiDiff({
         </p>
         {multiColumn && section.kind === "loop" ? (
           <Badge variant="secondary" className="w-fit shrink-0">
-            {getRowCompletedCount(section, pendingRows[safeIndex], undefined)}/
-            {Object.keys(pendingRows[safeIndex] ?? {}).length} fields
+            {getRowCompletedCount(section, suggestedRow, undefined)}/
+            {Object.keys(suggestedRow ?? {}).length} fields
           </Badge>
         ) : null}
       </div>
 
-      {hasExisting && existingText ? (
-        <DiffRowBlock label={section.label} tone="current" text={existingText} />
-      ) : null}
-      <DiffRowBlock label={section.label} tone="suggested" text={suggestedText} />
+      {multiColumn ? (
+        <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+          {(loopPreviewColumns ?? []).map((column) => {
+            const suggestedValue = String(
+              suggestedRow?.[column.name] ?? "",
+            ).trim();
+            const existingValue = String(
+              existingRow?.[column.name] ?? "",
+            ).trim();
+            if (!suggestedValue && !existingValue) return null;
+            return (
+              <div key={column.name} className="flex min-w-0 flex-col gap-1.5">
+                <p className="truncate text-xs font-medium text-muted-foreground">
+                  {toSafeHeaderCase(column.label)}
+                </p>
+                {existingValue ? (
+                  <DiffRowBlock tone="current" text={existingValue} />
+                ) : null}
+                <DiffRowBlock tone="suggested" text={suggestedValue} />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          {hasRow(existingRow, loopPreviewColumns) ? (
+            <DiffRowBlock
+              tone="current"
+              text={primaryLoopCellText(existingRow ?? [], loopPreviewColumns)}
+            />
+          ) : null}
+          <DiffRowBlock
+            tone="suggested"
+            text={
+              typeof pending === "string"
+                ? pending
+                : primaryLoopCellText(suggestedRow ?? [], loopPreviewColumns)
+            }
+          />
+        </>
+      )}
 
       <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
         <LoopPagination
@@ -182,27 +185,47 @@ export function SectionAiDiff({
           pageItems={pageItems}
           onPageChange={setRowIndex}
         />
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 px-3 text-xs"
-            onClick={onReject}
-          >
-            Reject
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="success"
-            className="h-7 px-3 text-xs"
-            onClick={onAccept}
-          >
-            Accept
-          </Button>
-        </div>
+        <Actions onReject={onReject} onAccept={onAccept} />
       </div>
+    </div>
+  );
+}
+
+function hasRow(
+  row: SyllabusLoopRow | undefined,
+  loopPreviewColumns?: LoopPreviewColumn[],
+) {
+  if (!row) return false;
+  return nonEmptyValues(row).length > 0;
+}
+
+function Actions({
+  onReject,
+  onAccept,
+}: {
+  onReject: () => void;
+  onAccept: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-2">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-7 px-3 text-xs"
+        onClick={onReject}
+      >
+        Reject
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="success"
+        className="h-7 px-3 text-xs"
+        onClick={onAccept}
+      >
+        Accept
+      </Button>
     </div>
   );
 }
