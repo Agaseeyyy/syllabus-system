@@ -48,11 +48,8 @@ export function UploadTemplateStructureReviewStep({
   const previewState = configState ?? initialStructure;
 
   return (
-    <div className="grid min-h-0 grid-cols-2 gap-4 overflow-hidden">
-      <form
-        action={formAction}
-        className="flex min-h-0 flex-col gap-4 overflow-hidden"
-      >
+    <div className="grid gap-6">
+      <form action={formAction} className="flex flex-col gap-4 max-h-[80svh] overflow-hidden">
         {classification ? (
           <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
             <Brain className="size-4 text-primary shrink-0" />

@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Spinner } from "@/shared/components/ui/spinner";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/shared/components/ui/toggle-group";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import {
   PdfViewer,
@@ -19,8 +15,6 @@ import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import { createPdfCacheKey, fetchPdfBlob } from "@/shared/utils/pdf-cache";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
-
-type PreviewMode = "document" | "sample";
 
 type TemplatePreviewPaneProps = {
   templateId: string;
@@ -35,10 +29,7 @@ export function TemplatePreviewPane({
   lockedFields,
   defaultFields,
 }: TemplatePreviewPaneProps) {
-  const [mode, setMode] = useState<PreviewMode>("document");
-  const [docBuffer, setDocBuffer] = useState<Uint8Array | undefined>(undefined);
-  const [docError, setDocError] = useState<string | undefined>(undefined);
-  const [docLoading, setDocLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [sampleBuffer, setSampleBuffer] = useState<Uint8Array | undefined>(
     undefined,
   );
@@ -48,42 +39,7 @@ export function TemplatePreviewPane({
   const [pdfState, setPdfState] = useState({ scale: 1 });
 
   useEffect(() => {
-    if (!templateId) return;
-
-    let cancelled = false;
-    setDocLoading(true);
-    setDocError(undefined);
-
-    (async () => {
-      const cacheKey = await createPdfCacheKey([
-        "template",
-        templateId,
-        "compiled",
-      ]);
-      try {
-        const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${templateId}/preview?variant=compiled`),
-        );
-        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setDocBuffer(pdfBuffer);
-      } catch (err) {
-        if (!cancelled) {
-          setDocError(
-            err instanceof Error ? err.message : "Unable to load the preview",
-          );
-        }
-      } finally {
-        if (!cancelled) setDocLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [templateId]);
-
-  useEffect(() => {
-    if (!templateId) return;
+    if (!templateId || !visible) return;
 
     let cancelled = false;
     const timeout = setTimeout(async () => {
@@ -121,7 +77,7 @@ export function TemplatePreviewPane({
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [templateId, structure, lockedFields, defaultFields]);
+  }, [templateId, visible, structure, lockedFields, defaultFields]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -132,15 +88,11 @@ export function TemplatePreviewPane({
     return () => clearInterval(interval);
   }, []);
 
-  const buffer = mode === "document" ? docBuffer : sampleBuffer;
-  const error = mode === "document" ? docError : sampleError;
-  const loading =
-    mode === "document" ? docLoading : sampleLoading && !sampleBuffer;
-  const updating = mode === "sample" && sampleLoading && Boolean(sampleBuffer);
+  const updating = sampleLoading && Boolean(sampleBuffer);
 
   const fileUrl = useMemo(
-    () => (buffer ? createPdfUrl(buffer) : undefined),
-    [buffer],
+    () => (sampleBuffer ? createPdfUrl(sampleBuffer) : undefined),
+    [sampleBuffer],
   );
 
   useEffect(() => {
@@ -151,26 +103,31 @@ export function TemplatePreviewPane({
     };
   }, [fileUrl]);
 
+  if (!visible) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setVisible(true)}
+        className="w-full shrink-0"
+      >
+        <Eye className="size-4" /> Show Preview
+      </Button>
+    );
+  }
+
   return (
-    <div className="flex h-[75svh] min-h-0 flex-col overflow-hidden rounded-xl border bg-card/30">
+    <div className="flex h-[55svh] min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card/30">
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-        <ToggleGroup
-          type="single"
+        <Button
+          type="button"
+          variant="ghost"
           size="sm"
-          variant="outline"
-          value={mode}
-          onValueChange={(value) => {
-            if (value) setMode(value as PreviewMode);
-          }}
-          aria-label="Preview mode"
+          onClick={() => setVisible(false)}
+          className="h-7 px-2 text-xs"
         >
-          <ToggleGroupItem value="document" className="h-7 px-2 text-xs">
-            Document
-          </ToggleGroupItem>
-          <ToggleGroupItem value="sample" className="h-7 px-2 text-xs">
-            Filled Sample
-          </ToggleGroupItem>
-        </ToggleGroup>
+          <EyeOff className="size-3.5" /> Hide
+        </Button>
         <span className="ml-auto flex items-center gap-2">
           {updating ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -178,7 +135,7 @@ export function TemplatePreviewPane({
               Updating...
             </span>
           ) : null}
-          {fileUrl && !loading && !error ? (
+          {fileUrl && !sampleLoading && !sampleError ? (
             <ButtonGroup>
               <Button
                 variant="ghost"
@@ -212,18 +169,16 @@ export function TemplatePreviewPane({
             Save the template to preview it.
           </div>
         ) : (
-          <PhantomSkeleton loading={loading}>
-            {error ? (
+          <PhantomSkeleton loading={sampleLoading && !sampleBuffer}>
+            {sampleError ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-                {error}
+                {sampleError}
               </div>
             ) : fileUrl ? (
               <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
             ) : (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-                {mode === "sample"
-                  ? "Generate a sample preview to see how locked values render."
-                  : "No preview available for this template."}
+                Generate a sample preview to see how locked values render.
               </div>
             )}
           </PhantomSkeleton>
