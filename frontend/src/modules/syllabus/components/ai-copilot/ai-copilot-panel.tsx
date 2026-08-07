@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BotIcon, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -13,8 +13,6 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { CONTEXT_COPY } from "@/modules/syllabus/lib/constants";
-import { inferCopilotContext } from "@/modules/syllabus/utils/ai-copilot";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
@@ -42,11 +40,6 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
-  const context = useMemo(
-    () => inferCopilotContext(activeSection),
-    [activeSection],
-  );
-  const copy = CONTEXT_COPY[context];
   const canUseAi = selectedProgramOutcomes.length > 0;
   const fullDraftBusy = isGeneratingFull || isInlineSectionGenerating;
   const showReviewStrip =
@@ -71,7 +64,6 @@ export function AICopilotPanel({
             {activeSection?.label ?? "N/A"}
           </Badge>
         </div>
-        <p className="text-muted-foreground text-xs">{copy.description}</p>
       </header>
 
       <Separator />
@@ -110,9 +102,6 @@ export function AICopilotPanel({
                     <X className="size-3.5" />
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Open each section to review and accept individually.
-                </p>
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -142,10 +131,6 @@ export function AICopilotPanel({
                   <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
                     Full Syllabus Draft
                   </SidebarGroupLabel>
-                  <p className="text-muted-foreground text-xs">
-                    Generates suggestions for many sections at once. Nothing
-                    applies until you accept each section inline.
-                  </p>
                   <Textarea
                     value={fullDraftInstruction}
                     rows={3}
