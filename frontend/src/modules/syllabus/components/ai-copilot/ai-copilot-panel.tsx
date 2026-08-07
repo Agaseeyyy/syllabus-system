@@ -11,7 +11,6 @@ import { Separator } from "@/shared/components/ui/separator";
 import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
-import { Textarea } from "@/shared/components/ui/textarea";
 
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
@@ -85,7 +84,7 @@ export function AICopilotPanel({
 
           <TabsContent value="assist" className="flex min-h-0 flex-1 flex-col">
             {showReviewStrip ? (
-              <div className="mb-3 flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
+              <div className="mb-2 flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-foreground">
                     {fullDraftReviewBannerCount} section suggestion
@@ -126,65 +125,61 @@ export function AICopilotPanel({
             ) : null}
 
             <ScrollArea className="min-h-0 flex-1">
-              <div className="flex flex-col gap-5 pb-2 pr-3">
-                <div className="flex flex-col gap-2">
-                  <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
-                    Full Syllabus Draft
-                  </SidebarGroupLabel>
-                  <div className="flex flex-col gap-2 rounded-xl border bg-card/40 p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-                    <Textarea
-                      value={fullDraftInstruction}
-                      rows={3}
-                      disabled={!canUseAi || isGeneratingFull}
-                      placeholder="Instructions for the entire syllabus (tone, emphasis, constraints...)"
-                      className="min-h-14 max-h-32 max-w-prose resize-none scroll-auto border-0 bg-transparent p-2 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent"
-                      onChange={(e) =>
-                        onFullDraftInstructionChange(e.target.value)
-                      }
-                    />
-                    <div className="flex items-center justify-end border-t px-1 pt-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="h-7 px-3 text-xs"
-                        disabled={!canUseAi || fullDraftBusy}
-                        onClick={() => void onGenerateFullDraft()}
-                      >
-                        {isGeneratingFull ? (
-                          <>
-                            <Spinner data-icon="inline-start" />
-                            Generating…
-                          </>
-                        ) : (
-                          "Generate full draft"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                  {showDismissedPending ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs"
-                      onClick={() => onAcceptAllPending()}
-                    >
-                      Accept all pending ({pendingSectionCount})
-                    </Button>
-                  ) : null}
-                  {!canUseAi ? (
-                    <p className="text-center text-muted-foreground text-xs">
-                      Select at least one program outcome to enable AI
-                      generation.
-                    </p>
-                  ) : isInlineSectionGenerating ? (
-                    <p className="text-center text-muted-foreground text-xs">
-                      Finish the in-progress section regeneration first.
-                    </p>
-                  ) : null}
-                </div>
+              <div className="flex flex-col gap-2 pb-2 pr-3">
+                {!canUseAi ? (
+                  <p className="text-center text-muted-foreground text-xs">
+                    Select at least one program outcome to enable AI
+                    generation.
+                  </p>
+                ) : isInlineSectionGenerating ? (
+                  <p className="text-center text-muted-foreground text-xs">
+                    Finish the in-progress section regeneration first.
+                  </p>
+                ) : null}
+                {showDismissedPending ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => onAcceptAllPending()}
+                  >
+                    Accept all pending ({pendingSectionCount})
+                  </Button>
+                ) : null}
               </div>
             </ScrollArea>
+
+            <div className="shrink-0 border-t pt-2.5">
+              <textarea
+                value={fullDraftInstruction}
+                rows={2}
+                disabled={!canUseAi || isGeneratingFull}
+                placeholder="Instructions for the entire syllabus…"
+                className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
+                onChange={(e) =>
+                  onFullDraftInstructionChange(e.target.value)
+                }
+              />
+              <div className="flex justify-end pt-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-7 px-3 text-xs"
+                  disabled={!canUseAi || fullDraftBusy}
+                  onClick={() => void onGenerateFullDraft()}
+                >
+                  {isGeneratingFull ? (
+                    <>
+                      <Spinner data-icon="inline-start" />
+                      Generating…
+                    </>
+                  ) : (
+                    "Generate full draft"
+                  )}
+                </Button>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="reference" className="flex min-h-0 flex-1 flex-col">
