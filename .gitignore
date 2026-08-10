@@ -39,3 +39,5 @@ itec321.txt
 .playwright-mcp
 .plan.md
 tests/*
+
+# Local docker compose override
