@@ -52,6 +52,7 @@ export function VariableSectionEditor({
                 <FieldLabel htmlFor={field.name}>{section.label}</FieldLabel>
                 {hasPending && sectionAi ? (
                   <SectionAiDiff
+                    section={section}
                     pending={sectionAi.pendingForSection as string}
                     existing={
                       typeof sectionAi.existingForSection === "string"

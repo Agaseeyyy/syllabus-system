@@ -114,6 +114,7 @@ export function LoopSectionEditor({
       <CardContent className="flex flex-col gap-4">
         {sectionAi && Array.isArray(sectionAi.pendingForSection) ? (
           <SectionAiDiff
+            section={section}
             pending={sectionAi.pendingForSection}
             existing={
               Array.isArray(sectionAi.existingForSection)
