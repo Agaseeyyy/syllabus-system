@@ -48,6 +48,18 @@ has `vector(384)` embedding columns. The init script
 `docker/postgres-init.sql` enables the `vector` and `pg_trgm` extensions
 on first boot.
 
+The image includes LibreOffice Writer (headless) plus Liberation fonts
+because the backend converts DOCX to PDF for previews, downloads, and
+repository exports via `soffice --convert-to pdf`.
+
+The image also installs the Chromium OS libraries used by the optional
+book-sync browser scraper (`cloakbrowser` downloads its own Chromium
+binary on first launch). Book sync is off by default
+(`ENABLE_BOOK_SYNC=false`); enable it only if you ingest catalog data.
+
+The embedding model (`all-MiniLM-L6-v2`) downloads from Hugging Face on
+first use and runs locally via onnxruntime (no external service).
+
 ## Ports
 
 If the host already runs Postgres, Next, or the backend on the default
