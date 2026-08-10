@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextRenderer } from "@/shared/components/forms/rich-text-renderer";
@@ -207,24 +208,26 @@ function Actions({
   onAccept: () => void;
 }) {
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex items-center justify-end gap-1.5">
       <Button
         type="button"
-        size="sm"
-        variant="outline"
-        className="h-7 px-3 text-xs"
+        size="icon"
+        variant="ghost"
+        className="size-7 text-muted-foreground hover:text-foreground"
         onClick={onReject}
+        aria-label="Reject suggestion"
       >
-        Reject
+        <X className="size-4" aria-hidden />
       </Button>
       <Button
         type="button"
-        size="sm"
+        size="icon"
         variant="success"
-        className="h-7 px-3 text-xs"
+        className="size-7 rounded-full"
         onClick={onAccept}
+        aria-label="Accept suggestion"
       >
-        Accept
+        <Check className="size-4" aria-hidden />
       </Button>
     </div>
   );
