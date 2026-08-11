@@ -6,7 +6,7 @@ const {
   replaceBlock,
   replaceNth,
 } = require("./block-utils");
-const { replaceTextRuns } = require("./xml-text-replacer");
+const { replaceTextRuns, removeEmptyParagraphs } = require("./xml-text-replacer");
 const {
   replaceTextClusterValues,
   replaceTextClusters,
@@ -191,7 +191,7 @@ function replaceTableCell(xml, blockId, rowIndex, cellIndex, transform) {
     const cells = extractCells(rowXml);
     const cellXml = cells[cellIndex];
     if (!cellXml) return tableXml;
-    const nextCell = transform(cellXml);
+    const nextCell = removeEmptyParagraphs(transform(cellXml));
 
     let cellOccurrence = 1;
     for (let j = 0; j < cellIndex; j += 1) {
@@ -219,9 +219,10 @@ function replaceTableCell(xml, blockId, rowIndex, cellIndex, transform) {
 }
 
 /**
- * Replaces a run of consecutive cells in one row with a single tag in the
- * first cell and empty text in the remaining cells. Used for label/value
- * rows whose value spans multiple cells (e.g. "Lec: 0 | Lab: 3").
+ * Replaces a run of consecutive cells in one row with a single tag. The
+ * covered cells are merged into one cell (gridSpan) so the value keeps the
+ * original column width instead of wrapping inside a narrow cell, and empty
+ * paragraph shells left behind by tag replacement are removed.
  */
 function replaceTableCellRange(xml, blockId, rowIndex, cellIndex, cellEndIndex, value) {
   if (!Number.isInteger(rowIndex) || !Number.isInteger(cellIndex)) return xml;
@@ -233,20 +234,35 @@ function replaceTableCellRange(xml, blockId, rowIndex, cellIndex, cellEndIndex, 
     const end = Math.min(cellEndIndex, cells.length - 1);
     if (cellIndex > end) return tableXml;
 
-    let nextRow = rowXml;
-    for (let i = cellIndex; i <= end; i += 1) {
-      const cellXml = cells[i];
-      if (!cellXml) continue;
-      const nextCell =
-        i === cellIndex ? replaceTextRuns(cellXml, value) : replaceTextRuns(cellXml, "");
-      let occurrence = 1;
-      for (let j = cellIndex; j < i; j += 1) {
-        if (cells[j] === cellXml) occurrence += 1;
-      }
-      const at = nthIndexOf(nextRow, cellXml, occurrence);
-      if (at === -1) continue;
-      nextRow = `${nextRow.slice(0, at)}${nextCell}${nextRow.slice(at + cellXml.length)}`;
+    const spanCells = cells.slice(cellIndex, end + 1);
+    let gridSpan = 0;
+    for (const cellXml of spanCells) {
+      const match = cellXml.match(/<w:gridSpan\s+w:val="(\d+)"/);
+      gridSpan += match ? parseInt(match[1], 10) : 1;
     }
+
+    const taggedCell = removeEmptyParagraphs(replaceTextRuns(spanCells[0], value));
+    let mergedCell = taggedCell;
+    if (gridSpan > 1) {
+      if (mergedCell.includes("<w:gridSpan")) {
+        mergedCell = mergedCell.replace(
+          /<w:gridSpan\s+w:val="\d+"/,
+          `<w:gridSpan w:val="${gridSpan}"`,
+        );
+      } else {
+        mergedCell = mergedCell.replace(
+          "<w:tcPr>",
+          `<w:tcPr><w:gridSpan w:val="${gridSpan}"/>`,
+        );
+      }
+    }
+
+    const spanXml = spanCells.join("");
+    const spanAt = rowXml.indexOf(spanXml);
+    if (spanAt === -1) return tableXml;
+    const nextRow = `${rowXml.slice(0, spanAt)}${mergedCell}${rowXml.slice(
+      spanAt + spanXml.length,
+    )}`;
 
     let occurrence = 1;
     for (let i = 0; i < rowIndex; i += 1) {

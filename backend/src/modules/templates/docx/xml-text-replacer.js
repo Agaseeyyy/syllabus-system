@@ -224,6 +224,42 @@ function clusterHasText(cluster) {
   return cluster.some((token) => token.type === "text" && token.text.trim());
 }
 
+/**
+ * Removes paragraphs that have no visible text left after tag replacement.
+ * Word renders empty paragraph shells as blank lines, which inflates cell
+ * heights and misaligns tables (e.g. signature blocks), so they are dropped.
+ * Also strips list numbering from paragraphs that only carry loop tags so
+ * "{#classroom_policies}" does not render as "1. {#classroom_policies}".
+ */
+function removeEmptyParagraphs(xml) {
+  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, (paragraph) => {
+    const textContent = paragraph.replace(/<w:tab\s*\/>/g, "\t");
+    const texts = [...textContent.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
+    const visibleText = texts
+      .map((match) => match[1])
+      .join("")
+      .trim();
+
+    if (visibleText.length === 0) {
+      return "";
+    }
+
+    let result = paragraph;
+    result = result.replace(/<w:ind\b[^/]*\/>\s*/g, "");
+    result = stripLoopTagNumPr(result);
+    return result;
+  });
+}
+
+// Strip inherited Word list numbering (numPr) from loop control tags.
+function stripLoopTagNumPr(paragraph) {
+  const texts = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
+  const visibleText = texts.map((m) => m[1] ?? "").join("").trim();
+  const isLoopTagOnly = /^\{[#/]|^\{show_|^\{\/show_/.test(visibleText);
+  if (!isLoopTagOnly) return paragraph;
+  return paragraph.replace(/<w:numPr>[\s\S]*?<\/w:numPr>\s*/g, "");
+}
+
 function labelPrefixEnd(text) {
   const separator = text.indexOf(":");
   if (separator === -1) return -1;
@@ -267,6 +303,7 @@ function unescapeXml(str) {
 
 module.exports = {
   escapeXml,
+  removeEmptyParagraphs,
   replaceTextClusterAt,
   replaceTextClusters,
   replaceTextClusterValues,

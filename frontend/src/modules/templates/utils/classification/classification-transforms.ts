@@ -86,25 +86,32 @@ export function mergeEditedStructureIntoClassification(
     (classification.loops ?? []).map((loop) => [loop.name, loop]),
   );
 
+  const usedOriginals = new Map<string, number>();
+  const mergeVariable = (
+    variable: TemplateStructure["variables"][number],
+  ) => {
+    const originals = originalVariables.get(variable.name) ?? [];
+    const usedCount = usedOriginals.get(variable.name) ?? 0;
+    const original = originals[usedCount];
+    if (!original?.source) return null;
+    usedOriginals.set(variable.name, usedCount + 1);
+    return {
+      ...original,
+      name: variable.name,
+      locked: Boolean(variable.locked),
+      defaultOnly: variable.defaultOnly ?? original.defaultOnly,
+      richText: variable.richText ?? original.richText,
+      binding: variable.locked
+        ? original.binding || "locked_value"
+        : "user_input",
+    };
+  };
+
   return {
     ...classification,
-    variables: (structure.variables ?? []).flatMap((variable) => {
-      const originals = originalVariables.get(variable.name);
-      if (!originals) return [];
-
-      return originals
-        .filter((original) => original?.source)
-        .map((original) => ({
-          ...original,
-          name: variable.name,
-          locked: Boolean(variable.locked),
-          defaultOnly: variable.defaultOnly ?? original.defaultOnly,
-          richText: variable.richText ?? original.richText,
-          binding: variable.locked
-            ? original.binding || "locked_value"
-            : "user_input",
-        }));
-    }),
+    variables: (structure.variables ?? [])
+      .map(mergeVariable)
+      .filter((variable): variable is NonNullable<typeof variable> => variable !== null),
     loops: (structure.loops ?? []).flatMap((loop) => {
       const original = originalLoops.get(loop.name);
       if (!original?.source) return [];

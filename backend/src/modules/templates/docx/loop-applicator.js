@@ -5,7 +5,7 @@ const {
   replaceBlock,
   replaceNth,
 } = require("./block-utils");
-const { replaceTextRuns, escapeXml } = require("./xml-text-replacer");
+const { replaceTextRuns, escapeXml, removeEmptyParagraphs } = require("./xml-text-replacer");
 const { isTemplateControlField } = require("../structure/field-helpers");
 const { ROW_CONDITION_RULES } = require("../utils/constants");
 
@@ -364,43 +364,6 @@ function firstContentFieldName(loop) {
   return (loop.fields ?? []).find(
     (field) => field?.name && !String(field.name).startsWith("show_"),
   )?.name;
-}
-
-function removeEmptyParagraphs(xml) {
-  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, (paragraph) => {
-    const textContent = paragraph.replace(
-      /<w:tab\s*\/>/g,
-      "\t",
-    );
-    const texts = [...textContent.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
-    const visibleText = texts
-      .map((match) => match[1])
-      .join("")
-      .trim();
-
-    if (visibleText.length === 0) {
-      return "";
-    }
-
-    let result = paragraph;
-
-    result = result.replace(/<w:ind\b[^/]*\/>\s*/g, "");
-
-    result = stripLoopTagNumPr(result);
-
-    return result;
-  });
-}
-
-
-// Strip inherited Word list numbering (numPr) from loop control tags so
-// {#classroom_policies} doesn't render as "1. {#classroom_policies}" in Word.
-function stripLoopTagNumPr(paragraph) {
-  const texts = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)];
-  const visibleText = texts.map((m) => m[1] ?? "").join("").trim();
-  const isLoopTagOnly = /^\{[#/]|^\{show_|^\{\/show_/.test(visibleText);
-  if (!isLoopTagOnly) return paragraph;
-  return paragraph.replace(/<w:numPr>[\s\S]*?<\/w:numPr>\s*/g, "");
 }
 
 module.exports = {

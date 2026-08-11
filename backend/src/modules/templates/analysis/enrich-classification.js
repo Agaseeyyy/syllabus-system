@@ -1031,8 +1031,9 @@ function collapseAdjacentListLoops(result, semanticStructure) {
     }
 
     const heading = findSectionHeading(sections, rangeStart);
-    const baseName = heading
-      ? normalizeName(stripSectionMarker(heading)) || "section_content"
+    const cleanHeading = heading ? stripSectionMarker(heading).trim() : "";
+    const baseName = cleanHeading
+      ? normalizeName(cleanHeading) || "section_content"
       : "section_content";
     let name = baseName;
     let suffix = 2;
@@ -1044,7 +1045,7 @@ function collapseAdjacentListLoops(result, semanticStructure) {
 
     collapsedVariables.push({
       name,
-      label: heading || "Section Content",
+      label: cleanHeading || "Section Content",
       locked: false,
       richText: true,
       source: {
