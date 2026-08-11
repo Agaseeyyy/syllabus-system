@@ -1,5 +1,9 @@
 const { extractCells, extractRows, scanDocxBody } = require("./semantic-extractor");
-const { replaceBlock, replaceNth } = require("./block-utils");
+const {
+  replaceBlock,
+  replaceNth,
+  replaceScannedBlock,
+} = require("./block-utils");
 const { replaceTextRuns, escapeXml } = require("./xml-text-replacer");
 const { isTemplateControlField } = require("../structure/field-helpers");
 const { ROW_CONDITION_RULES } = require("../utils/constants");
@@ -215,13 +219,33 @@ function insertTagInCell(cellXml, tag, position) {
   return cellXml;
 }
 
-function insertFlatLoopTags(result, range, loopName, fieldName) {
-  const taggedValue = `{#${loopName}}{${fieldName}}{/${loopName}}`;
-  result = replaceNth(result, range[0].xml, replaceTextRuns(range[0].xml, taggedValue));
-  for (const block of range.slice(1)) {
-    result = replaceNth(result, block.xml, "");
+function insertFlatLoopTags(result, blocks, rangeStart, rangeEnd, loop) {
+  const names = (loop.fields ?? [])
+    .filter((field) => field?.name && !String(field.name).startsWith("show_"))
+    .map((field) => field.name);
+  if (names.length === 0) return result;
+
+  const taggedValue = `{#${loop.name}}${names.map((n) => `{${n}}`).join(" ")}{/${loop.name}}`;
+  const edits = [
+    {
+      index: rangeStart,
+      replacement: replaceTextRuns(blocks[rangeStart].xml, taggedValue),
+    },
+  ];
+  for (let i = rangeStart + 1; i <= rangeEnd; i += 1) {
+    edits.push({ index: i, replacement: "" });
   }
-  return result;
+
+  return applyEditsBottomUp(result, blocks, edits);
+}
+
+function applyEditsBottomUp(result, blocks, edits) {
+  let next = result;
+  const ordered = [...edits].sort((a, b) => b.index - a.index);
+  for (const edit of ordered) {
+    next = replaceScannedBlock(next, blocks, edit.index, edit.replacement);
+  }
+  return next;
 }
 
 function replaceBlockLoop(xml, loop) {
@@ -241,75 +265,65 @@ function replaceBlockLoop(xml, loop) {
   if (!fieldName) return xml;
 
   const nestedLoops = loop.nestedLoops ?? [];
-  let result = xml;
-
   if (nestedLoops.length === 0) {
-    return insertFlatLoopTags(result, range, loop.name, fieldName);
+    return insertFlatLoopTags(xml, blocks, startIndex, endIndex, loop);
   }
 
   const nested = nestedLoops[0];
   const childFieldName = firstContentFieldName(nested);
   if (!childFieldName) {
-    return insertFlatLoopTags(result, range, loop.name, fieldName);
+    return insertFlatLoopTags(xml, blocks, startIndex, endIndex, loop);
   }
 
-    const childStartIdx = range.findIndex(
-      (b) => b.blockId === nested.source?.startBlockId,
-    );
-    const childEndIdx = range.findIndex(
-      (b) => b.blockId === nested.source?.endBlockId,
-    );
+  const childStartIdx = range.findIndex(
+    (b) => b.blockId === nested.source?.startBlockId,
+  );
+  const childEndIdx = range.findIndex(
+    (b) => b.blockId === nested.source?.endBlockId,
+  );
 
-    if (childStartIdx === -1 || childEndIdx === -1) {
-      const taggedValue = `{#${loop.name}}{${fieldName}}{/${loop.name}}`;
-      result = replaceNth(
-        result,
-        range[0].xml,
-        replaceTextRuns(range[0].xml, taggedValue),
-      );
-      for (const block of range.slice(1)) {
-        result = replaceNth(result, block.xml, "");
-      }
-      return result;
+  if (childStartIdx === -1 || childEndIdx === -1) {
+    return insertFlatLoopTags(xml, blocks, startIndex, endIndex, loop);
+  }
+
+  const edits = [];
+  for (let i = 0; i < range.length; i++) {
+    const block = range[i];
+    const blockIndex = startIndex + i;
+    const inChildRange = i >= childStartIdx && i <= childEndIdx;
+
+    if (i === 0) {
+      const taggedValue = `{#${loop.name}}{${fieldName}}`;
+      edits.push({
+        index: blockIndex,
+        replacement: replaceTextRuns(block.xml, taggedValue),
+      });
+    } else if (i === childStartIdx) {
+      const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
+      const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+      const taggedBlock = block.xml.includes("</w:p>")
+        ? block.xml.replace("</w:p>", `${run}</w:p>`)
+        : block.xml;
+      edits.push({ index: blockIndex, replacement: taggedBlock });
+    } else if (i === childEndIdx) {
+      const tag = escapeXml(`{/${nested.name}}`);
+      const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+      const taggedBlock = block.xml.includes("</w:p>")
+        ? block.xml.replace("</w:p>", `${run}</w:p>`)
+        : block.xml;
+      edits.push({ index: blockIndex, replacement: taggedBlock });
+    } else if (i === range.length - 1) {
+      const taggedValue = `{/${loop.name}}`;
+      edits.push({
+        index: blockIndex,
+        replacement: replaceTextRuns(block.xml, taggedValue),
+      });
+    } else if (!inChildRange) {
+      edits.push({ index: blockIndex, replacement: "" });
     }
+  }
 
-    for (let i = 0; i < range.length; i++) {
-      const block = range[i];
-      const inChildRange = i >= childStartIdx && i <= childEndIdx;
-
-      if (i === 0) {
-        const taggedValue = `{#${loop.name}}{${fieldName}}`;
-        result = replaceNth(
-          result,
-          block.xml,
-          replaceTextRuns(block.xml, taggedValue),
-        );
-      } else if (i === childStartIdx) {
-        const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
-        const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
-        let taggedBlock = block.xml.includes("</w:p>")
-          ? block.xml.replace("</w:p>", `${run}</w:p>`)
-          : block.xml;
-        result = replaceNth(result, block.xml, taggedBlock);
-      } else if (i === childEndIdx) {
-        const tag = escapeXml(`{/${nested.name}}`);
-        const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
-        let taggedBlock = block.xml.includes("</w:p>")
-          ? block.xml.replace("</w:p>", `${run}</w:p>`)
-          : block.xml;
-        result = replaceNth(result, block.xml, taggedBlock);
-      } else if (i === range.length - 1) {
-        const taggedValue = `{/${loop.name}}`;
-        result = replaceNth(
-          result,
-          block.xml,
-          replaceTextRuns(block.xml, taggedValue),
-        );
-      } else if (!inChildRange) {
-        result = replaceNth(result, block.xml, "");
-      }
-    }
-  return result;
+  return applyEditsBottomUp(xml, blocks, edits);
 }
 
 function firstContentFieldName(loop) {

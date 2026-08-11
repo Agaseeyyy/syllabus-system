@@ -109,6 +109,7 @@ export function UploadTemplateDialog({
             formAction={actions.configureStructureAction}
             createdTemplateId={state.createdTemplateId}
             classification={state.classification}
+            analyzeError={state.analyzeError}
             totalVars={state.totalVars}
             totalLoops={state.totalLoops}
             totalLocked={state.totalLocked}

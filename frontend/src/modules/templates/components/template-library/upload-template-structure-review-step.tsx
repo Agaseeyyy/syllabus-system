@@ -21,6 +21,7 @@ export type UploadTemplateStructureReviewStepProps = {
   formAction: (formData: FormData) => void;
   createdTemplateId: string;
   classification: TemplateClassification | null;
+  analyzeError: string | null;
   totalVars: number;
   totalLoops: number;
   totalLocked: number;
@@ -36,6 +37,7 @@ export function UploadTemplateStructureReviewStep({
   formAction,
   createdTemplateId,
   classification,
+  analyzeError,
   totalVars,
   totalLoops,
   totalLocked,
@@ -70,6 +72,15 @@ export function UploadTemplateStructureReviewStep({
                 {totalLocked} locked
               </Badge>
             </div>
+          </div>
+        ) : null}
+
+        {analyzeError ? (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            <span className="min-w-0 flex-1">{analyzeError}</span>
           </div>
         ) : null}
 

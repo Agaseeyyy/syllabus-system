@@ -1,5 +1,5 @@
 const { extractCells, extractRows } = require("./semantic-extractor");
-const { replaceBlock, replaceNth } = require("./block-utils");
+const { nthIndexOf, replaceBlock, replaceNth } = require("./block-utils");
 const {
   replaceTextClusterValues,
   replaceTextClusters,
@@ -127,7 +127,19 @@ function replaceTableCell(xml, blockId, rowIndex, cellIndex, transform) {
     if (!cellXml) return tableXml;
     const nextCell = transform(cellXml);
     const nextRow = replaceNth(rowXml, cellXml, nextCell);
-    return replaceNth(tableXml, rowXml, nextRow);
+
+    // Tables can contain identical rows (e.g. repeated label/value pairs), so
+    // target the row by its position instead of the first XML match.
+    let occurrence = 1;
+    for (let i = 0; i < rowIndex; i += 1) {
+      if (rows[i] === rowXml) occurrence += 1;
+    }
+    const rowStart = nthIndexOf(tableXml, rowXml, occurrence);
+    if (rowStart === -1) return tableXml;
+
+    return `${tableXml.slice(0, rowStart)}${nextRow}${tableXml.slice(
+      rowStart + rowXml.length,
+    )}`;
   });
 }
 
