@@ -15,8 +15,23 @@ export function buildClassificationFromStructure(
   structure: TemplateStructure,
   lockedFields: Record<string, unknown>,
 ) {
+  // Same-named variables can accumulate when a structure is saved and
+  // recompiled repeatedly (e.g. course_name targeting both the title and
+  // the course info cell). Keep only one variable per exact source.
+  const seenSources = new Set<string>();
+  const variables = (structure.variables ?? []).filter((variable) => {
+    const source = variable.source;
+    const key =
+      typeof source === "object" && source !== null
+        ? JSON.stringify(source)
+        : variable.name;
+    if (seenSources.has(key)) return false;
+    seenSources.add(key);
+    return true;
+  });
+
   return {
-    variables: (structure.variables ?? []).map((variable) => ({
+    variables: variables.map((variable) => ({
       ...variable,
       locked: Boolean(variable.locked),
     })),
