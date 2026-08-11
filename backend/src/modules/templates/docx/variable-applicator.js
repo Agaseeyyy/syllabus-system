@@ -1,9 +1,15 @@
-const { extractCells, extractRows } = require("./semantic-extractor");
-const { nthIndexOf, replaceBlock, replaceNth } = require("./block-utils");
+const { extractCells, extractRows, scanDocxBody } = require("./semantic-extractor");
+const {
+  applyBlockEdits,
+  blankParagraph,
+  nthIndexOf,
+  replaceBlock,
+  replaceNth,
+} = require("./block-utils");
+const { replaceTextRuns } = require("./xml-text-replacer");
 const {
   replaceTextClusterValues,
   replaceTextClusters,
-  replaceTextRuns,
 } = require("./xml-text-replacer");
 
 function applyVariables(xml, variables) {
@@ -13,7 +19,21 @@ function applyVariables(xml, variables) {
   for (const variable of variables) {
     const source = variable.source;
     if (variable.defaultOnly) continue;
-    if (!variable.name || !source?.blockId) continue;
+    if (!variable.name || !source) continue;
+
+    // Section/range variable: replaces a whole block range with one tag
+    // (e.g. a categorized references section the user fills with rich text).
+    if (source.startBlockId && source.endBlockId) {
+      result = replaceBlockRange(
+        result,
+        source.startBlockId,
+        source.endBlockId,
+        `{${variable.name}}`,
+      );
+      continue;
+    }
+
+    if (!source.blockId) continue;
 
     const key = [
       source.blockId,
@@ -75,6 +95,23 @@ function applyVariables(xml, variables) {
         continue;
       }
 
+      const cellEndIndex = items[0]?.source?.cellEndIndex;
+      if (
+        uniqueNames.length === 1 &&
+        Number.isInteger(cellEndIndex) &&
+        cellEndIndex > source.cellIndex
+      ) {
+        result = replaceTableCellRange(
+          result,
+          source.blockId,
+          source.rowIndex,
+          source.cellIndex,
+          cellEndIndex,
+          tag,
+        );
+        continue;
+      }
+
       result =
         uniqueNames.length > 1
           ? replaceTableCellTextClusters(
@@ -96,6 +133,35 @@ function applyVariables(xml, variables) {
   }
 
   return result;
+}
+
+/**
+ * Replaces a whole block range (inclusive) with a single tag placed in the
+ * first block; every other block in the range is removed. Used for
+ * rich-text section variables.
+ */
+function replaceBlockRange(xml, startBlockId, endBlockId, value) {
+  const blocks = scanDocxBody(xml, { includeXml: true }).sections;
+  const startIndex = blocks.findIndex(
+    (block) => block.blockId === startBlockId,
+  );
+  const endIndex = blocks.findIndex((block) => block.blockId === endBlockId);
+  if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return xml;
+
+  const range = blocks.slice(startIndex, endIndex + 1);
+  if (range.some((block) => block.type !== "paragraph" || !block.xml)) return xml;
+
+  const edits = [
+    {
+      index: startIndex,
+      replacement: replaceTextRuns(blocks[startIndex].xml, value),
+    },
+  ];
+  for (let i = startIndex + 1; i <= endIndex; i += 1) {
+    edits.push({ index: i, replacement: blankParagraph(blocks[i].xml) });
+  }
+
+  return applyBlockEdits(xml, blocks, edits);
 }
 
 function replaceParagraphText(xml, blockId, value, options = {}) {
@@ -126,10 +192,62 @@ function replaceTableCell(xml, blockId, rowIndex, cellIndex, transform) {
     const cellXml = cells[cellIndex];
     if (!cellXml) return tableXml;
     const nextCell = transform(cellXml);
-    const nextRow = replaceNth(rowXml, cellXml, nextCell);
+
+    let cellOccurrence = 1;
+    for (let j = 0; j < cellIndex; j += 1) {
+      if (cells[j] === cellXml) cellOccurrence += 1;
+    }
+    const cellAt = nthIndexOf(rowXml, cellXml, cellOccurrence);
+    if (cellAt === -1) return tableXml;
+    const nextRow = `${rowXml.slice(0, cellAt)}${nextCell}${rowXml.slice(
+      cellAt + cellXml.length,
+    )}`;
 
     // Tables can contain identical rows (e.g. repeated label/value pairs), so
     // target the row by its position instead of the first XML match.
+    let occurrence = 1;
+    for (let i = 0; i < rowIndex; i += 1) {
+      if (rows[i] === rowXml) occurrence += 1;
+    }
+    const rowStart = nthIndexOf(tableXml, rowXml, occurrence);
+    if (rowStart === -1) return tableXml;
+
+    return `${tableXml.slice(0, rowStart)}${nextRow}${tableXml.slice(
+      rowStart + rowXml.length,
+    )}`;
+  });
+}
+
+/**
+ * Replaces a run of consecutive cells in one row with a single tag in the
+ * first cell and empty text in the remaining cells. Used for label/value
+ * rows whose value spans multiple cells (e.g. "Lec: 0 | Lab: 3").
+ */
+function replaceTableCellRange(xml, blockId, rowIndex, cellIndex, cellEndIndex, value) {
+  if (!Number.isInteger(rowIndex) || !Number.isInteger(cellIndex)) return xml;
+  return replaceBlock(xml, blockId, (tableXml) => {
+    const rows = extractRows(tableXml);
+    const rowXml = rows[rowIndex];
+    if (!rowXml) return tableXml;
+    const cells = extractCells(rowXml);
+    const end = Math.min(cellEndIndex, cells.length - 1);
+    if (cellIndex > end) return tableXml;
+
+    let nextRow = rowXml;
+    for (let i = cellIndex; i <= end; i += 1) {
+      const cellXml = cells[i];
+      if (!cellXml) continue;
+      const nextCell =
+        i === cellIndex ? replaceTextRuns(cellXml, value) : replaceTextRuns(cellXml, "");
+      let occurrence = 1;
+      for (let j = cellIndex; j < i; j += 1) {
+        if (cells[j] === cellXml) occurrence += 1;
+      }
+      const at = nthIndexOf(nextRow, cellXml, occurrence);
+      if (at === -1) continue;
+      nextRow = `${nextRow.slice(0, at)}${nextCell}${nextRow.slice(at + cellXml.length)}`;
+    }
+
     let occurrence = 1;
     for (let i = 0; i < rowIndex; i += 1) {
       if (rows[i] === rowXml) occurrence += 1;

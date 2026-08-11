@@ -25,6 +25,34 @@ function replaceScannedBlock(xml, blocks, blockIndex, replacement) {
   return `${xml.slice(0, start)}${replacement}${xml.slice(start + blockXml.length)}`;
 }
 
+/**
+ * Reduces a paragraph to an empty shell instead of removing it. Keeping the
+ * block preserves paragraph numbering in scanDocxBody, so block ids of later
+ * content stay valid no matter how many blocks were blanked before them.
+ */
+function blankParagraph(blockXml) {
+  return String(blockXml ?? "")
+    .replace(/<w:r\b[\s\S]*?<\/w:r>/g, "")
+    .replace(/<w:bookmarkStart\b[^>]*\/>/g, "")
+    .replace(/<w:bookmarkEnd\b[^>]*\/>/g, "")
+    .replace(/<w:proofErr\b[^>]*\/>/g, "")
+    .replace(/<w:numPr>[\s\S]*?<\/w:numPr>/g, "");
+}
+
+/**
+ * Applies a set of block edits against one scan of `xml`. Edits are applied
+ * in reverse document order so earlier string positions stay stable while
+ * later blocks are replaced or removed.
+ */
+function applyBlockEdits(xml, blocks, edits) {
+  let next = xml;
+  const ordered = [...edits].sort((a, b) => b.index - a.index);
+  for (const edit of ordered) {
+    next = replaceScannedBlock(next, blocks, edit.index, edit.replacement);
+  }
+  return next;
+}
+
 function nthIndexOf(source, search, n) {
   let index = -1;
   for (let i = 0; i < n; i += 1) {
@@ -52,9 +80,11 @@ function removeBlocks(xml, blockIds) {
     .map((block, index) => ({ block, index }))
     .filter(({ block }) => ids.has(block.blockId) && block.xml);
 
-  // Apply bottom-up so earlier string positions stay valid.
+  // Apply bottom-up so earlier string positions stay valid. Blocks are
+  // blanked, not deleted, so paragraph numbering (and later block ids)
+  // remains stable.
   for (const { block, index } of targets.reverse()) {
-    result = replaceScannedBlock(result, blocks, index, "");
+    result = replaceScannedBlock(result, blocks, index, blankParagraph(block.xml));
   }
 
   return result;
@@ -67,6 +97,8 @@ function replaceNth(source, search, replacement) {
 }
 
 module.exports = {
+  applyBlockEdits,
+  blankParagraph,
   nthIndexOf,
   removeBlocks,
   replaceBlock,

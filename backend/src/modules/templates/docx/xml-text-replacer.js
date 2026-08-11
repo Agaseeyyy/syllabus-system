@@ -228,6 +228,12 @@ function labelPrefixEnd(text) {
   const separator = text.indexOf(":");
   if (separator === -1) return -1;
 
+  // A real label prefix is short and contains no digits. Values like
+  // "Baluis – Tuesday, 8:00 AM" or "ITEC 321: Notes" would otherwise be
+  // mistaken for label/value pairs and only partially replaced.
+  const prefix = text.slice(0, separator);
+  if (prefix.length > 40 || /\d/.test(prefix)) return -1;
+
   let end = separator + 1;
   while (end < text.length && /\s/.test(text[end])) {
     end += 1;

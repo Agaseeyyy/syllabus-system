@@ -18,7 +18,10 @@ function generateTaggedStructure(classification) {
   return withStructureRenderingMetadata({
     variables: (classification.variables ?? [])
       .filter(
-        (variable) => !variable.defaultOnly && variable.source?.blockId,
+        (variable) =>
+          !variable.defaultOnly &&
+          (variable.source?.blockId ||
+            (variable.source?.startBlockId && variable.source?.endBlockId)),
       )
       .map((variable) => ({
         name: variable.name,

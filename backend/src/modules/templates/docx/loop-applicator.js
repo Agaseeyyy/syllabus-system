@@ -1,8 +1,9 @@
 const { extractCells, extractRows, scanDocxBody } = require("./semantic-extractor");
 const {
+  applyBlockEdits,
+  blankParagraph,
   replaceBlock,
   replaceNth,
-  replaceScannedBlock,
 } = require("./block-utils");
 const { replaceTextRuns, escapeXml } = require("./xml-text-replacer");
 const { isTemplateControlField } = require("../structure/field-helpers");
@@ -11,6 +12,7 @@ const { ROW_CONDITION_RULES } = require("../utils/constants");
 function applyLoops(xml, loops) {
   let result = xml;
   const blockLoops = [];
+  const loopsByTable = new Map();
 
   for (const loop of loops) {
     const tableBlockId = loop.source?.tableBlockId;
@@ -19,12 +21,40 @@ function applyLoops(xml, loops) {
     if (loop.defaultOnly) continue;
 
     if (tableBlockId && Number.isInteger(rowIndex)) {
-      result = replaceLoopRow(result, tableBlockId, rowIndex, loop);
+      if (!loopsByTable.has(tableBlockId)) {
+        loopsByTable.set(tableBlockId, []);
+      }
+      loopsByTable.get(tableBlockId).push(loop);
       continue;
     }
 
     if (loop.source?.startBlockId && loop.source?.endBlockId) {
       blockLoops.push(loop);
+    }
+  }
+
+  // A table can hold several sequential data blocks (e.g. program outcomes
+  // rows followed by course outcome rows). Process each table's loops from
+  // the highest row index down so earlier indices stay valid, and bound
+  // every loop to its own row block (ending at the next block's sub-header
+  // row) so the other blocks' rows survive.
+  for (const tableLoops of loopsByTable.values()) {
+    const sorted = [...tableLoops].sort(
+      (a, b) => b.source.templateRowIndex - a.source.templateRowIndex,
+    );
+    for (let i = 0; i < sorted.length; i += 1) {
+      const loop = sorted[i];
+      const blockEnd =
+        i === 0
+          ? undefined
+          : sorted[i - 1].source.templateRowIndex - 1;
+      result = replaceLoopRow(
+        result,
+        loop.source.tableBlockId,
+        loop.source.templateRowIndex,
+        loop,
+        blockEnd,
+      );
     }
   }
 
@@ -67,7 +97,7 @@ function replaceTableRows(tableXml, rows) {
   return `${tableXml.slice(0, firstRow)}${rows.join("")}${tableXml.slice(end)}`;
 }
 
-function replaceLoopRow(xml, blockId, rowIndex, loop) {
+function replaceLoopRow(xml, blockId, rowIndex, loop, blockEndRowIndex) {
   return replaceBlock(xml, blockId, (tableXml) => {
     const rows = extractRows(tableXml);
     const rowXml = rows[rowIndex];
@@ -96,7 +126,14 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
     if (fieldsByCell.size === 0) return tableXml;
 
     const applicableRules = getLoopConditionRules(loop);
-    const variantRows = findConditionVariantRows(rows, rowIndex, applicableRules);
+    const blockRows = Number.isInteger(blockEndRowIndex)
+      ? rows.slice(0, blockEndRowIndex)
+      : rows;
+    const variantRows = findConditionVariantRows(
+      blockRows,
+      rowIndex,
+      applicableRules,
+    );
 
     let nextRow = rowXml;
     const firstFieldCell = Math.min(...fieldsByCell.keys());
@@ -134,6 +171,12 @@ function replaceLoopRow(xml, blockId, rowIndex, loop) {
       keptRows.push(
         tagConditionRow(variant.rowXml, loop, variant.rule, fieldsByCell),
       );
+    }
+
+    // Preserve any rows that belong to later blocks (sub-headers and their
+    // data rows) instead of dropping the whole table tail.
+    if (blockEndRowIndex !== undefined && blockEndRowIndex < rows.length) {
+      keptRows.push(...rows.slice(blockEndRowIndex));
     }
 
     return replaceTableRows(tableXml, keptRows);
@@ -233,19 +276,10 @@ function insertFlatLoopTags(result, blocks, rangeStart, rangeEnd, loop) {
     },
   ];
   for (let i = rangeStart + 1; i <= rangeEnd; i += 1) {
-    edits.push({ index: i, replacement: "" });
+    edits.push({ index: i, replacement: blankParagraph(blocks[i].xml) });
   }
 
-  return applyEditsBottomUp(result, blocks, edits);
-}
-
-function applyEditsBottomUp(result, blocks, edits) {
-  let next = result;
-  const ordered = [...edits].sort((a, b) => b.index - a.index);
-  for (const edit of ordered) {
-    next = replaceScannedBlock(next, blocks, edit.index, edit.replacement);
-  }
-  return next;
+  return applyBlockEdits(result, blocks, edits);
 }
 
 function replaceBlockLoop(xml, loop) {
@@ -319,11 +353,11 @@ function replaceBlockLoop(xml, loop) {
         replacement: replaceTextRuns(block.xml, taggedValue),
       });
     } else if (!inChildRange) {
-      edits.push({ index: blockIndex, replacement: "" });
+      edits.push({ index: blockIndex, replacement: blankParagraph(block.xml) });
     }
   }
 
-  return applyEditsBottomUp(xml, blocks, edits);
+  return applyBlockEdits(xml, blocks, edits);
 }
 
 function firstContentFieldName(loop) {

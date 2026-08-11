@@ -12,7 +12,6 @@ const {
   uniqueFieldName,
   uniqueLoopName,
 } = require("./naming");
-const { isTableInstructionLoop } = require("../structure/rendering");
 
 function enrichClassification(result, semanticStructure) {
   pruneDuplicateLoops(result);
@@ -28,6 +27,9 @@ function enrichClassification(result, semanticStructure) {
   correctTemplateRowIndices(result, semanticStructure);
   pruneTableLoopsOverVariableRows(result, semanticStructure);
   pruneUnnamedColumnLoops(result);
+  addMissedRowBlockLoops(result, semanticStructure);
+  addMissedTableVariables(result, semanticStructure);
+  collapseAdjacentListLoops(result, semanticStructure);
   renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
@@ -143,14 +145,25 @@ function pruneDuplicateLoops(result) {
     if (!existing) {
       byTableBlock.set(tableBlockId, loop);
       kept.push(loop);
-    } else {
+      continue;
+    }
+
+    // A table can legitimately hold several sequential data blocks (e.g.
+    // program outcome rows followed by course outcome rows), so only treat
+    // loops anchored on the same prototype row as duplicates.
+    if (
+      existing.source?.templateRowIndex === loop.source?.templateRowIndex
+    ) {
       const moreFields =
         (loop.fields?.length ?? 0) > (existing.fields?.length ?? 0);
       if (moreFields) {
         kept.splice(kept.indexOf(existing), 1, loop);
         byTableBlock.set(tableBlockId, loop);
       }
+      continue;
     }
+
+    kept.push(loop);
   }
   result.loops = kept;
 }
@@ -693,6 +706,380 @@ function pruneUnnamedColumnLoops(result) {
   });
 }
 
+/**
+ * A table can contain several sequential data blocks with their own
+ * sub-header rows (e.g. a matrix with "Program Outcomes / Program
+ * Indicators" rows followed by "Course Outcomes / Course Indicators"
+ * rows). When a table loop exists but rows below it start a new block,
+ * create an additional loop for that block so its content is not deleted.
+ *
+ * A block boundary is only recognizable when the loop's fields do not
+ * cover every column: the uncovered columns act as label columns, and a
+ * row that fills them with new labels starts the next block.
+ */
+function addMissedRowBlockLoops(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const loopsByTable = new Map();
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId || !Number.isInteger(loop.source.templateRowIndex)) {
+      continue;
+    }
+    if (!loopsByTable.has(tableBlockId)) loopsByTable.set(tableBlockId, []);
+    loopsByTable.get(tableBlockId).push(loop);
+  }
+  if (loopsByTable.size === 0) return;
+
+  const additions = [];
+  for (const [tableBlockId, loops] of loopsByTable) {
+    const table = sections.find((section) => section.blockId === tableBlockId);
+    if (!table) continue;
+
+    const rows = table.fullRows ?? table.cellPreview ?? [];
+    const headerRow = rows[0];
+    if (!Array.isArray(headerRow)) continue;
+
+    const headerLabels = new Map(
+      headerRow
+        .map((cell, index) => [index, String(cell ?? "").trim()])
+        .filter(([, text]) => text.length > 0),
+    );
+
+    const existingRowStarts = new Set(
+      loops.map((loop) => loop.source.templateRowIndex),
+    );
+
+    for (const loop of loops) {
+      const rowIndex = loop.source.templateRowIndex;
+      const loopRow = rows[rowIndex];
+      if (!Array.isArray(loopRow)) continue;
+
+      // Value columns are the ones the loop tags; the rest are label
+      // columns. If every column is a value column there is no room for a
+      // sub-header row, so the table is a single block.
+      const valueColumns = new Set(
+        (loop.fields ?? [])
+          .map((field) => field.cellIndex)
+          .filter((cellIndex) => Number.isInteger(cellIndex)),
+      );
+      const labelColumns = [...headerLabels.keys()].filter(
+        (column) => !valueColumns.has(column),
+      );
+      if (labelColumns.length === 0) continue;
+
+      for (let r = rowIndex + 1; r < rows.length - 1; r += 1) {
+        const row = rows[r];
+        if (!Array.isArray(row)) continue;
+        const rowText = row.map((cell) => String(cell ?? "")).join(" ");
+        if (/care\s*week/i.test(rowText)) continue;
+
+        const rowLabels = labelColumns
+          .map((column) => String(row[column] ?? "").trim())
+          .filter((text) => text.length > 0);
+        if (rowLabels.length === 0) continue;
+
+        // The row is a sub-header only if it introduces labels that differ
+        // from the table header (a new block heading).
+        const sameAsHeader = labelColumns.every(
+          (column) =>
+            String(row[column] ?? "").trim() ===
+            (headerLabels.get(column) ?? ""),
+        );
+        if (sameAsHeader) continue;
+
+        const dataRow = rows[r + 1];
+        if (!Array.isArray(dataRow)) break;
+
+        const fields = [];
+        for (const column of labelColumns) {
+          const label = String(row[column] ?? "").trim();
+          if (!label || label.length > 40) continue;
+          const valueCell = String(dataRow[column + 1] ?? "").trim();
+          if (!valueCell) continue;
+          fields.push({
+            name: uniqueFieldName(
+              fields.map((f) => f.name),
+              normalizeName(label),
+            ),
+            label,
+            cellIndex: column + 1,
+            locked: false,
+            richText: true,
+          });
+        }
+        if (fields.length === 0) break;
+
+        const newRowStart = r + 1;
+        if (existingRowStarts.has(newRowStart)) break;
+
+        const firstLabel = String(row[labelColumns[0]] ?? "").trim();
+        additions.push({
+          name: uniqueLoopName(
+            result,
+            normalizeName(firstLabel || `${loop.name}_2`),
+          ),
+          label: firstLabel,
+          source: {
+            tableBlockId,
+            templateRowIndex: newRowStart,
+            loopOver: "row",
+          },
+          minRows: TEMPLATE_DEFAULT_MIN_ROWS,
+          maxRows: TEMPLATE_DEFAULT_MAX_ROWS,
+          fields,
+          reason: "Detected a second data block below the table loop row.",
+        });
+        break;
+      }
+    }
+  }
+
+  if (additions.length > 0) {
+    result.loops = [...(result.loops ?? []), ...additions];
+  }
+}
+
+/**
+ * Label/value tables (course information forms) can have rows the LLM
+ * missed. For every table that is not a loop table, detect rows shaped like
+ * [label, ":", value...] and add a variable for the value cells, plus rows
+ * where the label is followed by an empty value and the content sits in the
+ * next row (e.g. "COURSE DESCRIPTION" with the paragraph below it).
+ */
+function addMissedTableVariables(result, semanticStructure) {
+  const loopTables = new Set(
+    (result.loops ?? [])
+      .map((loop) => loop.source?.tableBlockId)
+      .filter(Boolean),
+  );
+  const sections = semanticStructure.sections ?? [];
+  const existingSources = new Set(
+    (result.variables ?? [])
+      .map((variable) => variable.source)
+      .filter(Boolean)
+      .map(
+        (source) => `${source.blockId}:${source.rowIndex}:${source.cellIndex}`,
+      ),
+  );
+
+  const additions = [];
+  const addVariable = (label, blockId, rowIndex, cellIndex, cellEndIndex) => {
+    const key = `${blockId}:${rowIndex}:${cellIndex}`;
+    if (existingSources.has(key)) return;
+    existingSources.add(key);
+    const name = uniqueFieldName(
+      [...(result.variables ?? []), ...additions].map((v) => v.name),
+      normalizeName(label),
+    );
+    additions.push({
+      name,
+      label,
+      locked: false,
+      richText: true,
+      source: {
+        blockId,
+        rowIndex,
+        cellIndex,
+        ...(Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex
+          ? { cellEndIndex }
+          : {}),
+      },
+      reason: "Detected a label/value row in a table.",
+    });
+  };
+
+  for (const section of sections) {
+    if (section.type !== "table" || loopTables.has(section.blockId)) continue;
+    const rows = section.fullRows ?? section.cellPreview ?? [];
+
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+      const row = rows[rowIndex];
+      if (!Array.isArray(row)) continue;
+
+      const nonEmpty = row
+        .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
+        .filter((cell) => cell.text.length > 0);
+      if (nonEmpty.length < 2) continue;
+
+      let colonIndex = nonEmpty.findIndex((cell) => cell.text === ":");
+      if (colonIndex === -1) {
+        colonIndex = nonEmpty.findIndex((cell) => cell.text.endsWith(":"));
+      }
+      if (colonIndex <= 0) continue;
+
+      const labelCell = nonEmpty[colonIndex - 1];
+      const label = labelCell.text.replace(/:+$/, "").trim();
+      if (!label || label.length > 60) continue;
+
+      const valueCells = nonEmpty
+        .slice(colonIndex + 1)
+        .filter((cell) => cell.text !== ":");
+      if (valueCells.length > 0) {
+        addVariable(
+          label,
+          section.blockId,
+          rowIndex,
+          valueCells[0].index,
+          valueCells[valueCells.length - 1].index,
+        );
+        continue;
+      }
+
+      // Label with an empty value: content may live in the next row
+      // (e.g. "COURSE DESCRIPTION" followed by a full-width paragraph).
+      const nextRow = rows[rowIndex + 1];
+      if (!Array.isArray(nextRow)) continue;
+      const nextNonEmpty = nextRow
+        .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
+        .filter((cell) => cell.text.length > 0);
+      if (nextNonEmpty.length === 0 || nextNonEmpty.length > 2) continue;
+      const contentCell = nextNonEmpty[0];
+      if (contentCell.text.length < 40) continue;
+      addVariable(label, section.blockId, rowIndex + 1, contentCell.index, undefined);
+    }
+  }
+
+  if (additions.length > 0) {
+    result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+const SECTION_MARKER_RE = /^(?:\d+\.|[IVXLC]+\.)\s+/;
+
+function hasSectionMarker(text) {
+  return SECTION_MARKER_RE.test(text.trim());
+}
+
+function stripSectionMarker(text) {
+  return text.trim().replace(SECTION_MARKER_RE, "");
+}
+
+/**
+ * Sections like "Suggested Additional References" often contain several
+ * short sub-lists (books, standards, databases, tools) that vary freely per
+ * course. Collapsing them into one rich-text variable lets users author the
+ * whole section with the editor's rich text/markdown support instead of
+ * rigid per-list loops. Adjacent list loops separated only by short heading
+ * paragraphs are merged into a single range variable.
+ */
+function collapseAdjacentListLoops(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((section) => section.blockId);
+
+  const listLoops = (result.loops ?? [])
+    .map((loop, index) => ({
+      loop,
+      index,
+      startIdx: sectionOrder.indexOf(loop.source?.startBlockId),
+      endIdx: sectionOrder.indexOf(loop.source?.endBlockId),
+    }))
+    .filter(
+      (entry) =>
+        entry.loop.source?.loopOver === "list" &&
+        entry.startIdx !== -1 &&
+        entry.endIdx !== -1 &&
+        entry.endIdx >= entry.startIdx,
+    )
+    .sort((a, b) => a.startIdx - b.startIdx);
+
+  if (listLoops.length < 2) return;
+
+  const groups = [];
+  let current = [listLoops[0]];
+  for (let i = 1; i < listLoops.length; i += 1) {
+    const prev = current[current.length - 1];
+    const next = listLoops[i];
+    const gapBlocks = sections.slice(prev.endIdx + 1, next.startIdx);
+    const cleanGap =
+      gapBlocks.length <= 8 &&
+      gapBlocks.every(
+        (section) =>
+          section.type === "paragraph" &&
+          (section.fullText ?? section.text ?? "").trim().length <= 80,
+      );
+    if (cleanGap) {
+      current.push(next);
+      continue;
+    }
+    groups.push(current);
+    current = [next];
+  }
+  groups.push(current);
+
+  const mergedGroups = groups.filter((group) => group.length >= 2);
+  if (mergedGroups.length === 0) return;
+
+  const usedNames = new Set((result.variables ?? []).map((v) => v.name));
+  const collapsedVariables = [];
+
+  for (const group of mergedGroups) {
+    const first = group[0];
+    const last = group[group.length - 1];
+
+    // Extend the range start backward over consecutive short sub-headings
+    // (e.g. "Books") so the whole section content is replaced by one tag.
+    let rangeStart = first.startIdx;
+    while (rangeStart > 0) {
+      const prev = sections[rangeStart - 1];
+      const text = (prev.fullText ?? prev.text ?? "").trim();
+      if (prev.type !== "paragraph" || !text || text.length > 40) break;
+      if (looksLikeHeading(text) && !hasSectionMarker(text)) {
+        rangeStart -= 1;
+        continue;
+      }
+      break;
+    }
+
+    const heading = findSectionHeading(sections, rangeStart);
+    const baseName = heading
+      ? normalizeName(stripSectionMarker(heading)) || "section_content"
+      : "section_content";
+    let name = baseName;
+    let suffix = 2;
+    while (usedNames.has(name)) {
+      name = `${baseName}_${suffix}`;
+      suffix += 1;
+    }
+    usedNames.add(name);
+
+    collapsedVariables.push({
+      name,
+      label: heading || "Section Content",
+      locked: false,
+      richText: true,
+      source: {
+        startBlockId: sections[rangeStart].blockId,
+        endBlockId: sections[last.endIdx].blockId,
+      },
+      reason: "Collapsed adjacent lists into one rich-text section field.",
+    });
+
+    const removed = new Set(group.map((entry) => entry.loop));
+    result.loops = (result.loops ?? []).filter((loop) => !removed.has(loop));
+  }
+
+  if (collapsedVariables.length > 0) {
+    result.variables = [...(result.variables ?? []), ...collapsedVariables];
+  }
+}
+
+function findSectionHeading(sections, fromIndex) {
+  for (
+    let index = fromIndex - 1;
+    index >= Math.max(0, fromIndex - 40);
+    index -= 1
+  ) {
+    const text = String(
+      sections[index]?.fullText ?? sections[index]?.text ?? "",
+    )
+      .trim();
+    if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
+    if (hasSectionMarker(text)) return text;
+    if (looksLikeHeading(text) && text.length > 8) return text;
+  }
+  return "";
+}
+
 function renameFieldsFromSubHeaders(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
   for (const loop of result.loops ?? []) {
@@ -735,7 +1122,7 @@ function renameFieldsFromSubHeaders(result, semanticStructure) {
         continue;
 
       const subCell = (subHeaderRow[field.cellIndex] || "").trim();
-      if (!subCell || subCell.length < 2) continue;
+      if (!subCell || subCell.length < 2 || subCell.length > 30) continue;
 
       const subName = normalizeName(subCell);
       const subLower = subCell.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -786,10 +1173,10 @@ function pruneUnavailableTableFields(result, semanticStructure) {
 function addRowConditionControlFields(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
   for (const loop of result.loops ?? []) {
-    if (!isTableInstructionLoop(loop)) continue;
-
     const tableBlockId = loop.source?.tableBlockId;
-    if (!tableBlockId) continue;
+    if (!tableBlockId || !Number.isInteger(loop.source.templateRowIndex)) {
+      continue;
+    }
 
     const table = sections.find(
       (section) => section.blockId === tableBlockId,

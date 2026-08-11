@@ -15,9 +15,32 @@ export function extractVariableDefaultValue(
     blockId?: string;
     rowIndex?: number;
     cellIndex?: number;
+    cellEndIndex?: number;
     clusterIndex?: number;
     clusterEndIndex?: number;
+    startBlockId?: string;
+    endBlockId?: string;
   };
+
+  // Section/range variable: join the block range's text as the default.
+  if (!sourceObj.blockId && sourceObj.startBlockId && sourceObj.endBlockId) {
+    const sections = semanticStructure.sections ?? [];
+    const start = sections.findIndex(
+      (item) => item.blockId === sourceObj.startBlockId,
+    );
+    const end = sections.findIndex(
+      (item) => item.blockId === sourceObj.endBlockId,
+    );
+    if (start !== -1 && end !== -1 && end >= start) {
+      const text = sections
+        .slice(start, end + 1)
+        .map((item) => item.fullText ?? item.text ?? "")
+        .filter(Boolean)
+        .join("\n");
+      return extractReadableValue(text, [variable.label, variable.name]);
+    }
+    return undefined;
+  }
 
   if (!sourceObj.blockId) return undefined;
 
@@ -46,7 +69,14 @@ export function extractVariableDefaultValue(
   ) {
     const rowIndex = sourceObj.rowIndex as number;
     const cellIndex = sourceObj.cellIndex as number;
-    const value = section.fullRows?.[rowIndex]?.[cellIndex];
+    const row = section.fullRows?.[rowIndex] ?? section.cellPreview?.[rowIndex];
+    const endIndex = Number.isInteger(sourceObj.cellEndIndex)
+      ? Math.min(sourceObj.cellEndIndex as number, (row?.length ?? cellIndex + 1) - 1)
+      : cellIndex;
+    const value = (row ?? [])
+      .slice(cellIndex, endIndex + 1)
+      .filter((cell) => typeof cell === "string" && cell.trim())
+      .join(" ");
     return extractReadableValue(value, [variable.label, variable.name]);
   }
 
