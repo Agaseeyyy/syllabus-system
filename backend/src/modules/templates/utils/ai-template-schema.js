@@ -93,6 +93,14 @@ function editableVariableNames(structure) {
     .map((v) => v.name);
 }
 
+function richTextVariableNames(structure) {
+  return new Set(
+    (structure.variables ?? [])
+      .filter((v) => v && !v.locked && v.richText)
+      .map((v) => v.name),
+  );
+}
+
 function editableLoops(structure) {
   return (structure.loops ?? []).flatMap((loop) => {
     const fields = (loop.fields ?? []).filter(
@@ -114,9 +122,13 @@ function editableLoops(structure) {
 
 function buildJsonShapeGuide(structure) {
   const lines = [];
+  const richText = richTextVariableNames(structure);
 
   for (const name of editableVariableNames(structure)) {
-    lines.push(`- "${name}" (string)`);
+    const htmlHint = richText.has(name)
+      ? ' (string, HTML — use <table><tr><th>/<td> for rubric or assessment tables)'
+      : " (string)";
+    lines.push(`- "${name}"${htmlHint}`);
   }
 
   for (const loop of editableLoops(structure)) {
@@ -302,4 +314,5 @@ module.exports = {
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
+  richTextVariableNames,
 };

@@ -11,6 +11,14 @@ function isParagraphNode(node) {
   return node?.nodeName === "w:p";
 }
 
+function isTableNode(node) {
+  return node?.nodeName === "w:tbl";
+}
+
+function isBlockNode(node) {
+  return isParagraphNode(node) || isTableNode(node);
+}
+
 function getParagraphProperties(paragraphNode) {
   for (const child of paragraphNode?.childNodes ?? []) {
     if (child.nodeName === "w:pPr") {
@@ -121,7 +129,7 @@ class RichTextRunsPlugin extends TemplatePlugin {
     const children = [...(parsedRoot.childNodes || [])];
     if (children.length === 0) return;
 
-    const isMultiBlock = children.every(isParagraphNode);
+    const isMultiBlock = children.every(isBlockNode);
 
     const runNode = officeMarkup.query.containingRunNode(tag.xmlTextNode);
     const baseRPr = runNode ? getRunProperties(runNode) : null;
@@ -132,6 +140,8 @@ class RichTextRunsPlugin extends TemplatePlugin {
 
       const pPr = getParagraphProperties(paragraphNode);
       for (const child of children) {
+        if (!isParagraphNode(child)) continue;
+
         if (pPr) {
           const existingPPr = getParagraphProperties(child);
           const merged = mergeParagraphProperties(pPr, existingPPr);

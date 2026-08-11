@@ -14,7 +14,7 @@ const MAX_TEXT_LENGTH = 60;
 
 const RICH_TEXT_RUNS_CONTENT_TYPE = "richTextRuns";
 
-const BLOCK_TAGS = new Set(["p", "ul", "ol", "h1", "h2", "h3", "h4", "blockquote"]);
+const BLOCK_TAGS = new Set(["p", "ul", "ol", "h1", "h2", "h3", "h4", "blockquote", "table"]);
 
 /**
  * Row condition rules — data-driven control field registry.

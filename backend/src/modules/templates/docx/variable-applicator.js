@@ -2,11 +2,16 @@ const { extractCells, extractRows, scanDocxBody } = require("./semantic-extracto
 const {
   applyBlockEdits,
   blankParagraph,
+  blankTable,
   nthIndexOf,
   replaceBlock,
   replaceNth,
 } = require("./block-utils");
-const { replaceTextRuns, removeEmptyParagraphs } = require("./xml-text-replacer");
+const {
+  replaceTextRuns,
+  removeEmptyParagraphs,
+  escapeXml,
+} = require("./xml-text-replacer");
 const {
   replaceTextClusterValues,
   replaceTextClusters,
@@ -19,21 +24,7 @@ function applyVariables(xml, variables) {
   for (const variable of variables) {
     const source = variable.source;
     if (variable.defaultOnly) continue;
-    if (!variable.name || !source) continue;
-
-    // Section/range variable: replaces a whole block range with one tag
-    // (e.g. a categorized references section the user fills with rich text).
-    if (source.startBlockId && source.endBlockId) {
-      result = replaceBlockRange(
-        result,
-        source.startBlockId,
-        source.endBlockId,
-        `{${variable.name}}`,
-      );
-      continue;
-    }
-
-    if (!source.blockId) continue;
+    if (!variable.name || !source?.blockId) continue;
 
     const key = [
       source.blockId,
@@ -136,32 +127,99 @@ function applyVariables(xml, variables) {
 }
 
 /**
- * Replaces a whole block range (inclusive) with a single tag placed in the
- * first block; every other block in the range is removed. Used for
- * rich-text section variables.
+ * Applies section/range variables (references, rubric sections) after all
+ * other variables and loops have been applied. Ranges may contain tables:
+ * the tag is placed in the first paragraph of the range (or in a new
+ * paragraph inserted before it when the range starts with a table), and the
+ * remaining blocks are blanked in place so block ids stay stable.
+ * Ranges are processed bottom-up so an inserted tag paragraph never shifts
+ * the ids of ranges still waiting to be applied.
  */
-function replaceBlockRange(xml, startBlockId, endBlockId, value) {
-  const blocks = scanDocxBody(xml, { includeXml: true }).sections;
-  const startIndex = blocks.findIndex(
-    (block) => block.blockId === startBlockId,
+function applyRangeVariables(xml, variables) {
+  const rangeVariables = (variables ?? []).filter(
+    (variable) =>
+      variable?.name &&
+      !variable.defaultOnly &&
+      variable.source?.startBlockId &&
+      variable.source?.endBlockId,
   );
-  const endIndex = blocks.findIndex((block) => block.blockId === endBlockId);
-  if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return xml;
+  if (rangeVariables.length === 0) return xml;
 
-  const range = blocks.slice(startIndex, endIndex + 1);
-  if (range.some((block) => block.type !== "paragraph" || !block.xml)) return xml;
+  const blocks = scanDocxBody(xml, { includeXml: true }).sections;
+  const position = (blockId) =>
+    blocks.findIndex((block) => block.blockId === blockId);
 
-  const edits = [
-    {
-      index: startIndex,
-      replacement: replaceTextRuns(blocks[startIndex].xml, value),
-    },
-  ];
-  for (let i = startIndex + 1; i <= endIndex; i += 1) {
-    edits.push({ index: i, replacement: blankParagraph(blocks[i].xml) });
+  let result = xml;
+  const ordered = [...rangeVariables].sort(
+    (a, b) =>
+      position(b.source.startBlockId) - position(a.source.startBlockId),
+  );
+
+  for (const variable of ordered) {
+    const startIndex = position(variable.source.startBlockId);
+    const endIndex = position(variable.source.endBlockId);
+    if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) continue;
+
+    result = replaceBlockRange(
+      result,
+      startIndex,
+      endIndex,
+      `{${variable.name}}`,
+    );
   }
 
-  return applyBlockEdits(xml, blocks, edits);
+  return result;
+}
+
+/**
+ * Replaces a whole block range (inclusive) with a single tag. The tag is
+ * placed in the first block when it is a paragraph; otherwise a new tag
+ * paragraph is inserted before the range. Every other block in the range is
+ * blanked in place (paragraphs and tables become empty shells).
+ */
+function replaceBlockRange(xml, startIndex, endIndex, value) {
+  const blocks = scanDocxBody(xml, { includeXml: true }).sections;
+  const range = blocks.slice(startIndex, endIndex + 1);
+
+  let result = xml;
+  if (blocks[startIndex].type !== "paragraph") {
+    result = insertTagParagraph(result, blocks, startIndex, value);
+  }
+
+  const edits = [];
+  for (let i = startIndex; i <= endIndex; i += 1) {
+    const block = blocks[i];
+    if (!block?.xml) continue;
+    if (i === startIndex && block.type === "paragraph") {
+      edits.push({
+        index: i,
+        replacement: replaceTextRuns(block.xml, value),
+      });
+    } else if (block.type === "table") {
+      edits.push({ index: i, replacement: blankTable(block.xml) });
+    } else {
+      edits.push({ index: i, replacement: blankParagraph(block.xml) });
+    }
+  }
+
+  return applyBlockEdits(result, blocks, edits);
+}
+
+function insertTagParagraph(xml, blocks, blockIndex, value) {
+  const blockXml = blocks[blockIndex]?.xml;
+  if (!blockXml) return xml;
+
+  let occurrence = 1;
+  for (let i = 0; i < blockIndex; i += 1) {
+    if (blocks[i]?.xml === blockXml) occurrence += 1;
+  }
+  const at = nthIndexOf(xml, blockXml, occurrence);
+  if (at === -1) return xml;
+
+  const run = `<w:p><w:pPr/><w:r><w:t xml:space="preserve">${escapeXml(
+    value,
+  )}</w:t></w:r></w:p>`;
+  return `${xml.slice(0, at)}${run}${xml.slice(at)}`;
 }
 
 function replaceParagraphText(xml, blockId, value, options = {}) {
@@ -296,5 +354,6 @@ function replaceTableCellTextClusterValues(xml, blockId, rowIndex, cellIndex, va
 }
 
 module.exports = {
+  applyRangeVariables,
   applyVariables,
 };

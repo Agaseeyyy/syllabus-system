@@ -4,7 +4,7 @@ const PizZip = require("pizzip");
 const { removeBlocks } = require("./block-utils");
 const { applyLoops } = require("./loop-applicator");
 const { generateTaggedStructure } = require("./structure");
-const { applyVariables } = require("./variable-applicator");
+const { applyVariables, applyRangeVariables } = require("./variable-applicator");
 const { escapeXml } = require("./xml-text-replacer");
 const { TEMPLATE_COMPILED_SUFFIX } = require("../utils/constants");
 
@@ -23,6 +23,7 @@ async function applyTagsToDocx(filePath, classification) {
   xml = normalizeSignatureBlockAlignment(xml, colPositions);
   xml = removeBlocks(xml, classification.removeBlocks ?? []);
   xml = applyLoops(xml, classification.loops ?? []);
+  xml = applyRangeVariables(xml, classification.variables ?? []);
 
   zip.file("word/document.xml", xml);
   return zip.generate({ type: "nodebuffer" });

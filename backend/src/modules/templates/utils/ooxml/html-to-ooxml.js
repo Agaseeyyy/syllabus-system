@@ -4,6 +4,7 @@ const { escXml } = require('./xml-escape');
 const { inlineNodesToOoxml } = require('./inline-renderer');
 const { paragraphToOoxml } = require('./paragraph-renderer');
 const { bulletItemToOoxml, numberedItemToOoxml } = require('./list-renderer');
+const { tableToOoxml } = require('./table-renderer');
 const { getTransformersForField } = require('./field-transformer-registry');
 const { BLOCK_TAGS } = require("../constants");
 
@@ -76,6 +77,9 @@ function htmlToRawXml(html, options = {}) {
     } else if (['h1', 'h2', 'h3', 'h4'].includes(tag)) {
       const level = tag.replace('h', '');
       xmlParts.push(paragraphToOoxml($, el, `Heading${level}`));
+
+    } else if (tag === 'table') {
+      xmlParts.push(tableToOoxml($, el));
 
     } else {
       const text = $(el).text();

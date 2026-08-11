@@ -4,6 +4,10 @@ import { useEffect } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
 import {
   Bold,
   Italic,
@@ -13,6 +17,8 @@ import {
   Outdent,
   RemoveFormatting,
   Strikethrough,
+  Table2,
+  Trash2,
   UnderlineIcon,
 } from "lucide-react";
 import { IndentParagraph } from "./tiptap-indent-extension";
@@ -57,6 +63,15 @@ export function RichTextEditor({
         maxIndent: 8,
         minIndent: 0,
       }),
+      Table.configure({
+        resizable: true,
+        HTMLAttributes: {
+          class: "border-collapse table-fixed",
+        },
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Placeholder.configure({
         placeholder,
       }),
@@ -186,6 +201,56 @@ export function RichTextEditor({
           disabled={disabled}
         >
           <Outdent data-icon="inline-start" />
+        </Button>
+
+        <Separator orientation="vertical" className="h-6" />
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+              .run()
+          }
+          disabled={disabled}
+          aria-label="Insert table"
+          title="Insert table"
+        >
+          <Table2 data-icon="inline-start" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => editor.chain().focus().addRowAfter().run()}
+          disabled={disabled || !editor.isActive("table")}
+          title="Add row"
+        >
+          <span className="text-xs font-semibold">+Row</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => editor.chain().focus().addColumnAfter().run()}
+          disabled={disabled || !editor.isActive("table")}
+          title="Add column"
+        >
+          <span className="text-xs font-semibold">+Col</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => editor.chain().focus().deleteTable().run()}
+          disabled={disabled || !editor.isActive("table")}
+          title="Delete table"
+        >
+          <Trash2 data-icon="inline-start" />
         </Button>
 
         <Separator orientation="vertical" className="h-6" />

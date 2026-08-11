@@ -48,6 +48,7 @@ CRITICAL OUTPUT RULES:
 - Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
 - ANTI-REPETITION: Do NOT repeat sentences, phrases, or objectives. Keep learning objectives, course content, and activities short, distinct, and progressive across weeks. Do not copy-paste lines.
 - CONCISENESS: Keep all text fields (especially references and grading system descriptions) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line. Note: this rule does NOT apply to Course Requirement descriptions — they must follow the length rule below.
+- RICH TEXT FIELDS: Fields marked as "HTML" in the OUTPUT JSON SHAPE may contain HTML. For assessment/rubric sections, generate a proper HTML table: <table><tr><th>...</th></tr><tr><td>...</td></tr></table> with real criteria rows and point/rating columns. Keep cells short.
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.

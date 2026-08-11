@@ -30,6 +30,7 @@ function enrichClassification(result, semanticStructure) {
   addMissedRowBlockLoops(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
+  collapseTableSections(result, semanticStructure);
   renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
@@ -1079,6 +1080,113 @@ function findSectionHeading(sections, fromIndex) {
     if (looksLikeHeading(text) && text.length > 8) return text;
   }
   return "";
+}
+
+/**
+ * Sections like "Course Assessment Measures" hold highly dynamic content
+ * (rubric tables whose number and layout vary per course) that cannot be
+ * modeled as fixed loops. Consecutive content tables under one section
+ * heading collapse into a single rich-text variable so users author the
+ * whole section (including tables) in the rich text editor.
+ *
+ * Only tables that look like dynamic content qualify: at least four rows,
+ * at least one long cell, and no label/colon/value form structure (which
+ * keeps course information tables static).
+ */
+function collapseTableSections(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const loopTables = new Set(
+    (result.loops ?? [])
+      .map((loop) => loop.source?.tableBlockId)
+      .filter(Boolean),
+  );
+
+  const isContentTable = (section) => {
+    if (section.type !== "table" || loopTables.has(section.blockId)) {
+      return false;
+    }
+    const rows = section.fullRows ?? section.cellPreview ?? [];
+    if (rows.length < 4) return false;
+
+    let longCells = 0;
+    for (const row of rows) {
+      for (const cell of row ?? []) {
+        const text = String(cell ?? "").trim();
+        if (text.length >= 40) longCells += 1;
+        // Label/value form tables (course information) have dedicated
+        // ":" cells; a colon inside a content cell ("Manuscript: Chapter 4")
+        // is not a form marker.
+        if (text === ":") {
+          return false;
+        }
+      }
+    }
+    return longCells > 0;
+  };
+
+  const entries = sections
+    .map((section, index) => ({ section, index }))
+    .filter(({ section }) => isContentTable(section));
+  if (entries.length === 0) return;
+
+  // Group consecutive content tables separated only by short paragraphs.
+  const groups = [];
+  let current = [entries[0]];
+  for (let i = 1; i < entries.length; i += 1) {
+    const prev = current[current.length - 1];
+    const next = entries[i];
+    const gapBlocks = sections.slice(prev.index + 1, next.index);
+    const cleanGap =
+      gapBlocks.length <= 8 &&
+      gapBlocks.every(
+        (section) =>
+          section.type === "paragraph" &&
+          (section.fullText ?? section.text ?? "").trim().length <= 80,
+      );
+    if (cleanGap) {
+      current.push(next);
+      continue;
+    }
+    groups.push(current);
+    current = [next];
+  }
+  groups.push(current);
+
+  const usedNames = new Set((result.variables ?? []).map((v) => v.name));
+  const collapsed = [];
+
+  for (const group of groups) {
+    const first = group[0];
+    const last = group[group.length - 1];
+    const heading = findSectionHeading(sections, first.index);
+    const cleanHeading = heading ? stripSectionMarker(heading).trim() : "";
+    const baseName = cleanHeading
+      ? normalizeName(cleanHeading) || "section_content"
+      : "section_content";
+    let name = baseName;
+    let suffix = 2;
+    while (usedNames.has(name)) {
+      name = `${baseName}_${suffix}`;
+      suffix += 1;
+    }
+    usedNames.add(name);
+
+    collapsed.push({
+      name,
+      label: cleanHeading || "Section Content",
+      locked: false,
+      richText: true,
+      source: {
+        startBlockId: first.section.blockId,
+        endBlockId: last.section.blockId,
+      },
+      reason: "Collapsed dynamic content tables into one rich-text section field.",
+    });
+  }
+
+  if (collapsed.length > 0) {
+    result.variables = [...(result.variables ?? []), ...collapsed];
+  }
 }
 
 function renameFieldsFromSubHeaders(result, semanticStructure) {

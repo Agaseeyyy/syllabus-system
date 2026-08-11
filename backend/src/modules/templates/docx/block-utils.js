@@ -40,6 +40,14 @@ function blankParagraph(blockXml) {
 }
 
 /**
+ * Reduces a table to an empty shell (grid and properties, no rows) instead
+ * of removing it, so table ids of later content stay valid.
+ */
+function blankTable(tblXml) {
+  return String(tblXml ?? "").replace(/<w:tr\b[\s\S]*?<\/w:tr>/g, "");
+}
+
+/**
  * Applies a set of block edits against one scan of `xml`. Edits are applied
  * in reverse document order so earlier string positions stay stable while
  * later blocks are replaced or removed.
@@ -99,6 +107,7 @@ function replaceNth(source, search, replacement) {
 module.exports = {
   applyBlockEdits,
   blankParagraph,
+  blankTable,
   nthIndexOf,
   removeBlocks,
   replaceBlock,
