@@ -9,12 +9,8 @@ backend/src/shared/lib/db/generated
 shared/dist
 .env
 .env.*
-!.env.docker.example
 frontend/public/pdfjs
 *.log
-Dockerfile
-Dockerfile.dev
-docker-compose*.yml
 .agents
 .agents/
 .codex
@@ -28,7 +24,7 @@ docker-compose*.yml
 .worktrees
 docs
 *.md
-!README*.md
+!docker/README.md
 test-results
 playwright-report
 blob-report

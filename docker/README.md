@@ -3,17 +3,27 @@
 Run the full stack (Postgres + backend + frontend) in containers with hot
 reload, without installing Node, pnpm, or `nub` on the host.
 
-## Prerequisites
+## Layout
 
-- Docker with Compose v2 (Docker Desktop or `docker compose` plugin)
-- A copy of this repo (clone or copy the folder)
+The compose file follows the Docker default name and lives at the repo
+root, so plain `docker compose` commands work with no extra flags:
+
+- `docker-compose.yml` — services (Postgres + app)
+- `docker/Dockerfile.dev` — dev image (Node 22, pnpm, LibreOffice, Chromium libs)
+- `docker/docker-entrypoint.sh` — bootstrap + dev server launcher
+- `docker/postgres-init.sql` — enables `vector` and `pg_trgm` extensions
+- `.env.example` — environment template
+- `docker/README.md` — this file
+
+`.dockerignore` and `.gitattributes` also live at the repo root (Docker
+and git require them there).
 
 ## Setup
 
-1. Create your env file from the template:
+1. Create your env file at the repo root from the template:
 
    ```bash
-   cp .env.docker.example .env
+   cp .env.example .env
    ```
 
 2. Fill in at minimum:
@@ -22,13 +32,13 @@ reload, without installing Node, pnpm, or `nub` on the host.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (OAuth sign-in)
    - `LLM_API_KEY` / `LLM_PROVIDER` / `LLM_MODEL` / `CUSTOM_BASE_URL` (AI)
 
-   Database settings are provided by the compose file; leave
-   `DATABASE_URL` commented in `.env`.
+   Database settings are provided by `docker-compose.yml`; leave `DATABASE_URL`
+   commented in `.env`.
 
 ## Run
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+docker compose up -d --build
 ```
 
 First build installs dependencies, generates the Prisma client, and builds
@@ -43,7 +53,7 @@ Code changes on the host hot-reload into the containers (source is bind
 mounted). `node_modules`, the Next build dir, and the generated Prisma
 client live in named volumes so host filesystem state does not interfere.
 
-The database uses the `pgvector/pgvector:pg16` image because the schema
+The database uses the `pgvector/pgvector:pg18` image (matching the local PostgreSQL 18.4) because the schema
 has `vector(384)` embedding columns. The init script
 `docker/postgres-init.sql` enables the `vector` and `pg_trgm` extensions
 on first boot.
@@ -60,14 +70,32 @@ binary on first launch). Book sync is off by default
 The embedding model (`all-MiniLM-L6-v2`) downloads from Hugging Face on
 first use and runs locally via onnxruntime (no external service).
 
+## Rebuilding in dev
+
+Source files hot-reload automatically. For generated artifacts:
+
+```bash
+# Prisma schema changed: regenerate client + sync DB
+docker compose exec app \
+  sh -c "cd /app/backend && pnpm exec prisma generate && pnpm exec prisma db push"
+
+# Shared workspace package changed
+docker compose exec app pnpm --filter shared build
+
+# Or just restart the container (entrypoint re-runs all of the above)
+docker compose restart app
+
+# Dependencies / Dockerfile changed
+docker compose up -d --build
+```
+
 ## Ports
 
 If the host already runs Postgres, Next, or the backend on the default
 ports, override them without editing the file:
 
 ```bash
-DB_PORT=5433 APP_PORT=3001 BACKEND_PORT=5001 \
-  docker compose -f docker-compose.dev.yml up --build
+DB_PORT=5433 APP_PORT=3001 BACKEND_PORT=5001 docker compose up -d --build
 ```
 
 `FRONTEND_URL`, `BETTER_AUTH_URL`, and `NEXT_PUBLIC_API_URL` follow
@@ -77,16 +105,16 @@ DB_PORT=5433 APP_PORT=3001 BACKEND_PORT=5001 \
 
 ```bash
 # Stop containers (data volume persists)
-docker compose -f docker-compose.dev.yml down
+docker compose down
 
 # Stop and wipe the Postgres data volume
-docker compose -f docker-compose.dev.yml down -v
+docker compose down -v
 
 # Rebuild after dependency changes
-docker compose -f docker-compose.dev.yml up --build
+docker compose up -d --build
 
 # Follow logs
-docker compose -f docker-compose.dev.yml logs -f app
+docker compose logs -f app
 ```
 
 ## Notes

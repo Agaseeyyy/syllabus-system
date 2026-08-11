@@ -2,7 +2,7 @@ name: syllabus-system-dev
 
 services:
   db:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg18
     restart: unless-stopped
     environment:
       POSTGRES_USER: syllabus
@@ -11,7 +11,7 @@ services:
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/001-extensions.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U syllabus -d syllabus"]
@@ -22,7 +22,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile.dev
+      dockerfile: docker/Dockerfile.dev
     restart: unless-stopped
     depends_on:
       db:
@@ -30,7 +30,7 @@ services:
     environment:
       DATABASE_URL: postgresql://syllabus:syllabus@db:5432/syllabus
       HOST: "0.0.0.0"
-      PORT: "5000"
+      BACKEND_PORT: "5000"
       FRONTEND_URL: "http://localhost:${APP_PORT:-3000}"
       BETTER_AUTH_URL: "http://localhost:${APP_PORT:-3000}"
       NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_PORT:-5000}"

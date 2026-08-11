@@ -40,4 +40,6 @@ itec321.txt
 .plan.md
 tests/*
 
+.files/
+
 # Local docker compose override
