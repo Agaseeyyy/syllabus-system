@@ -65,7 +65,9 @@ export function UploadTemplateDialog({
       <DialogContent
         className={cn(
           "flex flex-col",
-          state.step === 1 ? "sm:max-w-lg!" : "sm:max-w-5xl!",
+          state.step === 1
+            ? "sm:max-w-lg!"
+            : "sm:max-w-5xl! max-h-[calc(100svh-2rem)] overflow-hidden",
         )}
       >
         <DialogHeader>

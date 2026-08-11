@@ -48,8 +48,11 @@ export function UploadTemplateStructureReviewStep({
   const previewState = configState ?? initialStructure;
 
   return (
-    <div className="grid gap-6">
-      <form action={formAction} className="flex flex-col gap-4 max-h-[80svh] overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+      <form
+        action={formAction}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden"
+      >
         {classification ? (
           <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
             <Brain className="size-4 text-primary shrink-0" />
@@ -85,7 +88,7 @@ export function UploadTemplateStructureReviewStep({
           />
         ) : null}
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button type="button" variant="outline" onClick={onSkip}>
             Skip (Manual)
           </Button>
@@ -93,12 +96,14 @@ export function UploadTemplateStructureReviewStep({
         </DialogFooter>
       </form>
 
-      <TemplatePreviewPane
-        templateId={createdTemplateId}
-        structure={previewState.structure}
-        lockedFields={previewState.lockedFields}
-        defaultFields={previewState.defaultFields}
-      />
+      <div className="shrink-0">
+        <TemplatePreviewPane
+          templateId={createdTemplateId}
+          structure={previewState.structure}
+          lockedFields={previewState.lockedFields}
+          defaultFields={previewState.defaultFields}
+        />
+      </div>
     </div>
   );
 }
