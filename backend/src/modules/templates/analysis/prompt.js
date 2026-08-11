@@ -18,6 +18,8 @@ Rules:
 - Preserve complex static formatted blocks in the DOCX by default. Do not turn vision/mission/policy/objective text or other static formatted prose into locked fields unless the document clearly expects that content to be replaced.
 - If a line or table cell contains both a visible label and a value, target only the replaceable value. Preserve labels, numbering, punctuation, tabs, and surrounding static text.
 - For every suggested variable, include a source pointing to the exact paragraph or table cell.
+  Use source.blockId for both: paragraph ids ("p_12") and table ids ("tbl_3"). For table cells
+  also set rowIndex and cellIndex. Do not use tableBlockId for variables.
 - For every table loop, include the table block ID and one prototype row index.
 - For every list or paragraph/content loop, you MUST include startBlockId, endBlockId, and loopOver. Use the startBlockId and endBlockId values provided in the listGroups data — do not guess or omit them.
 - If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.

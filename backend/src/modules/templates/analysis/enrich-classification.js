@@ -21,10 +21,13 @@ function enrichClassification(result, semanticStructure) {
   resolveDuplicateVariableNames(result, semanticStructure);
   addMissedTableLoops(result, semanticStructure);
   addMissedListLoops(result, semanticStructure);
+  snapListLoopsToListGroups(result, semanticStructure);
   nestChildListLoops(result, semanticStructure);
   mergeSplitListLoops(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   correctTemplateRowIndices(result, semanticStructure);
+  pruneTableLoopsOverVariableRows(result, semanticStructure);
+  pruneUnnamedColumnLoops(result);
   renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
@@ -329,6 +332,83 @@ function nestChildListLoops(result, semanticStructure) {
 
 
 /**
+ * The LLM sometimes guesses block ranges for list loops instead of reusing the
+ * listGroups values provided in the document map (e.g. it can span a whole
+ * section instead of one list). Snap every block loop onto the detected list
+ * group that best matches its range, and drop loops whose range cannot map to
+ * a list and crosses non-paragraph content (the tag applicator cannot wrap
+ * mixed paragraph/table ranges).
+ */
+function snapListLoopsToListGroups(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((s) => s.blockId);
+  const groups = semanticStructure.listGroups ?? [];
+  if (groups.length === 0) return;
+
+  const kept = [];
+  for (const loop of result.loops ?? []) {
+    const source = loop.source;
+    if (!source?.startBlockId || !source?.endBlockId) {
+      kept.push(loop);
+      continue;
+    }
+
+    const startIdx = sectionOrder.indexOf(source.startBlockId);
+    const endIdx = sectionOrder.indexOf(source.endBlockId);
+    const target =
+      groups.find((group) => group.startBlockId === source.startBlockId) ??
+      pickContainedListGroup(groups, sectionOrder, startIdx, endIdx, source.startBlockId);
+
+    if (target) {
+      source.startBlockId = target.startBlockId;
+      source.endBlockId = target.endBlockId;
+      kept.push(loop);
+      continue;
+    }
+
+    if (
+      startIdx !== -1 &&
+      endIdx !== -1 &&
+      endIdx >= startIdx &&
+      sections.slice(startIdx, endIdx + 1).some((s) => s.type !== "paragraph")
+    ) {
+      continue;
+    }
+
+    kept.push(loop);
+  }
+
+  result.loops = kept;
+}
+
+function pickContainedListGroup(groups, sectionOrder, startIdx, endIdx, startBlockId) {
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) return null;
+
+  const contained = groups
+    .map((group) => ({
+      group,
+      start: sectionOrder.indexOf(group.startBlockId),
+      end: sectionOrder.indexOf(group.endBlockId),
+    }))
+    .filter(
+      (entry) =>
+        entry.start !== -1 &&
+        entry.end !== -1 &&
+        entry.start >= startIdx &&
+        entry.end <= endIdx,
+    );
+
+  if (contained.length === 0) return null;
+  if (contained.length === 1) return contained[0].group;
+
+  return contained.sort((a, b) => {
+    const distA = Math.abs(a.start - startIdx);
+    const distB = Math.abs(b.start - startIdx);
+    return distA - distB || b.end - a.end;
+  })[0].group;
+}
+
+/**
  * Adjacent list loops with the same Word numId and a gap ≤ 5 paragraphs between
  * them likely come from a single list that the AI model split across a heading.
  * Merge them back into one loop covering the full range so the compiled DOCX
@@ -565,6 +645,52 @@ function correctTemplateRowIndices(result, semanticStructure) {
       loop.source.templateRowIndex = idx;
     }
   }
+}
+
+/**
+ * A table loop replaces the prototype row and deletes every row below it.
+ * If the LLM also placed standalone variables in rows at or below the loop
+ * row of the same table, the loop would silently destroy those fields, so
+ * drop the loop and keep the table static.
+ */
+function pruneTableLoopsOverVariableRows(result) {
+  const rowsByTable = new Map();
+  for (const variable of result.variables ?? []) {
+    const source = variable.source;
+    if (!source?.blockId || !source.blockId.startsWith("tbl_")) continue;
+    if (!Number.isInteger(source.rowIndex)) continue;
+    if (!rowsByTable.has(source.blockId)) rowsByTable.set(source.blockId, []);
+    rowsByTable.get(source.blockId).push(source.rowIndex);
+  }
+  if (rowsByTable.size === 0) return;
+
+  result.loops = (result.loops ?? []).filter((loop) => {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) return true;
+    const rows = rowsByTable.get(tableBlockId);
+    if (!rows?.length) return true;
+    const rowIndex = loop.source?.templateRowIndex;
+    if (!Number.isInteger(rowIndex)) return true;
+    return !rows.some((row) => row >= rowIndex);
+  });
+}
+
+/**
+ * When the LLM cannot map a table's columns it falls back to generated
+ * `column_N` field names. A loop whose fields are mostly unnamed is not
+ * usable as repeatable data (the system cannot bind values to it), and
+ * wrapping the table would delete its static rows. Keep such tables static.
+ */
+function pruneUnnamedColumnLoops(result) {
+  result.loops = (result.loops ?? []).filter((loop) => {
+    const fields = loop.fields ?? [];
+    if (fields.length < 2) return true;
+
+    const unnamed = fields.filter((field) =>
+      /^column_\d+$/.test(String(field.name ?? "")),
+    ).length;
+    return unnamed < 2 || unnamed / fields.length < 0.5;
+  });
 }
 
 function renameFieldsFromSubHeaders(result, semanticStructure) {

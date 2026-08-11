@@ -19,6 +19,7 @@ function normalizeClassification(aiResult) {
         ...variable,
         name: normalizeName(variable.name),
         locked: Boolean(variable.locked),
+        source: normalizeVariableSource(variable.source),
       }))
       .filter((variable) => variable.name),
     loops: (aiResult.loops ?? [])
@@ -43,6 +44,27 @@ function normalizeClassification(aiResult) {
           field.name && field.value && !isTemplatePlaceholder(field.value),
       ),
   };
+}
+
+/**
+ * LLM output can address a variable's location two ways: paragraph sources
+ * use `source.blockId` ("p_12"), table-cell sources use `source.tableBlockId`
+ * ("tbl_3") plus `rowIndex`/`cellIndex`. The tag applicator and structure
+ * builder only read `source.blockId`, so unify both shapes here.
+ */
+function normalizeVariableSource(source) {
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    return source;
+  }
+
+  const next = { ...source };
+  if (!next.blockId && next.tableBlockId) {
+    next.blockId = next.tableBlockId;
+  }
+  if (!Number.isInteger(next.rowIndex) && Number.isInteger(next.templateRowIndex)) {
+    next.rowIndex = next.templateRowIndex;
+  }
+  return next;
 }
 
 function normalizeLoopFields(loop) {
