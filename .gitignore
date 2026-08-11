@@ -42,4 +42,4 @@ tests/*
 
 .files/
 
-# Local docker compose override
+.pnpm-store/

@@ -23,6 +23,7 @@ RUN apt-get update \
 
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
+ENV PNPM_STORE_DIR=/pnpm/store
 RUN corepack enable
 
 WORKDIR /app
