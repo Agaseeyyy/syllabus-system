@@ -196,7 +196,10 @@ function replaceBlockRange(xml, startIndex, endIndex, value) {
         replacement: replaceTextRuns(block.xml, value),
       });
     } else if (block.type === "table") {
-      edits.push({ index: i, replacement: blankTable(block.xml) });
+      // Remove the table entirely. A blanked table keeps its borders and
+      // renders as an empty box in Word; collapsing the range already moves
+      // its content into the rich-text tag, so the shell is dead weight.
+      edits.push({ index: i, replacement: "" });
     } else {
       edits.push({ index: i, replacement: blankParagraph(block.xml) });
     }
