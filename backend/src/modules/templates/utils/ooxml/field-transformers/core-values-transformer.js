@@ -49,7 +49,8 @@ function transformCoreValuesHtml(html) {
   // Case 2: a single <p> element containing <br/> line breaks.
   // Split it into separate paragraphs so indentation can be applied per line.
   const $ = cheerio.load(`<div>${html}</div>`, { xmlMode: false });
-  const children = $('div').children().toArray();
+  const wrapper = $('div')[0]; // first div is our wrapper, before user content
+  const children = $(wrapper).children().toArray();
   const isSingleP = children.length === 1 && children[0].name?.toLowerCase() === 'p';
   if (!isSingleP) return html;
 
