@@ -1,5 +1,8 @@
 function replaceTextRuns(xml, value, options = {}) {
-  const tag = escapeXml(value);
+  // Loop/condition tags ({#loop[loopOver:"row"]}…) are template directives,
+  // not user content, so their option quotes must not be XML-escaped (an
+  // escaped &quot; breaks easy-template-x tag-option parsing).
+  const tag = options.escape === false ? String(value) : escapeXml(value);
   const matches = [...xml.matchAll(/<w:t\b([^>]*)>([\s\S]*?)<\/w:t>/g)];
   if (matches.length > 0) {
     if (options.preserveLabel) {

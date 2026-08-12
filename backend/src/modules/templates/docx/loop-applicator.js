@@ -5,7 +5,7 @@ const {
   replaceBlock,
   replaceNth,
 } = require("./block-utils");
-const { replaceTextRuns, escapeXml, removeEmptyParagraphs } = require("./xml-text-replacer");
+const { replaceTextRuns, removeEmptyParagraphs } = require("./xml-text-replacer");
 const { isTemplateControlField } = require("../structure/field-helpers");
 const { ROW_CONDITION_RULES } = require("../utils/constants");
 
@@ -34,28 +34,15 @@ function applyLoops(xml, loops) {
   }
 
   // A table can hold several sequential data blocks (e.g. program outcomes
-  // rows followed by course outcome rows). Process each table's loops from
-  // the highest row index down so earlier indices stay valid, and bound
-  // every loop to its own row block (ending at the next block's sub-header
-  // row) so the other blocks' rows survive.
+  // rows followed by course outcome rows), each owned by one loop. Process
+  // each table's loops together in a single pass so we can decide, for every
+  // source row, whether it survives — without the index-shift hazards of
+  // editing the table iteratively.
   for (const tableLoops of loopsByTable.values()) {
     const sorted = [...tableLoops].sort(
       (a, b) => b.source.templateRowIndex - a.source.templateRowIndex,
     );
-    for (let i = 0; i < sorted.length; i += 1) {
-      const loop = sorted[i];
-      const blockEnd =
-        i === 0
-          ? undefined
-          : sorted[i - 1].source.templateRowIndex - 1;
-      result = replaceLoopRow(
-        result,
-        loop.source.tableBlockId,
-        loop.source.templateRowIndex,
-        loop,
-        blockEnd,
-      );
-    }
+    result = collapseTableLoops(result, sorted);
   }
 
   blockLoops
@@ -97,90 +84,188 @@ function replaceTableRows(tableXml, rows) {
   return `${tableXml.slice(0, firstRow)}${rows.join("")}${tableXml.slice(end)}`;
 }
 
-function replaceLoopRow(xml, blockId, rowIndex, loop, blockEndRowIndex) {
+function firstCellText(rowXml) {
+  const cells = extractCells(rowXml);
+  if (cells.length === 0) return "";
+  // Trim the leading row/tc markup and collapse whitespace in cell 0.
+  return (cells[0].replace(/<[^>]+>/g, " ").match(/\S+/g) || []).join(" ").trim();
+}
+
+// Keep a sub-header row's structural cells (its first-cell block label and
+// any column titles) but blank the loop's field cells, since those hold one
+// course's sample data that must not freeze into the compiled template.
+function blankDataCells(rowXml, blankCells) {
+  const cells = extractCells(rowXml);
+  let nextRow = rowXml;
+  cells.forEach((cellXml, cellIndex) => {
+    if (!blankCells.includes(cellIndex)) return;
+    const blanked = replaceTextRuns(cellXml, "");
+    nextRow = replaceNth(nextRow, cellXml, blanked);
+  });
+  return nextRow;
+}
+
+// Collapse every loop on a single table into its final row set in one pass.
+// A loop owns rows [blockHeader .. templateRowIndex], where blockHeader is the
+// nearest preceding row whose first cell is non-empty (a section/column
+// header). All other source rows are static sample content from the original
+// course and must not freeze into every compiled copy — they are dropped so
+// the template stays flexible for any course. Each loop tags its template row
+// with the {#loop}/{loop} wrapper around the field cells.
+function collapseTableLoops(xml, loops) {
+  const blockId = loops[0].source.tableBlockId;
   return replaceBlock(xml, blockId, (tableXml) => {
     const rows = extractRows(tableXml);
-    const rowXml = rows[rowIndex];
-    if (!rowXml) return tableXml;
+    if (rows.length === 0) return tableXml;
 
-    const cells = extractCells(rowXml);
-    if (cells.length === 0) return tableXml;
+    // Decide which source rows survive: the union of [header..template] for
+    // every loop on the table. A header row keeps its structural cells
+    // (its first-cell block label and any column titles); only the loop's
+    // field cells hold one course's sample data and must be blanked so the
+    // template stays flexible.
+    const keep = new Set();
+    const taggedRows = new Map(); // rowIndex -> { loop, fieldsByCell, cells }
+    const headerRows = new Set();
+    const headerBlankCells = new Map(); // headerRow -> [cellIndex, ...]
 
-    const gridToRaw = buildGridToRawMapping(cells);
-    const fieldsByCell = new Map();
-    for (const field of loop.fields ?? []) {
-      if (
-        !field?.name ||
-        isTemplateControlField(field.name) ||
-        !Number.isInteger(field.cellIndex) ||
-        field.cellIndex < 0
-      ) {
-        continue;
-      }
-      const rawIdx = gridToRaw[field.cellIndex];
-      if (rawIdx === undefined || rawIdx >= cells.length) continue;
-      if (!fieldsByCell.has(rawIdx)) {
-        fieldsByCell.set(rawIdx, `{${field.name}}`);
-      }
-    }
-    if (fieldsByCell.size === 0) return tableXml;
+    for (const loop of loops) {
+      const rowIndex = loop.source.templateRowIndex;
+      const rowXml = rows[rowIndex];
+      if (!rowXml) continue;
 
-    const applicableRules = getLoopConditionRules(loop);
-    const blockRows = Number.isInteger(blockEndRowIndex)
-      ? rows.slice(0, blockEndRowIndex)
-      : rows;
-    const variantRows = findConditionVariantRows(
-      blockRows,
-      rowIndex,
-      applicableRules,
-    );
+      const cells = extractCells(rowXml);
+      if (cells.length === 0) continue;
 
-    let nextRow = rowXml;
-    const firstFieldCell = Math.min(...fieldsByCell.keys());
-    const lastFieldCell = Math.max(...fieldsByCell.keys());
-    const hasVariants = variantRows.length > 0;
-    const complementField = applicableRules[0]?.complement;
-
-    cells.forEach((cellXml, cellIndex) => {
-      let value = fieldsByCell.get(cellIndex) ?? "";
-      if (cellIndex === firstFieldCell) {
-        if (hasVariants && complementField) {
-          value = `{#${loop.name}}{#${complementField}}${value}`;
-        } else {
-          value = `{#${loop.name}}${value}`;
+      const gridToRaw = buildGridToRawMapping(cells);
+      const fieldsByCell = new Map();
+      const fieldCells = [];
+      for (const field of loop.fields ?? []) {
+        if (
+          !field?.name ||
+          isTemplateControlField(field.name) ||
+          !Number.isInteger(field.cellIndex) ||
+          field.cellIndex < 0
+        ) {
+          continue;
+        }
+        const rawIdx = gridToRaw[field.cellIndex];
+        if (rawIdx === undefined || rawIdx >= cells.length) continue;
+        if (!fieldsByCell.has(rawIdx)) {
+          fieldsByCell.set(rawIdx, `{${field.name}}`);
+          fieldCells.push(rawIdx);
         }
       }
-      if (cellIndex === lastFieldCell) {
-        if (hasVariants && complementField) {
-          value = `${value}{/${complementField}}`;
-        } else {
-          value = `${value}{/${loop.name}}`;
-        }
-      }
-      if (!value) return;
+      if (fieldsByCell.size === 0) continue;
 
-      const taggedCell = replaceTextRuns(cellXml, value);
-      const cleanedCell = removeEmptyParagraphs(taggedCell);
-      nextRow = replaceNth(nextRow, cellXml, cleanedCell);
-    });
-
-    const keptRows = rows.slice(0, rowIndex);
-    keptRows.push(nextRow);
-
-    for (const variant of variantRows) {
-      keptRows.push(
-        tagConditionRow(variant.rowXml, loop, variant.rule, fieldsByCell),
+      // Care-week conditional: a row below the template matching the
+      // "care week" pattern becomes an optional variant row. When present,
+      // the loop is wrapped in {#show_care_week}…{/show_care_week} so the
+      // renderer can show/hide the whole block per row type.
+      const applicableRules = getLoopConditionRules(loop);
+      const complementField = applicableRules[0]?.complement;
+      const variantRows = findConditionVariantRows(
+        rows,
+        rowIndex,
+        applicableRules,
       );
+      const hasVariants = variantRows.length > 0;
+      const variantInfo = hasVariants
+        ? { rule: variantRows[0].rule, rowXml: variantRows[0].rowXml }
+        : null;
+
+      // Block header = nearest preceding row with a non-empty first cell.
+      let headerRow = -1;
+      for (let r = rowIndex - 1; r >= 0; r -= 1) {
+        if (firstCellText(rows[r])) {
+          headerRow = r;
+          break;
+        }
+      }
+
+      const start = headerRow >= 0 ? headerRow : rowIndex;
+      for (let r = start; r <= rowIndex; r += 1) keep.add(r);
+      if (headerRow >= 0) {
+        headerRows.add(headerRow);
+        // The header row's field cells carry the example; blank those only.
+        const prev = headerBlankCells.get(headerRow) ?? [];
+        headerBlankCells.set(headerRow, [...new Set([...prev, ...fieldCells])]);
+      }
+      if (variantInfo) keep.add(rows.indexOf(variantInfo.rowXml));
+      taggedRows.set(rowIndex, {
+        loop,
+        fieldsByCell,
+        cells,
+        hasVariants,
+        complementField,
+        variantRowXml: variantInfo?.rowXml,
+        variantRule: variantInfo?.rule,
+      });
     }
 
-    // Preserve any rows that belong to later blocks (sub-headers and their
-    // data rows) instead of dropping the whole table tail.
-    if (blockEndRowIndex !== undefined && blockEndRowIndex < rows.length) {
-      keptRows.push(...rows.slice(blockEndRowIndex));
+    if (keep.size === 0) return tableXml;
+
+    const keptRows = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      if (!keep.has(i)) continue;
+      const tagged = taggedRows.get(i);
+      if (tagged) {
+        keptRows.push(tagLoopTemplateRow(rows[i], tagged));
+        if (tagged.variantRowXml) {
+          keptRows.push(
+            tagConditionRow(
+              tagged.variantRowXml,
+              tagged.loop,
+              tagged.variantRule,
+              tagged.fieldsByCell,
+            ),
+          );
+        }
+      } else if (headerRows.has(i)) {
+        keptRows.push(blankDataCells(rows[i], headerBlankCells.get(i) ?? []));
+      } else {
+        keptRows.push(rows[i]);
+      }
     }
 
     return replaceTableRows(tableXml, keptRows);
   });
+}
+
+function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, complementField }) {
+  let nextRow = rowXml;
+  const firstFieldCell = Math.min(...fieldsByCell.keys());
+  const lastFieldCell = Math.max(...fieldsByCell.keys());
+  const applicableRules = getLoopConditionRules(loop);
+  complementField = complementField ?? applicableRules[0]?.complement;
+
+  cells.forEach((cellXml, cellIndex) => {
+    let value = fieldsByCell.get(cellIndex) ?? "";
+    if (cellIndex === firstFieldCell) {
+      // loopOver:"row" forces row repetition even when every field lands in
+      // a single column (both tags then sit in the same cell, which
+      // easy-template-x would otherwise treat as in-cell content repetition).
+      const open = `{#${loop.name}[loopOver:"row"]}`;
+      if (hasVariants && complementField) {
+        value = `${open}{#${complementField}}${value}`;
+      } else {
+        value = `${open}${value}`;
+      }
+    }
+    if (cellIndex === lastFieldCell) {
+      if (hasVariants && complementField) {
+        value = `${value}{/${complementField}}`;
+      } else {
+        value = `${value}{/${loop.name}}`;
+      }
+    }
+    if (!value) return;
+
+    const taggedCell = replaceTextRuns(cellXml, value, { escape: false });
+    const cleanedCell = removeEmptyParagraphs(taggedCell);
+    nextRow = replaceNth(nextRow, cellXml, cleanedCell);
+  });
+
+  return nextRow;
 }
 
 function getLoopConditionRules(loop) {
@@ -219,7 +304,7 @@ function tagConditionRow(rowXml, loop, rule, fieldsByCell) {
     let cell = cellXml;
 
     if (fieldsByCell.has(cellIndex) && !cellIsMerged(cellXml)) {
-      cell = replaceTextRuns(cellXml, fieldsByCell.get(cellIndex));
+      cell = replaceTextRuns(cellXml, fieldsByCell.get(cellIndex), { escape: false });
       cell = removeEmptyParagraphs(cell);
     }
 
@@ -243,8 +328,7 @@ function cellIsMerged(cellXml) {
 }
 
 function insertTagInCell(cellXml, tag, position) {
-  const escapedTag = escapeXml(tag);
-  const run = `<w:r><w:t xml:space="preserve">${escapedTag}</w:t></w:r>`;
+  const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
 
   if (position === "start") {
     const match = cellXml.match(/<w:p\b[^>]*>/);
@@ -272,7 +356,7 @@ function insertFlatLoopTags(result, blocks, rangeStart, rangeEnd, loop) {
   const edits = [
     {
       index: rangeStart,
-      replacement: replaceTextRuns(blocks[rangeStart].xml, taggedValue),
+      replacement: replaceTextRuns(blocks[rangeStart].xml, taggedValue, { escape: false }),
     },
   ];
   for (let i = rangeStart + 1; i <= rangeEnd; i += 1) {
@@ -330,17 +414,17 @@ function replaceBlockLoop(xml, loop) {
       const taggedValue = `{#${loop.name}}{${fieldName}}`;
       edits.push({
         index: blockIndex,
-        replacement: replaceTextRuns(block.xml, taggedValue),
+        replacement: replaceTextRuns(block.xml, taggedValue, { escape: false }),
       });
     } else if (i === childStartIdx) {
-      const tag = escapeXml(`{#${nested.name}}{${childFieldName}}`);
+      const tag = `{#${nested.name}}{${childFieldName}}`;
       const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
       const taggedBlock = block.xml.includes("</w:p>")
         ? block.xml.replace("</w:p>", `${run}</w:p>`)
         : block.xml;
       edits.push({ index: blockIndex, replacement: taggedBlock });
     } else if (i === childEndIdx) {
-      const tag = escapeXml(`{/${nested.name}}`);
+      const tag = `{/${nested.name}}`;
       const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
       const taggedBlock = block.xml.includes("</w:p>")
         ? block.xml.replace("</w:p>", `${run}</w:p>`)
@@ -350,7 +434,7 @@ function replaceBlockLoop(xml, loop) {
       const taggedValue = `{/${loop.name}}`;
       edits.push({
         index: blockIndex,
-        replacement: replaceTextRuns(block.xml, taggedValue),
+        replacement: replaceTextRuns(block.xml, taggedValue, { escape: false }),
       });
     } else if (!inChildRange) {
       edits.push({ index: blockIndex, replacement: blankParagraph(block.xml) });
@@ -368,4 +452,5 @@ function firstContentFieldName(loop) {
 
 module.exports = {
   applyLoops,
+  collapseTableLoops,
 };

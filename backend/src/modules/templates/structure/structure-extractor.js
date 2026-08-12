@@ -54,7 +54,10 @@ async function extractTemplateStructure(filePath) {
 }
 
 function extractLoopSpans(text) {
-  const tagRegex = /\{([#/])([\w]+)\}/g;
+  // The loop name may carry easy-template-x tag options, e.g.
+  // {#loopName[loopOver:"row"]}. Match up to an optional [..] option block
+  // and the closing brace so tagged loops are detected regardless of options.
+  const tagRegex = /\{([#/])([\w]+)(?:\[[^\]]*\])?\}/g;
   const stack = [];
   const spans = [];
   let match;
