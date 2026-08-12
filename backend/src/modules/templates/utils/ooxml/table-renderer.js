@@ -60,21 +60,22 @@ function cellContentToOoxml($, cell, isHeader) {
     return `<w:p>${headerRunProperties(isHeader)}${runs}</w:p>`;
   }
 
+  const render = (xml) => (isHeader ? boldParagraph(xml) : xml);
   return children
     .map((el) => {
       const tag = el.name?.toLowerCase();
       if (tag === "p") {
-        return paragraphToOoxml($, el, null, headerParagraphProperties(isHeader));
+        return render(paragraphToOoxml($, el, null, headerParagraphProperties(isHeader)));
       }
       if (tag === "ul") {
         return $("li", el)
-          .map((_, li) => paragraphToOoxml($, li, "ListBullet"))
+          .map((_, li) => render(paragraphToOoxml($, li, "ListBullet")))
           .get()
           .join("");
       }
       if (tag === "ol") {
         return $("li", el)
-          .map((i, li) => paragraphToOoxml($, li, `ListNumber`))
+          .map((i, li) => render(paragraphToOoxml($, li, `ListNumber`)))
           .get()
           .join("");
       }
@@ -86,6 +87,33 @@ function cellContentToOoxml($, cell, isHeader) {
         : "";
     })
     .join("");
+}
+
+function boldParagraph(paragraphXml) {
+  if (paragraphXml.includes("<w:b/>")) return paragraphXml;
+
+  // Add <w:b/> to the paragraph's first run, merging with an existing rPr.
+  const runMatch = paragraphXml.match(/<w:r\b[^>]*>/);
+  if (!runMatch) return paragraphXml;
+
+  const openTag = runMatch[0];
+  let nextRuns = paragraphXml.slice(runMatch.index + openTag.length);
+  const rPrMatch = nextRuns.match(/^<w:rPr>([\s\S]*?)<\/w:rPr>/);
+  if (rPrMatch) {
+    const merged = `<w:rPr>${rPrMatch[1]}<w:b/></w:rPr>`;
+    return (
+      paragraphXml.slice(0, runMatch.index) +
+      openTag +
+      merged +
+      nextRuns.slice(rPrMatch[0].length)
+    );
+  }
+  return (
+    paragraphXml.slice(0, runMatch.index) +
+    openTag +
+    "<w:rPr><w:b/></w:rPr>" +
+    nextRuns
+  );
 }
 
 function headerRunProperties(isHeader) {

@@ -39,12 +39,18 @@ function htmlToRawXml(html, options = {}) {
   const rawHtml = applyBeforeHtmlTransformers(fieldName, html);
   const $ = cheerio.load(`<div>${rawHtml}</div>`, { xmlMode: false });
   const divEl = $('div')[0];
-  const children = $('div').children().toArray();
+  const children = $(divEl).children().toArray();
 
   // No block elements — return raw runs. The RichTextRunsPlugin replaces the
   // containing <w:r> run, preserving the host paragraph's pPr (numbering,
   // indentation, table-cell context) while avoiding nested runs.
-  const hasBlockElements = children.some((el) => BLOCK_TAGS.has(el.name?.toLowerCase()));
+  const hasBlockElements = children.some((el) => {
+    const tag = el.name?.toLowerCase();
+    if (BLOCK_TAGS.has(tag)) return true;
+    // Tiptap wraps tables in a <div class="tableWrapper"> container.
+    if (tag === "div" && $("table", el).length > 0) return true;
+    return false;
+  });
   if (!hasBlockElements) {
     const runs = inlineNodesToOoxml($, divEl);
     return { _type: 'richTextRuns', xml: runs.join('') };
@@ -80,6 +86,19 @@ function htmlToRawXml(html, options = {}) {
 
     } else if (tag === 'table') {
       xmlParts.push(tableToOoxml($, el));
+
+    } else if (tag === 'div') {
+      // Tiptap wraps tables in a <div class="tableWrapper"> container.
+      if ($('table', el).length > 0) {
+        $('table', el).each((_, tableEl) => {
+          xmlParts.push(tableToOoxml($, tableEl));
+        });
+      } else {
+        const text = $(el).text();
+        if (text.trim()) {
+          xmlParts.push(`<w:p><w:r><w:t>${escXml(text)}</w:t></w:r></w:p>`);
+        }
+      }
 
     } else {
       const text = $(el).text();
