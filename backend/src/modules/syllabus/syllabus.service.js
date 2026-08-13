@@ -448,16 +448,19 @@ async function generateSyllabusPdfPreview(id, contents, user) {
 }
 
 async function deleteSyllabus({ ids }) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new AppError("Syllabus ids must be a non-empty array", 400);
+  }
+
+  // Activity logs cascade-delete via the FK's ON DELETE CASCADE, so a single
+  // deleteMany is enough. Rows whose syllabus is missing are simply skipped.
   const deleted = await prisma.syllabus.deleteMany({
     where: {
       id: {
-        in: [...ids],
+        in: ids,
       },
     },
   });
-
-  if (deleted.count === 0)
-    throw new AppError("No syllabus found to delete", 404);
 
   return deleted;
 }

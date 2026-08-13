@@ -168,7 +168,7 @@ model Syllabus {
 model ActivityLogs {
   id         String   @id @default(cuid())
   syllabusId String
-  syllabus   Syllabus @relation("SyllabusActivityLogs", fields: [syllabusId], references: [id])
+  syllabus   Syllabus @relation("SyllabusActivityLogs", fields: [syllabusId], references: [id], onDelete: Cascade)
 
   actorId String
   actor   User   @relation("ActorActivityLogs", fields: [actorId], references: [id])
