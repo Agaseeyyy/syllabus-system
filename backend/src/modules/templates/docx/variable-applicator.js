@@ -2,10 +2,8 @@ const { extractCells, extractRows, scanDocxBody } = require("./semantic-extracto
 const {
   applyBlockEdits,
   blankParagraph,
-  blankTable,
   nthIndexOf,
   replaceBlock,
-  replaceNth,
 } = require("./block-utils");
 const {
   replaceTextRuns,
@@ -179,7 +177,6 @@ function applyRangeVariables(xml, variables) {
  */
 function replaceBlockRange(xml, startIndex, endIndex, value) {
   const blocks = scanDocxBody(xml, { includeXml: true }).sections;
-  const range = blocks.slice(startIndex, endIndex + 1);
 
   let result = xml;
   if (blocks[startIndex].type !== "paragraph") {
