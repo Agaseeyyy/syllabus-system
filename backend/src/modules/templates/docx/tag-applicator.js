@@ -26,6 +26,7 @@ async function applyTagsToDocx(filePath, classification) {
   xml = applyRangeVariables(xml, classification.variables ?? []);
 
   zip.file("word/document.xml", xml);
+
   return zip.generate({ type: "nodebuffer" });
 }
 
@@ -39,10 +40,14 @@ function normalizeTitleBlockAlignment(xml) {
 
   for (let i = 0; i < paragraphs.length; i++) {
     const text = getParagraphText(paragraphs[i]).trim();
-    if (!/syllabus/i.test(text)) continue;
+    if (!/syllabus/i.test(text)) {
+      continue;
+    }
 
     const anchorPpr = paragraphs[i].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
-    if (!/<w:jc\s+w:val="center"/.test(anchorPpr)) continue;
+    if (!/<w:jc\s+w:val="center"/.test(anchorPpr)) {
+      continue;
+    }
 
     const leftMatch = anchorPpr.match(/w:left="(\d+)"/);
     const referenceLeft = leftMatch ? leftMatch[1] : "5812";
@@ -50,6 +55,7 @@ function normalizeTitleBlockAlignment(xml) {
     paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/, `<w:ind w:left="${referenceLeft}"/>`);
 
     for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
+      // Never pull a table-cell paragraph into the title-block alignment.
       const targetP = paragraphs[j];
       const targetText = getParagraphText(targetP).trim();
 
@@ -57,6 +63,7 @@ function normalizeTitleBlockAlignment(xml) {
         break;
       }
       if (!targetText) continue;
+      if (isParagraphInTable(paragraphs, j)) continue;
 
       const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
       if (!pprMatch) continue;
@@ -81,6 +88,20 @@ function normalizeTitleBlockAlignment(xml) {
   }
 
   return paragraphs.join("");
+}
+
+// True when the paragraph at index `idx` sits inside a <w:tbl> — i.e. there are
+// more table opens than closes in the document before it.
+function isParagraphInTable(paragraphs, idx) {
+  let depth = 0;
+  for (let k = 0; k < idx; k += 1) {
+    depth += countOpen(paragraphs[k], "<w:tbl") - countOpen(paragraphs[k], "</w:tbl>");
+  }
+  return depth > 0;
+}
+
+function countOpen(chunk, tag) {
+  return (chunk.match(new RegExp(tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
 }
 
 /**

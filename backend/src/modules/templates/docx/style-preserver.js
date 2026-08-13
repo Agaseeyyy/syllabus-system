@@ -241,11 +241,23 @@ function getCellProperties(cellXml) {
 }
 
 function replaceOrInsertCellProperties(cellXml, cellProperties) {
-  if (!cellProperties) return cellXml;
+  // A cell's vMerge marks its role in a vertical merge region (restart /
+  // continue). Row-style stamping must keep the filled table's own merge
+  // structure — the style row's vMerge is dropped and the target's own
+  // vMerge is preserved, otherwise header labels in merged columns get
+  // misclassified and stop rendering.
+  const targetMerge = cellXml.match(/<w:vMerge\b[^>]*\/>/)?.[0] ?? "";
+  const properties = String(cellProperties ?? "").replace(
+    /<w:vMerge\b[^>]*\/>\s*/g,
+    "",
+  );
+  const withMerge = properties.includes("<w:tcW")
+    ? properties.replace(/(<w:tcW\b[^>]*\/>)/, `$1${targetMerge}`)
+    : properties.replace(/<w:tcPr\b[^>]*>/, (open) => `${open}${targetMerge}`);
   if (/<w:tcPr\b[\s\S]*?<\/w:tcPr>/.test(cellXml)) {
-    return cellXml.replace(/<w:tcPr\b[\s\S]*?<\/w:tcPr>/, cellProperties);
+    return cellXml.replace(/<w:tcPr\b[\s\S]*?<\/w:tcPr>/, withMerge);
   }
-  return cellXml.replace(/(<w:tc\b[^>]*>)/, `$1${cellProperties}`);
+  return cellXml.replace(/(<w:tc\b[^>]*>)/, `$1${withMerge}`);
 }
 
 function replaceTableRows(tableXml, rows) {

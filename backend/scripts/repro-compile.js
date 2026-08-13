@@ -45,18 +45,19 @@ async function main() {
   if (skipLlm) {
     const rawPath = path.join(process.cwd(), "scripts", ".repro-classification.raw.json");
     const enrichedPath = path.join(process.cwd(), "scripts", ".repro-classification.json");
-    let raw = null;
     if (fs.existsSync(rawPath)) {
-      raw = JSON.parse(fs.readFileSync(rawPath, "utf8"));
-      console.log("Loaded cached RAW classification");
+      const raw = JSON.parse(fs.readFileSync(rawPath, "utf8"));
+      classification = enrichClassification(normalizeClassification(raw), semantic);
+      console.log("Loaded cached RAW classification (enriching)");
     } else if (fs.existsSync(enrichedPath)) {
-      raw = JSON.parse(fs.readFileSync(enrichedPath, "utf8"));
-      console.log("Loaded cached ENRICHED classification (re-enriching)");
+      // The cached classification is already enriched; re-enriching it would
+      // duplicate range variables and sections and corrupt the compile.
+      classification = JSON.parse(fs.readFileSync(enrichedPath, "utf8"));
+      console.log("Loaded cached ENRICHED classification (used as-is)");
     } else {
       console.error("--skip-llm set but no cached classification found");
       process.exit(1);
     }
-    classification = enrichClassification(normalizeClassification(raw), semantic);
   } else {
     const started = Date.now();
     classification = await analyzeTemplateStructure(semantic);

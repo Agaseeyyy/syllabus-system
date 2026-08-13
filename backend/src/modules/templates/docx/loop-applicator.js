@@ -91,18 +91,35 @@ function firstCellText(rowXml) {
   return (cells[0].replace(/<[^>]+>/g, " ").match(/\S+/g) || []).join(" ").trim();
 }
 
-// Keep a sub-header row's structural cells (its first-cell block label and
-// any column titles) but blank the loop's field cells, since those hold one
-// course's sample data that must not freeze into the compiled template.
+// A sub-header row's field cells hold either a column title (structural text
+// that must survive into every compiled copy) or one course's sample value
+// (which must be removed so the template stays flexible). Titles are short
+// labels; sample values are sentence-length. Cells are blanked only when
+// their text is clearly a sample value: short cells (titles) are kept
+// untouched, longer cells keep any "Label:" prefix, and only the remaining
+// sample values are reduced to empty paragraphs.
+const HEADER_TITLE_KEEP_LENGTH = 40;
+
 function blankDataCells(rowXml, blankCells) {
   const cells = extractCells(rowXml);
   let nextRow = rowXml;
   cells.forEach((cellXml, cellIndex) => {
     if (!blankCells.includes(cellIndex)) return;
-    const blanked = replaceTextRuns(cellXml, "");
+    const blanked = blankCellData(cellXml);
     nextRow = replaceNth(nextRow, cellXml, blanked);
   });
   return nextRow;
+}
+
+function blankCellData(cellXml) {
+  const text = (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+    .map((match) => match.replace(/<[^>]+>/g, ""))
+    .join("");
+  if (text.trim().length <= HEADER_TITLE_KEEP_LENGTH) return cellXml;
+
+  const labeled = replaceTextRuns(cellXml, "", { preserveLabel: true });
+  if (labeled.replace(/<[^>]+>/g, "").trim().length > 0) return labeled;
+  return blankParagraph(labeled);
 }
 
 // Collapse every loop on a single table into its final row set in one pass.
@@ -169,6 +186,10 @@ function collapseTableLoops(xml, loops) {
         applicableRules,
       );
       const hasVariants = variantRows.length > 0;
+      // The care-week variant row is rendered exactly once, tagged, via
+      // tagConditionRow in the template-row push below. Do NOT add its index
+      // to `keep`, or the raw (untagged) sample row would also be pushed
+      // through the kept-rows else-branch, duplicating the row with no tags.
       const variantInfo = hasVariants
         ? { rule: variantRows[0].rule, rowXml: variantRows[0].rowXml }
         : null;
@@ -190,7 +211,7 @@ function collapseTableLoops(xml, loops) {
         const prev = headerBlankCells.get(headerRow) ?? [];
         headerBlankCells.set(headerRow, [...new Set([...prev, ...fieldCells])]);
       }
-      if (variantInfo) keep.add(rows.indexOf(variantInfo.rowXml));
+
       taggedRows.set(rowIndex, {
         loop,
         fieldsByCell,

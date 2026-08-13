@@ -1,9 +1,35 @@
 const { isTemplateControlField } = require("./field-helpers");
 
+// Context words the analyzer sometimes prepends to a field name (e.g.
+// "syllabus_title" vs "course_title"). Stripping them yields the core token
+// the COURSE_META_PATTERNS were written against, so auto-binding stays stable
+// across the analyzer's non-deterministic naming.
+const CONTEXT_PREFIXES = [
+  "syllabus",
+  "course",
+  "subject",
+  "template",
+  "document",
+  "doc",
+];
+
 function normalizedMetaKey(name) {
   return String(name ?? "")
     .toLowerCase()
     .replace(/[\s_-]/g, "");
+}
+
+// Expand a variable name into candidate keys: the full name plus variants with
+// each context prefix removed once (e.g. syllabus_title -> title, course_title).
+function expandAliasKeys(name) {
+  const key = normalizedMetaKey(name);
+  const candidates = new Set([key]);
+  for (const prefix of CONTEXT_PREFIXES) {
+    if (key.startsWith(prefix) && key.length > prefix.length) {
+      candidates.add(key.slice(prefix.length));
+    }
+  }
+  return candidates;
 }
 
 function fieldBindingKey(binding) {
@@ -38,6 +64,14 @@ const COURSE_META_PATTERNS = [
     get: ({ semester }) => semester ?? "",
   },
   {
+    exact: ["semesteracademicyear", "semesterandacademicyear"],
+    get: ({ semester, academicYear }) => {
+      const sem = semester ?? "";
+      const ay = academicYear ?? "";
+      return [sem, ay].filter(Boolean).join(" ").trim();
+    },
+  },
+  {
     exact: ["semestersy"],
     get: ({ semester, academicYear }) => {
       const short = semester === "1st Semester" ? "1st" : "2nd";
@@ -60,11 +94,13 @@ const COURSE_META_PATTERNS = [
 ];
 
 function inferCourseMetadataByVariableName(name, meta) {
-  const key = normalizedMetaKey(name);
+  const candidates = expandAliasKeys(name);
   for (const pattern of COURSE_META_PATTERNS) {
-    if (pattern.exact.includes(key) || (pattern.match && pattern.match(key))) {
-      return pattern.get(meta);
-    }
+    const matched = [...candidates].some(
+      (key) =>
+        pattern.exact.includes(key) || (pattern.match && pattern.match(key)),
+    );
+    if (matched) return pattern.get(meta);
   }
   return undefined;
 }
@@ -90,6 +126,8 @@ function buildExactCourseMetadataValues({
     course_title: course.title ?? "",
     courseTitle: course.title ?? "",
     title: course.title ?? "",
+    syllabus_title: course.title ?? "",
+    subject_title: course.title ?? "",
     course_code: course.courseCode ?? "",
     courseCode: course.courseCode ?? "",
     code: course.courseCode ?? "",
@@ -99,12 +137,15 @@ function buildExactCourseMetadataValues({
     units: unitsStr,
     semester: semester ?? "",
     semester_sy: semesterSy,
+    semester_academic_year: `${semester ?? ""} ${academicYear ?? ""}`.trim(),
+    semester_and_academic_year: `${semester ?? ""} ${academicYear ?? ""}`.trim(),
     academic_year: academicYear ?? "",
     academicYear: academicYear ?? "",
     year_level: yearLevelStr,
     yearLevel: yearLevelStr,
     program_name: curriculum?.program?.name ?? "",
     programName: curriculum?.program?.name ?? "",
+    degree_program: curriculum?.program?.name ?? "",
   };
 }
 

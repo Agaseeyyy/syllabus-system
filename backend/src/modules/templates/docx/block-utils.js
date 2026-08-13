@@ -27,16 +27,33 @@ function replaceScannedBlock(xml, blocks, blockIndex, replacement) {
 
 /**
  * Reduces a paragraph to an empty shell instead of removing it. Keeping the
- * block preserves paragraph numbering in scanDocxBody, so block ids of later
- * content stay valid no matter how many blocks were blanked before them.
+ * block preserves block ids of later content so they stay valid no matter how
+ * many blocks were blanked before them.
+ *
+ * Loop/list body rows in the source carry real Word list numbering (numPr).
+ * That numbering must survive the compile: a loop template row repeats via
+ * EasyTemplateX and each repeated instance auto-numbers its filled item in
+ * Word/LibreOffice, so the source numPr is what makes "add text, get an
+ * ordered/unordered item" work. We therefore keep numPr unless the paragraph
+ * ends up completely empty (no visible text at all) — an empty paragraph with
+ * numPr would render a stray number with no text.
  */
+function hasVisibleText(blockXml) {
+  const text = (blockXml ?? "").replace(/<[^>]+>/g, "");
+  return text.trim().length > 0;
+}
+
 function blankParagraph(blockXml) {
-  return String(blockXml ?? "")
+  let result = String(blockXml ?? "")
     .replace(/<w:r\b[\s\S]*?<\/w:r>/g, "")
     .replace(/<w:bookmarkStart\b[^>]*\/>/g, "")
     .replace(/<w:bookmarkEnd\b[^>]*\/>/g, "")
-    .replace(/<w:proofErr\b[^>]*\/>/g, "")
-    .replace(/<w:numPr>[\s\S]*?<\/w:numPr>/g, "");
+    .replace(/<w:proofErr\b[^>]*\/>/g, "");
+
+  if (!hasVisibleText(result)) {
+    result = result.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/g, "");
+  }
+  return result;
 }
 
 /**

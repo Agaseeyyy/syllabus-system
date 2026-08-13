@@ -147,17 +147,35 @@ function applyRangeVariables(xml, variables) {
   const position = (blockId) =>
     blocks.findIndex((block) => block.blockId === blockId);
 
+  // Resolve every range against a single scan. Duplicate or overlapping
+  // ranges (an analysis pass can emit the same section twice) would blank
+  // already-processed blocks with stale indices, so the first occurrence of
+  // each distinct range is kept and later overlapping ranges are dropped.
+  const resolved = rangeVariables
+    .map((variable) => ({
+      variable,
+      startIndex: position(variable.source.startBlockId),
+      endIndex: position(variable.source.endBlockId),
+    }))
+    .filter(
+      ({ startIndex, endIndex }) =>
+        startIndex !== -1 && endIndex !== -1 && endIndex >= startIndex,
+    )
+    .sort((a, b) => b.startIndex - a.startIndex);
+
+  const applied = [];
+  const scheduled = [];
+  for (const entry of resolved) {
+    const overlaps = applied.some(
+      ([start, end]) => entry.startIndex <= end && entry.endIndex >= start,
+    );
+    if (overlaps) continue;
+    applied.push([entry.startIndex, entry.endIndex]);
+    scheduled.push(entry);
+  }
+
   let result = xml;
-  const ordered = [...rangeVariables].sort(
-    (a, b) =>
-      position(b.source.startBlockId) - position(a.source.startBlockId),
-  );
-
-  for (const variable of ordered) {
-    const startIndex = position(variable.source.startBlockId);
-    const endIndex = position(variable.source.endBlockId);
-    if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) continue;
-
+  for (const { variable, startIndex, endIndex } of scheduled) {
     result = replaceBlockRange(
       result,
       startIndex,
