@@ -178,29 +178,39 @@ async function updateTemplate(id, data) {
 }
 
 async function deleteTemplate(id) {
-  const isExisiting = await prisma.template.findFirst({ where: { id } });
-  if (!isExisiting) {
+  const existing = await prisma.template.findFirst({ where: { id } });
+  if (!existing) {
     throw new AppError("Template not found", 404);
+  }
+
+  // templateId is REQUIRED on Syllabus, so we must not cascade-delete syllabi.
+  // Guard against deleting a template that any syllabus still uses; otherwise
+  // the delete would fail at the FK anyway, but here we return a clear error
+  // instead of crashing the request/server.
+  const usageCount = await prisma.syllabus.count({
+    where: { templateId: id },
+  });
+  if (usageCount > 0) {
+    throw new AppError(
+      `Cannot delete template: ${usageCount} syllabus(es) still use it. Remove or reassign those syllabi first.`,
+      409,
+    );
   }
 
   const template = await prisma.template.delete({
     where: { id },
   });
 
-  template.path &&
-    fs.unlink(template.path, (err) => {
-      if (err) {
-        console.error("Error deleting template file:", err);
-        throw new AppError("Failed to delete template file", 500);
+  // Best-effort file cleanup. unlink runs in a libuv callback, so any throw
+  // here would be uncaught and crash the --watch server; log instead.
+  for (const filePath of [template.path, template.originalPath]) {
+    if (!filePath) continue;
+    fs.unlink(filePath, (err) => {
+      if (err && err.code !== "ENOENT") {
+        console.error("Error deleting template file:", filePath, err);
       }
     });
-  template.originalPath &&
-    fs.unlink(template.originalPath, (err) => {
-      if (err) {
-        console.error("Error deleting original template file:", err);
-        throw new AppError("Failed to delete original template file", 500);
-      }
-    });
+  }
 
   return template;
 }
