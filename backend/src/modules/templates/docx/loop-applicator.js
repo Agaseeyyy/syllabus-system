@@ -236,7 +236,7 @@ function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, co
       // loopOver:"row" forces row repetition even when every field lands in
       // a single column (both tags then sit in the same cell, which
       // easy-template-x would otherwise treat as in-cell content repetition).
-      const open = `{#${loop.name}[loopOver:"row"]}`;
+      const open = `{#${loop.name}}`;
       if (hasVariants && complementField) {
         value = `${open}{#${complementField}}${value}`;
       } else {

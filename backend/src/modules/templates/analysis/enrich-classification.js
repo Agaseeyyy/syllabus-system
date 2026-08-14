@@ -210,19 +210,26 @@ function pruneGridSpanConflicts(result, semanticStructure) {
 }
 
 function addMissedListLoops(result, semanticStructure) {
-  const covered = new Set(
-    (result.loops ?? [])
-      .map((loop) => loop.source)
-      .filter(Boolean)
-      .flatMap((source) => [
-        source.startBlockId,
-        source.endBlockId,
-        source.tableBlockId,
-      ])
-      .filter(Boolean),
-  );
-
   const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((s) => s.blockId);
+  const covered = new Set();
+
+  for (const loop of result.loops ?? []) {
+    const source = loop.source;
+    if (source?.tableBlockId) {
+      covered.add(source.tableBlockId);
+    }
+    if (source?.startBlockId && source?.endBlockId) {
+      const startIdx = sectionOrder.indexOf(source.startBlockId);
+      const endIdx = sectionOrder.indexOf(source.endBlockId);
+      if (startIdx !== -1 && endIdx !== -1) {
+        for (let i = startIdx; i <= endIdx; i++) {
+          covered.add(sectionOrder[i]);
+        }
+      }
+    }
+  }
+
   for (const group of semanticStructure.listGroups ?? []) {
     if (
       covered.has(group.startBlockId) ||

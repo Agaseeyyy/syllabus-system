@@ -216,7 +216,7 @@ function replaceBlockRange(xml, startIndex, endIndex, value) {
       // its content into the rich-text tag, so the shell is dead weight.
       edits.push({ index: i, replacement: "" });
     } else {
-      edits.push({ index: i, replacement: blankParagraph(block.xml) });
+      edits.push({ index: i, replacement: "" });
     }
   }
 

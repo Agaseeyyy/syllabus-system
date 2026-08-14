@@ -49,20 +49,9 @@ function normalizeTitleBlockAlignment(xml) {
       continue;
     }
 
-    const leftMatch = anchorPpr.match(/w:left="(\d+)"/);
-    const referenceLeft = leftMatch ? leftMatch[1] : null;
+    // Strip left indents from centered title paragraphs so they align cleanly in the center.
+    paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/g, "");
 
-    // Preserve the anchor's own indentation exactly. Only templates whose
-    // SYLLABUS heading carries an explicit left indent (e.g. the old sample
-    // template, w:left="5812") get that indent propagated to the rest of the
-    // title block; templates with a plain centered heading keep it centered.
-    if (referenceLeft) {
-      paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/, `<w:ind w:left="${referenceLeft}"/>`);
-    }
-
-    // Anchor's table depth — cascade to paragraphs at the same depth (inside the
-    // same table, e.g. the right-column wrapper cell) but skip those in deeper or
-    // shallower tables (data tables, matrix, etc.).
     const anchorDepth = tableDepth(paragraphs, i);
 
     for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
@@ -77,17 +66,7 @@ function normalizeTitleBlockAlignment(xml) {
 
       const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
       if (!pprMatch) continue;
-      const pprContent = pprMatch[1];
-
-      const replacementInd = referenceLeft ? `<w:ind w:left="${referenceLeft}"/>` : null;
-      let newPpr = pprContent;
-      if (replacementInd) {
-        if (/<w:ind\s/.test(newPpr)) {
-          newPpr = newPpr.replace(/<w:ind\s[^>]*\/?>/, replacementInd);
-        } else {
-          newPpr += replacementInd;
-        }
-      }
+      let newPpr = pprMatch[1].replace(/<w:ind\s[^>]*\/>/g, "");
 
       if (!/<w:jc\s/.test(newPpr)) {
         newPpr += '<w:jc w:val="center"/>';
