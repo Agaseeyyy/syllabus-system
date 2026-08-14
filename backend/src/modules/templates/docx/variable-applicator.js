@@ -1,7 +1,6 @@
 const { extractCells, extractRows, scanDocxBody } = require("./semantic-extractor");
 const {
   applyBlockEdits,
-  blankParagraph,
   nthIndexOf,
   replaceBlock,
 } = require("./block-utils");
