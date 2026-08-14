@@ -176,13 +176,6 @@ function getLoopRowFills(rows, tableStyleFill) {
     return [uniqueFills[0], "FFFFFF"];
   }
 
-  if (uniqueFills.length === 1 && isWhiteFill(uniqueFills[0])) {
-    if (tableStyleFill && !isWhiteFill(tableStyleFill)) {
-      return ["FFFFFF", tableStyleFill];
-    }
-    return [KEEP_EXISTING_FILL, "FFFFFF"];
-  }
-
   return [];
 }
 
