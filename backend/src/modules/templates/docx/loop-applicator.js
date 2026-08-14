@@ -91,37 +91,6 @@ function firstCellText(rowXml) {
   return (cells[0].replace(/<[^>]+>/g, " ").match(/\S+/g) || []).join(" ").trim();
 }
 
-// A sub-header row's field cells hold either a column title (structural text
-// that must survive into every compiled copy) or one course's sample value
-// (which must be removed so the template stays flexible). Titles are short
-// labels; sample values are sentence-length. Cells are blanked only when
-// their text is clearly a sample value: short cells (titles) are kept
-// untouched, longer cells keep any "Label:" prefix, and only the remaining
-// sample values are reduced to empty paragraphs.
-const HEADER_TITLE_KEEP_LENGTH = 40;
-
-function blankDataCells(rowXml, blankCells) {
-  const cells = extractCells(rowXml);
-  let nextRow = rowXml;
-  cells.forEach((cellXml, cellIndex) => {
-    if (!blankCells.includes(cellIndex)) return;
-    const blanked = blankCellData(cellXml);
-    nextRow = replaceNth(nextRow, cellXml, blanked);
-  });
-  return nextRow;
-}
-
-function blankCellData(cellXml) {
-  const text = (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
-    .map((match) => match.replace(/<[^>]+>/g, ""))
-    .join("");
-  if (text.trim().length <= HEADER_TITLE_KEEP_LENGTH) return cellXml;
-
-  const labeled = replaceTextRuns(cellXml, "", { preserveLabel: true });
-  if (labeled.replace(/<[^>]+>/g, "").trim().length > 0) return labeled;
-  return blankParagraph(labeled);
-}
-
 // Collapse every loop on a single table into its final row set in one pass.
 // A loop owns rows [blockHeader .. templateRowIndex], where blockHeader is the
 // nearest preceding row whose first cell is non-empty (a section/column
@@ -136,14 +105,10 @@ function collapseTableLoops(xml, loops) {
     if (rows.length === 0) return tableXml;
 
     // Decide which source rows survive: the union of [header..template] for
-    // every loop on the table. A header row keeps its structural cells
-    // (its first-cell block label and any column titles); only the loop's
-    // field cells hold one course's sample data and must be blanked so the
-    // template stays flexible.
+    // every loop on the table. Structural header/title rows are kept intact.
     const keep = new Set();
     const taggedRows = new Map(); // rowIndex -> { loop, fieldsByCell, cells }
     const headerRows = new Set();
-    const headerBlankCells = new Map(); // headerRow -> [cellIndex, ...]
 
     for (const loop of loops) {
       const rowIndex = loop.source.templateRowIndex;

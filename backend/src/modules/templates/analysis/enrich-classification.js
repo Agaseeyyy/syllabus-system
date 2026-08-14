@@ -395,7 +395,7 @@ function snapListLoopsToListGroups(result, semanticStructure) {
   result.loops = kept;
 }
 
-function pickContainedListGroup(groups, sectionOrder, startIdx, endIdx, startBlockId) {
+function pickContainedListGroup(groups, sectionOrder, startIdx, endIdx, _startBlockId) {
   if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) return null;
 
   const contained = groups
