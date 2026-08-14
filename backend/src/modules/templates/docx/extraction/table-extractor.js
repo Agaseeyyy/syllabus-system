@@ -65,6 +65,12 @@ function extractCells(rowXml) {
 
 function detectHeaderRow(rows) {
   if (rows.length === 0) return [];
+  for (let i = 0; i < Math.min(3, rows.length); i++) {
+    const nonEmpty = (rows[i] ?? []).filter((c) => (c || "").trim().length > 0);
+    if (nonEmpty.length >= 2) {
+      return rows[i];
+    }
+  }
   return rows[0];
 }
 

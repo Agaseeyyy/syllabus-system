@@ -203,14 +203,18 @@ function collapseTableLoops(xml, loops) {
         }
       }
 
-      const start = headerRow >= 0 ? headerRow : rowIndex;
-      for (let r = start; r <= rowIndex; r += 1) keep.add(r);
-      if (headerRow >= 0) {
-        headerRows.add(headerRow);
-        // The header row's field cells carry the example; blank those only.
-        const prev = headerBlankCells.get(headerRow) ?? [];
-        headerBlankCells.set(headerRow, [...new Set([...prev, ...fieldCells])]);
+      if (rowIndex > 0) {
+        // Row 0 is always a structural table header/title row.
+        keep.add(0);
+        headerRows.add(0);
+        if (headerRow > 0) {
+          // If there is a sub-header or section header row, keep that specific row as well.
+          keep.add(headerRow);
+          headerRows.add(headerRow);
+        }
       }
+
+      keep.add(rowIndex);
 
       taggedRows.set(rowIndex, {
         loop,
@@ -242,7 +246,9 @@ function collapseTableLoops(xml, loops) {
           );
         }
       } else if (headerRows.has(i)) {
-        keptRows.push(blankDataCells(rows[i], headerBlankCells.get(i) ?? []));
+        // Header rows (both main table headers and sub-headers) contain structural titles/labels!
+        // Keep them intact so no column titles or section headers are blanked or lost.
+        keptRows.push(rows[i]);
       } else {
         keptRows.push(rows[i]);
       }
