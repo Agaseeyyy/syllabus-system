@@ -168,10 +168,15 @@ function collapseTableLoops(xml, loops) {
         ? { rule: variantRows[0].rule, rowXml: variantRows[0].rowXml }
         : null;
 
-      // Block header = nearest preceding row that is a true column header row.
+      // Block header = nearest preceding row that is a title banner or true column header row.
       let headerRow = -1;
       for (let r = rowIndex - 1; r >= 0; r -= 1) {
-        if (firstCellText(rows[r]) && isTrueColumnHeaderRow(rowCellTexts(rows[r]))) {
+        const cellTexts = rowCellTexts(rows[r]);
+        const nonEmpty = cellTexts.filter((c) => c.length > 0);
+        const isTitleBanner = nonEmpty.length <= 1 && Math.max(0, ...nonEmpty.map((c) => c.length)) > 20;
+        const isHeader = isTrueColumnHeaderRow(cellTexts);
+
+        if (firstCellText(rows[r]) && (isTitleBanner || isHeader)) {
           headerRow = r;
           break;
         }
@@ -202,7 +207,7 @@ function collapseTableLoops(xml, loops) {
       if (!keep.has(i)) continue;
       const tagged = taggedRows.get(i);
       if (tagged) {
-        keptRows.push(tagLoopTemplateRow(rows[i], tagged));
+        keptRows.push(tagLoopTemplateRow(rows[i], tagged, rows, i));
         if (tagged.variantRowXml) {
           keptRows.push(
             tagConditionRow(
@@ -226,7 +231,13 @@ function collapseTableLoops(xml, loops) {
   });
 }
 
-function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, complementField }) {
+function isStructuralTitleText(text) {
+  const clean = String(text ?? "").trim();
+  if (!clean || clean.length > 50) return false;
+  return /^(program|course|institutional)\s+(outcomes?|indicators?|objectives?)/i.test(clean);
+}
+
+function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, complementField }, allRows, rowIndex) {
   let nextRow = rowXml;
   const firstFieldCell = Math.min(...fieldsByCell.keys());
   const lastFieldCell = Math.max(...fieldsByCell.keys());
@@ -236,9 +247,6 @@ function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, co
   cells.forEach((cellXml, cellIndex) => {
     let value = fieldsByCell.get(cellIndex) ?? "";
     if (cellIndex === firstFieldCell) {
-      // loopOver:"row" forces row repetition even when every field lands in
-      // a single column (both tags then sit in the same cell, which
-      // easy-template-x would otherwise treat as in-cell content repetition).
       const open = `{#${loop.name}}`;
       if (hasVariants && complementField) {
         value = `${open}{#${complementField}}${value}`;
@@ -253,9 +261,36 @@ function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, co
         value = `${value}{/${loop.name}}`;
       }
     }
-    if (!value) return;
 
-    const taggedCell = replaceTextRuns(cellXml, value, { escape: false });
+    let cellText = (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+      .map((m) => m.replace(/<[^>]+>/g, ""))
+      .join("")
+      .trim();
+
+    if (!cellText && Array.isArray(allRows) && Number.isInteger(rowIndex) && rowIndex > 0) {
+      for (let r = rowIndex - 1; r >= 0; r -= 1) {
+        const precCells = extractCells(allRows[r]);
+        if (precCells[cellIndex]) {
+          const precText = (precCells[cellIndex].match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+            .map((m) => m.replace(/<[^>]+>/g, ""))
+            .join("")
+            .trim();
+          if (isStructuralTitleText(precText)) {
+            cellText = precText;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!value && !isStructuralTitleText(cellText)) return;
+
+    let targetValue = value;
+    if (isStructuralTitleText(cellText)) {
+      targetValue = value ? `${cellText}\n${value}` : cellText;
+    }
+
+    const taggedCell = replaceTextRuns(cellXml, targetValue, { escape: false });
     const cleanedCell = removeEmptyParagraphs(taggedCell);
     nextRow = replaceNth(nextRow, cellXml, cleanedCell);
   });
@@ -297,10 +332,22 @@ function tagConditionRow(rowXml, loop, rule, fieldsByCell) {
 
   cells.forEach((cellXml, cellIndex) => {
     let cell = cellXml;
+    const cellText = (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+      .map((m) => m.replace(/<[^>]+>/g, ""))
+      .join("")
+      .trim();
+
+    const isCareWeekText = /care\s*week/i.test(cellText);
 
     if (fieldsByCell.has(cellIndex) && !cellIsMerged(cellXml)) {
-      cell = replaceTextRuns(cellXml, fieldsByCell.get(cellIndex), { escape: false });
+      let targetValue = fieldsByCell.get(cellIndex);
+      if (isCareWeekText) {
+        targetValue = "CARE Week";
+      }
+      cell = replaceTextRuns(cellXml, targetValue, { escape: false });
       cell = removeEmptyParagraphs(cell);
+    } else if (isCareWeekText) {
+      cell = replaceTextRuns(cellXml, "CARE Week", { escape: false });
     }
 
     if (cellIndex === firstCellIndex) {

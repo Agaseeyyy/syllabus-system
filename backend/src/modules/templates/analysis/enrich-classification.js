@@ -631,8 +631,20 @@ function correctTemplateRowIndices(result, semanticStructure) {
     const rows = table.fullRows ?? table.cellPreview ?? [];
     let idx = loop.source.templateRowIndex;
 
-    if (idx === 0 && rows.length > 1 && isTrueColumnHeaderRow(rows[0])) {
-      idx = 1;
+    while (idx < rows.length - 1) {
+      const row = rows[idx];
+      if (!Array.isArray(row)) break;
+
+      const nonEmpty = row.filter((c) => (c || "").trim().length > 0);
+      const isTitleBanner = nonEmpty.length <= 1 && Math.max(0, ...nonEmpty.map((c) => c.trim().length)) > 20;
+      const isHeader = isTrueColumnHeaderRow(row);
+
+      if (isTitleBanner || isHeader) {
+        idx++;
+        continue;
+      }
+
+      break;
     }
 
     if (idx !== loop.source.templateRowIndex) {
