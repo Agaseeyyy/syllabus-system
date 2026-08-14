@@ -5,7 +5,7 @@ const {
   replaceBlock,
   replaceNth,
 } = require("./block-utils");
-const { replaceTextRuns, removeEmptyParagraphs } = require("./xml-text-replacer");
+const { replaceTextRuns, removeEmptyParagraphs, extractDominantRPr } = require("./xml-text-replacer");
 const { isTemplateControlField, isTrueColumnHeaderRow } = require("../structure/field-helpers");
 const { ROW_CONDITION_RULES } = require("../utils/constants");
 
@@ -370,7 +370,8 @@ function cellIsMerged(cellXml) {
 }
 
 function insertTagInCell(cellXml, tag, position) {
-  const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+  const rPr = extractDominantRPr(cellXml);
+  const run = `<w:r>${rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
 
   if (position === "start") {
     const match = cellXml.match(/<w:p\b[^>]*>/);
@@ -460,14 +461,16 @@ function replaceBlockLoop(xml, loop) {
       });
     } else if (i === childStartIdx) {
       const tag = `{#${nested.name}}{${childFieldName}}`;
-      const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+      const rPr = extractDominantRPr(block.xml);
+      const run = `<w:r>${rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
       const taggedBlock = block.xml.includes("</w:p>")
         ? block.xml.replace("</w:p>", `${run}</w:p>`)
         : block.xml;
       edits.push({ index: blockIndex, replacement: taggedBlock });
     } else if (i === childEndIdx) {
       const tag = `{/${nested.name}}`;
-      const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+      const rPr = extractDominantRPr(block.xml);
+      const run = `<w:r>${rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
       const taggedBlock = block.xml.includes("</w:p>")
         ? block.xml.replace("</w:p>", `${run}</w:p>`)
         : block.xml;

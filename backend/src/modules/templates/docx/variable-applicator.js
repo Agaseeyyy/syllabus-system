@@ -8,6 +8,7 @@ const {
   replaceTextRuns,
   removeEmptyParagraphs,
   escapeXml,
+  extractDominantRPr,
 } = require("./xml-text-replacer");
 const {
   replaceTextClusterValues,
@@ -233,7 +234,9 @@ function insertTagParagraph(xml, blocks, blockIndex, value) {
   const at = nthIndexOf(xml, blockXml, occurrence);
   if (at === -1) return xml;
 
-  const run = `<w:p><w:pPr/><w:r><w:t xml:space="preserve">${escapeXml(
+  const pPrMatch = blockXml.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] || "<w:pPr/>";
+  const rPr = extractDominantRPr(blockXml);
+  const run = `<w:p>${pPrMatch}<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(
     value,
   )}</w:t></w:r></w:p>`;
   return `${xml.slice(0, at)}${run}${xml.slice(at)}`;

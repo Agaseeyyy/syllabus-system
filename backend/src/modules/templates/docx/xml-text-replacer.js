@@ -1,3 +1,24 @@
+function extractDominantRPr(xml) {
+  if (!xml) return "";
+
+  const runRPrMatches = [...xml.matchAll(/<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/g)];
+  for (const match of runRPrMatches) {
+    if (match[0] && (match[0].includes("w:rFonts") || match[0].includes("w:sz"))) {
+      return match[0];
+    }
+  }
+  if (runRPrMatches.length > 0 && runRPrMatches[0][0]) {
+    return runRPrMatches[0][0];
+  }
+
+  const pPrRPrMatch = xml.match(/<w:pPr\b[\s\S]*?(<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>)[\s\S]*?<\/w:pPr>/);
+  if (pPrRPrMatch && pPrRPrMatch[1]) {
+    return pPrRPrMatch[1];
+  }
+
+  return "";
+}
+
 function replaceTextRuns(xml, value, options = {}) {
   // Loop/condition tags ({#loop[loopOver:"row"]}…) are template directives,
   // not user content, so their option quotes must not be XML-escaped (an
@@ -32,7 +53,8 @@ function replaceTextRuns(xml, value, options = {}) {
     return result;
   }
 
-  const run = `<w:r><w:t xml:space="preserve">${tag}</w:t></w:r>`;
+  const rPr = extractDominantRPr(xml);
+  const run = `<w:r>${rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
   if (xml.includes("</w:p>")) {
     return xml.replace("</w:p>", `${run}</w:p>`);
   }
@@ -306,6 +328,7 @@ function unescapeXml(str) {
 
 module.exports = {
   escapeXml,
+  extractDominantRPr,
   removeEmptyParagraphs,
   replaceTextClusterAt,
   replaceTextClusters,
