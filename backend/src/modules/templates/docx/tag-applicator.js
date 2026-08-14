@@ -54,8 +54,12 @@ function normalizeTitleBlockAlignment(xml) {
 
     paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/, `<w:ind w:left="${referenceLeft}"/>`);
 
+    // Anchor's table depth — cascade to paragraphs at the same depth (inside the
+    // same table, e.g. the right-column wrapper cell) but skip those in deeper or
+    // shallower tables (data tables, matrix, etc.).
+    const anchorDepth = tableDepth(paragraphs, i);
+
     for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
-      // Never pull a table-cell paragraph into the title-block alignment.
       const targetP = paragraphs[j];
       const targetText = getParagraphText(targetP).trim();
 
@@ -63,7 +67,7 @@ function normalizeTitleBlockAlignment(xml) {
         break;
       }
       if (!targetText) continue;
-      if (isParagraphInTable(paragraphs, j)) continue;
+      if (tableDepth(paragraphs, j) !== anchorDepth) continue;
 
       const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
       if (!pprMatch) continue;
@@ -90,14 +94,12 @@ function normalizeTitleBlockAlignment(xml) {
   return paragraphs.join("");
 }
 
-// True when the paragraph at index `idx` sits inside a <w:tbl> — i.e. there are
-// more table opens than closes in the document before it.
-function isParagraphInTable(paragraphs, idx) {
+function tableDepth(paragraphs, idx) {
   let depth = 0;
   for (let k = 0; k < idx; k += 1) {
     depth += countOpen(paragraphs[k], "<w:tbl") - countOpen(paragraphs[k], "</w:tbl>");
   }
-  return depth > 0;
+  return depth;
 }
 
 function countOpen(chunk, tag) {
