@@ -40,13 +40,27 @@ function preserveTemplateTableStylesUnsafe(buffer, sourcePath, structure) {
 
   let nextXml = outputXml;
 
+  const loopsByTable = new Map();
   for (const loop of tableLoops) {
-    const tableIndex = tableBlockIndex(loop.source.tableBlockId);
+    const blockId = loop.source.tableBlockId;
+    if (!loopsByTable.has(blockId)) loopsByTable.set(blockId, []);
+    loopsByTable.get(blockId).push(loop);
+  }
+
+  for (const [tableBlockId, loops] of loopsByTable.entries()) {
+    const tableIndex = tableBlockIndex(tableBlockId);
     const sourceTable = sourceTables[tableIndex]?.xml;
     const outputTable = outputTables[tableIndex]?.xml;
-    if (!sourceTable || !outputTable || !nextXml.includes(outputTable)) continue;
+    if (!outputTable || !nextXml.includes(outputTable)) continue;
 
-    const styledTable = applyLoopRowStyles(sourceTable, outputTable, loop, tableStyleFills);
+    let styledTable = outputTable;
+    for (const loop of loops) {
+      if (sourceTable) {
+        styledTable = applyLoopRowStyles(sourceTable, styledTable, loop, tableStyleFills);
+      }
+    }
+
+    styledTable = applyVerticalMergeToLoopRows(styledTable);
     nextXml = replaceOnce(nextXml, outputTable, styledTable);
   }
 
@@ -278,10 +292,115 @@ function replaceOnce(value, search, replacement) {
   )}`;
 }
 
+function isStructuralTitleText(text) {
+  const clean = String(text ?? "").trim();
+  if (!clean || clean.length > 50) return false;
+  return /^(program|course|institutional)\s+(outcomes?|indicators?|objectives?)/i.test(clean);
+}
+
+function setVMergeInCell(cellXml, val) {
+  const tcPrMatch = cellXml.match(/<w:tcPr\b[\s\S]*?<\/w:tcPr>/);
+  let tcPr = tcPrMatch ? tcPrMatch[0] : "<w:tcPr/>";
+
+  if (/<w:vMerge\b/.test(tcPr)) {
+    tcPr = tcPr.replace(/<w:vMerge\b[^/>]*\/?>/, `<w:vMerge w:val="${val}"/>`);
+  } else {
+    tcPr = tcPr.replace("</w:tcPr>", `<w:vMerge w:val="${val}"/></w:tcPr>`);
+  }
+
+  if (tcPrMatch) {
+    return cellXml.replace(/<w:tcPr\b[\s\S]*?<\/w:tcPr>/, tcPr);
+  }
+  return cellXml.replace(/(<w:tc\b[^>]*>)/, `$1${tcPr}`);
+}
+
+function clearCellText(cellXml) {
+  const tcPrMatch = cellXml.match(/<w:tcPr\b[\s\S]*?<\/w:tcPr>/);
+  const tcPr = tcPrMatch ? tcPrMatch[0] : "<w:tcPr/>";
+  return `<w:tc>${tcPr}<w:p/></w:tc>`;
+}
+
+function applyVerticalMergeToLoopRows(outputTableXml) {
+  const outputRows = extractRows(outputTableXml);
+  if (outputRows.length === 0) return outputTableXml;
+
+  const nextRows = [...outputRows];
+  const numRows = nextRows.length;
+
+  let r = 0;
+  while (r < numRows) {
+    const cells = extractCells(nextRows[r]);
+    const titleCellIndices = [];
+
+    cells.forEach((cellXml, cIdx) => {
+      const text = (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+        .map((m) => m.replace(/<[^>]+>/g, ""))
+        .join("")
+        .trim();
+      if (isStructuralTitleText(text)) {
+        titleCellIndices.push({ cIdx, text });
+      }
+    });
+
+    if (titleCellIndices.length === 0) {
+      r += 1;
+      continue;
+    }
+
+    const startR = r;
+    let endR = startR;
+
+    for (let checkR = startR + 1; checkR < numRows; checkR += 1) {
+      const checkCells = extractCells(nextRows[checkR]);
+      const matchesAllTitles = titleCellIndices.every(({ cIdx, text }) => {
+        if (!checkCells[cIdx]) return false;
+        const checkText = (checkCells[cIdx].match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+          .map((m) => m.replace(/<[^>]+>/g, ""))
+          .join("")
+          .trim();
+        return checkText === text || checkText === "";
+      });
+
+      if (matchesAllTitles) {
+        endR = checkR;
+      } else {
+        break;
+      }
+    }
+
+    for (let rowIdx = startR; rowIdx <= endR; rowIdx += 1) {
+      const rowXml = nextRows[rowIdx];
+      const rowCells = extractCells(rowXml);
+      let updatedRowXml = rowXml;
+
+      titleCellIndices.forEach(({ cIdx }) => {
+        if (!rowCells[cIdx]) return;
+        const targetCell = rowCells[cIdx];
+
+        if (rowIdx === startR) {
+          const cellWithVMerge = setVMergeInCell(targetCell, "restart");
+          updatedRowXml = replaceOnce(updatedRowXml, targetCell, cellWithVMerge);
+        } else {
+          const cellWithVMerge = setVMergeInCell(targetCell, "continue");
+          const clearedCell = clearCellText(cellWithVMerge);
+          updatedRowXml = replaceOnce(updatedRowXml, targetCell, clearedCell);
+        }
+      });
+
+      nextRows[rowIdx] = updatedRowXml;
+    }
+
+    r = endR + 1;
+  }
+
+  return replaceTableRows(outputTableXml, nextRows);
+}
+
 module.exports = {
   preserveTemplateTableStyles,
   applyLoopRowStyles,
   getLoopRowFills,
   getDominantRowFill,
   extractTableStyleFills,
+  applyVerticalMergeToLoopRows,
 };
