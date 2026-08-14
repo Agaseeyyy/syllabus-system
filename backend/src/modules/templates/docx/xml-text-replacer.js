@@ -3,17 +3,22 @@ function extractDominantRPr(xml) {
 
   const runRPrMatches = [...xml.matchAll(/<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/g)];
   for (const match of runRPrMatches) {
-    if (match[0] && (match[0].includes("w:rFonts") || match[0].includes("w:sz"))) {
+    if (match[0] && !/w:val="ff0000"/i.test(match[0]) && (match[0].includes("w:rFonts") || match[0].includes("w:sz"))) {
+      return match[0];
+    }
+  }
+  for (const match of runRPrMatches) {
+    if (match[0] && !/w:val="ff0000"/i.test(match[0])) {
       return match[0];
     }
   }
   if (runRPrMatches.length > 0 && runRPrMatches[0][0]) {
-    return runRPrMatches[0][0];
+    return runRPrMatches[0][0].replace(/<w:color\b[^>]*w:val="ff0000"[^>]*\/>/gi, "");
   }
 
   const pPrRPrMatch = xml.match(/<w:pPr\b[\s\S]*?(<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>)[\s\S]*?<\/w:pPr>/);
   if (pPrRPrMatch && pPrRPrMatch[1]) {
-    return pPrRPrMatch[1];
+    return pPrRPrMatch[1].replace(/<w:color\b[^>]*w:val="ff0000"[^>]*\/>/gi, "");
   }
 
   return "";
@@ -31,8 +36,8 @@ function replaceTextRuns(xml, value, options = {}) {
       if (preserved) return preserved;
     }
 
-    let target = matches.length - 1;
-    for (let index = matches.length - 1; index >= 0; index -= 1) {
+    let target = 0;
+    for (let index = 0; index < matches.length; index += 1) {
       if (String(matches[index][2] ?? "").trim().length > 0) {
         target = index;
         break;

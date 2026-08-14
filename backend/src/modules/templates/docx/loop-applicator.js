@@ -286,11 +286,13 @@ function tagLoopTemplateRow(rowXml, { loop, fieldsByCell, cells, hasVariants, co
     if (!value && !isStructuralTitleText(cellText)) return;
 
     let targetValue = value;
+    let cleanCellXml = cellXml;
     if (isStructuralTitleText(cellText)) {
       targetValue = value ? `${cellText}\n${value}` : cellText;
+      cleanCellXml = cleanCellXml.replace(/<w:color\b[^>]*w:val="ff0000"[^>]*\/>/gi, "");
     }
 
-    const taggedCell = replaceTextRuns(cellXml, targetValue, { escape: false });
+    const taggedCell = replaceTextRuns(cleanCellXml, targetValue, { escape: false });
     const cleanedCell = removeEmptyParagraphs(taggedCell);
     nextRow = replaceNth(nextRow, cellXml, cleanedCell);
   });
