@@ -6,7 +6,7 @@ const {
   replaceNth,
 } = require("./block-utils");
 const { replaceTextRuns, removeEmptyParagraphs } = require("./xml-text-replacer");
-const { isTemplateControlField } = require("../structure/field-helpers");
+const { isTemplateControlField, isTrueColumnHeaderRow } = require("../structure/field-helpers");
 const { ROW_CONDITION_RULES } = require("../utils/constants");
 
 function applyLoops(xml, loops) {
@@ -91,6 +91,15 @@ function firstCellText(rowXml) {
   return (cells[0].replace(/<[^>]+>/g, " ").match(/\S+/g) || []).join(" ").trim();
 }
 
+function rowCellTexts(rowXml) {
+  return extractCells(rowXml).map((cellXml) => {
+    return (cellXml.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [])
+      .map((match) => match.replace(/<[^>]+>/g, ""))
+      .join("")
+      .trim();
+  });
+}
+
 // Collapse every loop on a single table into its final row set in one pass.
 // A loop owns rows [blockHeader .. templateRowIndex], where blockHeader is the
 // nearest preceding row whose first cell is non-empty (a section/column
@@ -159,24 +168,18 @@ function collapseTableLoops(xml, loops) {
         ? { rule: variantRows[0].rule, rowXml: variantRows[0].rowXml }
         : null;
 
-      // Block header = nearest preceding row with a non-empty first cell.
+      // Block header = nearest preceding row that is a true column header row.
       let headerRow = -1;
       for (let r = rowIndex - 1; r >= 0; r -= 1) {
-        if (firstCellText(rows[r])) {
+        if (firstCellText(rows[r]) && isTrueColumnHeaderRow(rowCellTexts(rows[r]))) {
           headerRow = r;
           break;
         }
       }
 
-      if (rowIndex > 0) {
-        // Row 0 is always a structural table header/title row.
-        keep.add(0);
-        headerRows.add(0);
-        if (headerRow > 0) {
-          // If there is a sub-header or section header row, keep that specific row as well.
-          keep.add(headerRow);
-          headerRows.add(headerRow);
-        }
+      if (headerRow >= 0) {
+        keep.add(headerRow);
+        headerRows.add(headerRow);
       }
 
       keep.add(rowIndex);

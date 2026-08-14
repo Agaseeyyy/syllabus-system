@@ -616,6 +616,8 @@ function addMissedTableLoops(result, semanticStructure) {
   }
 }
 
+const { isTrueColumnHeaderRow } = require("../structure/field-helpers");
+
 function correctTemplateRowIndices(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
   for (const loop of result.loops ?? []) {
@@ -627,39 +629,10 @@ function correctTemplateRowIndices(result, semanticStructure) {
     if (!table) continue;
 
     const rows = table.fullRows ?? table.cellPreview ?? [];
-    const headerTexts = table.headerTexts ?? [];
     let idx = loop.source.templateRowIndex;
 
-    while (idx < rows.length - 1) {
-      const row = rows[idx];
-      if (!Array.isArray(row)) break;
-
-      const nonEmpty = row.filter((c) => (c || "").trim().length > 0);
-      const maxLen = Math.max(0, ...nonEmpty.map((c) => c.trim().length));
-
-      const isTitle = nonEmpty.length <= 1 && maxLen > 30;
-      if (isTitle) { idx++; continue; }
-
-      const isHeader = headerTexts.length > 0 && headerTexts.every((h, i) => {
-        const cell = (row[i] || "").trim().toLowerCase().replace(/\s+/g, " ");
-        return h && cell && cell === h.trim().toLowerCase().replace(/\s+/g, " ");
-      });
-      if (isHeader) { idx++; continue; }
-
-      const isSubHeader = nonEmpty.length > 0 && maxLen < 15 &&
-        (() => {
-          const nextRow = rows[idx + 1];
-          if (!Array.isArray(nextRow)) return false;
-          const nextNonEmpty = nextRow.filter((c) => (c || "").trim().length > 0);
-          const nextMaxLen = Math.max(0, ...nextNonEmpty.map((c) => c.trim().length));
-          return nextMaxLen > maxLen * 2;
-        })();
-      if (isSubHeader) { idx++; continue; }
-
-      const tooEmpty = nonEmpty.length <= 1 && row.length > 3;
-      if (tooEmpty) { idx++; continue; }
-
-      break;
+    if (idx === 0 && rows.length > 1 && isTrueColumnHeaderRow(rows[0])) {
+      idx = 1;
     }
 
     if (idx !== loop.source.templateRowIndex) {
