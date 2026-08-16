@@ -17,7 +17,7 @@ Rules:
 - A variable is a single field that should be replaced by one value.
 - A loop is a repeating table row, numbered/bulleted list, or repeated paragraph/content block.
 - Locked fields are replaceable system-owned values that should be injected by the system.
-- Preserve complex static formatted blocks in the DOCX by default. Do not turn vision/mission/policy/objective text or other static formatted prose into locked fields unless the document clearly expects that content to be replaced.
+- Preserve complex static formatted blocks in the DOCX by default. Institutional Front Matter (Vision, Mission, Quality Policy, Core Values, College Goals, General Objectives, and Specific Objectives of the College) is permanent static boilerplate. NEVER create loops or variables for Institutional VMGO/Goals/Objectives in the front matter. Do not turn static formatted prose into locked fields unless the document clearly expects that content to be replaced.
 - If a line or table cell contains both a visible label and a value, target only the replaceable value. Preserve labels, numbering, punctuation, tabs, and surrounding static text.
 - For every suggested variable, include a source pointing to the exact paragraph or table cell.
   Use source.blockId for both: paragraph ids ("p_12") and table ids ("tbl_3"). For table cells
