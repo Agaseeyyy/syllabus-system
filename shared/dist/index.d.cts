@@ -101,38 +101,7 @@ declare const SuggestedLoopFieldSchema: z.ZodObject<{
     locked: z.ZodOptional<z.ZodBoolean>;
     binding: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
-declare const SuggestedLoopSchema: z.ZodObject<{
-    name: z.ZodString;
-    label: z.ZodOptional<z.ZodString>;
-    source: z.ZodOptional<z.ZodObject<{
-        tableBlockId: z.ZodOptional<z.ZodString>;
-        templateRowIndex: z.ZodOptional<z.ZodNumber>;
-        startBlockId: z.ZodOptional<z.ZodString>;
-        endBlockId: z.ZodOptional<z.ZodString>;
-        loopOver: z.ZodOptional<z.ZodEnum<{
-            paragraph: "paragraph";
-            row: "row";
-            column: "column";
-            content: "content";
-            list: "list";
-        }>>;
-    }, z.core.$strip>>;
-    section: z.ZodOptional<z.ZodString>;
-    binding: z.ZodOptional<z.ZodString>;
-    defaultOnly: z.ZodOptional<z.ZodBoolean>;
-    startRow: z.ZodOptional<z.ZodNumber>;
-    endRow: z.ZodOptional<z.ZodNumber>;
-    minRows: z.ZodOptional<z.ZodNumber>;
-    maxRows: z.ZodOptional<z.ZodNumber>;
-    fields: z.ZodArray<z.ZodObject<{
-        name: z.ZodString;
-        label: z.ZodOptional<z.ZodString>;
-        cellIndex: z.ZodOptional<z.ZodNumber>;
-        locked: z.ZodOptional<z.ZodBoolean>;
-        binding: z.ZodOptional<z.ZodString>;
-    }, z.core.$strip>>;
-    reason: z.ZodString;
-}, z.core.$strip>;
+declare const SuggestedLoopSchema: z.ZodType<any>;
 declare const SuggestedLockedFieldSchema: z.ZodObject<{
     name: z.ZodString;
     value: z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>;
@@ -154,38 +123,7 @@ declare const TemplateClassificationSchema: z.ZodObject<{
         }, z.core.$strip>>;
         reason: z.ZodString;
     }, z.core.$strip>>;
-    loops: z.ZodArray<z.ZodObject<{
-        name: z.ZodString;
-        label: z.ZodOptional<z.ZodString>;
-        source: z.ZodOptional<z.ZodObject<{
-            tableBlockId: z.ZodOptional<z.ZodString>;
-            templateRowIndex: z.ZodOptional<z.ZodNumber>;
-            startBlockId: z.ZodOptional<z.ZodString>;
-            endBlockId: z.ZodOptional<z.ZodString>;
-            loopOver: z.ZodOptional<z.ZodEnum<{
-                paragraph: "paragraph";
-                row: "row";
-                column: "column";
-                content: "content";
-                list: "list";
-            }>>;
-        }, z.core.$strip>>;
-        section: z.ZodOptional<z.ZodString>;
-        binding: z.ZodOptional<z.ZodString>;
-        defaultOnly: z.ZodOptional<z.ZodBoolean>;
-        startRow: z.ZodOptional<z.ZodNumber>;
-        endRow: z.ZodOptional<z.ZodNumber>;
-        minRows: z.ZodOptional<z.ZodNumber>;
-        maxRows: z.ZodOptional<z.ZodNumber>;
-        fields: z.ZodArray<z.ZodObject<{
-            name: z.ZodString;
-            label: z.ZodOptional<z.ZodString>;
-            cellIndex: z.ZodOptional<z.ZodNumber>;
-            locked: z.ZodOptional<z.ZodBoolean>;
-            binding: z.ZodOptional<z.ZodString>;
-        }, z.core.$strip>>;
-        reason: z.ZodString;
-    }, z.core.$strip>>;
+    loops: z.ZodArray<z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>;
     lockedFields: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
         value: z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>]>;
@@ -215,6 +153,7 @@ declare const Template: z.ZodObject<{
 declare const TemplateStructureSchema: z.ZodObject<{
     variables: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
+        label: z.ZodOptional<z.ZodString>;
         locked: z.ZodBoolean;
         binding: z.ZodOptional<z.ZodString>;
         source: z.ZodOptional<z.ZodUnknown>;
@@ -223,6 +162,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
     }, z.core.$strip>>;
     loops: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
+        label: z.ZodOptional<z.ZodString>;
         binding: z.ZodOptional<z.ZodString>;
         minRows: z.ZodOptional<z.ZodNumber>;
         maxRows: z.ZodOptional<z.ZodNumber>;
@@ -237,6 +177,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         }, z.core.$strip>>;
         fields: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
+            label: z.ZodOptional<z.ZodString>;
             locked: z.ZodBoolean;
             binding: z.ZodOptional<z.ZodString>;
             cellIndex: z.ZodOptional<z.ZodNumber>;
@@ -251,6 +192,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
     structure: z.ZodObject<{
         variables: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
+            label: z.ZodOptional<z.ZodString>;
             locked: z.ZodBoolean;
             binding: z.ZodOptional<z.ZodString>;
             source: z.ZodOptional<z.ZodUnknown>;
@@ -259,6 +201,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
         }, z.core.$strip>>;
         loops: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
+            label: z.ZodOptional<z.ZodString>;
             binding: z.ZodOptional<z.ZodString>;
             minRows: z.ZodOptional<z.ZodNumber>;
             maxRows: z.ZodOptional<z.ZodNumber>;
@@ -273,6 +216,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             }, z.core.$strip>>;
             fields: z.ZodArray<z.ZodObject<{
                 name: z.ZodString;
+                label: z.ZodOptional<z.ZodString>;
                 locked: z.ZodBoolean;
                 binding: z.ZodOptional<z.ZodString>;
                 cellIndex: z.ZodOptional<z.ZodNumber>;
