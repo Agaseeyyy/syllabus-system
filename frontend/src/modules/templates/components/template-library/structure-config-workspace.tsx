@@ -44,10 +44,49 @@ function GlobalVariablesTab({
   const uniqueVariables = Array.from(
     new Map(variables.map((v) => [v.name, v])).values(),
   );
-  const col1 = uniqueVariables.filter((_, idx) => idx % 3 === 0);
-  const col2 = uniqueVariables.filter((_, idx) => idx % 3 === 1);
-  const col3 = uniqueVariables.filter((_, idx) => idx % 3 === 2);
-  const columns = [col1, col2, col3];
+
+  const courseInfoVars: typeof uniqueVariables = [];
+  const signatureVars: typeof uniqueVariables = [];
+  const generalVars: typeof uniqueVariables = [];
+
+  for (const variable of uniqueVariables) {
+    const tableId = (variable.source as { tableBlockId?: string })?.tableBlockId;
+    const name = variable.name.toLowerCase();
+
+    if (
+      tableId === "tbl_3" ||
+      name.includes("course_code") ||
+      name.includes("course_name") ||
+      name.includes("course_title") ||
+      name.includes("degree_program") ||
+      name.includes("credit_units") ||
+      name.includes("sdg") ||
+      name.includes("contact_hours") ||
+      name.includes("requisite") ||
+      name.includes("consultation") ||
+      name.includes("instructor") ||
+      name.includes("course_description")
+    ) {
+      courseInfoVars.push(variable);
+    } else if (
+      tableId === "tbl_14" ||
+      name.includes("prepared_by") ||
+      name.includes("reviewed_by") ||
+      name.includes("approved_by") ||
+      name.includes("signature") ||
+      name.includes("recommending_approval")
+    ) {
+      signatureVars.push(variable);
+    } else {
+      generalVars.push(variable);
+    }
+  }
+
+  const sections = [
+    { title: "Course Information", vars: courseInfoVars },
+    { title: "Signatures & Approvals", vars: signatureVars },
+    { title: "General Document Fields", vars: generalVars },
+  ].filter((s) => s.vars.length > 0);
 
   return (
     <div className="flex h-full flex-col min-h-0">
@@ -59,70 +98,75 @@ function GlobalVariablesTab({
       </div>
 
       <ScrollArea className="flex-1 min-h-0 w-full">
-        <div className="p-6 flex flex-col gap-6 max-w-full overflow-hidden">
-          {variables.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start w-full">
-              {columns.map((columnVariables, colIdx) => (
-                <div key={colIdx} className="flex flex-col gap-4">
-                  {columnVariables.map((variable) => {
-                    const isLocked = variable.locked;
-                    const rawValue = lockedFields[variable.name];
-                    const systemValue = typeof rawValue === "string" ? rawValue : "";
+        <div className="p-6 flex flex-col gap-8 max-w-full overflow-hidden">
+          {sections.map((section) => (
+            <div key={section.title} className="flex flex-col gap-4">
+              <div className="flex items-center gap-2 border-b pb-2">
+                <span className="text-sm font-semibold text-foreground">{section.title}</span>
+                <span className="text-xs text-muted-foreground">({section.vars.length} fields)</span>
+              </div>
 
-                    return (
-                      <div
-                        key={variable.name}
-                        className={cn(
-                          "flex flex-col gap-4 rounded-xl border p-4 shadow-sm transition-colors h-fit",
-                          isLocked ? "bg-primary/5 border-primary/20" : "bg-card"
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-4">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div
-                              className={cn(
-                                "rounded-lg p-2 transition-colors shrink-0",
-                                isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
-                              )}
-                            >
-                              <Braces className="size-4" />
-                            </div>
-                            <div className="flex flex-col min-w-0">
-                              <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
-                                {toSafeHeaderCase(variable.name)}
-                              </span>
-                              <span className="text-xs text-muted-foreground truncate">
-                                {isLocked ? "Locked" : "Editable"}
-                              </span>
-                            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-start w-full">
+                {section.vars.map((variable) => {
+                  const isLocked = variable.locked;
+                  const rawValue = lockedFields[variable.name];
+                  const systemValue = typeof rawValue === "string" ? rawValue : "";
+
+                  return (
+                    <div
+                      key={variable.name}
+                      className={cn(
+                        "flex flex-col gap-4 rounded-xl border p-4 shadow-sm transition-colors h-fit",
+                        isLocked ? "bg-primary/5 border-primary/20" : "bg-card"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={cn(
+                              "rounded-lg p-2 transition-colors shrink-0",
+                              isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            <Braces className="size-4" />
                           </div>
-                          <Switch
-                            checked={isLocked}
-                            onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
-                            className="scale-90"
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
+                              {toSafeHeaderCase(variable.name)}
+                            </span>
+                            <span className="text-xs text-muted-foreground truncate">
+                              {isLocked ? "Locked" : "Editable"}
+                            </span>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={isLocked}
+                          onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
+                          className="scale-90"
+                        />
+                      </div>
+
+                      {isLocked && (
+                        <div className="flex flex-col gap-2 border-t pt-3">
+                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            Default Value
+                          </label>
+                          <RichTextEditor
+                            value={systemValue}
+                            onChange={(value) => onValueChange(variable.name, value)}
+                            placeholder="Enter default value..."
+                            variant="inline"
                           />
                         </div>
-
-                        {isLocked && (
-                          <div className="flex flex-col gap-2 border-t pt-3">
-                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                              Default Value
-                            </label>
-                            <RichTextEditor
-                              value={systemValue}
-                              onChange={(value) => onValueChange(variable.name, value)}
-                              placeholder="Enter default value..."
-                              variant="inline"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          ) : (
+          ))}
+
+          {variables.length === 0 && (
             <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
               <Braces className="size-8 text-muted-foreground mb-3" />
               <p className="text-sm font-medium text-foreground">No global fields detected</p>
@@ -262,6 +306,8 @@ function isTemplateControlField(name: string) {
 
 function LoopWorkspaceEditor({
   loop,
+  hideHeader = false,
+  showSubSectionTitle = false,
   lockedFields,
   loopPages,
   setLoopPage,
@@ -272,6 +318,8 @@ function LoopWorkspaceEditor({
   onRemoveItem,
 }: {
   loop: TemplateStructure["loops"][number];
+  hideHeader?: boolean;
+  showSubSectionTitle?: boolean;
   lockedFields: LockedFieldsState;
   loopPages: Record<string, number>;
   setLoopPage: (loopName: string, page: number) => void;
@@ -294,19 +342,27 @@ function LoopWorkspaceEditor({
   const children = activeItem ? (Array.isArray(activeItem.children) ? activeItem.children : []) : [];
 
   return (
-    <div className="flex h-full flex-col min-h-0">
+    <div className="flex flex-col min-h-0">
       {/* Header */}
-      <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
-        <h2 className="text-xl font-bold tracking-tight text-foreground">
-          {toHeaderCase(loop.name)}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Configure template structure, fields locks, and default values for repeating rows.
-        </p>
-      </div>
+      {!hideHeader && (
+        <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
+          <h2 className="text-xl font-bold tracking-tight text-foreground">
+            {loop.label || toHeaderCase(loop.name)}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Configure template structure, fields locks, and default values for repeating rows.
+          </p>
+        </div>
+      )}
 
-      <ScrollArea className="flex-1 min-h-0 w-full">
-        <div className="p-6 flex flex-col gap-6 max-w-full">
+      <div className="p-6 flex flex-col gap-6 max-w-full">
+        {showSubSectionTitle && (
+          <div className="border-b pb-2">
+            <h3 className="text-base font-semibold text-foreground">
+              {loop.label || toHeaderCase(loop.name)}
+            </h3>
+          </div>
+        )}
           {/* Fields Lock Schema Editor */}
           <div className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-foreground">Schema Configuration</span>
@@ -492,22 +548,38 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
           )
         : [targetLoop];
 
+    const mainTitle = targetLoop.label || toHeaderCase(targetLoop.name);
+
     return (
-      <div className="flex-1 min-h-0 bg-background/50 flex flex-col overflow-y-auto divide-y">
-        {siblingLoops.map((loop) => (
-          <LoopWorkspaceEditor
-            key={loop.name}
-            loop={loop}
-            lockedFields={lockedFields}
-            loopPages={props.loopPages}
-            setLoopPage={props.setLoopPage}
-            onToggleFieldLock={props.onToggleLoopFieldLock}
-            onItemValueChange={props.onLoopItemValueChange}
-            onAddItem={props.onAddItem}
-            onAddChild={props.onAddChild}
-            onRemoveItem={props.onRemoveItem}
-          />
-        ))}
+      <div className="flex-1 min-h-0 bg-background/50 flex flex-col overflow-y-auto">
+        {/* Single Main Header Banner for the entire tab */}
+        <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
+          <h2 className="text-xl font-bold tracking-tight text-foreground">
+            {mainTitle}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Configure template structure, field locks, and default values for repeating rows.
+          </p>
+        </div>
+
+        <div className="flex-1 min-h-0 divide-y">
+          {siblingLoops.map((loop) => (
+            <LoopWorkspaceEditor
+              key={loop.name}
+              loop={loop}
+              hideHeader={true}
+              showSubSectionTitle={siblingLoops.length > 1}
+              lockedFields={lockedFields}
+              loopPages={props.loopPages}
+              setLoopPage={props.setLoopPage}
+              onToggleFieldLock={props.onToggleLoopFieldLock}
+              onItemValueChange={props.onLoopItemValueChange}
+              onAddItem={props.onAddItem}
+              onAddChild={props.onAddChild}
+              onRemoveItem={props.onRemoveItem}
+            />
+          ))}
+        </div>
       </div>
     );
   }
