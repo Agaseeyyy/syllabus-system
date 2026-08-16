@@ -1537,18 +1537,32 @@ function attachVariableSectionTitles(result, semanticStructure) {
   const headingByBlockId = new Map();
 
   for (const section of sections) {
+    if (section.type === "table") {
+      const firstRow = section.fullRows?.[0] || section.cellPreview?.[0] || [];
+      const firstCell = (firstRow[0] || "").trim();
+      if (
+        firstCell.length > 2 &&
+        firstCell.length < 50 &&
+        !firstCell.includes(":")
+      ) {
+        const cleanTableTitle = firstCell
+          .toLowerCase()
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        if (cleanTableTitle.toLowerCase().includes("course info")) {
+          headingByBlockId.set(section.blockId, "Course Information");
+          continue;
+        }
+      }
+    }
+
     if (section.type === "paragraph") {
       const text = (section.fullText ?? section.text ?? "").trim();
       if (
-        text.length > 0 &&
-        text.length < 60 &&
-        (/^[IVXLCDM]+\.\s+[A-Z]/i.test(text) ||
-          (text.length >= 4 &&
-            text.length <= 40 &&
-            text === text.toUpperCase() &&
-            !text.includes(":") &&
-            !text.includes("PHILIPPINES")))
+        text.toLowerCase().includes("prepared") &&
+        text.toLowerCase().includes("approved")
       ) {
+        currentHeading = "Signatures & Approvals";
+      } else if (/^[IVXLCDM]+\.\s+[A-Z]/i.test(text)) {
         const clean = text
           .replace(/^[IVXLCDM]+\.\s*/i, "")
           .trim()
@@ -1570,7 +1584,14 @@ function attachVariableSectionTitles(result, semanticStructure) {
       variable.source.blockId ||
       variable.source.startBlockId ||
       variable.source.tableBlockId;
-    const detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
+    let detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
+    if (
+      variable.name.includes("prepared_by") ||
+      variable.name.includes("reviewed_by") ||
+      variable.name.includes("approved_by")
+    ) {
+      detectedHeading = "Signatures & Approvals";
+    }
     variable.source.sectionTitle = detectedHeading || "Course Information";
   }
 }
