@@ -183,7 +183,7 @@ export function StructureConfigPanel({
                   className="gap-2 shrink-0 select-none"
                 >
                   <Code className="size-4" />
-                  <span>{toHeaderCase(loop.name)}</span>
+                  <span>{loop.label || toHeaderCase(loop.name)}</span>
                   {loopLockedCount > 0 && (
                     <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
                       {loopLockedCount}

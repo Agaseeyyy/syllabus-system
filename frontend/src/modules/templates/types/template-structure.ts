@@ -10,6 +10,7 @@ export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
 
 export interface TemplateField {
   name: string;
+  label?: string;
   locked?: boolean;
   binding?: string;
   cellIndex?: number;
@@ -18,6 +19,7 @@ export interface TemplateField {
 
 export interface TemplateLoop {
   name: string;
+  label?: string;
   binding?: string;
   minRows?: number;
   maxRows?: number;

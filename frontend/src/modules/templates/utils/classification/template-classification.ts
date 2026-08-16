@@ -54,6 +54,7 @@ export function classificationToStructureWithDefaults(
     ],
     loops: classification.loops.map((loop) => ({
       name: loop.name,
+      label: loop.label,
       binding: loop.binding,
       minRows: loop.minRows,
       maxRows: loop.maxRows,
@@ -62,6 +63,7 @@ export function classificationToStructureWithDefaults(
       rendering: loop.rendering,
       fields: loop.fields.map((f) => ({
         name: f.name,
+        label: f.label,
         locked: f.locked ?? false,
         binding: f.binding,
         cellIndex: f.cellIndex,

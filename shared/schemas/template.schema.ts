@@ -21,6 +21,7 @@ export const TemplateStructureSchema = z.object({
   variables: z.array(
     z.object({
       name: z.string(),
+      label: z.string().optional(),
       locked: z.boolean(),
       binding: z.string().optional(),
       source: z.unknown().optional(),
@@ -31,6 +32,7 @@ export const TemplateStructureSchema = z.object({
   loops: z.array(
     z.object({
       name: z.string(),
+      label: z.string().optional(),
       binding: z.string().optional(),
       minRows: z.number().optional(),
       maxRows: z.number().optional(),
@@ -45,6 +47,7 @@ export const TemplateStructureSchema = z.object({
       fields: z.array(
         z.object({
           name: z.string(),
+          label: z.string().optional(),
           locked: z.boolean(),
           binding: z.string().optional(),
           cellIndex: z.number().optional(),
