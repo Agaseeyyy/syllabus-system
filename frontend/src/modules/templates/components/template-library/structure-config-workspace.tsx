@@ -516,7 +516,6 @@ function LoopWorkspaceEditor({
             </div>
           )}
         </div>
-      </ScrollArea>
     </div>
   );
 }
