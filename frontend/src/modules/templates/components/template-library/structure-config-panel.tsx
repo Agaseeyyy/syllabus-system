@@ -170,6 +170,20 @@ export function StructureConfigPanel({
             </Button>
 
             {(() => {
+              const deriveTableGroupLabel = (loops: typeof structure.loops): string => {
+                const allLabels = loops
+                  .map((l) => (l.label || toHeaderCase(l.name)).toLowerCase())
+                  .join(" ");
+                if (
+                  allLabels.includes("alignment") ||
+                  allLabels.includes("matrix") ||
+                  (allLabels.includes("outcome") && allLabels.includes("indicator"))
+                ) {
+                  return "Constructive Alignment Matrix";
+                }
+                return loops[0]?.label || toHeaderCase(loops[0]?.name || "Table Section");
+              };
+
               const tabGroups: Array<{
                 key: string;
                 primaryName: string;
@@ -188,13 +202,11 @@ export function StructureConfigPanel({
                     const group = tabGroups[existingIdx];
                     group.loops.push(loop);
                     group.lockedCount += loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                    if (tableBlockId === "tbl_4") {
-                      group.label = "Constructive Alignment Matrix";
-                    }
+                    group.label = deriveTableGroupLabel(group.loops);
                     continue;
                   }
                   const lockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                  const label = tableBlockId === "tbl_4" ? "Constructive Alignment Matrix" : (loop.label || toHeaderCase(loop.name));
+                  const label = loop.label || toHeaderCase(loop.name);
                   seenTables.set(tableBlockId, tabGroups.length);
                   tabGroups.push({
                     key: loop.name,
