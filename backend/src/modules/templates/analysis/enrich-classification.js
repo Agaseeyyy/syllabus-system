@@ -1543,7 +1543,7 @@ function attachVariableSectionTitles(result, semanticStructure) {
         !firstCell.includes(":")
       ) {
         const clean = firstCell
-          .replace(/^[0-9IVXLCDM]+[\.\)]\s*/i, "")
+          .replace(/^[0-9IVXLCDM]+[.)]\s*/i, "")
           .trim()
           .toLowerCase()
           .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1557,7 +1557,7 @@ function attachVariableSectionTitles(result, semanticStructure) {
     if (section.type === "paragraph") {
       const text = (section.fullText ?? section.text ?? "").trim();
       const headingMatch = text.match(
-        /^(?:[0-9IVXLCDM]+[\.\)]|Section\s+[A-Z0-9]+[:\.]?)\s+(.+)/i,
+        /^(?:[0-9IVXLCDM]+[.)]|Section\s+[A-Z0-9]+[:.]?)\s+(.+)/i,
       );
       if (headingMatch && headingMatch[1] && headingMatch[1].length <= 60) {
         const clean = headingMatch[1]
