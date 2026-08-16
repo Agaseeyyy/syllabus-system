@@ -151,6 +151,7 @@ var SuggestedLoopSchema = import_zod3.z.object({
   minRows: import_zod3.z.number().optional(),
   maxRows: import_zod3.z.number().optional(),
   fields: import_zod3.z.array(SuggestedLoopFieldSchema),
+  nestedLoops: import_zod3.z.lazy(() => import_zod3.z.array(SuggestedLoopSchema)).optional(),
   reason: import_zod3.z.string()
 });
 var SuggestedLockedFieldSchema = import_zod3.z.object({
@@ -183,6 +184,7 @@ var TemplateStructureSchema = import_zod4.z.object({
   variables: import_zod4.z.array(
     import_zod4.z.object({
       name: import_zod4.z.string(),
+      label: import_zod4.z.string().optional(),
       locked: import_zod4.z.boolean(),
       binding: import_zod4.z.string().optional(),
       source: import_zod4.z.unknown().optional(),
@@ -193,6 +195,7 @@ var TemplateStructureSchema = import_zod4.z.object({
   loops: import_zod4.z.array(
     import_zod4.z.object({
       name: import_zod4.z.string(),
+      label: import_zod4.z.string().optional(),
       binding: import_zod4.z.string().optional(),
       minRows: import_zod4.z.number().optional(),
       maxRows: import_zod4.z.number().optional(),
@@ -205,6 +208,7 @@ var TemplateStructureSchema = import_zod4.z.object({
       fields: import_zod4.z.array(
         import_zod4.z.object({
           name: import_zod4.z.string(),
+          label: import_zod4.z.string().optional(),
           locked: import_zod4.z.boolean(),
           binding: import_zod4.z.string().optional(),
           cellIndex: import_zod4.z.number().optional(),

@@ -111,6 +111,7 @@ var SuggestedLoopSchema = z3.object({
   minRows: z3.number().optional(),
   maxRows: z3.number().optional(),
   fields: z3.array(SuggestedLoopFieldSchema),
+  nestedLoops: z3.lazy(() => z3.array(SuggestedLoopSchema)).optional(),
   reason: z3.string()
 });
 var SuggestedLockedFieldSchema = z3.object({
@@ -143,6 +144,7 @@ var TemplateStructureSchema = z4.object({
   variables: z4.array(
     z4.object({
       name: z4.string(),
+      label: z4.string().optional(),
       locked: z4.boolean(),
       binding: z4.string().optional(),
       source: z4.unknown().optional(),
@@ -153,6 +155,7 @@ var TemplateStructureSchema = z4.object({
   loops: z4.array(
     z4.object({
       name: z4.string(),
+      label: z4.string().optional(),
       binding: z4.string().optional(),
       minRows: z4.number().optional(),
       maxRows: z4.number().optional(),
@@ -165,6 +168,7 @@ var TemplateStructureSchema = z4.object({
       fields: z4.array(
         z4.object({
           name: z4.string(),
+          label: z4.string().optional(),
           locked: z4.boolean(),
           binding: z4.string().optional(),
           cellIndex: z4.number().optional(),
