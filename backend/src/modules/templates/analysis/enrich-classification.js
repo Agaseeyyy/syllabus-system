@@ -31,6 +31,7 @@ function enrichClassification(result, semanticStructure) {
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
   collapseTableSections(result, semanticStructure);
+  pruneLoopsInsideRangeVariables(result, semanticStructure);
   renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
   pruneGridSpanConflicts(result, semanticStructure);
@@ -1094,9 +1095,21 @@ function collapseTableSections(result, semanticStructure) {
   );
 
   const isContentTable = (section) => {
-    if (section.type !== "table" || loopTables.has(section.blockId)) {
+    if (section.type !== "table") {
       return false;
     }
+    const secIndex = sections.findIndex((s) => s.blockId === section.blockId);
+    const heading = findSectionHeading(sections, secIndex);
+    const isAssessmentMeasures = /assessment\s+measures|rubrics?|peer\s+evaluat/i.test(heading);
+
+    if (isAssessmentMeasures) {
+      return true;
+    }
+
+    if (loopTables.has(section.blockId)) {
+      return false;
+    }
+
     const rows = section.fullRows ?? section.cellPreview ?? [];
     if (rows.length < 4) return false;
 
@@ -1179,6 +1192,35 @@ function collapseTableSections(result, semanticStructure) {
   if (collapsed.length > 0) {
     result.variables = [...(result.variables ?? []), ...collapsed];
   }
+}
+
+function pruneLoopsInsideRangeVariables(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((s) => s.blockId);
+
+  const rangeVars = (result.variables ?? []).filter(
+    (v) => v.source?.startBlockId && v.source?.endBlockId,
+  );
+  if (rangeVars.length === 0 || !(result.loops ?? []).length) return;
+
+  const ranges = rangeVars
+    .map((v) => {
+      const startIdx = sectionOrder.indexOf(v.source.startBlockId);
+      const endIdx = sectionOrder.indexOf(v.source.endBlockId);
+      return { startIdx, endIdx };
+    })
+    .filter((r) => r.startIdx !== -1 && r.endIdx !== -1 && r.endIdx >= r.startIdx);
+
+  if (ranges.length === 0) return;
+
+  result.loops = (result.loops ?? []).filter((loop) => {
+    const blockId = loop.source?.tableBlockId || loop.source?.startBlockId;
+    if (!blockId) return true;
+    const blockIdx = sectionOrder.indexOf(blockId);
+    if (blockIdx === -1) return true;
+
+    return !ranges.some((r) => blockIdx >= r.startIdx && blockIdx <= r.endIdx);
+  });
 }
 
 function renameFieldsFromSubHeaders(result, semanticStructure) {
