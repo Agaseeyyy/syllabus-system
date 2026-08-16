@@ -59,6 +59,10 @@ function GlobalVariablesTab({
       name.includes("course_name") ||
       name.includes("course_title") ||
       name.includes("degree_program") ||
+      name.includes("semester") ||
+      name.includes("academic_year") ||
+      name.includes("school_year") ||
+      name.includes("term") ||
       name.includes("credit_units") ||
       name.includes("sdg") ||
       name.includes("contact_hours") ||

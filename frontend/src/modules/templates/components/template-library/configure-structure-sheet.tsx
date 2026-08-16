@@ -38,7 +38,7 @@ import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-
 type ConfigureStructureSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  template: { id: string; name: string };
+  template: { id: string; name: string; updatedAt?: string };
   /** Structure config fetched server-side for the selected template. */
   initialConfiguration?: TemplateConfigurationInitial | null;
   onSaved?: () => void;
@@ -70,6 +70,7 @@ export function ConfigureStructureSheet({
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [reanalyzedConfig, setReanalyzedConfig] =
     useState<LoadedTemplateConfiguration | null>(null);
+  const [configVersion, setConfigVersion] = useState(() => Date.now());
 
   const savedStructure = initialConfiguration?.structure ?? null;
 
@@ -117,6 +118,7 @@ export function ConfigureStructureSheet({
           ...newConfig,
           classification: analyzeResult.classification as TemplateClassification,
         });
+        setConfigVersion(Date.now());
         toast.success("Template structure re-analyzed with AI!");
       } else {
         toast.error(
@@ -220,6 +222,11 @@ export function ConfigureStructureSheet({
 
                 <TemplatePreviewPane
                   templateId={template.id}
+                  updatedAt={
+                    template.updatedAt
+                      ? `${template.updatedAt}::${configVersion}`
+                      : String(configVersion)
+                  }
                   structure={
                     configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
                   }

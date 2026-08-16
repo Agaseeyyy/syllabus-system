@@ -25,6 +25,7 @@ type PreviewMode = "document" | "sample";
 
 type TemplatePreviewPaneProps = {
   templateId: string;
+  updatedAt?: string;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
@@ -34,6 +35,7 @@ type TemplatePreviewPaneProps = {
 
 export function TemplatePreviewPane({
   templateId,
+  updatedAt,
   structure,
   lockedFields,
   defaultFields,
@@ -70,6 +72,7 @@ export function TemplatePreviewPane({
         "template",
         templateId,
         "compiled",
+        updatedAt,
       ]);
       try {
         const blob = await fetchPdfBlob(cacheKey, () =>
@@ -91,7 +94,7 @@ export function TemplatePreviewPane({
     return () => {
       cancelled = true;
     };
-  }, [templateId, visible]);
+  }, [templateId, visible, updatedAt]);
 
   useEffect(() => {
     if (!templateId || !visible) return;
@@ -103,7 +106,7 @@ export function TemplatePreviewPane({
       try {
         const payload = { structure, lockedFields, defaultFields };
         const cacheKey = await createPdfCacheKey(
-          ["template", templateId, "sample"],
+          ["template", templateId, "sample", updatedAt],
           payload,
         );
         const blob = await fetchPdfBlob(cacheKey, () =>
@@ -132,7 +135,7 @@ export function TemplatePreviewPane({
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [templateId, visible, structure, lockedFields, defaultFields]);
+  }, [templateId, visible, structure, lockedFields, defaultFields, updatedAt]);
 
   useEffect(() => {
     const interval = setInterval(() => {

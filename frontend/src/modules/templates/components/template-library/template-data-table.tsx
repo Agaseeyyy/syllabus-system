@@ -221,6 +221,7 @@ export function TemplateDataTable({
           template={{
             name: selectedTemplate.name,
             id: selectedTemplate.id,
+            updatedAt: selectedTemplate.updatedAt,
           }}
           initialConfiguration={initialConfiguration}
         />
