@@ -14,9 +14,12 @@ function isTemplatePlaceholder(value) {
 function normalizeName(value) {
   return String(value ?? "")
     .trim()
+    .replace(/[/(](s|es)[/)]?/gi, "$1")
+    .replace(/[’\x27]s\b/gi, "")
     .replace(/([a-z])([A-Z])/g, "$1_$2")
     .replace(/[^a-zA-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")
+    .replace(/_{2,}/g, "_")
     .toLowerCase();
 }
 

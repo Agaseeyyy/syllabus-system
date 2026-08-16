@@ -50,13 +50,13 @@ export function UploadTemplateStructureReviewStep({
   const previewState = configState ?? initialStructure;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
-      <form
-        action={formAction}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden"
-      >
+    <form
+      action={formAction}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
         {classification ? (
-          <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 shrink-0">
             <Brain className="size-4 text-primary shrink-0" />
             <span className="text-sm font-medium text-foreground">
               AI Detected
@@ -78,7 +78,7 @@ export function UploadTemplateStructureReviewStep({
         {analyzeError ? (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive shrink-0"
           >
             <span className="min-w-0 flex-1">{analyzeError}</span>
           </div>
@@ -99,15 +99,6 @@ export function UploadTemplateStructureReviewStep({
           />
         ) : null}
 
-        <DialogFooter className="shrink-0">
-          <Button type="button" variant="outline" onClick={onSkip}>
-            Skip (Manual)
-          </Button>
-          <Button type="submit">Save Configuration</Button>
-        </DialogFooter>
-      </form>
-
-      <div className="shrink-0">
         <TemplatePreviewPane
           templateId={createdTemplateId}
           structure={previewState.structure}
@@ -115,6 +106,13 @@ export function UploadTemplateStructureReviewStep({
           defaultFields={previewState.defaultFields}
         />
       </div>
-    </div>
+
+      <DialogFooter className="m-0! shrink-0 border-t bg-muted/50 p-4 flex sm:flex-row sm:justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onSkip}>
+          Skip (Manual)
+        </Button>
+        <Button type="submit">Save Configuration</Button>
+      </DialogFooter>
+    </form>
   );
 }

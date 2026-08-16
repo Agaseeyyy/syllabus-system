@@ -26,6 +26,7 @@ export type TemplateDataTableToolbarProps = {
   statusFilter: string;
   onSearchChange: (value: string) => void;
   onStatusChange: (value: string) => void;
+  onUploadSuccess?: (template: { id: string; name: string }) => void;
   trigger?: React.ReactNode;
 };
 
@@ -34,6 +35,7 @@ export function TemplateDataTableToolbar({
   statusFilter,
   onSearchChange,
   onStatusChange,
+  onUploadSuccess,
   trigger,
 }: TemplateDataTableToolbarProps) {
   return (
@@ -78,7 +80,7 @@ export function TemplateDataTableToolbar({
         end={
           <div>
             {trigger === undefined ? (
-              <UploadTemplateDialog>
+              <UploadTemplateDialog onSuccess={onUploadSuccess}>
                 <Button>
                   <Plus data-icon="inline-start" />
                   New Template

@@ -23,11 +23,13 @@ export function UploadTemplateDialog({
   existingTemplate,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
+  onSuccess,
 }: {
   children?: React.ReactNode;
   existingTemplate?: ExistingTemplate | null;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onSuccess?: (template: { id: string; name: string }) => void;
 }) {
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = useState(false);
@@ -42,6 +44,12 @@ export function UploadTemplateDialog({
 
   const { state, actions } = useUploadTemplateWizard({
     existingTemplate: existingTemplate ?? undefined,
+    onSuccess: (uploadedTemplate) => {
+      setOpen(false);
+      actions.resetFileState();
+      actions.resetWizardPayload();
+      onSuccess?.(uploadedTemplate);
+    },
   });
 
   return (
@@ -62,61 +70,36 @@ export function UploadTemplateDialog({
       {!isControlled && children ? (
         <DialogTrigger asChild>{children}</DialogTrigger>
       ) : null}
-      <DialogContent
-        className={cn(
-          "flex flex-col",
-          state.step === 1
-            ? "sm:max-w-lg!"
-            : "sm:max-w-5xl! max-h-[calc(100svh-2rem)] overflow-hidden",
-        )}
-      >
+      <DialogContent className="sm:max-w-lg! flex flex-col">
         <DialogHeader>
           <DialogTitle>
-            {state.step === 1
-              ? existingTemplate?.id
-                ? "Replace template file"
-                : "Upload New Template"
-              : "Configure Template"}
+            {existingTemplate?.id
+              ? "Replace template file"
+              : "Upload New Template"}
           </DialogTitle>
           <DialogDescription>
-            {state.step === 1
-              ? existingTemplate?.id
-                ? "Upload a new .docx to replace the stored file, then review the extracted structure."
-                : "Upload a .docx file and provide basic details."
-              : "Review AI-detected fields. Lock fields and set values, then save."}
+            {existingTemplate?.id
+              ? "Upload a new .docx to replace the stored file, then configure structure in the sheet."
+              : "Upload a .docx file and provide basic details."}
           </DialogDescription>
         </DialogHeader>
 
-        {state.step === 1 ? (
-          <UploadTemplateDropzoneStep
-            existingTemplate={existingTemplate ?? undefined}
-            isReplace={Boolean(existingTemplate?.id)}
-            formKey={state.formKey}
-            templateFiles={state.templateFiles}
-            isUploading={state.isUploading}
-            analyzeError={state.analyzeError}
-            templateName={state.templateMetadata.name}
-            templateDescription={state.templateMetadata.description}
-            onTemplateFilesChange={actions.setTemplateFiles}
-            onSelectedFileChange={actions.setSelectedFile}
-            onTemplateNameChange={actions.setTemplateName}
-            onTemplateDescriptionChange={actions.setTemplateDescription}
-            onCancel={() => setOpen(false)}
-            onUploadAndAnalyze={actions.handleUploadAndAnalyze}
-          />
-        ) : (
-          <UploadTemplateStructureReviewStep
-            formAction={actions.configureStructureAction}
-            createdTemplateId={state.createdTemplateId}
-            classification={state.classification}
-            analyzeError={state.analyzeError}
-            totalVars={state.totalVars}
-            totalLoops={state.totalLoops}
-            totalLocked={state.totalLocked}
-            initialStructure={state.initialStructure}
-            onSkip={actions.handleSkipToManual}
-          />
-        )}
+        <UploadTemplateDropzoneStep
+          existingTemplate={existingTemplate ?? undefined}
+          isReplace={Boolean(existingTemplate?.id)}
+          formKey={state.formKey}
+          templateFiles={state.templateFiles}
+          isUploading={state.isUploading}
+          analyzeError={state.analyzeError}
+          templateName={state.templateMetadata.name}
+          templateDescription={state.templateMetadata.description}
+          onTemplateFilesChange={actions.setTemplateFiles}
+          onSelectedFileChange={actions.setSelectedFile}
+          onTemplateNameChange={actions.setTemplateName}
+          onTemplateDescriptionChange={actions.setTemplateDescription}
+          onCancel={() => setOpen(false)}
+          onUploadAndAnalyze={actions.handleUploadAndAnalyze}
+        />
       </DialogContent>
     </Dialog>
   );

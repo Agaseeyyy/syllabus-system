@@ -154,11 +154,11 @@ export function TemplateDetailSheet({
             }}
             aria-label="Preview version"
           >
-            <ToggleGroupItem value="original" className="h-7 px-2 text-xs">
-              Original
-            </ToggleGroupItem>
             <ToggleGroupItem value="compiled" className="h-7 px-2 text-xs">
               Compiled
+            </ToggleGroupItem>
+            <ToggleGroupItem value="original" className="h-7 px-2 text-xs">
+              Original
             </ToggleGroupItem>
           </ToggleGroup>
           <span className="ml-auto" />

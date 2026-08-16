@@ -113,7 +113,7 @@ export function StructureConfigPanel({
   return (
     <div
       className={cn(
-        "flex flex-col flex-1 border rounded-xl bg-card/30 overflow-hidden divide-y h-[75svh] min-h-0",
+        "flex flex-col flex-1 border rounded-xl bg-card/30 overflow-hidden divide-y min-h-0",
         className,
       )}
     >

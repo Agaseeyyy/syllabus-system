@@ -150,6 +150,22 @@ export function TemplateDataTable({
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
+  const handleUploadSuccess = useCallback(
+    (uploadedTemplate: { id: string; name: string }) => {
+      setSelectedTemplate({
+        id: uploadedTemplate.id,
+        name: uploadedTemplate.name,
+        description: null,
+        status: "active",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      } as Template);
+      setConfigOpen(true);
+      router.refresh();
+    },
+    [router],
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <DataTableCard
@@ -159,6 +175,7 @@ export function TemplateDataTable({
             statusFilter={statusFilter}
             onSearchChange={handleSearchChange}
             onStatusChange={handleStatusChange}
+            onUploadSuccess={handleUploadSuccess}
             trigger={canManage ? undefined : null}
           />
         }
@@ -219,6 +236,7 @@ export function TemplateDataTable({
               setTemplateForReplace(null);
             }
           }}
+          onSuccess={handleUploadSuccess}
         />
       ) : null}
 

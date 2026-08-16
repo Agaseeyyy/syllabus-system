@@ -101,19 +101,17 @@ function analysisErrorMessage(result: ActionResult | null | undefined, isReplace
 
 export function useUploadTemplateWizard({
   existingTemplate,
+  onSuccess,
 }: {
   existingTemplate: ExistingTemplate | undefined;
+  onSuccess?: (template: { id: string; name: string }) => void;
 }): { state: UploadTemplateWizardState; actions: UploadTemplateWizardActions } {
   const isReplace = Boolean(existingTemplate?.id);
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step] = useState<1 | 2>(1);
   const [templateFiles, setTemplateFiles] = useState<File[]>([]);
   const selectedFileRef = useRef<File | null>(null);
 
-  const [aiAnalysisResult, setAiAnalysisResult] = useState<{
-    classification: TemplateClassification;
-    semanticStructure: TemplateSemanticStructure | null;
-  } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [createdTemplateId, setCreatedTemplateId] = useState<string>("");
@@ -133,25 +131,12 @@ export function useUploadTemplateWizard({
     undefined,
   );
 
-  const initialStructure = aiAnalysisResult
-    ? classificationToStructureWithDefaults(
-        aiAnalysisResult.classification,
-        aiAnalysisResult.semanticStructure,
-      )
-    : {
-        structure: { variables: [], loops: [] } as TemplateStructure,
-        lockedFields: {} as LockedFieldsState,
-        defaultFields: {} as LockedFieldsState,
-      };
-
   function resetFileState() {
     setTemplateFiles([]);
     selectedFileRef.current = null;
   }
 
   function resetWizardPayload() {
-    setStep(1);
-    setAiAnalysisResult(null);
     setAnalyzeError(null);
     setIsUploading(false);
     setCreatedTemplateId("");
@@ -200,18 +185,10 @@ export function useUploadTemplateWizard({
       setCreatedTemplateId(createResult.templateId);
       setTemplateMetadata(metadata);
 
-      const analyzeResult = await analyzeTemplateById(createResult.templateId);
-
-      if (analyzeResult.success && analyzeResult.classification) {
-        setAiAnalysisResult({
-          classification: analyzeResult.classification as TemplateClassification,
-          semanticStructure: (analyzeResult.semanticStructure ??
-            null) as TemplateSemanticStructure | null,
-        });
-      } else {
-        setAnalyzeError(analysisErrorMessage(analyzeResult, isReplace));
-      }
-      setStep(2);
+      onSuccess?.({
+        id: createResult.templateId,
+        name: metadata.name,
+      });
     } catch {
       setAnalyzeError(
         isReplace
@@ -233,13 +210,6 @@ export function useUploadTemplateWizard({
     configureStructureAction(formData);
   }
 
-  const classification = aiAnalysisResult?.classification;
-  const totalVars = classification?.variables.length ?? 0;
-  const totalLoops = classification?.loops.length ?? 0;
-  const totalLocked = classification
-    ? classification.variables.filter((v) => v.locked).length +
-      classification.lockedFields.length
-    : 0;
   const formKey =
     isReplace && existingTemplate ? `replace-${existingTemplate.id}` : "create";
 
@@ -250,12 +220,16 @@ export function useUploadTemplateWizard({
       isUploading,
       analyzeError,
       createdTemplateId,
-      classification: classification ?? null,
+      classification: null,
       templateMetadata,
-      initialStructure,
-      totalVars,
-      totalLoops,
-      totalLocked,
+      initialStructure: {
+        structure: { variables: [], loops: [] },
+        lockedFields: {},
+        defaultFields: {},
+      },
+      totalVars: 0,
+      totalLoops: 0,
+      totalLocked: 0,
       formKey,
     },
     actions: {

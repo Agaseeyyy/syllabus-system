@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Eye, EyeOff, Minus, Plus } from "lucide-react";
 
+import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -27,6 +28,8 @@ type TemplatePreviewPaneProps = {
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
+  className?: string;
+  onVisibleChange?: (visible: boolean) => void;
 };
 
 export function TemplatePreviewPane({
@@ -34,6 +37,8 @@ export function TemplatePreviewPane({
   structure,
   lockedFields,
   defaultFields,
+  className,
+  onVisibleChange,
 }: TemplatePreviewPaneProps) {
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState<PreviewMode>("document");
@@ -47,6 +52,11 @@ export function TemplatePreviewPane({
   const [sampleLoading, setSampleLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
+
+  const handleSetVisible = (next: boolean) => {
+    setVisible(next);
+    onVisibleChange?.(next);
+  };
 
   useEffect(() => {
     if (!templateId || !visible) return;
@@ -157,7 +167,7 @@ export function TemplatePreviewPane({
       <Button
         type="button"
         variant="outline"
-        onClick={() => setVisible(true)}
+        onClick={() => handleSetVisible(true)}
         className="w-full shrink-0"
       >
         <Eye className="size-4" /> Show Preview
@@ -166,13 +176,18 @@ export function TemplatePreviewPane({
   }
 
   return (
-    <div className="flex h-[55svh] min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card/30">
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-xl border bg-card/30 min-h-0",
+        className,
+      )}
+    >
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setVisible(false)}
+          onClick={() => handleSetVisible(false)}
           className="h-7 px-2 text-xs"
         >
           <EyeOff className="size-3.5" /> Hide
