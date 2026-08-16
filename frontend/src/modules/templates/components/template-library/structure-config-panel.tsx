@@ -169,29 +169,75 @@ export function StructureConfigPanel({
               )}
             </Button>
 
-            {structure.loops.map((loop) => {
-              const isTabActive = activeTab === loop.name;
-              const loopLockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+            {(() => {
+              const tabGroups: Array<{
+                key: string;
+                primaryName: string;
+                label: string;
+                loops: typeof structure.loops;
+                lockedCount: number;
+              }> = [];
 
-              return (
-                <Button
-                  key={loop.name}
-                  type="button"
-                  variant={isTabActive ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setActiveTab(loop.name)}
-                  className="gap-2 shrink-0 select-none"
-                >
-                  <Code className="size-4" />
-                  <span>{loop.label || toHeaderCase(loop.name)}</span>
-                  {loopLockedCount > 0 && (
-                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
-                      {loopLockedCount}
-                    </span>
-                  )}
-                </Button>
-              );
-            })}
+              const seenTables = new Map<string, number>();
+
+              for (const loop of structure.loops) {
+                const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+                if (tableBlockId && tableBlockId.startsWith("tbl_")) {
+                  const existingIdx = seenTables.get(tableBlockId);
+                  if (existingIdx !== undefined) {
+                    const group = tabGroups[existingIdx];
+                    group.loops.push(loop);
+                    group.lockedCount += loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                    if (tableBlockId === "tbl_4") {
+                      group.label = "Constructive Alignment Matrix";
+                    }
+                    continue;
+                  }
+                  const lockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                  const label = tableBlockId === "tbl_4" ? "Constructive Alignment Matrix" : (loop.label || toHeaderCase(loop.name));
+                  seenTables.set(tableBlockId, tabGroups.length);
+                  tabGroups.push({
+                    key: loop.name,
+                    primaryName: loop.name,
+                    label,
+                    loops: [loop],
+                    lockedCount,
+                  });
+                } else {
+                  const lockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                  tabGroups.push({
+                    key: loop.name,
+                    primaryName: loop.name,
+                    label: loop.label || toHeaderCase(loop.name),
+                    loops: [loop],
+                    lockedCount,
+                  });
+                }
+              }
+
+              return tabGroups.map((group) => {
+                const isTabActive = group.loops.some((l) => l.name === activeTab);
+
+                return (
+                  <Button
+                    key={group.key}
+                    type="button"
+                    variant={isTabActive ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setActiveTab(group.primaryName)}
+                    className="gap-2 shrink-0 select-none"
+                  >
+                    <Code className="size-4" />
+                    <span>{group.label}</span>
+                    {group.lockedCount > 0 && (
+                      <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
+                        {group.lockedCount}
+                      </span>
+                    )}
+                  </Button>
+                );
+              });
+            })()}
           </div>
         </ScrollArea>
 

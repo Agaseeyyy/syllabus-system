@@ -480,20 +480,35 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
     );
   }
 
-  const loop = structure.loops.find((l) => l.name === activeTab);
-  if (loop) {
+  const targetLoop = structure.loops.find((l) => l.name === activeTab);
+  if (targetLoop) {
+    const tableBlockId = (targetLoop.source as { tableBlockId?: string })?.tableBlockId;
+    const siblingLoops =
+      tableBlockId && tableBlockId.startsWith("tbl_")
+        ? structure.loops.filter(
+            (l) =>
+              (l.source as { tableBlockId?: string })?.tableBlockId ===
+              tableBlockId,
+          )
+        : [targetLoop];
+
     return (
-      <LoopWorkspaceEditor
-        loop={loop}
-        lockedFields={lockedFields}
-        loopPages={props.loopPages}
-        setLoopPage={props.setLoopPage}
-        onToggleFieldLock={props.onToggleLoopFieldLock}
-        onItemValueChange={props.onLoopItemValueChange}
-        onAddItem={props.onAddItem}
-        onAddChild={props.onAddChild}
-        onRemoveItem={props.onRemoveItem}
-      />
+      <div className="flex-1 min-h-0 bg-background/50 flex flex-col overflow-y-auto divide-y">
+        {siblingLoops.map((loop) => (
+          <LoopWorkspaceEditor
+            key={loop.name}
+            loop={loop}
+            lockedFields={lockedFields}
+            loopPages={props.loopPages}
+            setLoopPage={props.setLoopPage}
+            onToggleFieldLock={props.onToggleLoopFieldLock}
+            onItemValueChange={props.onLoopItemValueChange}
+            onAddItem={props.onAddItem}
+            onAddChild={props.onAddChild}
+            onRemoveItem={props.onRemoveItem}
+          />
+        ))}
+      </div>
     );
   }
 
