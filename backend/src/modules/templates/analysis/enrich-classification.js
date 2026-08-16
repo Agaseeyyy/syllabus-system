@@ -45,8 +45,12 @@ function enrichClassification(result, semanticStructure) {
 
 function hydrateLoopLabels(result) {
   for (const loop of result.loops ?? []) {
-    if (loop.name === "alignment_matrix") {
-      loop.label = "Program Outcomes & Indicators (PO/PI)";
+    if (
+      loop.name === "alignment_matrix" ||
+      loop.name === "program_outcome_alignment" ||
+      loop.name === "program_outcome_indicators"
+    ) {
+      loop.label = "Constructive Alignment Matrix";
     } else if (loop.name.startsWith("course_outcomes")) {
       loop.label = "Course Outcomes & Indicators (CO/CI)";
     } else if (!loop.label || loop.label === "undefined") {
