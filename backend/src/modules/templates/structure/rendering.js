@@ -88,6 +88,32 @@ function normalizeCurriculumPoCoContents(contents, structure) {
     }
   }
 
+  // Object-scope payload aliasing for easy-template-x scope resolution
+  const constructiveAlignmentScope = {};
+  if (Array.isArray(next.alignment_matrix)) {
+    constructiveAlignmentScope.alignment_matrix = next.alignment_matrix;
+  }
+  if (Array.isArray(next.program_outcomes)) {
+    constructiveAlignmentScope.program_outcomes = next.program_outcomes;
+  }
+  if (Array.isArray(next.course_outcomes)) {
+    constructiveAlignmentScope.course_outcomes = next.course_outcomes;
+  }
+  if (Array.isArray(next.course_outcomes_2)) {
+    constructiveAlignmentScope.course_outcomes = next.course_outcomes_2;
+  }
+
+  if (Object.keys(constructiveAlignmentScope).length > 0) {
+    next.constructive_alignment = {
+      ...(next.constructive_alignment ?? {}),
+      ...constructiveAlignmentScope,
+    };
+    next.constructive_alignment_matrix = {
+      ...(next.constructive_alignment_matrix ?? {}),
+      ...constructiveAlignmentScope,
+    };
+  }
+
   return next;
 }
 
