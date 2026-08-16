@@ -64,7 +64,28 @@ function normalizeCurriculumPoCoContents(contents, structure) {
   const next = { ...contents };
   for (const loop of structure?.loops ?? []) {
     if (!Array.isArray(next[loop.name])) continue;
-    next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+
+    next[loop.name] = next[loop.name].map((row) => {
+      if (!row || typeof row !== "object") return row;
+      const copy = { ...row };
+      for (const [key, val] of Object.entries(copy)) {
+        if (Array.isArray(val)) {
+          copy[key] = val
+            .map((item) =>
+              typeof item === "object"
+                ? item.name ?? item.text ?? item.label ?? String(item)
+                : String(item),
+            )
+            .filter(Boolean)
+            .join("\n\n");
+        }
+      }
+      return copy;
+    });
+
+    if (isCurriculumPoCoMatrixLoop(loop)) {
+      next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+    }
   }
 
   return next;
