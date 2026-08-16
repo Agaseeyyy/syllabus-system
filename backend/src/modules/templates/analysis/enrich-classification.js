@@ -38,6 +38,7 @@ function enrichClassification(result, semanticStructure) {
   pruneGridSpanConflicts(result, semanticStructure);
   addRowConditionControlFields(result, semanticStructure);
   propagateVariableSources(result, semanticStructure);
+  attachVariableSectionTitles(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   hydrateLoopLabels(result);
   return result;
@@ -1528,6 +1529,50 @@ function extractVariableValue(variable, sections) {
 function extractValueAfterLabel(text) {
   const match = text.match(/[:：]\s*(.+)/);
   return match ? match[1].trim() : text.trim();
+}
+
+function attachVariableSectionTitles(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  let currentHeading = "Course Information";
+  const headingByBlockId = new Map();
+
+  for (const section of sections) {
+    if (section.type === "paragraph") {
+      const text = (section.fullText ?? section.text ?? "").trim();
+      if (
+        text.length > 0 &&
+        text.length < 60 &&
+        (/^[IVXLCDM]+\.\s+[A-Z]/i.test(text) ||
+          (text.length >= 4 &&
+            text.length <= 40 &&
+            text === text.toUpperCase() &&
+            !text.includes(":") &&
+            !text.includes("PHILIPPINES")))
+      ) {
+        const clean = text
+          .replace(/^[IVXLCDM]+\.\s*/i, "")
+          .trim()
+          .toLowerCase()
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        if (clean.length > 2) {
+          currentHeading = clean;
+        }
+      }
+    }
+    headingByBlockId.set(section.blockId, currentHeading);
+  }
+
+  for (const variable of result.variables ?? []) {
+    if (!variable.source) {
+      variable.source = {};
+    }
+    const blockId =
+      variable.source.blockId ||
+      variable.source.startBlockId ||
+      variable.source.tableBlockId;
+    const detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
+    variable.source.sectionTitle = detectedHeading || "Course Information";
+  }
 }
 
 module.exports = {

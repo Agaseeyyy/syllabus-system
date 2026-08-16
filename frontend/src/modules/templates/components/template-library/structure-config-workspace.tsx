@@ -45,52 +45,21 @@ function GlobalVariablesTab({
     new Map(variables.map((v) => [v.name, v])).values(),
   );
 
-  const courseInfoVars: typeof uniqueVariables = [];
-  const signatureVars: typeof uniqueVariables = [];
-  const generalVars: typeof uniqueVariables = [];
-
+  const sectionMap = new Map<string, typeof uniqueVariables>();
   for (const variable of uniqueVariables) {
-    const tableId = (variable.source as { tableBlockId?: string })?.tableBlockId;
-    const name = variable.name.toLowerCase();
-
-    if (
-      tableId === "tbl_3" ||
-      name.includes("course_code") ||
-      name.includes("course_name") ||
-      name.includes("course_title") ||
-      name.includes("degree_program") ||
-      name.includes("semester") ||
-      name.includes("academic_year") ||
-      name.includes("school_year") ||
-      name.includes("term") ||
-      name.includes("credit_units") ||
-      name.includes("sdg") ||
-      name.includes("contact_hours") ||
-      name.includes("requisite") ||
-      name.includes("consultation") ||
-      name.includes("instructor") ||
-      name.includes("course_description")
-    ) {
-      courseInfoVars.push(variable);
-    } else if (
-      tableId === "tbl_14" ||
-      name.includes("prepared_by") ||
-      name.includes("reviewed_by") ||
-      name.includes("approved_by") ||
-      name.includes("signature") ||
-      name.includes("recommending_approval")
-    ) {
-      signatureVars.push(variable);
-    } else {
-      generalVars.push(variable);
+    const sectionTitle =
+      (variable.source as { sectionTitle?: string })?.sectionTitle ||
+      "Course Information";
+    if (!sectionMap.has(sectionTitle)) {
+      sectionMap.set(sectionTitle, []);
     }
+    sectionMap.get(sectionTitle)!.push(variable);
   }
 
-  const sections = [
-    { title: "Course Information", vars: courseInfoVars },
-    { title: "Signatures & Approvals", vars: signatureVars },
-    { title: "General Document Fields", vars: generalVars },
-  ].filter((s) => s.vars.length > 0);
+  const sections = Array.from(sectionMap.entries()).map(([title, vars]) => ({
+    title,
+    vars,
+  }));
 
   return (
     <div className="flex h-full flex-col min-h-0">
