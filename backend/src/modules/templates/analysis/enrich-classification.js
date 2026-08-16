@@ -153,9 +153,12 @@ function pruneDuplicateLoops(result) {
     // A table can legitimately hold several sequential data blocks (e.g.
     // program outcome rows followed by course outcome rows), so only treat
     // loops anchored on the same prototype row as duplicates.
-    if (
-      existing.source?.templateRowIndex === loop.source?.templateRowIndex
-    ) {
+    const isSameRow =
+      existing.source?.templateRowIndex === loop.source?.templateRowIndex;
+    const sameFirstName =
+      (existing.fields?.[0]?.name ?? "") === (loop.fields?.[0]?.name ?? "");
+
+    if (isSameRow || (sameFirstName && existing.fields?.length === loop.fields?.length)) {
       const moreFields =
         (loop.fields?.length ?? 0) > (existing.fields?.length ?? 0);
       if (moreFields) {
@@ -632,20 +635,39 @@ function correctTemplateRowIndices(result, semanticStructure) {
     const rows = table.fullRows ?? table.cellPreview ?? [];
     let idx = loop.source.templateRowIndex;
 
-    while (idx < rows.length - 1) {
-      const row = rows[idx];
-      if (!Array.isArray(row)) break;
-
-      const nonEmpty = row.filter((c) => (c || "").trim().length > 0);
-      const isTitleBanner = nonEmpty.length <= 1 && Math.max(0, ...nonEmpty.map((c) => c.trim().length)) > 20;
-      const isHeader = isTrueColumnHeaderRow(row);
-
-      if (isTitleBanner || isHeader) {
-        idx++;
-        continue;
+    const isHeader0 = isTrueColumnHeaderRow(rows[0]);
+    if (!isHeader0 && idx > 0) {
+      // Matrix tables starting at Row 0 or sub-block loops
+      while (idx > 0) {
+        const prevRow = rows[idx - 1];
+        if (!Array.isArray(prevRow)) break;
+        const nonLabelFields = (loop.fields ?? []).filter((f) => Number.isInteger(f.cellIndex));
+        const hasFieldData = nonLabelFields.some((f) => {
+          const text = String(prevRow[f.cellIndex] ?? "").trim();
+          return text.length > 0;
+        });
+        if (hasFieldData) {
+          idx--;
+        } else {
+          break;
+        }
       }
+    } else {
+      while (idx < rows.length - 1) {
+        const row = rows[idx];
+        if (!Array.isArray(row)) break;
 
-      break;
+        const nonEmpty = row.filter((c) => (c || "").trim().length > 0);
+        const isTitleBanner = nonEmpty.length <= 1 && Math.max(0, ...nonEmpty.map((c) => c.trim().length)) > 20;
+        const isHeader = isTrueColumnHeaderRow(row);
+
+        if (isTitleBanner || isHeader) {
+          idx++;
+          continue;
+        }
+
+        break;
+      }
     }
 
     if (idx !== loop.source.templateRowIndex) {
@@ -781,7 +803,10 @@ function addMissedRowBlockLoops(result, semanticStructure) {
         );
         if (sameAsHeader) continue;
 
-        const dataRow = rows[r + 1];
+        const hasDataInRow = labelColumns.some(
+          (column) => String(row[column + 1] ?? "").trim().length > 0,
+        );
+        const dataRow = hasDataInRow ? row : rows[r + 1];
         if (!Array.isArray(dataRow)) break;
 
         const fields = [];
@@ -803,7 +828,7 @@ function addMissedRowBlockLoops(result, semanticStructure) {
         }
         if (fields.length === 0) break;
 
-        const newRowStart = r + 1;
+        const newRowStart = hasDataInRow ? r : r + 1;
         if (existingRowStarts.has(newRowStart)) break;
 
         const firstLabel = String(row[labelColumns[0]] ?? "").trim();

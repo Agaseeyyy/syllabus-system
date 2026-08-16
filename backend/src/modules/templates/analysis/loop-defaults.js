@@ -6,7 +6,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
   );
 
   for (const loop of result.loops ?? []) {
-    const rows = defaultRowsForLoop(loop, semanticStructure);
+    const rows = defaultRowsForLoop(loop, semanticStructure, result.loops);
     if (rows.length === 0) continue;
 
     const fieldNames = new Set((loop.fields ?? []).map((field) => field.name));
@@ -39,9 +39,9 @@ function rowHasAnyValue(row, fieldNames) {
   return false;
 }
 
-function defaultRowsForLoop(loop, semanticStructure) {
+function defaultRowsForLoop(loop, semanticStructure, allLoops = []) {
   if (loop.source?.tableBlockId) {
-    return defaultRowsForTableLoop(loop, semanticStructure);
+    return defaultRowsForTableLoop(loop, semanticStructure, allLoops);
   }
 
   if (loop.source?.startBlockId && loop.source?.endBlockId) {
@@ -51,7 +51,7 @@ function defaultRowsForLoop(loop, semanticStructure) {
   return [];
 }
 
-function defaultRowsForTableLoop(loop, semanticStructure) {
+function defaultRowsForTableLoop(loop, semanticStructure, allLoops = []) {
   const table = (semanticStructure.sections ?? []).find(
     (section) => section.blockId === loop.source.tableBlockId,
   );
@@ -59,10 +59,21 @@ function defaultRowsForTableLoop(loop, semanticStructure) {
 
   const startIndex = Number.isInteger(loop.source.templateRowIndex)
     ? loop.source.templateRowIndex
-    : 1;
+    : 0;
+
+  const loopsPool = allLoops.length > 0 ? allLoops : (semanticStructure.loops ?? []);
+  const allLoopsOnTable = loopsPool.filter(
+    (l) => l.source?.tableBlockId === loop.source.tableBlockId && Number.isInteger(l.source?.templateRowIndex),
+  );
+  const nextLoopStarts = allLoopsOnTable
+    .map((l) => l.source.templateRowIndex)
+    .filter((idx) => idx > startIndex)
+    .sort((a, b) => a - b);
+
+  const endIndex = nextLoopStarts.length > 0 ? nextLoopStarts[0] : table.fullRows.length;
 
   return table.fullRows
-    .slice(startIndex)
+    .slice(startIndex, endIndex)
     .map((row) => {
       const next = {};
       for (let fi = 0; fi < (loop.fields ?? []).length; fi++) {
