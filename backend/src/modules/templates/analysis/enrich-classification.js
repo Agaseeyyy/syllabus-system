@@ -28,6 +28,7 @@ function enrichClassification(result, semanticStructure) {
   pruneTableLoopsOverVariableRows(result, semanticStructure);
   pruneUnnamedColumnLoops(result);
   addMissedRowBlockLoops(result, semanticStructure);
+  pruneDuplicateLoops(result);
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
   collapseTableSections(result, semanticStructure);
@@ -38,7 +39,23 @@ function enrichClassification(result, semanticStructure) {
   addRowConditionControlFields(result, semanticStructure);
   propagateVariableSources(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
+  hydrateLoopLabels(result);
   return result;
+}
+
+function hydrateLoopLabels(result) {
+  for (const loop of result.loops ?? []) {
+    if (loop.name === "alignment_matrix") {
+      loop.label = "Program Outcomes & Indicators (PO/PI)";
+    } else if (loop.name.startsWith("course_outcomes")) {
+      loop.label = "Course Outcomes & Indicators (CO/CI)";
+    } else if (!loop.label || loop.label === "undefined") {
+      loop.label = loop.name
+        .replace(/^ix_/, "")
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  }
 }
 
 function pruneDuplicateLoopVariables(result) {
@@ -135,7 +152,7 @@ function deriveDuplicateVariableName(variable, sections, existingNames) {
 }
 
 function pruneDuplicateLoops(result) {
-  const byTableBlock = new Map();
+  const seenByTableAndRow = new Map();
   const kept = [];
   for (const loop of result.loops ?? []) {
     const tableBlockId = loop.source?.tableBlockId;
@@ -143,32 +160,25 @@ function pruneDuplicateLoops(result) {
       kept.push(loop);
       continue;
     }
-    const existing = byTableBlock.get(tableBlockId);
+
+    const rowIndex = Number.isInteger(loop.source?.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : 0;
+    const key = `${tableBlockId}:${rowIndex}`;
+
+    const existing = seenByTableAndRow.get(key);
     if (!existing) {
-      byTableBlock.set(tableBlockId, loop);
+      seenByTableAndRow.set(key, loop);
       kept.push(loop);
       continue;
     }
 
-    // A table can legitimately hold several sequential data blocks (e.g.
-    // program outcome rows followed by course outcome rows), so only treat
-    // loops anchored on the same prototype row as duplicates.
-    const isSameRow =
-      existing.source?.templateRowIndex === loop.source?.templateRowIndex;
-    const sameFirstName =
-      (existing.fields?.[0]?.name ?? "") === (loop.fields?.[0]?.name ?? "");
-
-    if (isSameRow || (sameFirstName && existing.fields?.length === loop.fields?.length)) {
-      const moreFields =
-        (loop.fields?.length ?? 0) > (existing.fields?.length ?? 0);
-      if (moreFields) {
-        kept.splice(kept.indexOf(existing), 1, loop);
-        byTableBlock.set(tableBlockId, loop);
-      }
-      continue;
+    const moreFields =
+      (loop.fields?.length ?? 0) > (existing.fields?.length ?? 0);
+    if (moreFields) {
+      kept.splice(kept.indexOf(existing), 1, loop);
+      seenByTableAndRow.set(key, loop);
     }
-
-    kept.push(loop);
   }
   result.loops = kept;
 }
