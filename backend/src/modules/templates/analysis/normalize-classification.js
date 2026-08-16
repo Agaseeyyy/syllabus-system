@@ -15,12 +15,20 @@ const {
 function normalizeClassification(aiResult) {
   return {
     variables: (aiResult.variables ?? [])
-      .map((variable) => ({
-        ...variable,
-        name: normalizeName(variable.name),
-        locked: Boolean(variable.locked),
-        source: normalizeVariableSource(variable.source),
-      }))
+      .map((variable) => {
+        const source = normalizeVariableSource(variable.source);
+        if (variable.sectionTitle && source) {
+          source.sectionTitle = variable.sectionTitle;
+        }
+        return {
+          ...variable,
+          name: normalizeName(variable.name),
+          label: variable.label,
+          sectionTitle: variable.sectionTitle,
+          locked: Boolean(variable.locked),
+          source,
+        };
+      })
       .filter((variable) => variable.name),
     loops: (aiResult.loops ?? [])
       .map((loop) =>

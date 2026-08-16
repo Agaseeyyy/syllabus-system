@@ -9,6 +9,7 @@ const RESPONSE_SCHEMA = {
         properties: {
           name: { type: "string" },
           label: { type: "string" },
+          sectionTitle: { type: "string" },
           locked: { type: "boolean" },
           binding: { type: "string" },
           confidence: { type: "number" },

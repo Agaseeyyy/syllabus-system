@@ -1581,7 +1581,9 @@ function attachVariableSectionTitles(result, semanticStructure) {
       variable.source.blockId ||
       variable.source.startBlockId ||
       variable.source.tableBlockId;
-    const detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
+    const detectedHeading =
+      variable.source.sectionTitle ||
+      (blockId ? headingByBlockId.get(blockId) : null);
     variable.source.sectionTitle = detectedHeading || "General Fields";
   }
 }

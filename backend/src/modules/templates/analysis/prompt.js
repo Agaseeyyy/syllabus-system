@@ -4,7 +4,7 @@ Your job is to propose editable variables, repeatable loops, and replaceable sys
 
 Respond in JSON only matching this shape:
 {
-  "variables": [{"name": "field_name", "label": "Display Label", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
+  "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
   "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "t_1", "templateRowIndex": 2}, "section": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0}], "reason": "why this is a loop"}],
   "lockedFields": [{"name": "system_field", "value": "current value"}]
 }
@@ -12,6 +12,8 @@ Respond in JSON only matching this shape:
 Rules:
 - Prefer the document's own labels and table headers. Do not rely on fixed syllabus field names.
 - Use snake_case names derived from the visible label/header text.
+- For each variable, set "sectionTitle" to the actual section heading under which the field appears in the document (e.g. "Course Information", "Signatures & Approvals", "Course Assessment Measures", etc.).
+- For each loop, set "label" to the human-readable section/table title (e.g. "Constructive Alignment Matrix", "Course Outline and Timeframe", "Learning Plan").
 - A variable is a single field that should be replaced by one value.
 - A loop is a repeating table row, numbered/bulleted list, or repeated paragraph/content block.
 - Locked fields are replaceable system-owned values that should be injected by the system.
