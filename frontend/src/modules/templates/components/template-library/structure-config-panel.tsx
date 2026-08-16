@@ -171,16 +171,6 @@ export function StructureConfigPanel({
 
             {(() => {
               const deriveTableGroupLabel = (loops: typeof structure.loops): string => {
-                const allLabels = loops
-                  .map((l) => (l.label || toHeaderCase(l.name)).toLowerCase())
-                  .join(" ");
-                if (
-                  allLabels.includes("alignment") ||
-                  allLabels.includes("matrix") ||
-                  (allLabels.includes("outcome") && allLabels.includes("indicator"))
-                ) {
-                  return "Constructive Alignment Matrix";
-                }
                 return loops[0]?.label || toHeaderCase(loops[0]?.name || "Table Section");
               };
 
