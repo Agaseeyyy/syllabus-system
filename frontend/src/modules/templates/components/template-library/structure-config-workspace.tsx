@@ -49,7 +49,7 @@ function GlobalVariablesTab({
   for (const variable of uniqueVariables) {
     const sectionTitle =
       (variable.source as { sectionTitle?: string })?.sectionTitle ||
-      "Course Information";
+      "General Fields";
     if (!sectionMap.has(sectionTitle)) {
       sectionMap.set(sectionTitle, []);
     }

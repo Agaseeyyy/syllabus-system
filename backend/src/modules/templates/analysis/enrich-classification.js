@@ -46,15 +46,7 @@ function enrichClassification(result, semanticStructure) {
 
 function hydrateLoopLabels(result) {
   for (const loop of result.loops ?? []) {
-    if (
-      loop.name === "alignment_matrix" ||
-      loop.name === "program_outcome_alignment" ||
-      loop.name === "program_outcome_indicators"
-    ) {
-      loop.label = "Constructive Alignment Matrix";
-    } else if (loop.name.startsWith("course_outcomes")) {
-      loop.label = "Course Outcomes & Indicators (CO/CI)";
-    } else if (!loop.label || loop.label === "undefined") {
+    if (!loop.label || loop.label === "undefined") {
       loop.label = loop.name
         .replace(/^ix_/, "")
         .replace(/_/g, " ")
@@ -1533,23 +1525,30 @@ function extractValueAfterLabel(text) {
 
 function attachVariableSectionTitles(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
-  let currentHeading = "Course Information";
+  let currentHeading = "General Fields";
   const headingByBlockId = new Map();
 
   for (const section of sections) {
     if (section.type === "table") {
       const firstRow = section.fullRows?.[0] || section.cellPreview?.[0] || [];
       const firstCell = (firstRow[0] || "").trim();
+      const otherCells = firstRow
+        .slice(1)
+        .filter((c) => (c || "").trim().length > 0);
+
       if (
-        firstCell.length > 2 &&
-        firstCell.length < 50 &&
+        firstCell.length >= 3 &&
+        firstCell.length <= 60 &&
+        otherCells.length === 0 &&
         !firstCell.includes(":")
       ) {
-        const cleanTableTitle = firstCell
+        const clean = firstCell
+          .replace(/^[0-9IVXLCDM]+[\.\)]\s*/i, "")
+          .trim()
           .toLowerCase()
           .replace(/\b\w/g, (c) => c.toUpperCase());
-        if (cleanTableTitle.toLowerCase().includes("course info")) {
-          headingByBlockId.set(section.blockId, "Course Information");
+        if (clean.length > 2) {
+          headingByBlockId.set(section.blockId, clean);
           continue;
         }
       }
@@ -1557,14 +1556,11 @@ function attachVariableSectionTitles(result, semanticStructure) {
 
     if (section.type === "paragraph") {
       const text = (section.fullText ?? section.text ?? "").trim();
-      if (
-        text.toLowerCase().includes("prepared") &&
-        text.toLowerCase().includes("approved")
-      ) {
-        currentHeading = "Signatures & Approvals";
-      } else if (/^[IVXLCDM]+\.\s+[A-Z]/i.test(text)) {
-        const clean = text
-          .replace(/^[IVXLCDM]+\.\s*/i, "")
+      const headingMatch = text.match(
+        /^(?:[0-9IVXLCDM]+[\.\)]|Section\s+[A-Z0-9]+[:\.]?)\s+(.+)/i,
+      );
+      if (headingMatch && headingMatch[1] && headingMatch[1].length <= 60) {
+        const clean = headingMatch[1]
           .trim()
           .toLowerCase()
           .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1573,6 +1569,7 @@ function attachVariableSectionTitles(result, semanticStructure) {
         }
       }
     }
+
     headingByBlockId.set(section.blockId, currentHeading);
   }
 
@@ -1584,15 +1581,8 @@ function attachVariableSectionTitles(result, semanticStructure) {
       variable.source.blockId ||
       variable.source.startBlockId ||
       variable.source.tableBlockId;
-    let detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
-    if (
-      variable.name.includes("prepared_by") ||
-      variable.name.includes("reviewed_by") ||
-      variable.name.includes("approved_by")
-    ) {
-      detectedHeading = "Signatures & Approvals";
-    }
-    variable.source.sectionTitle = detectedHeading || "Course Information";
+    const detectedHeading = blockId ? headingByBlockId.get(blockId) : null;
+    variable.source.sectionTitle = detectedHeading || "General Fields";
   }
 }
 
