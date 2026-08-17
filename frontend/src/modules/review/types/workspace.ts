@@ -2,7 +2,7 @@
 
 import type { ActivityLog, CommentAnchor, PdfComment } from "@/shared/types/approval";
 
-export type WorkspaceRole = "dean-staff" | "program-chair";
+export type WorkspaceRole = "dean-staff" | "program-chair" | "instructor";
 
 /** A revision comment staged locally, not yet submitted to the syllabus. */
 export interface DraftComment {

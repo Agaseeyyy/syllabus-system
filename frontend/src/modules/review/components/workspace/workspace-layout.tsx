@@ -40,6 +40,12 @@ interface WorkspaceLayoutProps {
   onRemoveDraft?: (id: string) => void;
   onPdfRetry?: () => void;
   step?: string;
+  /** Desktop left panel override (e.g. instructor revision comments). */
+  leftPanel?: ReactNode;
+  /** Mobile sheet body for the left panel (e.g. instructor revision comments). */
+  mobilePanel?: ReactNode;
+  /** Switches the instructor workspace from view to edit mode. */
+  onEdit?: () => void;
 }
 
 const STEP_TARGETS: Record<string, string> = {
@@ -65,6 +71,9 @@ export function WorkspaceLayout({
   onRemoveDraft,
   onPdfRetry,
   step,
+  leftPanel,
+  mobilePanel,
+  onEdit,
 }: WorkspaceLayoutProps) {
   const fetched = usePdfPreview(
     previewUrl,
@@ -179,12 +188,14 @@ export function WorkspaceLayout({
           downloadingFormat={downloadingFormat}
           pdfReady={!!buffer}
           pdfState={pdfState}
+          mobilePanel={mobilePanel}
+          onEdit={onEdit}
         />
       </div>
 
       <div className="flex min-h-0 flex-1 print:block print:min-h-0">
         <div className="print:hidden">
-          <WorkspaceLeftPanel {...panelProps} />
+          {leftPanel ?? <WorkspaceLeftPanel {...panelProps} />}
         </div>
 
         <div
