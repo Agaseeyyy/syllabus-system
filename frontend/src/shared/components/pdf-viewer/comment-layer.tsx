@@ -98,7 +98,7 @@ export function CommentLayer({
       document.removeEventListener("mouseup", handleMouseUp);
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [enabled, onCommentSubmit, containerRef]);
+  }, [enabled, onCommentSubmit, containerRef, scale]);
 
   function handleSubmit(anchor: CommentAnchor, message: string) {
     onCommentSubmit?.(anchor, message);
