@@ -23,12 +23,14 @@ export function InstructorRevisionComments({
   id,
   initialComments,
   onJumpToPage,
+  onJumpToComment,
   status,
   canResolve = true,
 }: {
   id: string;
   initialComments: ActivityLog[];
   onJumpToPage?: (page: number) => void;
+  onJumpToComment?: (commentId: string) => void;
   status?: string;
   canResolve?: boolean;
 }) {
@@ -76,13 +78,21 @@ export function InstructorRevisionComments({
                 {comment.sectionPath}
               </Badge>
               <div className="flex items-center gap-1">
-                {comment.anchorJson?.pageNumber && onJumpToPage && (
+                {comment.anchorJson?.pageNumber && (onJumpToComment || onJumpToPage) && (
                   <Button
                     variant="ghost"
                     size="touch"
                     className="size-11 text-muted-foreground hover:text-foreground"
-                    onClick={() => onJumpToPage(comment.anchorJson!.pageNumber)}
-                    title={`Go to page ${comment.anchorJson.pageNumber}`}
+                    onClick={() =>
+                      onJumpToComment
+                        ? onJumpToComment(comment.id)
+                        : onJumpToPage!(comment.anchorJson!.pageNumber)
+                    }
+                    title={
+                      onJumpToComment
+                        ? "Go to this comment in the document"
+                        : `Go to page ${comment.anchorJson.pageNumber}`
+                    }
                   >
                     <ExternalLinkIcon className="size-3" />
                   </Button>

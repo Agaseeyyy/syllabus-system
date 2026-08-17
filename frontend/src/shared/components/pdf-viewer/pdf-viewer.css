@@ -34,3 +34,18 @@
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+.comment-highlight-flash {
+  outline: 3px solid rgba(230, 177, 60, 0.95);
+  outline-offset: 1px;
+  animation: comment-highlight-flash 1.3s ease-out;
+}
+
+@keyframes comment-highlight-flash {
+  0% {
+    outline-color: rgba(230, 177, 60, 0.95);
+  }
+  100% {
+    outline-color: rgba(230, 177, 60, 0);
+  }
+}

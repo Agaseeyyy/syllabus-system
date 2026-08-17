@@ -1,14 +1,11 @@
 "use client";
 
-import { LockIcon } from "lucide-react";
+import { useState } from "react";
 
-import { Card } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
-import { StatusBadge } from "@/shared/components/data-display/status-badge";
 
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
-import { InstructorRevisionComments } from "@/modules/syllabus/components/approval/instructor-revision-comments";
-import { LockedSyllabusDocument } from "@/modules/syllabus/components/approval/locked-syllabus-document";
+import { InstructorSyllabusReadonlyView } from "@/modules/syllabus/components/approval/instructor-syllabus-readonly-view";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 
@@ -19,11 +16,13 @@ const STATUS_LABEL: Record<string, string> = {
   APPROVED: "Approved",
 };
 
-const LOCKED_DESCRIPTION: Record<string, string> = {
-  APPROVED:
-    "This syllabus has been approved and is now locked for editing.",
+const DESCRIPTION: Record<string, string> = {
+  APPROVED: "This syllabus has been approved and is now locked for editing.",
   PENDING:
     "Awaiting program chair review. You'll be able to respond to comments once the review returns.",
+  DRAFT: "Review your syllabus as submitted. Use Edit to make changes.",
+  REVISION:
+    "Review the open revision comments, then use Edit to make changes and resubmit.",
 };
 
 export function InstructorSyllabusView({
@@ -34,50 +33,49 @@ export function InstructorSyllabusView({
   initialComments: ActivityLog[];
 }) {
   const status = syllabi.status;
-  const locked = status === "PENDING" || status === "APPROVED";
+  const editable = status === "DRAFT" || status === "REVISION";
+  const [mode, setMode] = useState<"view" | "edit">("view");
 
-  if (locked) {
+  if (editable && mode === "edit") {
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-xl font-medium tracking-tight text-foreground">
-              {STATUS_LABEL[status] ?? status} Syllabus
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {LOCKED_DESCRIPTION[status] ?? "This syllabus is locked."}
+      <>
+        {status === "REVISION" ? (
+          <div className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 px-4 py-3">
+            <Badge
+              variant="outline"
+              className="border-chart-3/30 bg-chart-3/10 text-chart-3"
+            >
+              Revision
+            </Badge>
+            <p className="text-xs text-muted-foreground">
+              Address the open comments below, then submit for review again.
             </p>
           </div>
-          <StatusBadge status={STATUS_LABEL[status] ?? status} className="mt-1" />
-        </div>
+        ) : null}
 
-        <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row">
-          <Card className="min-h-80 min-w-0 flex-1 overflow-hidden p-0">
-            <LockedSyllabusDocument syllabi={syllabi} />
-          </Card>
-
-          <Card className="flex max-h-80 w-full shrink-0 flex-col overflow-hidden p-3 lg:max-h-none lg:w-80">
-            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <LockIcon className="size-4 text-chart-3" />
-              Revision Comments
-            </p>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <InstructorRevisionComments
-                id={syllabi.id}
-                status={status}
-                canResolve={false}
-                initialComments={initialComments}
-              />
-            </div>
-          </Card>
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <DraftSyllabusLayout
+            syllabi={syllabi}
+            initialComments={initialComments}
+          />
         </div>
-      </div>
+      </>
     );
   }
 
-  return (
-    <>
-      {status === "REVISION" ? (
+  const readonlyView = (
+    <InstructorSyllabusReadonlyView
+      syllabi={syllabi}
+      initialComments={initialComments}
+      statusLabel={STATUS_LABEL[status] ?? status}
+      description={DESCRIPTION[status] ?? "Review the syllabus and its comments."}
+      onEdit={editable ? () => setMode("edit") : undefined}
+    />
+  );
+
+  if (status === "REVISION") {
+    return (
+      <>
         <div className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 px-4 py-3">
           <Badge
             variant="outline"
@@ -89,11 +87,10 @@ export function InstructorSyllabusView({
             Address the open comments below, then submit for review again.
           </p>
         </div>
-      ) : null}
+        {readonlyView}
+      </>
+    );
+  }
 
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <DraftSyllabusLayout syllabi={syllabi} initialComments={initialComments} />
-      </div>
-    </>
-  );
+  return readonlyView;
 }

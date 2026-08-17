@@ -32,6 +32,8 @@ export function CommentHighlight({
       {parts.map((rect, i) => (
         <div
           key={i}
+          id={comment.id ? `comment-${comment.id}` : undefined}
+          data-comment-highlight={comment.id ? "true" : undefined}
           title={comment.note ?? undefined}
           className={`absolute z-[1] rounded-sm ${
             interactive ? "cursor-pointer" : "pointer-events-none"
