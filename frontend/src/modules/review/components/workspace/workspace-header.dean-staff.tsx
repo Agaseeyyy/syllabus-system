@@ -15,6 +15,7 @@ interface DeanStaffWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
   courseTitle?: string;
   status?: string;
+  onPrint?: () => void;
 }
 
 export function DeanStaffWorkspaceHeader({
@@ -24,6 +25,7 @@ export function DeanStaffWorkspaceHeader({
   id,
   rejectReason,
   onRejectReasonChange,
+  onPrint,
 }: DeanStaffWorkspaceHeaderProps) {
   const documentTitle = [courseCode, courseTitle].filter(Boolean).join(": ");
   const isChecked = status === "Checked" || status === "CHECKED";
@@ -81,7 +83,7 @@ export function DeanStaffWorkspaceHeader({
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2 ml-auto">
-        <Button variant="outline" onClick={() => window.print()}>
+        <Button variant="outline" onClick={() => onPrint?.()}>
           <Printer className="size-4" />
           Print
         </Button>
