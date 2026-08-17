@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2Icon, ExternalLinkIcon, MessageSquareWarningIcon } from "lucide-react";
+import { CheckCircle2Icon, ExternalLinkIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 
 import type { ActivityLog } from "@/shared/types/approval";
 import { resolveComment } from "@/modules/syllabus/actions/resolve-comment.action";
@@ -71,34 +71,43 @@ export function InstructorRevisionComments({
         <li key={comment.id}>
           <Card className="flex flex-col gap-2 p-3">
             <div className="flex items-center justify-between gap-2">
-              <Badge
-                variant="outline"
-                className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-              >
-                {comment.sectionPath}
-              </Badge>
-              <div className="flex items-center gap-1">
-                {comment.anchorJson?.pageNumber && (onJumpToComment || onJumpToPage) && (
-                  <Button
-                    variant="ghost"
-                    size="touch"
-                    className="size-11 text-muted-foreground hover:text-foreground"
-                    onClick={() =>
-                      onJumpToComment
-                        ? onJumpToComment(comment.id)
-                        : onJumpToPage!(comment.anchorJson!.pageNumber)
-                    }
-                    title={
-                      onJumpToComment
-                        ? "Go to this comment in the document"
-                        : `Go to page ${comment.anchorJson.pageNumber}`
-                    }
-                  >
-                    <ExternalLinkIcon className="size-3" />
-                  </Button>
-                )}
-                <MessageSquareWarningIcon className="size-4 text-chart-3" />
+              <div className="flex min-w-0 items-center gap-2">
+                {comment.actor?.image ? (
+                <Avatar size="sm">
+                  <AvatarImage
+                    src={comment.actor.image}
+                    alt={comment.actor.name ?? ""}
+                  />
+                  <AvatarFallback>
+                    {(comment.actor.name ?? "?").slice(0, 2)}
+                  </AvatarFallback>
+                </Avatar>
+              ) : null}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-foreground">
+                    {comment.actor?.name ?? "Reviewer"}
+                  </p>
+                </div>
               </div>
+              {comment.anchorJson?.pageNumber && (onJumpToComment || onJumpToPage) && (
+                <Button
+                  variant="ghost"
+                  size="touch"
+                  className="size-11 text-muted-foreground hover:text-foreground"
+                  onClick={() =>
+                    onJumpToComment
+                      ? onJumpToComment(comment.id)
+                      : onJumpToPage!(comment.anchorJson!.pageNumber)
+                  }
+                  title={
+                    onJumpToComment
+                      ? "Go to this comment in the document"
+                      : `Go to page ${comment.anchorJson.pageNumber}`
+                  }
+                >
+                  <ExternalLinkIcon className="size-3" />
+                </Button>
+              )}
             </div>
             {comment.anchorJson?.selectedText && (
               <p className="line-clamp-2 border-l-2 border-chart-3/40 pl-2 text-xs italic text-muted-foreground">

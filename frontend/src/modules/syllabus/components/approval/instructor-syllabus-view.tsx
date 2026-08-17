@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
 import { InstructorSyllabusReadonlyView } from "@/modules/syllabus/components/approval/instructor-syllabus-readonly-view";
@@ -36,23 +37,60 @@ export function InstructorSyllabusView({
   const editable = status === "DRAFT" || status === "REVISION";
   const [mode, setMode] = useState<"view" | "edit">("view");
 
+  const latestRejection = [...initialComments]
+    .filter((log) => log.action === "REJECTED")
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )[0];
+
+  const revisionBanner =
+    status === "REVISION" ? (
+      <div className="flex flex-col gap-2 border-chart-3/30 bg-chart-3/10 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <Badge
+            variant="outline"
+            className="border-chart-3/30 bg-chart-3/10 text-chart-3"
+          >
+            Revision
+          </Badge>
+          <p className="text-xs text-muted-foreground">
+            Address the open comments below, then submit for review again.
+          </p>
+        </div>
+        {latestRejection ? (
+          <div className="flex items-start gap-2 border-l-2 border-chart-3/40 pl-2">
+            {latestRejection.actor?.image ? (
+              <Avatar size="sm" className="mt-0.5">
+                <AvatarImage
+                  src={latestRejection.actor.image}
+                  alt={latestRejection.actor.name ?? ""}
+                />
+                <AvatarFallback>
+                  {(latestRejection.actor.name ?? "?").slice(0, 2)}
+                </AvatarFallback>
+              </Avatar>
+            ) : null}
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-foreground">
+                {latestRejection.actor?.name ?? "Someone"} returned this for
+                revision
+              </p>
+              {latestRejection.note ? (
+                <p className="mt-0.5 text-xs text-foreground/90">
+                  {latestRejection.note}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+
   if (editable && mode === "edit") {
     return (
       <>
-        {status === "REVISION" ? (
-          <div className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 px-4 py-3">
-            <Badge
-              variant="outline"
-              className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-            >
-              Revision
-            </Badge>
-            <p className="text-xs text-muted-foreground">
-              Address the open comments below, then submit for review again.
-            </p>
-          </div>
-        ) : null}
-
+        {revisionBanner}
         <div className="min-h-0 flex-1 overflow-hidden">
           <DraftSyllabusLayout
             syllabi={syllabi}
@@ -76,17 +114,7 @@ export function InstructorSyllabusView({
   if (status === "REVISION") {
     return (
       <>
-        <div className="flex items-center gap-3 border-chart-3/30 bg-chart-3/10 px-4 py-3">
-          <Badge
-            variant="outline"
-            className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-          >
-            Revision
-          </Badge>
-          <p className="text-xs text-muted-foreground">
-            Address the open comments below, then submit for review again.
-          </p>
-        </div>
+        {revisionBanner}
         {readonlyView}
       </>
     );

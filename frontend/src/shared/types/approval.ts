@@ -21,6 +21,7 @@ export type ActivityLog = {
   changes: unknown;
   resolvedById: string | null;
   createdAt: string;
+  actor?: { name?: string | null; image?: string | null } | null;
 };
 
 /** Minimal shape needed to render a comment highlight in the PDF viewer. */

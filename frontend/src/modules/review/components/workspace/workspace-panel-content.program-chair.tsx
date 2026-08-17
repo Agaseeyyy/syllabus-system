@@ -116,7 +116,9 @@ export function ProgramChairWorkspacePanelContent({
                 <p className="px-1 text-sm font-semibold text-foreground">
                   Submitted
                 </p>
-                {comments.map((comment) => (
+                {comments
+                  .filter((comment) => comment.anchorJson)
+                  .map((comment) => (
                   <div
                     key={comment.id}
                     className="rounded-md border border-border bg-card px-2 py-1.5"

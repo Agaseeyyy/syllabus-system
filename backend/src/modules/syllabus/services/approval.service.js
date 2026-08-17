@@ -90,7 +90,12 @@ async function listComments({ syllabusId, actor } = {}) {
   return prisma.activityLogs.findMany({
     where: {
       syllabusId,
-      action: { in: ["REVISION_REQUESTED", "REVISION_RESOLVED"] },
+      action: { in: ["REVISION_REQUESTED", "REVISION_RESOLVED", "REJECTED"] },
+    },
+    include: {
+      actor: {
+        select: { name: true, image: true },
+      },
     },
     orderBy: { createdAt: "asc" },
   });
