@@ -23,6 +23,8 @@ export async function deleteRepository(
     await response.json();
 
     revalidatePath("/instructors/repository");
+    revalidatePath("/program-chair/repository");
+    revalidatePath("/dean-staff/repository");
     return { success: true };
   } catch (err) {
     console.error(err);

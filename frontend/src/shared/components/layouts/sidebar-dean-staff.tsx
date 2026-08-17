@@ -3,6 +3,7 @@
 import {
   BookOpen,
   ClipboardCheck,
+  FolderKanban,
   GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
@@ -23,6 +24,7 @@ const navItems: NavItem[] = [
   { title: "Curricula", url: "/dean-staff/curricula", icon: GraduationCap },
   { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
+  { title: "Repository", url: "/dean-staff/repository", icon: FolderKanban },
 ];
 
 const footer = (

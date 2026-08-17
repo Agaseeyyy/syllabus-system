@@ -1,0 +1,28 @@
+import { getPrintQueue } from "@/modules/review/data/get-finalization-queue";
+import { DeanStaffSidebar } from "@/shared/components/layouts/sidebar-dean-staff";
+import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
+
+type Props = {
+  children: React.ReactNode;
+};
+
+export default async function RepositoryDetailLayout({ children }: Props) {
+  const queue = await getPrintQueue();
+
+  return (
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--header-height": "calc(var(--spacing) * 18)",
+        } as React.CSSProperties
+      }
+    >
+      <DeanStaffSidebar
+        variant="inset"
+        printQueueCount={queue.ok ? queue.data.length : 0}
+      />
+      <SidebarInset>{children}</SidebarInset>
+    </SidebarProvider>
+  );
+}

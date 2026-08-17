@@ -92,4 +92,8 @@ export const headerConfig: Record<
     title: "Template Library",
     description: "Manage and use template libraries for syllabus formatting.",
   },
+  "/dean-staff/repository": {
+    title: "Repository",
+    description: "Browse and retrieve past syllabi records for accreditation and review.",
+  },
 };

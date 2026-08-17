@@ -25,9 +25,11 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const basePrefix = pathname.startsWith("/program-chair")
-    ? "/program-chair/repository"
-    : "/instructors/repository";
+  const basePrefix = pathname.startsWith("/dean-staff")
+    ? "/dean-staff/repository"
+    : pathname.startsWith("/program-chair")
+      ? "/program-chair/repository"
+      : "/instructors/repository";
 
   return (
     <InteractiveCard

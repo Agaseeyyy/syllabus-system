@@ -12,9 +12,11 @@ import {
 export function RepositoryErrorState({
   title = "Could not load this record",
   description = "The document preview is missing or temporarily unavailable.",
+  backHref = "/instructors/repository",
 }: {
   title?: string;
   description?: string;
+  backHref?: string;
 }) {
   return (
     <Empty className="py-16">
@@ -26,7 +28,7 @@ export function RepositoryErrorState({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <Button variant="outline" asChild>
-        <Link href="/instructors/repository">Back to Repository</Link>
+        <Link href={backHref}>Back to Repository</Link>
       </Button>
     </Empty>
   );

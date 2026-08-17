@@ -54,9 +54,11 @@ export function RepositoryWorkspaceHeader({
   viewerRef,
 }: RepositoryWorkspaceHeaderProps) {
   const pathname = usePathname();
-  const basePrefix = pathname.startsWith("/program-chair")
-    ? "/program-chair/repository"
-    : "/instructors/repository";
+  const basePrefix = pathname.startsWith("/dean-staff")
+    ? "/dean-staff/repository"
+    : pathname.startsWith("/program-chair")
+      ? "/program-chair/repository"
+      : "/instructors/repository";
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
