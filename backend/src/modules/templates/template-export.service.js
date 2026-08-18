@@ -14,13 +14,14 @@ const { getTemplateActivePath } = require("./utils/template-paths");
 const {
   preserveTemplateTableStyles,
 } = require("./docx/style-preserver");
+const { applyTagsToDocx } = require("./docx/tag-applicator");
 const {
   NORMAL_WEEK_ROW_TYPE,
   ROW_TYPE_FIELD,
   ROW_CONDITION_RULES,
 } = require("./utils/constants");
 
-async function generateTemplateDocument(id, data) {
+async function generateTemplateDocument(id, data, options = {}) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
@@ -30,15 +31,19 @@ async function generateTemplateDocument(id, data) {
     throw new AppError("Template has no associated file path", 400);
   }
 
-  const normalizedData = normalizeCurriculumPoCoContents(data, template.structure);
+  const effectiveStructure = options.structure ?? template.structure;
+  const normalizedData = normalizeCurriculumPoCoContents(
+    data,
+    effectiveStructure,
+  );
 
-  flattenNestedLoopChildren(template.structure, normalizedData);
+  flattenNestedLoopChildren(effectiveStructure, normalizedData);
 
-  validateTemplateData(template.structure, normalizedData);
+  validateTemplateData(effectiveStructure, normalizedData);
 
   const mergedData = { ...normalizedData };
 
-  applyTemplateControlFields(template.structure, mergedData);
+  applyTemplateControlFields(effectiveStructure, mergedData);
 
   const processedData = processRichTextFields(mergedData);
 
@@ -46,7 +51,16 @@ async function generateTemplateDocument(id, data) {
   const styleSourcePath = template.originalPath
     ? path.resolve(template.originalPath)
     : absolutePath;
-  const fileContent = fs.readFileSync(absolutePath);
+
+  let fileContent;
+  if (options.structure) {
+    const sourcePath = template.originalPath
+      ? path.resolve(template.originalPath)
+      : absolutePath;
+    fileContent = await applyTagsToDocx(sourcePath, options.structure);
+  } else {
+    fileContent = fs.readFileSync(absolutePath);
+  }
 
   const handler = new TemplateHandler({
     plugins: [new RichTextRunsPlugin(), ...createDefaultPlugins()],
@@ -54,7 +68,11 @@ async function generateTemplateDocument(id, data) {
   const buffer = await handler.process(fileContent, processedData);
 
   return {
-    buffer: preserveTemplateTableStyles(buffer, styleSourcePath, template.structure),
+    buffer: preserveTemplateTableStyles(
+      buffer,
+      styleSourcePath,
+      effectiveStructure,
+    ),
     template,
   };
 }

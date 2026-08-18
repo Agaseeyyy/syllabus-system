@@ -1,6 +1,7 @@
 const { prisma } = require("../../shared/lib/db");
 const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
+const path = require("path");
 const { AppError } = require("../../shared/utils/AppError");
 const { ROLES } = require("../../shared/constants/roles");
 const {
@@ -270,14 +271,18 @@ async function configureStructure(id, { structure, lockedFields }) {
   });
 }
 
+const { applyTagsToDocx } = require("./docx/tag-applicator");
+
 async function previewSampleTemplate(
   id,
   { lockedFields, structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
-  const structure = hasTemplateStructure(template.structure)
-    ? template.structure
-    : clientStructure ?? null;
+  const structure = hasTemplateStructure(clientStructure)
+    ? clientStructure
+    : hasTemplateStructure(template.structure)
+      ? template.structure
+      : null;
 
   if (!hasTemplateStructure(structure)) {
     throw new AppError("Template has no structure to preview", 400);
@@ -288,14 +293,53 @@ async function previewSampleTemplate(
     throw new AppError("Template has no associated file path", 404);
   }
 
+  const effectiveLocked = lockedFields ?? template.lockedFields ?? {};
   const { buffer } = await generateTemplateDocument(
     id,
-    buildSampleContents(structure, lockedFields),
+    buildSampleContents(structure, effectiveLocked),
+    {
+      structure: hasTemplateStructure(clientStructure)
+        ? clientStructure
+        : undefined,
+    },
   );
 
   return {
     buffer: await convertDocxBufferToPdf(buffer),
     filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
+  };
+}
+
+async function previewCompiledTemplate(
+  id,
+  { structure: clientStructure } = {},
+) {
+  const template = await findTemplateById(id);
+  const structure = hasTemplateStructure(clientStructure)
+    ? clientStructure
+    : hasTemplateStructure(template.structure)
+      ? template.structure
+      : null;
+
+  if (!hasTemplateStructure(structure)) {
+    throw new AppError("Template has no structure to preview", 400);
+  }
+
+  const filePath = getTemplateActivePath(template);
+  if (!filePath) {
+    throw new AppError("Template has no associated file path", 404);
+  }
+
+  const sourcePath = template.originalPath
+    ? path.resolve(template.originalPath)
+    : path.resolve(filePath);
+
+  const compiledBuffer = await applyTagsToDocx(sourcePath, structure);
+  const pdfBuffer = await convertDocxBufferToPdf(compiledBuffer);
+
+  return {
+    buffer: pdfBuffer,
+    filename: `${template.name.replace(/\s+/g, "_")}-compiled.pdf`,
   };
 }
 
@@ -321,6 +365,7 @@ module.exports = {
   configureStructure,
   updateLockedFields,
   previewSampleTemplate,
+  previewCompiledTemplate,
   analyzeTemplate,
   analyzeTemplateById,
   compileTemplate,

@@ -230,6 +230,18 @@ async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
     const { variant = "compiled" } = req.query;
+    const { structure } = req.body ?? {};
+
+    if (structure && variant === "compiled") {
+      const result = await templateService.previewCompiledTemplate(id, {
+        structure,
+      });
+      return res.json({
+        buffer: result.buffer,
+        filename: result.filename,
+      });
+    }
+
     const template = await templateService.findTemplateById(id);
     const filePath =
       variant === "original"

@@ -63,6 +63,10 @@ router
   .get(
     requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
     templateController.previewTemplate,
+  )
+  .post(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.previewTemplate,
   );
 
 // Sample preview (fills tags with locked defaults + sample text)

@@ -64,19 +64,24 @@ export function TemplatePreviewPane({
     if (!templateId || !visible) return;
 
     let cancelled = false;
-    setDocLoading(true);
-    setDocError(undefined);
+    const timeout = setTimeout(async () => {
+      setDocLoading(true);
+      setDocError(undefined);
 
-    (async () => {
-      const cacheKey = await createPdfCacheKey([
-        "template",
-        templateId,
-        "compiled",
-        updatedAt,
-      ]);
       try {
+        const payload = structure ? { structure } : undefined;
+        const cacheKey = await createPdfCacheKey(
+          ["template", templateId, "compiled", updatedAt],
+          payload,
+        );
         const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${templateId}/preview?variant=compiled`),
+          fetch(`/pdf/templates/${templateId}/preview?variant=compiled`, {
+            method: payload ? "POST" : "GET",
+            headers: payload
+              ? { "Content-Type": "application/json" }
+              : undefined,
+            body: payload ? JSON.stringify(payload) : undefined,
+          }),
         );
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setDocBuffer(pdfBuffer);
@@ -89,12 +94,13 @@ export function TemplatePreviewPane({
       } finally {
         if (!cancelled) setDocLoading(false);
       }
-    })();
+    }, 400);
 
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
     };
-  }, [templateId, visible, updatedAt]);
+  }, [templateId, visible, structure, updatedAt]);
 
   useEffect(() => {
     if (!templateId || !visible) return;
