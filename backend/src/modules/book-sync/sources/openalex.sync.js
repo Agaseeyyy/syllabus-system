@@ -10,6 +10,7 @@ async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) 
   let created = 0;
   let updated = 0;
   let failed = 0;
+  const books = [];
 
   try {
     const rawBooks = [];
@@ -42,6 +43,7 @@ async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) 
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
+        books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
       } catch (err) {
         failed += 1;
         console.warn(
@@ -70,7 +72,7 @@ async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) 
     throw err;
   }
 
-  return { jobId: job.id, fetched, created, updated, failed };
+  return { jobId: job.id, fetched, created, updated, failed, books };
 }
 
 module.exports = { syncBooksFromOpenAlex };

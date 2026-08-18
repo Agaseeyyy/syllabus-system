@@ -11,7 +11,7 @@ const { enrichBooksWithSearch } = require("./enrichment/searchEnrichment");
 const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/contentIngestion");
 const { backfillEmbeddings } = require("./embeddings/embeddingBackfill");
 
-async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } = {}) {
+async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false } = {}) {
   await purgeStaleBooks();
 
   let finalQueries = queries;
@@ -72,6 +72,10 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries } =
       console.error(`[bookSync] ${sourceType} failed:`, err?.message);
       results.push({ error: err.message });
     }
+  }
+
+  if (skipEnrichment) {
+    return { syncResults: results, skippedEnrichment: true };
   }
 
   const descResult = await backfillDescriptions({ batchSize: 50 });

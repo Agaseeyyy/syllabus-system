@@ -20,6 +20,7 @@ async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
   let created = 0;
   let updated = 0;
   let failed = 0;
+  const books = [];
 
   try {
     const rawBooks = [];
@@ -60,6 +61,7 @@ async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
         const { created: isNew } = await upsertBook(raw);
         if (isNew) created += 1;
         else updated += 1;
+        books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
       } catch {
         failed += 1;
       }
@@ -84,7 +86,7 @@ async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
     throw err;
   }
 
-  return { jobId: job.id, fetched, created, updated, failed };
+  return { jobId: job.id, fetched, created, updated, failed, books };
 }
 
 module.exports = { syncBooksFromKoha };
