@@ -104,14 +104,22 @@ function normalizeCurriculumPoCoContents(contents, structure) {
   }
 
   if (Object.keys(constructiveAlignmentScope).length > 0) {
-    next.constructive_alignment = {
-      ...(next.constructive_alignment ?? {}),
-      ...constructiveAlignmentScope,
-    };
-    next.constructive_alignment_matrix = {
-      ...(next.constructive_alignment_matrix ?? {}),
-      ...constructiveAlignmentScope,
-    };
+    if (!Array.isArray(next.constructive_alignment)) {
+      next.constructive_alignment = {
+        ...(typeof next.constructive_alignment === "object" && next.constructive_alignment
+          ? next.constructive_alignment
+          : {}),
+        ...constructiveAlignmentScope,
+      };
+    }
+    if (!Array.isArray(next.constructive_alignment_matrix)) {
+      next.constructive_alignment_matrix = {
+        ...(typeof next.constructive_alignment_matrix === "object" && next.constructive_alignment_matrix
+          ? next.constructive_alignment_matrix
+          : {}),
+        ...constructiveAlignmentScope,
+      };
+    }
   }
 
   return next;

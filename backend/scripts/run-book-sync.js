@@ -22,7 +22,7 @@
 //     sources, and the per-source fetched/created/updated/failed counts.
 
 const path = require("path");
-require("dotenv").config({ path: require("path").resolve(__dirname, "../.env") });
+require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const { SOURCE_TYPES } = require("../src/modules/book-sync/utils/constants");
 const bookSync = require("../src/modules/book-sync/bookSync.service");

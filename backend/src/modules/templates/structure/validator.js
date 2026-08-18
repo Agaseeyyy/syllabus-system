@@ -21,6 +21,10 @@ function validateTemplateData(structure, data) {
     }
 
     if (!Array.isArray(data[loop.name])) {
+      if (data[loop.name] === undefined || data[loop.name] === null) {
+        data[loop.name] = [];
+        continue;
+      }
       throw new AppError(
         `Field '${loop.name}' should be an array for loop processing`,
         400,

@@ -270,7 +270,10 @@ async function configureStructure(id, { structure, lockedFields }) {
   });
 }
 
-async function previewSampleTemplate(id, { lockedFields, structure: clientStructure }) {
+async function previewSampleTemplate(
+  id,
+  { lockedFields, structure: clientStructure } = {},
+) {
   const template = await findTemplateById(id);
   const structure = hasTemplateStructure(template.structure)
     ? template.structure
