@@ -30,6 +30,7 @@ function enrichClassification(result, semanticStructure) {
   addMissedRowBlockLoops(result, semanticStructure);
   splitTableSubSections(result, semanticStructure);
   pruneDuplicateLoops(result);
+  pruneFrontMatterLoops(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
   collapseTableSections(result, semanticStructure);
@@ -1253,6 +1254,26 @@ function pruneLoopsInsideRangeVariables(result, semanticStructure) {
     if (blockIdx === -1) return true;
 
     return !ranges.some((r) => blockIdx >= r.startIdx && blockIdx <= r.endIdx);
+  });
+}
+
+function pruneFrontMatterLoops(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const firstSubstantiveTable = sections.find(
+    (s) => s.type === "table" && (s.rows >= 3 || s.cols >= 3),
+  );
+  if (!firstSubstantiveTable) return;
+
+  const tablePos = firstSubstantiveTable.position ?? 0;
+  result.loops = (result.loops ?? []).filter((loop) => {
+    if (loop.source?.loopOver === "list" || loop.source?.startBlockId) {
+      const startBlockId = loop.source?.startBlockId;
+      const section = sections.find((s) => s.blockId === startBlockId);
+      if (section && (section.position ?? 0) < tablePos) {
+        return false;
+      }
+    }
+    return true;
   });
 }
 
