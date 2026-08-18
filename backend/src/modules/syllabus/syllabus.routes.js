@@ -23,7 +23,7 @@ router
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.submitSyllabus);
 router
   .route("/:id/approve")
-  .post(requireRole(ROLES.PC), syllabusController.approveSyllabus);
+  .post(requireRole(ROLES.PC, ROLES.STAFF), syllabusController.approveSyllabus);
 router
   .route("/:id/request-revision")
   .post(requireRole(ROLES.PC, ROLES.STAFF), syllabusController.requestRevision);
