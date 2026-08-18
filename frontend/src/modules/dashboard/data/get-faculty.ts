@@ -18,10 +18,10 @@ type RawUser = {
   email: string;
   role: string;
   title?: string | null;
-  assignedCourses: string[];
-  totalCourses: number;
-  approvedCount: number;
-  progress: number;
+  assignedCourses?: string[];
+  totalCourses?: number;
+  approvedCount?: number;
+  progress?: number;
 };
 
 function mapToFacultyMember(user: RawUser): FacultyMember {
@@ -31,10 +31,10 @@ function mapToFacultyMember(user: RawUser): FacultyMember {
     name: user.name,
     email: user.email,
     role: user.title ?? user.role,
-    assignedCourses: user.assignedCourses,
-    completedCourses: user.approvedCount,
-    totalCourses: user.totalCourses,
-    progress: user.progress,
+    assignedCourses: user.assignedCourses ?? [],
+    completedCourses: user.approvedCount ?? 0,
+    totalCourses: user.totalCourses ?? 0,
+    progress: user.progress ?? 0,
   };
 }
 
@@ -44,7 +44,7 @@ export const getFaculty = cache(async (): Promise<GetFacultyResult> => {
 
   try {
     const cookieHeader = (await headers()).get("cookie") ?? "";
-    const res = await fetch(`${API_BASE_URL}/v1/users?role=INSTRUCTOR`, {
+    const res = await fetch(`${API_BASE_URL}/v1/users?role=`, {
       headers: { cookie: cookieHeader },
       cache: "no-store",
     });
