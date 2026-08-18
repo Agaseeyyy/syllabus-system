@@ -9,8 +9,7 @@ const {
   removeEmptyParagraphs,
   escapeXml,
   extractDominantRPr,
-} = require("./xml-text-replacer");
-const {
+  stripBoldFromXml,
   replaceTextClusterValues,
   replaceTextClusters,
 } = require("./xml-text-replacer");
@@ -208,7 +207,7 @@ function replaceBlockRange(xml, startIndex, endIndex, value) {
     if (i === startIndex && block.type === "paragraph") {
       edits.push({
         index: i,
-        replacement: replaceTextRuns(block.xml, value),
+        replacement: stripBoldFromXml(replaceTextRuns(block.xml, value)),
       });
     } else if (block.type === "table") {
       // Remove the table entirely. A blanked table keeps its borders and
@@ -234,8 +233,10 @@ function insertTagParagraph(xml, blocks, blockIndex, value) {
   const at = nthIndexOf(xml, blockXml, occurrence);
   if (at === -1) return xml;
 
-  const pPrMatch = blockXml.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] || "<w:pPr/>";
-  const rPr = extractDominantRPr(blockXml);
+  const pPrMatch = stripBoldFromXml(
+    blockXml.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] || "<w:pPr/>",
+  );
+  const rPr = stripBoldFromXml(extractDominantRPr(blockXml));
   const run = `<w:p>${pPrMatch}<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(
     value,
   )}</w:t></w:r></w:p>`;
@@ -319,7 +320,9 @@ function replaceTableCellRange(xml, blockId, rowIndex, cellIndex, cellEndIndex, 
       gridSpan += match ? parseInt(match[1], 10) : 1;
     }
 
-    const taggedCell = removeEmptyParagraphs(replaceTextRuns(spanCells[0], value));
+    const taggedCell = removeEmptyParagraphs(
+      stripBoldFromXml(replaceTextRuns(spanCells[0], value)),
+    );
     let mergedCell = taggedCell;
     if (gridSpan > 1) {
       if (mergedCell.includes("<w:gridSpan")) {

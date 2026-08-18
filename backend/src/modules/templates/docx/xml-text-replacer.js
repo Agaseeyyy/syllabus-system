@@ -367,4 +367,5 @@ module.exports = {
   replaceTextClusters,
   replaceTextClusterValues,
   replaceTextRuns,
+  stripBoldFromXml,
 };
