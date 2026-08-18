@@ -17,7 +17,6 @@ import {
   type PdfViewerHandle,
 } from "@/shared/components/pdf-viewer";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
-import { createPdfCacheKey, fetchPdfBlob } from "@/shared/utils/pdf-cache";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
@@ -70,19 +69,21 @@ export function TemplatePreviewPane({
 
       try {
         const payload = structure ? { structure } : undefined;
-        const cacheKey = await createPdfCacheKey(
-          ["template", templateId, "compiled", updatedAt],
-          payload,
-        );
-        const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${templateId}/preview?variant=compiled`, {
+        const res = await fetch(
+          `/pdf/templates/${templateId}/preview?variant=compiled`,
+          {
             method: payload ? "POST" : "GET",
             headers: payload
               ? { "Content-Type": "application/json" }
               : undefined,
             body: payload ? JSON.stringify(payload) : undefined,
-          }),
+          },
         );
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.error ?? "Unable to load the preview");
+        }
+        const blob = await res.blob();
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setDocBuffer(pdfBuffer);
       } catch (err) {
@@ -100,7 +101,7 @@ export function TemplatePreviewPane({
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [templateId, visible, structure, updatedAt]);
+  }, [templateId, visible, structure]);
 
   useEffect(() => {
     if (!templateId || !visible) return;
@@ -111,17 +112,21 @@ export function TemplatePreviewPane({
       setSampleError(undefined);
       try {
         const payload = { structure, lockedFields, defaultFields };
-        const cacheKey = await createPdfCacheKey(
-          ["template", templateId, "sample", updatedAt],
-          payload,
-        );
-        const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${templateId}/preview-sample`, {
+        const res = await fetch(
+          `/pdf/templates/${templateId}/preview-sample`,
+          {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
-          }),
+          },
         );
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(
+            body?.error ?? "Unable to generate the sample preview",
+          );
+        }
+        const blob = await res.blob();
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setSampleBuffer(pdfBuffer);
       } catch (err) {
@@ -135,13 +140,13 @@ export function TemplatePreviewPane({
       } finally {
         if (!cancelled) setSampleLoading(false);
       }
-    }, 600);
+    }, 400);
 
     return () => {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [templateId, visible, structure, lockedFields, defaultFields, updatedAt]);
+  }, [templateId, visible, structure, lockedFields, defaultFields]);
 
   useEffect(() => {
     const interval = setInterval(() => {
