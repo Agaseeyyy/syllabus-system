@@ -69,8 +69,24 @@ function defaultRowsForTableLoop(loop, semanticStructure, allLoops = []) {
     .map((l) => l.source.templateRowIndex)
     .filter((idx) => idx > startIndex)
     .sort((a, b) => a - b);
+  const detectedSubHeaderIndices = [];
+  for (let i = startIndex + 1; i < table.fullRows.length; i++) {
+    const row = table.fullRows[i];
+    const firstCell = (row[0] || "").trim();
+    const prevRow = table.fullRows[i - 1];
+    const prevFirstCell = (prevRow[0] || "").trim();
+    if (firstCell.length > 2 && prevFirstCell === "" && !firstCell.includes(":")) {
+      detectedSubHeaderIndices.push(i);
+    }
+  }
 
-  const endIndex = nextLoopStarts.length > 0 ? nextLoopStarts[0] : table.fullRows.length;
+  const boundaryCandidates = [
+    ...nextLoopStarts,
+    ...detectedSubHeaderIndices.filter((idx) => idx > startIndex),
+  ].sort((a, b) => a - b);
+
+  const endIndex =
+    boundaryCandidates.length > 0 ? boundaryCandidates[0] : table.fullRows.length;
 
   return table.fullRows
     .slice(startIndex, endIndex)

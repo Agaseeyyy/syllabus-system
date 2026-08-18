@@ -160,7 +160,6 @@ export function useStructureConfigPanel({
             }))
           : defaultItems.length > 0
             ? defaultItems.map((item) => ({
-                ...item,
                 [fieldName]: item[fieldName] ?? "",
               }))
           : [

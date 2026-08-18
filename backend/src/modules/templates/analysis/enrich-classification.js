@@ -28,6 +28,7 @@ function enrichClassification(result, semanticStructure) {
   pruneTableLoopsOverVariableRows(result, semanticStructure);
   pruneUnnamedColumnLoops(result);
   addMissedRowBlockLoops(result, semanticStructure);
+  splitTableSubSections(result, semanticStructure);
   pruneDuplicateLoops(result);
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
@@ -1253,6 +1254,74 @@ function pruneLoopsInsideRangeVariables(result, semanticStructure) {
 
     return !ranges.some((r) => blockIdx >= r.startIdx && blockIdx <= r.endIdx);
   });
+}
+
+function splitTableSubSections(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const existingLoops = result.loops ?? [];
+  const newLoops = [];
+
+  for (const loop of existingLoops) {
+    newLoops.push(loop);
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+    const table = sections.find((s) => s.blockId === tableBlockId);
+    if (!Array.isArray(table?.fullRows)) continue;
+
+    const startIndex = Number.isInteger(loop.source?.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : 0;
+
+    for (let i = startIndex + 1; i < table.fullRows.length; i++) {
+      const row = table.fullRows[i];
+      const firstCell = (row[0] || "").trim();
+      const thirdCell = (row[2] || "").trim();
+      const prevRow = table.fullRows[i - 1];
+      const prevFirstCell = (prevRow[0] || "").trim();
+
+      if (firstCell.length > 2 && prevFirstCell === "" && !firstCell.includes(":")) {
+        const alreadyHasLoop = existingLoops.some(
+          (l) => l.source?.tableBlockId === tableBlockId && l.source?.templateRowIndex === i,
+        );
+        if (!alreadyHasLoop) {
+          const subLoopName = normalizeName(firstCell);
+          const fields = [];
+          if (row.length > 1) {
+            fields.push({
+              name: subLoopName,
+              label: firstCell,
+              cellIndex: 1,
+              locked: false,
+              richText: true,
+            });
+          }
+          if (thirdCell && row.length > 3) {
+            const thirdName = normalizeName(thirdCell);
+            fields.push({
+              name: thirdName,
+              label: thirdCell,
+              cellIndex: 3,
+              locked: false,
+              richText: true,
+            });
+          }
+          newLoops.push({
+            name: subLoopName,
+            label: firstCell + (thirdCell ? " & " + thirdCell : ""),
+            source: {
+              tableBlockId,
+              templateRowIndex: i,
+              loopOver: "row",
+            },
+            fields,
+            minRows: 1,
+            maxRows: 40,
+          });
+        }
+      }
+    }
+  }
+  result.loops = newLoops;
 }
 
 function renameFieldsFromSubHeaders(result, semanticStructure) {
