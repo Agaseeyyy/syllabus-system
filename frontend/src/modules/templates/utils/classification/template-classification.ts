@@ -119,17 +119,20 @@ export function classificationToStructureWithDefaults(
   }
 
   for (const loop of classification.loops) {
-    const extractedRows = extractLoopDefaultRows(loop, semanticStructure);
     const loopDefaults = classification.lockedFields.find(
       (lf) => lf.name === loop.name && Array.isArray(lf.value),
     );
-    const mergedDefaultRows = mergeLoopDefaults(
-      extractedRows,
-      Array.isArray(loopDefaults?.value) ? loopDefaults.value : [],
-    );
+    const extractedRows = extractLoopDefaultRows(loop, semanticStructure);
+    const finalDefaultRows =
+      Array.isArray(loopDefaults?.value) && loopDefaults.value.length > 0
+        ? (loopDefaults.value as Record<string, string>[])
+        : mergeLoopDefaults(
+            extractedRows,
+            Array.isArray(loopDefaults?.value) ? loopDefaults.value : [],
+          );
 
-    if (mergedDefaultRows.length > 0) {
-      defaultFields[loop.name] = mergedDefaultRows as LockedFieldsState[string];
+    if (finalDefaultRows.length > 0) {
+      defaultFields[loop.name] = finalDefaultRows as LockedFieldsState[string];
     }
 
     const lockedLoopFields = loop.fields.filter((f) => f.locked);

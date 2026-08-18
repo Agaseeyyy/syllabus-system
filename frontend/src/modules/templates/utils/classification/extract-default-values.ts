@@ -109,10 +109,24 @@ export function extractLoopDefaultRows(
     );
     const rows = table?.fullRows ?? table?.cellPreview ?? [];
     const startIndex = Number.isInteger(sourceObj.templateRowIndex)
-      ? sourceObj.templateRowIndex
+      ? sourceObj.templateRowIndex!
       : 0;
 
-    return rows.slice(startIndex).map((row) => {
+    const detectedSubHeaderIndices: number[] = [];
+    for (let i = startIndex + 1; i < rows.length; i++) {
+      const row = rows[i];
+      const firstCell = (row[0] || "").trim();
+      const prevRow = rows[i - 1];
+      const prevFirstCell = (prevRow ? (prevRow[0] || "").trim() : "");
+      if (firstCell.length > 2 && prevFirstCell === "" && !firstCell.includes(":")) {
+        detectedSubHeaderIndices.push(i);
+      }
+    }
+
+    const endIndex =
+      detectedSubHeaderIndices.length > 0 ? detectedSubHeaderIndices[0] : rows.length;
+
+    return rows.slice(startIndex, endIndex).map((row) => {
       const next: Record<string, string> = {};
       for (const field of loop.fields) {
         if (!field?.name || !Number.isInteger(field.cellIndex)) continue;
@@ -126,7 +140,7 @@ export function extractLoopDefaultRows(
         }
       }
       return next;
-      });
+    });
   }
 
   if (sourceObj.startBlockId && sourceObj.endBlockId) {
