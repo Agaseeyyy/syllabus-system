@@ -140,7 +140,7 @@ export function classificationToStructureWithDefaults(
 
     const row: Record<string, string> = {};
     for (const field of lockedLoopFields) {
-      const currentValue = mergedDefaultRows[0]?.[field.name];
+      const currentValue = finalDefaultRows[0]?.[field.name];
       let value = typeof currentValue === "string" ? currentValue : "";
       const match = classification.lockedFields.find(
         (lf) =>
