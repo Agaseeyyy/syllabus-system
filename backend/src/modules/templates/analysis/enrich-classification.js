@@ -34,6 +34,7 @@ function enrichClassification(result, semanticStructure) {
   addMissedTableVariables(result, semanticStructure);
   collapseAdjacentListLoops(result, semanticStructure);
   collapseTableSections(result, semanticStructure);
+  expandContentRangeVariables(result, semanticStructure);
   pruneLoopsInsideRangeVariables(result, semanticStructure);
   renameFieldsFromSubHeaders(result, semanticStructure);
   pruneUnavailableTableFields(result, semanticStructure);
@@ -1225,6 +1226,45 @@ function collapseTableSections(result, semanticStructure) {
 
   if (collapsed.length > 0) {
     result.variables = [...(result.variables ?? []), ...collapsed];
+  }
+}
+
+function expandContentRangeVariables(result, semanticStructure) {
+  const sections = semanticStructure.sections ?? [];
+  const sectionOrder = sections.map((s) => s.blockId);
+
+  for (const v of result.variables ?? []) {
+    if (!v.source?.startBlockId || !v.source?.endBlockId) continue;
+    const startIdx = sectionOrder.indexOf(v.source.startBlockId);
+    let endIdx = sectionOrder.indexOf(v.source.endBlockId);
+    if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) continue;
+
+    for (let i = endIdx + 1; i < sections.length; i++) {
+      const section = sections[i];
+      if (section.type === "table") break;
+
+      const text = (section.fullText ?? section.text ?? "").trim();
+      const isMajorHeading = /^(?:[I|V|X]+|\d+)\.\s+[A-Z\s]{3,}/.test(text);
+      if (isMajorHeading) break;
+
+      const isOtherStart =
+        (result.variables ?? []).some(
+          (other) =>
+            other !== v &&
+            (other.source?.blockId === section.blockId ||
+              other.source?.startBlockId === section.blockId),
+        ) ||
+        (result.loops ?? []).some(
+          (loop) =>
+            loop.source?.tableBlockId === section.blockId ||
+            loop.source?.startBlockId === section.blockId,
+        );
+      if (isOtherStart) break;
+
+      endIdx = i;
+    }
+
+    v.source.endBlockId = sectionOrder[endIdx];
   }
 }
 

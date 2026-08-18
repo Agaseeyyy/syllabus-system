@@ -222,6 +222,7 @@ export function TemplatePreviewPane({
           {fileUrl && !loading && !error ? (
             <ButtonGroup>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="size-7"
@@ -234,6 +235,7 @@ export function TemplatePreviewPane({
                 {Math.round(pdfState.scale * 100)}%
               </span>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="size-7"
