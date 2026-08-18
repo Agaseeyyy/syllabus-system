@@ -4,9 +4,7 @@ import type {
   TemplateSemanticStructure,
 } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
-import { extractLoopDefaultRows, extractVariableDefaultValue } from "./extract-default-values";
-import { mergeLoopDefaults } from "./merge-loop-defaults";
-import { cloneLockedValue, isTemplatePlaceholder } from "./value-utils";
+import { cloneLockedValue } from "./value-utils";
 
 export function classificationToStructure(classification: TemplateClassification): {
   structure: TemplateStructure;
@@ -18,7 +16,7 @@ export function classificationToStructure(classification: TemplateClassification
 
 export function classificationToStructureWithDefaults(
   classification: TemplateClassification,
-  semanticStructure: TemplateSemanticStructure | null,
+  _semanticStructure: TemplateSemanticStructure | null,
 ): {
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
@@ -75,86 +73,35 @@ export function classificationToStructureWithDefaults(
 
   const lockedFields: LockedFieldsState = {};
   const defaultFields: LockedFieldsState = {};
-  const lockedValuesByName = new Map(
-    classification.lockedFields.map((field) => [field.name, field.value]),
-  );
-
-  for (const variable of classification.variables) {
-    const lockedValue = lockedValuesByName.get(variable.name);
-    const extractedValue = extractVariableDefaultValue(
-      variable,
-      semanticStructure,
-    );
-
-    const defaultValue =
-      typeof lockedValue === "string" && lockedValue.trim() !== ""
-        ? lockedValue
-        : extractedValue;
-
-    if (defaultValue !== undefined) {
-      defaultFields[variable.name] = defaultValue;
-    }
-
-    if (variable.locked) {
-      lockedFields[variable.name] =
-        typeof lockedValue === "string"
-          ? lockedValue
-          : defaultValue ?? "";
-    }
-  }
 
   for (const lf of classification.lockedFields) {
     if (Array.isArray(lf.value)) {
       defaultFields[lf.name] = cloneLockedValue(lf.value) as LockedFieldsState[string];
-      continue;
-    }
-
-    const isInLoop = classification.loops.some((loop) =>
-      loop.fields.some((f) => f.name === lf.name),
-    );
-    if (!isInLoop && lockedFields[lf.name] === undefined) {
+    } else if (typeof lf.value === "string") {
       defaultFields[lf.name] = lf.value;
-      lockedFields[lf.name] = lf.value;
+    }
+  }
+
+  for (const variable of classification.variables) {
+    if (variable.locked && defaultFields[variable.name] !== undefined) {
+      lockedFields[variable.name] = defaultFields[variable.name];
     }
   }
 
   for (const loop of classification.loops) {
-    const loopDefaults = classification.lockedFields.find(
-      (lf) => lf.name === loop.name && Array.isArray(lf.value),
-    );
-    const extractedRows = extractLoopDefaultRows(loop, semanticStructure);
-    const finalDefaultRows =
-      Array.isArray(loopDefaults?.value) && loopDefaults.value.length > 0
-        ? (loopDefaults.value as Record<string, string>[])
-        : mergeLoopDefaults(
-            extractedRows,
-            Array.isArray(loopDefaults?.value) ? loopDefaults.value : [],
-          );
-
-    if (finalDefaultRows.length > 0) {
-      defaultFields[loop.name] = finalDefaultRows as LockedFieldsState[string];
-    }
-
     const lockedLoopFields = loop.fields.filter((f) => f.locked);
     if (lockedLoopFields.length === 0) continue;
 
-    const row: Record<string, string> = {};
-    for (const field of lockedLoopFields) {
-      const currentValue = finalDefaultRows[0]?.[field.name];
-      let value = typeof currentValue === "string" ? currentValue : "";
-      const match = classification.lockedFields.find(
-        (lf) =>
-          lf.name === field.name ||
-          lf.name === field.name + "s" ||
-          lf.name.replace(/s$/, "") === field.name,
-      );
-      if (match && typeof match.value === "string") {
-        value = isTemplatePlaceholder(match.value) ? "" : match.value;
+    const loopDefaults = defaultFields[loop.name];
+    if (Array.isArray(loopDefaults) && loopDefaults.length > 0) {
+      lockedFields[loop.name] = loopDefaults;
+    } else {
+      const row: Record<string, string> = {};
+      for (const field of lockedLoopFields) {
+        row[field.name] = "";
       }
-      row[field.name] = value;
+      lockedFields[loop.name] = [row];
     }
-
-    lockedFields[loop.name] = [row];
   }
 
   return { structure, lockedFields, defaultFields };
