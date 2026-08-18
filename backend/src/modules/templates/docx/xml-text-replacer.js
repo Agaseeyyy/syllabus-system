@@ -24,6 +24,31 @@ function extractDominantRPr(xml) {
   return "";
 }
 
+function cleanMixedBoldInXml(xml, originalMatches) {
+  if (!xml || !Array.isArray(originalMatches) || originalMatches.length <= 1) return xml;
+
+  let hadBold = false;
+  let hadNonBold = false;
+
+  for (const match of originalMatches) {
+    const text = String(match[2] ?? "").trim();
+    if (!text) continue;
+    const startPos = match.index ?? 0;
+    const preText = xml.slice(Math.max(0, startPos - 300), startPos);
+    if (/<w:b\b/i.test(preText)) {
+      hadBold = true;
+    } else {
+      hadNonBold = true;
+    }
+  }
+
+  if (hadBold && hadNonBold) {
+    return xml.replace(/<w:b\b[^>]*\/?>/gi, "").replace(/<w:bCs\b[^>]*\/?>/gi, "");
+  }
+
+  return xml;
+}
+
 function replaceTextRuns(xml, value, options = {}) {
   // Loop/condition tags ({#loop[loopOver:"row"]}…) are template directives,
   // not user content, so their option quotes must not be XML-escaped (an
@@ -55,7 +80,7 @@ function replaceTextRuns(xml, value, options = {}) {
       result = `${result.slice(0, start)}${replacement}${result.slice(start + match[0].length)}`;
     }
 
-    return result;
+    return cleanMixedBoldInXml(result, matches);
   }
 
   const rPr = extractDominantRPr(xml);
