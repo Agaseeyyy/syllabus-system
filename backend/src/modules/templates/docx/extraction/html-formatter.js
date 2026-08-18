@@ -17,15 +17,48 @@ function extractHtml(xml) {
   const paragraphs = xml.match(/<w:p\b[\s\S]*?<\/w:p>/g) ?? [];
   if (paragraphs.length === 0) return "";
 
-  const html = paragraphs
-    .map((paragraph) => {
-      const inner = runsToHtml(paragraph);
-      if (!inner) return "";
+  const items = [];
+  let currentList = null;
+
+  for (const paragraph of paragraphs) {
+    const inner = runsToHtml(paragraph);
+    if (!inner) continue;
+
+    const numPr = paragraph.match(/<w:numPr>[\s\S]*?<\/w:numPr>/);
+    if (numPr) {
+      const isBullet =
+        /bullet/i.test(numPr[0]) ||
+        /[\u2022\u2023\u25E6\u2043\u2219]/.test(inner);
+      const listTag = isBullet ? "ul" : "ol";
+
+      if (!currentList || currentList.tag !== listTag) {
+        if (currentList) {
+          items.push(
+            `<${currentList.tag}>${currentList.items.join("")}</${currentList.tag}>`,
+          );
+        }
+        currentList = { tag: listTag, items: [] };
+      }
+      currentList.items.push(`<li>${inner}</li>`);
+    } else {
+      if (currentList) {
+        items.push(
+          `<${currentList.tag}>${currentList.items.join("")}</${currentList.tag}>`,
+        );
+        currentList = null;
+      }
       const style = extractIndentStyle(paragraph);
-      return style ? `<p style="${style}">${inner}</p>` : `<p>${inner}</p>`;
-    })
-    .filter(Boolean)
-    .join("");
+      items.push(style ? `<p style="${style}">${inner}</p>` : `<p>${inner}</p>`);
+    }
+  }
+
+  if (currentList) {
+    items.push(
+      `<${currentList.tag}>${currentList.items.join("")}</${currentList.tag}>`,
+    );
+  }
+
+  const html = items.join("");
   const text = normalizeText(extractText(xml));
 
   if (!html || !hasFormattingXml(xml)) {
