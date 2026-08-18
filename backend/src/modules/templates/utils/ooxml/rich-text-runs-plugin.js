@@ -37,29 +37,70 @@ function getRunProperties(runNode) {
   return null;
 }
 
-function mergeRunProperties(baseRPr, overlayRPr) {
-  if (!baseRPr) return overlayRPr;
-  if (!overlayRPr) return baseRPr;
+const EXPLICIT_FORMATTING_TAGS = new Set([
+  "w:b",
+  "w:bCs",
+  "w:i",
+  "w:iCs",
+  "w:u",
+  "w:strike",
+  "w:dstrike",
+  "w:highlight",
+  "w:vertAlign",
+]);
 
-  const merged = xml.create.cloneNode(baseRPr, true);
-  const existingNames = new Set(
-    (merged.childNodes ?? []).map((child) => child.nodeName),
-  );
+function filterAmbientRunProperties(rPr) {
+  if (!rPr) return null;
+  const filtered = xml.create.cloneNode(rPr, true);
+  for (const child of [...(filtered.childNodes ?? [])]) {
+    if (EXPLICIT_FORMATTING_TAGS.has(child.nodeName)) {
+      xml.modify.remove(child);
+    }
+  }
+  return filtered;
+}
+
+function mergeRunProperties(baseRPr, overlayRPr) {
+  const ambientBase = filterAmbientRunProperties(baseRPr);
+  if (!ambientBase) return overlayRPr;
+  if (!overlayRPr) return ambientBase;
+
+  const merged = xml.create.cloneNode(ambientBase, true);
 
   for (const child of overlayRPr.childNodes ?? []) {
-    if (!existingNames.has(child.nodeName)) {
-      xml.modify.appendChild(merged, xml.create.cloneNode(child, true));
+    const existing = (merged.childNodes ?? []).find(
+      (c) => c.nodeName === child.nodeName,
+    );
+    if (existing) {
+      xml.modify.remove(existing);
     }
+    xml.modify.appendChild(merged, xml.create.cloneNode(child, true));
   }
 
   return merged;
 }
 
-function mergeParagraphProperties(basePPr, overlayPPr) {
-  if (!basePPr) return overlayPPr;
-  if (!overlayPPr) return basePPr;
+function filterAmbientParagraphProperties(pPr) {
+  if (!pPr) return null;
+  const filtered = xml.create.cloneNode(pPr, true);
+  for (const child of [...(filtered.childNodes ?? [])]) {
+    if (child.nodeName === "w:rPr") {
+      const filteredRPr = filterAmbientRunProperties(child);
+      xml.modify.remove(child);
+      if (filteredRPr && (filteredRPr.childNodes?.length ?? 0) > 0) {
+        xml.modify.appendChild(filtered, filteredRPr);
+      }
+    }
+  }
+  return filtered;
+}
 
-  const merged = xml.create.cloneNode(basePPr, true);
+function mergeParagraphProperties(basePPr, overlayPPr) {
+  const ambientBase = filterAmbientParagraphProperties(basePPr);
+  if (!ambientBase) return overlayPPr;
+  if (!overlayPPr) return ambientBase;
+
+  const merged = xml.create.cloneNode(ambientBase, true);
   const existingNames = new Set(
     (merged.childNodes ?? []).map((child) => child.nodeName),
   );
