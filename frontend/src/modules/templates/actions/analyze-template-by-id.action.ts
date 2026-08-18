@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { Agent, setGlobalDispatcher } from "undici";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 // Configure global undici dispatcher to allow up to 30-minute timeouts for local LLM processing
@@ -18,10 +19,11 @@ export async function analyzeTemplateById(templateId: string) {
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${templateId}/analyze`,
+      `${API_BASE_URL}/v1/templates/${templateId}/analyze`,
       {
         method: "POST",
         headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        cache: "no-store",
       },
     );
 
