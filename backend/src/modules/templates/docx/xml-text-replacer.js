@@ -24,32 +24,34 @@ function extractDominantRPr(xml) {
   return "";
 }
 
-function cleanMixedBoldInXml(xml, originalMatches) {
-  if (!xml || !Array.isArray(originalMatches) || originalMatches.length <= 1) return xml;
+function hasMixedBoldRuns(xml) {
+  if (!xml) return false;
+  const runMatches = [...xml.matchAll(/<w:r\b[\s\S]*?<\/w:r>/g)];
+  if (runMatches.length <= 1) return false;
 
-  let hadBold = false;
-  let hadNonBold = false;
+  const runDetails = runMatches.map((m) => {
+    const textMatch = m[0].match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/);
+    const text = (textMatch ? textMatch[1] : "").trim();
+    const isBold = /<w:b\b/i.test(m[0]);
+    return { text, isBold };
+  });
 
-  for (const match of originalMatches) {
-    const text = String(match[2] ?? "").trim();
-    if (!text) continue;
-    const startPos = match.index ?? 0;
-    const preText = xml.slice(Math.max(0, startPos - 300), startPos);
-    if (/<w:b\b/i.test(preText)) {
-      hadBold = true;
-    } else {
-      hadNonBold = true;
-    }
-  }
+  const nonEmptyRuns = runDetails.filter((r) => r.text.length > 0);
+  const hasBold = nonEmptyRuns.some((r) => r.isBold);
+  const hasNonBold = nonEmptyRuns.some((r) => !r.isBold);
 
-  if (hadBold && hadNonBold) {
-    return xml.replace(/<w:b\b[^>]*\/?>/gi, "").replace(/<w:bCs\b[^>]*\/?>/gi, "");
-  }
+  return hasBold && hasNonBold;
+}
 
-  return xml;
+function stripBoldFromXml(xml) {
+  if (!xml) return xml;
+  return xml
+    .replace(/<w:b\b[^>]*\/?>/gi, "")
+    .replace(/<w:bCs\b[^>]*\/?>/gi, "");
 }
 
 function replaceTextRuns(xml, value, options = {}) {
+  const isMixedBold = hasMixedBoldRuns(xml);
   // Loop/condition tags ({#loop[loopOver:"row"]}…) are template directives,
   // not user content, so their option quotes must not be XML-escaped (an
   // escaped &quot; breaks easy-template-x tag-option parsing).
@@ -58,7 +60,7 @@ function replaceTextRuns(xml, value, options = {}) {
   if (matches.length > 0) {
     if (options.preserveLabel) {
       const preserved = replaceValueAfterLabel(xml, matches, tag);
-      if (preserved) return preserved;
+      if (preserved) return isMixedBold ? stripBoldFromXml(preserved) : preserved;
     }
 
     let target = 0;
@@ -80,16 +82,17 @@ function replaceTextRuns(xml, value, options = {}) {
       result = `${result.slice(0, start)}${replacement}${result.slice(start + match[0].length)}`;
     }
 
-    return cleanMixedBoldInXml(result, matches);
+    return isMixedBold ? stripBoldFromXml(result) : result;
   }
 
   const rPr = extractDominantRPr(xml);
-  const run = `<w:r>${rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
+  const run = `<w:r>${isMixedBold ? stripBoldFromXml(rPr) : rPr}<w:t xml:space="preserve">${tag}</w:t></w:r>`;
   if (xml.includes("</w:p>")) {
-    return xml.replace("</w:p>", `${run}</w:p>`);
+    const res = xml.replace("</w:p>", `${run}</w:p>`);
+    return isMixedBold ? stripBoldFromXml(res) : res;
   }
 
-  return xml;
+  return isMixedBold ? stripBoldFromXml(xml) : xml;
 }
 
 function replaceValueAfterLabel(xml, matches, tag) {
