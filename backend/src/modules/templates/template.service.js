@@ -275,7 +275,7 @@ const { applyTagsToDocx } = require("./docx/tag-applicator");
 
 async function previewSampleTemplate(
   id,
-  { lockedFields, structure: clientStructure } = {},
+  { lockedFields, defaultFields, structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
   const structure = hasTemplateStructure(clientStructure)
@@ -296,7 +296,7 @@ async function previewSampleTemplate(
   const effectiveLocked = lockedFields ?? template.lockedFields ?? {};
   const { buffer } = await generateTemplateDocument(
     id,
-    buildSampleContents(structure, effectiveLocked),
+    buildSampleContents(structure, effectiveLocked, defaultFields),
     {
       structure: hasTemplateStructure(clientStructure)
         ? clientStructure

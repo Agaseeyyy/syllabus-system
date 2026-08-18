@@ -63,8 +63,12 @@ function sampleTextForField(name, label, index = 0) {
   return index > 0 ? `${base} ${index + 1}` : base;
 }
 
-function buildSampleLoopRows(loop, lockedValue) {
-  const lockedItems = Array.isArray(lockedValue) ? lockedValue : [];
+function buildSampleLoopRows(loop, lockedValue, defaultValue) {
+  const lockedItems = Array.isArray(lockedValue)
+    ? lockedValue
+    : Array.isArray(defaultValue)
+      ? defaultValue
+      : [];
   const isSingleRow = loop.rendering?.rowMode === "single";
   const minRows = Math.max(Number(loop.minRows) || 1, 1);
   const maxRows = Number.isFinite(Number(loop.maxRows))
@@ -95,17 +99,29 @@ function buildSampleLoopRows(loop, lockedValue) {
   return rows;
 }
 
-function buildSampleContents(structure, lockedFields = {}) {
+function buildSampleContents(structure, lockedFields = {}, defaultFields = {}) {
   const contents = {};
   for (const variable of structure?.variables ?? []) {
-    const value = lockedFields[variable.name];
+    const lockedVal = lockedFields?.[variable.name];
+    const defaultVal = defaultFields?.[variable.name];
+    const value =
+      typeof lockedVal === "string" && lockedVal.trim() !== ""
+        ? lockedVal
+        : typeof defaultVal === "string" && defaultVal.trim() !== ""
+          ? defaultVal
+          : null;
+
     contents[variable.name] =
-      typeof value === "string" && value.trim() !== ""
+      value !== null
         ? value
         : sampleTextForField(variable.name, variable.label);
   }
   for (const loop of structure?.loops ?? []) {
-    contents[loop.name] = buildSampleLoopRows(loop, lockedFields[loop.name]);
+    contents[loop.name] = buildSampleLoopRows(
+      loop,
+      lockedFields?.[loop.name],
+      defaultFields?.[loop.name],
+    );
   }
   return contents;
 }

@@ -95,8 +95,10 @@ export function useStructureConfigPanel({
     setLockedFields((current) => {
       if (current[variableName] !== undefined) return current;
       const value = defaultFields[variableName];
-      if (typeof value !== "string") return current;
-      return { ...current, [variableName]: value };
+      return {
+        ...current,
+        [variableName]: typeof value === "string" ? value : "",
+      };
     });
   }
 

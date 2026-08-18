@@ -286,7 +286,7 @@ async function previewTemplate(req, res, next) {
 async function previewSample(req, res, next) {
   try {
     const { id } = req.params;
-    const { lockedFields, structure } = req.body ?? {};
+    const { lockedFields, defaultFields, structure } = req.body ?? {};
 
     if (
       !lockedFields ||
@@ -298,6 +298,7 @@ async function previewSample(req, res, next) {
 
     const result = await templateService.previewSampleTemplate(id, {
       lockedFields,
+      defaultFields,
       structure,
     });
 
