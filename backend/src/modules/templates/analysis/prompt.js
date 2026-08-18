@@ -45,6 +45,19 @@ Important:
 }
 
 function compactForPrompt(semanticStructure) {
+  const firstSubstantiveTable = (semanticStructure.sections ?? []).find(
+    (s) => s.type === "table" && (s.rows >= 3 || s.cols >= 3),
+  );
+  const startPos = firstSubstantiveTable ? firstSubstantiveTable.position : 0;
+
+  const validListGroups = (semanticStructure.listGroups ?? []).filter((g) => {
+    const lastItemPos = Math.max(
+      ...(g.items ?? []).map((i) => i.position ?? 0),
+      0,
+    );
+    return lastItemPos >= startPos;
+  });
+
   return {
     sections: (semanticStructure.sections ?? [])
       .filter((section) => {
@@ -80,7 +93,7 @@ function compactForPrompt(semanticStructure) {
 
         return compacted;
       }),
-    listGroups: (semanticStructure.listGroups ?? []).map((group) => ({
+    listGroups: validListGroups.map((group) => ({
       id: group.id,
       numId: group.numId,
       level: group.level,

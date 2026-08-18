@@ -206,6 +206,7 @@ export function ConfigureStructureSheet({
             ) : config ? (
               <>
                 <StructureConfigPanel
+                  key={configVersion}
                   structure={config.structure}
                   lockedFields={config.lockedFields}
                   defaultFields={config.defaultFields}

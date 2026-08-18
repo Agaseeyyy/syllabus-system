@@ -28,6 +28,14 @@ async function analyzeTemplate(filePath) {
   };
 }
 
+async function findTemplateById(id) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) {
+    throw new AppError(`Template not found: ${id}`, 404);
+  }
+  return template;
+}
+
 async function analyzeTemplateById(id) {
   const template = await findTemplateById(id);
   const sourcePath = getTemplateSourcePath(template);
@@ -85,14 +93,6 @@ async function applyClassificationToTemplate(filePath, classification) {
     structure,
     classification,
   };
-}
-
-async function findTemplateById(id) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    throw new AppError(`Template not found: ${id}`, 404);
-  }
-  return template;
 }
 
 function assertCompileMappingHasFields(classification) {
