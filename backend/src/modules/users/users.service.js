@@ -1,4 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
+const { ROLES } = require("../../shared/constants/roles");
 
 async function listUsers(role) {
   if (role === "INSTRUCTOR") {
@@ -91,4 +92,18 @@ async function listInstructorsWithStats() {
   });
 }
 
-module.exports = { listUsers };
+async function updateUserRole(id, role) {
+  const validRoles = Object.values(ROLES);
+  if (!validRoles.includes(role)) {
+    const error = new Error("Invalid role");
+    error.status = 400;
+    throw error;
+  }
+  return prisma.user.update({
+    where: { id },
+    data: { role },
+    select: { id: true, name: true, email: true, role: true },
+  });
+}
+
+module.exports = { listUsers, updateUserRole };
