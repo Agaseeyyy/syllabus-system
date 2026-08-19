@@ -11,7 +11,7 @@ import {
 import { ROLES, ROLE_LABELS } from "@/shared/constants/roles";
 import { updateUserRole } from "@/modules/dashboard/actions/update-user-role.action";
 
-const ROLE_OPTIONS = [ROLES.ADMIN, ROLES.PC, ROLES.STAFF, ROLES.INSTRUCTOR];
+const ROLE_OPTIONS = [ROLES.PC, ROLES.STAFF, ROLES.INSTRUCTOR];
 
 export function RoleSelect({
   userId,
