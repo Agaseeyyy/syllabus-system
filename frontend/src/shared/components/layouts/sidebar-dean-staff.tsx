@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LayoutTemplate,
   Settings,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
@@ -24,6 +25,7 @@ const navItems: NavItem[] = [
   { title: "Curricula", url: "/dean-staff/curricula", icon: GraduationCap },
   { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
+  { title: "Faculty", url: "/dean-staff/faculty", icon: Users },
   { title: "Repository", url: "/dean-staff/repository", icon: FolderKanban },
 ];
 
