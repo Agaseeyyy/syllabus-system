@@ -4,6 +4,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/modules/dashboard/components/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/program-chair-submission-progress";
+import { RoleSelect } from "./role-select";
 import type { FacultyMember } from "@/shared/types/faculty";
 import Link from "next/link";
 
@@ -48,15 +49,16 @@ export const columns: ColumnDef<FacultyMember>[] = [
       />
     ),
   },
-  {
-    accessorKey: "role",
-    header: "Role",
-    cell: ({ row }) => (
-      <p className="max-w-32 whitespace-normal text-sm font-medium text-foreground">
-        {row.original.role}
-      </p>
-    ),
-  },
+      {
+        accessorKey: "role",
+        header: "Role",
+        cell: ({ row }) => (
+          <RoleSelect
+            userId={row.original.id}
+            currentRole={row.original.role}
+          />
+        ),
+      },
   {
     id: "assignedCourses",
     header: "Assigned Courses",
