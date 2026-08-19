@@ -90,6 +90,15 @@ async function getStructureAndLockedFields(req, res, next) {
   }
 }
 
+async function getTemplateFont(req, res, next) {
+  try {
+    const fontFamily = await templateService.getTemplateDefaultFont(req.params.id);
+    res.json({ fontFamily });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // PATCH /:id/structure
 // Admin sets which fields are locked and provides initial values for locked ones.
 async function configureStructure(req, res, next) {
@@ -349,6 +358,7 @@ module.exports = {
   destroy,
   getLockedFields,
   getStructureAndLockedFields,
+  getTemplateFont,
   configureStructure,
   updateLockedFields,
   exportSyllabus,

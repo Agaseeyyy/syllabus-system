@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -22,6 +22,7 @@ import {
   UnderlineIcon,
 } from "lucide-react";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
@@ -36,6 +37,7 @@ type RichTextEditorProps = {
   disabled?: boolean;
   className?: string;
   variant?: "default" | "inline";
+  fontFamily?: string;
 };
 
 const EMPTY_HTML = "<p></p>";
@@ -47,7 +49,22 @@ export function RichTextEditor({
   disabled = false,
   className,
   variant = "default",
+  fontFamily,
 }: RichTextEditorProps) {
+  const lastEmitted = useRef(value);
+  const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resolvedFont = fontFamily ?? useTemplateFont();
+
+  const scheduleEmit = useCallback(
+    (html: string) => {
+      if (emitTimer.current) clearTimeout(emitTimer.current);
+      emitTimer.current = setTimeout(() => {
+        if (lastEmitted.current === html) onChange(html);
+      }, 250);
+    },
+    [onChange],
+  );
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -82,13 +99,18 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: cn(
-          "px-3 py-2 text-sm outline-none prose-headings:m-0 prose-p:m-0 prose-ul:my-1 prose-ol:my-1 [&_p]:ml-0! [&_p]:pl-0! [&_p]:indent-0! [&_p]:text-left [&_div]:ml-0! [&_div]:pl-0! [&_div]:indent-0! [&_div]:text-left",
+          "px-3 py-2 text-sm outline-none text-left",
           variant === "inline" ? "min-h-10" : "min-h-24 rounded-b-lg"
         ),
+        ...(resolvedFont
+          ? { style: `font-family: ${resolvedFont};` }
+          : {}),
       },
     },
     onUpdate({ editor }) {
-      onChange(normalizeEditorHtml(editor.getHTML()));
+      const html = normalizeEditorHtml(editor.getHTML());
+      lastEmitted.current = html;
+      scheduleEmit(html);
     },
   });
 
@@ -99,10 +121,12 @@ export function RichTextEditor({
 
   useEffect(() => {
     if (!editor) return;
+    if (value === lastEmitted.current) return;
     const next = plainTextToHtml(value) || EMPTY_HTML;
     if (editor.getHTML() !== next) {
       editor.commands.setContent(next, { emitUpdate: false });
     }
+    lastEmitted.current = value;
   }, [editor, value]);
 
   if (!editor) {
@@ -118,6 +142,8 @@ export function RichTextEditor({
     editor.isActive("orderedList") ? "orderedList" : null,
   ].filter(Boolean) as string[];
 
+  const hasTable = Boolean(value?.includes("<table") || editor.isActive("table"));
+
   return (
     <div
       className={cn(
@@ -129,7 +155,7 @@ export function RichTextEditor({
       <div
         className={cn(
           "flex flex-wrap items-center gap-1 border-b bg-muted/30 p-1",
-          variant === "inline" && "hidden group-focus-within:flex"
+          variant === "inline" && !hasTable && "hidden group-focus-within:flex"
         )}
       >
         <ToggleGroup type="multiple" value={activeMarks} size="sm">

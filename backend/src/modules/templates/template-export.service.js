@@ -15,6 +15,7 @@ const {
   preserveTemplateTableStyles,
 } = require("./docx/style-preserver");
 const { applyTagsToDocx } = require("./docx/tag-applicator");
+const { getDocxDefaultFont, setDocxDefaultFont } = require("./utils/docx-font");
 const {
   NORMAL_WEEK_ROW_TYPE,
   ROW_TYPE_FIELD,
@@ -62,16 +63,23 @@ async function generateTemplateDocument(id, data, options = {}) {
     fileContent = fs.readFileSync(absolutePath);
   }
 
+  const defaultFont =
+    getDocxDefaultFont(styleSourcePath) ||
+    getDocxDefaultFont(fileContent) ||
+    "Arial";
+
   const handler = new TemplateHandler({
-    plugins: [new RichTextRunsPlugin(), ...createDefaultPlugins()],
+    plugins: [
+      new RichTextRunsPlugin({ defaultFont }),
+      ...createDefaultPlugins(),
+    ],
   });
   const buffer = await handler.process(fileContent, processedData);
 
   return {
-    buffer: preserveTemplateTableStyles(
-      buffer,
-      styleSourcePath,
-      effectiveStructure,
+    buffer: setDocxDefaultFont(
+      preserveTemplateTableStyles(buffer, styleSourcePath, effectiveStructure),
+      defaultFont,
     ),
     template,
   };

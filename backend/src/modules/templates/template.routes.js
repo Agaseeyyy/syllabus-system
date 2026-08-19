@@ -43,6 +43,14 @@ router
   )
   .patch(requireRole(ROLES.STAFF), templateController.configureStructure);
 
+// Default font (Dean Staff, Instructor, Program Chair)
+router
+  .route("/:id/font")
+  .get(
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    templateController.getTemplateFont,
+  );
+
 // Locked fields
 router
   .route("/:id/locked-fields")

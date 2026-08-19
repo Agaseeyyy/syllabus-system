@@ -84,13 +84,15 @@ function GlobalVariablesTab({
                   const isLocked = variable.locked;
                   const rawValue = lockedFields[variable.name];
                   const systemValue = typeof rawValue === "string" ? rawValue : "";
+                  const hasTable = isLocked && systemValue.includes("<table");
 
                   return (
                     <div
                       key={variable.name}
                       className={cn(
                         "flex flex-col gap-4 rounded-xl border p-4 shadow-sm transition-colors h-fit",
-                        isLocked ? "bg-primary/5 border-primary/20" : "bg-card"
+                        isLocked ? "bg-primary/5 border-primary/20" : "bg-card",
+                        hasTable && "sm:col-span-2 md:col-span-3",
                       )}
                     >
                       <div className="flex items-center justify-between gap-4">
@@ -128,7 +130,7 @@ function GlobalVariablesTab({
                             value={systemValue}
                             onChange={(value) => onValueChange(variable.name, value)}
                             placeholder="Enter default value..."
-                            variant="inline"
+                            variant={hasTable ? "default" : "inline"}
                           />
                         </div>
                       )}
@@ -159,39 +161,40 @@ function GlobalVariablesTab({
  * field-input markup lives in one place.
  */
 function LockedFieldColumns({
-  fields,
   itemKey,
+  fields,
   getValue,
   onValueChange,
   placeholder,
 }: {
-  fields: TemplateStructure["loops"][number]["fields"];
   itemKey: string;
+  fields: TemplateStructure["loops"][number]["fields"];
   getValue: (fieldName: string) => string;
   onValueChange: (fieldName: string, value: string) => void;
   placeholder?: string;
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-      {[0, 1].map((parity) => (
-        <div key={parity} className="flex flex-col gap-4">
-          {fields
-            .filter((_, idx) => idx % 2 === parity)
-            .map((field) => (
-              <Field key={`${itemKey}-${field.name}`}>
-                <FieldLabel className="text-sm font-semibold">
-                  {toSafeHeaderCase(field.name)}
-                </FieldLabel>
-                <RichTextEditor
-                  value={getValue(field.name)}
-                  onChange={(v) => onValueChange(field.name, v)}
-                  placeholder={placeholder ?? `Enter value for ${field.name}...`}
-                  variant="inline"
-                />
-              </Field>
-            ))}
-        </div>
-      ))}
+      {fields.map((field) => {
+        const val = getValue(field.name);
+        const hasTable = val.includes("<table");
+        return (
+          <Field
+            key={`${itemKey}-${field.name}`}
+            className={cn(hasTable && "col-span-full sm:col-span-2")}
+          >
+            <FieldLabel className="text-sm font-semibold">
+              {toSafeHeaderCase(field.name)}
+            </FieldLabel>
+            <RichTextEditor
+              value={val}
+              onChange={(v) => onValueChange(field.name, v)}
+              placeholder={placeholder ?? `Enter value for ${field.name}...`}
+              variant={hasTable ? "default" : "inline"}
+            />
+          </Field>
+        );
+      })}
     </div>
   );
 }

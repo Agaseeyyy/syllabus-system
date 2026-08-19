@@ -14,3 +14,4 @@ if (host === "dual") {
 } else {
   start(host);
 }
+

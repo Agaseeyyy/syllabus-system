@@ -123,19 +123,40 @@ function insertRunPropertiesAtStart(runNode, rPrNode) {
   }
 }
 
-function applyBaseRunPropertiesToRuns(paragraphNode, baseRPr) {
-  if (!baseRPr || !paragraphNode) return;
+function applyBaseRunPropertiesToRuns(node, baseRPr, defaultFont = null) {
+  if (!node) return;
 
-  for (const child of paragraphNode.childNodes ?? []) {
-    if (child.nodeName !== "w:r") continue;
+  if (node.nodeName === "w:r") {
+    const existingRPr = getRunProperties(node);
+    let merged = mergeRunProperties(baseRPr, existingRPr);
 
-    const existingRPr = getRunProperties(child);
-    const merged = mergeRunProperties(baseRPr, existingRPr);
+    if (defaultFont) {
+      const hasFont = (merged?.childNodes ?? []).some((c) => c.nodeName === "w:rFonts");
+      if (!hasFont) {
+        const fontNode = xml.parser.parse(
+          `<w:rFonts w:ascii="${defaultFont}" w:hAnsi="${defaultFont}" w:cs="${defaultFont}"/>`,
+        );
+        if (!merged) {
+          merged = xml.parser.parse(
+            `<w:rPr><w:rFonts w:ascii="${defaultFont}" w:hAnsi="${defaultFont}" w:cs="${defaultFont}"/></w:rPr>`,
+          );
+        } else {
+          xml.modify.appendChild(merged, fontNode);
+        }
+      }
+    }
 
     if (existingRPr) {
       xml.modify.remove(existingRPr);
     }
-    insertRunPropertiesAtStart(child, merged);
+    if (merged) {
+      insertRunPropertiesAtStart(node, merged);
+    }
+    return;
+  }
+
+  for (const child of [...(node.childNodes ?? [])]) {
+    applyBaseRunPropertiesToRuns(child, baseRPr, defaultFont);
   }
 }
 
@@ -147,12 +168,18 @@ function applyBaseRunPropertiesToRuns(paragraphNode, baseRPr) {
  *   <w:pPr> (alignment, numbering, indentation, table-cell context) and avoids
  *   the nested runs produced by the built-in RawXmlPlugin.
  *
- * - If the raw XML contains <w:p> paragraphs (multi-block HTML), it replaces
- *   the containing <w:p> paragraph and copies the original paragraph's <w:pPr>
- *   to each generated paragraph, preserving alignment and spacing.
+ * - If the raw XML contains <w:p> paragraphs (multi-block HTML) or <w:tbl> tables,
+ *   it replaces the containing <w:p> paragraph and copies the original paragraph's <w:pPr>
+ *   to each generated paragraph, while recursively propagating base font and formatting
+ *   properties to all child runs (including cells inside tables).
  */
 class RichTextRunsPlugin extends TemplatePlugin {
   contentType = RICH_TEXT_RUNS_CONTENT_TYPE;
+
+  constructor(options = {}) {
+    super();
+    this.defaultFont = options.defaultFont || null;
+  }
 
   simpleTagReplacements(tag, data) {
     if (tag.placement !== TagPlacement.TextNode) {
@@ -181,22 +208,22 @@ class RichTextRunsPlugin extends TemplatePlugin {
 
       const pPr = getParagraphProperties(paragraphNode);
       for (const child of children) {
-        if (!isParagraphNode(child)) continue;
-
-        if (pPr) {
-          const existingPPr = getParagraphProperties(child);
-          const merged = mergeParagraphProperties(pPr, existingPPr);
-          if (existingPPr) {
-            xml.modify.remove(existingPPr);
-          }
-          const firstChild = child.childNodes?.[0];
-          if (firstChild) {
-            xml.modify.insertBefore(merged, firstChild);
-          } else {
-            xml.modify.appendChild(child, merged);
+        if (isParagraphNode(child)) {
+          if (pPr) {
+            const existingPPr = getParagraphProperties(child);
+            const merged = mergeParagraphProperties(pPr, existingPPr);
+            if (existingPPr) {
+              xml.modify.remove(existingPPr);
+            }
+            const firstChild = child.childNodes?.[0];
+            if (firstChild) {
+              xml.modify.insertBefore(merged, firstChild);
+            } else {
+              xml.modify.appendChild(child, merged);
+            }
           }
         }
-        applyBaseRunPropertiesToRuns(child, baseRPr);
+        applyBaseRunPropertiesToRuns(child, baseRPr, this.defaultFont);
       }
 
       for (const child of children) {
@@ -209,14 +236,7 @@ class RichTextRunsPlugin extends TemplatePlugin {
     if (!runNode) return;
 
     for (const child of children) {
-      if (child.nodeName === "w:r" && baseRPr) {
-        const existingRPr = getRunProperties(child);
-        const merged = mergeRunProperties(baseRPr, existingRPr);
-        if (existingRPr) {
-          xml.modify.remove(existingRPr);
-        }
-        insertRunPropertiesAtStart(child, merged);
-      }
+      applyBaseRunPropertiesToRuns(child, baseRPr, this.defaultFont);
       xml.modify.insertBefore(child, runNode);
     }
     xml.modify.remove(runNode);

@@ -1,5 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
+const os = require("os");
 const PizZip = require("pizzip");
 const { removeBlocks } = require("./block-utils");
 const { applyLoops } = require("./loop-applicator");
@@ -8,7 +10,29 @@ const { applyVariables, applyRangeVariables } = require("./variable-applicator")
 const { escapeXml } = require("./xml-text-replacer");
 const { TEMPLATE_COMPILED_SUFFIX } = require("../utils/constants");
 
+// applyTagsToDocx output depends only on (file, mtime, structure), not on the
+// sample data — so it is cached on disk. Repeated sample previews (which only
+// change locked/default values) skip the ~1.6s re-tag entirely. Disk cache
+// keeps process RAM flat.
+const TAG_CACHE_DIR = path.join(os.tmpdir(), "syllabus-tag-cache");
+
 async function applyTagsToDocx(filePath, classification) {
+  const mtimeMs = fs.statSync(filePath).mtimeMs;
+  const signature = JSON.stringify({
+    v: classification.variables ?? [],
+    l: classification.loops ?? [],
+    r: classification.removeBlocks ?? [],
+  });
+  const key = crypto
+    .createHash("sha256")
+    .update(`${path.resolve(filePath)}:${mtimeMs}:${signature}`)
+    .digest("hex");
+  const cachePath = path.join(TAG_CACHE_DIR, `${key}.docx`);
+
+  if (fs.existsSync(cachePath)) {
+    return fs.readFileSync(cachePath);
+  }
+
   const content = fs.readFileSync(filePath, "binary");
   const zip = new PizZip(content);
   const documentFile = zip.files["word/document.xml"];
@@ -27,7 +51,14 @@ async function applyTagsToDocx(filePath, classification) {
 
   zip.file("word/document.xml", xml);
 
-  return zip.generate({ type: "nodebuffer" });
+  const buffer = zip.generate({ type: "nodebuffer" });
+  try {
+    fs.mkdirSync(TAG_CACHE_DIR, { recursive: true });
+    fs.writeFileSync(cachePath, buffer);
+  } catch {
+    // Best-effort cache; never fail the request over it.
+  }
+  return buffer;
 }
 
 function buildCompiledPath(originalPath) {
@@ -81,16 +112,19 @@ function normalizeTitleBlockAlignment(xml) {
   return paragraphs.join("");
 }
 
+const TBL_OPEN_RE = /<w:tbl/g;
+const TBL_CLOSE_RE = /<\/w:tbl>/g;
+
 function tableDepth(paragraphs, idx) {
   let depth = 0;
   for (let k = 0; k < idx; k += 1) {
-    depth += countOpen(paragraphs[k], "<w:tbl") - countOpen(paragraphs[k], "</w:tbl>");
+    depth += countMatches(paragraphs[k], TBL_OPEN_RE) - countMatches(paragraphs[k], TBL_CLOSE_RE);
   }
   return depth;
 }
 
-function countOpen(chunk, tag) {
-  return (chunk.match(new RegExp(tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
+function countMatches(chunk, re) {
+  return (chunk.match(re) || []).length;
 }
 
 /**

@@ -13,6 +13,7 @@ import { cn } from "@/shared/utils/utils";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
+import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import { TemplatePreviewPane } from "./template-preview-pane";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
@@ -205,14 +206,16 @@ export function ConfigureStructureSheet({
               <TemplateSheetLoadingState />
             ) : config ? (
               <>
-                <StructureConfigPanel
-                  key={configVersion}
-                  structure={config.structure}
-                  lockedFields={config.lockedFields}
-                  defaultFields={config.defaultFields}
-                  onStateChange={setConfigState}
-                  className={cn(isPreviewOpen ? "hidden" : "flex-1 min-h-0")}
-                />
+                <TemplateFontProvider templateId={template.id}>
+                  <StructureConfigPanel
+                    key={configVersion}
+                    structure={config.structure}
+                    lockedFields={config.lockedFields}
+                    defaultFields={config.defaultFields}
+                    onStateChange={setConfigState}
+                    className={cn(isPreviewOpen ? "hidden" : "flex-1 min-h-0")}
+                  />
+                </TemplateFontProvider>
                 {config.classification ? (
                   <input
                     type="hidden"

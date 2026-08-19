@@ -213,7 +213,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--background));
+    scrollbar-color: var(--muted-foreground) var(--background);
   }
 }
 
@@ -252,39 +252,83 @@
 }
 
 /* Rich text editor tables */
+.tiptap,
+.tiptap *,
+.ProseMirror,
+.ProseMirror * {
+  font-family: inherit;
+}
+.tiptap table,
 .ProseMirror table {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
   margin: 0.5rem 0;
+  overflow: hidden;
 }
+.tiptap th,
+.tiptap td,
 .ProseMirror th,
 .ProseMirror td {
-  border: 1px solid hsl(var(--border));
-  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--foreground) !important;
+  box-sizing: border-box;
+  padding: 0.35rem 0.6rem;
   vertical-align: top;
   min-width: 3rem;
+  position: relative;
 }
+.tiptap th,
 .ProseMirror th {
   font-weight: 600;
-  background: hsl(var(--muted) / 0.4);
+  background: transparent !important;
 }
+.tiptap .selectedCell::after,
 .ProseMirror .selectedCell::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: hsl(var(--primary) / 0.1);
+  background: color-mix(in oklch, var(--primary) 15%, transparent);
   pointer-events: none;
 }
+.tiptap .column-resize-handle,
 .ProseMirror .column-resize-handle {
   position: absolute;
   right: -2px;
   top: 0;
   bottom: -2px;
   width: 4px;
-  background: hsl(var(--primary) / 0.5);
+  background-color: var(--primary);
   pointer-events: none;
+  z-index: 20;
 }
-.ProseMirror .resize-cursor {
+.tiptap.resize-cursor,
+.ProseMirror.resize-cursor,
+.ProseMirror .resize-cursor,
+.tiptap .resize-cursor {
   cursor: col-resize;
+}
+.tiptap .tableWrapper,
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+/* Rich text editor lists */
+.tiptap ul, .ProseMirror ul {
+  list-style: disc !important;
+  padding-left: 1.25rem;
+}
+.tiptap ol, .ProseMirror ol {
+  list-style: decimal !important;
+  padding-left: 1.25rem;
+}
+.tiptap ul ul, .ProseMirror ul ul {
+  list-style: circle !important;
+}
+.tiptap ol ol, .ProseMirror ol ol {
+  list-style: lower-alpha !important;
+}
+.tiptap ul ol, .ProseMirror ul ol,
+.tiptap ol ul, .ProseMirror ol ul {
+  list-style: circle !important;
 }

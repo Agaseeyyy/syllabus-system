@@ -21,6 +21,7 @@ const {
   getTemplateActivePath,
   hasTemplateStructure,
 } = require("./utils/template-paths");
+const { getDocxDefaultFont } = require("./utils/docx-font");
 const { buildSampleContents } = require("./utils/build-sample-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { generateTaggedStructure } = require("./docx/structure");
@@ -371,4 +372,16 @@ module.exports = {
   compileTemplate,
   applyClassificationToTemplate,
   applyClassification,
+  getTemplateDefaultFont,
 };
+
+async function getTemplateDefaultFont(id) {
+  const template = await prisma.template.findUnique({
+    where: { id },
+    select: { path: true, originalPath: true },
+  });
+  if (!template) return null;
+  const docxPath = getTemplateActivePath(template);
+  if (!docxPath) return null;
+  return getDocxDefaultFont(docxPath);
+}

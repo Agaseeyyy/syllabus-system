@@ -7,7 +7,7 @@ import {
   FieldLabel,
 } from "@/shared/components/ui/field";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
-import { toSafeHeaderCase } from "@/shared/utils/utils";
+import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type LoopRowFieldsProps = LoopEditorProps & {
@@ -37,20 +37,27 @@ export function LoopRowFields({
             key={templateField.name}
             name={name}
             control={control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid} className="min-w-0">
-                <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-                <RichTextEditor
-                  value={String(field.value ?? "")}
-                  onChange={field.onChange}
-                  placeholder={`Enter ${label.toLowerCase()}`}
-                  variant="inline"
-                />
-                {fieldState.invalid ? (
-                  <FieldError errors={[fieldState.error]} />
-                ) : null}
-              </Field>
-            )}
+            render={({ field, fieldState }) => {
+              const strVal = String(field.value ?? "");
+              const hasTable = strVal.includes("<table");
+              return (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  className={cn("min-w-0", hasTable && "col-span-full sm:col-span-2")}
+                >
+                  <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+                  <RichTextEditor
+                    value={strVal}
+                    onChange={field.onChange}
+                    placeholder={`Enter ${label.toLowerCase()}`}
+                    variant={hasTable ? "default" : "inline"}
+                  />
+                  {fieldState.invalid ? (
+                    <FieldError errors={[fieldState.error]} />
+                  ) : null}
+                </Field>
+              );
+            }}
           />
         );
       })}

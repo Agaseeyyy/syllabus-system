@@ -24,6 +24,7 @@ import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabu
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
+import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import {
   DraftSyllabusLayoutSidebar,
   DraftSyllabusMobileAssistantTrigger,
@@ -213,7 +214,8 @@ export function DraftSyllabusLayout({
         error={previewError}
       />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
+      <TemplateFontProvider templateId={syllabi.template.id}>
+        <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
         <SyllabusStructureSidebar {...structureSidebarNav} />
 
         <DraftSyllabusLayoutContent
@@ -231,7 +233,8 @@ export function DraftSyllabusLayout({
         />
 
         {copilotSidebar}
-      </div>
+        </div>
+      </TemplateFontProvider>
     </div>
   );
 }

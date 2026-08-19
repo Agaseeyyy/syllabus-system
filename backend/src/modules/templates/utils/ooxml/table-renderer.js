@@ -2,7 +2,54 @@ const { escXml } = require("./xml-escape");
 const { inlineNodesToOoxml } = require("./inline-renderer");
 const { paragraphToOoxml } = require("./paragraph-renderer");
 
-const DEFAULT_CELL_WIDTH = 2200;
+const PCT_FULL = 5000;
+const PAGE_CONTENT_DXA = 9360;
+
+function extractWidthValue(el, $) {
+  if (!el) return 0;
+  const style = $(el).attr("style") || "";
+  const pxMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)px/i);
+  if (pxMatch) return parseFloat(pxMatch[1]);
+  const pctMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)%/i);
+  if (pctMatch) return parseFloat(pctMatch[1]) * 10;
+
+  const colwidth = $(el).attr("colwidth") || $(el).attr("data-colwidth");
+  if (colwidth) {
+    const firstVal = colwidth.split(",")[0]?.trim();
+    if (firstVal && !isNaN(firstVal)) return parseFloat(firstVal);
+  }
+
+  const widthAttr = $(el).attr("width");
+  if (widthAttr) {
+    if (widthAttr.endsWith("%")) return parseFloat(widthAttr) * 10;
+    const num = parseFloat(widthAttr);
+    if (!isNaN(num)) return num;
+  }
+
+  return 0;
+}
+
+function getColWidths($, tableEl, colCount) {
+  const widths = [];
+  const cols = $("col", tableEl).toArray();
+  if (cols.length) {
+    for (const c of cols) widths.push(extractWidthValue(c, $));
+  }
+  if (!widths.some((w) => w > 0)) {
+    const rows = $("tr", tableEl).toArray();
+    for (const row of rows) {
+      const rowWidths = $("td, th", row)
+        .toArray()
+        .map((cell) => extractWidthValue(cell, $));
+      if (rowWidths.some((w) => w > 0)) {
+        widths.push(...rowWidths);
+        break;
+      }
+    }
+  }
+  while (widths.length < colCount) widths.push(0);
+  return widths.slice(0, colCount);
+}
 
 function tableToOoxml($, tableEl) {
   const rows = $("tr", tableEl).toArray();
@@ -11,14 +58,31 @@ function tableToOoxml($, tableEl) {
   const colCount = Math.max(
     ...rows.map((row) => $("td, th", row).length),
   );
-  const gridCols = Array.from(
-    { length: colCount },
-    () => `<w:gridCol w:w="${DEFAULT_CELL_WIDTH}"/>`,
-  ).join("");
+
+  const colPx = getColWidths($, tableEl, colCount);
+  const defined = colPx.filter((w) => w > 0);
+  const fallback = defined.length
+    ? defined.reduce((a, b) => a + b, 0) / defined.length
+    : 80;
+  const weights = colPx.map((w) => (w > 0 ? w : fallback));
+  const weightSum = weights.reduce((a, b) => a + b, 0);
+  const colPct = weights.map((w) => Math.max(1, Math.round((w / weightSum) * PCT_FULL)));
+  const drift = PCT_FULL - colPct.reduce((a, b) => a + b, 0);
+  colPct[colPct.length - 1] = Math.max(1, colPct[colPct.length - 1] + drift);
+
+  const gridCols = colPct
+    .map((p) => `<w:gridCol w:w="${Math.round((p / PCT_FULL) * PAGE_CONTENT_DXA)}"/>`)
+    .join("");
 
   const tblPr = [
     "<w:tblPr>",
-    '<w:tblW w:w="0" w:type="auto"/>',
+    '<w:tblW w:w="5000" w:type="pct"/>',
+    "<w:tblCellMar>",
+    '<w:top w:w="120" w:type="dxa"/>',
+    '<w:left w:w="160" w:type="dxa"/>',
+    '<w:bottom w:w="120" w:type="dxa"/>',
+    '<w:right w:w="160" w:type="dxa"/>',
+    "</w:tblCellMar>",
     "<w:tblBorders>",
     '<w:top w:val="single" w:sz="4" w:color="auto"/>',
     '<w:left w:val="single" w:sz="4" w:color="auto"/>',
@@ -34,10 +98,11 @@ function tableToOoxml($, tableEl) {
     .map((row) => {
       const cells = $("td, th", row).toArray();
       const cellsXml = cells
-        .map((cell) => {
+        .map((cell, cellIndex) => {
           const isHeader = cell.name?.toLowerCase() === "th";
           const content = cellContentToOoxml($, cell, isHeader);
-          return `<w:tc><w:tcPr><w:tcW w:w="${DEFAULT_CELL_WIDTH}" w:type="dxa"/></w:tcPr>${content}</w:tc>`;
+          const w = colPct[cellIndex] ?? Math.round(PCT_FULL / cells.length);
+          return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="pct"/></w:tcPr>${content}</w:tc>`;
         })
         .join("");
       return `<w:tr>${cellsXml}</w:tr>`;
@@ -56,12 +121,12 @@ function cellContentToOoxml($, cell, isHeader) {
   );
 
   if (!hasBlocks) {
-    const runs = inlineNodesToOoxml($, cell).join("");
-    return `<w:p>${headerRunProperties(isHeader)}${runs}</w:p>`;
+    const runs = inlineNodesToOoxml($, cell, isHeader ? "<w:b/>" : "").join("");
+    return runs ? `<w:p>${runs}</w:p>` : "<w:p/>";
   }
 
   const render = (xml) => (isHeader ? boldParagraph(xml) : xml);
-  return children
+  const xmlParts = children
     .map((el) => {
       const tag = el.name?.toLowerCase();
       if (tag === "p") {
@@ -81,18 +146,20 @@ function cellContentToOoxml($, cell, isHeader) {
       }
       const text = $(el).text().trim();
       return text
-        ? `<w:p>${headerRunProperties(isHeader)}<w:r><w:t>${escXml(
+        ? `<w:p><w:r>${isHeader ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${escXml(
             text,
           )}</w:t></w:r></w:p>`
         : "";
     })
+    .filter(Boolean)
     .join("");
+
+  return xmlParts || "<w:p/>";
 }
 
 function boldParagraph(paragraphXml) {
   if (paragraphXml.includes("<w:b/>")) return paragraphXml;
 
-  // Add <w:b/> to the paragraph's first run, merging with an existing rPr.
   const runMatch = paragraphXml.match(/<w:r\b[^>]*>/);
   if (!runMatch) return paragraphXml;
 
@@ -114,10 +181,6 @@ function boldParagraph(paragraphXml) {
     "<w:rPr><w:b/></w:rPr>" +
     nextRuns
   );
-}
-
-function headerRunProperties(isHeader) {
-  return isHeader ? "<w:rPr><w:b/></w:rPr>" : "";
 }
 
 function headerParagraphProperties(isHeader) {

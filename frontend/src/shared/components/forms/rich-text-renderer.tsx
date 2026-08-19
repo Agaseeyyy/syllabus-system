@@ -2,7 +2,12 @@
 
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml } from "@/shared/utils/rich-text";
 
@@ -11,10 +16,13 @@ const EMPTY_HTML = "<p></p>";
 export function RichTextRenderer({
   value,
   className,
+  fontFamily,
 }: {
   value: string;
   className?: string;
+  fontFamily?: string;
 }) {
+  const resolvedFont = fontFamily ?? useTemplateFont();
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -30,6 +38,15 @@ export function RichTextRenderer({
         maxIndent: 8,
         minIndent: 0,
       }),
+      Table.configure({
+        resizable: true,
+        HTMLAttributes: {
+          class: "border-collapse table-fixed",
+        },
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     content: plainTextToHtml(value) || EMPTY_HTML,
     editable: false,
@@ -37,9 +54,12 @@ export function RichTextRenderer({
     editorProps: {
       attributes: {
         class: cn(
-          "text-sm prose-headings:m-0 prose-p:m-0 prose-ul:my-1 prose-ol:my-1 [&_p]:ml-0! [&_p]:pl-0! [&_p]:indent-0! [&_p]:text-left [&_div]:ml-0! [&_div]:pl-0! [&_div]:indent-0! [&_div]:text-left",
+          "text-sm text-left",
           className,
         ),
+        ...(resolvedFont
+          ? { style: `font-family: ${resolvedFont};` }
+          : {}),
       },
     },
   });
