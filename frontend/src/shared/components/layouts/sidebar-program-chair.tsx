@@ -5,7 +5,7 @@ import {
   IconClipboardList,
   IconUsers,
 } from "@tabler/icons-react";
-import { BookOpen, GraduationCap, FolderKanban } from "lucide-react";
+import { BookOpen, GraduationCap, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
@@ -16,6 +16,8 @@ const navItems: NavItem[] = [
   { title: "Review Queue", url: "/program-chair/review-queue", icon: IconClipboardList },
   { title: "Repository", url: "/program-chair/repository", icon: FolderKanban },
   { title: "Faculty", url: "/program-chair/faculty", icon: IconUsers },
+  { title: "Templates", url: "/program-chair/template-library", icon: LayoutTemplate },
+  { title: "Syllabi", url: "/program-chair/syllabi-list", icon: FileText },
 ];
 
 export function ProgramChairSidebar({
