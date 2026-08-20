@@ -81,16 +81,14 @@ function normalizeTitleBlockAlignment(xml) {
       continue;
     }
 
-    // Strip left indents from centered title paragraphs so they align cleanly in the center.
-    paragraphs[i] = paragraphs[i].replace(/<w:ind\s[^>]*\/>/g, "");
-
+    const anchorInd = anchorPpr.match(/<w:ind\s[^>]*\/>/)?.[0] || "";
     const anchorDepth = tableDepth(paragraphs, i);
 
     for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
       const targetP = paragraphs[j];
       const targetText = getParagraphText(targetP).trim();
 
-      if (looksLikeSectionHeading(targetText)) {
+      if (looksLikeSectionHeading(targetText) || /COURSE INFORMATION/i.test(targetText)) {
         break;
       }
       if (!targetText) continue;
@@ -98,7 +96,15 @@ function normalizeTitleBlockAlignment(xml) {
 
       const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
       if (!pprMatch) continue;
-      let newPpr = pprMatch[1].replace(/<w:ind\s[^>]*\/>/g, "");
+      let newPpr = pprMatch[1];
+
+      if (anchorInd) {
+        if (/<w:ind\s/.test(newPpr)) {
+          newPpr = newPpr.replace(/<w:ind\s[^>]*\/>/, anchorInd);
+        } else {
+          newPpr += anchorInd;
+        }
+      }
 
       if (!/<w:jc\s/.test(newPpr)) {
         newPpr += '<w:jc w:val="center"/>';
