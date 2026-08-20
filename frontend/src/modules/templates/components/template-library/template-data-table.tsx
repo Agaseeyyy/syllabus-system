@@ -223,7 +223,11 @@ export function TemplateDataTable({
             id: selectedTemplate.id,
             updatedAt: selectedTemplate.updatedAt,
           }}
-          initialConfiguration={initialConfiguration}
+          initialConfiguration={
+            selectedTemplate.id === selectedTemplateId
+              ? initialConfiguration
+              : null
+          }
         />
       ) : null}
 

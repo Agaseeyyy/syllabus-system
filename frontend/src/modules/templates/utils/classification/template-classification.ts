@@ -22,13 +22,17 @@ export function classificationToStructureWithDefaults(
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
 } {
-  const loopFieldNames = new Set(
-    classification.loops.flatMap((loop) => loop.fields.map((f) => f.name)),
-  );
-  const loopNames = new Set(classification.loops.map((loop) => loop.name));
-  const variableNames = new Set(classification.variables.map((v) => v.name));
+  const loops = classification?.loops ?? [];
+  const variables = classification?.variables ?? [];
+  const lockedFieldsList = classification?.lockedFields ?? [];
 
-  const extraLockedFields = classification.lockedFields.filter(
+  const loopFieldNames = new Set(
+    loops.flatMap((loop) => (loop.fields ?? []).map((f) => f.name)),
+  );
+  const loopNames = new Set(loops.map((loop) => loop.name));
+  const variableNames = new Set(variables.map((v) => v.name));
+
+  const extraLockedFields = lockedFieldsList.filter(
     (lf) =>
       !variableNames.has(lf.name) &&
       !loopFieldNames.has(lf.name) &&
@@ -37,8 +41,9 @@ export function classificationToStructureWithDefaults(
 
   const structure: TemplateStructure = {
     variables: [
-      ...classification.variables.map((v) => ({
+      ...variables.map((v) => ({
         name: v.name,
+        label: v.label,
         locked: v.locked,
         binding: v.binding,
         source: v.source,
@@ -50,7 +55,7 @@ export function classificationToStructureWithDefaults(
         locked: true,
       })),
     ],
-    loops: classification.loops.map((loop) => ({
+    loops: loops.map((loop) => ({
       name: loop.name,
       label: loop.label,
       binding: loop.binding,
@@ -59,7 +64,7 @@ export function classificationToStructureWithDefaults(
       source: loop.source,
       defaultOnly: loop.defaultOnly,
       rendering: loop.rendering,
-      fields: loop.fields.map((f) => ({
+      fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
         label: f.label,
         locked: f.locked ?? false,
@@ -68,13 +73,13 @@ export function classificationToStructureWithDefaults(
         richText: f.richText,
       })),
     })),
-    removeBlocks: classification.removeBlocks,
+    removeBlocks: classification?.removeBlocks,
   };
 
   const lockedFields: LockedFieldsState = {};
   const defaultFields: LockedFieldsState = {};
 
-  for (const lf of classification.lockedFields) {
+  for (const lf of lockedFieldsList) {
     if (Array.isArray(lf.value)) {
       defaultFields[lf.name] = cloneLockedValue(lf.value) as LockedFieldsState[string];
     } else if (typeof lf.value === "string") {
@@ -82,14 +87,14 @@ export function classificationToStructureWithDefaults(
     }
   }
 
-  for (const variable of classification.variables) {
+  for (const variable of variables) {
     if (variable.locked && defaultFields[variable.name] !== undefined) {
       lockedFields[variable.name] = defaultFields[variable.name];
     }
   }
 
-  for (const loop of classification.loops) {
-    const lockedLoopFields = loop.fields.filter((f) => f.locked);
+  for (const loop of loops) {
+    const lockedLoopFields = (loop.fields ?? []).filter((f) => f.locked);
     if (lockedLoopFields.length === 0) continue;
 
     const loopDefaults = defaultFields[loop.name];

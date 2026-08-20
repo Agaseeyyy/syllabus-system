@@ -18,7 +18,7 @@ import { TemplatePreviewPane } from "./template-preview-pane";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import {
   classificationToStructureWithDefaults,
 } from "@/modules/templates/utils/classification/template-classification";
@@ -73,7 +73,21 @@ export function ConfigureStructureSheet({
     useState<LoadedTemplateConfiguration | null>(null);
   const [configVersion, setConfigVersion] = useState(() => Date.now());
 
-  const savedStructure = initialConfiguration?.structure ?? null;
+  const hasInitialStructure = Boolean(
+    (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
+      (initialConfiguration?.structure?.loops?.length ?? 0) > 0,
+  );
+  const savedStructure = hasInitialStructure
+    ? (initialConfiguration?.structure ?? null)
+    : null;
+
+  useEffect(() => {
+    if (!open) {
+      setReanalyzedConfig(null);
+      setConfigState(null);
+      setIsPreviewOpen(false);
+    }
+  }, [open, template.id]);
 
   const loadConfiguration = useCallback(async (templateId: string) => {
     // 1. Fetch existing structure saved in database first
@@ -108,6 +122,7 @@ export function ConfigureStructureSheet({
 
   const handleReanalyze = async () => {
     setIsReanalyzing(true);
+    setConfigState(null);
     try {
       const analyzeResult = await analyzeTemplateById(template.id);
       if (analyzeResult.success && analyzeResult.classification) {
@@ -128,7 +143,8 @@ export function ConfigureStructureSheet({
             "Failed to re-analyze template with AI",
         );
       }
-    } catch {
+    } catch (err) {
+      console.error("Re-analyze error:", err);
       toast.error("An error occurred while re-analyzing template.");
     } finally {
       setIsReanalyzing(false);
@@ -137,12 +153,12 @@ export function ConfigureStructureSheet({
 
   const { data: loadedConfig, loading: fetchingConfig } =
     useTemplateConfiguration<LoadedTemplateConfiguration>({
-      open: open && !initialConfiguration,
+      open: open && !hasInitialStructure,
       templateId: template.id,
       load: loadConfiguration,
     });
 
-  const baseConfig: LoadedTemplateConfiguration | null = initialConfiguration
+  const baseConfig: LoadedTemplateConfiguration | null = hasInitialStructure && initialConfiguration
     ? {
         structure: savedStructure ?? { variables: [], loops: [] },
         lockedFields: (initialConfiguration.lockedFields ?? {}) as LockedFieldsState,
@@ -152,7 +168,7 @@ export function ConfigureStructureSheet({
     : loadedConfig;
 
   const config = reanalyzedConfig ?? baseConfig;
-  const loading = (!initialConfiguration && fetchingConfig) || isReanalyzing;
+  const loading = (!hasInitialStructure && fetchingConfig) || isReanalyzing;
 
   useActionFeedback({
     state,
