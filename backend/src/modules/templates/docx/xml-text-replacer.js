@@ -132,6 +132,17 @@ function replaceValueAfterLabel(xml, matches, tag) {
     result = `${result.slice(0, start)}${replacement}${result.slice(start + match[0].length)}`;
   }
 
+  // Ensure that any run containing the inserted variable tag has bold stripped
+  // so the user-filled value is regular weight while the preserved label stays bold.
+  result = result.replace(/(<w:r\b[\s\S]*?<\/w:r>)/g, (runXml) => {
+    if (/\{[a-zA-Z0-9_]+\}/.test(runXml)) {
+      return runXml
+        .replace(/<w:b\b[^>]*\/?>/gi, "")
+        .replace(/<w:bCs\b[^>]*\/?>/gi, "");
+    }
+    return runXml;
+  });
+
   return result;
 }
 
