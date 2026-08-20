@@ -40,7 +40,7 @@ export default async function Page({
     <AppPageShell>
       <TemplateDataTable
         data={templateData}
-        mode="use"
+        mode="manage"
         useHref="/program-chair/syllabi-list/create-syllabus?templateId={id}"
         selectedTemplateId={templateId}
         initialConfiguration={configuration?.success ? configuration : null}

@@ -24,7 +24,7 @@ router
   .route("/analyze")
   .post(
     uploadSingleTemplate,
-    requireRole(ROLES.STAFF),
+    requireRole(ROLES.STAFF, ROLES.PC),
     templateController.analyze,
   );
 router
