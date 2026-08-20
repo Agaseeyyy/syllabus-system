@@ -70,50 +70,70 @@ function buildCompiledPath(originalPath) {
 function normalizeTitleBlockAlignment(xml) {
   const paragraphs = xml.split(/(?=<w:p\b)/);
 
-  for (let i = 0; i < Math.min(paragraphs.length, 30); i++) {
-    const text = getParagraphText(paragraphs[i]).trim();
-    if (looksLikeSectionHeading(text)) break;
+  // Find the paragraph containing "SYLLABUS" (case-insensitive) near the document front-matter
+  const syllabusIdx = paragraphs.findIndex((p, idx) => {
+    if (idx > 120) return false;
+    const text = p.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    return /^SYLLABUS$/i.test(text) || /\bSYLLABUS\b/i.test(text);
+  });
+
+  if (syllabusIdx === -1) return xml;
+
+  // Collect the title block: SYLLABUS, In, Course Title, Semester/Academic Year
+  const titleBlockIndices = [syllabusIdx];
+  for (let j = syllabusIdx + 1; j < Math.min(paragraphs.length, syllabusIdx + 6); j++) {
+    const text = paragraphs[j].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     if (!text) continue;
+    if (/^(?:1\.|I\.)|\bCOURSE\s+INFORMATION\b/i.test(text)) break;
+    titleBlockIndices.push(j);
+  }
 
-    const anchorPpr = paragraphs[i].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
-    if (!/<w:jc\s+w:val="center"/.test(anchorPpr)) {
-      continue;
+  if (titleBlockIndices.length === 0) return xml;
+
+  // Find the anchor paragraph that has jc="center" and an indent
+  let anchorInd = "";
+  for (const idx of titleBlockIndices) {
+    const ppr = paragraphs[idx].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
+    if (/<w:jc\s+w:val="center"/.test(ppr) && /<w:ind\s/.test(ppr)) {
+      anchorInd = ppr.match(/<w:ind\s[^>]*\/>/)?.[0] || "";
+      break;
     }
+  }
 
-    const anchorInd = anchorPpr.match(/<w:ind\s[^>]*\/>/)?.[0] || "";
-    const anchorDepth = tableDepth(paragraphs, i);
-
-    for (let j = i + 1; j < Math.min(paragraphs.length, i + 6); j++) {
-      const targetP = paragraphs[j];
-      const targetText = getParagraphText(targetP).trim();
-
-      if (looksLikeSectionHeading(targetText)) {
+  if (!anchorInd) {
+    for (const idx of titleBlockIndices) {
+      const ppr = paragraphs[idx].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
+      if (/<w:ind\s/.test(ppr)) {
+        anchorInd = ppr.match(/<w:ind\s[^>]*\/>/)?.[0] || "";
         break;
       }
-      if (!targetText) continue;
-      if (tableDepth(paragraphs, j) !== anchorDepth) continue;
-
-      const pprMatch = targetP.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
-      if (!pprMatch) continue;
-      let newPpr = pprMatch[1];
-
-      if (anchorInd) {
-        if (/<w:ind\s/.test(newPpr)) {
-          newPpr = newPpr.replace(/<w:ind\s[^>]*\/>/, anchorInd);
-        } else {
-          newPpr += anchorInd;
-        }
-      }
-
-      if (!/<w:jc\s/.test(newPpr)) {
-        newPpr += '<w:jc w:val="center"/>';
-      } else {
-        newPpr = newPpr.replace(/<w:jc\s+w:val="[^"]*"/, '<w:jc w:val="center"');
-      }
-
-      paragraphs[j] = targetP.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
     }
-    break;
+  }
+
+  for (const idx of titleBlockIndices) {
+    let p = paragraphs[idx];
+    const pprMatch = p.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/);
+    if (!pprMatch) continue;
+    let newPpr = pprMatch[1];
+
+    if (anchorInd) {
+      if (/<w:ind\s/.test(newPpr)) {
+        newPpr = newPpr.replace(/<w:ind\s[^>]*\/>/, anchorInd);
+      } else {
+        newPpr += anchorInd;
+      }
+    }
+
+    if (!/<w:jc\s/.test(newPpr)) {
+      newPpr += '<w:jc w:val="center"/>';
+    } else {
+      newPpr = newPpr.replace(/<w:jc\s+w:val="[^"]*"/, '<w:jc w:val="center"');
+    }
+
+    // Strip leading whitespace from text runs in title block
+    p = p.replace(/(<w:t[^>]*>)\s+/g, "$1");
+
+    paragraphs[idx] = p.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
   }
 
   return paragraphs.join("");
