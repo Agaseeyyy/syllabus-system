@@ -42,7 +42,7 @@ export function TemplatePreviewPane({
   onVisibleChange,
 }: TemplatePreviewPaneProps) {
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<PreviewMode>("document");
+  const [mode, setMode] = useState<PreviewMode>("sample");
   const [docBuffer, setDocBuffer] = useState<Uint8Array | undefined>(undefined);
   const [docError, setDocError] = useState<string | undefined>(undefined);
   const [docLoading, setDocLoading] = useState(false);
