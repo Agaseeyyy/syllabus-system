@@ -46,7 +46,10 @@ export async function GET(
 
   const pdfBytes = new Uint8Array(data.buffer.data ?? []);
   return new NextResponse(pdfBytes, {
-    headers: { "Content-Type": "application/pdf" },
+    headers: {
+      "Content-Type": "application/pdf",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+    },
   });
 }
 
@@ -97,6 +100,9 @@ export async function POST(
 
   const pdfBytes = new Uint8Array(data.buffer.data ?? []);
   return new NextResponse(pdfBytes, {
-    headers: { "Content-Type": "application/pdf" },
+    headers: {
+      "Content-Type": "application/pdf",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+    },
   });
 }
