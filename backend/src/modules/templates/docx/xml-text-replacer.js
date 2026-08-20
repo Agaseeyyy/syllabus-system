@@ -60,7 +60,7 @@ function replaceTextRuns(xml, value, options = {}) {
   if (matches.length > 0) {
     if (options.preserveLabel) {
       const preserved = replaceValueAfterLabel(xml, matches, tag);
-      if (preserved) return isMixedBold ? stripBoldFromXml(preserved) : preserved;
+      if (preserved) return preserved;
     }
 
     let target = 0;

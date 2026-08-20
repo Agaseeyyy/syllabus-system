@@ -396,7 +396,10 @@ function snapListLoopsToListGroups(result, semanticStructure) {
 
     if (target) {
       source.startBlockId = target.startBlockId;
-      source.endBlockId = target.endBlockId;
+      const targetEndIdx = sectionOrder.indexOf(target.endBlockId);
+      if (endIdx === -1 || targetEndIdx > endIdx) {
+        source.endBlockId = target.endBlockId;
+      }
       kept.push(loop);
       continue;
     }
@@ -983,6 +986,14 @@ function stripSectionMarker(text) {
   return text.trim().replace(SECTION_MARKER_RE, "");
 }
 
+const MAJOR_SECTION_RE = /^(?:COURSE INFORMATION|SYLLABUS|OUTCOME-BASED CURRICULUM FRAMEWORK|CONSTRUCTIVE ALIGNMENT MATRIX|TEACHING-LEARNING MATRIX|COURSE OUTLINE(?: AND TIMEFRAME)?|COURSE REQUIREMENTS|GRADING SYSTEM|COURSE RESOURCES|INSTRUCTIONAL TOOLS|REFERENCES|CLASSROOM POLICIES|SIGNATURES|APPROVAL):?$/i;
+
+function isMajorSectionHeading(text) {
+  if (!text) return false;
+  const clean = text.trim();
+  return hasSectionMarker(clean) || MAJOR_SECTION_RE.test(clean);
+}
+
 /**
  * Sections like "Suggested Additional References" often contain several
  * short sub-lists (books, standards, databases, tools) that vary freely per
@@ -1019,7 +1030,12 @@ function collapseAdjacentListLoops(result, semanticStructure) {
     const prev = current[current.length - 1];
     const next = listLoops[i];
     const gapBlocks = sections.slice(prev.endIdx + 1, next.startIdx);
+    const hasMajorHeaderInGap = gapBlocks.some((section) => {
+      const text = (section.fullText ?? section.text ?? "").trim();
+      return isMajorSectionHeading(text);
+    });
     const cleanGap =
+      !hasMajorHeaderInGap &&
       gapBlocks.length <= 8 &&
       gapBlocks.every(
         (section) =>
@@ -1094,6 +1110,18 @@ function collapseAdjacentListLoops(result, semanticStructure) {
 }
 
 function findSectionHeading(sections, fromIndex) {
+  const currentText = String(
+    sections[fromIndex]?.fullText ?? sections[fromIndex]?.text ?? "",
+  ).trim();
+  if (
+    currentText &&
+    (isMajorSectionHeading(currentText) ||
+      hasSectionMarker(currentText) ||
+      looksLikeHeading(currentText))
+  ) {
+    return currentText;
+  }
+
   for (
     let index = fromIndex - 1;
     index >= Math.max(0, fromIndex - 40);
@@ -1101,9 +1129,9 @@ function findSectionHeading(sections, fromIndex) {
   ) {
     const text = String(
       sections[index]?.fullText ?? sections[index]?.text ?? "",
-    )
-      .trim();
+    ).trim();
     if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
+    if (isMajorSectionHeading(text)) return text;
     if (hasSectionMarker(text)) return text;
     if (looksLikeHeading(text) && text.length > 8) return text;
   }
@@ -1176,7 +1204,12 @@ function collapseTableSections(result, semanticStructure) {
     const prev = current[current.length - 1];
     const next = entries[i];
     const gapBlocks = sections.slice(prev.index + 1, next.index);
+    const hasMajorHeaderInGap = gapBlocks.some((section) => {
+      const text = (section.fullText ?? section.text ?? "").trim();
+      return isMajorSectionHeading(text);
+    });
     const cleanGap =
+      !hasMajorHeaderInGap &&
       gapBlocks.length <= 8 &&
       gapBlocks.every(
         (section) =>
@@ -1244,8 +1277,7 @@ function expandContentRangeVariables(result, semanticStructure) {
       if (section.type === "table") break;
 
       const text = (section.fullText ?? section.text ?? "").trim();
-      const isMajorHeading = /^(?:[I|V|X]+|\d+)\.\s+[A-Z\s]{3,}/.test(text);
-      if (isMajorHeading) break;
+      if (isMajorSectionHeading(text)) break;
 
       const isOtherStart =
         (result.variables ?? []).some(
@@ -1543,17 +1575,8 @@ function nearbyListLabel(sections, group) {
   );
   if (startIndex === -1) return group.items?.[0]?.text ?? group.id;
 
-  for (
-    let index = startIndex - 1;
-    index >= Math.max(0, startIndex - 25);
-    index--
-  ) {
-    const text = String(sections[index]?.fullText ?? sections[index]?.text ?? "")
-      .replace(/:$/, "")
-      .trim();
-    if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
-    if (looksLikeHeading(text)) return text;
-  }
+  const heading = findSectionHeading(sections, startIndex);
+  if (heading) return heading.replace(/:$/, "").trim();
 
   return group.items?.[0]?.text ?? group.id;
 }
