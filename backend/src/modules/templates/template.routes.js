@@ -10,16 +10,16 @@ const router = Router();
 router
   .route("/")
   .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.list)
-  .post(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store);
+  .post(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC), templateController.store);
 
 // Single template operations
 router
   .route("/:id")
   .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.getTemplateById)
-  .put(uploadSingleTemplate, requireRole(ROLES.STAFF), templateController.store)
-  .delete(requireRole(ROLES.STAFF), templateController.destroy);
+  .put(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC), templateController.store)
+  .delete(requireRole(ROLES.STAFF, ROLES.PC), templateController.destroy);
 
-// AI analysis and compile endpoints (Dean Staff only)
+// AI analysis and compile endpoints
 router
   .route("/analyze")
   .post(
@@ -29,19 +29,19 @@ router
   );
 router
   .route("/:id/analyze")
-  .post(requireRole(ROLES.STAFF), templateController.analyze);
+  .post(requireRole(ROLES.STAFF, ROLES.PC), templateController.analyze);
 router
   .route("/:id/compile")
-  .post(requireRole(ROLES.STAFF), templateController.compile);
+  .post(requireRole(ROLES.STAFF, ROLES.PC), templateController.compile);
 
-// Structure (Dean Staff only writes; STAFF/INSTRUCTOR/PC reads)
+// Structure (STAFF and PC writes; STAFF/INSTRUCTOR/PC reads)
 router
   .route("/:id/structure")
   .get(
     requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
     templateController.getStructureAndLockedFields,
   )
-  .patch(requireRole(ROLES.STAFF), templateController.configureStructure);
+  .patch(requireRole(ROLES.STAFF, ROLES.PC), templateController.configureStructure);
 
 // Default font (Dean Staff, Instructor, Program Chair)
 router
