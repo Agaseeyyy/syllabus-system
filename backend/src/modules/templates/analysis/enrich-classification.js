@@ -995,7 +995,10 @@ function stripSectionMarker(text) {
 function isMajorSectionHeading(text) {
   if (!text) return false;
   const clean = text.trim();
-  return hasSectionMarker(clean) || (looksLikeHeading(clean) && clean.length >= 3 && clean.length <= 80);
+  return (
+    hasSectionMarker(clean) ||
+    (looksLikeHeading(clean) && textIsAllUppercase(clean))
+  );
 }
 
 /**
@@ -1036,7 +1039,7 @@ function collapseAdjacentListLoops(result, semanticStructure) {
     const gapBlocks = sections.slice(prev.endIdx + 1, next.startIdx);
     const hasHeaderInGap = gapBlocks.some((section) => {
       const text = (section.fullText ?? section.text ?? "").trim();
-      return hasSectionMarker(text);
+      return isMajorSectionHeading(text);
     });
     const cleanGap =
       !hasHeaderInGap &&
@@ -1072,7 +1075,7 @@ function collapseAdjacentListLoops(result, semanticStructure) {
       const prev = sections[rangeStart - 1];
       const text = (prev.fullText ?? prev.text ?? "").trim();
       if (prev.type !== "paragraph" || !text || text.length > 40) break;
-      if (hasSectionMarker(text)) break;
+      if (isMajorSectionHeading(text)) break;
       if (looksLikeHeading(text)) {
         rangeStart -= 1;
         continue;
