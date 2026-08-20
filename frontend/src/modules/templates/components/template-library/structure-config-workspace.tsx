@@ -73,8 +73,9 @@ function GlobalVariablesTab({
       <ScrollArea className="flex-1 min-h-0 w-full">
         <div className="p-6 flex flex-col gap-8 max-w-full overflow-hidden">
           {sections.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground text-sm">
-              No global fields found for this template.
+            <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
+              <Braces className="size-8 text-muted-foreground mb-3" />
+              <p className="text-sm font-medium text-foreground">No global fields detected</p>
             </div>
           ) : (
             sections.map((section) => (
@@ -88,69 +89,63 @@ function GlobalVariablesTab({
                   {section.vars.map((variable) => {
                     const isLocked = variable.locked;
                     const rawValue = lockedFields[variable.name];
-                  const systemValue = typeof rawValue === "string" ? rawValue : "";
-                  const hasTable = isLocked && systemValue.includes("<table");
+                    const systemValue = typeof rawValue === "string" ? rawValue : "";
+                    const hasTable = isLocked && systemValue.includes("<table");
 
-                  return (
-                    <div
-                      key={variable.name}
-                      className={cn(
-                        "flex flex-col gap-4 rounded-xl border p-4 shadow-sm transition-colors h-fit",
-                        isLocked ? "bg-primary/5 border-primary/20" : "bg-card",
-                        hasTable && "sm:col-span-2 md:col-span-3",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div
-                            className={cn(
-                              "rounded-lg p-2 transition-colors shrink-0",
-                              isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
-                            )}
-                          >
-                            <Braces className="size-4" />
+                    return (
+                      <div
+                        key={variable.name}
+                        className={cn(
+                          "flex flex-col gap-4 rounded-xl border p-4 shadow-sm transition-colors h-fit",
+                          isLocked ? "bg-primary/5 border-primary/20" : "bg-card",
+                          hasTable && "sm:col-span-2 md:col-span-3",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div
+                              className={cn(
+                                "rounded-lg p-2 transition-colors shrink-0",
+                                isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                              )}
+                            >
+                              <Braces className="size-4" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
+                                {toSafeHeaderCase(variable.name)}
+                              </span>
+                              <span className="text-xs text-muted-foreground truncate">
+                                {isLocked ? "Locked" : "Editable"}
+                              </span>
+                            </div>
                           </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
-                              {toSafeHeaderCase(variable.name)}
-                            </span>
-                            <span className="text-xs text-muted-foreground truncate">
-                              {isLocked ? "Locked" : "Editable"}
-                            </span>
-                          </div>
-                        </div>
-                        <Switch
-                          checked={isLocked}
-                          onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
-                          className="scale-90"
-                        />
-                      </div>
-
-                      {isLocked && (
-                        <div className="flex flex-col gap-2 border-t pt-3">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                            Default Value
-                          </label>
-                          <RichTextEditor
-                            value={systemValue}
-                            onChange={(value) => onValueChange(variable.name, value)}
-                            placeholder="Enter default value..."
-                            variant={hasTable ? "default" : "inline"}
+                          <Switch
+                            checked={isLocked}
+                            onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
+                            className="scale-90"
                           />
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
 
-          {variables.length === 0 && (
-            <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
-              <Braces className="size-8 text-muted-foreground mb-3" />
-              <p className="text-sm font-medium text-foreground">No global fields detected</p>
-            </div>
+                        {isLocked && (
+                          <div className="flex flex-col gap-2 border-t pt-3">
+                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                              Default Value
+                            </label>
+                            <RichTextEditor
+                              value={systemValue}
+                              onChange={(value) => onValueChange(variable.name, value)}
+                              placeholder="Enter default value..."
+                              variant={hasTable ? "default" : "inline"}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
           )}
         </div>
       </ScrollArea>
