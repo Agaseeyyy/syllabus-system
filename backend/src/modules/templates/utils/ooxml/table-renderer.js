@@ -20,9 +20,9 @@ function extractWidthValue(el, $, isTable = false) {
     return 0;
   }
 
-  const pxMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)px/i);
+  const pxMatch = style.match(/(?:^|;|\s)width\s*:\s*(\d+(?:\.\d+)?)px/i);
   if (pxMatch) return parseFloat(pxMatch[1]);
-  const pctMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)%/i);
+  const pctMatch = style.match(/(?:^|;|\s)width\s*:\s*(\d+(?:\.\d+)?)%/i);
   if (pctMatch) return parseFloat(pctMatch[1]) * 10;
 
   const colwidth = $(el).attr("colwidth") || $(el).attr("data-colwidth");
