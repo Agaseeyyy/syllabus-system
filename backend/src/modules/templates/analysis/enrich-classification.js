@@ -1030,12 +1030,12 @@ function collapseAdjacentListLoops(result, semanticStructure) {
     const prev = current[current.length - 1];
     const next = listLoops[i];
     const gapBlocks = sections.slice(prev.endIdx + 1, next.startIdx);
-    const hasMajorHeaderInGap = gapBlocks.some((section) => {
+    const hasHeaderInGap = gapBlocks.some((section) => {
       const text = (section.fullText ?? section.text ?? "").trim();
-      return isMajorSectionHeading(text);
+      return isMajorSectionHeading(text) || looksLikeHeading(text);
     });
     const cleanGap =
-      !hasMajorHeaderInGap &&
+      !hasHeaderInGap &&
       gapBlocks.length <= 8 &&
       gapBlocks.every(
         (section) =>
@@ -1068,6 +1068,7 @@ function collapseAdjacentListLoops(result, semanticStructure) {
       const prev = sections[rangeStart - 1];
       const text = (prev.fullText ?? prev.text ?? "").trim();
       if (prev.type !== "paragraph" || !text || text.length > 40) break;
+      if (isMajorSectionHeading(text)) break;
       if (looksLikeHeading(text) && !hasSectionMarker(text)) {
         rangeStart -= 1;
         continue;
@@ -1133,7 +1134,7 @@ function findSectionHeading(sections, fromIndex) {
     if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
     if (isMajorSectionHeading(text)) return text;
     if (hasSectionMarker(text)) return text;
-    if (looksLikeHeading(text) && text.length > 8) return text;
+    if (looksLikeHeading(text) && text.length >= 4) return text;
   }
   return "";
 }

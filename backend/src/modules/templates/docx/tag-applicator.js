@@ -45,6 +45,7 @@ async function applyTagsToDocx(filePath, classification) {
   xml = applyVariables(xml, classification.variables ?? []);
   xml = normalizeTitleBlockAlignment(xml);
   xml = normalizeSignatureBlockAlignment(xml, colPositions);
+  xml = normalizeSectionBreaks(xml);
   xml = removeBlocks(xml, classification.removeBlocks ?? []);
   xml = applyLoops(xml, classification.loops ?? []);
   xml = applyRangeVariables(xml, classification.variables ?? []);
@@ -125,6 +126,34 @@ function tableDepth(paragraphs, idx) {
 
 function countMatches(chunk, re) {
   return (chunk.match(re) || []).length;
+}
+
+function normalizeSectionBreaks(xml) {
+  // Check if there is a floating drawing on page 1 with cy > 4000000 (~4.5 inches)
+  const hasPage1FloatingSidebar = /<wp:anchor\b[\s\S]*?cy="([4-9]\d{6}|\d{8,})"/.test(xml);
+  if (!hasPage1FloatingSidebar) return xml;
+
+  const paras = xml.split(/(?=<w:p\b)/);
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i];
+    if (p.includes("<w:drawing>")) continue;
+
+    const tMatches = [...p.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map((m) => m[1]).join("");
+    if (/OUTCOME-BASED|CONSTRUCTIVE ALIGNMENT|CURRICULUM FRAMEWORK/i.test(tMatches)) {
+      if (/<w:pageBreakBefore\b/.test(p)) break;
+
+      let newP;
+      if (/<w:pPr\b/.test(p)) {
+        newP = p.replace(/<w:pPr\b([^>]*)>/, '<w:pPr$1><w:pageBreakBefore/>');
+      } else {
+        newP = p.replace(/^<w:p\b([^>]*)>/, '<w:p$1><w:pPr><w:pageBreakBefore/></w:pPr>');
+      }
+      paras[i] = newP;
+      break;
+    }
+  }
+
+  return paras.join("");
 }
 
 /**
