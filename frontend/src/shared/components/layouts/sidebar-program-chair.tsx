@@ -1,16 +1,27 @@
 "use client";
 
-import {
-  IconDashboard,
-  IconClipboardList,
-  IconUsers,
-} from "@tabler/icons-react";
+import { IconDashboard, IconClipboardList, IconUsers } from "@tabler/icons-react";
 import { BookOpen, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/program-chair/dashboard", icon: IconDashboard },
+  {
+    title: "My Syllabi",
+    url: "/program-chair/syllabi-list",
+    icon: FileText,
+    subItems: [
+      { title: "Syllabi List", url: "/program-chair/syllabi-list" },
+      {
+        title: "Create Syllabus",
+        url: "/program-chair/syllabi-list/create-syllabus",
+      },
+    ],
+  },
+  { title: "Review Queue", url: "/program-chair/review-queue", icon: IconClipboardList },
+  { title: "Faculty", url: "/program-chair/faculty", icon: IconUsers },
+  { title: "Templates", url: "/program-chair/template-library", icon: LayoutTemplate },
   {
     title: "Academics",
     url: "/program-chair/courses",
@@ -20,24 +31,17 @@ const navItems: NavItem[] = [
       { title: "Curricula", url: "/program-chair/curricula" },
     ],
   },
-  { title: "Review Queue", url: "/program-chair/review-queue", icon: IconClipboardList },
   { title: "Repository", url: "/program-chair/repository", icon: FolderKanban },
-  { title: "Faculty", url: "/program-chair/faculty", icon: IconUsers },
-  { title: "Templates", url: "/program-chair/template-library", icon: LayoutTemplate },
-  {
-    title: "Syllabi",
-    url: "/program-chair/syllabi-list",
-    icon: FileText,
-    subItems: [{ title: "Syllabi List", url: "/program-chair/syllabi-list" }],
-  },
 ];
 
 export function ProgramChairSidebar({
-  pendingCount = 0,
+  pendingCount,
   ...props
-}: Omit<React.ComponentProps<typeof AppSidebar>, "navItems"> & { pendingCount?: number }) {
+}: Omit<React.ComponentProps<typeof AppSidebar>, "navItems"> & {
+  pendingCount?: number;
+}) {
   const items = navItems.map((item) =>
-    item.title === "Review Queue" ? { ...item, badge: pendingCount } : item,
+    item.title === "Review Queue" ? { ...item, badge: pendingCount } : item
   );
 
   return (
@@ -45,7 +49,6 @@ export function ProgramChairSidebar({
       navItems={items}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={<>CSPC<span className="text-primary">SAM</span></>}
-      subtitle="SYLLABUS ASSISTANT MANAGER"
       {...props}
     />
   );
