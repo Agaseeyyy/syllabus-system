@@ -4,7 +4,6 @@ import {
   BookOpen,
   ClipboardCheck,
   FolderKanban,
-  GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
   Settings,
@@ -22,16 +21,13 @@ import {
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: LayoutDashboard },
   {
-    title: "Courses",
+    title: "Academics",
     url: "/dean-staff/courses",
     icon: BookOpen,
-    subItems: [{ title: "Courses List", url: "/dean-staff/courses" }],
-  },
-  {
-    title: "Curricula",
-    url: "/dean-staff/curricula",
-    icon: GraduationCap,
-    subItems: [{ title: "Curricula List", url: "/dean-staff/curricula" }],
+    subItems: [
+      { title: "Courses", url: "/dean-staff/courses" },
+      { title: "Curricula", url: "/dean-staff/curricula" },
+    ],
   },
   { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },

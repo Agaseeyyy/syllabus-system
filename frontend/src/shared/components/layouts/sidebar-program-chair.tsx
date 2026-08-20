@@ -5,23 +5,20 @@ import {
   IconClipboardList,
   IconUsers,
 } from "@tabler/icons-react";
-import { BookOpen, GraduationCap, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
+import { BookOpen, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/program-chair/dashboard", icon: IconDashboard },
   {
-    title: "Courses",
+    title: "Academics",
     url: "/program-chair/courses",
     icon: BookOpen,
-    subItems: [{ title: "Courses List", url: "/program-chair/courses" }],
-  },
-  {
-    title: "Curricula",
-    url: "/program-chair/curricula",
-    icon: GraduationCap,
-    subItems: [{ title: "Curricula List", url: "/program-chair/curricula" }],
+    subItems: [
+      { title: "Courses", url: "/program-chair/courses" },
+      { title: "Curricula", url: "/program-chair/curricula" },
+    ],
   },
   { title: "Review Queue", url: "/program-chair/review-queue", icon: IconClipboardList },
   { title: "Repository", url: "/program-chair/repository", icon: FolderKanban },
