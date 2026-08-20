@@ -1,49 +1,46 @@
 "use client";
-import { TablerIcon } from "@tabler/icons-react";
 
 import {
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarMenuBadge,
+  useSidebar,
 } from "@/shared/components/ui/sidebar";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "../ui/collapsible";
-import { ChevronRight, LucideIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
+} from "@/shared/components/ui/collapsible";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 type Props = {
-  items: {
-    title: string;
-    url: string;
-    icon?: TablerIcon | LucideIcon;
-    /** Optional count badge displayed on the right of the label. Hidden in icon-collapsed mode. */
-    badge?: number;
-    subItems?: { title: string; url: string }[];
-  }[];
+  items: NavItem[];
 };
 
 export function NavMain({ items }: Props) {
   const pathname = usePathname();
+  const { state } = useSidebar();
+  const isCollapsed = state === "collapsed";
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="font-bold">General</SidebarGroupLabel>
-      <SidebarGroupContent className="flex flex-col gap-2">
+      <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
-            const isActive = item.url !== "#" && item.url === pathname;
+            const isActive =
+              pathname === item.url || pathname.startsWith(item.url + "/");
             const hasActiveSubItem = item.subItems?.some(
-              (sub) => sub.url !== "#" && sub.url === pathname,
+              (sub) =>
+                pathname === sub.url || pathname.startsWith(sub.url + "/")
             );
 
             if (item.subItems) {
@@ -54,11 +51,10 @@ export function NavMain({ items }: Props) {
                   defaultOpen={!!hasActiveSubItem}
                   className="group/collapsible"
                 >
-                  <SidebarMenuItem>
+                  <SidebarMenuItem className="relative">
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
                         tooltip={item.title}
-                        className="py-5 my-0.5"
                         isActive={isActive || !!hasActiveSubItem}
                       >
                         {item.icon && <item.icon />}
@@ -66,14 +62,22 @@ export function NavMain({ items }: Props) {
                         <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
-                    <CollapsibleContent>
+                    <CollapsibleContent
+                      forceMount={isCollapsed || undefined}
+                      className={
+                        isCollapsed
+                          ? "group-data-[collapsible=icon]:!overflow-visible group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:left-full group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:z-50 group-data-[collapsible=icon]:w-56 group-data-[collapsible=icon]:rounded-md group-data-[collapsible=icon]:border group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:bg-sidebar group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:shadow-md group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:transition-opacity group-data-[collapsible=icon]:data-[state=open]:opacity-100 group-data-[collapsible=icon]:group-hover/collapsible:opacity-100"
+                          : undefined
+                      }
+                    >
                       <SidebarMenuSub>
-                        {item.subItems.map((subItem) => (
+                        {item.subItems?.map((subItem) => (
                           <SidebarMenuSubItem key={subItem.title}>
                             <SidebarMenuSubButton
                               asChild
                               isActive={
-                                subItem.url !== "#" && subItem.url === pathname
+                                pathname === subItem.url ||
+                                pathname.startsWith(subItem.url + "/")
                               }
                             >
                               <Link href={subItem.url}>{subItem.title}</Link>
@@ -89,19 +93,14 @@ export function NavMain({ items }: Props) {
 
             return (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  asChild
-                  tooltip={item.title}
-                  className="py-3 my-0.5"
-                  isActive={isActive}
-                >
+                <SidebarMenuButton tooltip={item.title} isActive={isActive}>
                   <Link href={item.url}>
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                     {item.badge != null && item.badge > 0 && (
-                      <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:hidden">
+                      <SidebarMenuBadge>
                         {item.badge > 99 ? "99+" : item.badge}
-                      </span>
+                      </SidebarMenuBadge>
                     )}
                   </Link>
                 </SidebarMenuButton>

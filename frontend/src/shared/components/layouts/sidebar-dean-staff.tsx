@@ -21,8 +21,18 @@ import {
 
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: LayoutDashboard },
-  { title: "Courses", url: "/dean-staff/courses", icon: BookOpen },
-  { title: "Curricula", url: "/dean-staff/curricula", icon: GraduationCap },
+  {
+    title: "Courses",
+    url: "/dean-staff/courses",
+    icon: BookOpen,
+    subItems: [{ title: "Courses List", url: "/dean-staff/courses" }],
+  },
+  {
+    title: "Curricula",
+    url: "/dean-staff/curricula",
+    icon: GraduationCap,
+    subItems: [{ title: "Curricula List", url: "/dean-staff/curricula" }],
+  },
   { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
   { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
   { title: "Faculty", url: "/dean-staff/faculty", icon: Users },
