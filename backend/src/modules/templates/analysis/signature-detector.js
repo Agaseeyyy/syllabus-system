@@ -7,8 +7,9 @@ const HEADING_UPPERCASE_RATIO = 0.55;
 
 function addSignatureVariables(result, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
+  const startIndex = Math.max(0, sections.length - 25);
 
-  for (let index = 0; index < sections.length - 2; index += 1) {
+  for (let index = startIndex; index < sections.length - 2; index += 1) {
     const labelSection = sections[index];
     if (labelSection.type !== "paragraph") continue;
 

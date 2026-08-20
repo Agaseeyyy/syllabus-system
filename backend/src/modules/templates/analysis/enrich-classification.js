@@ -482,11 +482,17 @@ function mergeSplitListLoops(result, semanticStructure) {
     const gap = next.startIdx - prev.endIdx;
 
     if (gap >= 1 && gap <= 5) {
-      const endNumId = sections[prev.endIdx]?.list?.numId;
-      const startNumId = sections[next.startIdx]?.list?.numId;
-      if (endNumId && startNumId && endNumId === startNumId) {
-        currentGroup.push(next);
-        continue;
+      const gapSections = sections.slice(prev.endIdx + 1, next.startIdx);
+      const hasHeadingInGap = gapSections.some((s) =>
+        looksLikeHeading((s.fullText ?? s.text ?? "").trim()),
+      );
+      if (!hasHeadingInGap) {
+        const endNumId = sections[prev.endIdx]?.list?.numId;
+        const startNumId = sections[next.startIdx]?.list?.numId;
+        if (endNumId && startNumId && endNumId === startNumId) {
+          currentGroup.push(next);
+          continue;
+        }
       }
     }
 
@@ -1030,7 +1036,7 @@ function collapseAdjacentListLoops(result, semanticStructure) {
     const gapBlocks = sections.slice(prev.endIdx + 1, next.startIdx);
     const hasHeaderInGap = gapBlocks.some((section) => {
       const text = (section.fullText ?? section.text ?? "").trim();
-      return isMajorSectionHeading(text) || looksLikeHeading(text);
+      return hasSectionMarker(text);
     });
     const cleanGap =
       !hasHeaderInGap &&
@@ -1066,8 +1072,8 @@ function collapseAdjacentListLoops(result, semanticStructure) {
       const prev = sections[rangeStart - 1];
       const text = (prev.fullText ?? prev.text ?? "").trim();
       if (prev.type !== "paragraph" || !text || text.length > 40) break;
-      if (isMajorSectionHeading(text)) break;
-      if (looksLikeHeading(text) && !hasSectionMarker(text)) {
+      if (hasSectionMarker(text)) break;
+      if (looksLikeHeading(text)) {
         rangeStart -= 1;
         continue;
       }
@@ -1108,15 +1114,20 @@ function collapseAdjacentListLoops(result, semanticStructure) {
   }
 }
 
+function textIsAllUppercase(text) {
+  const letters = text.replace(/[^a-zA-Z]/g, "");
+  const uppercase = text.replace(/[^A-Z]/g, "");
+  return letters.length >= 3 && uppercase.length / letters.length > 0.7;
+}
+
 function findSectionHeading(sections, fromIndex) {
   const currentText = String(
     sections[fromIndex]?.fullText ?? sections[fromIndex]?.text ?? "",
   ).trim();
   if (
     currentText &&
-    (isMajorSectionHeading(currentText) ||
-      hasSectionMarker(currentText) ||
-      looksLikeHeading(currentText))
+    (hasSectionMarker(currentText) ||
+      (looksLikeHeading(currentText) && textIsAllUppercase(currentText)))
   ) {
     return currentText;
   }
@@ -1130,11 +1141,10 @@ function findSectionHeading(sections, fromIndex) {
       sections[index]?.fullText ?? sections[index]?.text ?? "",
     ).trim();
     if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
-    if (isMajorSectionHeading(text)) return text;
     if (hasSectionMarker(text)) return text;
-    if (looksLikeHeading(text) && text.length >= 4) return text;
+    if (looksLikeHeading(text) && textIsAllUppercase(text)) return text;
   }
-  return "";
+  return currentText || "";
 }
 
 /**
@@ -1560,9 +1570,11 @@ function groupLooksLikeLabelValueFields(group) {
   if (items.length < 2) return false;
 
   const labelValueCount = items.filter((item) => {
-    const text = String(item.text ?? "");
+    const text = String(item.text ?? "")
+      .replace(/https?:\/\/\S+/gi, "")
+      .trim();
     const [label, value] = text.split(/[:：]/, 2);
-    return label && value !== undefined && label.length <= 60;
+    return label && value !== undefined && value.trim().length > 0 && label.length <= 60;
   }).length;
 
   return labelValueCount / items.length > 0.55;
@@ -1573,6 +1585,16 @@ function nearbyListLabel(sections, group) {
     (section) => section.blockId === group.startBlockId,
   );
   if (startIndex === -1) return group.items?.[0]?.text ?? group.id;
+
+  for (let idx = startIndex - 1; idx >= Math.max(0, startIndex - 3); idx--) {
+    const text = String(
+      sections[idx]?.fullText ?? sections[idx]?.text ?? "",
+    ).trim();
+    if (!text || /\{[#/]?[\w]+\}/.test(text)) continue;
+    if (looksLikeHeading(text) || hasSectionMarker(text)) {
+      return text.replace(/:$/, "").trim();
+    }
+  }
 
   const heading = findSectionHeading(sections, startIndex);
   if (heading) return heading.replace(/:$/, "").trim();
