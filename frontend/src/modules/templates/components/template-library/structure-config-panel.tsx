@@ -54,7 +54,7 @@ export function StructureConfigPanel({
     initialDefaultFields,
   });
 
-  const variablesLockedCount = structure.variables.filter((v) => v.locked).length;
+  const variablesLockedCount = (structure.variables ?? []).filter((v) => v.locked).length;
 
   useEffect(() => {
     onStateChange?.({ structure, lockedFields, defaultFields });
@@ -184,18 +184,19 @@ export function StructureConfigPanel({
 
               const seenTables = new Map<string, number>();
 
-              for (const loop of structure.loops) {
+              for (const loop of structure.loops ?? []) {
+                const loopFields = loop.fields ?? [];
                 const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
                 if (tableBlockId && tableBlockId.startsWith("tbl_")) {
                   const existingIdx = seenTables.get(tableBlockId);
                   if (existingIdx !== undefined) {
                     const group = tabGroups[existingIdx];
                     group.loops.push(loop);
-                    group.lockedCount += loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                    group.lockedCount += loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
                     group.label = deriveTableGroupLabel(group.loops);
                     continue;
                   }
-                  const lockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                  const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
                   const label = loop.label || toHeaderCase(loop.name);
                   seenTables.set(tableBlockId, tabGroups.length);
                   tabGroups.push({
@@ -206,7 +207,7 @@ export function StructureConfigPanel({
                     lockedCount,
                   });
                 } else {
-                  const lockedCount = loop.fields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                  const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
                   tabGroups.push({
                     key: loop.name,
                     primaryName: loop.name,

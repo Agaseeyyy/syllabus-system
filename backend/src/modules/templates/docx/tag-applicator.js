@@ -130,13 +130,36 @@ function normalizeTitleBlockAlignment(xml) {
       newPpr = newPpr.replace(/<w:jc\s+w:val="[^"]*"/, '<w:jc w:val="center"');
     }
 
-    // Strip leading whitespace from text runs in title block
-    p = p.replace(/(<w:t[^>]*>)\s+/g, "$1");
+    // Strip solely leading whitespace at paragraph start (before first word), preserving spaces between words/runs
+    p = stripParagraphLeadingWhitespace(p);
 
     paragraphs[idx] = p.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
   }
 
   return paragraphs.join("");
+}
+
+function stripParagraphLeadingWhitespace(pXml) {
+  return pXml.replace(/(<w:pPr>[\s\S]*?<\/w:pPr>)([\s\S]*)/, (m, pPr, body) => {
+    let seenText = false;
+    const newBody = body.replace(/<w:r\b[\s\S]*?<\/w:r>/g, (r) => {
+      if (seenText) return r;
+      const tMatch = r.match(/<w:t\b([^>]*)>([\s\S]*?)<\/w:t>/);
+      if (!tMatch) return r;
+      const tContent = tMatch[2];
+      if (/^\s+$/.test(tContent)) {
+        return "";
+      }
+      if (/^\s+/.test(tContent)) {
+        const trimmed = tContent.replace(/^\s+/, "");
+        seenText = true;
+        return r.replace(/<w:t\b([^>]*)>[\s\S]*?<\/w:t>/, `<w:t$1>${trimmed}</w:t>`);
+      }
+      seenText = true;
+      return r;
+    });
+    return pPr + newBody;
+  });
 }
 
 const TBL_OPEN_RE = /<w:tbl/g;

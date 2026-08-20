@@ -42,7 +42,7 @@ function GlobalVariablesTab({
   onToggleLock: (variableName: string, locked: boolean) => void;
 }) {
   const uniqueVariables = Array.from(
-    new Map(variables.map((v) => [v.name, v])).values(),
+    new Map((variables ?? []).map((v) => [v.name, v])).values(),
   );
 
   const sectionMap = new Map<string, typeof uniqueVariables>();
@@ -72,17 +72,22 @@ function GlobalVariablesTab({
 
       <ScrollArea className="flex-1 min-h-0 w-full">
         <div className="p-6 flex flex-col gap-8 max-w-full overflow-hidden">
-          {sections.map((section) => (
-            <div key={section.title} className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 border-b pb-2">
-                <span className="text-sm font-semibold text-foreground">{section.title}</span>
-                <span className="text-xs text-muted-foreground">({section.vars.length} fields)</span>
-              </div>
+          {sections.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground text-sm">
+              No global fields found for this template.
+            </div>
+          ) : (
+            sections.map((section) => (
+              <div key={section.title} className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 border-b pb-2">
+                  <span className="text-sm font-semibold text-foreground">{section.title}</span>
+                  <span className="text-xs text-muted-foreground">({section.vars.length} fields)</span>
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-start w-full">
-                {section.vars.map((variable) => {
-                  const isLocked = variable.locked;
-                  const rawValue = lockedFields[variable.name];
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-start w-full">
+                  {section.vars.map((variable) => {
+                    const isLocked = variable.locked;
+                    const rawValue = lockedFields[variable.name];
                   const systemValue = typeof rawValue === "string" ? rawValue : "";
                   const hasTable = isLocked && systemValue.includes("<table");
 
