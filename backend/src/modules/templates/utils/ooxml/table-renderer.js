@@ -51,6 +51,8 @@ function getColWidths($, tableEl, colCount) {
   return widths.slice(0, colCount);
 }
 
+const REF_TABLE_WIDTH_PX = 720;
+
 function tableToOoxml($, tableEl) {
   const rows = $("tr", tableEl).toArray();
   if (rows.length === 0) return "";
@@ -60,15 +62,36 @@ function tableToOoxml($, tableEl) {
   );
 
   const colPx = getColWidths($, tableEl, colCount);
+  const explicitTableWidth = extractWidthValue(tableEl, $);
+  const refWidth = explicitTableWidth > 0 ? explicitTableWidth : REF_TABLE_WIDTH_PX;
   const defined = colPx.filter((w) => w > 0);
-  const fallback = defined.length
-    ? defined.reduce((a, b) => a + b, 0) / defined.length
-    : 80;
-  const weights = colPx.map((w) => (w > 0 ? w : fallback));
-  const weightSum = weights.reduce((a, b) => a + b, 0);
-  const colPct = weights.map((w) => Math.max(1, Math.round((w / weightSum) * PCT_FULL)));
-  const drift = PCT_FULL - colPct.reduce((a, b) => a + b, 0);
-  colPct[colPct.length - 1] = Math.max(1, colPct[colPct.length - 1] + drift);
+
+  let colPct;
+  if (defined.length === 0) {
+    const eq = Math.round(PCT_FULL / colCount);
+    colPct = Array(colCount).fill(eq);
+    const drift = PCT_FULL - colPct.reduce((a, b) => a + b, 0);
+    colPct[colPct.length - 1] += drift;
+  } else if (defined.length === colCount) {
+    const sum = colPx.reduce((a, b) => a + b, 0);
+    colPct = colPx.map((w) => Math.max(1, Math.round((w / sum) * PCT_FULL)));
+    const drift = PCT_FULL - colPct.reduce((a, b) => a + b, 0);
+    colPct[colPct.length - 1] += drift;
+  } else {
+    const definedSum = defined.reduce((a, b) => a + b, 0);
+    const unconstrainedCount = colCount - defined.length;
+    let unconstrainedWidth;
+    if (definedSum < refWidth) {
+      unconstrainedWidth = (refWidth - definedSum) / unconstrainedCount;
+    } else {
+      unconstrainedWidth = Math.max(80, definedSum / defined.length);
+    }
+    const weights = colPx.map((w) => (w > 0 ? w : unconstrainedWidth));
+    const weightSum = weights.reduce((a, b) => a + b, 0);
+    colPct = weights.map((w) => Math.max(1, Math.round((w / weightSum) * PCT_FULL)));
+    const drift = PCT_FULL - colPct.reduce((a, b) => a + b, 0);
+    colPct[colPct.length - 1] += drift;
+  }
 
   const gridCols = colPct
     .map((p) => `<w:gridCol w:w="${Math.round((p / PCT_FULL) * PAGE_CONTENT_DXA)}"/>`)
