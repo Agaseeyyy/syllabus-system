@@ -4,7 +4,7 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { AppError } = require("../utils/AppError");
-const { setDocxDefaultFont } = require("../../modules/templates/utils/docx-font");
+const { setDocxDefaultFont } = require("../utils/docx-font");
 
 const execFileAsync = promisify(execFile);
 
