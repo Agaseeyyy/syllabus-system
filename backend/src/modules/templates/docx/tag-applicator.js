@@ -175,12 +175,18 @@ function normalizeSectionBreaks(xml) {
 /**
  * Aligns the signature block: "Prepared By", "Reviewed", "Approved" labels, names, and titles.
  *
- * Approach: Parse each signature paragraph into 3 columns by splitting on <w:tab/> runs,
- * then rebuild with identical paragraph properties and exact tab stops. This ensures
- * all three columns start at the same pixel positions regardless of text length.
+ * Handles both:
+ * 1. Table-based signatures (e.g. labels in a tabbed paragraph followed by a 3-column table):
+ *    Calculates exact tab stops from the table's grid and indentation so the labels align with the columns.
+ * 2. Paragraph-based signatures (labels, names, titles in consecutive tabbed paragraphs):
+ *    Normalizes tab stops and indents across all lines so columns start at identical positions.
  */
-function normalizeSignatureBlockAlignment(xml, colPositions) {
-  const [col2Pos, col3Pos] = colPositions;
+function normalizeSignatureBlockAlignment(xml, sigInfo) {
+  const { col2: col2Pos, col3: col3Pos, firstLine } = sigInfo || {
+    col2: 5760,
+    col3: 11520,
+    firstLine: 720,
+  };
   const paras = xml.split(/(?=<w:p\b)/);
 
   // Find the signature block start — a paragraph containing multiple tabbed signature labels near the bottom.
@@ -193,7 +199,18 @@ function normalizeSignatureBlockAlignment(xml, colPositions) {
   });
   if (startIdx === -1) return xml;
 
-  // Collect the 3+ signature paragraphs: labels, names, titles.
+  // If table-based, only the label paragraph needs tab stop normalization matching the table
+  if (sigInfo?.isTable) {
+    paras[startIdx] = rebuildSignatureParagraph(
+      paras[startIdx],
+      col2Pos,
+      col3Pos,
+      firstLine,
+    );
+    return paras.join("");
+  }
+
+  // Collect the signature paragraphs (labels, names, titles) for paragraph-based signature blocks.
   const blockIdxs = [];
   for (let i = startIdx; i < Math.min(paras.length, startIdx + 12); i++) {
     const text = getParagraphText(paras[i]);
@@ -206,7 +223,12 @@ function normalizeSignatureBlockAlignment(xml, colPositions) {
   }
 
   for (const idx of blockIdxs) {
-    paras[idx] = rebuildSignatureParagraph(paras[idx], col2Pos, col3Pos);
+    paras[idx] = rebuildSignatureParagraph(
+      paras[idx],
+      col2Pos,
+      col3Pos,
+      firstLine,
+    );
   }
 
   return paras.join("");
@@ -216,11 +238,11 @@ function normalizeSignatureBlockAlignment(xml, colPositions) {
  * Builds a normalized <w:pPr> for a signature paragraph.
  * All signature paragraphs get the same paragraph properties so they align identically.
  */
-function buildSignatureParagraphProperties(col2Pos, col3Pos) {
+function buildSignatureParagraphProperties(col2Pos, col3Pos, firstLine = 720) {
   return [
     "<w:pPr>",
     '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>',
-    '<w:ind w:firstLine="720"/>',
+    `<w:ind w:firstLine="${firstLine}"/>`,
     "<w:tabs>",
     `<w:tab w:val="left" w:pos="${col2Pos}"/>`,
     `<w:tab w:val="left" w:pos="${col3Pos}"/>`,
@@ -238,9 +260,13 @@ function buildSignatureParagraphProperties(col2Pos, col3Pos) {
  * 3. Splits elements into columns by <w:tab/> boundaries.
  * 4. Rebuilds with normalized pPr and exactly one <w:r><w:tab/></w:r> between each column.
  */
-function rebuildSignatureParagraph(pXml, col2Pos, col3Pos) {
+function rebuildSignatureParagraph(pXml, col2Pos, col3Pos, firstLine = 720) {
   // Replace pPr with normalized version.
-  const normalizedPpr = buildSignatureParagraphProperties(col2Pos, col3Pos);
+  const normalizedPpr = buildSignatureParagraphProperties(
+    col2Pos,
+    col3Pos,
+    firstLine,
+  );
   const fixedPpr = pXml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, normalizedPpr);
 
   // Extract the body elements (runs, bookmarks, etc.) between </w:pPr> and </w:p>.
@@ -365,37 +391,65 @@ function getParagraphText(paragraphXml) {
  *   col3 = col2    + N2         × tabSize
  */
 function detectSignatureTabStops(xml) {
-  // Read the document default tab stop (dxa), fallback to Word's default of 720.
   const settings = xml.match(/<w:defaultTabStop\s+w:val="(\d+)"/)?.[1];
   const tabSize = settings ? parseInt(settings, 10) : 720;
 
-  // Find the labels paragraph (one that has all three labels on one line).
-  const paraMatches = xml.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g);
-  for (const paraMatch of paraMatches) {
-    const p = paraMatch[0];
-    const text = [...p.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map(m => m[1]).join("");
-    if (!(/prepared\s*by/i.test(text) && /reviewed/i.test(text) && /approved/i.test(text))) continue;
+  const chunks = xml.split(/(?=<w:p\b|<w:tbl\b)/);
+  const tailStart = Math.max(0, chunks.length - 30);
 
-    const ppr = p.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? "";
+  for (let i = tailStart; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    if (!chunk.startsWith("<w:p")) continue;
+
+    const text = [...chunk.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+    const tabCount = (chunk.match(/<w:tab\b/g) || []).length;
+    const colonCount = (text.match(/:/g) || []).length;
+    if (!(tabCount >= 1 && colonCount >= 2)) continue;
+
+    // Check if the next non-empty chunk is a table (table-based signatures like new-template.docx)
+    let nextTable = null;
+    for (let j = i + 1; j < Math.min(chunks.length, i + 6); j++) {
+      if (chunks[j].startsWith("<w:tbl")) {
+        nextTable = chunks[j];
+        break;
+      }
+      const pText = chunks[j].replace(/<[^>]+>/g, "").trim();
+      if (pText) break;
+    }
+
+    if (nextTable) {
+      const tblInd = parseInt(nextTable.match(/<w:tblInd\s+w:w="(\d+)"/)?.[1] ?? "0", 10);
+      const gridCols = [...nextTable.matchAll(/<w:gridCol\s+w:w="(\d+)"/g)].map((m) => parseInt(m[1], 10));
+      if (gridCols.length >= 2) {
+        const firstLine = tblInd;
+        const col2 = tblInd + gridCols[0];
+        const col3 = col2 + gridCols[1];
+        return { col2, col3, firstLine, isTable: true };
+      }
+    }
+
+    const ppr = chunk.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? "";
     const firstLine = parseInt(ppr.match(/w:firstLine="(\d+)"/)?.[1] ?? "720", 10);
 
-    // Count pure-tab runs between each text cluster (+ leading tabs in mixed runs).
-    const runs = [...p.matchAll(/<w:r\b[^>]*>[\s\S]*?<\/w:r>/g)];
+    const runs = [...chunk.matchAll(/<w:r\b[^>]*>[\s\S]*?<\/w:r>/g)];
     let colIdx = 0;
     const tabCounts = [0, 0, 0];
     for (const run of runs) {
-      const hasText = /<w:t\b/.test(run[0]);
-      const hasTab  = /<w:tab\s*\/>/.test(run[0]);
-      if (hasTab) tabCounts[colIdx] = (tabCounts[colIdx] ?? 0) + 1;
-      if (hasText) colIdx = Math.min(colIdx + 1, 2);
+      const runTabs = (run[0].match(/<w:tab\s*\/>/g) || []).length;
+      const tMatch = run[0].match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/);
+      const runText = tMatch ? tMatch[1].trim() : "";
+
+      tabCounts[colIdx] += runTabs;
+      if (runText.includes(":")) {
+        colIdx = Math.min(colIdx + 1, 2);
+      }
     }
 
-    // tabCounts[1] = tabs before "Reviewed:" (N1), tabCounts[2] = tabs before "Approved:" (N2)
     const N1 = tabCounts[1];
     const N2 = tabCounts[2];
-    const col2 = firstLine + (N1 + 1) * tabSize;
+    const col2 = firstLine + N1 * tabSize;
     const col3 = col2 + N2 * tabSize;
-    return [col2, col3];
+    return { col2, col3, firstLine, isTable: false };
   }
 
   // Fallback: equal thirds of the text area.
@@ -405,7 +459,12 @@ function detectSignatureTabStops(xml) {
   const left = parseInt(pgMar.match(/w:left="(\d+)"/)?.[1] ?? "1440", 10);
   const right = parseInt(pgMar.match(/w:right="(\d+)"/)?.[1] ?? "1440", 10);
   const textWidth = w - left - right;
-  return [Math.round(textWidth / 3), Math.round((textWidth / 3) * 2)];
+  return {
+    col2: Math.round(textWidth / 3),
+    col3: Math.round((textWidth / 3) * 2),
+    firstLine: 720,
+    isTable: false,
+  };
 }
 
 function looksLikeSectionHeading(text) {
