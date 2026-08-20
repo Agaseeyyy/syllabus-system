@@ -1,10 +1,10 @@
 const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/bookSync.utils");
 const { resolveOfficialLibrarySource } = require("../utils/koha.adapter");
-const { upsertBook } = require("../book.repository");
+const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
+async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExisting = true } = {}) {
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
 
@@ -23,47 +23,71 @@ async function syncBooksFromKoha({ queries = [], limitPerQuery = 10 } = {}) {
   const books = [];
 
   try {
-    const rawBooks = [];
-    for (const query of queries) {
-      try {
-        const results = await source.searchBooks(query, limitPerQuery);
-        for (const raw of results || []) rawBooks.push(raw);
-      } catch (err) {
-        console.warn(
-          `[bookSync] Koha search failed for "${query}":`,
-          err?.message,
-        );
-      }
-    }
-    fetched = rawBooks.length;
-
-    const deduped = deduplicateBooks(rawBooks);
     const currentYear = new Date().getFullYear();
-    const filtered = deduped.filter((book) => {
-      if (!book.publishYear) return true;
-      return book.publishYear >= currentYear - MAX_BOOK_AGE_YEARS;
-    });
 
-    for (const raw of filtered) {
+    // Paginate through Koha REST API catalog batches
+    for (let page = 1; page <= maxPages; page++) {
+      let batch;
       try {
-        if ((!raw.description || !raw.isbn13) && raw.sourceUrls?.length > 0) {
-          try {
-            const url = raw.sourceUrls[0];
-            const bibMatch = url.match(/biblionumber=(\d+)/);
-            if (bibMatch) {
-              const detail = await source.getBook(bibMatch[1]);
-              if (detail?.description) raw.description = detail.description;
-              if (detail?.isbn13) raw.isbn13 = detail.isbn13;
-              if (detail?.isbn10) raw.isbn10 = detail.isbn10;
-            }
-          } catch (_) {}
+        batch = await source.fetchCatalogBatch({ page, perPage });
+        if (!batch.books || batch.books.length === 0) break;
+      } catch (err) {
+        console.warn(`[bookSync] Koha catalog batch page ${page} failed:`, err?.message);
+        break;
+      }
+
+      fetched += batch.books.length;
+      const deduped = deduplicateBooks(batch.books);
+      const filtered = deduped.filter((book) => {
+        if (!book.publishYear) return true;
+        return book.publishYear >= currentYear - MAX_BOOK_AGE_YEARS;
+      });
+
+      let pageNewBooksCount = 0;
+
+      for (const raw of filtered) {
+        try {
+          const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
+
+          // Fast DB pre-check: If book already exists with full description, skip MARC HTTP request
+          const existing = await findExistingBook(raw);
+          const hasFullDescription = existing?.description && existing.description.length > 50;
+
+          if (!hasFullDescription && biblioId) {
+            try {
+              const detail = await source.getBiblioMarc(biblioId);
+              if (detail) {
+                if (detail.description) raw.description = detail.description;
+                if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
+                if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
+                if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
+                if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
+                if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
+                if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
+              }
+            } catch (_) {}
+          }
+
+          const { created: isNew } = await upsertBook(raw);
+          if (isNew) {
+            created += 1;
+            pageNewBooksCount += 1;
+          } else {
+            updated += 1;
+          }
+          books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
+        } catch {
+          failed += 1;
         }
-        const { created: isNew } = await upsertBook(raw);
-        if (isNew) created += 1;
-        else updated += 1;
-        books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
-      } catch {
-        failed += 1;
+      }
+
+      if (batch.books.length < perPage) break;
+
+      // Early stop: If an entire page of recent books already exists in DB,
+      // all subsequent older pages were already ingested in previous runs.
+      if (earlyStopOnExisting && pageNewBooksCount === 0 && filtered.length > 0) {
+        console.log(`[bookSync] Koha catalog up-to-date (no new books on page ${page}), stopping pagination early.`);
+        break;
       }
     }
 

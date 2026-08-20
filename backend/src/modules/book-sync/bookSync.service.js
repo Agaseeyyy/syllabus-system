@@ -11,7 +11,7 @@ const { enrichBooksWithSearch } = require("./enrichment/searchEnrichment");
 const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/contentIngestion");
 const { backfillEmbeddings } = require("./embeddings/embeddingBackfill");
 
-async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false } = {}) {
+async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {} } = {}) {
   await purgeStaleBooks();
 
   let finalQueries = queries;
@@ -52,7 +52,7 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   const results = [];
   for (const sourceType of sourceTypes) {
     try {
-      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 120_000 : 600_000;
+      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 180_000 : 600_000;
       const result = await Promise.race([
         (async () => {
           if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
@@ -60,7 +60,7 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
           } else if (sourceType === SOURCE_TYPES.OAPEN) {
             return await syncBooksFromOapen();
           } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
-            return await syncBooksFromKoha({ queries: finalQueries });
+            return await syncBooksFromKoha(kohaOptions);
           }
         })(),
         new Promise((_, reject) =>

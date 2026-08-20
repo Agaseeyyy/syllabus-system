@@ -97,4 +97,30 @@ async function purgeStaleBooks() {
   return deleted.count;
 }
 
-module.exports = { upsertBook, purgeStaleBooks };
+async function findExistingBook(rawBook) {
+  if (!rawBook?.title && !rawBook?.isbn13 && !rawBook?.isbn10) return null;
+  const isbn13 = rawBook.isbn13 || null;
+  const isbn10 = rawBook.isbn10 || null;
+  const openLibraryKey = rawBook.openLibraryKey || null;
+
+  return await prisma.book.findFirst({
+    where: {
+      OR: [
+        isbn13 ? { isbn13 } : undefined,
+        isbn10 ? { isbn10 } : undefined,
+        openLibraryKey ? { openLibraryKey } : undefined,
+        rawBook.title ? { title: rawBook.title } : undefined,
+      ].filter(Boolean),
+    },
+    select: {
+      id: true,
+      description: true,
+      publishYear: true,
+      isbn13: true,
+      isbn10: true,
+      publisher: true,
+    },
+  });
+}
+
+module.exports = { upsertBook, purgeStaleBooks, findExistingBook };

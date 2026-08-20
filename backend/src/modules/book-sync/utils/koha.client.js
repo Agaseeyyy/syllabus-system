@@ -1,30 +1,18 @@
-const cheerio = require("cheerio");
+const KOHA_PUBLIC_ITEMS_PATH = "/api/v1/public/items";
+const KOHA_PUBLIC_BIBLIO_PATH = "/api/v1/public/biblios";
+const KOHA_DETAIL_PATH = "/cgi-bin/koha/opac-detail.pl";
 
-const KOHA_SEARCH_PATH = "/cgi-bin/koha/opac-search.pl";
+function parseIsbn(text) {
+  if (!text) return { isbn10: null, isbn13: null };
+  const cleaned = text.replace(/[^\dX]/gi, "");
+  if (cleaned.length === 13) return { isbn13: cleaned, isbn10: null };
+  if (cleaned.length === 10) return { isbn10: cleaned, isbn13: null };
+  return { isbn10: null, isbn13: null };
+}
 
-function createKohaSource({ baseUrl, userAgent }) {
-  const ua = userAgent || "SyllabusSystem/1.0 (academic research)";
-
-  async function fetchHtml(url) {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": ua,
-        Accept: "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(15000),
-      redirect: "follow",
-    });
-
-    if (!response.ok) {
-      throw new Error(`Koha ${response.status} for ${url}`);
-    }
-
-    return cheerio.load(await response.text());
-  }
-
-  function parseAuthors(raw) {
+function parseAuthors(raw) {
   if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
   return raw
     .split("\n")
     .map((line) => line.trim())
@@ -47,113 +35,199 @@ function createKohaSource({ baseUrl, userAgent }) {
     .filter(Boolean);
 }
 
-function parseIsbn(text) {
-    if (!text) return { isbn10: null, isbn13: null };
-    const cleaned = text.replace(/[^\dX]/gi, "");
-    if (cleaned.length === 13) return { isbn13: cleaned, isbn10: null };
-    if (cleaned.length === 10) return { isbn10: cleaned, isbn13: null };
-    return { isbn10: null, isbn13: null };
-  }
+function createKohaSource({ baseUrl, userAgent } = {}) {
+  const base = (baseUrl || "https://library.cspc.edu.ph").replace(/\/$/, "");
+  const ua = userAgent || "SyllabusSystem/1.0 (academic research)";
 
-  async function searchBooks(query, limit = 10) {
-    if (!baseUrl) return [];
-
-    const url = `${baseUrl.replace(/\/$/, "")}${KOHA_SEARCH_PATH}?q=${encodeURIComponent(query)}&limit=${limit}`;
+  async function getBiblioMarc(biblioId) {
+    if (!biblioId) return null;
+    const url = `${base}${KOHA_PUBLIC_BIBLIO_PATH}/${encodeURIComponent(biblioId)}`;
+    const opacDetailUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${encodeURIComponent(biblioId)}`;
 
     try {
-      const $ = await fetchHtml(url);
-      const items = [];
-
-      $(".title").each((_i, el) => {
-        if (items.length >= limit) return false;
-
-        const $title = $(el);
-        const titleText = $title.text().trim();
-        if (!titleText) return;
-
-        const $result = $title.closest(".searchresults") || $title.closest("tr") || $title.parent();
-
-        const authorText = $result.find(".author").text().trim() || null;
-        const isbnText = $result.find(".isbn").text().trim() || null;
-        const yearText = $result.find(".publicationyear").text().trim() || null;
-        const publisherText = $result.find(".publishercode").text().trim() || null;
-
-        const detailLink = $title.find("a").attr("href") || $title.attr("href") || null;
-        const fullUrl = detailLink
-          ? (detailLink.startsWith("http") ? detailLink : `${baseUrl.replace(/\/$/, "")}${detailLink.startsWith("/") ? "" : "/"}${detailLink}`)
-          : null;
-
-        const { isbn10, isbn13 } = parseIsbn(isbnText);
-
-        items.push({
-          title: titleText,
-          subtitle: null,
-          description: null,
-          authors: parseAuthors(authorText),
-          isbn10,
-          isbn13,
-          publishYear: yearText ? Number(yearText) || null : null,
-          publisher: publisherText || null,
-          language: null,
-          coverUrl: null,
-          openLibraryKey: null,
-          sourceTags: ["CSPC_LIBRARY"],
-          sourceUrls: fullUrl ? [fullUrl] : [],
-        });
+      const response = await fetch(url, {
+        headers: {
+          "User-Agent": ua,
+          Accept: "application/marc-in-json",
+        },
+        signal: AbortSignal.timeout(15000),
       });
 
-      return items;
-    } catch (err) {
-      console.warn(`[koha] searchBooks failed for "${query}":`, err.message);
-      return [];
-    }
-  }
+      if (!response.ok) {
+        return null;
+      }
 
-  async function getBook(id) {
-    if (!baseUrl) return null;
+      const marc = await response.json();
+      let title = null;
+      let subtitle = null;
+      const authors = [];
+      const subjects = [];
+      const toc = [];
+      const summaries = [];
+      const notes = [];
+      let isbn10 = null;
+      let isbn13 = null;
+      let publishYear = null;
+      let publisher = null;
 
-    const url = `${baseUrl.replace(/\/$/, "")}/cgi-bin/koha/opac-detail.pl?biblionumber=${encodeURIComponent(id)}`;
+      let edition = null;
+      let publicationPlace = null;
 
-    try {
-      const $ = await fetchHtml(url);
+      for (const field of marc.fields || []) {
+        for (const [tag, val] of Object.entries(field)) {
+          if (!val || typeof val !== "object" || !Array.isArray(val.subfields)) continue;
+          const sub = {};
+          for (const s of val.subfields) {
+            for (const [k, v] of Object.entries(s)) {
+              if (sub[k]) {
+                sub[k] = `${sub[k]}; ${v}`;
+              } else {
+                sub[k] = v;
+              }
+            }
+          }
 
-      const title = $(".title").first().text().trim() || null;
-      if (!title) return null;
+          if (tag === "245") {
+            title = (sub.a || "").replace(/\s*\/$/, "").trim();
+            if (sub.b) subtitle = sub.b.replace(/\s*\/$/, "").trim();
+          } else if (tag === "250" && sub.a) {
+            edition = sub.a.replace(/[.,;:]+$/, "").trim();
+          } else if (tag === "100" && sub.a) {
+            const name = sub.a.replace(/[.,;:]+$/, "").trim();
+            if (name) authors.push({ name, openLibraryKey: null });
+          } else if (tag === "700" && sub.a) {
+            const name = sub.a.replace(/[.,;:]+$/, "").trim();
+            if (name) authors.push({ name, openLibraryKey: null });
+          } else if (tag === "650" && sub.a) {
+            const subj = sub.a.replace(/[.,;:]+$/, "").trim();
+            if (subj && !subjects.includes(subj)) subjects.push(subj);
+          } else if (tag === "505" && sub.a) {
+            toc.push(sub.a.trim());
+          } else if (tag === "520" && sub.a) {
+            summaries.push(sub.a.trim());
+          } else if (tag.startsWith("5") && sub.a) {
+            notes.push(sub.a.trim());
+          } else if (tag === "020" && sub.a) {
+            const parsed = parseIsbn(sub.a);
+            if (parsed.isbn13 && !isbn13) isbn13 = parsed.isbn13;
+            if (parsed.isbn10 && !isbn10) isbn10 = parsed.isbn10;
+          } else if (tag === "260" || tag === "264") {
+            if (sub.a && !publicationPlace) publicationPlace = sub.a.replace(/[.,;:]+$/, "").trim();
+            if (sub.b && !publisher) publisher = sub.b.replace(/[.,;:]+$/, "").trim();
+            if (sub.c && !publishYear) {
+              const yrMatch = sub.c.match(/\b(19\d\d|20\d\d)\b/);
+              if (yrMatch) publishYear = parseInt(yrMatch[1], 10);
+            }
+          }
+        }
+      }
 
-      const authorText = $(".author").first().text().trim() || null;
-      const isbnText = $(".isbn").first().text().trim() || null;
-      const yearText = $(".publicationyear").first().text().trim() || null;
-      const publisherText = $(".publishercode").first().text().trim() || null;
-      const description = [
-        $(".results_summary.description").text().trim(),
-        $(".contentblock").text().trim(),
-        $(".marcnote").map((_, el) => $(el).text().trim()).get().join("\n"),
-      ].filter(Boolean).join("\n\n") || null;
+      const descriptionBlocks = [];
+      if (summaries.length > 0) descriptionBlocks.push(summaries.join("\n\n"));
+      if (toc.length > 0) descriptionBlocks.push(`Table of Contents:\n${toc.join("\n")}`);
+      if (subjects.length > 0) descriptionBlocks.push(`Subjects: ${subjects.join(", ")}`);
+      if (notes.length > 0) descriptionBlocks.push(notes.join("\n"));
 
-      const { isbn10, isbn13 } = parseIsbn(isbnText);
+      const description = descriptionBlocks.length > 0 ? descriptionBlocks.join("\n\n") : null;
 
       return {
         title,
-        subtitle: null,
+        subtitle,
         description,
-        authors: parseAuthors(authorText),
+        authors,
         isbn10,
         isbn13,
-        publishYear: yearText ? Number(yearText) || null : null,
-        publisher: publisherText || null,
+        publishYear,
+        publisher,
         language: null,
         coverUrl: null,
         openLibraryKey: null,
         sourceTags: ["CSPC_LIBRARY"],
-        sourceUrls: [url],
+        sourceUrls: [opacDetailUrl],
+        rawData: {
+          biblioId,
+          edition,
+          publicationPlace,
+          subjects,
+          tableOfContents: toc,
+        },
       };
     } catch (err) {
-      console.warn(`[koha] getBook failed for "${id}":`, err.message);
+      console.warn(`[koha] getBiblioMarc failed for "${biblioId}":`, err.message);
       return null;
     }
   }
 
-  return { searchBooks, getBook };
+  async function fetchCatalogBatch({ page = 1, perPage = 100, orderBy = "-item_id", itemTypeId = null } = {}) {
+    const params = new URLSearchParams({
+      _page: String(page),
+      _per_page: String(perPage),
+      _order_by: orderBy,
+    });
+    if (itemTypeId) {
+      params.set("q", JSON.stringify({ item_type_id: itemTypeId }));
+    }
+    const url = `${base}${KOHA_PUBLIC_ITEMS_PATH}?${params.toString()}`;
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": ua,
+        "x-koha-embed": "biblio,+strings",
+      },
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Koha items API returned ${response.status}`);
+    }
+
+    const totalCount = parseInt(response.headers.get("X-Total-Count") || "0", 10);
+    const items = await response.json();
+
+    const books = items.map((item) => {
+      const b = item.biblio || {};
+      const { isbn10, isbn13 } = parseIsbn(b.isbn);
+      const authors = parseAuthors(b.author);
+      const title = (b.title || "").replace(/\s*\/$/, "").trim();
+      const publishYear = b.copyright_date || (b.publication_year ? parseInt(b.publication_year, 10) : null);
+      const opacUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${item.biblio_id}`;
+
+      return {
+        title,
+        subtitle: b.subtitle || null,
+        description: b.notes || null,
+        authors,
+        isbn10,
+        isbn13,
+        publishYear: Number.isInteger(publishYear) ? publishYear : null,
+        publisher: b.publisher ? b.publisher.replace(/[.,;:]+$/, "").trim() : null,
+        language: null,
+        coverUrl: null,
+        openLibraryKey: null,
+        sourceTags: ["CSPC_LIBRARY"],
+        sourceUrls: [opacUrl],
+        rawData: {
+          biblioId: item.biblio_id,
+          itemId: item.item_id,
+          itemTypeId: item.item_type_id,
+          itemTypeName: item._strings?.item_type_id?.str || item.item_type_id,
+          callnumber: item.callnumber,
+          barcode: item.external_id,
+          edition: b.edition_statement ? b.edition_statement.replace(/[.,;:]+$/, "").trim() : null,
+          publicationPlace: b.publication_place ? b.publication_place.replace(/[.,;:]+$/, "").trim() : null,
+          location: item._strings?.location?.str || item.location,
+          library: item._strings?.holding_library_id?.str || item.holding_library_id,
+        },
+      };
+    });
+
+    return { totalCount, books };
+  }
+
+  return {
+    fetchCatalogBatch,
+    getBiblioMarc,
+    getBook: getBiblioMarc,
+  };
 }
 
 module.exports = { createKohaSource };
