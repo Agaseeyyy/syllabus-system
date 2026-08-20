@@ -986,12 +986,10 @@ function stripSectionMarker(text) {
   return text.trim().replace(SECTION_MARKER_RE, "");
 }
 
-const MAJOR_SECTION_RE = /^(?:COURSE INFORMATION|SYLLABUS|OUTCOME-BASED CURRICULUM FRAMEWORK|CONSTRUCTIVE ALIGNMENT MATRIX|TEACHING-LEARNING MATRIX|COURSE OUTLINE(?: AND TIMEFRAME)?|COURSE REQUIREMENTS|GRADING SYSTEM|COURSE RESOURCES|INSTRUCTIONAL TOOLS|REFERENCES|CLASSROOM POLICIES|SIGNATURES|APPROVAL):?$/i;
-
 function isMajorSectionHeading(text) {
   if (!text) return false;
   const clean = text.trim();
-  return hasSectionMarker(clean) || MAJOR_SECTION_RE.test(clean);
+  return hasSectionMarker(clean) || (looksLikeHeading(clean) && clean.length >= 3 && clean.length <= 80);
 }
 
 /**

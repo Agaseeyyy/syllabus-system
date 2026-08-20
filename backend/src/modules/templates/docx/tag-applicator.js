@@ -70,11 +70,10 @@ function buildCompiledPath(originalPath) {
 function normalizeTitleBlockAlignment(xml) {
   const paragraphs = xml.split(/(?=<w:p\b)/);
 
-  for (let i = 0; i < paragraphs.length; i++) {
+  for (let i = 0; i < Math.min(paragraphs.length, 30); i++) {
     const text = getParagraphText(paragraphs[i]).trim();
-    if (!/syllabus/i.test(text)) {
-      continue;
-    }
+    if (looksLikeSectionHeading(text)) break;
+    if (!text) continue;
 
     const anchorPpr = paragraphs[i].match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] || "";
     if (!/<w:jc\s+w:val="center"/.test(anchorPpr)) {
@@ -88,7 +87,7 @@ function normalizeTitleBlockAlignment(xml) {
       const targetP = paragraphs[j];
       const targetText = getParagraphText(targetP).trim();
 
-      if (looksLikeSectionHeading(targetText) || /COURSE INFORMATION/i.test(targetText)) {
+      if (looksLikeSectionHeading(targetText)) {
         break;
       }
       if (!targetText) continue;
@@ -114,6 +113,7 @@ function normalizeTitleBlockAlignment(xml) {
 
       paragraphs[j] = targetP.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, `<w:pPr>${newPpr}</w:pPr>`);
     }
+    break;
   }
 
   return paragraphs.join("");
@@ -140,12 +140,22 @@ function normalizeSectionBreaks(xml) {
   if (!hasPage1FloatingSidebar) return xml;
 
   const paras = xml.split(/(?=<w:p\b)/);
+  let pastFirstSection = false;
+
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
     if (p.includes("<w:drawing>")) continue;
 
-    const tMatches = [...p.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map((m) => m[1]).join("");
-    if (/OUTCOME-BASED|CONSTRUCTIVE ALIGNMENT|CURRICULUM FRAMEWORK/i.test(tMatches)) {
+    const tMatches = [...p.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map((m) => m[1]).join("").trim();
+    if (!tMatches) continue;
+
+    const isHeading = /^(?:[I|V|X\d]+|\d+)\.\s+/i.test(tMatches) || looksLikeSectionHeading(tMatches);
+    if (isHeading) {
+      if (!pastFirstSection) {
+        pastFirstSection = true;
+        continue;
+      }
+
       if (/<w:pageBreakBefore\b/.test(p)) break;
 
       let newP;
@@ -173,10 +183,13 @@ function normalizeSignatureBlockAlignment(xml, colPositions) {
   const [col2Pos, col3Pos] = colPositions;
   const paras = xml.split(/(?=<w:p\b)/);
 
-  // Find the signature block start — a paragraph containing all three labels.
-  const startIdx = paras.findIndex((p) => {
+  // Find the signature block start — a paragraph containing multiple tabbed signature labels near the bottom.
+  const startIdx = paras.findIndex((p, idx) => {
+    if (idx < Math.max(0, paras.length - 25)) return false;
     const t = getParagraphText(p);
-    return /prepared\s*by/i.test(t) && /reviewed/i.test(t) && /approved/i.test(t);
+    const tabCount = (p.match(/<w:tab\b/g) || []).length;
+    const colonCount = (t.match(/:/g) || []).length;
+    return tabCount >= 1 && colonCount >= 2;
   });
   if (startIdx === -1) return xml;
 

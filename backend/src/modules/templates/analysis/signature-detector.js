@@ -107,10 +107,7 @@ function signatureLabels(section) {
     const labels = clusters
       .map((cluster) => String(cluster ?? "").replace(/:$/, "").trim())
       .filter((cluster) => cluster.length > 0 && cluster.length <= MAX_LABEL_LENGTH);
-    if (
-      labels.length >= 2 &&
-      labels.some((label) => /prepared|review|approved/i.test(label))
-    ) {
+    if (labels.length >= 2) {
       return labels;
     }
   }
