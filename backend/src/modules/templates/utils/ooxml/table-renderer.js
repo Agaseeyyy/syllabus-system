@@ -5,9 +5,21 @@ const { paragraphToOoxml } = require("./paragraph-renderer");
 const PCT_FULL = 5000;
 const PAGE_CONTENT_DXA = 9360;
 
-function extractWidthValue(el, $) {
+function extractWidthValue(el, $, isTable = false) {
   if (!el) return 0;
   const style = $(el).attr("style") || "";
+
+  if (isTable) {
+    const pxMatch = style.match(/(?:^|;|\s)width\s*:\s*(\d+(?:\.\d+)?)px/i);
+    if (pxMatch) {
+      const val = parseFloat(pxMatch[1]);
+      if (val > 200) return val;
+    }
+    const pctMatch = style.match(/(?:^|;|\s)width\s*:\s*(\d+(?:\.\d+)?)%/i);
+    if (pctMatch) return parseFloat(pctMatch[1]) * 10;
+    return 0;
+  }
+
   const pxMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)px/i);
   if (pxMatch) return parseFloat(pxMatch[1]);
   const pctMatch = style.match(/(?:^|;|\s)(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)%/i);
@@ -62,7 +74,7 @@ function tableToOoxml($, tableEl) {
   );
 
   const colPx = getColWidths($, tableEl, colCount);
-  const explicitTableWidth = extractWidthValue(tableEl, $);
+  const explicitTableWidth = extractWidthValue(tableEl, $, true);
   const refWidth = explicitTableWidth > 0 ? explicitTableWidth : REF_TABLE_WIDTH_PX;
   const defined = colPx.filter((w) => w > 0);
 
