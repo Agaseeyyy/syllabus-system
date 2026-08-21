@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { AppError } = require("../utils/AppError");
 const { setDocxDefaultFont } = require("../utils/docx-font");
+const { normalizeDocxForLibreOffice } = require("../utils/docx-normalizer");
 
 const execFileAsync = promisify(execFile);
 
@@ -29,7 +30,9 @@ async function convertDocxBufferToPdf(buffer) {
 
     try {
       await fs.mkdir(profileDir, { recursive: true });
-      await fs.writeFile(docxPath, setDocxDefaultFont(buffer));
+      const fontAdjustedBuffer = setDocxDefaultFont(buffer);
+      const normalizedBuffer = normalizeDocxForLibreOffice(fontAdjustedBuffer);
+      await fs.writeFile(docxPath, normalizedBuffer);
 
       // Call LibreOffice directly (no unoconv/docx2pdf-converter), async so the
       // event loop is not blocked during the multi-second conversion.
