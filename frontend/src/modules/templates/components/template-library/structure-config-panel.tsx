@@ -56,9 +56,14 @@ export function StructureConfigPanel({
 
   const variablesLockedCount = (structure.variables ?? []).filter((v) => v.locked).length;
 
+  const onStateChangeRef = useRef(onStateChange);
   useEffect(() => {
-    onStateChange?.({ structure, lockedFields, defaultFields });
-  }, [structure, lockedFields, defaultFields, onStateChange]);
+    onStateChangeRef.current = onStateChange;
+  });
+
+  useEffect(() => {
+    onStateChangeRef.current?.({ structure, lockedFields, defaultFields });
+  }, [structure, lockedFields, defaultFields]);
 
   // ScrollArea Root ref tracking and indicators
   const scrollAreaRef = useRef<HTMLDivElement>(null);

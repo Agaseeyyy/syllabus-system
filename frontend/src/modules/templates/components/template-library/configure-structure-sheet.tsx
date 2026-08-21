@@ -18,7 +18,7 @@ import { TemplatePreviewPane } from "./template-preview-pane";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import {
   classificationToStructureWithDefaults,
 } from "@/modules/templates/utils/classification/template-classification";
@@ -77,9 +77,10 @@ export function ConfigureStructureSheet({
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
       (initialConfiguration?.structure?.loops?.length ?? 0) > 0,
   );
-  const savedStructure = hasInitialStructure
-    ? (initialConfiguration?.structure ?? null)
-    : null;
+  const savedStructure = useMemo(
+    () => (hasInitialStructure ? (initialConfiguration?.structure ?? null) : null),
+    [hasInitialStructure, initialConfiguration?.structure],
+  );
 
   useEffect(() => {
     if (!open) {
@@ -159,14 +160,17 @@ export function ConfigureStructureSheet({
       load: loadConfiguration,
     });
 
-  const baseConfig: LoadedTemplateConfiguration | null = hasInitialStructure && initialConfiguration
-    ? {
+  const baseConfig = useMemo<LoadedTemplateConfiguration | null>(() => {
+    if (hasInitialStructure && initialConfiguration) {
+      return {
         structure: savedStructure ?? { variables: [], loops: [] },
         lockedFields: (initialConfiguration.lockedFields ?? {}) as LockedFieldsState,
         defaultFields: (initialConfiguration.lockedFields ?? {}) as LockedFieldsState,
         classification: null,
-      }
-    : loadedConfig;
+      };
+    }
+    return loadedConfig;
+  }, [hasInitialStructure, initialConfiguration, savedStructure, loadedConfig]);
 
   const config = reanalyzedConfig ?? baseConfig;
   const loading = (!hasInitialStructure && fetchingConfig) || isReanalyzing;
