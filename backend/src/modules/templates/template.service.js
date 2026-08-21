@@ -271,9 +271,6 @@ async function configureStructure(id, { structure, lockedFields }) {
     data: { structure, lockedFields },
   });
 }
-
-const { applyTagsToDocx } = require("./docx/tag-applicator");
-
 async function previewSampleTemplate(
   id,
   { lockedFields, defaultFields, structure: clientStructure } = {},
@@ -316,31 +313,18 @@ async function previewCompiledTemplate(
   { structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
-  const structure = hasTemplateStructure(clientStructure)
-    ? clientStructure
-    : hasTemplateStructure(template.structure)
-      ? template.structure
-      : null;
-
-  if (!hasTemplateStructure(structure)) {
-    throw new AppError("Template has no structure to preview", 400);
-  }
-
-  const filePath = getTemplateActivePath(template);
+  const filePath = template.originalPath || getTemplateActivePath(template);
   if (!filePath) {
     throw new AppError("Template has no associated file path", 404);
   }
 
-  const sourcePath = template.originalPath
-    ? path.resolve(template.originalPath)
-    : path.resolve(filePath);
-
-  const compiledBuffer = await applyTagsToDocx(sourcePath, structure);
-  const pdfBuffer = await convertDocxBufferToPdf(compiledBuffer);
+  const sourcePath = path.resolve(filePath);
+  const rawBuffer = fs.readFileSync(sourcePath);
+  const pdfBuffer = await convertDocxBufferToPdf(rawBuffer);
 
   return {
     buffer: pdfBuffer,
-    filename: `${template.name.replace(/\s+/g, "_")}-compiled.pdf`,
+    filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
   };
 }
 

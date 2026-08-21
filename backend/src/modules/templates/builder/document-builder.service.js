@@ -1,0 +1,322 @@
+const { execFile } = require("child_process");
+const { promisify } = require("util");
+const fs = require("fs/promises");
+const os = require("os");
+const path = require("path");
+const { AppError } = require("../../../shared/utils/AppError");
+
+const execFileAsync = promisify(execFile);
+const DOCBUILDER_PATH = "/usr/bin/onlyoffice-documentbuilder";
+const LIB_DIR = "/opt/onlyoffice/documentbuilder";
+
+/**
+ * Parses inline HTML tags into formatting runs.
+ * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
+ */
+function parseHtmlToRuns(html) {
+  if (!html || typeof html !== "string") {
+    return [{ text: String(html ?? "") }];
+  }
+
+  const runs = [];
+  const tagRegex = /<(\/)?([a-zA-Z0-9]+)[^>]*>|([^<]+)/g;
+  let match;
+  let bold = false;
+  let italic = false;
+  let underline = false;
+  let strikeout = false;
+
+  while ((match = tagRegex.exec(html)) !== null) {
+    const [, isClose, tagName, text] = match;
+    if (text) {
+      const decodedText = text
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, "\"")
+        .replace(/&#39;/g, "'")
+        .replace(/&nbsp;/g, " ");
+      if (decodedText) {
+        runs.push({ text: decodedText, bold, italic, underline, strikeout });
+      }
+    } else if (tagName) {
+      const tag = tagName.toLowerCase();
+      const closing = Boolean(isClose);
+      if (tag === "b" || tag === "strong") bold = !closing;
+      else if (tag === "i" || tag === "em") italic = !closing;
+      else if (tag === "u") underline = !closing;
+      else if (tag === "s" || tag === "strike") strikeout = !closing;
+      else if (tag === "br") runs.push({ text: "\n" });
+    }
+  }
+
+  return runs.length > 0 ? runs : [{ text: "" }];
+}
+
+/**
+ * Parses HTML block structures (paragraphs, lists) into an array of paragraph run lists.
+ */
+function parseHtmlToParagraphs(html) {
+  if (!html || typeof html !== "string") {
+    return [[{ text: String(html ?? "") }]];
+  }
+
+  // Parse <li> items inside <ul> or <ol>
+  if (/<li\b[^>]*>/i.test(html)) {
+    const items = [];
+    const isOrdered = /<ol\b[^>]*>/i.test(html);
+    let itemIndex = 1;
+    const liMatches = html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi);
+
+    for (const match of liMatches) {
+      const innerHtml = match[1];
+      const runs = parseHtmlToRuns(innerHtml);
+      if (runs.length > 0) {
+        const firstText = runs[0].text.trim();
+        // Add bullet or number prefix if not already typed by user
+        if (!/^[•\-\d+\.]/.test(firstText)) {
+          const prefix = isOrdered ? `${itemIndex}. ` : "• ";
+          runs.unshift({ text: prefix, bold: false, italic: false, underline: false, strikeout: false });
+        }
+      }
+      items.push(runs);
+      itemIndex++;
+    }
+    if (items.length > 0) return items;
+  }
+
+  // Parse multiple <p> tags
+  if (/<p\b[^>]*>/i.test(html)) {
+    const paragraphs = [];
+    const pMatches = html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi);
+    for (const match of pMatches) {
+      const runs = parseHtmlToRuns(match[1]);
+      if (runs.length > 0) paragraphs.push(runs);
+    }
+    if (paragraphs.length > 0) return paragraphs;
+  }
+
+  // Single line / raw string
+  return [parseHtmlToRuns(html)];
+}
+
+/**
+ * Extracts table index from a table block ID (e.g. "tbl_2" -> 2).
+ */
+function tableBlockIndex(tableBlockId) {
+  if (typeof tableBlockId === "number") return tableBlockId;
+  if (typeof tableBlockId === "string") {
+    const match = tableBlockId.match(/\d+$/);
+    if (match) return parseInt(match[0], 10);
+  }
+  return 0;
+}
+
+/**
+ * Builds the ONLYOFFICE .docbuilder script string.
+ */
+function buildDocbuilderScript(templatePath, outputPath, options = {}) {
+  const { searchReplacements = [], tableLoops = [] } = options;
+  const lines = [];
+
+  lines.push(`builder.OpenFile("${templatePath}");`);
+  lines.push(`var oDocument = Api.GetDocument();`);
+
+  // Global helper functions
+  lines.push(`
+function findTableByIndex(doc, targetIdx) {
+  var current = 0;
+  for (var i = 0; i < doc.GetElementsCount(); i++) {
+    var el = doc.GetElement(i);
+    if (el.GetClassType && el.GetClassType() === "table") {
+      if (current === targetIdx) return el;
+      current++;
+    }
+  }
+  return null;
+}
+
+function setCellContent(cell, paragraphsData) {
+  if (!cell || !paragraphsData) return;
+  var content = cell.GetContent();
+  var firstP = content.GetElement(0);
+  if (!firstP) {
+    firstP = Api.CreateParagraph();
+    cell.AddElement(firstP);
+  } else {
+    firstP.RemoveAllElements();
+  }
+
+  for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
+    var pData = paragraphsData[pIdx];
+    var targetP = pIdx === 0 ? firstP : Api.CreateParagraph();
+    if (pIdx > 0) cell.AddElement(targetP);
+
+    for (var rIdx = 0; rIdx < pData.length; rIdx++) {
+      var rData = pData[rIdx];
+      var run = Api.CreateRun();
+      if (rData.bold) run.SetBold(true);
+      if (rData.italic) run.SetItalic(true);
+      if (rData.underline) run.SetUnderline(true);
+      if (rData.strikeout) run.SetStrikeout(true);
+      run.AddText(rData.text || "");
+      targetP.AddElement(run);
+    }
+  }
+}
+`);
+
+  // 1. Text Search & Replace for Variables and Placeholders
+  for (const { search, replace } of searchReplacements) {
+    if (!search || replace === undefined || replace === null) continue;
+    const cleanSearch = JSON.stringify(String(search));
+    const cleanReplace = JSON.stringify(String(replace));
+    lines.push(`oDocument.SearchAndReplace({ searchString: ${cleanSearch}, replaceString: ${cleanReplace}, matchCase: false });`);
+  }
+
+  // 2. Table Loops Population
+  for (const loop of tableLoops) {
+    const { tableIndex, startRowIndex = 1, rows = [] } = loop;
+    lines.push(`
+(function() {
+  var tbl = findTableByIndex(oDocument, ${tableIndex});
+  if (!tbl) return;
+
+  var currentRows = tbl.GetRowsCount();
+  for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
+    tbl.RemoveRow(r);
+  }
+
+  var rowPayloads = ${JSON.stringify(rows)};
+  for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
+    var rowData = rowPayloads[rIdx];
+    var newRow = tbl.AddRow(true);
+    for (var cIdx = 0; cIdx < rowData.length; cIdx++) {
+      var cellParagraphs = rowData[cIdx];
+      var cell = newRow.GetCell(cIdx);
+      if (cell && cellParagraphs) {
+        setCellContent(cell, cellParagraphs);
+      }
+    }
+  }
+})();
+`);
+  }
+
+  lines.push(`builder.SaveFile("docx", "${outputPath}");`);
+  lines.push(`builder.CloseFile();`);
+
+  return lines.join("\n");
+}
+
+/**
+ * Builds a populated DOCX document from a clean template and structured JSON payload.
+ *
+ * @param {string} templatePath - Absolute path to the original .docx template
+ * @param {Object} data - Structured syllabus contents (variables, loops, locked fields)
+ * @param {Object} structure - Template structure schema (variables, loops, lockedFields)
+ * @returns {Promise<{ buffer: Buffer }>}
+ */
+async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
+  if (!templatePath) {
+    throw new AppError("Template path is required for document generation", 400);
+  }
+
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-docbuilder-"));
+  const scriptPath = path.join(tempDir, "build.docbuilder");
+  const outputPath = path.join(tempDir, "output.docx");
+
+  try {
+    const searchReplacements = [];
+    const tableLoops = [];
+
+    // Collect search replacements from variables
+    for (const v of structure.variables || []) {
+      const userValue = data[v.name] ?? v.defaultValue;
+      if (userValue !== undefined && userValue !== null) {
+        // Match explicit tags or defaults
+        if (v.defaultValue) {
+          searchReplacements.push({ search: v.defaultValue, replace: userValue });
+        }
+        searchReplacements.push({ search: `{{${v.name}}}`, replace: userValue });
+        searchReplacements.push({ search: `{${v.name}}`, replace: userValue });
+      }
+    }
+
+    // Collect search replacements from locked fields
+    for (const lf of structure.lockedFields || []) {
+      const userValue = data[lf.name] ?? lf.value;
+      if (userValue !== undefined && userValue !== null) {
+        searchReplacements.push({ search: `{{${lf.name}}}`, replace: userValue });
+        searchReplacements.push({ search: `{${lf.name}}`, replace: userValue });
+      }
+    }
+
+    // Direct key-value replacements in data payload
+    for (const [key, val] of Object.entries(data || {})) {
+      if (typeof val === "string" || typeof val === "number") {
+        searchReplacements.push({ search: `{{${key}}}`, replace: val });
+        searchReplacements.push({ search: `{${key}}`, replace: val });
+      }
+    }
+
+    // Process table loops
+    for (const loop of structure.loops || []) {
+      if (!loop?.name) continue;
+      const rowsData = data[loop.name];
+      if (!Array.isArray(rowsData)) continue;
+
+      const tableIndex = tableBlockIndex(loop?.source?.tableBlockId ?? loop?.source?.tableIndex ?? 0);
+      const startRowIndex = Number.isInteger(loop?.source?.templateRowIndex)
+        ? loop.source.templateRowIndex
+        : 1;
+
+      const fields = loop.fields || [];
+      const formattedRows = [];
+
+      for (const rowItem of rowsData) {
+        if (!rowItem || typeof rowItem !== "object") continue;
+        const cellParagraphsList = [];
+
+        for (const field of fields) {
+          const rawCellValue = rowItem[field.name] ?? "";
+          cellParagraphsList.push(parseHtmlToParagraphs(rawCellValue));
+        }
+
+        formattedRows.push(cellParagraphsList);
+      }
+
+      tableLoops.push({
+        tableIndex,
+        startRowIndex,
+        rows: formattedRows,
+      });
+    }
+
+    const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
+      searchReplacements,
+      tableLoops,
+    });
+
+    await fs.writeFile(scriptPath, script, "utf8");
+
+    await execFileAsync(DOCBUILDER_PATH, [scriptPath], {
+      env: { ...process.env, LD_LIBRARY_PATH: LIB_DIR },
+      maxBuffer: 50 * 1024 * 1024,
+    });
+
+    const docxBuffer = await fs.readFile(outputPath);
+    return { buffer: docxBuffer };
+  } catch (err) {
+    throw new AppError(`DocBuilder document compilation failed: ${err.message}`, 500);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+module.exports = {
+  buildDocumentWithDocbuilder,
+  parseHtmlToParagraphs,
+  parseHtmlToRuns,
+  tableBlockIndex,
+};
