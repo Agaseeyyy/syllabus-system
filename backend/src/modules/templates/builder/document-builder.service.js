@@ -283,9 +283,12 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
       if (!hasContent) continue;
 
       const tableIndex = tableBlockIndex(loop?.source?.tableBlockId ?? loop?.source?.tableIndex ?? 0);
-      const startRowIndex = Number.isInteger(loop?.source?.templateRowIndex)
-        ? loop.source.templateRowIndex
-        : 1;
+      const startRowIndex = Math.max(
+        1,
+        Number.isInteger(loop?.source?.templateRowIndex)
+          ? loop.source.templateRowIndex
+          : 1,
+      );
 
       const fields = loop.fields || [];
       const formattedRows = [];
