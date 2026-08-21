@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import type {
   LockedFieldsState,
@@ -56,12 +56,48 @@ export function useStructureConfigPanel({
   const [lockedFields, setLockedFields] = useState<LockedFieldsState>(
     (initialLockedFields as LockedFieldsState | undefined) ?? {},
   );
-  const [defaultFields] = useState<LockedFieldsState>(
+  const [defaultFields, setDefaultFields] = useState<LockedFieldsState>(
     initialDefaultFields ?? {},
   );
 
-  const [activeTab, setActiveTab] = useState<string>("variables");
+  const defaultTab =
+    (initialStructure?.variables?.length ?? 0) > 0
+      ? "variables"
+      : (initialStructure?.loops?.[0]?.name ?? "variables");
+
+  const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [loopPages, setLoopPages] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (initialStructure) {
+      setStructure(initialStructure);
+      const fallbackTab =
+        (initialStructure.variables?.length ?? 0) > 0
+          ? "variables"
+          : (initialStructure.loops?.[0]?.name ?? "variables");
+      setActiveTab((prev) => {
+        if (prev === "variables" && (initialStructure.variables?.length ?? 0) > 0) {
+          return prev;
+        }
+        if ((initialStructure.loops ?? []).some((l) => l.name === prev)) {
+          return prev;
+        }
+        return fallbackTab;
+      });
+    }
+  }, [initialStructure]);
+
+  useEffect(() => {
+    if (initialLockedFields) {
+      setLockedFields(initialLockedFields as LockedFieldsState);
+    }
+  }, [initialLockedFields]);
+
+  useEffect(() => {
+    if (initialDefaultFields) {
+      setDefaultFields(initialDefaultFields);
+    }
+  }, [initialDefaultFields]);
 
   function setLoopPage(loopName: string, page: number) {
     setLoopPages((current) => ({ ...current, [loopName]: page }));

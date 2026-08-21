@@ -503,20 +503,20 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
   if (activeTab === "variables") {
     return (
       <GlobalVariablesTab
-        variables={structure.variables}
-        lockedFields={lockedFields}
+        variables={structure.variables ?? []}
+        lockedFields={lockedFields ?? {}}
         onValueChange={props.onVariableValueChange}
         onToggleLock={props.onToggleVariableLock}
       />
     );
   }
 
-  const targetLoop = structure.loops.find((l) => l.name === activeTab);
+  const targetLoop = (structure.loops ?? []).find((l) => l.name === activeTab);
   if (targetLoop) {
     const tableBlockId = (targetLoop.source as { tableBlockId?: string })?.tableBlockId;
     const siblingLoops =
       tableBlockId && tableBlockId.startsWith("tbl_")
-        ? structure.loops.filter(
+        ? (structure.loops ?? []).filter(
             (l) =>
               (l.source as { tableBlockId?: string })?.tableBlockId ===
               tableBlockId,
@@ -544,7 +544,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
               loop={loop}
               hideHeader={true}
               showSubSectionTitle={siblingLoops.length > 1}
-              lockedFields={lockedFields}
+              lockedFields={lockedFields ?? {}}
               loopPages={props.loopPages}
               setLoopPage={props.setLoopPage}
               onToggleFieldLock={props.onToggleLoopFieldLock}
@@ -559,5 +559,52 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
     );
   }
 
-  return null;
+  // Safe fallback if activeTab does not match any current loop
+  if ((structure.variables ?? []).length > 0) {
+    return (
+      <GlobalVariablesTab
+        variables={structure.variables ?? []}
+        lockedFields={lockedFields ?? {}}
+        onValueChange={props.onVariableValueChange}
+        onToggleLock={props.onToggleVariableLock}
+      />
+    );
+  }
+
+  if ((structure.loops ?? []).length > 0) {
+    const fallbackLoop = structure.loops[0];
+    return (
+      <div className="flex-1 min-h-0 bg-background/50 flex flex-col overflow-y-auto">
+        <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
+          <h2 className="text-xl font-bold tracking-tight text-foreground">
+            {fallbackLoop.label || toHeaderCase(fallbackLoop.name)}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Configure template structure, field locks, and default values for repeating rows.
+          </p>
+        </div>
+        <div className="flex-1 min-h-0">
+          <LoopWorkspaceEditor
+            loop={fallbackLoop}
+            hideHeader={true}
+            lockedFields={lockedFields ?? {}}
+            loopPages={props.loopPages}
+            setLoopPage={props.setLoopPage}
+            onToggleFieldLock={props.onToggleLoopFieldLock}
+            onItemValueChange={props.onLoopItemValueChange}
+            onAddItem={props.onAddItem}
+            onAddChild={props.onAddChild}
+            onRemoveItem={props.onRemoveItem}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center m-6">
+      <Braces className="size-8 text-muted-foreground mb-3" />
+      <p className="text-sm font-medium text-foreground">No template structure available</p>
+    </div>
+  );
 }

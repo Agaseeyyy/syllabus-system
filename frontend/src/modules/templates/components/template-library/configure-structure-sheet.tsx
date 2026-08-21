@@ -123,6 +123,7 @@ export function ConfigureStructureSheet({
   const handleReanalyze = async () => {
     setIsReanalyzing(true);
     setConfigState(null);
+    setIsPreviewOpen(false);
     try {
       const analyzeResult = await analyzeTemplateById(template.id);
       if (analyzeResult.success && analyzeResult.classification) {
