@@ -94,7 +94,7 @@ function normalizeCurriculumPoCoContents(contents, structure) {
 function withLoopRenderingMetadata(loop) {
   if (!loop || typeof loop !== "object") return loop;
 
-  if (loop.source?.loopOver === "row") {
+  if (loop.source?.tableBlockId) {
     const rowIndex = loop.source.templateRowIndex;
     const styleRowIndices = Number.isInteger(rowIndex)
       ? [rowIndex, rowIndex + 1]

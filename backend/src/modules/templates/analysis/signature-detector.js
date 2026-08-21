@@ -187,7 +187,14 @@ function signatureContinuationBlocks(sections, nameSection, roleSection) {
 }
 
 function textClusters(section) {
-  return Array.isArray(section?.textClusters) ? section.textClusters : [];
+  if (Array.isArray(section?.textClusters) && section.textClusters.length > 0) {
+    return section.textClusters;
+  }
+  const raw = String(section?.fullText ?? section?.text ?? "");
+  if (raw.includes("\t")) {
+    return raw.split(/\t+/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 function looksLikeMetadata(text) {

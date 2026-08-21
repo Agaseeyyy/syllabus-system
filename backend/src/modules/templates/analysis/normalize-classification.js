@@ -76,31 +76,11 @@ function normalizeVariableSource(source) {
 }
 
 function normalizeLoopFields(loop) {
-  const fields = (loop.fields ?? []).map((field) => ({
+  return (loop.fields ?? []).map((field) => ({
     ...field,
     name: normalizeName(field.name),
     locked: Boolean(field.locked),
   }));
-
-  if (fields.length > 0) return fields;
-
-  const source = loop.source ?? {};
-  const loopOver = source.loopOver;
-  if (
-    source.startBlockId &&
-    source.endBlockId &&
-    (loopOver === "list" || loopOver === "paragraph" || loopOver === "content")
-  ) {
-    return [
-      {
-        name: singularizeName(normalizeName(loop.name || "item")),
-        label: loop.label || "Item",
-        locked: false,
-      },
-    ];
-  }
-
-  return fields;
 }
 
 module.exports = {

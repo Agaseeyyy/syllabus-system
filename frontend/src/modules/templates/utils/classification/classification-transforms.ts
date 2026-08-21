@@ -66,13 +66,12 @@ interface ClassificationVariable {
 interface ClassificationLoop {
   name: string;
   label?: string;
-  source?: { tableBlockId?: string; templateRowIndex?: number; startBlockId?: string; endBlockId?: string; loopOver?: string };
+  source?: { tableBlockId?: string; templateRowIndex?: number };
   fields?: ClassificationField[];
   minRows?: number;
   maxRows?: number;
   defaultOnly?: boolean;
   rendering?: unknown;
-  nestedLoops?: ClassificationLoop[];
 }
 
 interface ClassificationField {

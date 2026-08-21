@@ -12,21 +12,13 @@ const { withStructureRenderingMetadata } = require("./structure/rendering");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
-  return (
-    (source.tableBlockId && Number.isInteger(source.templateRowIndex)) ||
-    (source.startBlockId && source.endBlockId)
-  );
+  return Boolean(source.tableBlockId && Number.isInteger(source.templateRowIndex));
 }
 
 function generateTaggedStructure(classification) {
   return withStructureRenderingMetadata({
     variables: (classification.variables ?? [])
-      .filter(
-        (variable) =>
-          !variable.defaultOnly &&
-          (variable.source?.blockId ||
-            (variable.source?.startBlockId && variable.source?.endBlockId)),
-      )
+      .filter((variable) => !variable.defaultOnly && variable.source?.blockId)
       .map((variable) => ({
         name: variable.name,
         label: variable.label,

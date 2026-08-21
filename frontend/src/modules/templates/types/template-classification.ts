@@ -45,32 +45,15 @@ export type TemplateSemanticStructure = {
     type: "paragraph" | "table";
     text?: string;
     fullText?: string;
-    fullHtml?: string;
-    textClusters?: string[];
     fullRows?: string[][];
-    fullRowsHtml?: string[][];
     cellPreview?: string[][];
-    list?: {
-      numId: string;
-      level: number;
-    };
     position?: number;
-  }>;
-  listGroups?: Array<{
-    startBlockId: string;
-    endBlockId: string;
-    items?: Array<{
-      blockId: string;
-      text?: string;
-      fullText?: string;
-      fullHtml?: string;
-    }>;
   }>;
 };
 
 export type LockedLoopItem = {
-  [key: string]: string | LockedLoopItem[] | undefined;
-  children?: LockedLoopItem[];
+  [key: string]: string | undefined;
 };
 
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
+

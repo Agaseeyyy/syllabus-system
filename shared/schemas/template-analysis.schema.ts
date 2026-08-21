@@ -53,20 +53,14 @@ export const SuggestedLoopSchema: z.ZodType<any> = z.object({
     .object({
       tableBlockId: z.string().optional(),
       templateRowIndex: z.number().optional(),
-      startBlockId: z.string().optional(),
-      endBlockId: z.string().optional(),
-      loopOver: z.enum(["row", "column", "paragraph", "content", "list"]).optional(),
     })
     .optional(),
   section: z.string().optional(),
   binding: z.string().optional(),
   defaultOnly: z.boolean().optional(),
-  startRow: z.number().optional(),
-  endRow: z.number().optional(),
   minRows: z.number().optional(),
   maxRows: z.number().optional(),
   fields: z.array(SuggestedLoopFieldSchema),
-  nestedLoops: z.lazy(() => z.array(SuggestedLoopSchema)).optional(),
   reason: z.string(),
 });
 
