@@ -1,9 +1,29 @@
+const fs = require("fs");
+const path = require("path");
+
+function resolveTemplateFilePath(p) {
+  if (!p) return null;
+  const candidates = [
+    path.resolve(p),
+    path.resolve(process.cwd(), p),
+    path.resolve(process.cwd(), "backend", p),
+    path.resolve(__dirname, "../../..", p),
+    path.resolve(__dirname, "../../../..", p),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return path.resolve(p);
+}
+
 function getTemplateSourcePath(template) {
-  return template?.originalPath || template?.path || null;
+  const p = template?.originalPath || template?.path || null;
+  return resolveTemplateFilePath(p);
 }
 
 function getTemplateActivePath(template) {
-  return template?.path || template?.originalPath || null;
+  const p = template?.path || template?.originalPath || null;
+  return resolveTemplateFilePath(p);
 }
 
 function hasTemplateStructure(structure) {
@@ -14,6 +34,7 @@ function hasTemplateStructure(structure) {
 }
 
 module.exports = {
+  resolveTemplateFilePath,
   getTemplateSourcePath,
   getTemplateActivePath,
   hasTemplateStructure,

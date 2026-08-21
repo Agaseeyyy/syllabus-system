@@ -51,8 +51,8 @@ async function generateTemplateDocument(id, data, options = {}) {
 
   const { buffer } = await buildDocumentWithDocbuilder(
     absolutePath,
-    normalizedData,
     effectiveStructure,
+    normalizedData,
   );
 
   return {

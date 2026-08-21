@@ -118,7 +118,7 @@ function tableBlockIndex(tableBlockId) {
  * Builds the ONLYOFFICE .docbuilder script string.
  */
 function buildDocbuilderScript(templatePath, outputPath, options = {}) {
-  const { searchReplacements = [], tableLoops = [] } = options;
+  const { searchReplacements = [], tableCellVariables = [], tableLoops = [] } = options;
   const lines = [];
 
   lines.push(`builder.OpenFile("${templatePath}");`);
@@ -140,19 +140,16 @@ function findTableByIndex(doc, targetIdx) {
 
 function setCellContent(cell, paragraphsData) {
   if (!cell || !paragraphsData) return;
-  var firstP = cell.GetContent().GetElement(0);
-  if (firstP) {
-    var runCount = firstP.GetElementsCount ? firstP.GetElementsCount() : 0;
-    for (var r = runCount - 1; r >= 0; r--) {
-      var child = firstP.GetElement(r);
-      if (child && child.Remove) child.Remove();
-    }
+  var content = cell.GetContent ? cell.GetContent() : cell;
+  var firstP = content && content.GetElement ? content.GetElement(0) : (cell.GetParagraph ? cell.GetParagraph(0) : null);
+  if (firstP && firstP.RemoveAllElements) {
+    firstP.RemoveAllElements();
   }
 
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
     var pData = paragraphsData[pIdx];
     var targetP = pIdx === 0 ? firstP : Api.CreateParagraph();
-    if (pIdx > 0) cell.AddElement(targetP);
+    if (pIdx > 0 && cell.AddElement) cell.AddElement(targetP);
 
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
@@ -162,7 +159,7 @@ function setCellContent(cell, paragraphsData) {
       if (rData.underline) run.SetUnderline(true);
       if (rData.strikeout) run.SetStrikeout(true);
       run.AddText(rData.text || "");
-      targetP.AddElement(run);
+      if (targetP && targetP.AddElement) targetP.AddElement(run);
     }
   }
 }
@@ -174,6 +171,22 @@ function setCellContent(cell, paragraphsData) {
     const cleanSearch = JSON.stringify(String(search));
     const cleanReplace = JSON.stringify(String(replace));
     lines.push(`oDocument.SearchAndReplace({ searchString: ${cleanSearch}, replaceString: ${cleanReplace}, matchCase: false });`);
+  }
+
+  // 1.5 Direct Table Cell Variable Updates (Course Information, Signatures, etc.)
+  for (const cellVar of tableCellVariables) {
+    const { tableIndex, rowIndex, cellIndex, paragraphs } = cellVar;
+    lines.push(`
+(function() {
+  var tbl = findTableByIndex(oDocument, ${tableIndex});
+  if (!tbl) return;
+  var row = tbl.GetRow(${rowIndex});
+  if (!row) return;
+  var cell = row.GetCell(${cellIndex});
+  if (!cell) return;
+  setCellContent(cell, ${JSON.stringify(paragraphs)});
+})();
+`);
   }
 
   // 2. Table Loops Population
@@ -267,6 +280,48 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
       }
     }
 
+    // Collect table cell variables (Course Information, Signatures, etc.)
+    const tableCellVariables = [];
+    for (const v of structure.variables || []) {
+      const userValue = data[v.name] ?? v.defaultValue;
+      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+        const sourceBlockId = v.source?.blockId || v.source?.tableBlockId;
+        if (
+          sourceBlockId &&
+          String(sourceBlockId).startsWith("tbl_") &&
+          Number.isInteger(v.source?.rowIndex) &&
+          Number.isInteger(v.source?.cellIndex)
+        ) {
+          tableCellVariables.push({
+            tableIndex: tableBlockIndex(sourceBlockId),
+            rowIndex: v.source.rowIndex,
+            cellIndex: v.source.cellIndex,
+            paragraphs: parseHtmlToParagraphs(userValue),
+          });
+        }
+      }
+    }
+
+    for (const lf of structure.lockedFields || []) {
+      const userValue = data[lf.name] ?? lf.value;
+      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+        const sourceBlockId = lf.source?.blockId || lf.source?.tableBlockId;
+        if (
+          sourceBlockId &&
+          String(sourceBlockId).startsWith("tbl_") &&
+          Number.isInteger(lf.source?.rowIndex) &&
+          Number.isInteger(lf.source?.cellIndex)
+        ) {
+          tableCellVariables.push({
+            tableIndex: tableBlockIndex(sourceBlockId),
+            rowIndex: lf.source.rowIndex,
+            cellIndex: lf.source.cellIndex,
+            paragraphs: parseHtmlToParagraphs(userValue),
+          });
+        }
+      }
+    }
+
     // Process table loops
     for (const loop of structure.loops || []) {
       if (!loop?.name) continue;
@@ -334,6 +389,7 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
 
     const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
       searchReplacements,
+      tableCellVariables,
       tableLoops,
     });
 

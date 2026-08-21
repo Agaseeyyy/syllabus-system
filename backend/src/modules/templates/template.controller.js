@@ -306,15 +306,17 @@ async function previewTemplate(req, res, next) {
 async function previewSample(req, res, next) {
   try {
     const { id } = req.params;
-    const { lockedFields, defaultFields, structure } = req.body ?? {};
-
-    if (
-      !lockedFields ||
-      typeof lockedFields !== "object" ||
-      Array.isArray(lockedFields)
-    ) {
-      throw new AppError("Invalid sample configuration", 400);
-    }
+    const rawLocked = req.body?.lockedFields;
+    const lockedFields =
+      rawLocked && typeof rawLocked === "object" && !Array.isArray(rawLocked)
+        ? rawLocked
+        : {};
+    const rawDefaults = req.body?.defaultFields;
+    const defaultFields =
+      rawDefaults && typeof rawDefaults === "object" && !Array.isArray(rawDefaults)
+        ? rawDefaults
+        : {};
+    const structure = req.body?.structure;
 
     const result = await templateService.previewSampleTemplate(id, {
       lockedFields,
