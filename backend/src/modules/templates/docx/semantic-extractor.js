@@ -1,61 +1,139 @@
-const fs = require("fs");
-const PizZip = require("pizzip");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
+const fs = require("fs/promises");
+const os = require("os");
+const path = require("path");
+const { AppError } = require("../../../shared/utils/AppError");
 
-const { extractParagraph } = require("./extraction/paragraph-extractor");
-const {
-  extractTable,
-  extractRows,
-  extractCells,
-} = require("./extraction/table-extractor");
-const {
-  extractText,
-  extractTextClusters,
-} = require("./extraction/text-formatter");
-const { buildListGroups } = require("./extraction/list-group-builder");
+const execFileAsync = promisify(execFile);
+const DOCBUILDER_PATH = "/usr/bin/onlyoffice-documentbuilder";
+const LIB_DIR = "/opt/onlyoffice/documentbuilder";
 
-async function extractSemanticStructure(filePath, options = {}) {
-  const content = fs.readFileSync(filePath, "binary");
-  const zip = new PizZip(content);
-  const xml = zip.files["word/document.xml"].asText();
+/**
+ * Extracts semantic document structure (paragraphs, tables, rows, cells)
+ * from a DOCX file using ONLYOFFICE DocumentBuilder native DOM APIs.
+ */
+async function extractSemanticStructure(filePath) {
+  if (!filePath) {
+    throw new AppError("No file path provided for structure extraction", 400);
+  }
 
-  return {
-    ...scanDocxBody(xml, {
-      includeFullText: Boolean(options.includeFullText),
-      includeXml: false,
-    }),
-  };
+  const absolutePath = path.resolve(filePath);
+  const tempScriptPath = path.join(
+    os.tmpdir(),
+    `extract-${Date.now()}-${Math.random().toString(36).slice(2)}.docbuilder`,
+  );
+
+  const docbuilderScript = `
+builder.OpenFile(${JSON.stringify(absolutePath)});
+var oDocument = Api.GetDocument();
+var count = oDocument.GetElementsCount();
+
+var sections = [];
+var paragraphCount = 0;
+var tableCount = 0;
+
+for (var i = 0; i < count; i++) {
+  var el = oDocument.GetElement(i);
+  var classType = el.GetClassType ? el.GetClassType() : "";
+  if (classType === "paragraph") {
+    var text = el.GetText ? el.GetText() : "";
+    var trimmed = text.trim();
+    if (trimmed.length > 0) {
+      paragraphCount++;
+      var pId = "p_" + paragraphCount;
+      sections.push({
+        id: pId,
+        blockId: pId,
+        type: "paragraph",
+        text: trimmed.slice(0, 60),
+        fullText: trimmed,
+        position: i
+      });
+    }
+  } else if (classType === "table") {
+    tableCount++;
+    var tblId = "tbl_" + tableCount;
+    var rCount = el.GetRowsCount ? el.GetRowsCount() : 0;
+    var fullRows = [];
+    var maxCols = 0;
+    for (var r = 0; r < rCount; r++) {
+      var row = el.GetRow(r);
+      var cCount = row.GetCellsCount ? row.GetCellsCount() : 0;
+      if (cCount > maxCols) maxCols = cCount;
+      var rowTexts = [];
+      for (var c = 0; c < cCount; c++) {
+        var cell = row.GetCell(c);
+        var content = cell.GetContent ? cell.GetContent() : null;
+        var cellText = "";
+        if (content && content.GetElementsCount) {
+          var epCount = content.GetElementsCount();
+          for (var ep = 0; ep < epCount; ep++) {
+            var pElem = content.GetElement(ep);
+            if (pElem && pElem.GetText) {
+              var pt = pElem.GetText();
+              cellText += (cellText && pt ? "\\n" : "") + (pt || "");
+            }
+          }
+        }
+        rowTexts.push(cellText.trim());
+      }
+      fullRows.push(rowTexts);
+    }
+    var headerRow = fullRows.length > 0 ? fullRows[0] : [];
+    sections.push({
+      id: tblId,
+      blockId: tblId,
+      type: "table",
+      rows: rCount,
+      cols: maxCols,
+      headerTexts: headerRow.map(function(t) { return t.slice(0, 60); }),
+      cellPreview: fullRows.slice(0, 5).map(function(row) { return row.map(function(t) { return t.slice(0, 60); }); }),
+      fullRows: fullRows,
+      repeatable: rCount > 2,
+      position: i
+    });
+  }
 }
 
-function scanDocxBody(xml, options = {}) {
-  const bodyMatch = xml.match(/<w:body[\s\S]*?>([\s\S]*?)<\/w:body>/);
-  if (!bodyMatch) return { sections: [], listGroups: [] };
+console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections, listGroups: [] }) + "EXTRACT_RESULT_END");
+builder.CloseFile();
+`;
 
-  const children = bodyMatch[1].match(/<w:(p|tbl)\b[\s\S]*?<\/w:\1>/g) ?? [];
-  let paragraphCount = 0;
-  let tableCount = 0;
+  try {
+    await fs.writeFile(tempScriptPath, docbuilderScript, "utf8");
 
-  const sections = children.flatMap((block, position) => {
-    if (block.startsWith("<w:p")) {
-      paragraphCount += 1;
-      const section = extractParagraph(block, paragraphCount, position, options);
-      return section ? [section] : [];
+    const { stdout, stderr } = await execFileAsync(
+      DOCBUILDER_PATH,
+      [tempScriptPath],
+      {
+        env: {
+          ...process.env,
+          LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH
+            ? `${LIB_DIR}:${process.env.LD_LIBRARY_PATH}`
+            : LIB_DIR,
+        },
+        maxBuffer: 20 * 1024 * 1024,
+      },
+    );
+
+    const match = stdout.match(/EXTRACT_RESULT_START([\s\S]*?)EXTRACT_RESULT_END/);
+    if (!match) {
+      throw new AppError(
+        `DocumentBuilder extraction failed: ${stderr || stdout || "No output"}`,
+        500,
+      );
     }
 
-    tableCount += 1;
-    return [extractTable(block, tableCount, position, options)];
-  });
-
-  return {
-    sections,
-    listGroups: buildListGroups(sections),
-  };
+    return JSON.parse(match[1]);
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(`DocBuilder extractor error: ${err.message}`, 500);
+  } finally {
+    await fs.unlink(tempScriptPath).catch(() => {});
+  }
 }
 
 module.exports = {
   extractSemanticStructure,
-  scanDocxBody,
-  extractRows,
-  extractCells,
-  extractText,
-  extractTextClusters,
 };
