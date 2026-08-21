@@ -1,45 +1,89 @@
-const { hydrateLoopDefaults } = require("./loop-defaults");
-const { addSignatureVariables } = require("./signature-detector");
-const { normalizeName, uniqueFieldName } = require("./naming");
+"use strict";
+
 const { isTrueColumnHeaderRow } = require("../structure/field-helpers");
 
 /**
- * Enriches and normalizes the AI-generated template classification.
- * Associates form table coordinates (Course Information cells), signature blocks,
- * table header indices, and eliminates duplicates.
+ * Normalizes field names into snake_case.
+ */
+function normalizeName(value) {
+  return String(value ?? "")
+    .trim()
+    .replace(/[/(](s|es)[/)]?/gi, "$1")
+    .replace(/[’\x27]s\b/gi, "")
+    .replace(/([a-z])([A-Z])/g, "$1_$2")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/_{2,}/g, "_")
+    .toLowerCase();
+}
+
+function uniqueFieldName(existingNames, baseName) {
+  let name = baseName || "field";
+  let index = 2;
+  while (existingNames.includes(name)) {
+    name = `${baseName}_${index}`;
+    index += 1;
+  }
+  return name;
+}
+
+function cleanupLockedText(value) {
+  return String(value ?? "")
+    .replace(/\{[#/]?[\w]+\}/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Enriches and normalizes the AI-generated template classification:
+ * 1. Normalizes variable & loop field names.
+ * 2. Prunes duplicate variables and loop variables.
+ * 3. Discovers and attaches form table coordinates (Course Information table cells).
+ * 4. Calibrates prototype table row indices.
+ * 5. Hydrates sample default rows for table loops.
  */
 function enrichClassification(result, semanticStructure) {
   if (!result || typeof result !== "object") return result;
 
+  // 1. Normalize variable and loop names
+  result.variables = (result.variables ?? []).map((v) => ({
+    ...v,
+    name: normalizeName(v.name),
+    label: v.label || v.name,
+    locked: Boolean(v.locked),
+  }));
+
+  result.loops = (result.loops ?? []).map((loop) => ({
+    ...loop,
+    name: normalizeName(loop.name),
+    label: loop.label || loop.name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    fields: (loop.fields ?? []).map((f) => ({
+      ...f,
+      name: normalizeName(f.name),
+      locked: Boolean(f.locked),
+    })),
+  }));
+
+  // 2. Prune duplicates
   pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
   pruneDuplicateVariables(result);
-  resolveDuplicateVariableNames(result, semanticStructure);
-  addSignatureVariables(result, semanticStructure);
+  resolveDuplicateVariableNames(result);
+
+  // 3. Attach coordinates and defaults
   correctTemplateRowIndices(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
-  hydrateLoopLabels(result);
 
   return result;
-}
-
-function hydrateLoopLabels(result) {
-  for (const loop of result.loops ?? []) {
-    if (!loop.label || loop.label === "undefined") {
-      loop.label = loop.name
-        .replace(/^ix_/, "")
-        .replace(/_/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-  }
 }
 
 function pruneDuplicateLoops(result) {
   const seen = new Set();
   result.loops = (result.loops ?? []).filter((loop) => {
-    if (!loop?.name) return false;
-    if (seen.has(loop.name)) return false;
+    if (!loop?.name || seen.has(loop.name)) return false;
     seen.add(loop.name);
     return true;
   });
@@ -51,7 +95,6 @@ function pruneDuplicateLoopVariables(result) {
       (loop.fields ?? []).map((field) => field.name),
     ),
   );
-
   result.variables = (result.variables ?? []).filter(
     (variable) => !loopFieldNames.has(variable.name),
   );
@@ -72,134 +115,24 @@ function pruneDuplicateVariables(result) {
   });
 }
 
-function resolveDuplicateVariableNames(result, semanticStructure) {
+function resolveDuplicateVariableNames(result) {
   const seen = {};
   const resolved = [];
-
   for (const variable of result.variables ?? []) {
     if (!seen[variable.name]) {
       seen[variable.name] = 1;
       resolved.push({ ...variable });
     } else {
       seen[variable.name] += 1;
-      const uniqueName = `${variable.name}_${seen[variable.name]}`;
       resolved.push({
         ...variable,
-        name: uniqueName,
+        name: `${variable.name}_${seen[variable.name]}`,
       });
     }
   }
-
   result.variables = resolved;
 }
 
-/**
- * Discovers form-table cells (e.g. Course Information table) and attaches exact
- * coordinates { blockId, rowIndex, cellIndex } so DocumentBuilder can target them directly.
- */
-function addMissedTableVariables(result, semanticStructure) {
-  const loopTables = new Set(
-    (result.loops ?? [])
-      .map((loop) => loop.source?.tableBlockId)
-      .filter(Boolean),
-  );
-  const sections = semanticStructure?.sections ?? [];
-  const existingSources = new Set(
-    (result.variables ?? [])
-      .map((variable) => variable.source)
-      .filter(Boolean)
-      .map(
-        (source) => `${source.blockId}:${source.rowIndex}:${source.cellIndex}`,
-      ),
-  );
-
-  const additions = [];
-  const addVariable = (label, blockId, rowIndex, cellIndex, cellEndIndex) => {
-    const key = `${blockId}:${rowIndex}:${cellIndex}`;
-    if (existingSources.has(key)) return;
-    existingSources.add(key);
-
-    const name = uniqueFieldName(
-      [...(result.variables ?? []), ...additions].map((v) => v.name),
-      normalizeName(label),
-    );
-
-    additions.push({
-      name,
-      label,
-      locked: false,
-      richText: true,
-      source: {
-        blockId,
-        rowIndex,
-        cellIndex,
-        ...(Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex
-          ? { cellEndIndex }
-          : {}),
-      },
-      reason: "Detected label/value cell in form table.",
-    });
-  };
-
-  for (const section of sections) {
-    if (section.type !== "table" || loopTables.has(section.blockId)) continue;
-    const rows = section.fullRows ?? section.cellPreview ?? [];
-
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
-      const row = rows[rowIndex];
-      if (!Array.isArray(row)) continue;
-
-      const nonEmpty = row
-        .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
-        .filter((cell) => cell.text.length > 0);
-      if (nonEmpty.length < 2) continue;
-
-      let colonIndex = nonEmpty.findIndex((cell) => cell.text === ":");
-      if (colonIndex === -1) {
-        colonIndex = nonEmpty.findIndex((cell) => cell.text.endsWith(":"));
-      }
-      if (colonIndex <= 0) continue;
-
-      const labelCell = nonEmpty[colonIndex - 1];
-      const label = labelCell.text.replace(/:+$/, "").trim();
-      if (!label || label.length > 60) continue;
-
-      const valueCells = nonEmpty
-        .slice(colonIndex + 1)
-        .filter((cell) => cell.text !== ":");
-
-      if (valueCells.length > 0) {
-        addVariable(
-          label,
-          section.blockId,
-          rowIndex,
-          valueCells[0].index,
-          valueCells[valueCells.length - 1].index,
-        );
-        continue;
-      }
-
-      // Handle label with value in subsequent row (e.g. Course Description block)
-      const nextRow = rows[rowIndex + 1];
-      if (!Array.isArray(nextRow)) continue;
-      const nextNonEmpty = nextRow
-        .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
-        .filter((cell) => cell.text.length > 0);
-      if (nextNonEmpty.length === 0 || nextNonEmpty.length > 2) continue;
-      const contentCell = nextNonEmpty[0];
-      if (contentCell.text.length < 30) continue;
-      addVariable(label, section.blockId, rowIndex + 1, contentCell.index, undefined);
-    }
-  }
-
-  if (additions.length > 0) {
-    result.variables = [...(result.variables ?? []), ...additions];
-  }
-}
-
-/**
- * Calibrates table loop templateRowIndex so that table headers are safely preserved.
- */
 function correctTemplateRowIndices(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
 
@@ -251,6 +184,111 @@ function correctTemplateRowIndices(result, semanticStructure) {
   }
 }
 
+function addMissedTableVariables(result, semanticStructure) {
+  const loopTables = new Set(
+    (result.loops ?? []).map((l) => l.source?.tableBlockId).filter(Boolean),
+  );
+  const sections = semanticStructure?.sections ?? [];
+  const existingSources = new Set(
+    (result.variables ?? [])
+      .map((v) => v.source)
+      .filter(Boolean)
+      .map((s) => `${s.blockId}:${s.rowIndex}:${s.cellIndex}`),
+  );
+
+  const additions = [];
+  const addVariable = (label, blockId, rowIndex, cellIndex) => {
+    const key = `${blockId}:${rowIndex}:${cellIndex}`;
+    if (existingSources.has(key)) return;
+    existingSources.add(key);
+
+    const name = uniqueFieldName(
+      [...(result.variables ?? []), ...additions].map((v) => v.name),
+      normalizeName(label),
+    );
+
+    additions.push({
+      name,
+      label,
+      locked: false,
+      richText: true,
+      source: { blockId, rowIndex, cellIndex },
+      reason: "Detected label/value cell in form table.",
+    });
+  };
+
+  for (const section of sections) {
+    if (section.type !== "table" || loopTables.has(section.blockId)) continue;
+    const rows = section.fullRows ?? section.cellPreview ?? [];
+
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+      const row = rows[rowIndex];
+      if (!Array.isArray(row)) continue;
+
+      const nonEmpty = row
+        .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
+        .filter((cell) => cell.text.length > 0);
+      if (nonEmpty.length < 2) continue;
+
+      let colonIndex = nonEmpty.findIndex((cell) => cell.text === ":");
+      if (colonIndex === -1) {
+        colonIndex = nonEmpty.findIndex((cell) => cell.text.endsWith(":"));
+      }
+      if (colonIndex <= 0) continue;
+
+      const labelCell = nonEmpty[colonIndex - 1];
+      const label = labelCell.text.replace(/:+$/, "").trim();
+      if (!label || label.length > 60) continue;
+
+      const valueCells = nonEmpty.slice(colonIndex + 1).filter((c) => c.text !== ":");
+      if (valueCells.length > 0) {
+        addVariable(label, section.blockId, rowIndex, valueCells[0].index);
+      }
+    }
+  }
+
+  if (additions.length > 0) {
+    result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+function hydrateLoopDefaults(result, semanticStructure) {
+  const lockedByName = new Map(
+    (result.lockedFields ?? []).map((f) => [f.name, f]),
+  );
+
+  for (const loop of result.loops ?? []) {
+    const table = (semanticStructure.sections ?? []).find(
+      (s) => s.blockId === loop.source?.tableBlockId,
+    );
+    if (!Array.isArray(table?.fullRows)) continue;
+
+    const startIndex = Number.isInteger(loop.source.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : 0;
+
+    const rows = table.fullRows.slice(startIndex, startIndex + 3).map((row) => {
+      const item = {};
+      for (const field of loop.fields ?? []) {
+        if (field?.name && Number.isInteger(field.cellIndex)) {
+          const val = cleanupLockedText(row[field.cellIndex]);
+          if (val) item[field.name] = val;
+        }
+      }
+      return item;
+    }).filter((row) => Object.keys(row).length > 0);
+
+    if (rows.length > 0) {
+      lockedByName.set(loop.name, { name: loop.name, value: rows });
+    }
+  }
+
+  result.lockedFields = Array.from(lockedByName.values());
+}
+
 module.exports = {
   enrichClassification,
+  normalizeName,
+  uniqueFieldName,
+  cleanupLockedText,
 };

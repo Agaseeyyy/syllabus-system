@@ -20,7 +20,7 @@ const {
   hasTemplateStructure,
   resolveTemplateFilePath,
 } = require("./utils/template-paths");
-const { getDocxDefaultFont } = require("./utils/docx-font");
+const { getDocxDefaultFont } = require("../../shared/utils/docx-font");
 const { buildSampleContents } = require("./utils/build-sample-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");

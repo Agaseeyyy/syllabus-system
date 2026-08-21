@@ -4,7 +4,6 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { AppError } = require("../utils/AppError");
-const { setDocxDefaultFont } = require("../utils/docx-font");
 const { normalizeDocxForLibreOffice } = require("../utils/docx-normalizer");
 
 const execFileAsync = promisify(execFile);
@@ -40,7 +39,7 @@ async function convertViaX2t(buffer) {
   const pdfPath = path.join(tempDir, "document.pdf");
 
   try {
-    await fs.writeFile(docxPath, setDocxDefaultFont(buffer));
+    await fs.writeFile(docxPath, buffer);
     await execFileAsync(X2T_PATH, [docxPath, pdfPath], {
       env: { ...process.env, LD_LIBRARY_PATH: X2T_LIB_DIR },
       maxBuffer: 50 * 1024 * 1024,
@@ -59,8 +58,7 @@ async function convertViaSoffice(buffer) {
 
     try {
       await fs.mkdir(profileDir, { recursive: true });
-      const fontAdjustedBuffer = setDocxDefaultFont(buffer);
-      const normalizedBuffer = normalizeDocxForLibreOffice(fontAdjustedBuffer);
+      const normalizedBuffer = normalizeDocxForLibreOffice(buffer);
       await fs.writeFile(docxPath, normalizedBuffer);
 
       await execFileAsync(

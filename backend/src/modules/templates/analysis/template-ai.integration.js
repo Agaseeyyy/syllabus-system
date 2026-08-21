@@ -2,7 +2,6 @@ const { AppError } = require('../../../shared/utils/AppError');
 const { generateText } = require('ai');
 const { getVercelModel } = require('../../ai/llm/client');
 const { SYSTEM_PROMPT, buildTemplateAnalysisPrompt } = require('./prompt');
-const { normalizeClassification } = require('./normalize-classification');
 const { enrichClassification } = require('./enrich-classification');
 const { withStructureRenderingMetadata } = require('../structure/rendering');
 
@@ -51,11 +50,9 @@ async function analyzeTemplateStructure(semanticStructure) {
     );
   }
 
-  const normalized = withStructureRenderingMetadata(
-    enrichClassification(normalizeClassification(parsed), semanticStructure)
+  return withStructureRenderingMetadata(
+    enrichClassification(parsed, semanticStructure)
   );
-
-  return normalized;
 }
 
 module.exports = {
