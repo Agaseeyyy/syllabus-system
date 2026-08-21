@@ -169,12 +169,24 @@ function findParagraphByIndex(doc, targetIdx) {
 
 function setParagraphContent(p, paragraphsData) {
   if (!p || !paragraphsData) return;
+  var originalText = p.GetText ? p.GetText() : "";
+  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\.\t\s\-]+?:\s*)/i);
+  var prefix = colonMatch ? colonMatch[1] : "";
+
   if (p.RemoveAllElements) {
     p.RemoveAllElements();
   }
+
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
     var pData = paragraphsData[pIdx];
     var targetP = pIdx === 0 ? p : Api.CreateParagraph();
+
+    if (pIdx === 0 && prefix) {
+      var prefixRun = Api.CreateRun();
+      prefixRun.AddText(prefix);
+      if (targetP && targetP.AddElement) targetP.AddElement(prefixRun);
+    }
+
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
       var run = Api.CreateRun();
@@ -190,16 +202,27 @@ function setParagraphContent(p, paragraphsData) {
 
 function setCellContent(cell, paragraphsData) {
   if (!cell || !paragraphsData) return;
-  var content = cell.GetContent ? cell.GetContent() : cell;
+  var content = cell.GetContent ? cell.GetContent() : null;
+  if (content && content.GetElementsCount) {
+    for (var i = 0; i < content.GetElementsCount(); i++) {
+      var p = content.GetElement(i);
+      if (p && p.RemoveAllElements) p.RemoveAllElements();
+    }
+  }
+
   var firstP = content && content.GetElement ? content.GetElement(0) : (cell.GetParagraph ? cell.GetParagraph(0) : null);
-  if (firstP && firstP.RemoveAllElements) {
-    firstP.RemoveAllElements();
+  if (!firstP && cell.AddElement) {
+    firstP = Api.CreateParagraph();
+    cell.AddElement(firstP);
   }
 
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
     var pData = paragraphsData[pIdx];
-    var targetP = pIdx === 0 ? firstP : Api.CreateParagraph();
-    if (pIdx > 0 && cell.AddElement) cell.AddElement(targetP);
+    var targetP = (content && pIdx < content.GetElementsCount()) ? content.GetElement(pIdx) : null;
+    if (!targetP) {
+      targetP = Api.CreateParagraph();
+      if (cell.AddElement) cell.AddElement(targetP);
+    }
 
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
@@ -237,7 +260,7 @@ function setCellContent(cell, paragraphsData) {
 
   // 1.5 Direct Table Cell Variable Updates (Course Information, Signatures, etc.)
   for (const cellVar of tableCellVariables) {
-    const { tableIndex, rowIndex, cellIndex, paragraphs } = cellVar;
+    const { tableIndex, rowIndex, cellIndex, cellEndIndex, paragraphs } = cellVar;
     lines.push(`
 (function() {
   var tbl = findTableByIndex(oDocument, ${tableIndex});
@@ -245,8 +268,15 @@ function setCellContent(cell, paragraphsData) {
   var row = tbl.GetRow(${rowIndex});
   if (!row) return;
   var cell = row.GetCell(${cellIndex});
-  if (!cell) return;
-  setCellContent(cell, ${JSON.stringify(paragraphs)});
+  if (cell) {
+    setCellContent(cell, ${JSON.stringify(paragraphs)});
+  }
+  ${Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex ? `
+  for (var c = ${cellIndex + 1}; c <= ${cellEndIndex}; c++) {
+    var extraCell = row.GetCell(c);
+    if (extraCell) setCellContent(extraCell, [[{ text: "" }]]);
+  }
+  ` : ""}
 })();
 `);
   }
@@ -260,21 +290,40 @@ function setCellContent(cell, paragraphsData) {
   if (!tbl) return;
 
   var currentRows = tbl.GetRowsCount();
-  for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
-    var row = tbl.GetRow(r);
-    if (row && row.Remove) {
-      row.Remove();
+  var rowPayloads = ${JSON.stringify(rows)};
+
+  if (rowPayloads.length === 0) {
+    for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
+      var row = tbl.GetRow(r);
+      if (row && row.Remove) row.Remove();
     }
+    return;
   }
 
-  var rowPayloads = ${JSON.stringify(rows)};
+  // Remove excess rows beyond prototype row
+  for (var r = currentRows - 1; r > ${startRowIndex}; r--) {
+    var row = tbl.GetRow(r);
+    if (row && row.Remove) row.Remove();
+  }
+
+  var protoRow = tbl.GetRow(${startRowIndex});
+
   for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
     var rowInfo = rowPayloads[rIdx];
-    var newRow = tbl.AddRow(true);
+    var targetRow = rIdx === 0 && protoRow ? protoRow : tbl.AddRow(true);
+    if (!targetRow) continue;
+
+    // Blank all existing cells in the row first
+    var cellCount = targetRow.GetCellsCount ? targetRow.GetCellsCount() : 0;
+    for (var cIdx = 0; cIdx < cellCount; cIdx++) {
+      var c = targetRow.GetCell(cIdx);
+      if (c) setCellContent(c, [[{ text: "" }]]);
+    }
+
     if (rowInfo && rowInfo.cells) {
       for (var c = 0; c < rowInfo.cells.length; c++) {
         var cellData = rowInfo.cells[c];
-        var cell = newRow.GetCell(cellData.colIdx);
+        var cell = targetRow.GetCell(cellData.colIdx);
         if (cell && cellData.paragraphs) {
           setCellContent(cell, cellData.paragraphs);
         }
@@ -400,6 +449,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
             tableIndex: tableBlockIndex(sourceBlockId),
             rowIndex: v.source.rowIndex,
             cellIndex: v.source.cellIndex,
+            cellEndIndex: v.source.cellEndIndex,
             paragraphs: parseHtmlToParagraphs(userValue),
           });
         }
@@ -420,6 +470,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
             tableIndex: tableBlockIndex(sourceBlockId),
             rowIndex: lf.source.rowIndex,
             cellIndex: lf.source.cellIndex,
+            cellEndIndex: lf.source.cellEndIndex,
             paragraphs: parseHtmlToParagraphs(userValue),
           });
         }

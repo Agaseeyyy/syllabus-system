@@ -75,6 +75,7 @@ function enrichClassification(result, semanticStructure) {
   // 3. Attach coordinates and defaults
   correctTemplateRowIndices(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
+  addMissedParagraphVariables(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
 
   return result;
@@ -184,6 +185,15 @@ function correctTemplateRowIndices(result, semanticStructure) {
   }
 }
 
+function cleanFormLabel(raw) {
+  return String(raw ?? "")
+    .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "") // strip leading "A.", "B.", "I.", "1."
+    .replace(/[\t\r\n]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/:+$/, "")
+    .trim();
+}
+
 function addMissedTableVariables(result, semanticStructure) {
   const loopTables = new Set(
     (result.loops ?? []).map((l) => l.source?.tableBlockId).filter(Boolean),
@@ -197,7 +207,7 @@ function addMissedTableVariables(result, semanticStructure) {
   );
 
   const additions = [];
-  const addVariable = (label, blockId, rowIndex, cellIndex) => {
+  const addVariable = (label, blockId, rowIndex, cellIndex, cellEndIndex) => {
     const key = `${blockId}:${rowIndex}:${cellIndex}`;
     if (existingSources.has(key)) return;
     existingSources.add(key);
@@ -212,7 +222,14 @@ function addMissedTableVariables(result, semanticStructure) {
       label,
       locked: false,
       richText: true,
-      source: { blockId, rowIndex, cellIndex },
+      source: {
+        blockId,
+        rowIndex,
+        cellIndex,
+        ...(Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex
+          ? { cellEndIndex }
+          : {}),
+      },
       reason: "Detected label/value cell in form table.",
     });
   };
@@ -237,14 +254,80 @@ function addMissedTableVariables(result, semanticStructure) {
       if (colonIndex <= 0) continue;
 
       const labelCell = nonEmpty[colonIndex - 1];
-      const label = labelCell.text.replace(/:+$/, "").trim();
-      if (!label || label.length > 60) continue;
+      const rawLabel = labelCell.text;
+      const cleanLabel = cleanFormLabel(rawLabel);
+      if (!cleanLabel || cleanLabel.length > 60) continue;
 
       const valueCells = nonEmpty.slice(colonIndex + 1).filter((c) => c.text !== ":");
       if (valueCells.length > 0) {
-        addVariable(label, section.blockId, rowIndex, valueCells[0].index);
+        const cellIndex = valueCells[0].index;
+        const cellEndIndex = valueCells[valueCells.length - 1].index;
+        addVariable(
+          cleanLabel,
+          section.blockId,
+          rowIndex,
+          cellIndex,
+          cellEndIndex > cellIndex ? cellEndIndex : undefined,
+        );
+      } else {
+        // Subsequent row block (e.g. Course Description)
+        const nextRow = rows[rowIndex + 1];
+        if (Array.isArray(nextRow)) {
+          const nextNonEmpty = nextRow
+            .map((cell, index) => ({ text: String(cell ?? "").trim(), index }))
+            .filter((cell) => cell.text.length > 0);
+          if (nextNonEmpty.length === 1 && nextNonEmpty[0].text.length > 20) {
+            addVariable(cleanLabel, section.blockId, rowIndex + 1, nextNonEmpty[0].index, undefined);
+          }
+        }
       }
     }
+  }
+
+  if (additions.length > 0) {
+    result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+function addMissedParagraphVariables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const firstTable = sections.find((s) => s.type === "table");
+  const firstTablePos = firstTable ? firstTable.position : Infinity;
+
+  const existingSources = new Set(
+    (result.variables ?? [])
+      .map((v) => v.source?.blockId)
+      .filter(Boolean),
+  );
+
+  const additions = [];
+  for (const section of sections) {
+    if (section.type !== "paragraph") continue;
+    if (section.position >= firstTablePos) break;
+    if (existingSources.has(section.blockId)) continue;
+
+    const text = String(section.fullText ?? "").trim();
+    const match = text.match(/^([A-Z0-9IVXLCDM\.\t\s\-]+?)\s*:\s+(.+)$/i);
+    if (!match) continue;
+
+    const rawLabel = match[1].trim();
+    const cleanLabel = cleanFormLabel(rawLabel);
+    if (!cleanLabel || cleanLabel.length > 50) continue;
+
+    const name = uniqueFieldName(
+      [...(result.variables ?? []), ...additions].map((v) => v.name),
+      normalizeName(cleanLabel),
+    );
+
+    existingSources.add(section.blockId);
+    additions.push({
+      name,
+      label: cleanLabel,
+      locked: false,
+      richText: true,
+      source: { blockId: section.blockId },
+      reason: "Detected inline label:value paragraph.",
+    });
   }
 
   if (additions.length > 0) {

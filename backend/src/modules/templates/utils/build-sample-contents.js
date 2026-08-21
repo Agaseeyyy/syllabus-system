@@ -49,6 +49,47 @@ function readableName(name) {
 function sampleTextForField(name, label, index = 0) {
   const key = normalizeKey(name);
   if (SAMPLE_VALUES[key]) return SAMPLE_VALUES[key];
+
+  // Heuristic keyword matching for standard syllabus fields
+  if (/course.*title|coursetitle|course_name|coursename/i.test(key)) {
+    return "Web Systems and Technologies";
+  }
+  if (/course.*code|coursecode/i.test(key)) {
+    return "ITEC 321";
+  }
+  if (/course.*desc|coursedescription/i.test(key)) {
+    return "This course provides a comprehensive dive into building data-driven, full-stack web applications, server architecture, templating, and relational database management.";
+  }
+  if (/course.*outcome|courseoutcome|co[s]?\b/i.test(key)) {
+    return "CO1: Demonstrate understanding of full-stack web concepts.\nCO2: Build and deploy server-side architectures.\nCO3: Integrate relational database schemas.";
+  }
+  if (/program|degreeprogram/i.test(key)) {
+    return "Bachelor of Science in Information Technology";
+  }
+  if (/credit|unit/i.test(key)) {
+    return "3.0";
+  }
+  if (/contact.*hour|lec.*lab|hours/i.test(key)) {
+    return "Lec: 2 hrs/week  Lab: 3 hrs/week";
+  }
+  if (/prereq|pre.*req|coreq|co.*req/i.test(key)) {
+    return "ITEC 211 (Object-Oriented Programming)";
+  }
+  if (/consultation/i.test(key)) {
+    return "Wed & Fri (10:00 AM – 11:30 AM)";
+  }
+  if (/email/i.test(key)) {
+    return "faculty@cspc.edu.ph";
+  }
+  if (/instructor|faculty|teacher|professor|preparedby|reviewedby|approvedby/i.test(key)) {
+    return "Engr. John Doe, M.Eng.";
+  }
+  if (/semester|schoolyear|academic.*year/i.test(key)) {
+    return "2nd Semester S/Y 2025 – 2026";
+  }
+  if (/sdg/i.test(key)) {
+    return "SDG 4: Quality Education, SDG 9: Industry, Innovation, and Infrastructure";
+  }
   if (key === "week" || key.includes("weeknumber") || key === "duration") {
     return `Week ${index + 1}`;
   }
@@ -59,8 +100,11 @@ function sampleTextForField(name, label, index = 0) {
   ) {
     return `2025-06-${String((index % 28) + 1).padStart(2, "0")}`;
   }
-  const base = `Sample ${label ?? readableName(name)}`;
-  return index > 0 ? `${base} ${index + 1}` : base;
+
+  const cleanLabel = String(label ?? readableName(name))
+    .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "")
+    .trim();
+  return index > 0 ? `${cleanLabel} ${index + 1}` : cleanLabel;
 }
 
 function buildSampleLoopRows(loop, lockedValue, defaultValue) {
