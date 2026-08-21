@@ -92,7 +92,7 @@ function isAiEnabledVariable(variable) {
 }
 
 function isAiEnabledLoop(loop) {
-  return Boolean(loop && loop.aiConfig?.enabled !== false);
+  return Boolean(loop && !loop.locked && loop.aiConfig?.enabled !== false);
 }
 
 function editableVariableNames(structure) {

@@ -58,7 +58,7 @@ function classifyKeysToChunks(keys, structure) {
   const covered = new Set(chunks.flatMap((c) => c.keys));
   const remaining = allKeys.filter((k) => !covered.has(k));
   if (remaining.length) {
-    if (chunks.length) chunks[chunks.length - 1].keys.push(...remaining);
+    if (chunks.length) chunks.push({ name: "remaining", keys: remaining });
     else chunks.push({ name: "default", keys: remaining });
   }
   return chunks.filter((c) => c.keys.length);
@@ -92,7 +92,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     // Build prompt with accumulated context for uniformity
     const { getSyllabusPrompt } = require("./utils/prompts");
-    const syllabusPrompt = getSyllabusPrompt({
+    const syllabusPrompt = basePromptArgs.isRevision ? getRevisionPrompt(basePromptArgs) : getSyllabusPrompt({
       ...basePromptArgs,
       includeKeys: chunk.keys,
       contextSections: accumulatedContext,
@@ -107,7 +107,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       structure,
       schemaOptions: chunkSchemaOptions,
       tools,
-      maxTokens: chunkTokens,
+      maxTokens: Math.min(chunkTokens, 16000),
     });
     // Merge and accumulate
     mergedResult = { ...mergedResult, ...result };
@@ -315,6 +315,8 @@ async function runSyllabusSuggestion({
       courseDescription: effectiveCourseDescription,
       currentContents,
       instruction,
+      oldSyllabusContents: revisionBaseContents || currentContents,
+      isRevision: !!revisionBaseContents,
     };
     const llmModel = getVercelModel({});
     const chunkedResult = await generateFullChunked({

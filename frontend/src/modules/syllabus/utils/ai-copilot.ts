@@ -90,37 +90,10 @@ export function getDraftLandingSectionIndex(
 ): number {
   if (sections.length === 0) return 0;
 
-  const excluded = new Set<number>();
-  sections.forEach((s, i) => {
-    if (isDraftLandingExcludedSection(s)) excluded.add(i);
-  });
-
-  const pick = (
-    predicate: (section: EditableSyllabusSection) => boolean,
-  ): number => {
-    const idx = sections.findIndex(
-      (s, i) => !excluded.has(i) && predicate(s),
-    );
-    return idx;
-  };
-
-  const contextOrder: CopilotContext[] = [
-    "framework",
-    "tlm",
-    "requirements",
-    "resources",
-  ];
-
-  for (const ctx of contextOrder) {
-    const idx = pick((s) => inferCopilotContext(s) === ctx);
-    if (idx !== -1) return idx;
+  for (const section of sections) {
+    if (isInlineAiCopilotSection(section)) return sections.indexOf(section);
   }
-
-  const aiIdx = pick((s) => isInlineAiCopilotSection(s));
-  if (aiIdx !== -1) return aiIdx;
-
-  const fallback = sections.findIndex((_, i) => !excluded.has(i));
-  return fallback !== -1 ? fallback : 0;
+  return 0;
 }
 
 function hasAny(value: string, keywords: string[]) {
