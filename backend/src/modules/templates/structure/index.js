@@ -15,15 +15,11 @@ const {
   prefillSelectedProgramOutcomesInContents,
 } = require("./program-outcomes");
 const {
-  extractTemplateStructure,
-} = require("./structure-extractor");
-const {
   validateTemplateData,
 } = require("./validator");
 
 module.exports = {
   applyCourseMetadataToContents,
-  extractTemplateStructure,
   getEditableContentFields,
   initializeSyllabusContent,
   isTemplateControlField,

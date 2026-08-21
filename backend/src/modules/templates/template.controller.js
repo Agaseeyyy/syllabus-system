@@ -211,30 +211,6 @@ async function compile(req, res, next) {
   }
 }
 
-/**
- * POST /:id/apply-tags
- * Apply AI classification to an existing template.
- * Updates the template structure based on classification.
- */
-async function applyTags(req, res, next) {
-  try {
-    const { id } = req.params;
-    const { classification } = req.body;
-
-    if (!classification || typeof classification !== "object") {
-      throw new AppError("Invalid classification data", 400);
-    }
-
-    const updated = await templateService.applyClassification(id, classification);
-
-    res.json({
-      message: "Tags applied successfully",
-      resource: updated,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
 async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
@@ -377,7 +353,6 @@ module.exports = {
   exportSyllabus,
   analyze,
   compile,
-  applyTags,
   previewTemplate,
   previewSample,
   downloadTemplate,
