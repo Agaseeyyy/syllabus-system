@@ -186,7 +186,10 @@ function setCellContent(cell, paragraphsData) {
 
   var currentRows = tbl.GetRowsCount();
   for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
-    tbl.RemoveRow(r);
+    var row = tbl.GetRow(r);
+    if (row && row.Remove) {
+      row.Remove();
+    }
   }
 
   var rowPayloads = ${JSON.stringify(rows)};
@@ -206,25 +209,6 @@ function setCellContent(cell, paragraphsData) {
 })();
 `);
   }
-
-  // 3. Cleanup redundant empty spacing paragraphs that cause unwanted blank pages
-  lines.push(`
-(function() {
-  function isBlankParagraph(p) {
-    if (!p || !p.GetClassType || p.GetClassType() !== "paragraph") return false;
-    var txt = (p.GetText ? p.GetText() : "").replace(/[\\s\\r\\n]/g, "");
-    return txt.length === 0;
-  }
-
-  var count = oDocument.GetElementsCount();
-  for (var i = count - 1; i >= 0; i--) {
-    var el = oDocument.GetElement(i);
-    if (isBlankParagraph(el) && el.Delete) {
-      el.Delete();
-    }
-  }
-})();
-`);
 
   lines.push(`builder.SaveFile("docx", "${outputPath}");`);
   lines.push(`builder.CloseFile();`);
@@ -288,6 +272,15 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
       if (!loop?.name) continue;
       const rowsData = data[loop.name];
       if (!Array.isArray(rowsData)) continue;
+
+      // Check if rowsData has any non-empty content
+      const hasContent = rowsData.some((rowItem) => {
+        if (!rowItem || typeof rowItem !== "object") return false;
+        return Object.values(rowItem).some(
+          (val) => val !== undefined && val !== null && String(val).trim() !== "",
+        );
+      });
+      if (!hasContent) continue;
 
       const tableIndex = tableBlockIndex(loop?.source?.tableBlockId ?? loop?.source?.tableIndex ?? 0);
       const startRowIndex = Number.isInteger(loop?.source?.templateRowIndex)
