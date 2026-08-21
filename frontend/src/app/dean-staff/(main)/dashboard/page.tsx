@@ -4,7 +4,7 @@ import DeanStaffDashboard from "@/modules/dashboard/components/dean-staff-dashbo
 import { getDeanStaffDashboard } from "@/modules/dashboard/data/get-dean-staff-dashboard";
 
 export const metadata: Metadata = {
-  title: "Dashboard | Dean's Staff",
+  title: "Dashboard | Dean Staff",
   description:
     "Dean staff print queue dashboard — track syllabi awaiting format & standards review.",
 };

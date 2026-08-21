@@ -10,8 +10,8 @@ import { getTemplateConfiguration } from "@/modules/templates/data/get-template-
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
 export const metadata: Metadata = {
-  title: "Templates | Program Chair",
-  description: "Browse and use syllabus templates",
+  title: "Template Library | Program Chair",
+  description: "Manage and use template libraries for syllabus formatting.",
 };
 
 export default async function Page({

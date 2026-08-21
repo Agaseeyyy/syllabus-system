@@ -5,8 +5,8 @@ import { getProgramChairCoursesForCreation } from "@/modules/courses/data/get-pr
 import { getTemplates } from "@/modules/templates/data/get-templates";
 
 export const metadata: Metadata = {
-  title: "Create Syllabus",
-  description: "Create a new syllabus using templates uploaded",
+  title: "Create Syllabus | Program Chair",
+  description: "Create a new syllabus from templates or from scratch.",
 };
 
 export default async function CreateSyllabusPage({

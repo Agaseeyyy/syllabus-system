@@ -10,8 +10,8 @@ import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getTemplateConfiguration } from "@/modules/templates/data/get-template-configuration";
 
 export const metadata: Metadata = {
-  title: "Template Library",
-  description: "Browse and pick a syllabus template to use.",
+  title: "Template Library | Instructor",
+  description: "Manage and use template libraries for syllabus formatting.",
 };
 
 export default async function Page({

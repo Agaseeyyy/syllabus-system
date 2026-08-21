@@ -5,7 +5,7 @@ import { getInstructorCoursesForCreation } from "@/modules/courses/data/get-inst
 import { getTemplates } from "@/modules/templates/data/get-templates";
 
 export const metadata: Metadata = {
-  title: "Create Syllabus",
+  title: "Create Syllabus | Instructor",
   description: "Create a new syllabus using templates uploaded",
 };
 

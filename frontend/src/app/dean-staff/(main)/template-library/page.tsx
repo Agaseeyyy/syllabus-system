@@ -10,8 +10,8 @@ import { getTemplateConfiguration } from "@/modules/templates/data/get-template-
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
 export const metadata: Metadata = {
-  title: "Template Library",
-  description: "Upload, configure, and manage syllabus templates.",
+  title: "Template Library | Dean Staff",
+  description: "Manage and use template libraries for syllabus formatting.",
 };
 
 export default async function Page({

@@ -4,8 +4,8 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 
 export const metadata: Metadata = {
-  title: "My Syllabi | Program Chair",
-  description: "Manage your syllabi",
+  title: "Syllabi List | Program Chair",
+  description: "View and manage all your course syllabi in one place.",
 };
 
 export default async function Page() {

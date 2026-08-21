@@ -13,8 +13,8 @@ import { FacultyManagementView } from "@/modules/dashboard/components/faculty-ma
 import { getFaculty } from "@/modules/dashboard/data/get-faculty";
 
 export const metadata: Metadata = {
-  title: "Faculty | Dean Staff",
-  description: "Manage faculty and assign roles",
+  title: "Faculty Management | Dean Staff",
+  description: "Manage faculty members, assignments, and progress.",
 };
 
 export default async function FacultyManagementPage() {

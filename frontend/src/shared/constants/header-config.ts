@@ -22,7 +22,7 @@ export const headerConfig: Record<
   },
   "/instructors/create-syllabus": {
     title: "Create Syllabus",
-    description: "Build a new syllabus from scratch or from a template.",
+    description: "Create a new syllabus from templates or from scratch.",
   },
   "/instructors/template-library": {
     title: "Template Library",
@@ -93,20 +93,20 @@ export const headerConfig: Record<
     description: "Manage and use template libraries for syllabus formatting.",
   },
   "/program-chair/template-library": {
-    title: "Templates",
-    description: "Browse and use syllabus templates",
+    title: "Template Library",
+    description: "Manage and use template libraries for syllabus formatting.",
   },
   "/program-chair/syllabi-list": {
-    title: "My Syllabi",
-    description: "Manage your syllabi",
+    title: "Syllabi List",
+    description: "View and manage all your course syllabi in one place.",
   },
   "/program-chair/syllabi-list/create-syllabus": {
     title: "Create Syllabus",
-    description: "Create a new syllabus using templates or from scratch",
+    description: "Create a new syllabus from templates or from scratch.",
   },
   "/dean-staff/faculty": {
-    title: "Faculty",
-    description: "Manage faculty and assign roles",
+    title: "Faculty Management",
+    description: "Manage faculty members, assignments, and progress.",
   },
   "/dean-staff/repository": {
     title: "Repository",
