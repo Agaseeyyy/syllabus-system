@@ -114,11 +114,25 @@ function tableBlockIndex(tableBlockId) {
   return 0;
 }
 
+function paragraphBlockIndex(pBlockId) {
+  if (typeof pBlockId === "number") return Math.max(0, pBlockId);
+  if (typeof pBlockId === "string") {
+    const match = pBlockId.match(/\d+$/);
+    if (match) return Math.max(0, parseInt(match[0], 10) - 1);
+  }
+  return 0;
+}
+
 /**
  * Builds the ONLYOFFICE .docbuilder script string.
  */
 function buildDocbuilderScript(templatePath, outputPath, options = {}) {
-  const { searchReplacements = [], tableCellVariables = [], tableLoops = [] } = options;
+  const {
+    searchReplacements = [],
+    paragraphVariables = [],
+    tableCellVariables = [],
+    tableLoops = [],
+  } = options;
   const lines = [];
 
   lines.push(`builder.OpenFile("${templatePath}");`);
@@ -136,6 +150,42 @@ function findTableByIndex(doc, targetIdx) {
     }
   }
   return null;
+}
+
+function findParagraphByIndex(doc, targetIdx) {
+  var current = 0;
+  for (var i = 0; i < doc.GetElementsCount(); i++) {
+    var el = doc.GetElement(i);
+    if (el.GetClassType && el.GetClassType() === "paragraph") {
+      var text = el.GetText ? el.GetText() : "";
+      if (text.trim().length > 0) {
+        if (current === targetIdx) return el;
+        current++;
+      }
+    }
+  }
+  return null;
+}
+
+function setParagraphContent(p, paragraphsData) {
+  if (!p || !paragraphsData) return;
+  if (p.RemoveAllElements) {
+    p.RemoveAllElements();
+  }
+  for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
+    var pData = paragraphsData[pIdx];
+    var targetP = pIdx === 0 ? p : Api.CreateParagraph();
+    for (var rIdx = 0; rIdx < pData.length; rIdx++) {
+      var rData = pData[rIdx];
+      var run = Api.CreateRun();
+      if (rData.bold) run.SetBold(true);
+      if (rData.italic) run.SetItalic(true);
+      if (rData.underline) run.SetUnderline(true);
+      if (rData.strikeout) run.SetStrikeout(true);
+      run.AddText(rData.text || "");
+      if (targetP && targetP.AddElement) targetP.AddElement(run);
+    }
+  }
 }
 
 function setCellContent(cell, paragraphsData) {
@@ -171,6 +221,18 @@ function setCellContent(cell, paragraphsData) {
     const cleanSearch = JSON.stringify(String(search));
     const cleanReplace = JSON.stringify(String(replace));
     lines.push(`oDocument.SearchAndReplace({ searchString: ${cleanSearch}, replaceString: ${cleanReplace}, matchCase: false });`);
+  }
+
+  // 1.2 Direct Paragraph Variable Updates
+  for (const pVar of paragraphVariables) {
+    const { paragraphIndex, paragraphs } = pVar;
+    lines.push(`
+(function() {
+  var p = findParagraphByIndex(oDocument, ${paragraphIndex});
+  if (!p) return;
+  setParagraphContent(p, ${JSON.stringify(paragraphs)});
+})();
+`);
   }
 
   // 1.5 Direct Table Cell Variable Updates (Course Information, Signatures, etc.)
@@ -237,9 +299,23 @@ function setCellContent(cell, paragraphsData) {
  * @param {Object} structure - Template structure schema (variables, loops, lockedFields)
  * @returns {Promise<{ buffer: Buffer }>}
  */
-async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
+async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
   if (!templatePath) {
     throw new AppError("Template path is required for document generation", 400);
+  }
+
+  let structure = {};
+  let data = {};
+
+  if (arg2 && (arg2.variables || arg2.loops || arg2.lockedFields)) {
+    structure = arg2;
+    data = arg3 || {};
+  } else if (arg3 && (arg3.variables || arg3.loops || arg3.lockedFields)) {
+    structure = arg3;
+    data = arg2 || {};
+  } else {
+    data = arg2 || {};
+    structure = arg3 || {};
   }
 
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-docbuilder-"));
@@ -248,6 +324,8 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
 
   try {
     const searchReplacements = [];
+    const paragraphVariables = [];
+    const tableCellVariables = [];
     const tableLoops = [];
 
     // Collect search replacements from variables
@@ -280,8 +358,34 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
       }
     }
 
+    // Collect paragraph variables
+    for (const v of structure.variables || []) {
+      const userValue = data[v.name] ?? v.defaultValue;
+      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+        const sourceBlockId = v.source?.blockId;
+        if (sourceBlockId && String(sourceBlockId).startsWith("p_")) {
+          paragraphVariables.push({
+            paragraphIndex: paragraphBlockIndex(sourceBlockId),
+            paragraphs: parseHtmlToParagraphs(userValue),
+          });
+        }
+      }
+    }
+
+    for (const lf of structure.lockedFields || []) {
+      const userValue = data[lf.name] ?? lf.value;
+      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+        const sourceBlockId = lf.source?.blockId;
+        if (sourceBlockId && String(sourceBlockId).startsWith("p_")) {
+          paragraphVariables.push({
+            paragraphIndex: paragraphBlockIndex(sourceBlockId),
+            paragraphs: parseHtmlToParagraphs(userValue),
+          });
+        }
+      }
+    }
+
     // Collect table cell variables (Course Information, Signatures, etc.)
-    const tableCellVariables = [];
     for (const v of structure.variables || []) {
       const userValue = data[v.name] ?? v.defaultValue;
       if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
@@ -389,6 +493,7 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
 
     const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
       searchReplacements,
+      paragraphVariables,
       tableCellVariables,
       tableLoops,
     });

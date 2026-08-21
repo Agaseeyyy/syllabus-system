@@ -236,6 +236,24 @@ async function previewCompiledTemplate(
   { structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
+  const structure = hasTemplateStructure(clientStructure)
+    ? clientStructure
+    : hasTemplateStructure(template.structure)
+      ? template.structure
+      : null;
+
+  if (structure) {
+    const { buffer } = await generateTemplateDocument(
+      id,
+      buildSampleContents(structure, template.lockedFields ?? {}),
+      { structure },
+    );
+    return {
+      buffer: await convertDocxBufferToPdf(buffer),
+      filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
+    };
+  }
+
   const filePath = template.originalPath || getTemplateActivePath(template);
   if (!filePath) {
     throw new AppError("Template has no associated file path", 404);
