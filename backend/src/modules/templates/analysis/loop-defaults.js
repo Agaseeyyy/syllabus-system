@@ -138,7 +138,7 @@ function defaultRowsForListLoop(loop, semanticStructure) {
   if (group?.items?.length) {
     const rows = group.items
       .map((item) => ({
-        [fieldName]: defaultSectionValue(item),
+        [fieldName]: defaultListSectionValue(item),
       }))
       .filter((row) => row[fieldName]);
     if (rows.some((row) => isHtml(row[fieldName]))) {
@@ -150,7 +150,7 @@ function defaultRowsForListLoop(loop, semanticStructure) {
   const rows = sections
     .slice(startIndex, endIndex + 1)
     .map((section) => ({
-      [fieldName]: defaultSectionValue(section),
+      [fieldName]: defaultListSectionValue(section),
     }))
     .filter((row) => row[fieldName]);
   if (rows.some((row) => isHtml(row[fieldName]))) {
@@ -170,7 +170,7 @@ function buildNestedListRows(sections, fieldName) {
   const stack = [];
 
   for (const section of listSections) {
-    const text = defaultSectionValue(section);
+    const text = defaultListSectionValue(section);
     if (!text) continue;
 
     const level = getListItemLevel(section);
@@ -214,6 +214,78 @@ function defaultSectionValue(section) {
   return cleanupLockedText(section.fullText ?? section.text);
 }
 
+function defaultListSectionValue(section) {
+  const raw = isHtml(section.fullHtml)
+    ? section.fullHtml
+    : cleanupLockedText(section.fullText ?? section.text);
+  return cleanListLoopValue(raw);
+}
+
+function stripLeadingListMarker(text) {
+  if (typeof text !== "string") return text;
+  return text
+    .replace(
+      /^\s*(?:(?:\d+(?:\.\d+)*|[a-zA-Z]|[ivxIVX]+)[\.\)]|\((?:\d+(?:\.\d+)*|[a-zA-Z]|[ivxIVX]+)\))\s+/,
+      "",
+    )
+    .replace(
+      /^\s*[\u2022\u2023\u25E6\u2043\u2219\u25CF\u25CB\u25A0\u25A1\-\*]\s+/,
+      "",
+    )
+    .trim();
+}
+
+function cleanListLoopValue(raw) {
+  if (typeof raw !== "string") return raw;
+  let val = raw.trim();
+  if (!val) return "";
+
+  // 1. Unwrap outer <ol><li>...</li></ol> or <ul><li>...</li></ul>
+  const listMatch = val.match(
+    /^<(?:ol|ul)[^>]*>\s*<li[^>]*>([\s\S]*?)<\/li>\s*<\/(?:ol|ul)>$/i,
+  );
+  if (listMatch) {
+    val = listMatch[1].trim();
+  } else {
+    const liMatch = val.match(/^<li[^>]*>([\s\S]*?)<\/li>$/i);
+    if (liMatch) {
+      val = liMatch[1].trim();
+    }
+  }
+
+  // 2. If wrapped in <p>...</p>, extract inner or strip leading marker inside <p>
+  const pMatch = val.match(/^<p(?:\s+[^>]*)?>([\s\S]*?)<\/p>$/i);
+  if (pMatch) {
+    const inner = pMatch[1];
+    const strippedInner = stripLeadingListMarker(inner);
+    const pTagMatch = val.match(/^<p(\s+[^>]*)?>/i);
+    const pAttrs = pTagMatch && pTagMatch[1] ? pTagMatch[1] : "";
+    if (/<[a-z][\s\S]*>/i.test(strippedInner) || pAttrs) {
+      val = `<p${pAttrs}>${strippedInner}</p>`;
+    } else {
+      val = unescapeHtmlEntities(strippedInner);
+    }
+  } else {
+    val = stripLeadingListMarker(val);
+    if (!/<[a-z][\s\S]*>/i.test(val)) {
+      val = unescapeHtmlEntities(val);
+    }
+  }
+
+  return val;
+}
+
+function unescapeHtmlEntities(str) {
+  if (typeof str !== "string") return str;
+  return str
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
 function isHtml(value) {
   return typeof value === "string" && /<[a-z][\s\S]*>/i.test(value);
 }
@@ -234,4 +306,6 @@ function getListItemLevel(section) {
 
 module.exports = {
   hydrateLoopDefaults,
+  cleanListLoopValue,
+  stripLeadingListMarker,
 };

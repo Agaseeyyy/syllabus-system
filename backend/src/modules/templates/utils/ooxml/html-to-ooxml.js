@@ -63,6 +63,19 @@ function htmlToRawXml(html, options = {}) {
     return { _type: 'richTextRuns', xml: runs.join('') };
   }
 
+  // Single list with a single <li> (e.g. <ol><li>...</li></ol> or <ul><li>...</li></ul>):
+  // When inside a single-item list or when wrapped by Tiptap/extractHtml, unwrapping the single <li>
+  // avoids creating a whole new paragraph with duplicate numbering when inserted into a host list item.
+  const isSingleListItem =
+    children.length === 1 &&
+    ['ol', 'ul'].includes(children[0].name?.toLowerCase()) &&
+    $('li', children[0]).length === 1;
+  if (isSingleListItem) {
+    const liEl = $('li', children[0])[0];
+    const runs = inlineNodesToOoxml($, liEl);
+    return { _type: 'richTextRuns', xml: runs.join('') };
+  }
+
   // Multi-block — build full <w:p> nodes and replace the containing paragraph
   const xmlParts = [];
   children.forEach((el) => {
