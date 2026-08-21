@@ -318,7 +318,22 @@ async function previewCompiledTemplate(
     throw new AppError("Template has no associated file path", 404);
   }
 
-  const sourcePath = path.resolve(filePath);
+  function resolveTemplateFilePath(p) {
+    if (!p) return null;
+    const candidates = [
+      path.resolve(p),
+      path.resolve(process.cwd(), p),
+      path.resolve(process.cwd(), "backend", p),
+      path.resolve(__dirname, "../../../", p),
+      path.resolve(__dirname, "../../../../", p),
+    ];
+    for (const c of candidates) {
+      if (fs.existsSync(c)) return c;
+    }
+    return path.resolve(p);
+  }
+
+  const sourcePath = resolveTemplateFilePath(filePath);
   const rawBuffer = fs.readFileSync(sourcePath);
   const pdfBuffer = await convertDocxBufferToPdf(rawBuffer);
 

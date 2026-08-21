@@ -257,11 +257,22 @@ async function previewTemplate(req, res, next) {
         ? template.originalPath || template.path
         : template.path || template.originalPath;
 
-    if (!filePath) {
-      throw new AppError("Template has no associated file", 404);
+    function resolveTemplateFilePath(p) {
+      if (!p) return null;
+      const candidates = [
+        path.resolve(p),
+        path.resolve(process.cwd(), p),
+        path.resolve(process.cwd(), "backend", p),
+        path.resolve(__dirname, "../../..", p),
+        path.resolve(__dirname, "../../../..", p),
+      ];
+      for (const c of candidates) {
+        if (fs.existsSync(c)) return c;
+      }
+      return path.resolve(p);
     }
 
-    const absolutePath = path.resolve(filePath);
+    const absolutePath = resolveTemplateFilePath(filePath);
 
     if (!fs.existsSync(absolutePath)) {
       throw new AppError("Template file not found on disk", 404);
