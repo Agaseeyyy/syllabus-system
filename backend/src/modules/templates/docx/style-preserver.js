@@ -24,8 +24,6 @@ function preserveTemplateTableStylesUnsafe(buffer, sourcePath, structure) {
 
   const sourceContent = fs.readFileSync(sourcePath, "binary");
   const sourceXml = readDocumentXml(sourceContent);
-  const stylesXml = readStylesXml(sourceContent);
-  const tableStyleFills = extractTableStyleFills(stylesXml);
   const outputZip = new PizZip(buffer);
   const outputFile = outputZip.files["word/document.xml"];
   if (!sourceXml || !outputFile) return buffer;
@@ -56,7 +54,7 @@ function preserveTemplateTableStylesUnsafe(buffer, sourcePath, structure) {
     let styledTable = outputTable;
     for (const loop of loops) {
       if (sourceTable) {
-        styledTable = applyLoopRowStyles(sourceTable, styledTable, loop, tableStyleFills);
+        styledTable = applyLoopRowStyles(sourceTable, styledTable, loop);
       }
     }
 
@@ -73,40 +71,11 @@ function readDocumentXml(content) {
   return zip.files["word/document.xml"]?.asText();
 }
 
-function readStylesXml(content) {
-  const zip = new PizZip(content);
-  return zip.files["word/styles.xml"]?.asText();
-}
-
-function extractTableStyleFills(stylesXml) {
-  const fills = new Map();
-  if (!stylesXml) return fills;
-
-  const styleRegex =
-    /<w:style\b[^>]*\btype="table"[^>]*\bstyleId="([^"]+)"[^>]*>([\s\S]*?)<\/w:style>/g;
-  for (const match of stylesXml.matchAll(styleRegex)) {
-    const styleId = match[1];
-    const body = match[2];
-    const band1Fill = body.match(
-      /<w:tblStylePr\b[^>]*w:type="band1Horz"[\s\S]*?<w:shd\b[^>]*w:fill="([^"]+)"/,
-    )?.[1];
-    const tcPrFill = body.match(
-      /<w:tcPr\b[\s\S]*?<w:shd\b[^>]*w:fill="([^"]+)"/,
-    )?.[1];
-    const fill = band1Fill || tcPrFill;
-    if (fill && !isWhiteFill(fill)) {
-      fills.set(styleId, fill.toUpperCase());
-    }
-  }
-
-  return fills;
-}
-
 function tableBlockIndex(blockId) {
   return Math.max(0, Number.parseInt(String(blockId).replace("tbl_", ""), 10) - 1);
 }
 
-function applyLoopRowStyles(sourceTableXml, outputTableXml, loop, tableStyleFills) {
+function applyLoopRowStyles(sourceTableXml, outputTableXml, loop) {
   const sourceRows = extractRows(sourceTableXml);
   const outputRows = extractRows(outputTableXml);
   const rowIndex = loop.source.templateRowIndex;
@@ -121,11 +90,8 @@ function applyLoopRowStyles(sourceTableXml, outputTableXml, loop, tableStyleFill
     return outputTableXml;
   }
 
-  const tableStyleId = sourceTableXml.match(/<w:tblStyle\b[^>]*w:val="([^"]+)"/)?.[1];
-  const tableStyleFill = tableStyleFills?.get(tableStyleId);
-
   const rowFills = isRepeatRowLoop(loop, outputRows, rowIndex)
-    ? getLoopRowFills(styleRows, tableStyleFill)
+    ? getLoopRowFills(styleRows)
     : [];
   const nextRows = [...outputRows];
   const startIndex = rowIndex;
@@ -172,16 +138,12 @@ function applyRowStyle(styleRowXml, targetRowXml, options = {}) {
   return nextRow;
 }
 
-function getLoopRowFills(rows, tableStyleFill) {
-  const fills = rows.map((row) => getDominantRowFill(row, tableStyleFill));
+function getLoopRowFills(rows) {
+  const fills = rows.map((row) => getDominantRowFill(row));
   const uniqueFills = [...new Set(fills)];
 
-  if (uniqueFills.length > 1) {
+  if (uniqueFills.length > 1 && uniqueFills.some((f) => !isWhiteFill(f))) {
     return fills;
-  }
-
-  if (uniqueFills.length === 1 && !isWhiteFill(uniqueFills[0])) {
-    return [uniqueFills[0], "FFFFFF"];
   }
 
   return [];
@@ -205,21 +167,17 @@ function isWhiteFill(fill) {
   );
 }
 
-function getDominantRowFill(rowXml, tableStyleFill) {
+function getDominantRowFill(rowXml) {
   const cells = extractCells(rowXml);
   const fills = cells.map((cell) => {
     const match = cell.match(/<w:tcPr\b[\s\S]*?<w:shd\b[^>]*w:fill="([^"]+)"/);
-    if (!match) {
-      return tableStyleFill ?? "FFFFFF";
-    }
+    if (!match) return "FFFFFF";
     const fill = match[1].toUpperCase();
-    if (fill === "AUTO" || fill === "NONE") {
-      return "FFFFFF";
-    }
+    if (isWhiteFill(fill)) return "FFFFFF";
     return fill;
   });
 
-  if (fills.length === 0) return tableStyleFill ?? "FFFFFF";
+  if (fills.length === 0) return "FFFFFF";
 
   const counts = new Map();
   for (const fill of fills) {
