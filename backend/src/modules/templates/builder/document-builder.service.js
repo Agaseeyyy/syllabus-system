@@ -101,13 +101,15 @@ function parseHtmlToParagraphs(html) {
 }
 
 /**
- * Extracts table index from a table block ID (e.g. "tbl_2" -> 2).
+ * Extracts table index from a table block ID (e.g. "tbl_1" -> 0, "tbl_2" -> 1).
+ * In semantic-extractor.js, table IDs are 1-indexed ("tbl_1", "tbl_2"...),
+ * while ONLYOFFICE table elements are 0-indexed.
  */
 function tableBlockIndex(tableBlockId) {
-  if (typeof tableBlockId === "number") return tableBlockId;
+  if (typeof tableBlockId === "number") return Math.max(0, tableBlockId);
   if (typeof tableBlockId === "string") {
     const match = tableBlockId.match(/\d+$/);
-    if (match) return parseInt(match[0], 10);
+    if (match) return Math.max(0, parseInt(match[0], 10) - 1);
   }
   return 0;
 }
@@ -138,13 +140,13 @@ function findTableByIndex(doc, targetIdx) {
 
 function setCellContent(cell, paragraphsData) {
   if (!cell || !paragraphsData) return;
-  var content = cell.GetContent();
-  var firstP = content.GetElement(0);
-  if (!firstP) {
-    firstP = Api.CreateParagraph();
-    cell.AddElement(firstP);
-  } else {
-    firstP.RemoveAllElements();
+  var firstP = cell.GetContent().GetElement(0);
+  if (firstP) {
+    var runCount = firstP.GetElementsCount ? firstP.GetElementsCount() : 0;
+    for (var r = runCount - 1; r >= 0; r--) {
+      var child = firstP.GetElement(r);
+      if (child && child.Remove) child.Remove();
+    }
   }
 
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
@@ -189,19 +191,40 @@ function setCellContent(cell, paragraphsData) {
 
   var rowPayloads = ${JSON.stringify(rows)};
   for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
-    var rowData = rowPayloads[rIdx];
+    var rowInfo = rowPayloads[rIdx];
     var newRow = tbl.AddRow(true);
-    for (var cIdx = 0; cIdx < rowData.length; cIdx++) {
-      var cellParagraphs = rowData[cIdx];
-      var cell = newRow.GetCell(cIdx);
-      if (cell && cellParagraphs) {
-        setCellContent(cell, cellParagraphs);
+    if (rowInfo && rowInfo.cells) {
+      for (var c = 0; c < rowInfo.cells.length; c++) {
+        var cellData = rowInfo.cells[c];
+        var cell = newRow.GetCell(cellData.colIdx);
+        if (cell && cellData.paragraphs) {
+          setCellContent(cell, cellData.paragraphs);
+        }
       }
     }
   }
 })();
 `);
   }
+
+  // 3. Cleanup redundant empty spacing paragraphs that cause unwanted blank pages
+  lines.push(`
+(function() {
+  function isBlankParagraph(p) {
+    if (!p || !p.GetClassType || p.GetClassType() !== "paragraph") return false;
+    var txt = (p.GetText ? p.GetText() : "").replace(/[\\s\\r\\n]/g, "");
+    return txt.length === 0;
+  }
+
+  var count = oDocument.GetElementsCount();
+  for (var i = count - 1; i >= 0; i--) {
+    var el = oDocument.GetElement(i);
+    if (isBlankParagraph(el) && el.Delete) {
+      el.Delete();
+    }
+  }
+})();
+`);
 
   lines.push(`builder.SaveFile("docx", "${outputPath}");`);
   lines.push(`builder.CloseFile();`);
@@ -276,14 +299,34 @@ async function buildDocumentWithDocbuilder(templatePath, data, structure = {}) {
 
       for (const rowItem of rowsData) {
         if (!rowItem || typeof rowItem !== "object") continue;
-        const cellParagraphsList = [];
+        const cells = [];
 
-        for (const field of fields) {
-          const rawCellValue = rowItem[field.name] ?? "";
-          cellParagraphsList.push(parseHtmlToParagraphs(rawCellValue));
+        // Check if row is a merged CARE WEEK or special banner row
+        if (rowItem.show_care_week || rowItem.row_type === "care_week" || String(rowItem.course_contents).trim() === "CARE WEEK") {
+          cells.push({
+            colIdx: 0,
+            paragraphs: parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK"),
+          });
+          cells.push({
+            colIdx: 1,
+            paragraphs: parseHtmlToParagraphs("CARE WEEK"),
+          });
+        } else {
+          for (let fIdx = 0; fIdx < fields.length; fIdx++) {
+            const field = fields[fIdx];
+            if (!field?.name) continue;
+            if (field.name === "show_care_week" || field.name === "row_type") continue;
+
+            const colIdx = Number.isInteger(field.cellIndex) ? field.cellIndex : fIdx;
+            const rawCellValue = rowItem[field.name] ?? "";
+            cells.push({
+              colIdx,
+              paragraphs: parseHtmlToParagraphs(rawCellValue),
+            });
+          }
         }
 
-        formattedRows.push(cellParagraphsList);
+        formattedRows.push({ cells });
       }
 
       tableLoops.push({
