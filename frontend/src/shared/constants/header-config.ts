@@ -92,6 +92,22 @@ export const headerConfig: Record<
     title: "Template Library",
     description: "Manage and use template libraries for syllabus formatting.",
   },
+  "/program-chair/template-library": {
+    title: "Templates",
+    description: "Browse and use syllabus templates",
+  },
+  "/program-chair/syllabi-list": {
+    title: "My Syllabi",
+    description: "Manage your syllabi",
+  },
+  "/program-chair/syllabi-list/create-syllabus": {
+    title: "Create Syllabus",
+    description: "Create a new syllabus using templates or from scratch",
+  },
+  "/dean-staff/faculty": {
+    title: "Faculty",
+    description: "Manage faculty and assign roles",
+  },
   "/dean-staff/repository": {
     title: "Repository",
     description: "Browse and retrieve past syllabi records for accreditation and review.",
