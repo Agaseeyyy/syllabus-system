@@ -4,6 +4,7 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { AppError } = require("../../../shared/utils/AppError");
+const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
 
 const execFileAsync = promisify(execFile);
 const DOCBUILDER_PATH = "/usr/bin/onlyoffice-documentbuilder";
@@ -132,11 +133,20 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     paragraphVariables = [],
     tableCellVariables = [],
     tableLoops = [],
+    defaultFontFamily = "Arial",
   } = options;
   const lines = [];
 
   lines.push(`builder.OpenFile("${templatePath}");`);
   lines.push(`var oDocument = Api.GetDocument();`);
+  lines.push(`var allDocParagraphs = [];`);
+  lines.push(`for (var docPIdx = 0; docPIdx < oDocument.GetElementsCount(); docPIdx++) {`);
+  lines.push(`  var pEl = oDocument.GetElement(docPIdx);`);
+  lines.push(`  if (pEl.GetClassType && pEl.GetClassType() === "paragraph") {`);
+  lines.push(`    var t = pEl.GetText ? pEl.GetText() : "";`);
+  lines.push(`    if (t.trim().length > 0) allDocParagraphs.push(pEl);`);
+  lines.push(`  }`);
+  lines.push(`}`);
 
   // Global helper functions
   lines.push(`
@@ -153,24 +163,16 @@ function findTableByIndex(doc, targetIdx) {
 }
 
 function findParagraphByIndex(doc, targetIdx) {
-  var current = 0;
-  for (var i = 0; i < doc.GetElementsCount(); i++) {
-    var el = doc.GetElement(i);
-    if (el.GetClassType && el.GetClassType() === "paragraph") {
-      var text = el.GetText ? el.GetText() : "";
-      if (text.trim().length > 0) {
-        if (current === targetIdx) return el;
-        current++;
-      }
-    }
+  if (targetIdx >= 0 && targetIdx < allDocParagraphs.length) {
+    return allDocParagraphs[targetIdx];
   }
   return null;
 }
 
-function setParagraphContent(p, paragraphsData) {
+function setParagraphContent(p, paragraphsData, defaultFontFamily) {
   if (!p || !paragraphsData) return;
   var originalText = p.GetText ? p.GetText() : "";
-  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\.\t\s\-]+?:\s*)/i);
+  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\\.\\t\\s\\-]+?:\\s*)/i);
   var prefix = colonMatch ? colonMatch[1] : "";
 
   if (p.RemoveAllElements) {
@@ -183,6 +185,7 @@ function setParagraphContent(p, paragraphsData) {
 
     if (pIdx === 0 && prefix) {
       var prefixRun = Api.CreateRun();
+      if (defaultFontFamily) prefixRun.SetFontFamily(defaultFontFamily);
       prefixRun.AddText(prefix);
       if (targetP && targetP.AddElement) targetP.AddElement(prefixRun);
     }
@@ -190,6 +193,7 @@ function setParagraphContent(p, paragraphsData) {
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
       var run = Api.CreateRun();
+      if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
       if (rData.bold) run.SetBold(true);
       if (rData.italic) run.SetItalic(true);
       if (rData.underline) run.SetUnderline(true);
@@ -200,7 +204,7 @@ function setParagraphContent(p, paragraphsData) {
   }
 }
 
-function setCellContent(cell, paragraphsData) {
+function setCellContent(cell, paragraphsData, defaultFontFamily) {
   if (!cell || !paragraphsData) return;
   var content = cell.GetContent ? cell.GetContent() : null;
   if (content && content.GetElementsCount) {
@@ -227,6 +231,7 @@ function setCellContent(cell, paragraphsData) {
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
       var run = Api.CreateRun();
+      if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
       if (rData.bold) run.SetBold(true);
       if (rData.italic) run.SetItalic(true);
       if (rData.underline) run.SetUnderline(true);
@@ -248,12 +253,24 @@ function setCellContent(cell, paragraphsData) {
 
   // 1.2 Direct Paragraph Variable Updates
   for (const pVar of paragraphVariables) {
-    const { paragraphIndex, paragraphs } = pVar;
+    const { paragraphIndex, endParagraphIndex, paragraphs } = pVar;
     lines.push(`
 (function() {
   var p = findParagraphByIndex(oDocument, ${paragraphIndex});
   if (!p) return;
-  setParagraphContent(p, ${JSON.stringify(paragraphs)});
+  setParagraphContent(p, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
+  ${Number.isInteger(endParagraphIndex) && endParagraphIndex > paragraphIndex ? `
+  for (var pIdx = ${paragraphIndex + 1}; pIdx <= ${endParagraphIndex}; pIdx++) {
+    var nextP = findParagraphByIndex(oDocument, pIdx);
+    if (nextP) {
+      if (typeof nextP.Delete === "function") {
+        nextP.Delete();
+      } else if (nextP.RemoveAllElements) {
+        nextP.RemoveAllElements();
+      }
+    }
+  }
+  ` : ""}
 })();
 `);
   }
@@ -269,12 +286,12 @@ function setCellContent(cell, paragraphsData) {
   if (!row) return;
   var cell = row.GetCell(${cellIndex});
   if (cell) {
-    setCellContent(cell, ${JSON.stringify(paragraphs)});
+    setCellContent(cell, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
   }
   ${Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex ? `
   for (var c = ${cellIndex + 1}; c <= ${cellEndIndex}; c++) {
     var extraCell = row.GetCell(c);
-    if (extraCell) setCellContent(extraCell, [[{ text: "" }]]);
+    if (extraCell) setCellContent(extraCell, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
   }
   ` : ""}
 })();
@@ -283,7 +300,7 @@ function setCellContent(cell, paragraphsData) {
 
   // 2. Table Loops Population
   for (const loop of tableLoops) {
-    const { tableIndex, startRowIndex = 1, rows = [] } = loop;
+    const { tableIndex, startRowIndex = 0, rows = [] } = loop;
     lines.push(`
 (function() {
   var tbl = findTableByIndex(oDocument, ${tableIndex});
@@ -317,7 +334,7 @@ function setCellContent(cell, paragraphsData) {
     var cellCount = targetRow.GetCellsCount ? targetRow.GetCellsCount() : 0;
     for (var cIdx = 0; cIdx < cellCount; cIdx++) {
       var c = targetRow.GetCell(cIdx);
-      if (c) setCellContent(c, [[{ text: "" }]]);
+      if (c) setCellContent(c, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
     }
 
     if (rowInfo && rowInfo.cells) {
@@ -325,7 +342,7 @@ function setCellContent(cell, paragraphsData) {
         var cellData = rowInfo.cells[c];
         var cell = targetRow.GetCell(cellData.colIdx);
         if (cell && cellData.paragraphs) {
-          setCellContent(cell, cellData.paragraphs);
+          setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)});
         }
       }
     }
@@ -412,9 +429,11 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       const userValue = data[v.name] ?? v.defaultValue;
       if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
         const sourceBlockId = v.source?.blockId;
+        const sourceEndBlockId = v.source?.endBlockId;
         if (sourceBlockId && String(sourceBlockId).startsWith("p_")) {
           paragraphVariables.push({
             paragraphIndex: paragraphBlockIndex(sourceBlockId),
+            endParagraphIndex: sourceEndBlockId?.startsWith("p_") ? paragraphBlockIndex(sourceEndBlockId) : undefined,
             paragraphs: parseHtmlToParagraphs(userValue),
           });
         }
@@ -425,9 +444,11 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       const userValue = data[lf.name] ?? lf.value;
       if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
         const sourceBlockId = lf.source?.blockId;
+        const sourceEndBlockId = lf.source?.endBlockId;
         if (sourceBlockId && String(sourceBlockId).startsWith("p_")) {
           paragraphVariables.push({
             paragraphIndex: paragraphBlockIndex(sourceBlockId),
+            endParagraphIndex: sourceEndBlockId?.startsWith("p_") ? paragraphBlockIndex(sourceEndBlockId) : undefined,
             paragraphs: parseHtmlToParagraphs(userValue),
           });
         }
@@ -494,10 +515,10 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
 
       const tableIndex = tableBlockIndex(loop?.source?.tableBlockId ?? loop?.source?.tableIndex ?? 0);
       const startRowIndex = Math.max(
-        1,
+        0,
         Number.isInteger(loop?.source?.templateRowIndex)
           ? loop.source.templateRowIndex
-          : 1,
+          : 0,
       );
 
       const fields = loop.fields || [];
@@ -542,11 +563,19 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       });
     }
 
+    let defaultFontFamily = "Arial";
+    try {
+      defaultFontFamily = (await getDocxDefaultFont(templatePath)) || "Arial";
+    } catch (e) {
+      defaultFontFamily = "Arial";
+    }
+
     const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
       searchReplacements,
       paragraphVariables,
       tableCellVariables,
       tableLoops,
+      defaultFontFamily,
     });
 
     await fs.writeFile(scriptPath, script, "utf8");

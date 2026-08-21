@@ -90,6 +90,18 @@ function sampleTextForField(name, label, index = 0) {
   if (/sdg/i.test(key)) {
     return "SDG 4: Quality Education, SDG 9: Industry, Innovation, and Infrastructure";
   }
+  if (/course.*resource|instructional.*tool|resource/i.test(key)) {
+    return "1. Online Learning Management System (LMS)\n2. Official Course Discord / MS Teams Workspace\n3. Modern Web IDE (VS Code, WebStorm)\n4. Cloud Development Environment and Sandbox";
+  }
+  if (/classroom.*polic|course.*polic|polic/i.test(key)) {
+    return "1. Regular attendance and active participation in class discussions are expected.\n2. All programming assignments and projects must adhere to academic integrity guidelines.\n3. Late submissions are subject to daily deductions unless accompanied by official excuse.\n4. Consultations are available during scheduled faculty office hours.";
+  }
+  if (/suggested.*ref|reference|textbook|reading/i.test(key)) {
+    return "1. Haverbeke, M. (2024). Eloquent JavaScript: A Modern Introduction to Programming (4th ed.). No Starch Press.\n2. Simpson, K. (2022). You Don't Know JS Yet: Get Started (2nd ed.). O'Reilly Media.\n3. Mozilla Developer Network (MDN) Web Docs: Modern JavaScript Reference Guide.";
+  }
+  if (/continuous.*quality|cqi/i.test(key)) {
+    return "1. Regular evaluation of student performance metrics across midterm and final assessment tasks.\n2. Faculty peer reviews and student feedback sessions conducted at mid-semester.\n3. Alignment reviews with industry standards and computing advisory council recommendations.";
+  }
   if (key === "week" || key.includes("weeknumber") || key === "duration") {
     return `Week ${index + 1}`;
   }

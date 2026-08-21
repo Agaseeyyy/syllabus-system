@@ -76,6 +76,7 @@ function enrichClassification(result, semanticStructure) {
   correctTemplateRowIndices(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   addMissedParagraphVariables(result, semanticStructure);
+  addMissedSectionVariables(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
 
   return result;
@@ -328,6 +329,71 @@ function addMissedParagraphVariables(result, semanticStructure) {
       source: { blockId: section.blockId },
       reason: "Detected inline label:value paragraph.",
     });
+  }
+
+  if (additions.length > 0) {
+    result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+function addMissedSectionVariables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const existingSources = new Set(
+    (result.variables ?? [])
+      .map((v) => v.source?.blockId)
+      .filter(Boolean),
+  );
+  const existingNames = new Set(
+    (result.variables ?? []).map((v) => v.name),
+  );
+
+  const SECTION_PATTERNS = [
+    { key: "course_resources", label: "Course Resources", regex: /COURSE RESOURCES|INSTRUCTIONAL (TOOLS|MATERIALS)/i },
+    { key: "classroom_policies", label: "Classroom Policies", regex: /CLASSROOM POLICIES|COURSE POLICIES/i },
+    { key: "suggested_references", label: "Suggested Additional References", regex: /SUGGESTED (ADDITIONAL )?REFERENCES|BIBLIOGRAPHY|TEXTBOOKS/i },
+    { key: "continuous_quality_improvement_measures", label: "Continuous Quality Improvement Measures", regex: /CONTINUOUS QUALITY IMPROVEMENT/i },
+  ];
+
+  const additions = [];
+
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    if (s.type !== "paragraph") continue;
+    const text = String(s.fullText ?? "").trim();
+
+    for (const pat of SECTION_PATTERNS) {
+      if (pat.regex.test(text) && !existingNames.has(pat.key)) {
+        const startIdx = i + 1;
+        let endIdx = startIdx;
+        while (endIdx < sections.length) {
+          const next = sections[endIdx];
+          if (next.type === "table") break;
+          const nextText = String(next.fullText ?? "").trim();
+          if (/^[IVXLCDM]+\.\s+/i.test(nextText)) break;
+          endIdx++;
+        }
+
+        if (endIdx > startIdx) {
+          const startBlockId = sections[startIdx].blockId;
+          const endBlockId = sections[endIdx - 1].blockId;
+          if (!existingSources.has(startBlockId)) {
+            existingSources.add(startBlockId);
+            existingNames.add(pat.key);
+            additions.push({
+              name: pat.key,
+              label: pat.label,
+              locked: false,
+              richText: true,
+              source: {
+                blockId: startBlockId,
+                endBlockId: endBlockId !== startBlockId ? endBlockId : undefined,
+              },
+              reason: `Detected multi-paragraph section for ${pat.label}.`,
+            });
+          }
+        }
+      }
+    }
   }
 
   if (additions.length > 0) {
