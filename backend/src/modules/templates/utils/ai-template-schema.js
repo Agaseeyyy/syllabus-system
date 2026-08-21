@@ -87,22 +87,31 @@ function getLoopArrayBounds(loop) {
   return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
 }
 
+function isAiEnabledVariable(variable) {
+  return Boolean(variable && !variable.locked && variable.aiConfig?.enabled !== false);
+}
+
+function isAiEnabledLoop(loop) {
+  return Boolean(loop && loop.aiConfig?.enabled !== false);
+}
+
 function editableVariableNames(structure) {
   return (structure.variables ?? [])
-    .filter((v) => v && !v.locked)
+    .filter(isAiEnabledVariable)
     .map((v) => v.name);
 }
 
 function richTextVariableNames(structure) {
   return new Set(
     (structure.variables ?? [])
-      .filter((v) => v && !v.locked && v.richText)
+      .filter((v) => isAiEnabledVariable(v) && v.richText)
       .map((v) => v.name),
   );
 }
 
 function editableLoops(structure) {
   return (structure.loops ?? []).flatMap((loop) => {
+    if (!isAiEnabledLoop(loop)) return [];
     const fields = (loop.fields ?? []).filter(
       (f) => f && !f.locked && !isTemplateControlField(f.name),
     );
@@ -125,10 +134,12 @@ function buildJsonShapeGuide(structure) {
   const richText = richTextVariableNames(structure);
 
   for (const name of editableVariableNames(structure)) {
+    const variable = (structure.variables ?? []).find((v) => v.name === name);
+    const aiHint = variable?.aiConfig?.promptHint ? ` — ${variable.aiConfig.promptHint}` : "";
     const htmlHint = richText.has(name)
       ? ' (string, HTML — use <table><tr><th>/<td> for rubric or assessment tables)'
       : " (string)";
-    lines.push(`- "${name}"${htmlHint}`);
+    lines.push(`- "${name}"${htmlHint}${aiHint}`);
   }
 
   for (const loop of editableLoops(structure)) {
@@ -136,8 +147,9 @@ function buildJsonShapeGuide(structure) {
     const careWeekHint = loop.supportsCareWeek
       ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`
       : "";
+    const hint = loop.aiConfig?.promptHint ? ` — ${loop.aiConfig.promptHint}` : "";
     lines.push(
-      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")}${careWeekHint})`,
+      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")}${careWeekHint})${hint}`,
     );
   }
 
@@ -315,4 +327,6 @@ module.exports = {
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
   richTextVariableNames,
+  isAiEnabledVariable,
+  isAiEnabledLoop,
 };

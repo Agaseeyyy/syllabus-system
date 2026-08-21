@@ -119,6 +119,7 @@ export function mergeEditedStructureIntoClassification(
       binding: variable.locked
         ? original.binding || "locked_value"
         : "user_input",
+      aiConfig: (variable as unknown as { aiConfig?: unknown }).aiConfig ?? (original as unknown as { aiConfig?: unknown }).aiConfig,
     };
   };
 
@@ -157,6 +158,7 @@ export function mergeEditedStructureIntoClassification(
               },
             ];
           }),
+          aiConfig: (loop as unknown as { aiConfig?: unknown }).aiConfig ?? (original as unknown as { aiConfig?: unknown }).aiConfig,
         },
       ];
     }),

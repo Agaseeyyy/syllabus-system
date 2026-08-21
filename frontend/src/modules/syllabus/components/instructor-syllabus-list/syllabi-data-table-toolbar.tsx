@@ -1,10 +1,11 @@
 "use client";
 
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, RefreshCw } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
+import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
 import {
   InputGroup,
@@ -114,7 +115,8 @@ export function SyllabiDataTableToolbar({
                 </Button>
               </div>
             )}
-            <div>
+            <div className="flex items-center gap-2">
+              <ReviseFromRepositoryDialog triggerLabel="Revise from Repository" variant="outline" />
               <Button asChild>
                 <Link href={`${currentPath}/create-syllabus`}>
                   <Plus data-icon="inline-start" />

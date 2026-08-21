@@ -27,6 +27,10 @@ type StructureConfigWorkspaceProps = {
   onAddItem: (loopName: string) => void;
   onAddChild: (loopName: string, itemPath: number[]) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
+  onToggleVariableAiEnabled?: (variableName: string, enabled: boolean) => void;
+  onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
+  onToggleLoopAiEnabled?: (loopName: string, enabled: boolean) => void;
+  onLoopAiPromptHintChange?: (loopName: string, promptHint: string) => void;
 };
 
 // ─── Workspace Global Variables List Tab ───────────────────────────────────
@@ -35,11 +39,15 @@ function GlobalVariablesTab({
   lockedFields,
   onValueChange,
   onToggleLock,
+  onToggleAiEnabled,
+  onAiPromptHintChange,
 }: {
   variables: TemplateStructure["variables"];
   lockedFields: LockedFieldsState;
   onValueChange: (variableName: string, value: string) => void;
   onToggleLock: (variableName: string, locked: boolean) => void;
+  onToggleAiEnabled?: (variableName: string, enabled: boolean) => void;
+  onAiPromptHintChange?: (variableName: string, promptHint: string) => void;
 }) {
   const uniqueVariables = Array.from(
     new Map((variables ?? []).map((v) => [v.name, v])).values(),
@@ -126,6 +134,32 @@ function GlobalVariablesTab({
                             className="scale-90"
                           />
                         </div>
+                        {onToggleAiEnabled ? (
+                          <div className="flex flex-col gap-2 border-t pt-3">
+                            <label className="flex items-center justify-between text-xs">
+                              <span className="font-medium">AI Generate</span>
+                              <input
+                                type="checkbox"
+                                checked={variable.aiConfig?.enabled !== false && !isLocked}
+                                disabled={isLocked}
+                                onChange={(e) => onToggleAiEnabled(variable.name, e.target.checked)}
+                                className="h-4 w-4"
+                              />
+                            </label>
+                            {variable.aiConfig?.enabled !== false && !isLocked ? (
+                              <input
+                                type="text"
+                                placeholder="Prompt hint"
+                                value={variable.aiConfig?.promptHint ?? ""}
+                                onChange={(e) => onAiPromptHintChange?.(variable.name, e.target.value)}
+                                className="w-full rounded border bg-background px-2 py-1 text-xs"
+                              />
+                            ) : null}
+                            {isLocked ? (
+                              <span className="text-[10px] text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
+                            ) : null}
+                          </div>
+                        ) : null}
 
                         {isLocked && (
                           <div className="flex flex-col gap-2 border-t pt-3">
@@ -292,6 +326,8 @@ function LoopWorkspaceEditor({
   onAddItem,
   onAddChild,
   onRemoveItem,
+  onToggleAiEnabled,
+  onAiPromptHintChange,
 }: {
   loop: TemplateStructure["loops"][number];
   hideHeader?: boolean;
@@ -304,6 +340,8 @@ function LoopWorkspaceEditor({
   onAddItem: (loopName: string) => void;
   onAddChild: (loopName: string, itemPath: number[]) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
+  onToggleAiEnabled?: (loopName: string, enabled: boolean) => void;
+  onAiPromptHintChange?: (loopName: string, promptHint: string) => void;
 }) {
   const visibleFields = loop.fields.filter(
     (field) => !isTemplateControlField(field.name),
@@ -330,6 +368,30 @@ function LoopWorkspaceEditor({
           </p>
         </div>
       )}
+      {onToggleAiEnabled ? (
+        <div className="mx-6 mt-4 flex flex-col gap-2 rounded-lg border bg-muted/20 p-4">
+          <label className="flex items-center justify-between text-sm">
+            <span className="font-medium">AI Generate this section</span>
+            <input
+              type="checkbox"
+              checked={loop.aiConfig?.enabled !== false}
+              onChange={(e) => onToggleAiEnabled(loop.name, e.target.checked)}
+              className="h-4 w-4"
+            />
+          </label>
+          {loop.aiConfig?.enabled !== false ? (
+            <input
+              type="text"
+              placeholder="Prompt hint for AI"
+              value={loop.aiConfig?.promptHint ?? ""}
+              onChange={(e) => onAiPromptHintChange?.(loop.name, e.target.value)}
+              className="w-full rounded border bg-background px-2 py-1 text-xs"
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">This section will be excluded from AI generation.</span>
+          )}
+        </div>
+      ) : null}
 
       <div className="p-6 flex flex-col gap-6 max-w-full">
         {showSubSectionTitle && (
@@ -507,6 +569,8 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
         lockedFields={lockedFields ?? {}}
         onValueChange={props.onVariableValueChange}
         onToggleLock={props.onToggleVariableLock}
+        onToggleAiEnabled={props.onToggleVariableAiEnabled}
+        onAiPromptHintChange={props.onVariableAiPromptHintChange}
       />
     );
   }
@@ -549,6 +613,8 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
               setLoopPage={props.setLoopPage}
               onToggleFieldLock={props.onToggleLoopFieldLock}
               onItemValueChange={props.onLoopItemValueChange}
+              onToggleAiEnabled={props.onToggleLoopAiEnabled}
+              onAiPromptHintChange={props.onLoopAiPromptHintChange}
               onAddItem={props.onAddItem}
               onAddChild={props.onAddChild}
               onRemoveItem={props.onRemoveItem}

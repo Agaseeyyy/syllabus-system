@@ -6,6 +6,7 @@ export type EditableVariableSection = {
   kind: "variable";
   field: TemplateField;
   readOnly?: boolean;
+  aiConfig?: { enabled: boolean; promptHint?: string; dependsOn?: string[] };
 };
 
 export type EditableLoopSection = {
@@ -19,6 +20,7 @@ export type EditableLoopSection = {
   maxLength?: number;
   /** Curriculum PO/CO matrix: one multiline row; do not offer extra loop rows. */
   hideAddRow?: boolean;
+  aiConfig?: { enabled: boolean; promptHint?: string; dependsOn?: string[] };
 };
 
 export type EditableSyllabusSection =

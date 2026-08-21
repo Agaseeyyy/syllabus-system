@@ -12,6 +12,24 @@ const {
   withLoopRenderingMetadata,
 } = require("../structure/rendering");
 
+function normalizeAiConfig(aiConfig, locked, name) {
+  if (aiConfig && typeof aiConfig.enabled === "boolean") {
+    return {
+      enabled: Boolean(aiConfig.enabled),
+      promptHint: typeof aiConfig.promptHint === "string" ? aiConfig.promptHint : undefined,
+      dependsOn: Array.isArray(aiConfig.dependsOn) ? aiConfig.dependsOn.map(String) : undefined,
+    };
+  }
+  if (locked) return { enabled: false };
+  // Fixed course info detection for extractor defaults
+  const key = String(name ?? "").toLowerCase().replace(/[\s_-]/g, "");
+  const fixed = new Set(["coursetitle","title","coursecode","code","units","semester","academicyear","yearlevel","programname","institutionname","departmentname"]);
+  if (fixed.has(key) || (key.includes("course") && key.includes("code")) || (key.includes("course") && key.includes("title")) || key.endsWith("units")) {
+    return { enabled: false };
+  }
+  return { enabled: true };
+}
+
 function normalizeClassification(aiResult) {
   return {
     variables: (aiResult.variables ?? [])
@@ -20,12 +38,14 @@ function normalizeClassification(aiResult) {
         if (variable.sectionTitle && source) {
           source.sectionTitle = variable.sectionTitle;
         }
+        const locked = Boolean(variable.locked);
         return {
           ...variable,
           name: normalizeName(variable.name),
           label: variable.label,
           sectionTitle: variable.sectionTitle,
-          locked: Boolean(variable.locked),
+          locked,
+          aiConfig: normalizeAiConfig(variable.aiConfig, locked, variable.name),
           source,
         };
       })
@@ -38,6 +58,7 @@ function normalizeClassification(aiResult) {
           minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
           maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
           fields: normalizeLoopFields(loop),
+          aiConfig: normalizeAiConfig(loop.aiConfig, false, loop.name),
         }),
       )
       .filter((loop) => loop.name && loop.fields.length > 0),

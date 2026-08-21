@@ -8,6 +8,12 @@ export type TemplateStructure = z.infer<typeof TemplateStructureSchema>;
 
 export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
 
+export type AiConfig = {
+  enabled: boolean;
+  promptHint?: string;
+  dependsOn?: string[];
+};
+
 export interface TemplateField {
   name: string;
   label?: string;
@@ -30,4 +36,16 @@ export interface TemplateLoop {
     styleRowIndices?: number[];
   };
   fields?: TemplateField[];
+  aiConfig?: AiConfig;
+}
+
+export interface TemplateVariable {
+  name: string;
+  label?: string;
+  locked?: boolean;
+  binding?: string;
+  source?: unknown;
+  defaultOnly?: boolean;
+  richText?: boolean;
+  aiConfig?: AiConfig;
 }

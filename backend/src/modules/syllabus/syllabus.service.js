@@ -465,9 +465,276 @@ async function deleteSyllabus({ ids }) {
   return deleted;
 }
 
+
+async function createDraftFromRepository({ sourceRepositoryId, ...data }, options = {}) {
+  if (!sourceRepositoryId) {
+    throw new AppError("sourceRepositoryId is required", 400);
+  }
+
+  const source = await prisma.syllabus.findUnique({
+    where: { id: sourceRepositoryId },
+    include: {
+      courses: { select: { courseCode: true, title: true, units: true } },
+      curriculum: { select: { id: true, name: true } },
+      template: { select: { id: true, structure: true, lockedFields: true } },
+      instructors: { select: { id: true } },
+    },
+  });
+
+  if (!source) {
+    throw new AppError("Source repository syllabus not found", 404);
+  }
+
+  const isApproved = source.archived === true || source.status === SyllabusStatus.APPROVED;
+  if (!isApproved) {
+    throw new AppError("Source syllabus is not an approved repository entry", 400);
+  }
+
+  const courseId = data.courseId || source.courseId;
+  const curriculumId = data.curriculumId || source.curriculumId;
+  const academicYear = data.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
+  const templateId = data.templateId || source.templateId;
+
+  if (!courseId || !curriculumId) {
+    throw new AppError("courseId and curriculumId are required", 400);
+  }
+
+  const existing = await prisma.syllabus.findUnique({
+    where: {
+      courseId_curriculumId_academicYear: {
+        courseId,
+        curriculumId,
+        academicYear,
+      },
+    },
+  });
+  if (existing) {
+    throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+  }
+
+  const creatorId = options.creatorId ?? data.creatorId;
+  if (!creatorId) {
+    throw new AppError("creatorId is required", 400);
+  }
+
+  const template = await prisma.template.findFirst({
+    where: { id: templateId },
+  });
+  if (!template) throw new AppError("Template not found", 404);
+  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+
+  const course = await prisma.courses.findUnique({
+    where: { id: courseId },
+    select: { courseCode: true, title: true, units: true },
+  });
+  if (!course) throw new AppError("Course not found", 404);
+
+  const curriculumCourse = await prisma.curriculumCourse.findUnique({
+    where: { curriculumId_courseId: { curriculumId, courseId } },
+    select: {
+      semester: true,
+      yearLevel: true,
+      courseDescription: true,
+      prerequisites: true,
+      instructors: { select: { id: true, name: true, email: true, title: true } },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
+        },
+      },
+    },
+  });
+
+  const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
+  const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [creatorId];
+  const semester = curriculumCourse?.semester || data.semester || source.semester || "1st Semester";
+  const yearLevel = curriculumCourse?.yearLevel?.[0] || data.yearLevel || source.yearLevel || 1;
+
+  let baseContents = source.contents || {};
+  if (typeof baseContents !== "object" || Array.isArray(baseContents)) {
+    baseContents = {};
+  }
+
+  const templateDefaults = applyStoredDefaultsToContents(
+    initializeSyllabusContent(template.structure),
+    template.structure,
+    template.lockedFields
+  );
+  const prefilledContents = { ...templateDefaults, ...baseContents };
+
+  const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
+  const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
+  const selectedIds = new Set(
+    (data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [])
+      .map((po) => (typeof po === "string" ? po : po?.id))
+      .filter(Boolean)
+  );
+  const resolvedPOs = selectedIds.size > 0
+    ? availablePOs.filter((po) => selectedIds.has(po.id))
+    : data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [];
+
+  const contentsWithPo = prefillSelectedProgramOutcomesInContents(
+    prefilledContents,
+    template.structure,
+    resolvedPOs
+  );
+
+  const finalContents = applyCourseMetadataToContents(
+    contentsWithPo,
+    template.structure,
+    {
+      course: {
+        courseCode: course.courseCode,
+        title: course.title,
+        units: course.units + " units",
+      },
+      curriculum: curriculumCourse
+        ? {
+            courseDescription: curriculumCourse.courseDescription,
+            prerequisites: curriculumCourse.prerequisites,
+            program: curriculumCourse.curriculum.program,
+          }
+        : undefined,
+      instructor: curriculumCourse?.instructors?.[0] ?? undefined,
+    }
+  );
+
+  let revisedContents = finalContents;
+  if (data.instruction || data.autoGenerateRevision) {
+    try {
+      const aiService = require("../ai/ai.service");
+      const revisionResult = await aiService.generateSyllabusSuggestion({
+        syllabusId: null,
+        courseId,
+        courseDescription: curriculumCourse?.courseDescription || course.title,
+        yearLevel,
+        selectedPO: resolvedPOs,
+        currentContents: finalContents,
+        instruction: data.instruction || "Revise this syllabus for the new academic year, updating dates and improving clarity while preserving structure.",
+        isRevision: true,
+        oldSyllabusContents: source.contents,
+        revisionSourceId: source.id,
+        mode: "full",
+      });
+      const aiContents = revisionResult?.suggestion ?? revisionResult?.contents ?? revisionResult;
+      if (aiContents && typeof aiContents === "object" && !Array.isArray(aiContents)) {
+        const hasContentKeys = Object.keys(aiContents).some((k) => k in finalContents || k.includes("course"));
+        if (hasContentKeys) {
+          revisedContents = aiContents;
+        } else if (aiContents.contents && typeof aiContents.contents === "object") {
+          revisedContents = aiContents.contents;
+        }
+      }
+    } catch (aiErr) {
+      console.warn("[Revise] AI revision generation failed, returning pre-filled draft:", aiErr?.message || aiErr);
+    }
+  }
+
+  const syllabus = await prisma.syllabus.create({
+    data: {
+      ...parsedDataSafe(data, { courseId, curriculumId, academicYear, templateId }),
+      academicYear,
+      semester,
+      yearLevel,
+      creatorId,
+      contents: revisedContents,
+      selectedProgramOutcomes: resolvedPOs,
+      status: SyllabusStatus.DRAFT,
+      template: { connect: { id: templateId } },
+      course: { connect: { id: courseId } },
+      curriculum: { connect: { id: curriculumId } },
+      instructors: { connect: instructorIds.map((id) => ({ id })) },
+    },
+    include: {
+      instructors: { select: { id: true, name: true } },
+      curriculum: { select: { id: true, name: true } },
+      courses: { select: { courseCode: true, title: true } },
+    },
+  });
+
+  return {
+    ...syllabus,
+    sourceRepositoryId: source.id,
+    isRevision: true,
+    revisionBaseIncluded: true,
+  };
+}
+
+function parsedDataSafe(data, overrides) {
+  const allowed = [
+    "templateId",
+    "courseId",
+    "curriculumId",
+    "academicYear",
+    "semester",
+    "yearLevel",
+    "selectedProgramOutcomes",
+  ];
+  const result = {};
+  for (const key of allowed) {
+    if (data[key] !== undefined) result[key] = data[key];
+  }
+  return { ...result, ...overrides };
+}
+
+async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId }) {
+  if (id && sourceRepositoryId) {
+    const existing = await prisma.syllabus.findUnique({
+      where: { id },
+      include: { template: true },
+    });
+    if (!existing) throw new AppError("Syllabus to revise not found", 404);
+    const source = await prisma.syllabus.findUnique({
+      where: { id: sourceRepositoryId },
+    });
+    if (!source) throw new AppError("Source repository syllabus not found", 404);
+    if (source.archived !== true && source.status !== SyllabusStatus.APPROVED) {
+      throw new AppError("Source is not an approved repository entry", 400);
+    }
+
+    try {
+      const aiService = require("../ai/ai.service");
+      const result = await aiService.generateSyllabusSuggestion({
+        syllabusId: id,
+        currentContents: existing.contents,
+        instruction: instruction || "Revise this syllabus based on the approved repository version.",
+        isRevision: true,
+        oldSyllabusContents: source.contents,
+        revisionSourceId: source.id,
+        mode: "full",
+      });
+      const aiRevContents = result?.suggestion ?? result?.contents ?? result;
+      if (aiRevContents && typeof aiRevContents === "object") {
+        const updated = await prisma.syllabus.update({
+          where: { id },
+          data: { contents: aiRevContents },
+          include: {
+            instructors: { select: { id: true, name: true } },
+            curriculum: { select: { id: true, name: true } },
+            courses: { select: { courseCode: true, title: true } },
+          },
+        });
+        return { ...updated, isRevision: true, revisionBaseIncluded: true };
+      }
+      return existing;
+    } catch (e) {
+      throw new AppError(e.message || "Revision failed", 500);
+    }
+  }
+
+  return createDraftFromRepository(
+    { sourceRepositoryId: sourceRepositoryId || id, instruction },
+    { creatorId }
+  );
+}
+
 module.exports = {
   listSyllabus,
   createDraft,
+  createDraftFromRepository,
+  reviseSyllabus,
   updateDraft,
   findSyllabusById,
   generateSyllabusPdfPreview,

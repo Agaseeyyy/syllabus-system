@@ -68,10 +68,19 @@ export function inferCopilotContext(
   return "unsupported";
 }
 
-/** Inline field AI (regenerate / accept) — same sections as legacy “generate section” copilot. */
+/** Inline field AI (regenerate / accept) — template-driven via aiConfig.enabled, fallback to legacy heuristic. */
 export function isInlineAiCopilotSection(
   section: EditableSyllabusSection | undefined,
 ): boolean {
+  if (!section) return false;
+  const cfg = (section as unknown as { aiConfig?: { enabled?: boolean } })?.aiConfig;
+  if (cfg && typeof cfg.enabled === "boolean") {
+    if (cfg.enabled === false) return false;
+    if (section.kind === "variable" && section.field.locked) return false;
+    return true;
+  }
+  // Fallback for templates without aiConfig: respect locked and legacy heuristic
+  if (section.kind === "variable" && section.field.locked) return false;
   return inferCopilotContext(section) !== "unsupported";
 }
 

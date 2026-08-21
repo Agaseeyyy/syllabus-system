@@ -20,6 +20,21 @@ async function listSyllabus(req, res, next) {
 
 async function createDraft(req, res, next) {
   try {
+    const sourceRepositoryId = req.query.sourceRepositoryId || req.body.sourceRepositoryId;
+    if (sourceRepositoryId) {
+      const syllabus = await syllabusService.createDraftFromRepository(
+        {
+          sourceRepositoryId,
+          ...req.body,
+        },
+        { creatorId: req.user.id }
+      );
+      return res.json({
+        message: "Draft syllabus created from repository successfully",
+        resources: syllabus,
+      });
+    }
+
     const syllabus = await syllabusService.createDraft({
       ...req.body,
       creatorId: req.user.id,
@@ -28,6 +43,44 @@ async function createDraft(req, res, next) {
     res.json({
       message: "Draft syllabus created successfully",
       resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createRevisionDraft(req, res, next) {
+  try {
+    const sourceRepositoryId = req.params.id || req.query.sourceRepositoryId || req.body.sourceRepositoryId;
+    const syllabus = await syllabusService.createDraftFromRepository(
+      {
+        sourceRepositoryId,
+        ...req.body,
+      },
+      { creatorId: req.user.id }
+    );
+    res.json({
+      message: "Revision draft created successfully",
+      resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function reviseSyllabus(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { sourceRepositoryId, instruction } = req.body;
+    const result = await syllabusService.reviseSyllabus({
+      id,
+      sourceRepositoryId: sourceRepositoryId || id,
+      instruction,
+      creatorId: req.user.id,
+    });
+    res.json({
+      message: "Syllabus revised successfully",
+      resources: result,
     });
   } catch (err) {
     next(err);
@@ -213,6 +266,8 @@ async function returnForRevision(req, res, next) {
 module.exports = {
   listSyllabus,
   createDraft,
+  createRevisionDraft,
+  reviseSyllabus,
   updateDraft,
   findSyllabusById,
   previewPdf,

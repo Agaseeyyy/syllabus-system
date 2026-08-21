@@ -14,6 +14,7 @@ import { CourseStep } from "./course-step";
 import { ProgramOutcomesStep } from "./program-outcomes-step";
 import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
 import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
+import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 
 import type { Course } from "@/modules/syllabus/types/wizard";
 import { useRouter } from "next/navigation";
@@ -162,6 +163,17 @@ export function CreateSyllabusWizard({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 py-6">
+          <div className="flex items-center justify-between gap-4 mb-4">
+          <div className="text-sm text-muted-foreground">
+            Want to start from an approved syllabus? Use the revision flow to pre-fill and generate with the Revise prompt.
+          </div>
+          <ReviseFromRepositoryDialog
+            triggerLabel="Revise from Repository"
+            variant="outline"
+            courseId={selectedCourseId ?? undefined}
+            curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+          />
+        </div>
           <Stepper step={step} />
 
           <AnimatePresence mode="wait" custom={direction}>

@@ -1,11 +1,18 @@
 import type { ProgramOutcome } from "./template";
 
+export type AiConfig = {
+  enabled: boolean;
+  promptHint?: string;
+  dependsOn?: string[];
+};
+
 export type TemplateField = {
   name: string;
   locked?: boolean;
   binding?: string;
   cellIndex?: number;
   richText?: boolean;
+  aiConfig?: AiConfig;
 };
 
 export type TemplateLoop = {
@@ -20,11 +27,13 @@ export type TemplateLoop = {
     styleRowIndices?: number[];
   };
   fields?: TemplateField[];
+  aiConfig?: AiConfig;
 };
 
 export type TemplateStructure = {
   variables?: TemplateField[];
   loops?: TemplateLoop[];
+  sections?: Array<{ id: string; label?: string; aiConfig?: AiConfig }>;
 };
 
 export type SyllabusLoopRow = {

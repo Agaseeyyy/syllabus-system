@@ -143,6 +143,7 @@ function getSyllabusPrompt({
   instruction,
   targetSection,
   includeKeys,
+  contextSections,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -159,6 +160,12 @@ function getSyllabusPrompt({
   const instructionContext = instruction?.trim()
     ? `\nInstructor instruction: ${instruction.trim()}`
     : "";
+  const contextSectionsText =
+    contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
+      ? `\n\nADDITIONAL CONTEXT SECTIONS (for uniform style/tone — use as reference, do not duplicate verbatim):\n${Object.entries(contextSections)
+          .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
+          .join("\n\n")}`
+      : "";
 
   return `Design an OBE syllabus for:
 
@@ -168,7 +175,7 @@ Term: ${mock_curriculum.weeks} weeks
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
@@ -179,7 +186,71 @@ CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grad
 CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).`;
 }
 
+
+function getRevisionPrompt({
+  mock_curriculum,
+  courseTitle,
+  courseDescription,
+  oldSyllabusContents,
+  currentContents,
+  instruction,
+  targetSection,
+  includeKeys,
+  contextSections,
+}) {
+  const programNames = getProgramNames(mock_curriculum);
+  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
+  const onsitePct = mock_curriculum.onsitePct ?? 70;
+  const offsitePct = mock_curriculum.offsitePct ?? 30;
+  const oldSyllabusText = oldSyllabusContents
+    ? `\n\nOLD APPROVED SYLLABUS TO REVISE (use as BASE — keep overall structure, CO numbering style, assessment labels, TLA format, and tone; update for new term, improve where needed; do NOT regenerate from scratch):\n${JSON.stringify(oldSyllabusContents, null, 2)}`
+    : "";
+  const currentText = currentContents
+    ? `\n\nCURRENT DRAFT CONTENTS (if any):\n${JSON.stringify(currentContents, null, 2)}`
+    : "";
+  const sectionContext = targetSection
+    ? `\nFocus on this target section when requested: ${targetSection}.`
+    : Array.isArray(includeKeys) && includeKeys.length > 0
+      ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
+      : "";
+  const instructionContext = instruction?.trim()
+    ? `\nInstructor revision instruction: ${instruction.trim()}`
+    : "";
+  const contextSectionsText =
+    contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
+      ? `\n\nADDITIONAL CONTEXT SECTIONS (for uniform style/tone — use as reference, do not duplicate verbatim):\n${Object.entries(contextSections)
+          .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
+          .join("\n\n")}`
+      : "";
+
+  return `REVISE (not regenerate) an OBE syllabus for:
+
+Program: ${programNames}
+Year Level: Year ${mock_curriculum.yearLevel}
+Term: ${mock_curriculum.weeks} weeks
+Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
+Course Title: ${courseTitle}
+Course Description: ${courseDescription}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}
+
+This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
+- Onsite activities = face-to-face classroom sessions
+- Offsite activities = self-paced study, module-based learning, virtual consultations
+
+CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
+
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).
+
+REVISION RULES:
+- Use the OLD APPROVED SYLLABUS as base; preserve its structure and intent.
+- Update outdated references, dates, and term-specific details for the new academic year.
+- Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
+- Keep the same JSON shape and field names as the template; output valid JSON only.
+`;
+}
+
 module.exports = {
   getSystemPrompt,
   getSyllabusPrompt,
+  getRevisionPrompt,
 };

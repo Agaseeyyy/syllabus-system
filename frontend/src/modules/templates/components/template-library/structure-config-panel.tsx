@@ -48,6 +48,10 @@ export function StructureConfigPanel({
     addLoopItem,
     addLoopChild,
     removeLoopItem,
+    toggleVariableAiEnabled,
+    updateVariableAiPromptHint,
+    toggleLoopAiEnabled,
+    updateLoopAiPromptHint,
   } = useStructureConfigPanel({
     initialStructure: initialStructure as TemplateStructure | undefined,
     initialLockedFields: initialLockedFields as LockedFieldsState | undefined,
@@ -280,6 +284,10 @@ export function StructureConfigPanel({
           onAddItem={addLoopItem}
           onAddChild={addLoopChild}
           onRemoveItem={removeLoopItem}
+          onToggleVariableAiEnabled={toggleVariableAiEnabled}
+          onVariableAiPromptHintChange={updateVariableAiPromptHint}
+          onToggleLoopAiEnabled={toggleLoopAiEnabled}
+          onLoopAiPromptHintChange={updateLoopAiPromptHint}
         />
       </div>
     </div>

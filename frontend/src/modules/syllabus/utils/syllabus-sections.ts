@@ -221,6 +221,7 @@ export function getEditableSections(
         kind: "variable" as const,
         field,
         readOnly: !!field.locked,
+        aiConfig: field.aiConfig,
       })) ?? [];
 
   const loopSections =
@@ -241,6 +242,7 @@ export function getEditableSections(
           minLength: MIN_LOOP_LENGTHS[loop.name],
           maxLength: MAX_LOOP_LENGTHS[loop.name],
           hideAddRow: isCurriculumPoCoMatrixLoop(loop.name, fieldNames),
+          aiConfig: loop.aiConfig,
         },
       ];
     }) ?? [];

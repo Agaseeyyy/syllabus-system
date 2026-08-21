@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const AiConfigSchema = z.object({
+  enabled: z.boolean(),
+  promptHint: z.string().optional(),
+  dependsOn: z.array(z.string()).optional(),
+});
+
+
 export const Template = z.object({
   id: z.string().optional(),
   name: z
@@ -27,6 +34,7 @@ export const TemplateStructureSchema = z.object({
       source: z.unknown().optional(),
       defaultOnly: z.boolean().optional(),
       richText: z.boolean().optional(),
+      aiConfig: AiConfigSchema.optional(),
     }),
   ),
   loops: z.array(
@@ -54,8 +62,18 @@ export const TemplateStructureSchema = z.object({
           richText: z.boolean().optional(),
         }),
       ),
+      aiConfig: AiConfigSchema.optional(),
     }),
   ),
+  sections: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string().optional(),
+        aiConfig: AiConfigSchema.optional(),
+      }),
+    )
+    .optional(),
   removeBlocks: z.array(z.string()).optional(),
 });
 

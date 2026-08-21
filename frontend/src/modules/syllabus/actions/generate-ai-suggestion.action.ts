@@ -17,6 +17,7 @@ export async function generateSyllabusAiSuggestion({
   mode,
   targetSection,
   includeKeys,
+  contextSections,
   currentContents,
   instruction,
   withBookLookup,
@@ -25,6 +26,7 @@ export async function generateSyllabusAiSuggestion({
   mode: "full" | "section" | "segment";
   targetSection?: string;
   includeKeys?: string[];
+  contextSections?: Record<string, unknown>;
   currentContents: SyllabusContents;
   instruction?: string;
   withBookLookup?: boolean;
@@ -43,6 +45,7 @@ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
         mode,
         targetSection,
         includeKeys,
+        contextSections,
         currentContents,
         instruction,
         withBookLookup,

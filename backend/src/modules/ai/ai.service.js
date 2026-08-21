@@ -2,6 +2,7 @@ const { z } = require("zod");
 const {
   getSystemPrompt,
   getSyllabusPrompt,
+  getRevisionPrompt,
 } = require("./utils/prompts");
 const { withRetry } = require("./utils/retry");
 const {
@@ -21,6 +22,99 @@ const aiQueue = require("./queue");
 const { embedOne } = require("../book-lookup/infrastructure/embedding.model");
 const { findBooksByVectorSimilarity } = require("../book-lookup/embedding.repository");
 
+
+const CHUNK_ORDER = [
+  "header",
+  "courseInfo",
+  "outcomes",
+  "outline",
+  "content",
+  "alignment",
+  "assessment",
+  "resources",
+  "policies",
+];
+
+function classifyKeysToChunks(keys, structure) {
+  const allKeys = keys && keys.length ? keys : Object.keys(structure || {});
+  const chunks = [];
+  const chunkMap = {
+    header: ["header", "title", "courseTitle", "courseCode"],
+    courseInfo: ["courseInfo", "courseDescription", "prerequisites"],
+    outcomes: ["outcomes", "courseOutcomes", "programOutcomes", "objectives"],
+    outline: ["outline", "weeklySchedule", "curriculum", "topics"],
+    content: ["content", "learningContent", "modules"],
+    alignment: ["alignment", "alignmentMatrix", "poMapping"],
+    assessment: ["assessment", "grading", "evaluation", "requirements"],
+    resources: ["resources", "references", "books", "materials"],
+    policies: ["policies", "rules", "guidelines"],
+  };
+  for (const chunkName of CHUNK_ORDER) {
+    const keywords = chunkMap[chunkName] || [chunkName];
+    const matched = allKeys.filter((k) => keywords.some((kw) => k.toLowerCase().includes(kw.toLowerCase()) || kw.toLowerCase().includes(k.toLowerCase())));
+    if (matched.length) chunks.push({ name: chunkName, keys: matched });
+  }
+  // Fallback: put remaining keys in last chunk
+  const covered = new Set(chunks.flatMap((c) => c.keys));
+  const remaining = allKeys.filter((k) => !covered.has(k));
+  if (remaining.length) {
+    if (chunks.length) chunks[chunks.length - 1].keys.push(...remaining);
+    else chunks.push({ name: "default", keys: remaining });
+  }
+  return chunks.filter((c) => c.keys.length);
+}
+
+function estimateTokensForChunk(keys, structure) {
+  // Rough estimate: 800 tokens per section key + overhead
+  const base = 500;
+  const perKey = 800;
+  return base + keys.length * perKey;
+}
+
+async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0 }) {
+  const MAX_RETRIES = 2;
+  for (let i = 0; i <= MAX_RETRIES; i++) {
+    try {
+      return await generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens });
+    } catch (err) {
+      if (i === MAX_RETRIES) throw err;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+}
+
+async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections }) {
+  const allKeys = Object.keys(structure || {});
+  const chunks = classifyKeysToChunks(allKeys, structure);
+  let accumulatedContext = { ...contextSections };
+  let mergedResult = {};
+  for (const chunk of chunks) {
+    const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
+    // Build prompt with accumulated context for uniformity
+    const { getSyllabusPrompt } = require("./utils/prompts");
+    const syllabusPrompt = getSyllabusPrompt({
+      ...basePromptArgs,
+      includeKeys: chunk.keys,
+      contextSections: accumulatedContext,
+    });
+    // Derive chunk-specific schema subset if needed
+    const chunkSchemaOptions = { ...schemaOptions, targetSection: undefined };
+    const result = await generateChunkWithRetry({
+      llmModel,
+      systemPrompt,
+      syllabusPrompt,
+      zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+      structure,
+      schemaOptions: chunkSchemaOptions,
+      tools,
+      maxTokens: chunkTokens,
+    });
+    // Merge and accumulate
+    mergedResult = { ...mergedResult, ...result };
+    accumulatedContext = { ...accumulatedContext, ...result };
+  }
+  return mergedResult;
+}
 function formatReferenceBooks(books) {
   if (!Array.isArray(books) || books.length === 0) return "";
   return books
@@ -58,6 +152,10 @@ async function runSyllabusSuggestion({
   courseDescription,
   yearLevel,
   selectedPO,
+  contextSections,
+  isRevision = false,
+  oldSyllabusContents = null,
+  revisionSourceId = null,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -169,19 +267,72 @@ async function runSyllabusSuggestion({
     useToolLookup: includesReferences,
   });
 
-  const syllabusPrompt = getSyllabusPrompt({
-    mock_curriculum,
-    courseTitle: course.title,
-    courseDescription: effectiveCourseDescription,
-    currentContents,
-    instruction,
-    targetSection: mode === "section" ? targetSection : undefined,
-    includeKeys: mode === "segment" ? includeKeys : undefined,
-  });
+  let revisionBaseContents = oldSyllabusContents;
+  if (!revisionBaseContents && revisionSourceId) {
+    try {
+      const source = await prisma.syllabus.findUnique({
+        where: { id: revisionSourceId },
+        select: { contents: true, archived: true },
+      });
+      if (source?.contents) revisionBaseContents = source.contents;
+    } catch (_) {
+      // ignore fetch errors, fallback to normal generation
+    }
+  }
+  const shouldUseRevision = isRevision || !!revisionBaseContents || !!revisionSourceId;
+
+  const syllabusPrompt = shouldUseRevision
+    ? getRevisionPrompt({
+        mock_curriculum,
+        courseTitle: course.title,
+        courseDescription: effectiveCourseDescription,
+        oldSyllabusContents: revisionBaseContents || currentContents,
+        currentContents,
+        instruction,
+        contextSections,
+        targetSection: mode === "section" ? targetSection : undefined,
+        includeKeys: mode === "segment" ? includeKeys : undefined,
+      })
+    : getSyllabusPrompt({
+        mock_curriculum,
+        courseTitle: course.title,
+        courseDescription: effectiveCourseDescription,
+        currentContents,
+        instruction,
+        contextSections,
+        targetSection: mode === "section" ? targetSection : undefined,
+        includeKeys: mode === "segment" ? includeKeys : undefined,
+      });
 
   const llmModel = getVercelModel();
 
-  const result = await aiQueue.enqueue({
+  
+  const enabledCount = Object.keys(structure || {}).length;
+  if (mode === "full" && enabledCount > 6) {
+    const basePromptArgs = {
+      mock_curriculum,
+      courseTitle: effectiveCourseDescription?.slice(0, 100) || course?.title || "Course",
+      courseDescription: effectiveCourseDescription,
+      currentContents,
+      instruction,
+    };
+    const llmModel = getVercelModel({});
+    const chunkedResult = await generateFullChunked({
+      llmModel,
+      systemPrompt,
+      basePromptArgs,
+      structure,
+      schemaOptions,
+      tools,
+      contextSections,
+    });
+    const finalResult = chunkedResult;
+    // Cache and return early for chunked path
+    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections });
+    setCachedFinalSuggestion(cacheKey, finalResult);
+    return finalResult;
+  }
+const result = await aiQueue.enqueue({
     fn: () =>
       withRetry(() =>
         generateOnce({
@@ -207,7 +358,7 @@ async function runSyllabusSuggestion({
  * Call the LLM with JSON mode. Low temperature for deterministic structure;
  * 16K tokens for full syllabus output.
  */
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools }) {
+async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000 }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
     model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
@@ -217,7 +368,7 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
       ? { tools, stopWhen: stepCountIs(15) }
       : {}),
     temperature: 0.2,
-    maxTokens: 16000,
+    maxTokens,
   });
   const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
   return validated;
@@ -240,6 +391,7 @@ function finalSuggestionKey({
   courseDescription,
   yearLevel,
   selectedPO,
+  contextSections,
 }) {
   const normalizedPO = Array.isArray(selectedPO)
     ? selectedPO.map((p) => String(p).trim()).sort()
@@ -256,6 +408,7 @@ function finalSuggestionKey({
     instruction: (instruction || "").trim(),
     yearLevel: yearLevel ?? null,
     selectedPO: normalizedPO,
+    contextSections: contextSections ?? null,
   };
   return JSON.stringify(subset);
 }

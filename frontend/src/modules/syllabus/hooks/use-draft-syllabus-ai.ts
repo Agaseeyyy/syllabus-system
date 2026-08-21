@@ -101,12 +101,18 @@ export function useDraftSyllabusAi({
       return false;
     }
     const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
+    const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
     const mode = scoped.length === 0 ? "full" : "segment";
+    const contextSections =
+      mode === "segment" && rawContents
+        ? Object.fromEntries(Object.entries(rawContents).filter(([k]) => !scoped.includes(k)))
+        : undefined;
     setIsGenerating(true);
     const result = await generateSyllabusAiSuggestion({
       syllabusId: syllabi.id,
       mode,
       includeKeys: mode === "segment" ? scoped : undefined,
+      contextSections,
       currentContents: normalizeContentsForTemplate(form.getValues("contents")),
       instruction: fullDraftInstruction.trim() || undefined,
       withBookLookup: true,

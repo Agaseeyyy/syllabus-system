@@ -5,6 +5,19 @@ const { ROLES } = require("../../shared/constants/roles");
 
 const router = Router();
 
+// Revise-from-repository feature: explicit draft/revise endpoints (must be before /:id to avoid shadowing)
+router
+  .route("/draft")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createDraft);
+
+router
+  .route("/revise")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createRevisionDraft);
+
+router
+  .route("/:id/revise")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.reviseSyllabus);
+
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listSyllabus)
@@ -21,21 +34,27 @@ router.route("/:id/preview-pdf").post(syllabusController.previewPdf);
 router
   .route("/:id/submit")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.submitSyllabus);
+
 router
   .route("/:id/approve")
   .post(requireRole(ROLES.PC, ROLES.STAFF), syllabusController.approveSyllabus);
+
 router
   .route("/:id/request-revision")
   .post(requireRole(ROLES.PC, ROLES.STAFF), syllabusController.requestRevision);
+
 router
   .route("/:id/resolve-revisions")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC), syllabusController.resolveRevisions);
+
 router
   .route("/:id/comments")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listComments);
+
 router
   .route("/:id/check")
   .post(requireRole(ROLES.STAFF), syllabusController.checkSyllabus);
+
 router
   .route("/:id/return-for-revision")
   .post(requireRole(ROLES.STAFF), syllabusController.returnForRevision);
