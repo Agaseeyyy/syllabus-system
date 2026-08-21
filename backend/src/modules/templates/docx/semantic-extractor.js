@@ -96,7 +96,7 @@ for (var i = 0; i < count; i++) {
   }
 }
 
-console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections, listGroups: [] }) + "EXTRACT_RESULT_END");
+console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections }) + "EXTRACT_RESULT_END");
 builder.CloseFile();
 `;
 
