@@ -22,6 +22,8 @@ Rules:
 - For every suggested variable, include a source pointing to the exact paragraph or table cell.
   Use source.blockId for both: paragraph ids ("p_12") and table ids ("tbl_3"). For table cells
   also set rowIndex and cellIndex. Do not use tableBlockId for variables.
+- For multi-paragraph text sections (such as References, Resources, Policies, CQI, or reading lists),
+  set "source": {"blockId": "p_start", "endBlockId": "p_end"} spanning the full range of paragraphs in that section.
 - For every table loop, include the table block ID ("tbl_3") and one prototype row index.
 - If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.
 - Do not invent fields that are not supported by the document map.
@@ -39,7 +41,8 @@ Important:
 1. Use the provided blockId/tableBlockId/rowIndex/cellIndex values exactly.
 2. Use names derived from the document text, not from a fixed backend schema.
 3. For tables, include all meaningful data columns. If a table has subheader rows, account for the visible subheaders in field names.
-4. Preserve static formatted institutional text as-is unless it is clearly a replaceable value.`;
+4. For multi-paragraph sections (lists, references, policies), provide both "blockId" (first paragraph) and "endBlockId" (last paragraph in section).
+5. Preserve static formatted institutional text as-is unless it is clearly a replaceable value.`;
 }
 
 function compactForPrompt(semanticStructure) {
@@ -47,29 +50,24 @@ function compactForPrompt(semanticStructure) {
     sections: (semanticStructure.sections ?? [])
       .filter((section) => {
         if (section.type === "table") return true;
-
-        const text = section.text || "";
-        if (text.includes("{") || text.includes("}")) return true;
-        if (text.length < 80) return true;
-
-        return false;
+        const text = String(section.text ?? section.fullText ?? "").trim();
+        return text.length > 0;
       })
       .map((section) => {
         const compacted = {
-          id: section.id,
           blockId: section.blockId,
           type: section.type,
-          position: section.position,
         };
 
         if (section.type === "paragraph") {
-          compacted.text = section.text;
+          const text = String(section.text ?? section.fullText ?? "").trim();
+          compacted.text = text.length > 80 ? `${text.substring(0, 80)}...` : text;
         } else if (section.type === "table") {
           compacted.rows = section.rows;
           compacted.cols = section.cols;
-          compacted.headerTexts = section.headerTexts;
-          compacted.cellPreview = section.cellPreview;
-          compacted.repeatable = section.repeatable;
+          if (Array.isArray(section.headerTexts) && section.headerTexts.length > 0) {
+            compacted.headerTexts = section.headerTexts;
+          }
         }
 
         return compacted;
@@ -82,3 +80,4 @@ module.exports = {
   buildTemplateAnalysisPrompt,
   compactForPrompt,
 };
+

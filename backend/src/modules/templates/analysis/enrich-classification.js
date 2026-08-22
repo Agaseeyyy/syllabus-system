@@ -76,7 +76,8 @@ function enrichClassification(result, semanticStructure) {
   correctTemplateRowIndices(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   addMissedParagraphVariables(result, semanticStructure);
-  addMissedSectionVariables(result, semanticStructure);
+  resolveParagraphVariableSpans(result, semanticStructure);
+  discoverUnclassifiedSections(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
 
   return result;
@@ -336,62 +337,140 @@ function addMissedParagraphVariables(result, semanticStructure) {
   }
 }
 
-function addMissedSectionVariables(result, semanticStructure) {
+const ROMAN_SECTION_REGEX = /^(X{0,3})(IX|IV|V?I{1,3})[\.\)]\s+[A-Z]/i;
+
+function isMajorSectionHeading(text) {
+  if (!text) return false;
+  const t = text.trim();
+  if (ROMAN_SECTION_REGEX.test(t)) return true;
+  if (/^[A-Z\s\-]{4,}$/.test(t) && t.length <= 60 && !/^\d/.test(t)) return true;
+  return false;
+}
+
+function cleanHeadingLabel(text) {
+  return String(text ?? "")
+    .replace(/^(X{0,3})(IX|IV|V?I{1,3})[\.\)]\s*/i, "")
+    .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "")
+    .replace(/[\t\r\n]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/:+$/, "")
+    .trim();
+}
+
+function isSingleKeyValueParagraph(text) {
+  if (!text) return false;
+  const t = text.trim();
+  return /^([A-Z0-9IVXLCDM\.\t\s\-]+?)\s*:\s*(.+)$/i.test(t);
+}
+
+/**
+ * For all paragraph-based variables (AI suggested or discovered), dynamically resolves
+ * the full paragraph span (endBlockId) by scanning to the next section heading, table,
+ * or subsequent mapped variable/key-value field.
+ */
+function resolveParagraphVariableSpans(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
-  const existingSources = new Set(
-    (result.variables ?? [])
-      .map((v) => v.source?.blockId)
-      .filter(Boolean),
-  );
-  const existingNames = new Set(
-    (result.variables ?? []).map((v) => v.name),
+  const mappedBlockIds = new Set(
+    (result.variables ?? []).map((v) => v.source?.blockId).filter(Boolean),
   );
 
-  const SECTION_PATTERNS = [
-    { key: "course_resources", label: "Course Resources", regex: /COURSE RESOURCES|INSTRUCTIONAL (TOOLS|MATERIALS)/i },
-    { key: "classroom_policies", label: "Classroom Policies", regex: /CLASSROOM POLICIES|COURSE POLICIES/i },
-    { key: "suggested_references", label: "Suggested Additional References", regex: /SUGGESTED (ADDITIONAL )?REFERENCES|BIBLIOGRAPHY|TEXTBOOKS/i },
-    { key: "continuous_quality_improvement_measures", label: "Continuous Quality Improvement Measures", regex: /CONTINUOUS QUALITY IMPROVEMENT/i },
-  ];
+  for (const v of result.variables ?? []) {
+    // Only process paragraph-level variables that do not already have an endBlockId
+    if (!v.source?.blockId || v.source?.endBlockId || Number.isInteger(v.source?.rowIndex)) continue;
+    const startIdx = sections.findIndex((s) => s.blockId === v.source.blockId);
+    if (startIdx === -1 || sections[startIdx]?.type !== "paragraph") continue;
+
+    const startText = String(sections[startIdx].fullText ?? "").trim();
+    if (isSingleKeyValueParagraph(startText)) {
+      // Single key-value paragraph (e.g. "Course Code : ITEC 101") does not span
+      continue;
+    }
+
+    let endIdx = startIdx;
+    while (endIdx + 1 < sections.length) {
+      const next = sections[endIdx + 1];
+      if (next.type === "table") break;
+      if (mappedBlockIds.has(next.blockId)) break;
+      const nextText = String(next.fullText ?? "").trim();
+      if (isMajorSectionHeading(nextText)) break;
+      if (isSingleKeyValueParagraph(nextText)) break;
+      if (/^(prepared|reviewed|approved)\s*:/i.test(nextText)) break;
+      endIdx++;
+    }
+
+    if (endIdx > startIdx) {
+      v.source.endBlockId = sections[endIdx].blockId;
+    }
+  }
+}
+
+/**
+ * Dynamically discovers unclassified major sections (such as References, CQI, Policies)
+ * and registers them as multi-paragraph variables using the template's actual heading text.
+ */
+function discoverUnclassifiedSections(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const existingNames = new Set((result.variables ?? []).map((v) => v.name));
+
+  const coveredBlocks = new Set();
+  (result.variables ?? []).forEach((v) => {
+    if (v.source?.blockId) coveredBlocks.add(v.source.blockId);
+    if (v.source?.endBlockId) coveredBlocks.add(v.source.endBlockId);
+  });
+  (result.loops ?? []).forEach((l) => {
+    if (l.source?.tableBlockId) coveredBlocks.add(l.source.tableBlockId);
+  });
+
+  const headings = [];
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    if (s.type === "paragraph" && isMajorSectionHeading(s.fullText)) {
+      headings.push({ index: i, text: s.fullText, blockId: s.blockId });
+    }
+  }
 
   const additions = [];
 
-  for (let i = 0; i < sections.length; i++) {
-    const s = sections[i];
-    if (s.type !== "paragraph") continue;
-    const text = String(s.fullText ?? "").trim();
+  for (let idx = 0; idx < headings.length; idx++) {
+    const h = headings[idx];
+    const nextH = headings[idx + 1];
+    const endIndex = nextH ? nextH.index - 1 : sections.length - 1;
+    const body = sections.slice(h.index + 1, endIndex + 1);
 
-    for (const pat of SECTION_PATTERNS) {
-      if (pat.regex.test(text) && !existingNames.has(pat.key)) {
-        const startIdx = i + 1;
-        let endIdx = startIdx;
-        while (endIdx < sections.length) {
-          const next = sections[endIdx];
-          if (next.type === "table") break;
-          const nextText = String(next.fullText ?? "").trim();
-          if (/^[IVXLCDM]+\.\s+/i.test(nextText)) break;
-          endIdx++;
-        }
+    const tables = body.filter((s) => s.type === "table");
+    const paragraphs = body.filter(
+      (s) =>
+        s.type === "paragraph" &&
+        !/^(prepared|reviewed|approved)\s*:/i.test(String(s.fullText ?? "").trim()),
+    );
 
-        if (endIdx > startIdx) {
-          const startBlockId = sections[startIdx].blockId;
-          const endBlockId = sections[endIdx - 1].blockId;
-          if (!existingSources.has(startBlockId)) {
-            existingSources.add(startBlockId);
-            existingNames.add(pat.key);
-            additions.push({
-              name: pat.key,
-              label: pat.label,
-              locked: false,
-              richText: true,
-              source: {
-                blockId: startBlockId,
-                endBlockId: endBlockId !== startBlockId ? endBlockId : undefined,
-              },
-              reason: `Detected multi-paragraph section for ${pat.label}.`,
-            });
-          }
-        }
+    const label = cleanHeadingLabel(h.text);
+    if (!label || label.length < 3) continue;
+    if (label.toUpperCase() === "SYLLABUS") continue; // Skip main doc header
+
+    // Check if any block in this section's body is already mapped to a loop or variable
+    const isAlreadyCovered = body.some((b) => coveredBlocks.has(b.blockId));
+    if (!isAlreadyCovered && paragraphs.length > 0 && tables.length === 0) {
+      const startBlockId = paragraphs[0].blockId;
+      const endBlockId = paragraphs[paragraphs.length - 1].blockId;
+      const name = uniqueFieldName(
+        [...(result.variables ?? []), ...additions].map((v) => v.name),
+        normalizeName(label),
+      );
+
+      if (!existingNames.has(name)) {
+        existingNames.add(name);
+        additions.push({
+          name,
+          label,
+          locked: false,
+          richText: true,
+          source: {
+            blockId: startBlockId,
+            ...(endBlockId !== startBlockId ? { endBlockId } : {}),
+          },
+          reason: `Dynamically detected unclassified section "${label}".`,
+        });
       }
     }
   }

@@ -15,16 +15,14 @@ async function analyzeTemplateStructure(semanticStructure) {
   let parsed;
   try {
     const result = await generateText({
-      model: getVercelModel({
-        extraBody: { thinking: { type: "disabled" } },
-      }),
+      model: getVercelModel(),
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.0,
       topP: 1.0,
-      maxTokens: 16000,
-      maxRetries: 3,
-      abortSignal: AbortSignal.timeout(300_000),
+      maxTokens: 4000,
+      maxRetries: 2,
+      abortSignal: AbortSignal.timeout(60_000),
     });
 
     const raw = (result.text || "").trim();
