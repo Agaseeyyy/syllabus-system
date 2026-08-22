@@ -1,10 +1,10 @@
 const CONTROL_FIELD_PREFIX = "show_";
 
 const SAMPLE_VALUES = {
-  coursecode: "CSPC 101",
-  coursetitle: "Introduction to Computing",
-  coursename: "Introduction to Computing",
-  course: "Introduction to Computing",
+  coursecode: "IT 4113",
+  coursetitle: "Capstone Project and Research 1",
+  coursename: "Capstone Project and Research 1",
+  course: "Capstone Project and Research 1",
   coursedescription:
     "This course introduces the fundamental concepts of computing systems, hardware, software, and problem solving.",
   instructor: "Dr. Jane Doe",
@@ -52,16 +52,25 @@ function sampleTextForField(name, label, index = 0) {
 
   // Heuristic keyword matching for standard syllabus fields
   if (/course.*title|coursetitle|course_name|coursename/i.test(key)) {
-    return "Web Systems and Technologies";
+    return "Capstone Project and Research 1";
   }
   if (/course.*code|coursecode/i.test(key)) {
-    return "ITEC 321";
+    return "IT 4113";
   }
   if (/course.*desc|coursedescription/i.test(key)) {
-    return "This course provides a comprehensive dive into building data-driven, full-stack web applications, server architecture, templating, and relational database management.";
+    return "This course guides students in the development of a capstone project, encompassing research, design, implementation, testing, and documentation of a computing solution addressing real-world problems.";
   }
   if (/course.*outcome|courseoutcome|co[s]?\b/i.test(key)) {
     return "CO1: Demonstrate understanding of full-stack web concepts.\nCO2: Build and deploy server-side architectures.\nCO3: Integrate relational database schemas.";
+  }
+  if (/programoutcome/i.test(key)) {
+    return `PO${index + 1}: Sample Program Outcome ${index + 1} – Demonstrates competence in computing and professional practice.`;
+  }
+  if (/programindicator/i.test(key)) {
+    return `PI ${index + 1}: Sample performance indicator ${index + 1} aligned with PO${index + 1}.`;
+  }
+  if (/courseassessmentmeasures|course_assessment/i.test(key)) {
+    return "Course assessment measures include: Pre-oral defense (50%), Final oral defense (50%), and project output evaluation.\nDetailed rubrics will be provided per course and aligned with Institutional Outcomes.";
   }
   if (/program|degreeprogram/i.test(key)) {
     return "Bachelor of Science in Information Technology";
@@ -131,21 +140,55 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
     ? Number(loop.maxRows)
     : Infinity;
 
+  // Detect a 4-col matrix table (Constructive Alignment Matrix or any PO/CO matrix)
+  // Detected by: protectedColIndices contains [0, 2] AND fields target cols 1 and 3
+  const protectedCols = Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : [];
+  const isMatrixTable = protectedCols.length === 2 &&
+    protectedCols.includes(0) && protectedCols.includes(2) &&
+    (loop.fields ?? []).some(f => f.cellIndex === 1) &&
+    (loop.fields ?? []).some(f => f.cellIndex === 3);
+
   let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
+  if (isMatrixTable) count = Math.max(count, 24);  // 12 PO/PI rows + 12 CO/CI rows
   if (Number.isFinite(maxRows)) count = Math.min(count, maxRows);
+  if (isMatrixTable && count < 24) count = 24;
   count = Math.max(count, 1);
 
   const rows = [];
   for (let index = 0; index < count; index += 1) {
-    const lockedRow = lockedItems[index] ?? lockedItems[0] ?? {};
+    let lockedRow = lockedItems[index];
+    if (isMatrixTable) {
+      // Never duplicate the first row — always generate fresh per-index
+      if (!lockedRow) lockedRow = {};
+    } else {
+      lockedRow = lockedRow ?? lockedItems[0] ?? {};
+    }
     const row = {};
     for (const field of loop.fields ?? []) {
       if (String(field.name ?? "").startsWith(CONTROL_FIELD_PREFIX)) continue;
       const value = lockedRow[field.name];
-      row[field.name] =
-        typeof value === "string" && value.trim() !== ""
-          ? value
-          : sampleTextForField(field.name, field.label, index);
+      if (typeof value === "string" && value.trim() !== "") {
+        row[field.name] = value;
+      } else if (isMatrixTable) {
+        // Matrix table: rows 0-11 = Program Outcomes/Indicators block, rows 12-23 = Course Outcomes/Indicators block
+        const isSecondHalf = index >= 12;
+        const relIdx = isSecondHalf ? index - 12 : index;
+        const n = relIdx + 1;
+        // Use field's cellIndex to differentiate outcome (col 1) vs indicator (col 3)
+        const col = Number.isInteger(field.cellIndex) ? field.cellIndex : -1;
+        const isIndicatorCol = col === 3;
+        if (!isSecondHalf) {
+          row[field.name] = isIndicatorCol
+            ? `PI ${n}: Sample Program Indicator ${n} that measures attainment of PO${n}.`
+            : `PO${n}: Sample Program Outcome ${n} – Demonstrates competency in the field.`;
+        } else {
+          row[field.name] = isIndicatorCol
+            ? `CI ${n}: Sample Course Indicator ${n} aligned with CO${n}.`
+            : `CO${n}: Sample Course Outcome ${n} – Demonstrates attainment of course-level competencies.`;
+        }
+      } else {
+        row[field.name] = sampleTextForField(field.name, field.label, index);
+      }
     }
     if (Array.isArray(lockedRow.children) && lockedRow.children.length > 0) {
       row.children = lockedRow.children;
@@ -154,6 +197,7 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
   }
   return rows;
 }
+
 
 function buildSampleContents(structure, lockedFields = {}, defaultFields = {}) {
   const contents = {};

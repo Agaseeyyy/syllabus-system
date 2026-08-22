@@ -32,6 +32,8 @@ function generateTaggedStructure(classification) {
       .map((loop) => ({
         name: loop.name,
         label: loop.label,
+        removable: Boolean(loop.removable),
+        protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
         minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,

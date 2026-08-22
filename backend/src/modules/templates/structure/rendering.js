@@ -6,15 +6,22 @@ function normalizeTemplateFieldKey(name) {
 
 function isCurriculumPoCoMatrixLoop(loop) {
   const loopKey = normalizeTemplateFieldKey(loop?.name);
-  const fieldKeys = new Set(
-    (loop?.fields ?? []).map((field) => normalizeTemplateFieldKey(field?.name)),
-  );
+  const fields = loop?.fields ?? [];
+  const fieldKeys = new Set(fields.map((field) => normalizeTemplateFieldKey(field?.name)));
 
-  return (
-    (loopKey.includes("curriculum") || loopKey.includes("framework")) &&
-    fieldKeys.has("po") &&
-    fieldKeys.has("co")
-  );
+  // Name-based detection (old templates)
+  const nameMatch = (loopKey.includes("curriculum") || loopKey.includes("framework")) &&
+    fieldKeys.has("po") && fieldKeys.has("co");
+
+  // Structure-based detection (new templates): 4-col matrix with protectedColIndices [0,2]
+  // and data columns targeting outcome (col 1) and indicator (col 3)
+  const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
+  const structMatch = protectedCols.length === 2 &&
+    protectedCols.includes(0) && protectedCols.includes(2) &&
+    fields.some(f => f.cellIndex === 1) &&
+    fields.some(f => f.cellIndex === 3);
+
+  return nameMatch || structMatch;
 }
 
 function isTableInstructionLoop(loop) {
@@ -84,7 +91,11 @@ function normalizeCurriculumPoCoContents(contents, structure) {
     });
 
     if (isCurriculumPoCoMatrixLoop(loop)) {
-      next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+      const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
+      // New-style matrix loops (4-col, protectedColIndices set) have explicit 24 rows — don't collapse
+      if (protectedCols.length === 0) {
+        next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+      }
     }
   }
 

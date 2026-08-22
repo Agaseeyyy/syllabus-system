@@ -70,15 +70,22 @@ function enrichClassification(result, semanticStructure) {
   pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
   pruneDuplicateVariables(result);
+  pruneOverlappingVariables(result, semanticStructure);
   resolveDuplicateVariableNames(result);
 
   // 3. Attach coordinates and defaults
+  sanitizeTableVariables(result, semanticStructure);
+  detectAndConfigureMatrixTables(result, semanticStructure);
   correctTemplateRowIndices(result, semanticStructure);
   addMissedTableVariables(result, semanticStructure);
   addMissedParagraphVariables(result, semanticStructure);
   resolveParagraphVariableSpans(result, semanticStructure);
   discoverUnclassifiedSections(result, semanticStructure);
+  convertTableVariablesToLoops(result, semanticStructure);
+  normalizeTableRangeVariables(result, semanticStructure);
+  markUnmappedRubricTablesForRemoval(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
+  addSignatureVariables(result, semanticStructure);
 
   return result;
 }
@@ -136,6 +143,100 @@ function resolveDuplicateVariableNames(result) {
   result.variables = resolved;
 }
 
+function sanitizeTableVariables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const validVars = [];
+
+  for (const v of result.variables ?? []) {
+    if (!v.source?.blockId?.startsWith("tbl_") || !Number.isInteger(v.source.rowIndex)) {
+      validVars.push(v);
+      continue;
+    }
+
+    const table = sections.find((s) => s.blockId === v.source.blockId);
+    if (!table || !Array.isArray(table.fullRows)) {
+      validVars.push(v);
+      continue;
+    }
+
+    const row = table.fullRows[v.source.rowIndex];
+    if (!Array.isArray(row)) {
+      validVars.push(v);
+      continue;
+    }
+
+    const cellIdx = v.source.cellIndex ?? 0;
+    const cellText = String(row[cellIdx] ?? "").trim();
+
+    // Check if targeted cell is a label cell (ends with :, starts with item prefix A., B., etc., or is followed by :)
+    const hasColonInRow = row.some((c, i) => i >= cellIdx && String(c ?? "").trim() === ":");
+    const isLabel =
+      cellText.endsWith(":") ||
+      /^[A-Z0-9IVXLCDM]+[\.\)]\s+[A-Za-z]/i.test(cellText) ||
+      (hasColonInRow && cellIdx === 0);
+
+    if (isLabel) {
+      // Find the value cell in this row (after the colon :)
+      const colonIdx = row.findIndex((c) => String(c ?? "").trim() === ":");
+      let valueIdx = -1;
+      if (colonIdx !== -1) {
+        for (let i = colonIdx + 1; i < row.length; i++) {
+          if (String(row[i] ?? "").trim().length > 0 && String(row[i] ?? "").trim() !== ":") {
+            valueIdx = i;
+            break;
+          }
+        }
+      }
+
+      // If variable is course_description or multi-line prose, it shouldn't target a single-line KV row
+      if (v.name.includes("description") && row.length > 2 && colonIdx !== -1) {
+        // Drop bad course_description pointing to single-line KV row so addMissedTableVariables can map row 12
+        continue;
+      }
+
+      if (valueIdx !== -1) {
+        v.source.cellIndex = valueIdx;
+        validVars.push(v);
+      } else {
+        // Drop variable targeting label cell with no value
+        continue;
+      }
+    } else {
+      validVars.push(v);
+    }
+  }
+
+  result.variables = validVars;
+}
+
+function detectAndConfigureMatrixTables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+
+  for (const loop of result.loops ?? []) {
+    const tableBlockId = loop.source?.tableBlockId;
+    if (!tableBlockId) continue;
+    const table = sections.find((s) => s.blockId === tableBlockId);
+    if (!table || table.cols !== 4 || !Array.isArray(table.fullRows) || table.fullRows.length < 4) continue;
+
+    const row0 = table.fullRows[0] || [];
+    const col0_0 = String(row0[0] || "").toLowerCase();
+    const col2_0 = String(row0[2] || "").toLowerCase();
+    const isMatrix =
+      (col0_0.includes("program") || col0_0.includes("outcome")) &&
+      (col2_0.includes("indicator") || col2_0.includes("program"));
+
+    if (isMatrix) {
+      loop.protectedColIndices = [0, 2];
+      loop.source.templateRowIndex = 0;
+      // Configure fields to target Col 1 (Outcome) and Col 3 (Indicator)
+      loop.fields = [
+        { name: "outcome", label: "Outcome (PO / CO)", cellIndex: 1, locked: false },
+        { name: "indicator", label: "Indicator (PI / CI)", cellIndex: 3, locked: false },
+      ];
+    }
+  }
+}
+
 function correctTemplateRowIndices(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
 
@@ -147,6 +248,7 @@ function correctTemplateRowIndices(result, semanticStructure) {
     if (!table) continue;
 
     const rows = table.fullRows ?? table.cellPreview ?? [];
+
     let idx = loop.source.templateRowIndex;
 
     const isHeader0 = isTrueColumnHeaderRow(rows[0]);
@@ -414,12 +516,22 @@ function discoverUnclassifiedSections(result, semanticStructure) {
 
   const coveredBlocks = new Set();
   (result.variables ?? []).forEach((v) => {
-    if (v.source?.blockId) coveredBlocks.add(v.source.blockId);
-    if (v.source?.endBlockId) coveredBlocks.add(v.source.endBlockId);
+    if (v.source?.blockId) {
+      coveredBlocks.add(v.source.blockId);
+      if (v.source?.endBlockId) {
+        coveredBlocks.add(v.source.endBlockId);
+        const startIdx = sections.findIndex(s => s.blockId === v.source.blockId);
+        const endIdx = sections.findIndex(s => s.blockId === v.source.endBlockId);
+        if (startIdx !== -1 && endIdx !== -1) {
+          for (let i = startIdx; i <= endIdx; i++) coveredBlocks.add(sections[i].blockId);
+        }
+      }
+    }
   });
   (result.loops ?? []).forEach((l) => {
     if (l.source?.tableBlockId) coveredBlocks.add(l.source.tableBlockId);
   });
+  (result.removeBlocks ?? []).forEach(b => coveredBlocks.add(b));
 
   const headings = [];
   for (let i = 0; i < sections.length; i++) {
@@ -453,6 +565,9 @@ function discoverUnclassifiedSections(result, semanticStructure) {
     if (!isAlreadyCovered && paragraphs.length > 0 && tables.length === 0) {
       const startBlockId = paragraphs[0].blockId;
       const endBlockId = paragraphs[paragraphs.length - 1].blockId;
+      const normalizedLabel = label.toLowerCase().trim();
+      const labelExists = [...(result.variables ?? []), ...additions].some(v => String(v.label).toLowerCase().trim() === normalizedLabel);
+      if (labelExists) continue;
       const name = uniqueFieldName(
         [...(result.variables ?? []), ...additions].map((v) => v.name),
         normalizeName(label),
@@ -477,6 +592,286 @@ function discoverUnclassifiedSections(result, semanticStructure) {
 
   if (additions.length > 0) {
     result.variables = [...(result.variables ?? []), ...additions];
+  }
+}
+
+function convertTableVariablesToLoops(result, semanticStructure) {
+  const remainingVars = [];
+  for (const v of result.variables ?? []) {
+    // Check if variable points to a whole table without specific cell (e.g., {blockId: "tbl_6"})
+    if (v.source?.blockId?.startsWith("tbl_") && !Number.isInteger(v.source.rowIndex) && !v.source.endBlockId) {
+      const tbl = (semanticStructure.sections ?? []).find(s => s.blockId === v.source.blockId);
+      // Only convert if table is repeatable (has >2 rows) and not already marked for removal
+      const isRemoved = (result.removeBlocks ?? []).includes(v.source.blockId);
+      if (tbl && !isRemoved && tbl.rows > 2 && tbl.cols >= 2) {
+        const header = tbl.headerTexts || [];
+        // If headerTexts look like rubric headers, don't convert (leave as variable or remove)
+        const lowerHeaders = header.map(h => String(h).toLowerCase());
+        const isRubricHeader = lowerHeaders.some(h => h.includes("rubric") || h.includes("rsc") || h.includes("manuscript")) || (tbl.rows > 10 && tbl.cols <= 2);
+        if (isRubricHeader) {
+          remainingVars.push(v);
+          continue;
+        }
+        // Create fields from headerTexts, mapping each column
+        const fields = [];
+        const existingNames = new Set();
+        for (let c = 0; c < header.length; c++) {
+          const raw = header[c];
+          if (!String(raw).trim()) continue;
+          const base = normalizeName(raw) || `field_${c}`;
+          const unique = uniqueFieldName([...fields.map(f=>f.name), ...existingNames], base);
+          fields.push({ name: unique, label: raw.trim(), cellIndex: c });
+        }
+        // Fallback if headerTexts empty or single column but table has multiple cols: use generic col indices
+        if (fields.length < 2 && tbl.cols >= 2) {
+          for (let c = 0; c < tbl.cols; c++) {
+            fields.push({ name: `field_${c}`, label: `Column ${c+1}`, cellIndex: c });
+          }
+        }
+        if (fields.length >= 2) {
+          // Preserve grading_system special case: 2 cols should be criteria/percentage
+          result.loops.push({
+            name: v.name,
+            label: v.label,
+            source: { tableBlockId: v.source.blockId, templateRowIndex: 1 },
+            fields,
+            reason: "Converted whole-table variable to loop (repeatable table with header row)",
+          });
+          continue; // don't keep as variable
+        }
+      }
+    }
+    remainingVars.push(v);
+  }
+  result.variables = remainingVars;
+}
+
+function normalizeTableRangeVariables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const newVariables = [];
+  const tablesToRemove = new Set(result.removeBlocks || []);
+  
+  for (const v of result.variables ?? []) {
+    // Handle both tbl->tbl and p->tbl ranges (e.g., p_34->tbl_11 for assessment measures)
+    const isTableRange = (v.source?.blockId?.startsWith("tbl_") && v.source?.endBlockId?.startsWith("tbl_")) ||
+                         (v.source?.blockId?.startsWith("p_") && v.source?.endBlockId?.startsWith("tbl_"));
+    if (isTableRange) {
+      const startIdx = sections.findIndex(s => s.blockId === v.source.blockId);
+      const endIdx = sections.findIndex(s => s.blockId === v.source.endBlockId);
+      if (startIdx !== -1 && endIdx !== -1) {
+        for (let i = startIdx; i <= endIdx; i++) {
+          if (sections[i].type === "table") tablesToRemove.add(sections[i].blockId);
+        }
+        // For p->tbl, keep the original paragraph as anchor (it's already the heading's location)
+        // For tbl->tbl, find heading before start
+        let anchorId = v.source.blockId;
+        if (v.source.blockId.startsWith("tbl_")) {
+          let headingIdx = -1;
+          for (let i = startIdx - 1; i >= 0; i--) {
+            if (sections[i].type === "paragraph" && isMajorSectionHeading(sections[i].fullText)) {
+              headingIdx = i;
+              break;
+            }
+          }
+          let anchorIdx = headingIdx !== -1 ? headingIdx + 1 : startIdx;
+          while (anchorIdx < sections.length && sections[anchorIdx].type === "table") anchorIdx++;
+          if (anchorIdx !== -1 && sections[anchorIdx] && anchorIdx <= endIdx) anchorId = sections[anchorIdx].blockId;
+          else if (headingIdx !== -1) anchorId = sections[headingIdx].blockId;
+        }
+        // Check duplicate anchor
+        const existsAtAnchor = [...newVariables, ...result.variables].some(v2 => v2 !== v && v2.source?.blockId === anchorId);
+        if (!existsAtAnchor) {
+          newVariables.push({
+            name: v.name,
+            label: v.label,
+            locked: v.locked,
+            richText: true,
+            source: { blockId: anchorId },
+            reason: v.reason + " (converted from table range)",
+          });
+        } else {
+          newVariables.push({
+            ...v,
+            source: { blockId: anchorId },
+            reason: v.reason + " (converted)",
+          });
+        }
+        continue;
+      }
+    }
+    // Also handle variables that are whole-table without end (e.g., tbl_6) that were not converted to loops - keep as is for now
+    newVariables.push(v);
+  }
+  result.variables = newVariables;
+  if (tablesToRemove.size > 0) {
+    result.removeBlocks = [...tablesToRemove];
+  }
+}
+
+function markUnmappedRubricTablesForRemoval(result, semanticStructure) {
+  const mappedTables = new Set([
+    ...(result.loops ?? []).map(l => l.source?.tableBlockId),
+    ...(result.variables ?? []).filter(v => v.source?.blockId?.startsWith("tbl_")).map(v => v.source.blockId),
+    ...(result.variables ?? []).filter(v => v.source?.endBlockId?.startsWith("tbl_")).map(v => v.source.endBlockId),
+    ...(result.removeBlocks ?? [])
+  ].filter(Boolean));
+  for (const sec of semanticStructure.sections ?? []) {
+    if (sec.type !== "table") continue;
+    if (mappedTables.has(sec.blockId)) continue;
+    const header = String(sec.headerTexts?.join(" ") ?? "").toLowerCase();
+    const preview = JSON.stringify(sec.cellPreview ?? []).toLowerCase();
+    const combined = header + " " + preview;
+    // Heuristic: rubric tables have criteria/score/rating/rsc/manuscript and many rows, or belong to assessment section
+    const isRubric = combined.includes("rubric") || combined.includes("rsc") || (combined.includes("manuscript") && combined.includes("score")) || (sec.rows > 8 && sec.cols <= 3 && combined.includes("score") && combined.includes("criteria")) || (sec.rows > 15);
+    if (isRubric) {
+      result.removeBlocks = result.removeBlocks || [];
+      if (!result.removeBlocks.includes(sec.blockId)) result.removeBlocks.push(sec.blockId);
+    }
+  }
+}
+
+
+
+function pruneOverlappingVariables(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const blockIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+  const vars = result.variables ?? [];
+  const dominated = new Set();
+  for (let i = 0; i < vars.length; i++) {
+    for (let j = 0; j < vars.length; j++) {
+      if (i === j) continue;
+      const a = vars[i], b = vars[j];
+      const aStart = blockIndex.get(a.source?.blockId);
+      const aEnd = a.source?.endBlockId ? blockIndex.get(a.source.endBlockId) : aStart;
+      const bStart = blockIndex.get(b.source?.blockId);
+      const bEnd = b.source?.endBlockId ? blockIndex.get(b.source.endBlockId) : bStart;
+      if (aStart == null || aEnd == null || bStart == null || bEnd == null) continue;
+      // If b's range is strictly inside a's range and a is longer, mark b as dominated
+      if (bStart >= aStart && bEnd <= aEnd && (aEnd - aStart) > (bEnd - bStart)) {
+        dominated.add(j);
+      }
+    }
+  }
+  result.variables = vars.filter((_, idx) => !dominated.has(idx));
+}
+
+
+function addSignatureVariables(result, semanticStructure) {
+  if (!semanticStructure || !Array.isArray(semanticStructure.sections)) return;
+  const existingNames = new Set((result.variables ?? []).map(v => v.name));
+  const existingKeys = new Set((result.variables ?? []).map(v => `${v.source?.blockId}:${v.source?.rowIndex}:${v.source?.cellIndex}`));
+  const hasSignatureVar = (result.variables ?? []).some(v => /^(prepared_by|reviewed_by|approved_by|signature_\d+)$/i.test(v.name) || /prepared|reviewed|approved/i.test(v.label || ""));
+  if (hasSignatureVar) return;
+
+  const tableSections = semanticStructure.sections.filter(s => s.type === 'table');
+  if (tableSections.length === 0) return;
+
+  // Find candidate signature table: prefer last table with 2-4 cols and 1-3 rows at document end
+  let sigTable = null;
+  // Check from last to first for signature-like text or position near end
+  for (let i = tableSections.length - 1; i >= 0; i--) {
+    const t = tableSections[i];
+    const flat = ((t.fullRows || t.rows || []).flat().join(' ') + ' ' + (t.headerTexts || []).join(' ')).toLowerCase();
+    if (/prepared|reviewed|approved|signature|chair|dean|program/.test(flat)) {
+      sigTable = t;
+      break;
+    }
+    // Fallback: last table with 1 row 3 cols or 2 rows 3 cols near end is likely signatures
+    if (i === tableSections.length - 1 && t.cols >= 2 && t.cols <= 4 && (t.rows === 1 || t.rows === 2 || t.rows === 3)) {
+      // Heuristic: if last table and not already a loop, treat as signature
+      const isLoop = (result.loops ?? []).some(l => l.source?.tableBlockId === t.blockId);
+      if (!isLoop) sigTable = t;
+    }
+  }
+  if (!sigTable) {
+    // As final fallback, use last table if it has 1 row 3 cols and is at end (blockId highest)
+    const last = tableSections[tableSections.length - 1];
+    if (last.cols >= 3 && last.rows <= 2) sigTable = last;
+  }
+  if (!sigTable) return;
+
+  const rows = sigTable.fullRows || sigTable.rows || [];
+  if (!rows.length) return;
+  // Determine which row holds signature data: if 1 row, use 0; if 2 rows, use 1 (second row often has names, first row has titles or vice versa)
+  // Check if first row looks like titles (Prepared, Reviewed, Approved)
+  let targetRowIndex = rows.length - 1;
+  if (rows.length === 2) {
+    const firstRowText = rows[0].join(' ').toLowerCase();
+    if (/prepared|reviewed|approved/.test(firstRowText)) {
+      targetRowIndex = 1;
+    } else {
+      // If second row looks like titles, use first row
+      const secondRowText = rows[1].join(' ').toLowerCase();
+      if (/prepared|reviewed|approved|instructor|chair|dean/.test(secondRowText)) {
+        targetRowIndex = 0;
+      } else {
+        targetRowIndex = 0; // default to first row for 2-row tables where first row has names
+      }
+    }
+  } else if (rows.length === 1) {
+    targetRowIndex = 0;
+  } else if (rows.length === 3) {
+    // Often 3 rows: names, titles, signature line? Use first row for names
+    targetRowIndex = 0;
+  }
+
+  const targetRow = rows[targetRowIndex];
+  if (!targetRow || targetRow.length < 2) return;
+  const colCount = targetRow.length;
+  const sigNames = ['prepared_by', 'reviewed_by', 'approved_by', 'noted_by', 'checked_by'];
+  const sigLabels = ['Prepared By', 'Reviewed By', 'Approved By', 'Noted By', 'Checked By'];
+  for (let c = 0; c < colCount; c++) {
+    const varName = sigNames[c] || `signature_${c + 1}`;
+    if (existingNames.has(varName)) continue;
+    const key = `${sigTable.blockId}:${targetRowIndex}:${c}`;
+    if (existingKeys.has(key)) continue;
+    const cellText = String(targetRow[c] ?? '').trim();
+    // Skip if cell already covered by another variable with same block/row/col?
+    result.variables.push({
+      name: varName,
+      label: sigLabels[c] || `Signature ${c + 1}`,
+      type: 'text',
+      required: false,
+      defaultValue: cellText || sigLabels[c] || `Signature ${c + 1}`,
+      source: { blockId: sigTable.blockId, rowIndex: targetRowIndex, cellIndex: c },
+      reason: `Signature block detected at ${sigTable.blockId} row ${targetRowIndex}`,
+    });
+    existingNames.add(varName);
+    existingKeys.add(key);
+  }
+
+  // Also handle paragraph-based signatures after last table (e.g., "Prepared by:" paragraphs)
+  const sections = semanticStructure.sections;
+  const sigTableIdx = sections.findIndex(s => s.blockId === sigTable.blockId);
+  if (sigTableIdx !== -1) {
+    for (let i = sigTableIdx + 1; i < Math.min(sigTableIdx + 6, sections.length); i++) {
+      const s = sections[i];
+      if (s.type === 'paragraph' && s.fullText) {
+        const txt = String(s.fullText).trim();
+        const lower = txt.toLowerCase();
+        let varName = null;
+        let varLabel = null;
+        if (/^prepared\s*by/i.test(txt) || /^prepared\s*:/i.test(txt)) { varName = 'prepared_by'; varLabel = 'Prepared By'; }
+        else if (/^reviewed\s*by/i.test(txt) || /^reviewed\s*:/i.test(txt)) { varName = 'reviewed_by'; varLabel = 'Reviewed By'; }
+        else if (/^approved\s*by/i.test(txt) || /^approved\s*:/i.test(txt)) { varName = 'approved_by'; varLabel = 'Approved By'; }
+        if (varName && !existingNames.has(varName)) {
+          // Check if already a variable for this block
+          const existsForBlock = (result.variables ?? []).some(v => v.source?.blockId === s.blockId);
+          if (!existsForBlock) {
+            result.variables.push({
+              name: varName,
+              label: varLabel,
+              type: 'text',
+              required: false,
+              defaultValue: txt,
+              source: { blockId: s.blockId },
+              reason: `Signature paragraph detected at ${s.blockId}`,
+            });
+            existingNames.add(varName);
+          }
+        }
+      }
+    }
   }
 }
 
@@ -515,6 +910,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
 }
 
 module.exports = {
+  addSignatureVariables,
   enrichClassification,
   normalizeName,
   uniqueFieldName,

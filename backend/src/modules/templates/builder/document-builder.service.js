@@ -97,8 +97,38 @@ function parseHtmlToParagraphs(html) {
     if (paragraphs.length > 0) return paragraphs;
   }
 
+  // Handle plain text with newlines as separate paragraphs.
+  // Each line is inserted as-is (no added bullet/number prefix) — Word auto-numbering from
+  // template is already removed via SetNumbering(null); manual prefixes like "1. " in content
+  // should pass through directly.
+  if (typeof html === "string" && html.includes("\n")) {
+    const lines = html.split("\n").map(s => s.trim()).filter(Boolean);
+    if (lines.length > 1) {
+      return lines.map(line => parseHtmlToRuns(line));
+    }
+  }
+
   // Single line / raw string
   return [parseHtmlToRuns(html)];
+}
+
+function parseHtmlTableRows(html) {
+  if (!html || typeof html !== "string" || !/<table/i.test(html)) return null;
+  const rows = [];
+  const trMatches = html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+  for (const tr of trMatches) {
+    const rowHtml = tr[1];
+    const cells = [];
+    const tdMatches = rowHtml.matchAll(/<(t[dh])[^>]*>([\s\S]*?)<\/\1>/gi);
+    for (const td of tdMatches) {
+      const cellInner = td[2];
+      // Strip tags but preserve text
+      const text = cellInner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g," ");
+      cells.push(text);
+    }
+    if (cells.length > 0) rows.push(cells);
+  }
+  return rows.length > 0 ? rows : null;
 }
 
 /**
@@ -133,6 +163,7 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     paragraphVariables = [],
     tableCellVariables = [],
     tableLoops = [],
+    removeTableIndices = [],
     defaultFontFamily = "Arial",
   } = options;
   const lines = [];
@@ -175,13 +206,38 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
   var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\\.\\t\\s\\-]+?:\\s*)/i);
   var prefix = colonMatch ? colonMatch[1] : "";
 
+  // Detect if original paragraph used Word auto-numbering (number + tab pattern)
+  var wasAutoNumbered = /^\d+[\.\)]\t/.test(originalText) || /^•\t/.test(originalText);
+
   if (p.RemoveAllElements) {
     p.RemoveAllElements();
   }
+  // Clear any list numbering that would leave orphan "1. 2. 3." bullets
+  try { if (p.SetNumbering) p.SetNumbering(null); } catch(e) {}
+  try { if (p.SetNumPr) p.SetNumPr(null); } catch(e) {}
+  try { if (p.SetStyle) {
+    var s = p.GetStyle ? p.GetStyle() : null;
+    if (s && s.GetName && /List/i.test(s.GetName())) p.SetStyle(null);
+  }} catch(e) {}
 
+  var lastPara = p;
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
     var pData = paragraphsData[pIdx];
     var targetP = pIdx === 0 ? p : Api.CreateParagraph();
+    if (pIdx > 0) {
+      // Properly insert new paragraph after the previous one
+      var inserted = null;
+      if (lastPara.InsertParagraph) {
+        try { inserted = lastPara.InsertParagraph(targetP, "after", true); } catch(e) {}
+      }
+      if (inserted) targetP = inserted;
+      // Clear numbering on newly inserted paragraph
+      try { if (targetP.SetNumbering) targetP.SetNumbering(null); } catch(e) {}
+      try { if (targetP.SetNumPr) targetP.SetNumPr(null); } catch(e) {}
+      lastPara = targetP;
+    } else {
+      lastPara = p;
+    }
 
     if (pIdx === 0 && prefix) {
       var prefixRun = Api.CreateRun();
@@ -198,9 +254,17 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       if (rData.italic) run.SetItalic(true);
       if (rData.underline) run.SetUnderline(true);
       if (rData.strikeout) run.SetStrikeout(true);
-      run.AddText(rData.text || "");
+      // Strip leading auto-number prefix from text to avoid "1.\t1. content" double-numbering
+      // This handles the case where original paragraph had Word list format and content has "1. " prefix
+      var runText = rData.text || "";
+      if (wasAutoNumbered && rIdx === 0 && /^\d+[\.\)]\s+/.test(runText)) {
+        runText = runText.replace(/^\d+[\.\)]\s+/, "");
+      }
+      run.AddText(runText);
       if (targetP && targetP.AddElement) targetP.AddElement(run);
     }
+    // Ensure justified paragraphs don't have excessive spacing when they contain lists
+    try { if (targetP.GetJc && targetP.GetJc() === "both" && pData.length === 1 && pData[0].text && /^\d+\.|^•/.test(pData[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
   }
 }
 
@@ -211,6 +275,10 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
     for (var i = 0; i < content.GetElementsCount(); i++) {
       var p = content.GetElement(i);
       if (p && p.RemoveAllElements) p.RemoveAllElements();
+      try { if (p && p.SetNumbering) p.SetNumbering(null); } catch(e) {}
+      try { if (p && p.SetNumPr) p.SetNumPr(null); } catch(e) {}
+      try { if (p && p.GetParaPr) { var pr = p.GetParaPr(); if (pr && pr.SetNumPr) pr.SetNumPr(null); } } catch(e) {}
+      try { if (p && p.SetContextualSpacing) p.SetContextualSpacing(false); } catch(e) {}
     }
   }
 
@@ -227,6 +295,11 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
       targetP = Api.CreateParagraph();
       if (cell.AddElement) cell.AddElement(targetP);
     }
+    try { if (targetP && targetP.SetNumbering) targetP.SetNumbering(null); } catch(e) {}
+    try { if (targetP && targetP.SetNumPr) targetP.SetNumPr(null); } catch(e) {}
+    try { if (targetP && targetP.GetParaPr) { var pp = targetP.GetParaPr(); if (pp && pp.SetNumPr) pp.SetNumPr(null); } } catch(e) {}
+    // Also clear any list style that would add auto-numbering
+    try { if (targetP && targetP.SetStyle) { var s = targetP.GetStyle ? targetP.GetStyle() : null; if (s && s.GetName && /List/i.test(s.GetName())) targetP.SetStyle(null); } } catch(e) {}
 
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
@@ -300,7 +373,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
 
   // 2. Table Loops Population
   for (const loop of tableLoops) {
-    const { tableIndex, startRowIndex = 0, rows = [] } = loop;
+    const { tableIndex, startRowIndex = 0, rows = [], protectedColIndices = [] } = loop;
+    const protectedColsJson = JSON.stringify(protectedColIndices);
     lines.push(`
 (function() {
   var tbl = findTableByIndex(oDocument, ${tableIndex});
@@ -308,6 +382,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
 
   var currentRows = tbl.GetRowsCount();
   var rowPayloads = ${JSON.stringify(rows)};
+  // Protected columns that should NOT be overwritten (e.g. label/header columns in CAM)
+  var protectedCols = ${protectedColsJson};
 
   if (rowPayloads.length === 0) {
     for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
@@ -327,19 +403,18 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
 
   for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
     var rowInfo = rowPayloads[rIdx];
-    var targetRow = rIdx === 0 && protoRow ? protoRow : tbl.AddRow(true);
+    var targetRow = rIdx === 0 && protoRow ? protoRow : tbl.AddRow(protoRow ? protoRow.GetCell(0) : undefined, false);
     if (!targetRow) continue;
-
-    // Blank all existing cells in the row first
-    var cellCount = targetRow.GetCellsCount ? targetRow.GetCellsCount() : 0;
-    for (var cIdx = 0; cIdx < cellCount; cIdx++) {
-      var c = targetRow.GetCell(cIdx);
-      if (c) setCellContent(c, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
-    }
 
     if (rowInfo && rowInfo.cells) {
       for (var c = 0; c < rowInfo.cells.length; c++) {
         var cellData = rowInfo.cells[c];
+        // Skip protected columns (e.g. Col 0 = "Program Outcomes", Col 2 = "Program Indicators" in CAM)
+        var isProtected = false;
+        for (var pc = 0; pc < protectedCols.length; pc++) {
+          if (protectedCols[pc] === cellData.colIdx) { isProtected = true; break; }
+        }
+        if (isProtected) continue;
         var cell = targetRow.GetCell(cellData.colIdx);
         if (cell && cellData.paragraphs) {
           setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)});
@@ -350,6 +425,32 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
 })();
 `);
   }
+
+  // 0. Remove rubric/static tables that were marked for elimination (e.g., assessment rubrics)
+  // These are tables that were detected as loops but should be eliminated because they are variable per course (richText HTML tables will replace them)
+  lines.push(`
+var _removeIndices = ${JSON.stringify(removeTableIndices)};
+if (_removeIndices.length > 0) {
+  // Sort descending to avoid index shifts when deleting
+  var sortedRemove = _removeIndices.slice().sort(function(a,b){return b-a;});
+  for (var t = 0; t < sortedRemove.length; t++) {
+    var tblIdx = sortedRemove[t];
+    var tblToRemove = findTableByIndex(oDocument, tblIdx);
+    if (tblToRemove) {
+      try {
+        if (tblToRemove.Delete) tblToRemove.Delete();
+        else if (tblToRemove.Remove) tblToRemove.Remove();
+        else if (oDocument.RemoveElement) {
+          // Fallback: find element position and remove
+          for (var i = 0; i < oDocument.GetElementsCount(); i++) {
+            if (oDocument.GetElement(i) === tblToRemove) { oDocument.RemoveElement(i); break; }
+          }
+        }
+      } catch(e) {}
+    }
+  }
+}
+`);
 
   lines.push(`builder.SaveFile("docx", "${outputPath}");`);
   lines.push(`builder.CloseFile();`);
@@ -560,6 +661,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
         tableIndex,
         startRowIndex,
         rows: formattedRows,
+        removable: Boolean(loop.removable),
+        protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : [],
       });
     }
 
@@ -570,11 +673,19 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       defaultFontFamily = "Arial";
     }
 
+    const removeTableIndices = [];
+    for (const blockId of structure.removeBlocks || []) {
+      if (String(blockId).startsWith("tbl_")) {
+        removeTableIndices.push(tableBlockIndex(blockId));
+      }
+    }
+
     const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
       searchReplacements,
       paragraphVariables,
       tableCellVariables,
       tableLoops,
+      removeTableIndices,
       defaultFontFamily,
     });
 
@@ -598,5 +709,6 @@ module.exports = {
   buildDocumentWithDocbuilder,
   parseHtmlToParagraphs,
   parseHtmlToRuns,
+  parseHtmlTableRows,
   tableBlockIndex,
 };

@@ -42,12 +42,15 @@ for (var i = 0; i < count; i++) {
     if (trimmed.length > 0) {
       paragraphCount++;
       var pId = "p_" + paragraphCount;
+      // Detect Word auto-numbering: paragraph text starts with a number followed by tab/period (from numPr)
+      var hasListFormat = /^\d+[\.\)]\t/.test(trimmed) || /^•\t/.test(trimmed);
       sections.push({
         id: pId,
         blockId: pId,
         type: "paragraph",
         text: trimmed.slice(0, 60),
         fullText: trimmed,
+        hasListFormat: hasListFormat,
         position: i
       });
     }
@@ -93,6 +96,35 @@ for (var i = 0; i < count; i++) {
       repeatable: rCount > 2,
       position: i
     });
+  } else {
+    // Check for shapes/textboxes that contain paragraphs (e.g., grading system heading inside textbox)
+    try {
+      if (el.GetClassType && (el.GetClassType() === "shape" || el.GetClassType() === "drawing")) {
+        // Try to get content paragraphs from shape
+        var shapeContent = el.GetContent ? el.GetContent() : null;
+        if (shapeContent && shapeContent.GetElementsCount) {
+          for (var s = 0; s < shapeContent.GetElementsCount(); s++) {
+            var sEl = shapeContent.GetElement(s);
+            if (sEl && sEl.GetClassType && sEl.GetClassType() === "paragraph") {
+              var text = sEl.GetText ? sEl.GetText() : "";
+              var trimmed = text.trim();
+              if (trimmed.length > 0) {
+                paragraphCount++;
+                var pId = "p_" + paragraphCount;
+                sections.push({
+                  id: pId,
+                  blockId: pId,
+                  type: "paragraph",
+                  text: trimmed.slice(0, 60),
+                  fullText: trimmed,
+                  position: i
+                });
+              }
+            }
+          }
+        }
+      }
+    } catch(e) {}
   }
 }
 
