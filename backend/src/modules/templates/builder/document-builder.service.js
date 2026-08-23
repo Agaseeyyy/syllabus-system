@@ -7,8 +7,8 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
 
 const execFileAsync = promisify(execFile);
-const DOCBUILDER_PATH = "/usr/bin/onlyoffice-documentbuilder";
-const LIB_DIR = "/opt/onlyoffice/documentbuilder";
+const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
+const LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
 
 /**
  * Parses inline HTML tags into formatting runs.
@@ -199,108 +199,119 @@ function findParagraphByIndex(doc, targetIdx) {
   }
   return null;
 }
+// Builds a paragraph with a clean pPr: no inherited numbering or list styles.
+function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
+  var newP = Api.CreateParagraph();
+  try { if (jcValue && newP.SetJc) newP.SetJc(jcValue); } catch(e) {}
+  try { if (newP.SetContextualSpacing) newP.SetContextualSpacing(false); } catch(e) {}
+  if (prefixText) {
+    var prefixRun = Api.CreateRun();
+    if (defaultFontFamily) prefixRun.SetFontFamily(defaultFontFamily);
+    prefixRun.AddText(prefixText);
+    if (newP.AddElement) newP.AddElement(prefixRun);
+  }
+  for (var rIdx = 0; rIdx < pData.length; rIdx++) {
+    var rData = pData[rIdx];
+    var run = Api.CreateRun();
+    if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
+    if (rData.bold) run.SetBold(true);
+    if (rData.italic) run.SetItalic(true);
+    if (rData.underline) run.SetUnderline(true);
+    if (rData.strikeout) run.SetStrikeout(true);
+    run.AddText(rData.text || "");
+    if (newP && newP.AddElement) newP.AddElement(run);
+  }
+  return newP;
+}
 
 function setParagraphContent(p, paragraphsData, defaultFontFamily) {
   if (!p || !paragraphsData) return;
   var originalText = p.GetText ? p.GetText() : "";
-  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\\.\\t\\s\\-]+?:\\s*)/i);
+  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\t ]+?:[ \t]*)/);
   var prefix = colonMatch ? colonMatch[1] : "";
+  var jcValue = null;
+  try { jcValue = p.GetJc ? p.GetJc() : null; } catch(e) {}
 
-  // Detect if original paragraph used Word auto-numbering (number + tab pattern)
-  var wasAutoNumbered = /^\d+[\.\)]\t/.test(originalText) || /^•\t/.test(originalText);
-
-  if (p.RemoveAllElements) {
-    p.RemoveAllElements();
-  }
-  // Clear any list numbering that would leave orphan "1. 2. 3." bullets
-  try { if (p.SetNumbering) p.SetNumbering(null); } catch(e) {}
-  try { if (p.SetNumPr) p.SetNumPr(null); } catch(e) {}
-  try { if (p.SetStyle) {
-    var s = p.GetStyle ? p.GetStyle() : null;
-    if (s && s.GetName && /List/i.test(s.GetName())) p.SetStyle(null);
-  }} catch(e) {}
-
-  var lastPara = p;
-  for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
-    var pData = paragraphsData[pIdx];
-    var targetP = pIdx === 0 ? p : Api.CreateParagraph();
-    if (pIdx > 0) {
-      // Properly insert new paragraph after the previous one
+  // Replace the original paragraph entirely: its pPr may hold Word list
+  // numbering, which documented API calls cannot clear. Replacements are
+  // inserted after it and the original is deleted so element positions stay
+  // stable for later variable writes.
+  if (p.InsertParagraph) {
+    var anchor = p;
+    for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
+      var pData = paragraphsData[pIdx];
+      var fresh = buildFreshParagraph(pData, defaultFontFamily, jcValue, pIdx === 0 ? prefix : null);
       var inserted = null;
+      try { inserted = anchor.InsertParagraph(fresh, "after", true); } catch(e) {}
+      if (inserted) anchor = inserted;
+      else break;
+    }
+    if (anchor !== p) {
+      try { if (p.Delete) { p.Delete(); return; } } catch(e) {}
+      try { if (p.RemoveAllElements) p.RemoveAllElements(); } catch(e) {}
+      return;
+    }
+  }
+
+  // Fallback path without InsertParagraph: write into the original paragraph.
+  if (p.RemoveAllElements) p.RemoveAllElements();
+  var lastPara = p;
+  for (var q = 0; q < paragraphsData.length; q++) {
+    var pd = paragraphsData[q];
+    var targetP = q === 0 ? p : Api.CreateParagraph();
+    if (q > 0) {
+      var ins2 = null;
       if (lastPara.InsertParagraph) {
-        try { inserted = lastPara.InsertParagraph(targetP, "after", true); } catch(e) {}
+        try { ins2 = lastPara.InsertParagraph(targetP, "after", true); } catch(e) {}
       }
-      if (inserted) targetP = inserted;
-      // Clear numbering on newly inserted paragraph
-      try { if (targetP.SetNumbering) targetP.SetNumbering(null); } catch(e) {}
-      try { if (targetP.SetNumPr) targetP.SetNumPr(null); } catch(e) {}
+      if (ins2) targetP = ins2;
       lastPara = targetP;
-    } else {
-      lastPara = p;
     }
-
-    if (pIdx === 0 && prefix) {
-      var prefixRun = Api.CreateRun();
-      if (defaultFontFamily) prefixRun.SetFontFamily(defaultFontFamily);
-      prefixRun.AddText(prefix);
-      if (targetP && targetP.AddElement) targetP.AddElement(prefixRun);
+    for (var rr = 0; rr < pd.length; rr++) {
+      var rd = pd[rr];
+      var rn = Api.CreateRun();
+      if (defaultFontFamily) rn.SetFontFamily(defaultFontFamily);
+      if (rd.bold) rn.SetBold(true);
+      if (rd.italic) rn.SetItalic(true);
+      if (rd.underline) rn.SetUnderline(true);
+      if (rd.strikeout) rn.SetStrikeout(true);
+      rn.AddText(rd.text || "");
+      if (targetP && targetP.AddElement) targetP.AddElement(rn);
     }
-
-    for (var rIdx = 0; rIdx < pData.length; rIdx++) {
-      var rData = pData[rIdx];
-      var run = Api.CreateRun();
-      if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
-      if (rData.bold) run.SetBold(true);
-      if (rData.italic) run.SetItalic(true);
-      if (rData.underline) run.SetUnderline(true);
-      if (rData.strikeout) run.SetStrikeout(true);
-      // Strip leading auto-number prefix from text to avoid "1.\t1. content" double-numbering
-      // This handles the case where original paragraph had Word list format and content has "1. " prefix
-      var runText = rData.text || "";
-      if (wasAutoNumbered && rIdx === 0 && /^\d+[\.\)]\s+/.test(runText)) {
-        runText = runText.replace(/^\d+[\.\)]\s+/, "");
-      }
-      run.AddText(runText);
-      if (targetP && targetP.AddElement) targetP.AddElement(run);
-    }
-    // Ensure justified paragraphs don't have excessive spacing when they contain lists
-    try { if (targetP.GetJc && targetP.GetJc() === "both" && pData.length === 1 && pData[0].text && /^\d+\.|^•/.test(pData[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
+    try { if (targetP.GetJc && targetP.GetJc() === "both" && pd.length === 1 && pd[0].text && /^\d+\.|^\u2022/.test(pd[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
   }
 }
+
 
 function setCellContent(cell, paragraphsData, defaultFontFamily) {
   if (!cell || !paragraphsData) return;
   var content = cell.GetContent ? cell.GetContent() : null;
-  if (content && content.GetElementsCount) {
-    for (var i = 0; i < content.GetElementsCount(); i++) {
-      var p = content.GetElement(i);
-      if (p && p.RemoveAllElements) p.RemoveAllElements();
-      try { if (p && p.SetNumbering) p.SetNumbering(null); } catch(e) {}
-      try { if (p && p.SetNumPr) p.SetNumPr(null); } catch(e) {}
-      try { if (p && p.GetParaPr) { var pr = p.GetParaPr(); if (pr && pr.SetNumPr) pr.SetNumPr(null); } } catch(e) {}
-      try { if (p && p.SetContextualSpacing) p.SetContextualSpacing(false); } catch(e) {}
-    }
-  }
 
-  var firstP = content && content.GetElement ? content.GetElement(0) : (cell.GetParagraph ? cell.GetParagraph(0) : null);
-  if (!firstP && cell.AddElement) {
-    firstP = Api.CreateParagraph();
-    cell.AddElement(firstP);
+  var jcValue = null;
+  try {
+    if (content && content.GetElementsCount && content.GetElementsCount() > 0) {
+      var op0 = content.GetElement(0);
+      if (op0 && op0.GetJc) jcValue = op0.GetJc();
+    }
+  } catch(e) {}
+
+  var count = content && content.GetElementsCount ? content.GetElementsCount() : 0;
+  var lastP = count > 0 ? content.GetElement(count - 1) : null;
+  while (count < paragraphsData.length && lastP && lastP.InsertParagraph) {
+    var extra = buildFreshParagraph([], defaultFontFamily, jcValue, null);
+    var ins = null;
+    try { ins = lastP.InsertParagraph(extra, "after", true); } catch(e2) {}
+    if (!ins) break;
+    lastP = ins;
+    count = content.GetElementsCount ? content.GetElementsCount() : count + 1;
   }
 
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
+    var targetP = content && pIdx < content.GetElementsCount() ? content.GetElement(pIdx) : null;
+    if (!targetP) continue;
+    try { targetP.RemoveAllElements(); } catch(e3) {}
+    try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
     var pData = paragraphsData[pIdx];
-    var targetP = (content && pIdx < content.GetElementsCount()) ? content.GetElement(pIdx) : null;
-    if (!targetP) {
-      targetP = Api.CreateParagraph();
-      if (cell.AddElement) cell.AddElement(targetP);
-    }
-    try { if (targetP && targetP.SetNumbering) targetP.SetNumbering(null); } catch(e) {}
-    try { if (targetP && targetP.SetNumPr) targetP.SetNumPr(null); } catch(e) {}
-    try { if (targetP && targetP.GetParaPr) { var pp = targetP.GetParaPr(); if (pp && pp.SetNumPr) pp.SetNumPr(null); } } catch(e) {}
-    // Also clear any list style that would add auto-numbering
-    try { if (targetP && targetP.SetStyle) { var s = targetP.GetStyle ? targetP.GetStyle() : null; if (s && s.GetName && /List/i.test(s.GetName())) targetP.SetStyle(null); } } catch(e) {}
-
     for (var rIdx = 0; rIdx < pData.length; rIdx++) {
       var rData = pData[rIdx];
       var run = Api.CreateRun();
@@ -310,7 +321,7 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
       if (rData.underline) run.SetUnderline(true);
       if (rData.strikeout) run.SetStrikeout(true);
       run.AddText(rData.text || "");
-      if (targetP && targetP.AddElement) targetP.AddElement(run);
+      try { targetP.AddElement(run); } catch(e5) {}
     }
   }
 }
@@ -357,24 +368,30 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
   if (!tbl) return;
   var row = tbl.GetRow(${rowIndex});
   if (!row) return;
+  // Clear spanned extra cells BEFORE the main write: when cells are merged
+  // (gridSpan) GetCell(n) can resolve to the same physical cell and would
+  // otherwise wipe the freshly written value.
+  ${Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex ? `
+  for (var c = ${cellIndex + 1}; c <= ${cellEndIndex}; c++) {
+    var extraCell = row.GetCell(c);
+    if (extraCell && extraCell !== row.GetCell(${cellIndex})) {
+      setCellContent(extraCell, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
+    }
+  }
+  ` : ""}
   var cell = row.GetCell(${cellIndex});
   if (cell) {
     setCellContent(cell, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
   }
-  ${Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex ? `
-  for (var c = ${cellIndex + 1}; c <= ${cellEndIndex}; c++) {
-    var extraCell = row.GetCell(c);
-    if (extraCell) setCellContent(extraCell, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
-  }
-  ` : ""}
 })();
 `);
   }
 
   // 2. Table Loops Population
   for (const loop of tableLoops) {
-    const { tableIndex, startRowIndex = 0, rows = [], protectedColIndices = [] } = loop;
+    const { tableIndex, startRowIndex = 0, rows = [], protectedColIndices = [], labelRegions = [] } = loop;
     const protectedColsJson = JSON.stringify(protectedColIndices);
+    const labelRegionsJson = JSON.stringify(labelRegions);
     lines.push(`
 (function() {
   var tbl = findTableByIndex(oDocument, ${tableIndex});
@@ -384,27 +401,53 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
   var rowPayloads = ${JSON.stringify(rows)};
   // Protected columns that should NOT be overwritten (e.g. label/header columns in CAM)
   var protectedCols = ${protectedColsJson};
+  // Vertical label regions from template geometry: {col,rowStart,rowEnd,text}
+  var labelRegions = ${labelRegionsJson};
+
+  function isMergedContinuation(r, c) {
+    for (var i = 0; i < labelRegions.length; i++) {
+      var g = labelRegions[i];
+      if (c === g.col && r > g.rowStart && r <= g.rowEnd) return true;
+    }
+    return false;
+  }
+
+  // Verified API: ApiTableCell.RemoveRow() removes the row containing the cell.
+  function removeRowAt(r) {
+    var row = tbl.GetRow(r);
+    if (!row) return;
+    var cell = row.GetCell(0);
+    if (!cell) return;
+    try { cell.RemoveRow(); } catch (e) {}
+  }
 
   if (rowPayloads.length === 0) {
     for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
-      var row = tbl.GetRow(r);
-      if (row && row.Remove) row.Remove();
+      removeRowAt(r);
     }
     return;
   }
 
-  // Remove excess rows beyond prototype row
-  for (var r = currentRows - 1; r > ${startRowIndex}; r--) {
-    var row = tbl.GetRow(r);
-    if (row && row.Remove) row.Remove();
+  // Trim surplus template data rows from the tail (payloads are written in
+  // place first so native vertical merges survive untouched).
+  var excessStart = ${startRowIndex} + rowPayloads.length;
+  for (var r = currentRows - 1; r >= excessStart; r--) {
+    removeRowAt(r);
   }
 
   var protoRow = tbl.GetRow(${startRowIndex});
 
   for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
     var rowInfo = rowPayloads[rIdx];
-    var targetRow = rIdx === 0 && protoRow ? protoRow : tbl.AddRow(protoRow ? protoRow.GetCell(0) : undefined, false);
-    if (!targetRow) continue;
+    var absRow = ${startRowIndex} + rIdx;
+    var targetRow = tbl.GetRow(absRow);
+    if (!targetRow) {
+      // Overflow payloads append at the end, copying the prototype row's format.
+      var lastIdx = tbl.GetRowsCount() - 1;
+      var anchorRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
+      targetRow = tbl.AddRow(anchorRow ? anchorRow.GetCell(0) : undefined, false);
+      if (!targetRow) break;
+    }
 
     if (rowInfo && rowInfo.cells) {
       for (var c = 0; c < rowInfo.cells.length; c++) {
@@ -415,6 +458,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
           if (protectedCols[pc] === cellData.colIdx) { isProtected = true; break; }
         }
         if (isProtected) continue;
+        // Never write into a vertically merged continuation cell: content would
+        // be appended into the master cell above it.
+        if (isMergedContinuation(absRow, cellData.colIdx)) continue;
         var cell = targetRow.GetCell(cellData.colIdx);
         if (cell && cellData.paragraphs) {
           setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)});
@@ -663,6 +709,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
         rows: formattedRows,
         removable: Boolean(loop.removable),
         protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : [],
+        labelRegions: Array.isArray(loop.geometry?.labelRegions) ? loop.geometry.labelRegions : [],
       });
     }
 
@@ -689,6 +736,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       defaultFontFamily,
     });
 
+    if (process.env.DEBUG_SCRIPT) { try { require("fs").writeFileSync(process.env.DEBUG_SCRIPT, script); } catch(e) { console.log("DBGFAIL " + e.message); } } /* DEBUG_SCRIPT_COPY */
     await fs.writeFile(scriptPath, script, "utf8");
 
     await execFileAsync(DOCBUILDER_PATH, [scriptPath], {

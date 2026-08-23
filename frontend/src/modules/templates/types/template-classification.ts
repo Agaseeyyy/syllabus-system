@@ -1,3 +1,10 @@
+export type TemplateNeedsReviewItem = {
+  kind: string;
+  blockId?: string;
+  variable?: string;
+  message: string;
+};
+
 export type TemplateClassification = {
   variables: Array<{
     name: string;
@@ -21,6 +28,10 @@ export type TemplateClassification = {
       rowMode?: "repeat" | "single";
       styleRowIndices?: number[];
     };
+    geometry?: {
+      labelRegions: Array<{ col: number; rowStart: number; rowEnd: number; text: string }>;
+      colDrift?: boolean;
+    } | null;
     fields: Array<{
       name: string;
       label?: string;
@@ -37,6 +48,7 @@ export type TemplateClassification = {
     value: string | Array<Record<string, unknown>>;
   }>;
   removeBlocks?: string[];
+  needsReview?: TemplateNeedsReviewItem[];
 };
 
 export type TemplateSemanticStructure = {

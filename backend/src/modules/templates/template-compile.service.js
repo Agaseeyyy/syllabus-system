@@ -26,6 +26,7 @@ function generateTaggedStructure(classification) {
         binding: variable.binding,
         source: variable.source,
         richText: variable.richText,
+        autoNumbered: Boolean(variable.autoNumbered),
       })),
     loops: (classification.loops ?? [])
       .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
@@ -38,6 +39,7 @@ function generateTaggedStructure(classification) {
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,
         rendering: loop.rendering,
+        geometry: loop.geometry ?? null,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
           locked: Boolean(field.locked),
@@ -47,6 +49,19 @@ function generateTaggedStructure(classification) {
         })),
       })),
     removeBlocks: classification.removeBlocks ?? [],
+    // Drop stale "unmapped-table" flags for blocks that ended up mapped
+    // (signature variables attach after the flag is raised during enrichment).
+    needsReview: (classification.needsReview ?? []).filter((item) => {
+      if (item.kind !== "unmapped-table" || !item.blockId) return true;
+      const mapped = (classification.variables ?? []).some(
+        (v) => v.source?.blockId === item.blockId
+      );
+      if (mapped) return false;
+      const loopMapped = (classification.loops ?? []).some(
+        (l) => l.source?.tableBlockId === item.blockId
+      );
+      return !loopMapped;
+    }),
   });
 }
 
@@ -96,6 +111,7 @@ async function compileTemplate(id, classification) {
     throw new AppError("Template has no associated file path", 400);
   }
 
+  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(e) {} /* DEBUG_COMPILE_LOG */
   const expectedStructure = generateTaggedStructure(classification);
   const lockedFields = buildLockedFields(classification);
 

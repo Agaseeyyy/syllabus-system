@@ -7,10 +7,11 @@ import {
   SheetTitle,
 } from "@/shared/components/ui/sheet";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
-import { Loader2 } from "lucide-react";
+import { Loader2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
@@ -27,7 +28,7 @@ import type {
   TemplateSemanticStructure,
   LockedFieldsState,
 } from "@/modules/templates/types/template-classification";
-import type { TemplateConfiguration } from "@/modules/templates/types/template-structure";
+import type { TemplateConfiguration, TemplateStructure } from "@/modules/templates/types/template-structure";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
@@ -175,6 +176,54 @@ export function ConfigureStructureSheet({
   const config = reanalyzedConfig ?? baseConfig;
   const loading = (!hasInitialStructure && fetchingConfig) || isReanalyzing;
 
+  const effectiveStructure: TemplateStructure =
+    configState?.structure ??
+    config?.structure ?? { variables: [], loops: [] };
+  const removedBlocks = useMemo(
+    () => new Set(effectiveStructure.removeBlocks ?? []),
+    [effectiveStructure],
+  );
+
+  // Hide stale "unmapped-table" flags whose block ended up mapped (signature
+  // variables attach after the flag is raised during enrichment).
+  const reviewItems = useMemo(() => {
+    const items = config?.classification?.needsReview ?? [];
+    const mapped = new Set<string>([
+      ...(effectiveStructure.variables ?? []).map(
+        (v) => ((v.source as { blockId?: string } | null | undefined)?.blockId ?? "")
+      ),
+      ...(effectiveStructure.loops ?? []).map(
+        (l) => ((l.source as { tableBlockId?: string } | null | undefined)?.tableBlockId ?? "")
+      ),
+    ].filter(Boolean));
+    return items.filter(
+      (item) => item.kind !== "unmapped-table" || !item.blockId || !mapped.has(item.blockId)
+    );
+  }, [config, effectiveStructure]);
+  const toggleRemovedBlock = useCallback(
+    (blockId: string) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ??
+        config?.structure ?? { variables: [], loops: [] };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const next = new Set(currentStructure.removeBlocks ?? []);
+      if (next.has(blockId)) {
+        next.delete(blockId);
+      } else {
+        next.add(blockId);
+      }
+      setConfigState({
+        structure: { ...currentStructure, removeBlocks: [...next] },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+    },
+    [configState, config],
+  );
+
   useActionFeedback({
     state,
     successMessage: "Template configuration saved!",
@@ -227,10 +276,66 @@ export function ConfigureStructureSheet({
               <TemplateSheetLoadingState />
             ) : config ? (
               <>
+                {reviewItems.length ? (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 shrink-0">
+                    <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                      <TriangleAlert className="size-4 shrink-0" />
+                      Review detected mapping issues
+                    </div>
+                    <ul className="mt-1.5 space-y-1.5 max-h-36 overflow-y-auto">
+                      {reviewItems.map((item, idx) => {
+                        const canRemove =
+                          item.kind === "unmapped-table" && Boolean(item.blockId);
+                        const isRemoved = canRemove
+                          ? removedBlocks.has(item.blockId as string)
+                          : false;
+                        return (
+                          <li
+                            key={`${item.kind}-${item.blockId ?? "x"}-${idx}`}
+                            className="flex items-start gap-2 text-xs text-muted-foreground"
+                          >
+                            <Badge
+                              variant="outline"
+                              className="h-4 px-1 text-[10px] uppercase tracking-wide shrink-0 mt-px"
+                            >
+                              {item.kind.replace(/-/g, " ")}
+                            </Badge>
+                            <span className="min-w-0 flex-1">{item.message}</span>
+                            {canRemove ? (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isRemoved ? (
+                                  <Badge className="h-4 px-1 text-[10px] bg-destructive/15 text-destructive border-destructive/30">
+                                    removed
+                                  </Badge>
+                                ) : null}
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className={cn(
+                                    "h-6 px-2 text-[11px]",
+                                    isRemoved &&
+                                      "border-destructive/40 text-destructive hover:bg-destructive/10",
+                                  )}
+                                  onClick={() =>
+                                    toggleRemovedBlock(item.blockId as string)
+                                  }
+                                >
+                                  {isRemoved ? "Undo removal" : "Remove block"}
+                                </Button>
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
                 <TemplateFontProvider templateId={template.id}>
                   <StructureConfigPanel
                     key={configVersion}
                     structure={config.structure}
+                    structureOverrides={{ removeBlocks: [...removedBlocks] }}
                     lockedFields={config.lockedFields}
                     defaultFields={config.defaultFields}
                     onStateChange={setConfigState}

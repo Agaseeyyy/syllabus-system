@@ -44,11 +44,11 @@ export function classificationToStructureWithDefaults(
       ...variables.map((v) => ({
         name: v.name,
         label: v.label,
-        locked: v.locked,
+        locked: Boolean(v.locked),
         binding: v.binding,
         source: v.source,
         defaultOnly: v.defaultOnly,
-        richText: v.richText,
+        richText: Boolean(v.richText),
       })),
       ...extraLockedFields.map((lf) => ({
         name: lf.name,
@@ -72,6 +72,7 @@ export function classificationToStructureWithDefaults(
         cellIndex: f.cellIndex,
         richText: f.richText,
       })),
+        geometry: loop.geometry ?? null,
     })),
     removeBlocks: classification?.removeBlocks,
   };

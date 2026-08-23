@@ -6,8 +6,9 @@ const path = require("path");
 const { AppError } = require("../../../shared/utils/AppError");
 
 const execFileAsync = promisify(execFile);
-const DOCBUILDER_PATH = "/usr/bin/onlyoffice-documentbuilder";
-const LIB_DIR = "/opt/onlyoffice/documentbuilder";
+const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
+const LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
+const { extractDocxGeometry, alignTableGeometry, alignParagraphNumbering } = require("./docx-geometry");
 
 /**
  * Extracts semantic document structure (paragraphs, tables, rows, cells)
@@ -157,13 +158,60 @@ builder.CloseFile();
       );
     }
 
-    return JSON.parse(match[1]);
+    const parsed = JSON.parse(match[1]);
+    return await attachGeometry(parsed, absolutePath);
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new AppError(`DocBuilder extractor error: ${err.message}`, 500);
   } finally {
     await fs.unlink(tempScriptPath).catch(() => {});
   }
+}
+
+/**
+ * Attaches deterministic OOXML geometry (merge maps, label regions,
+ * auto-numbering flags) to the docbuilder-extracted sections.
+ * Geometry is aligned by content because docbuilder hides some layout tables.
+ */
+async function attachGeometry(result, absolutePath) {
+  try {
+    const geometry = await extractDocxGeometry(absolutePath);
+    if (!geometry || !geometry.ok) return result;
+
+    const dbTables = [];
+    const dbParagraphs = [];
+    for (const section of result.sections ?? []) {
+      if (section?.type === "table") dbTables.push(section);
+      else if (section?.type === "paragraph") dbParagraphs.push(section);
+    }
+
+    const tableAlignment = alignTableGeometry(dbTables, geometry.tables);
+    for (let i = 0; i < dbTables.length; i += 1) {
+      const alignment = tableAlignment[i];
+      if (!alignment) {
+        dbTables[i].geometry = null;
+        dbTables[i].geometryMissing = true;
+        continue;
+      }
+      dbTables[i].geometry = {
+        grid: alignment.grid,
+        labelRegions: alignment.labelRegions,
+        texts: alignment.texts,
+        colDrift: Boolean(alignment.colDrift),
+      };
+    }
+
+    const paragraphFlags = alignParagraphNumbering(dbParagraphs, geometry.paragraphs);
+    for (let i = 0; i < dbParagraphs.length; i += 1) {
+      dbParagraphs[i].autoNumbered = Boolean(paragraphFlags[i]);
+      dbParagraphs[i].numPr = paragraphFlags[i] ?? null;
+    }
+
+    result.geometryVersion = 1;
+  } catch {
+    // Geometry is best-effort enrichment; never fail extraction over it.
+  }
+  return result;
 }
 
 module.exports = {

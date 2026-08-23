@@ -718,14 +718,25 @@ function markUnmappedRubricTablesForRemoval(result, semanticStructure) {
   for (const sec of semanticStructure.sections ?? []) {
     if (sec.type !== "table") continue;
     if (mappedTables.has(sec.blockId)) continue;
-    const header = String(sec.headerTexts?.join(" ") ?? "").toLowerCase();
-    const preview = JSON.stringify(sec.cellPreview ?? []).toLowerCase();
-    const combined = header + " " + preview;
-    // Heuristic: rubric tables have criteria/score/rating/rsc/manuscript and many rows, or belong to assessment section
-    const isRubric = combined.includes("rubric") || combined.includes("rsc") || (combined.includes("manuscript") && combined.includes("score")) || (sec.rows > 8 && sec.cols <= 3 && combined.includes("score") && combined.includes("criteria")) || (sec.rows > 15);
+    // Structured matrices (vertical label regions) are never auto-removed.
+    if (Array.isArray(sec.geometry?.labelRegions) && sec.geometry.labelRegions.length > 0) continue;
+    // Match only against the header row; full-preview matching produced false
+    // positives (e.g. "manuscript" appearing in unrelated body cells).
+    const header = [
+      ...(sec.headerTexts ?? []),
+      ...((sec.fullRows ?? [])[0] ?? [])
+    ].join(" ").toLowerCase();
+    const isRubric = /rubric/.test(header) || (/rating|score|criteria/.test(header) && sec.rows > 5);
     if (isRubric) {
       result.removeBlocks = result.removeBlocks || [];
       if (!result.removeBlocks.includes(sec.blockId)) result.removeBlocks.push(sec.blockId);
+    } else {
+      result.needsReview = result.needsReview || [];
+      result.needsReview.push({
+        kind: "unmapped-table",
+        blockId: sec.blockId,
+        message: `Table "${String((sec.headerTexts ?? [])[0] ?? sec.blockId).slice(0, 50)}" (${sec.rows}x${sec.cols}) was not classified and was kept. Map it or mark it for removal in the review screen.`
+      });
     }
   }
 }
