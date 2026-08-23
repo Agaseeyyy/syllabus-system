@@ -43,3 +43,26 @@ tests/*
 .files/
 
 .pnpm-store/
+
+# temp generated previews - do not commit
+.files/compare/
+.files/*.pdf
+*.tmp.pdf
+/tmp/
+.files/
+*.out
+__pycache__/
+/*.txt
+/*.py
+/*.out
+/.allfonts*
+/analyze*.py
+*.txt
+/*.js
+/*.json
+/*.docx
+/*.conf
+/*.md
+*.js
+*.json
+*.conf

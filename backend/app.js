@@ -14,10 +14,20 @@ const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
 
 const app = express();
 
-// Middleware
+// Middleware - allow both localhost and remote (comma-separated FRONTEND_URL)
+const frontendOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+const allowedOrigins = [
+  ...new Set([...frontendOrigins, "https://agatech.indevs.in", "http://localhost:3000"].filter(Boolean)),
+];
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     credentials: true,
   }),

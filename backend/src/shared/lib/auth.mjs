@@ -3,9 +3,20 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db/index.js";
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: process.env.BETTER_AUTH_URL || undefined,
   basePath: "/api/auth",
-  trustedOrigins: [process.env.BETTER_AUTH_URL],
+  trustedOrigins: [
+    ...new Set(
+      [
+        ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS || process.env.BETTER_AUTH_URL || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        "https://agatech.indevs.in",
+        "http://localhost:3000",
+      ].filter(Boolean),
+    ),
+  ],
   database: prismaAdapter(prisma, {
     provider: "sqlite",
   }),

@@ -21,8 +21,8 @@ function withConversionLock(fn) {
   return run;
 }
 
-const X2T_PATH = "/opt/onlyoffice/documentbuilder/x2t";
-const X2T_LIB_DIR = "/opt/onlyoffice/documentbuilder";
+const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";
+const X2T_LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
 
 async function hasX2tConverter() {
   try {

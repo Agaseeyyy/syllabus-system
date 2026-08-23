@@ -2,7 +2,7 @@ import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || undefined,
   plugins: [
     // Mirrors backend/src/shared/lib/auth.mjs so $Infer.Session types role.
     inferAdditionalFields({
