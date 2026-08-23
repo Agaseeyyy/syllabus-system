@@ -607,7 +607,7 @@ function convertTableVariablesToLoops(result, semanticStructure) {
         const header = tbl.headerTexts || [];
         // If headerTexts look like rubric headers, don't convert (leave as variable or remove)
         const lowerHeaders = header.map(h => String(h).toLowerCase());
-        const isRubricHeader = lowerHeaders.some(h => h.includes("rubric") || h.includes("rsc") || h.includes("manuscript")) || (tbl.rows > 10 && tbl.cols <= 2);
+        const isRubricHeader = lowerHeaders.some(h => h.includes("rubric"));
         if (isRubricHeader) {
           remainingVars.push(v);
           continue;

@@ -58,58 +58,56 @@ function parseHtmlToRuns(html) {
  * Parses HTML block structures (paragraphs, lists) into an array of paragraph run lists.
  */
 function parseHtmlToParagraphs(html) {
-  if (!html || typeof html !== "string") {
-    return [[{ text: String(html ?? "") }]];
-  }
-
-  // Parse <li> items inside <ul> or <ol>
-  if (/<li\b[^>]*>/i.test(html)) {
-    const items = [];
-    const isOrdered = /<ol\b[^>]*>/i.test(html);
-    let itemIndex = 1;
-    const liMatches = html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi);
-
-    for (const match of liMatches) {
-      const innerHtml = match[1];
-      const runs = parseHtmlToRuns(innerHtml);
-      if (runs.length > 0) {
-        const firstText = runs[0].text.trim();
-        // Add bullet or number prefix if not already typed by user
-        if (!/^[•\-\d+\.]/.test(firstText)) {
-          const prefix = isOrdered ? `${itemIndex}. ` : "• ";
-          runs.unshift({ text: prefix, bold: false, italic: false, underline: false, strikeout: false });
+  if (!html || typeof html !== "string") return [[{ text: String(html ?? "") }]];
+  const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  const blocks = [];
+  // Split by block tags while preserving order
+  const blockRegex = /<(p|h[1-6]|li|div|blockquote|pre|tr|table)[^>]*>([\s\S]*?)<\/\1>/gi;
+  let lastIndex = 0;
+  let m;
+  let listStack = [];
+  let olCounters = [];
+  while ((m = blockRegex.exec(clean)) !== null) {
+    const tag = m[1].toLowerCase();
+    const inner = m[2];
+    if (tag === 'table') {
+      // Extract table rows as text paragraphs
+      const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+      let trM;
+      while ((trM = trRegex.exec(inner)) !== null) {
+        const tdRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+        let tdM;
+        const cells = [];
+        while ((tdM = tdRegex.exec(trM[1])) !== null) {
+          const cellText = tdM[1].replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, ' ').trim();
+          if (cellText) cells.push(cellText);
         }
+        if (cells.length) blocks.push([{ text: cells.join(' | ') }]);
       }
-      items.push(runs);
-      itemIndex++;
+      continue;
     }
-    if (items.length > 0) return items;
-  }
-
-  // Parse multiple <p> tags
-  if (/<p\b[^>]*>/i.test(html)) {
-    const paragraphs = [];
-    const pMatches = html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi);
-    for (const match of pMatches) {
-      const runs = parseHtmlToRuns(match[1]);
-      if (runs.length > 0) paragraphs.push(runs);
+    if (tag === 'tr') continue;
+    if (tag === 'li') {
+      const isOrdered = /<ol/i.test(clean.slice(Math.max(0, m.index - 200), m.index));
+      const prefix = isOrdered ? (olCounters[olCounters.length-1] ? ++olCounters[olCounters.length-1] + '. ' : '1. ') : '• ';
+      const runs = parseHtmlToRuns(inner);
+      if (runs.length) runs[0].text = prefix + (runs[0].text || '');
+      else runs.push({ text: prefix });
+      blocks.push(runs);
+      continue;
     }
-    if (paragraphs.length > 0) return paragraphs;
+    if (tag === 'ul') { listStack.push('ul'); olCounters.push(0); continue; }
+    if (tag === 'ol') { listStack.push('ol'); olCounters.push(0); continue; }
+    // p, h1-6, div, etc.
+    const runs = parseHtmlToRuns(inner);
+    if (runs.length && runs.some(r => r.text && r.text.trim())) blocks.push(runs);
   }
-
-  // Handle plain text with newlines as separate paragraphs.
-  // Each line is inserted as-is (no added bullet/number prefix) — Word auto-numbering from
-  // template is already removed via SetNumbering(null); manual prefixes like "1. " in content
-  // should pass through directly.
-  if (typeof html === "string" && html.includes("\n")) {
-    const lines = html.split("\n").map(s => s.trim()).filter(Boolean);
-    if (lines.length > 1) {
-      return lines.map(line => parseHtmlToRuns(line));
-    }
+  // Fallback: if no blocks found, treat as plain text
+  if (blocks.length === 0) {
+    const runs = parseHtmlToRuns(clean);
+    if (runs.length) blocks.push(runs);
   }
-
-  // Single line / raw string
-  return [parseHtmlToRuns(html)];
+  return blocks.length ? blocks : [[{ text: "" }]];
 }
 
 function parseHtmlTableRows(html) {
@@ -309,6 +307,13 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
   for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
     var targetP = content && pIdx < content.GetElementsCount() ? content.GetElement(pIdx) : null;
     if (!targetP) continue;
+    // Detect if original paragraph had auto-numbering (Word list)
+    var hadNumbering = false;
+    try {
+      if (targetP.GetNumbering && targetP.GetNumbering()) hadNumbering = true;
+      else if (targetP.GetNumPr && targetP.GetNumPr()) hadNumbering = true;
+      else if (targetP.GetParaPr && targetP.GetParaPr() && targetP.GetParaPr().GetNumPr && targetP.GetParaPr().GetNumPr()) hadNumbering = true;
+    } catch(eN) {}
     try { targetP.RemoveAllElements(); } catch(e3) {}
     try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
     var pData = paragraphsData[pIdx];
@@ -320,9 +325,19 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
       if (rData.italic) run.SetItalic(true);
       if (rData.underline) run.SetUnderline(true);
       if (rData.strikeout) run.SetStrikeout(true);
-      run.AddText(rData.text || "");
+      var txt = rData.text || "";
+      // Strip hardcoded ordinal if target had auto-numbering to avoid "1. 1." duplication
+      if (hadNumbering && rIdx === 0) txt = txt.replace(/^\s*\d+[\.\)]\s*/, "").replace(/^\s*[a-z][\.\)]\s*/i, "");
+      run.AddText(txt);
       try { targetP.AddElement(run); } catch(e5) {}
     }
+  }
+  // Clear excess original paragraphs when new data is shorter (e.g. signature cell had 4 paras, new has 2)
+  var finalCount = content && content.GetElementsCount ? content.GetElementsCount() : 0;
+  for (var eIdx = paragraphsData.length; eIdx < finalCount; eIdx++) {
+    var extraP = content.GetElement(paragraphsData.length);
+    if (!extraP) break;
+    try { extraP.RemoveAllElements(); } catch(e6) {}
   }
 }
 `);
