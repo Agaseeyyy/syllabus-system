@@ -28,6 +28,7 @@ export type TemplateClassification = {
       rowMode?: "repeat" | "single";
       styleRowIndices?: number[];
     };
+    protectedColIndices?: number[];
     geometry?: {
       labelRegions: Array<{ col: number; rowStart: number; rowEnd: number; text: string }>;
       colDrift?: boolean;

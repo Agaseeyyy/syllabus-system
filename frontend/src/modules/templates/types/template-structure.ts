@@ -29,5 +29,7 @@ export interface TemplateLoop {
     rowMode?: "repeat" | "single";
     styleRowIndices?: number[];
   };
+  protectedColIndices?: number[];
+  geometry?: unknown;
   fields?: TemplateField[];
 }

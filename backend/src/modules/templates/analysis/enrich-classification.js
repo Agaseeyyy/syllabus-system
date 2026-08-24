@@ -84,6 +84,7 @@ function enrichClassification(result, semanticStructure) {
   convertTableVariablesToLoops(result, semanticStructure);
   normalizeTableRangeVariables(result, semanticStructure);
   markUnmappedRubricTablesForRemoval(result, semanticStructure);
+  classifyAssessmentRubricRegion(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
 
@@ -742,6 +743,76 @@ function markUnmappedRubricTablesForRemoval(result, semanticStructure) {
 }
 
 
+
+/**
+ * Rubric tables under a "COURSE ASSESSMENT MEASURES" heading vary per course
+ * (count and column shapes differ), so they cannot be loops. Instead:
+ * - every table in that region is marked for removal (removeBlocks)
+ * - one editable richText variable ("course_assessment_measures") is anchored
+ *   right after the heading; the builder deletes the region's free paragraphs
+ *   and inserts whatever HTML (text + any number of tables) the field holds.
+ */
+function classifyAssessmentRubricRegion(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  let startIdx = -1;
+  let endIdx = sections.length;
+  for (let i = 0; i < sections.length; i += 1) {
+    const s = sections[i];
+    if (s?.type !== "paragraph") continue;
+    const text = String(s.fullText ?? s.text ?? "");
+    if (startIdx < 0) {
+      if (/assessment\s+measures/i.test(text)) startIdx = i;
+      continue;
+    }
+    if (/continuous\s+quality\s+improvement/i.test(text)) {
+      endIdx = i;
+      break;
+    }
+  }
+  if (startIdx < 0) return;
+
+  const regionSections = sections.slice(startIdx + 1, endIdx);
+  const regionTables = regionSections.filter((s) => s.type === "table");
+  const regionParas = regionSections.filter((s) => s.type === "paragraph");
+  if (regionTables.length === 0 && regionParas.length === 0) return;
+
+  // Course-specific rubric tables are removed from generated documents
+  result.removeBlocks = result.removeBlocks || [];
+  for (const t of regionTables) {
+    if (!result.removeBlocks.includes(t.blockId)) result.removeBlocks.push(t.blockId);
+  }
+
+  // Paragraphs already claimed by other variables/loops stay untouched
+  const usedBlockIds = new Set();
+  for (const v of result.variables ?? []) {
+    if (v.source?.blockId) usedBlockIds.add(v.source.blockId);
+    if (v.source?.endBlockId) usedBlockIds.add(v.source.endBlockId);
+  }
+  const replacedParagraphs = regionParas
+    .filter((p) => !usedBlockIds.has(p.blockId))
+    .map((p) => p.blockId);
+
+  // Anchor = the heading paragraph itself; builder inserts content after it
+  const variable = {
+    name: "course_assessment_measures",
+    label: "Course Assessment Measures",
+    locked: false,
+    binding: "user_input",
+    richText: true,
+    source: {
+      blockId: sections[startIdx].blockId,
+      endBlockId: regionParas.at(-1)?.blockId ?? sections[startIdx].blockId,
+      regionTables: regionTables.map((t) => t.blockId),
+      replacedParagraphs,
+    },
+  };
+
+  const existingIdx = (result.variables ?? []).findIndex(
+    (v) => v.name === variable.name,
+  );
+  if (existingIdx >= 0) result.variables[existingIdx] = variable;
+  else (result.variables = result.variables ?? []).push(variable);
+}
 
 function pruneOverlappingVariables(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];

@@ -70,7 +70,9 @@ function sampleTextForField(name, label, index = 0) {
     return `PI ${index + 1}: Sample performance indicator ${index + 1} aligned with PO${index + 1}.`;
   }
   if (/courseassessmentmeasures|course_assessment/i.test(key)) {
-    return "Course assessment measures include: Pre-oral defense (50%), Final oral defense (50%), and project output evaluation.\nDetailed rubrics will be provided per course and aligned with Institutional Outcomes.";
+    // Rich placeholder: demonstrates that instructors can author any number of
+    // rubric tables here; tables render as real nested tables in exports.
+    return "<p>Assessment tasks, weights and rubrics for this course:</p><table><tbody><tr><td><p>Assessment Task</p></td><td><p>Weight</p></td><td><p>Schedule</p></td></tr><tr><td><p>Pre-oral defense</p></td><td><p>30%</p></td><td><p>Week 10</p></td></tr><tr><td><p>Final oral defense</p></td><td><p>40%</p></td><td><p>Week 18</p></td></tr><tr><td><p>Project output and documentation</p></td><td><p>30%</p></td><td><p>Week 19</p></td></tr></tbody></table>";
   }
   if (/program|degreeprogram/i.test(key)) {
     return "Bachelor of Science in Information Technology";
@@ -125,7 +127,8 @@ function sampleTextForField(name, label, index = 0) {
   const cleanLabel = String(label ?? readableName(name))
     .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "")
     .trim();
-  return index > 0 ? `${cleanLabel} ${index + 1}` : cleanLabel;
+  // No index suffix: appending " 2"/" 3" reads as duplicated numbering inside table cells
+  return cleanLabel;
 }
 
 function buildSampleLoopRows(loop, lockedValue, defaultValue) {
@@ -141,12 +144,16 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
     : Infinity;
 
   // Detect a 4-col matrix table (Constructive Alignment Matrix or any PO/CO matrix)
-  // Detected by: protectedColIndices contains [0, 2] AND fields target cols 1 and 3
+  // Detected by: protectedColIndices contains [0, 2] AND fields target cols 1 and 3.
+  // Fallback for round-trips that dropped protectedColIndices: a loop with EXACTLY
+  // two fields on cols 1 & 3 is the label/data/label/data matrix signature.
+  // (Loops like learning_plan also touch cols 1 & 3 but have 5+ fields.)
   const protectedCols = Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : [];
-  const isMatrixTable = protectedCols.length === 2 &&
-    protectedCols.includes(0) && protectedCols.includes(2) &&
-    (loop.fields ?? []).some(f => f.cellIndex === 1) &&
-    (loop.fields ?? []).some(f => f.cellIndex === 3);
+  const fieldCols = new Set((loop.fields ?? []).map((f) => Number.isInteger(f.cellIndex) ? f.cellIndex : -1));
+  const hasMatrixCols = fieldCols.has(1) && fieldCols.has(3);
+  const protectedLooksMatrix = protectedCols.length === 2 && protectedCols.includes(0) && protectedCols.includes(2);
+  const isMatrixTable = hasMatrixCols &&
+    (protectedLooksMatrix || (protectedCols.length === 0 && (loop.fields ?? []).length === 2));
 
   let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
   if (isMatrixTable) count = Math.max(count, 24);  // 12 PO/PI rows + 12 CO/CI rows

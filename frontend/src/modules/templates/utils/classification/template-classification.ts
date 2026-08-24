@@ -64,6 +64,8 @@ export function classificationToStructureWithDefaults(
       source: loop.source,
       defaultOnly: loop.defaultOnly,
       rendering: loop.rendering,
+      protectedColIndices: loop.protectedColIndices,
+      geometry: loop.geometry ?? null,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
         label: f.label,
@@ -72,7 +74,6 @@ export function classificationToStructureWithDefaults(
         cellIndex: f.cellIndex,
         richText: f.richText,
       })),
-        geometry: loop.geometry ?? null,
     })),
     removeBlocks: classification?.removeBlocks,
   };
