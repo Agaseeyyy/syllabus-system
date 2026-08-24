@@ -6,7 +6,8 @@ Respond in JSON only matching this shape:
 {
   "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
   "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0}], "reason": "why this is a loop"}],
-  "lockedFields": [{"name": "system_field", "value": "current value"}]
+  "lockedFields": [{"name": "system_field", "value": "current value"}],
+  "replaceableRegions": [{"variableName": "snake_case_name", "variableLabel": "Section Heading", "anchorBlockId": "p_10", "tableBlockIds": ["tbl_8"], "paragraphBlockIds": [], "reason": "why this region is instance-specific"}]
 }
 
 Rules:
@@ -26,8 +27,35 @@ Rules:
   set "source": {"blockId": "p_start", "endBlockId": "p_end"} spanning the full range of paragraphs in that section. Always use endBlockId for lists.
 - For every table loop, include the table block ID ("tbl_3") and one prototype row index.
 - If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.
-- SPECIAL HANDLING FOR VERTICALLY MERGED TABLES (e.g., Constructive Alignment Matrix): Some tables use vertical merging (vMerge) where columns 0 and 2 contain merged header labels like "Program Outcomes" / "Program Indicators" / "Course Outcomes" / "Course Indicators" that span 12 rows each, while the actual editable data is in columns 1 and 3 (PO/PI text and CO/CI text). For such tables, map fields to the DATA columns (1 and 3), NOT the merged label columns (0 and 2). The label columns must be preserved. Do not create fields for the merged label text. Example for CAM: fields should be "program_outcome" at cellIndex 1 and "program_indicator" at cellIndex 3 for the Program block, and similarly "course_outcome" at 1 and "course_indicator" at 3 if split, or treat as 4 columns if needed. If the table contains both Program and Course blocks vertically (24 rows, 12+12), you may model as one loop with 2 fields (program_outcome, program_indicator) where rows 1-12 are PO/PI and rows 13-24 are CO/CI, OR as separate fields – prefer the simplest that captures all 4 columns of data (count data columns, not label columns). Inspect fullRows: empty strings in col0/col2 indicate vMerge continue, non-empty at rows 0 and 12 indicate restart labels.
-- DO NOT create loops for detailed assessment rubric tables (e.g., PRE-ORAL DEFENSE RUBRIC, FINAL ORAL DEFENSE RUBRIC, SYSTEM OUTPUT, CAPSTONE PROJECT OUTPUT). These tables are highly variable per course/capstone type and will be provided by instructors as richText HTML tables inside the "Course Assessment Measures" variable. If you see a table with headers like "Criteria / Score / Rating" or "RSC / Objective Alignment" or "MANUSCRIPT / Oral Examination" that is clearly a rubric, do NOT make it a loop. Instead, ensure the section "Course Assessment Measures" is a single richText variable covering that heading's content, and the rubric tables will be injected via HTML. Mark such rubric tables as not loops.
+- MERGED-LABEL MATRIX TABLES: Some tables have vertically merged label columns
+  (a tall label cell spans several rows while adjacent columns hold per-row data).
+  Map loop fields to the DATA columns only; never the merged label columns, and set
+  "protectedColIndices" to the merged label column indexes.
+- MULTI-GROUP MATRICES: When a merged-label table contains MULTIPLE row groups
+  (each group = one tall label cell in a label column, e.g. one label spanning the
+  first rows and another label spanning later rows), emit ONE LOOP PER GROUP:
+  - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
+  - field names and labels derived from each group's own label text (read it from
+    fullRows; a group starts where a label column has new non-empty text)
+  - same "protectedColIndices" for every group loop of that table
+  Group boundaries must come from the document's own label text, never from assumed
+  row counts.
+- REPLACEABLE REGIONS: When a section contains one or more tables whose content is
+  instance-specific evaluation material (criteria/score/rating grids, rubrics,
+  per-course assessment tables) that instructors would rewrite per course or per
+  subject, group that section into ONE "replaceableRegions" entry:
+  {"variableName": "snake_case_name_derived_from_heading",
+   "variableLabel": "<the section heading>",
+   "anchorBlockId": "<paragraph blockId of the section heading>",
+   "tableBlockIds": [<every instance-specific table blockId in the section>],
+   "paragraphBlockIds": [<paragraph blockIds between heading and next section, if any>],
+   "reason": "<why instance-specific>"}
+  The region becomes one editable rich text field: its tables are removed from
+  generated documents and the field content (any mix of paragraphs and tables) is
+  inserted right after the anchor heading. Judge "instance-specific" semantically:
+  content that changes per course or subject. Institutional static content
+  (vision, mission, policies) is never a replaceable region. Do not create loops
+  for these tables.
 - Ensure these sections become variables (not static): Suggested Additional References, Continuous Quality Improvement Measures, Course Resources, Classroom Policies, and any other major Roman-numeral sections that contain paragraph lists without tables. They must have blockId/endBlockId.
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 - Do not invent fields that are not supported by the document map.

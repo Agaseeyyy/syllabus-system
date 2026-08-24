@@ -33,7 +33,7 @@ export function StructureConfigVariablesSection({
               return (
                 <FieldRow
                   key={variable.name}
-                  name={toSafeHeaderCase(variable.name)}
+                  name={variable.label || toSafeHeaderCase(variable.name)}
                   locked={variable.locked}
                   systemValue={typeof value === "string" ? value : ""}
                   onLockChange={(locked) => onToggleLock(variable.name, locked)}

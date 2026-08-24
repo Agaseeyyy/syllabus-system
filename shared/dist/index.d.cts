@@ -175,6 +175,8 @@ declare const TemplateStructureSchema: z.ZodObject<{
             }>>;
             styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
         }, z.core.$strip>>;
+        protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+        geometry: z.ZodOptional<z.ZodUnknown>;
         fields: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
             label: z.ZodOptional<z.ZodString>;
@@ -214,6 +216,8 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
                 }>>;
                 styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
             }, z.core.$strip>>;
+            protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+            geometry: z.ZodOptional<z.ZodUnknown>;
             fields: z.ZodArray<z.ZodObject<{
                 name: z.ZodString;
                 label: z.ZodOptional<z.ZodString>;

@@ -112,8 +112,11 @@ function GlobalVariablesTab({
                               <Braces className="size-4" />
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="text-sm font-semibold text-foreground truncate" title={toSafeHeaderCase(variable.name)}>
-                                {toSafeHeaderCase(variable.name)}
+                              <span
+                                className="text-sm font-semibold text-foreground truncate"
+                                title={variable.label || toSafeHeaderCase(variable.name)}
+                              >
+                                {variable.label || toSafeHeaderCase(variable.name)}
                               </span>
                               <span className="text-xs text-muted-foreground truncate">
                                 {isLocked ? "Locked" : "Editable"}

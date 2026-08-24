@@ -138,20 +138,14 @@ var SuggestedLoopSchema = import_zod3.z.object({
   label: import_zod3.z.string().optional(),
   source: import_zod3.z.object({
     tableBlockId: import_zod3.z.string().optional(),
-    templateRowIndex: import_zod3.z.number().optional(),
-    startBlockId: import_zod3.z.string().optional(),
-    endBlockId: import_zod3.z.string().optional(),
-    loopOver: import_zod3.z.enum(["row", "column", "paragraph", "content", "list"]).optional()
+    templateRowIndex: import_zod3.z.number().optional()
   }).optional(),
   section: import_zod3.z.string().optional(),
   binding: import_zod3.z.string().optional(),
   defaultOnly: import_zod3.z.boolean().optional(),
-  startRow: import_zod3.z.number().optional(),
-  endRow: import_zod3.z.number().optional(),
   minRows: import_zod3.z.number().optional(),
   maxRows: import_zod3.z.number().optional(),
   fields: import_zod3.z.array(SuggestedLoopFieldSchema),
-  nestedLoops: import_zod3.z.lazy(() => import_zod3.z.array(SuggestedLoopSchema)).optional(),
   reason: import_zod3.z.string()
 });
 var SuggestedLockedFieldSchema = import_zod3.z.object({
@@ -205,6 +199,8 @@ var TemplateStructureSchema = import_zod4.z.object({
         rowMode: import_zod4.z.enum(["repeat", "single"]).optional(),
         styleRowIndices: import_zod4.z.array(import_zod4.z.number()).optional()
       }).optional(),
+      protectedColIndices: import_zod4.z.array(import_zod4.z.number()).optional(),
+      geometry: import_zod4.z.unknown().optional(),
       fields: import_zod4.z.array(
         import_zod4.z.object({
           name: import_zod4.z.string(),

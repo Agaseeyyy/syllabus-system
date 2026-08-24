@@ -80,8 +80,8 @@ function parseHtmlToParagraphs(html) {
         let tdM;
         const cells = [];
         while ((tdM = tdRegex.exec(trM[1])) !== null) {
-          const cellText = tdM[1].replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, ' ').replace(/\s+/g, ' ').trim();
-          cells.push(cellText);
+          const cellRuns = parseHtmlToRuns(tdM[1]).filter((r) => (r.text || "") !== "");
+          cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
         }
         if (cells.length) rows.push(cells);
       }
@@ -102,6 +102,7 @@ function parseHtmlToParagraphs(html) {
     if (tag === 'ol') { listStack.push('ol'); olCounters.push(0); continue; }
     // p, h1-6, div, etc.
     const runs = parseHtmlToRuns(inner);
+    if (/^h[1-6]$/.test(tag)) for (const r of runs) r.bold = true;
     if (runs.length && runs.some(r => r.text && r.text.trim())) blocks.push(runs);
   }
   // Fallback: if no blocks found, treat as plain text
@@ -122,9 +123,8 @@ function parseHtmlTableRows(html) {
     const tdMatches = rowHtml.matchAll(/<(t[dh])[^>]*>([\s\S]*?)<\/\1>/gi);
     for (const td of tdMatches) {
       const cellInner = td[2];
-      // Strip tags but preserve text
-      const text = cellInner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g," ");
-      cells.push(text);
+      const cellRuns = parseHtmlToRuns(cellInner).filter((r) => (r.text || "").trim() !== "");
+      cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
     }
     if (cells.length > 0) rows.push(cells);
   }
@@ -182,16 +182,16 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
 
   // Global helper functions
   lines.push(`
+// Table snapshot: capture table OBJECTS once, before any insertion shifts
+// element positions. Index-based lookups after paragraph-variable table
+// inserts resolve to the WRONG tables (signatures landed in rubrics).
+var __docTables = [];
+for (var __ti = 0; __ti < oDocument.GetElementsCount(); __ti++) {
+  var __tel = oDocument.GetElement(__ti);
+  if (__tel.GetClassType && __tel.GetClassType() === "table") __docTables.push(__tel);
+}
 function findTableByIndex(doc, targetIdx) {
-  var current = 0;
-  for (var i = 0; i < doc.GetElementsCount(); i++) {
-    var el = doc.GetElement(i);
-    if (el.GetClassType && el.GetClassType() === "table") {
-      if (current === targetIdx) return el;
-      current++;
-    }
-  }
-  return null;
+  return targetIdx >= 0 && targetIdx < __docTables.length ? __docTables[targetIdx] : null;
 }
 
 function findParagraphByIndex(doc, targetIdx) {
@@ -246,6 +246,31 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
     var anchor = p;
     for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
       var pData = paragraphsData[pIdx];
+      // Rich <table> blocks become real tables after the current anchor
+      if (pData && pData.type === "table" && pData.rows && pData.rows.length) {
+        var markerText = "__PVT_" + pIdx + "__";
+        var markerP = Api.CreateParagraph();
+        var mRun = Api.CreateRun();
+        mRun.AddText(markerText);
+        markerP.AddElement(mRun);
+        var mIns = null;
+        try { mIns = anchor.InsertParagraph(markerP, "after", true); } catch(eM1) {}
+        if (!mIns) continue;
+        var mAbs = findAbsIndexOfParagraphByText(oDocument, markerText);
+        if (mAbs >= 0) {
+          var newTbl = buildRichTable(pData.rows, defaultFontFamily);
+          if (newTbl) {
+            try { oDocument.RemoveElement(mAbs); } catch(eM2) {}
+            try { oDocument.AddElement(mAbs, newTbl); } catch(eM3) {}
+            var follower = Api.CreateParagraph();
+            try { oDocument.AddElement(mAbs + 1, follower); } catch(eM4) {}
+            anchor = follower;
+            continue;
+          }
+        }
+        anchor = mIns;
+        continue;
+      }
       var fresh = buildFreshParagraph(pData, defaultFontFamily, jcValue, pIdx === 0 ? prefix : null);
       var inserted = null;
       try { inserted = anchor.InsertParagraph(fresh, "after", true); } catch(e) {}
@@ -337,11 +362,18 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
               var iP = iCell.GetContent().GetElement(0);
               if (!iP) continue;
               try { iP.RemoveAllElements(); } catch(ipe) {}
-              var cellText = (pData.rows[ir] && pData.rows[ir][ic]) || "";
-              if (cellText) {
+              var cellVal = (pData.rows[ir] && pData.rows[ir][ic]) || "";
+              var cellRuns = Object.prototype.toString.call(cellVal) === "[object Array]" ? cellVal : [{ text: String(cellVal) }];
+              for (var cr = 0; cr < cellRuns.length; cr++) {
+                var cv = cellRuns[cr] || {};
+                if (!cv.text) continue;
                 var iRun = Api.CreateRun();
                 if (defaultFontFamily) iRun.SetFontFamily(defaultFontFamily);
-                iRun.AddText(cellText);
+                if (cv.bold) iRun.SetBold(true);
+                if (cv.italic) iRun.SetItalic(true);
+                if (cv.underline) iRun.SetUnderline(true);
+                if (cv.strikeout) iRun.SetStrikeout(true);
+                iRun.AddText(cv.text);
                 try { iP.AddElement(iRun); } catch(irE) {}
               }
             }
@@ -470,6 +502,16 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
   }
 
   // 2. Table Loops Population
+  // Loops can share one table (split CAM halves). Row removal must use the
+  // table-wide end so the first half doesn't delete the second half's rows.
+  const tableRowBudget = new Map();
+  for (const loop of tableLoops) {
+    const end = loop.startRowIndex + loop.rows.length;
+    tableRowBudget.set(loop.tableIndex, Math.max(tableRowBudget.get(loop.tableIndex) ?? 0, end));
+  }
+  for (const loop of tableLoops) {
+    loop.tableExcessStart = tableRowBudget.get(loop.tableIndex) ?? loop.startRowIndex + loop.rows.length;
+  }
   for (const loop of tableLoops) {
     const { tableIndex, startRowIndex = 0, rows = [], protectedColIndices = [], labelRegions = [] } = loop;
     const protectedColsJson = JSON.stringify(protectedColIndices);
@@ -512,7 +554,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
 
   // Trim surplus template data rows from the tail (payloads are written in
   // place first so native vertical merges survive untouched).
-  var excessStart = ${startRowIndex} + rowPayloads.length;
+  // Table-wide row budget: loops sharing one table (split CAM halves) must not
+  // delete each other's rows, so excess removal starts after the LAST loop's range.
+  var excessStart = ${loop.tableExcessStart ?? `${startRowIndex} + rowPayloads.length`};
   for (var r = currentRows - 1; r >= excessStart; r--) {
     removeRowAt(r);
   }
@@ -583,7 +627,9 @@ if (_removeIndices.length > 0) {
     // 3. Region replacement (e.g. course_assessment_measures): delete the
   // region's rubric tables + free paragraphs, then insert the variable's rich
   // content (any mix of paragraphs and tables) right after the anchor heading.
-  if (regionVariables.length > 0) {
+  // Helpers are emitted unconditionally: paragraph-range variables containing
+  // <table> blocks use them too.
+  {
     lines.push(`
 function findAbsIndexOfParagraphByText(doc, markerText) {
   for (var i = 0; i < doc.GetElementsCount(); i++) {
@@ -613,19 +659,43 @@ function buildRichTable(rowsData, fontFamily) {
       var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
-      var txt = (rowsData[r1] && rowsData[r1][c1]) || "";
-      if (txt) {
-        var rn = Api.CreateRun();
-        if (fontFamily) rn.SetFontFamily(fontFamily);
-        rn.AddText(txt);
-        try { pEl.AddElement(rn); } catch(eR1) {}
+      var cellVal2 = (rowsData[r1] && rowsData[r1][c1]) || "";
+      var cellRuns2 = Object.prototype.toString.call(cellVal2) === "[object Array]" ? cellVal2 : [{ text: String(cellVal2) }];
+      for (var cr2 = 0; cr2 < cellRuns2.length; cr2++) {
+        var cv2 = cellRuns2[cr2] || {};
+        if (!cv2.text) continue;
+        var rn2 = Api.CreateRun();
+        if (fontFamily) rn2.SetFontFamily(fontFamily);
+        if (cv2.bold) rn2.SetBold(true);
+        if (cv2.italic) rn2.SetItalic(true);
+        if (cv2.underline) rn2.SetUnderline(true);
+        if (cv2.strikeout) rn2.SetStrikeout(true);
+        rn2.AddText(cv2.text);
+        try { pEl.AddElement(rn2); } catch(eR1) {}
       }
     }
   }
   return tbl;
 }
 `);
-    for (const rv of regionVariables) {
+    // 3a. Delete ALL region tables in ONE globally-descending pass: per-region
+  // deletion would shift table indices for subsequent regions.
+  if (regionVariables.length > 0) {
+  const allRegionTableIdx = [...new Set(regionVariables.flatMap((rv) => rv.tableIdx))].sort((a, b) => b - a);
+  lines.push(`
+(function() {
+  var del = ${JSON.stringify(allRegionTableIdx)};
+  del.sort(function(a, b) { return b - a; });
+  for (var di = 0; di < del.length; di++) {
+    var dt = findTableByIndex(oDocument, del[di]);
+    if (dt) { try { if (dt.Delete) dt.Delete(); } catch(eD0) {} }
+  }
+})();
+`);
+
+  // 3b. Per region: delete replaced paragraphs (object refs, index-free) and
+  // insert the field's content after the anchor heading.
+  for (const rv of regionVariables) {
       const cfg = JSON.stringify({
         anchorIdx: rv.anchorIdx,
         deleteIdx: [...new Set(rv.deleteIdx)],
@@ -641,10 +711,6 @@ function buildRichTable(rowsData, fontFamily) {
     if (cfg.deleteIdx[di] === cfg.anchorIdx) continue;
     var dp = findParagraphByIndex(oDocument, cfg.deleteIdx[di]);
     if (dp) { try { if (dp.Delete) dp.Delete(); } catch(eD1) {} }
-  }
-  for (var ti = 0; ti < cfg.tableIdx.length; ti++) {
-    var dt = findTableByIndex(oDocument, cfg.tableIdx[ti]);
-    if (dt) { try { if (dt.Delete) dt.Delete(); } catch(eD2) {} }
   }
   var cursor = anchorP;
   for (var bi = 0; bi < cfg.blocks.length; bi++) {
@@ -682,6 +748,7 @@ function buildRichTable(rowsData, fontFamily) {
 })();
 `);
     }
+  }
   }
 
 lines.push(`builder.SaveFile("docx", "${outputPath}");`);
@@ -953,6 +1020,22 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
         if (!regionOwnedTables.has(idx)) removeTableIndices.push(idx);
       }
     }
+
+    // Defensive: overlapping paragraph-range variables double-render and corrupt
+    // snapshot refs (second write hits deleted paragraphs). Keep the first.
+    const keptParagraphVariables = [];
+    for (const pv of paragraphVariables) {
+      const s = pv.paragraphIndex;
+      const e = Number.isInteger(pv.endParagraphIndex) ? pv.endParagraphIndex : pv.paragraphIndex;
+      const clashes = keptParagraphVariables.some((k) => {
+        const ks = k.paragraphIndex;
+        const ke = Number.isInteger(k.endParagraphIndex) ? k.endParagraphIndex : k.paragraphIndex;
+        return s <= ke && ks <= e;
+      });
+      if (!clashes) keptParagraphVariables.push(pv);
+    }
+    paragraphVariables.length = 0;
+    paragraphVariables.push(...keptParagraphVariables);
 
     const script = buildDocbuilderScript(path.resolve(templatePath), outputPath, {
       searchReplacements,

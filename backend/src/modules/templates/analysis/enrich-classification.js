@@ -53,7 +53,40 @@ function enrichClassification(result, semanticStructure) {
     name: normalizeName(v.name),
     label: v.label || v.name,
     locked: Boolean(v.locked),
+    // The prompt emits sectionTitle as a top-level key; the UI reads it from
+    // source.sectionTitle — copy it across so Global Fields can group by section.
+    source: {
+      ...(v.source ?? {}),
+      ...(v.sectionTitle ? { sectionTitle: v.sectionTitle } : {}),
+    },
   }));
+
+  // 1b. Deterministic grouping fallback: when the LLM omitted sectionTitle,
+  // use the nearest preceding heading-style paragraph (short ALL-CAPS line)
+  // from the semantic map. Presentational only — never affects classification.
+  {
+    const sections = semanticStructure?.sections ?? [];
+    const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+    const headings = [];
+    for (let i = 0; i < sections.length; i += 1) {
+      const s = sections[i];
+      if (s?.type !== "paragraph") continue;
+      const txt = String(s.fullText ?? s.text ?? "").trim();
+      if (txt.length < 3 || txt.length > 90 || txt !== txt.toUpperCase() || !/[A-Z]/.test(txt)) continue;
+      headings.push({ i, title: txt.slice(0, 60) });
+    }
+    for (const v of result.variables) {
+      if (v.source?.sectionTitle) continue;
+      const vi = orderIndex.get(v.source?.blockId);
+      if (vi == null) continue;
+      let best = null;
+      for (const h of headings) {
+        if (h.i <= vi) best = h;
+        else break;
+      }
+      if (best) v.source.sectionTitle = best.title;
+    }
+  }
 
   result.loops = (result.loops ?? []).map((loop) => ({
     ...loop,
@@ -83,7 +116,11 @@ function enrichClassification(result, semanticStructure) {
   discoverUnclassifiedSections(result, semanticStructure);
   convertTableVariablesToLoops(result, semanticStructure);
   normalizeTableRangeVariables(result, semanticStructure);
+  dedupeOverlappingLoops(result);
+  validateLoopFieldCells(result, semanticStructure);
+  splitOutcomeMatrixHalves(result, semanticStructure);
   markUnmappedRubricTablesForRemoval(result, semanticStructure);
+  applyReplaceableRegions(result, semanticStructure);
   classifyAssessmentRubricRegion(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
@@ -745,14 +782,63 @@ function markUnmappedRubricTablesForRemoval(result, semanticStructure) {
 
 
 /**
- * Rubric tables under a "COURSE ASSESSMENT MEASURES" heading vary per course
- * (count and column shapes differ), so they cannot be loops. Instead:
- * - every table in that region is marked for removal (removeBlocks)
- * - one editable richText variable ("course_assessment_measures") is anchored
- *   right after the heading; the builder deletes the region's free paragraphs
- *   and inserts whatever HTML (text + any number of tables) the field holds.
+ * Materializes LLM-identified replaceable regions (instance-specific table
+ * clusters, e.g. per-course rubrics) into an editable richText variable plus
+ * removeBlocks entries. Structural only — the SEMANTIC decision (which tables
+ * belong to the region, where the anchor is) comes from the LLM. When no LLM
+ * regions exist, classifyAssessmentRubricRegion's heuristic fallback applies.
+ */
+function applyReplaceableRegions(result) {
+  const regions = result.replaceableRegions;
+  if (!Array.isArray(regions) || regions.length === 0) return;
+
+  result.removeBlocks = result.removeBlocks || [];
+  for (const region of regions) {
+    if (!region || !region.anchorBlockId || !String(region.anchorBlockId).startsWith("p_")) continue;
+    const tableIds = (Array.isArray(region.tableBlockIds) ? region.tableBlockIds : [])
+      .filter((id) => String(id).startsWith("tbl_"));
+    const paragraphIds = (Array.isArray(region.paragraphBlockIds) ? region.paragraphBlockIds : [])
+      .filter((id) => String(id).startsWith("p_"));
+    if (tableIds.length === 0 && paragraphIds.length === 0) continue;
+
+    for (const tid of tableIds) {
+      if (!result.removeBlocks.includes(tid)) result.removeBlocks.push(tid);
+    }
+
+    const name = String(region.variableName || "replaceable_region")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "replaceable_region";
+    const usedNames = new Set((result.variables ?? []).map((v) => v.name));
+    let finalName = name;
+    let n = 2;
+    while (usedNames.has(finalName)) finalName = `${name}_${n++}`;
+
+    const variable = {
+      name: finalName,
+      label: String(region.variableLabel || finalName),
+      locked: false,
+      binding: "user_input",
+      richText: true,
+      source: {
+        blockId: region.anchorBlockId,
+        endBlockId: paragraphIds.at(-1) ?? region.anchorBlockId,
+        regionTables: tableIds,
+        replacedParagraphs: paragraphIds.filter((id) => id !== region.anchorBlockId),
+        sectionTitle: "Assessment & Rubrics",
+      },
+    };
+    (result.variables = result.variables ?? []).push(variable);
+  }
+  result._llmRegionsApplied = true;
+}
+
+/**
+ * Heuristic fallback used only when the LLM produced no replaceableRegions:
+ * detects a "Course Assessment Measures"-style heading via text patterns.
  */
 function classifyAssessmentRubricRegion(result, semanticStructure) {
+  if (result._llmRegionsApplied) return;
   const sections = semanticStructure?.sections ?? [];
   let startIdx = -1;
   let endIdx = sections.length;
@@ -804,14 +890,136 @@ function classifyAssessmentRubricRegion(result, semanticStructure) {
       endBlockId: regionParas.at(-1)?.blockId ?? sections[startIdx].blockId,
       regionTables: regionTables.map((t) => t.blockId),
       replacedParagraphs,
+      sectionTitle: "Assessment & Rubrics",
     },
   };
-
   const existingIdx = (result.variables ?? []).findIndex(
     (v) => v.name === variable.name,
   );
   if (existingIdx >= 0) result.variables[existingIdx] = variable;
   else (result.variables = result.variables ?? []).push(variable);
+}
+
+/**
+ * LLM field cellIndexes occasionally exceed the table's real column count
+ * (e.g. percentage@2 on a 2-col table) — those writes silently no-op. Clamp
+ * each field to the table's last data column.
+ */
+function validateLoopFieldCells(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
+    if (!table || !Number.isInteger(table.cols) || table.cols <= 0) continue;
+    for (const f of loop.fields ?? []) {
+      if (Number.isInteger(f.cellIndex) && f.cellIndex > table.cols - 1) {
+        f.cellIndex = table.cols - 1;
+      }
+    }
+  }
+}
+
+/**
+ * LLM runs can emit duplicate/overlapping loops for the same table (e.g. the
+ * CAM split emitted twice, or both a split half and a full-table loop). Keep
+ * the first loop for any overlapping [start, start+rowSpan) range on a table;
+ * rowSpan-less loops are treated as spanning the whole table.
+ */
+function dedupeOverlappingLoops(result) {
+  const loops = result.loops ?? [];
+  const kept = [];
+  let dropped = 0;
+  for (const loop of loops) {
+    const tid = loop.source?.tableBlockId;
+    if (!tid) { dropped += 1; continue; }
+    const start = Number.isInteger(loop.source?.templateRowIndex) ? loop.source.templateRowIndex : 0;
+    const rawSpan = Number(loop.source?.rowSpan);
+    const end = Number.isFinite(rawSpan) && rawSpan > 0 ? start + rawSpan : Number.MAX_SAFE_INTEGER;
+    const overlaps = kept.some((k) => {
+      if (k.source?.tableBlockId !== tid) return false;
+      const ks = Number.isInteger(k.source?.templateRowIndex) ? k.source.templateRowIndex : 0;
+      const kraw = Number(k.source?.rowSpan);
+      const ke = Number.isFinite(kraw) && kraw > 0 ? ks + kraw : Number.MAX_SAFE_INTEGER;
+      return start < ke && ks < end;
+    });
+    if (overlaps) { dropped += 1; continue; }
+    kept.push(loop);
+  }
+  if (dropped > 0) result.loops = kept;
+}
+
+/**
+ * A 4-col outcome matrix usually holds TWO semantic halves: Program
+ * Outcomes/Indicators (rows above) and Course Outcomes/Indicators (rows below a
+ * "Course Outcomes"/"Course Indicators" label). One generic loop cannot expose
+ * the Course half as its own fields in the UI, so split it into two loops —
+ * program half keeps `outcome`/`indicator` fields, course half gets
+ * `course_outcome`/`course_indicator` with its own row span.
+ */
+function splitOutcomeMatrixHalves(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const loops = result.loops ?? [];
+  // LLM-split loops carry source.rowSpan — just normalize missing structural bits
+  for (const loop of loops) {
+    if (!loop.source?.rowSpan) continue;
+    if (Array.isArray(loop.protectedColIndices) && loop.protectedColIndices.length > 0) continue;
+    const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
+    if (table && table.cols === 4) loop.protectedColIndices = [0, 2];
+  }
+  for (let li = loops.length - 1; li >= 0; li -= 1) {
+    const loop = loops[li];
+    const protectedCols = loop.protectedColIndices;
+    const isMatrixSig =
+      Array.isArray(protectedCols) &&
+      protectedCols.length === 2 &&
+      protectedCols.includes(0) &&
+      protectedCols.includes(2) &&
+      (loop.fields ?? []).length === 2;
+    if (!isMatrixSig) continue;
+    if (loop.source?.rowSpan) continue; // already split
+
+    const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
+    if (!table || !Array.isArray(table.fullRows)) continue;
+
+    let coStart = -1;
+    for (let r = 1; r < table.fullRows.length; r += 1) {
+      const c0 = String(table.fullRows[r]?.[0] ?? "");
+      const c2 = String(table.fullRows[r]?.[2] ?? "");
+      if (/course\s+outcome/i.test(c0) || /course\s+indicator/i.test(c2)) {
+        coStart = r;
+        break;
+      }
+    }
+    if (coStart <= 0) continue;
+
+    const totalRows = table.fullRows.length;
+    loop.source.rowSpan = coStart;
+    loop.source.outcomePrefix = "PO";
+    loop.source.indicatorPrefix = "PI";
+    loop.label = "Program Outcomes & Indicators (PO/PI)";
+    loop.fields = (loop.fields ?? []).map((f, i) => ({
+      ...f,
+      label: i === 0 ? "Program Outcome (PO)" : "Program Indicator (PI)",
+    }));
+
+    loops.splice(li + 1, 0, {
+      name: "course_alignment_matrix",
+      label: "Course Outcomes & Indicators (CO/CI)",
+      binding: "user_input",
+      source: {
+        tableBlockId: loop.source.tableBlockId,
+        templateRowIndex: coStart,
+        rowSpan: totalRows - coStart,
+        outcomePrefix: "CO",
+        indicatorPrefix: "CI",
+      },
+      rendering: { ...(loop.rendering ?? {}), rowMode: "repeat" },
+      protectedColIndices: [...protectedCols],
+      fields: [
+        { name: "course_outcome", label: "Course Outcome (CO)", cellIndex: 1, locked: false },
+        { name: "course_indicator", label: "Course Indicator (CI)", cellIndex: 3, locked: false },
+      ],
+    });
+  }
 }
 
 function pruneOverlappingVariables(result, semanticStructure) {
@@ -828,6 +1036,12 @@ function pruneOverlappingVariables(result, semanticStructure) {
       const bStart = blockIndex.get(b.source?.blockId);
       const bEnd = b.source?.endBlockId ? blockIndex.get(b.source.endBlockId) : bStart;
       if (aStart == null || aEnd == null || bStart == null || bEnd == null) continue;
+      // Identical ranges: keep the first, drop later duplicates (LLM variance
+      // can emit the same section twice under slightly different names).
+      if (aStart === bStart && aEnd === bEnd && j > i) {
+        dominated.add(j);
+        continue;
+      }
       // If b's range is strictly inside a's range and a is longer, mark b as dominated
       if (bStart >= aStart && bEnd <= aEnd && (aEnd - aStart) > (bEnd - bStart)) {
         dominated.add(j);
@@ -904,9 +1118,16 @@ function addSignatureVariables(result, semanticStructure) {
   const sigLabels = ['Prepared By', 'Reviewed By', 'Approved By', 'Noted By', 'Checked By'];
   for (let c = 0; c < colCount; c++) {
     const varName = sigNames[c] || `signature_${c + 1}`;
-    if (existingNames.has(varName)) continue;
     const key = `${sigTable.blockId}:${targetRowIndex}:${c}`;
     if (existingKeys.has(key)) continue;
+    // Claim pre-existing signature variables (LLM or earlier runs may have
+    // created them without a section) so they group under Signatures.
+    if (existingNames.has(varName)) {
+      const existing = result.variables.find((v) => v.name === varName);
+      if (existing) existing.source = { ...(existing.source ?? {}), sectionTitle: "Signatures" };
+      existingNames.add(varName);
+      continue;
+    }
     const cellText = String(targetRow[c] ?? '').trim();
     // Skip if cell already covered by another variable with same block/row/col?
     result.variables.push({
@@ -915,7 +1136,7 @@ function addSignatureVariables(result, semanticStructure) {
       type: 'text',
       required: false,
       defaultValue: cellText || sigLabels[c] || `Signature ${c + 1}`,
-      source: { blockId: sigTable.blockId, rowIndex: targetRowIndex, cellIndex: c },
+      source: { blockId: sigTable.blockId, rowIndex: targetRowIndex, cellIndex: c, sectionTitle: "Signatures" },
       reason: `Signature block detected at ${sigTable.blockId} row ${targetRowIndex}`,
     });
     existingNames.add(varName);
@@ -936,20 +1157,26 @@ function addSignatureVariables(result, semanticStructure) {
         if (/^prepared\s*by/i.test(txt) || /^prepared\s*:/i.test(txt)) { varName = 'prepared_by'; varLabel = 'Prepared By'; }
         else if (/^reviewed\s*by/i.test(txt) || /^reviewed\s*:/i.test(txt)) { varName = 'reviewed_by'; varLabel = 'Reviewed By'; }
         else if (/^approved\s*by/i.test(txt) || /^approved\s*:/i.test(txt)) { varName = 'approved_by'; varLabel = 'Approved By'; }
-        if (varName && !existingNames.has(varName)) {
+        if (varName) {
           // Check if already a variable for this block
           const existsForBlock = (result.variables ?? []).some(v => v.source?.blockId === s.blockId);
-          if (!existsForBlock) {
+          if (existsForBlock) {
+            existingNames.add(varName);
+          } else if (!existingNames.has(varName)) {
             result.variables.push({
               name: varName,
               label: varLabel,
               type: 'text',
               required: false,
               defaultValue: txt,
-              source: { blockId: s.blockId },
+              source: { blockId: s.blockId, sectionTitle: "Signatures" },
               reason: `Signature paragraph detected at ${s.blockId}`,
             });
             existingNames.add(varName);
+          } else {
+            // Claim pre-existing signature variable under the Signatures section
+            const existing = result.variables.find(v => v.name === varName);
+            if (existing) existing.source = { ...(existing.source ?? {}), sectionTitle: "Signatures" };
           }
         }
       }

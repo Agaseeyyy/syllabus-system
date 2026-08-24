@@ -156,10 +156,17 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
     (protectedLooksMatrix || (protectedCols.length === 0 && (loop.fields ?? []).length === 2));
 
   let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
-  if (isMatrixTable) count = Math.max(count, 24);  // 12 PO/PI rows + 12 CO/CI rows
+  // Split halves carry source.rowSpan (12); unsplit matrices span the full 24 rows
+  const rowSpan = Number(loop.source?.rowSpan) || 0;
+  const matrixTarget = rowSpan > 0 ? rowSpan : 24;
+  if (isMatrixTable) count = Math.max(count, matrixTarget);
   if (Number.isFinite(maxRows)) count = Math.min(count, maxRows);
-  if (isMatrixTable && count < 24) count = 24;
+  if (isMatrixTable && count < matrixTarget) count = matrixTarget;
   count = Math.max(count, 1);
+
+  const outcomePrefix = String(loop.source?.outcomePrefix || "PO");
+  const indicatorPrefix = String(loop.source?.indicatorPrefix || "PI");
+  const courseLevel = outcomePrefix === "CO";
 
   const rows = [];
   for (let index = 0; index < count; index += 1) {
@@ -177,22 +184,20 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
       if (typeof value === "string" && value.trim() !== "") {
         row[field.name] = value;
       } else if (isMatrixTable) {
-        // Matrix table: rows 0-11 = Program Outcomes/Indicators block, rows 12-23 = Course Outcomes/Indicators block
-        const isSecondHalf = index >= 12;
-        const relIdx = isSecondHalf ? index - 12 : index;
-        const n = relIdx + 1;
-        // Use field's cellIndex to differentiate outcome (col 1) vs indicator (col 3)
+        // Unsplit matrices carry both halves: rows 0-11 = Program block, 12-23 = Course block.
+        // Split loops (rowSpan set) generate their single half via prefixes.
         const col = Number.isInteger(field.cellIndex) ? field.cellIndex : -1;
         const isIndicatorCol = col === 3;
-        if (!isSecondHalf) {
-          row[field.name] = isIndicatorCol
-            ? `PI ${n}: Sample Program Indicator ${n} that measures attainment of PO${n}.`
-            : `PO${n}: Sample Program Outcome ${n} – Demonstrates competency in the field.`;
-        } else {
-          row[field.name] = isIndicatorCol
+        const legacySecondHalf = rowSpan === 0 && index >= 12;
+        const n = legacySecondHalf ? index - 11 : index + 1;
+        const ocP = rowSpan > 0 ? outcomePrefix : legacySecondHalf ? "CO" : "PO";
+        const inP = rowSpan > 0 ? indicatorPrefix : legacySecondHalf ? "CI" : "PI";
+        const courseText = rowSpan > 0 ? courseLevel : legacySecondHalf;
+        row[field.name] = isIndicatorCol
+          ? ocP === "CO"
             ? `CI ${n}: Sample Course Indicator ${n} aligned with CO${n}.`
-            : `CO${n}: Sample Course Outcome ${n} – Demonstrates attainment of course-level competencies.`;
-        }
+            : `PI ${n}: Sample Program Indicator ${n} that measures attainment of PO${n}.`
+          : `${ocP} ${n}: Sample ${ocP === "CO" ? "Course Outcome" : "Program Outcome"} ${n} – Demonstrates ${courseText ? "attainment of course-level competencies" : "competency in the field"}.`;
       } else {
         row[field.name] = sampleTextForField(field.name, field.label, index);
       }
