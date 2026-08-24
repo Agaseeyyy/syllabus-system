@@ -20,6 +20,46 @@ export function getLockedLoopItems(
   return Array.isArray(value) ? value : [];
 }
 
+/** Full PO/PI + CO/CI matrix height used by sample generation on the backend. */
+export const MATRIX_ROW_COUNT = 24;
+
+/**
+ * 4-col label/data matrix signature (e.g. Constructive Alignment Matrix):
+ * exactly two fields targeting cells 1 & 3, optionally with protectedCols [0, 2].
+ */
+export function isMatrixLoop(loop: TemplateStructure["loops"][number]): boolean {
+  const flds = (loop.fields ?? []).filter((f) => Number.isInteger(f.cellIndex));
+  const cols = new Set(flds.map((f) => f.cellIndex as number));
+  if (!cols.has(1) || !cols.has(3)) return false;
+  const protectedCols = Array.isArray(loop.protectedColIndices)
+    ? loop.protectedColIndices
+    : [];
+  if (protectedCols.length === 2 && protectedCols.includes(0) && protectedCols.includes(2)) {
+    return true;
+  }
+  return flds.length === 2;
+}
+
+/**
+ * Pads matrix loop entries to the loop's row span (full PO/PI + CO/CI skeleton
+ * for unsplit matrices, per-half span for split ones) so every group is
+ * visible, editable and lockable in the Configure UI. Empty rows are harmless:
+ * preview sample generation fills them per index.
+ */
+export function seedMatrixLoopItems(
+  loop: TemplateStructure["loops"][number],
+  items: LockedLoopItem[],
+): LockedLoopItem[] {
+  if (!isMatrixLoop(loop)) return items;
+  const rowSpan = Number((loop.source as { rowSpan?: number } | undefined)?.rowSpan) || MATRIX_ROW_COUNT;
+  if (items.length >= rowSpan) return items;
+  const empty: LockedLoopItem = {};
+  for (const f of loop.fields ?? []) empty[f.name] = "";
+  const padded = items.map((item) => ({ ...item }));
+  while (padded.length < rowSpan) padded.push({ ...empty });
+  return padded;
+}
+
 /** Immutably updates the loop item at `itemPath` (recurses into children). */
 export function updateLoopItemsAtPath(
   items: LockedLoopItem[],

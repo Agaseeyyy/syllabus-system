@@ -60,11 +60,6 @@ router
   )
   .patch(requireRole(ROLES.STAFF), templateController.updateLockedFields);
 
-// Tags
-router
-  .route("/:id/apply-tags")
-  .post(requireRole(ROLES.STAFF), templateController.applyTags);
-
 // Preview (Dean Staff, Instructor, Program Chair)
 router
   .route("/:id/preview")

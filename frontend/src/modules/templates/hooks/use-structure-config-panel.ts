@@ -11,7 +11,9 @@ import {
   appendLoopChildAtPath,
   createEmptyLoopItem,
   getLockedLoopItems,
+  isMatrixLoop,
   removeLoopItemAtPath,
+  seedMatrixLoopItems,
   updateLoopItemsAtPath,
 } from "@/modules/templates/utils/structure-config-helpers";
 
@@ -59,9 +61,18 @@ export function useStructureConfigPanel({
   const [structure, setStructure] = useState<TemplateStructure>(
     initialStructure ?? { variables: [], loops: [] },
   );
-  const [lockedFields, setLockedFields] = useState<LockedFieldsState>(
-    (initialLockedFields as LockedFieldsState | undefined) ?? {},
-  );
+  const [lockedFields, setLockedFields] = useState<LockedFieldsState>(() => {
+    const initial = (initialLockedFields as LockedFieldsState | undefined) ?? {};
+    // Matrix loops (CAM): seed the full PO/PI + CO/CI skeleton so the Course
+    // Outcome/Indicator half is exposed as editable, lockable row entries.
+    const next: LockedFieldsState = { ...initial };
+    for (const loop of initialStructure?.loops ?? []) {
+      const hasLockedField = (loop.fields ?? []).some((f) => f.locked);
+      if (!hasLockedField || !isMatrixLoop(loop)) continue;
+      next[loop.name] = seedMatrixLoopItems(loop, getLockedLoopItems(next, loop.name));
+    }
+    return next;
+  });
   const [defaultFields, setDefaultFields] = useState<LockedFieldsState>(
     initialDefaultFields ?? {},
   );
@@ -179,9 +190,13 @@ export function useStructureConfigPanel({
               createEmptyLoopItem(
                 loop.fields.map((field) =>
                   field.name === fieldName ? { ...field, locked: true, richText: true } : field,
-                ),
+                )
               ),
             ];
+      // Matrix loops (CAM): expose the full PO/PI + CO/CI skeleton when locked
+      if (isMatrixLoop(loop)) {
+        next[loopName] = seedMatrixLoopItems(loop, next[loopName]);
+      }
 
       return next;
     });

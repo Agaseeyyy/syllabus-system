@@ -36,43 +36,43 @@ export function StructureConfigVariablesSection({
               const value = lockedFields[variable.name];
               return (
                 <div key={variable.name} className="flex flex-col">
-                  <FieldRow
-                    name={toSafeHeaderCase(variable.name)}
-                    locked={variable.locked}
-                    systemValue={typeof value === "string" ? value : ""}
-                    onLockChange={(locked) => onToggleLock(variable.name, locked)}
-                    onValueChange={(val) => onValueChange(variable.name, val)}
-                    richText={Boolean(variable.richText)}
-                    onRichTextChange={(richText) =>
-                      onToggleRichText(variable.name, richText)
-                    }
-                  />
-                  {onToggleAiEnabled ? (
-                    <div className="flex flex-col gap-2 border-t bg-muted/5 p-3">
-                      <label className="flex items-center justify-between text-xs">
-                        <span className="font-medium">AI Generate</span>
-                        <input
-                          type="checkbox"
-                          checked={variable.aiConfig?.enabled !== false && !variable.locked}
-                          disabled={variable.locked}
-                          onChange={(e) => onToggleAiEnabled(variable.name, e.target.checked)}
-                          className="h-4 w-4"
-                        />
-                      </label>
-                      {variable.aiConfig?.enabled !== false && !variable.locked ? (
-                        <input
-                          type="text"
-                          placeholder="Prompt hint (optional)"
-                          value={variable.aiConfig?.promptHint ?? ""}
-                          onChange={(e) => onAiPromptHintChange?.(variable.name, e.target.value)}
-                          className="w-full rounded border bg-background px-2 py-1 text-xs"
-                        />
-                      ) : null}
-                      {variable.locked ? (
-                        <span className="text-[10px] text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
-                      ) : null}
-                    </div>
-                  ) : null}
+                <FieldRow
+                  name={variable.label || toSafeHeaderCase(variable.name)}
+                  locked={variable.locked}
+                  systemValue={typeof value === "string" ? value : ""}
+                  onLockChange={(locked) => onToggleLock(variable.name, locked)}
+                  onValueChange={(val) => onValueChange(variable.name, val)}
+                  richText={Boolean(variable.richText)}
+                  onRichTextChange={(richText) =>
+                    onToggleRichText(variable.name, richText)
+                  }
+                />
+                {onToggleAiEnabled ? (
+                  <div className="flex flex-col gap-2 border-t bg-muted/5 p-3">
+                    <label className="flex items-center justify-between text-xs">
+                      <span className="font-medium">AI Generate</span>
+                      <input
+                        type="checkbox"
+                        checked={variable.aiConfig?.enabled !== false && !variable.locked}
+                        disabled={variable.locked}
+                        onChange={(e) => onToggleAiEnabled(variable.name, e.target.checked)}
+                        className="h-4 w-4"
+                      />
+                    </label>
+                    {variable.aiConfig?.enabled !== false && !variable.locked ? (
+                      <input
+                        type="text"
+                        placeholder="Prompt hint (optional)"
+                        value={variable.aiConfig?.promptHint ?? ""}
+                        onChange={(e) => onAiPromptHintChange?.(variable.name, e.target.value)}
+                        className="w-full rounded border bg-background px-2 py-1 text-xs"
+                      />
+                    ) : null}
+                    {variable.locked ? (
+                      <span className="text-[10px] text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
+                    ) : null}
+                  </div>
+                ) : null}
                 </div>
               );
             })}

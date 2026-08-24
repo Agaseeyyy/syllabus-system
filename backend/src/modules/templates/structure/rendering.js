@@ -6,15 +6,22 @@ function normalizeTemplateFieldKey(name) {
 
 function isCurriculumPoCoMatrixLoop(loop) {
   const loopKey = normalizeTemplateFieldKey(loop?.name);
-  const fieldKeys = new Set(
-    (loop?.fields ?? []).map((field) => normalizeTemplateFieldKey(field?.name)),
-  );
+  const fields = loop?.fields ?? [];
+  const fieldKeys = new Set(fields.map((field) => normalizeTemplateFieldKey(field?.name)));
 
-  return (
-    (loopKey.includes("curriculum") || loopKey.includes("framework")) &&
-    fieldKeys.has("po") &&
-    fieldKeys.has("co")
-  );
+  // Name-based detection (old templates)
+  const nameMatch = (loopKey.includes("curriculum") || loopKey.includes("framework")) &&
+    fieldKeys.has("po") && fieldKeys.has("co");
+
+  // Structure-based detection (new templates): 4-col matrix with protectedColIndices [0,2]
+  // and data columns targeting outcome (col 1) and indicator (col 3)
+  const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
+  const structMatch = protectedCols.length === 2 &&
+    protectedCols.includes(0) && protectedCols.includes(2) &&
+    fields.some(f => f.cellIndex === 1) &&
+    fields.some(f => f.cellIndex === 3);
+
+  return nameMatch || structMatch;
 }
 
 function isTableInstructionLoop(loop) {
@@ -84,41 +91,11 @@ function normalizeCurriculumPoCoContents(contents, structure) {
     });
 
     if (isCurriculumPoCoMatrixLoop(loop)) {
-      next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
-    }
-  }
-
-  // Object-scope payload aliasing for easy-template-x scope resolution
-  const constructiveAlignmentScope = {};
-  if (Array.isArray(next.alignment_matrix)) {
-    constructiveAlignmentScope.alignment_matrix = next.alignment_matrix;
-  }
-  if (Array.isArray(next.program_outcomes)) {
-    constructiveAlignmentScope.program_outcomes = next.program_outcomes;
-  }
-  if (Array.isArray(next.course_outcomes)) {
-    constructiveAlignmentScope.course_outcomes = next.course_outcomes;
-  }
-  if (Array.isArray(next.course_outcomes_2)) {
-    constructiveAlignmentScope.course_outcomes = next.course_outcomes_2;
-  }
-
-  if (Object.keys(constructiveAlignmentScope).length > 0) {
-    if (!Array.isArray(next.constructive_alignment)) {
-      next.constructive_alignment = {
-        ...(typeof next.constructive_alignment === "object" && next.constructive_alignment
-          ? next.constructive_alignment
-          : {}),
-        ...constructiveAlignmentScope,
-      };
-    }
-    if (!Array.isArray(next.constructive_alignment_matrix)) {
-      next.constructive_alignment_matrix = {
-        ...(typeof next.constructive_alignment_matrix === "object" && next.constructive_alignment_matrix
-          ? next.constructive_alignment_matrix
-          : {}),
-        ...constructiveAlignmentScope,
-      };
+      const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
+      // New-style matrix loops (4-col, protectedColIndices set) have explicit 24 rows — don't collapse
+      if (protectedCols.length === 0) {
+        next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+      }
     }
   }
 
@@ -128,7 +105,7 @@ function normalizeCurriculumPoCoContents(contents, structure) {
 function withLoopRenderingMetadata(loop) {
   if (!loop || typeof loop !== "object") return loop;
 
-  if (loop.source?.loopOver === "row") {
+  if (loop.source?.tableBlockId) {
     const rowIndex = loop.source.templateRowIndex;
     const styleRowIndices = Number.isInteger(rowIndex)
       ? [rowIndex, rowIndex + 1]

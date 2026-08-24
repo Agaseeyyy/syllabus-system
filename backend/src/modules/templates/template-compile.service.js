@@ -1,16 +1,69 @@
 const fs = require("fs");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
-const { extractTemplateStructure } = require("./structure/structure-extractor");
 const { analyzeTemplateStructure } = require("./analysis/template-ai.integration");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const {
-  applyTagsToDocx,
-  buildCompiledPath,
-  generateTaggedStructure,
-} = require("./docx/tag-applicator");
 const { getTemplateSourcePath } = require("./utils/template-paths");
-const { isTemplateControlField } = require("./structure/field-helpers");
+const {
+  TEMPLATE_DEFAULT_MAX_ROWS,
+  TEMPLATE_DEFAULT_MIN_ROWS,
+} = require("./utils/constants");
+const { withStructureRenderingMetadata } = require("./structure/rendering");
+
+function isLoopApplicable(loop) {
+  const source = loop.source ?? {};
+  return Boolean(source.tableBlockId && Number.isInteger(source.templateRowIndex));
+}
+
+function generateTaggedStructure(classification) {
+  return withStructureRenderingMetadata({
+    variables: (classification.variables ?? [])
+      .filter((variable) => !variable.defaultOnly && variable.source?.blockId)
+      .map((variable) => ({
+        name: variable.name,
+        label: variable.label,
+        locked: Boolean(variable.locked),
+        binding: variable.binding,
+        source: variable.source,
+        richText: variable.richText,
+        autoNumbered: Boolean(variable.autoNumbered),
+      })),
+    loops: (classification.loops ?? [])
+      .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
+      .map((loop) => ({
+        name: loop.name,
+        label: loop.label,
+        removable: Boolean(loop.removable),
+        protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
+        minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
+        maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
+        source: loop.source,
+        rendering: loop.rendering,
+        geometry: loop.geometry ?? null,
+        fields: (loop.fields ?? []).map((field) => ({
+          name: field.name,
+          locked: Boolean(field.locked),
+          cellIndex: field.cellIndex,
+          binding: field.binding,
+          richText: field.richText,
+        })),
+      })),
+    removeBlocks: classification.removeBlocks ?? [],
+    // Drop stale "unmapped-table" flags for blocks that ended up mapped
+    // (signature variables attach after the flag is raised during enrichment).
+    needsReview: (classification.needsReview ?? []).filter((item) => {
+      if (item.kind !== "unmapped-table" || !item.blockId) return true;
+      const mapped = (classification.variables ?? []).some(
+        (v) => v.source?.blockId === item.blockId
+      );
+      if (mapped) return false;
+      const loopMapped = (classification.loops ?? []).some(
+        (l) => l.source?.tableBlockId === item.blockId
+      );
+      return !loopMapped;
+    }),
+  });
+}
 
 async function analyzeTemplate(filePath) {
   if (!filePath) {
@@ -58,21 +111,15 @@ async function compileTemplate(id, classification) {
     throw new AppError("Template has no associated file path", 400);
   }
 
-  const taggedBuffer = await applyTagsToDocx(sourcePath, classification);
-  const compiledPath = buildCompiledPath(sourcePath);
-  fs.writeFileSync(compiledPath, taggedBuffer);
-
-  const extractedStructure = await extractTemplateStructure(compiledPath);
+  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(e) {} /* DEBUG_COMPILE_LOG */
   const expectedStructure = generateTaggedStructure(classification);
-  assertCompiledStructure(expectedStructure, extractedStructure);
-
   const lockedFields = buildLockedFields(classification);
 
   return prisma.template.update({
     where: { id },
     data: {
-      originalPath: getTemplateSourcePath(template),
-      path: compiledPath,
+      originalPath: sourcePath,
+      path: sourcePath,
       structure: expectedStructure,
       lockedFields,
       version: { increment: 1 },
@@ -85,11 +132,10 @@ async function applyClassificationToTemplate(filePath, classification) {
     throw new AppError("No file provided", 400);
   }
 
-  const taggedBuffer = await applyTagsToDocx(filePath, classification);
   const structure = generateTaggedStructure(classification);
 
   return {
-    taggedBuffer,
+    taggedBuffer: fs.readFileSync(filePath),
     structure,
     classification,
   };
@@ -133,49 +179,10 @@ function isTemplatePlaceholder(value) {
   return /^\{[#/]?[\w]+\}$/.test(String(value ?? "").trim());
 }
 
-function assertCompiledStructure(expected, extracted) {
-  const extractedVariables = new Set((extracted.variables ?? []).map((v) => v.name));
-  const extractedLoops = new Map(
-    (extracted.loops ?? []).map((loop) => [
-      loop.name,
-      new Set((loop.fields ?? []).map((field) => field.name)),
-    ]),
-  );
-
-  const missingVariables = (expected.variables ?? [])
-    .map((v) => v.name)
-    .filter((name) => !extractedVariables.has(name));
-
-  const missingLoopFields = [];
-  for (const loop of expected.loops ?? []) {
-    const fields = extractedLoops.get(loop.name);
-    if (!fields) {
-      missingLoopFields.push(`${loop.name}.*`);
-      continue;
-    }
-
-    for (const field of loop.fields ?? []) {
-      if (isTemplateControlField(field.name)) continue;
-      if (!fields.has(field.name)) {
-        missingLoopFields.push(`${loop.name}.${field.name}`);
-      }
-    }
-  }
-
-  if (missingVariables.length || missingLoopFields.length) {
-    throw new AppError(
-      `Compiled DOCX is missing inserted tags: ${[
-        ...missingVariables,
-        ...missingLoopFields,
-      ].join(", ")}`,
-      422,
-    );
-  }
-}
-
 module.exports = {
   analyzeTemplate,
   analyzeTemplateById,
   compileTemplate,
   applyClassificationToTemplate,
+  generateTaggedStructure,
 };

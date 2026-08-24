@@ -1,3 +1,10 @@
+export type TemplateNeedsReviewItem = {
+  kind: string;
+  blockId?: string;
+  variable?: string;
+  message: string;
+};
+
 export type TemplateClassification = {
   variables: Array<{
     name: string;
@@ -21,6 +28,11 @@ export type TemplateClassification = {
       rowMode?: "repeat" | "single";
       styleRowIndices?: number[];
     };
+    protectedColIndices?: number[];
+    geometry?: {
+      labelRegions: Array<{ col: number; rowStart: number; rowEnd: number; text: string }>;
+      colDrift?: boolean;
+    } | null;
     fields: Array<{
       name: string;
       label?: string;
@@ -37,6 +49,7 @@ export type TemplateClassification = {
     value: string | Array<Record<string, unknown>>;
   }>;
   removeBlocks?: string[];
+  needsReview?: TemplateNeedsReviewItem[];
 };
 
 export type TemplateSemanticStructure = {
@@ -45,26 +58,9 @@ export type TemplateSemanticStructure = {
     type: "paragraph" | "table";
     text?: string;
     fullText?: string;
-    fullHtml?: string;
-    textClusters?: string[];
     fullRows?: string[][];
-    fullRowsHtml?: string[][];
     cellPreview?: string[][];
-    list?: {
-      numId: string;
-      level: number;
-    };
     position?: number;
-  }>;
-  listGroups?: Array<{
-    startBlockId: string;
-    endBlockId: string;
-    items?: Array<{
-      blockId: string;
-      text?: string;
-      fullText?: string;
-      fullHtml?: string;
-    }>;
   }>;
 };
 
@@ -74,3 +70,4 @@ export type LockedLoopItem = {
 };
 
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
+

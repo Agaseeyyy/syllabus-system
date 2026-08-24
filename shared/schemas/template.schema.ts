@@ -52,6 +52,8 @@ export const TemplateStructureSchema = z.object({
           styleRowIndices: z.array(z.number()).optional(),
         })
         .optional(),
+      protectedColIndices: z.array(z.number()).optional(),
+      geometry: z.unknown().optional(),
       fields: z.array(
         z.object({
           name: z.string(),

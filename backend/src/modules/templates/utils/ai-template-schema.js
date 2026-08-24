@@ -40,6 +40,12 @@ function supportsCareWeekRows(loop) {
 function getLoopArrayBounds(loop) {
   const loopName = loop?.name;
   if (isCurriculumPoCoMatrixLoop(loop)) {
+    // New-style matrix (protectedColIndices set) → 24 explicit rows (12 PO + 12 CO)
+    const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
+    if (protectedCols.length > 0) {
+      return { minItems: 24, maxItems: 24 };
+    }
+    // Old-style curriculum loop → collapsed to 1 merged row
     return { minItems: 1, maxItems: 1 };
   }
 

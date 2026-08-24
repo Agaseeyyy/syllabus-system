@@ -9,7 +9,7 @@ Each section = a feature area, with the concrete functionality it provides.
 - **Draft editor**: instructors build a syllabus from a chosen template, editing variable fields and repeating table/list "loop" sections (e.g. weekly topics, assessments).
 - **Section navigation & progress**: jump between sections, see per-section completion %, landing on the most relevant section first.
 - **Auto-save**: debounced automatic save of edited contents; manual Save, PDF preview, and download handlers.
-- **Rich-text editing**: Tiptap-based editor for formatted fields (bold/italic/lists/tables/indent) plus read-only renderer.
+- **Rich-text editing**: Tiptap-based editor for formatted fields (bold/italic/underline/lists/tables/indent) plus read-only renderer; HTML is rendered natively into DOCX/PDF via ONLYOFFICE DocumentBuilder.
 - **AI copilot**: generate section content via an LLM (job-based, with retry + caching), accept/replace suggestions inline; per-section context inference.
 - **Suggested references**: search the book library and attach reference citations to the syllabus.
 - **Submit for review**: send a draft into the approval pipeline.
@@ -42,11 +42,11 @@ Each section = a feature area, with the concrete functionality it provides.
 - **Archive**: move syllabi into the repository (batch) and delete records.
 
 ## 6. Template Management (Dean-Staff)
-- **Upload DOCX template**: upload a Word template; system extracts its semantic structure.
-- **AI analysis**: LLM analyzes the DOCX into variables, repeating loops, and locked fields; verification that all tags were applied.
-- **Structure configuration**: configure variables, locked fields, and nested loop editors (with row conditions e.g. care-week rows).
-- **Locked fields**: lock institutional constants (logo, program outcomes, policies) so instructors can't edit them.
-- **Compile & preview**: compile the tagged template; live PDF preview (sample-filled or real data); download the active DOCX.
+- **Upload DOCX template**: upload a pristine Word template; system extracts its semantic structure without corrupting the file.
+- **AI schema analysis**: LLM analyzes the DOCX and outputs a clean JSON Structure Schema (variables, repeating loops, locked institutional fields, rich text types).
+- **Structure configuration**: configure variables, locked fields, and nested loop editors (with row conditions e.g. care-week rows and default rows).
+- **Locked fields**: lock institutional constants (logo, vision/mission, grading formulas, program outcomes) so instructors can't edit them.
+- **ONLYOFFICE DocumentBuilder compilation & preview**: compiles populated DOCX and pixel-perfect PDF directly using ONLYOFFICE DocumentBuilder (`x2t`); live sample preview and export.
 - **Program outcomes**: parse/format POs and prefill them into syllabus content.
 
 ## 7. Book Library & Lookup
@@ -57,7 +57,7 @@ Each section = a feature area, with the concrete functionality it provides.
 - **Enrichment**: backfill descriptions and CSPC-library metadata via web search; purge stale books.
 
 ## 8. AI Syllabus Generation
-- **Async suggestion jobs**: generate a full or section syllabus via LLM (DeepSeek-compatible), with concurrency limiting, transient-error retry, and LRU/TTL caching keyed by inputs.
+- **Async suggestion jobs**: generate a full or section syllabus via LLM (DeepSeek/Gemini), with concurrency limiting, transient-error retry, and LRU/TTL caching keyed by inputs.
 - **Context building**: pulls course info, active template structure, and program outcomes into the prompt.
 - **Job polling**: clients start a job and poll for the result (202 + jobId pattern).
 
@@ -79,7 +79,7 @@ Each section = a feature area, with the concrete functionality it provides.
 ## 12. Authentication & Roles
 - **Auth**: email + Google OAuth (Better Auth); session guarding on server and client.
 - **Role-based access**: ADMIN / INSTRUCTOR / PROGRAM_CHAIR / STAFF with per-route guards, role-based sidebars/headers, and role→dashboard redirects.
-- **PDF/doc infrastructure**: DOCX→PDF conversion (LibreOffice), PDF generation from templates, IndexedDB PDF cache, print-from-buffer, comment layers over PDF.js.
+- **PDF/doc infrastructure**: High-performance DOCX→PDF conversion via native ONLYOFFICE `x2t` engine (~80ms, parallel execution) with automatic fallback to LibreOffice (`soffice`), rich-text HTML rendering via DocumentBuilder, IndexedDB PDF cache, print-from-buffer, comment layers over PDF.js.
 
 ## 13. Cross-Cutting UI / Infrastructure
 - **App shell**: role layouts with branded sidebar, sticky site header, theme toggle, mobile slide-in panels, nav remount on route change.

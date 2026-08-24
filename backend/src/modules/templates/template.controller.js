@@ -211,30 +211,6 @@ async function compile(req, res, next) {
   }
 }
 
-/**
- * POST /:id/apply-tags
- * Apply AI classification to an existing template.
- * Updates the template structure based on classification.
- */
-async function applyTags(req, res, next) {
-  try {
-    const { id } = req.params;
-    const { classification } = req.body;
-
-    if (!classification || typeof classification !== "object") {
-      throw new AppError("Invalid classification data", 400);
-    }
-
-    const updated = await templateService.applyClassification(id, classification);
-
-    res.json({
-      message: "Tags applied successfully",
-      resource: updated,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
 async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
@@ -257,11 +233,22 @@ async function previewTemplate(req, res, next) {
         ? template.originalPath || template.path
         : template.path || template.originalPath;
 
-    if (!filePath) {
-      throw new AppError("Template has no associated file", 404);
+    function resolveTemplateFilePath(p) {
+      if (!p) return null;
+      const candidates = [
+        path.resolve(p),
+        path.resolve(process.cwd(), p),
+        path.resolve(process.cwd(), "backend", p),
+        path.resolve(__dirname, "../../..", p),
+        path.resolve(__dirname, "../../../..", p),
+      ];
+      for (const c of candidates) {
+        if (fs.existsSync(c)) return c;
+      }
+      return path.resolve(p);
     }
 
-    const absolutePath = path.resolve(filePath);
+    const absolutePath = resolveTemplateFilePath(filePath);
 
     if (!fs.existsSync(absolutePath)) {
       throw new AppError("Template file not found on disk", 404);
@@ -295,15 +282,17 @@ async function previewTemplate(req, res, next) {
 async function previewSample(req, res, next) {
   try {
     const { id } = req.params;
-    const { lockedFields, defaultFields, structure } = req.body ?? {};
-
-    if (
-      !lockedFields ||
-      typeof lockedFields !== "object" ||
-      Array.isArray(lockedFields)
-    ) {
-      throw new AppError("Invalid sample configuration", 400);
-    }
+    const rawLocked = req.body?.lockedFields;
+    const lockedFields =
+      rawLocked && typeof rawLocked === "object" && !Array.isArray(rawLocked)
+        ? rawLocked
+        : {};
+    const rawDefaults = req.body?.defaultFields;
+    const defaultFields =
+      rawDefaults && typeof rawDefaults === "object" && !Array.isArray(rawDefaults)
+        ? rawDefaults
+        : {};
+    const structure = req.body?.structure;
 
     const result = await templateService.previewSampleTemplate(id, {
       lockedFields,
@@ -364,7 +353,6 @@ module.exports = {
   exportSyllabus,
   analyze,
   compile,
-  applyTags,
   previewTemplate,
   previewSample,
   downloadTemplate,

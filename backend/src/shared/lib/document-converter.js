@@ -4,7 +4,6 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { AppError } = require("../utils/AppError");
-const { setDocxDefaultFont } = require("../utils/docx-font");
 const { normalizeDocxForLibreOffice } = require("../utils/docx-normalizer");
 
 const execFileAsync = promisify(execFile);
@@ -22,7 +21,36 @@ function withConversionLock(fn) {
   return run;
 }
 
-async function convertDocxBufferToPdf(buffer) {
+const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";
+const X2T_LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
+
+async function hasX2tConverter() {
+  try {
+    await fs.access(X2T_PATH);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function convertViaX2t(buffer) {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-x2t-"));
+  const docxPath = path.join(tempDir, "document.docx");
+  const pdfPath = path.join(tempDir, "document.pdf");
+
+  try {
+    await fs.writeFile(docxPath, buffer);
+    await execFileAsync(X2T_PATH, [docxPath, pdfPath], {
+      env: { ...process.env, LD_LIBRARY_PATH: X2T_LIB_DIR },
+      maxBuffer: 50 * 1024 * 1024,
+    });
+    return await fs.readFile(pdfPath);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+async function convertViaSoffice(buffer) {
   return withConversionLock(async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-"));
     const docxPath = path.join(tempDir, "preview.docx");
@@ -30,12 +58,9 @@ async function convertDocxBufferToPdf(buffer) {
 
     try {
       await fs.mkdir(profileDir, { recursive: true });
-      const fontAdjustedBuffer = setDocxDefaultFont(buffer);
-      const normalizedBuffer = normalizeDocxForLibreOffice(fontAdjustedBuffer);
+      const normalizedBuffer = normalizeDocxForLibreOffice(buffer);
       await fs.writeFile(docxPath, normalizedBuffer);
 
-      // Call LibreOffice directly (no unoconv/docx2pdf-converter), async so the
-      // event loop is not blocked during the multi-second conversion.
       await execFileAsync(
         "soffice",
         [
@@ -57,17 +82,32 @@ async function convertDocxBufferToPdf(buffer) {
       );
 
       return await fs.readFile(pdfPath);
-    } catch (err) {
-      throw new AppError(
-        `Unable to convert DOCX to PDF. ${err?.message ?? ""}`,
-        500,
-      );
     } finally {
       await fs.rm(tempDir, { recursive: true, force: true });
     }
   });
 }
 
+async function convertDocxBufferToPdf(buffer) {
+  try {
+    if (await hasX2tConverter()) {
+      try {
+        return await convertViaX2t(buffer);
+      } catch (x2tErr) {
+        console.warn("[document-converter] x2t conversion failed, falling back to soffice:", x2tErr.message);
+        return await convertViaSoffice(buffer);
+      }
+    }
+    return await convertViaSoffice(buffer);
+  } catch (err) {
+    throw new AppError(
+      `Unable to convert DOCX to PDF. ${err?.message ?? ""}`,
+      500,
+    );
+  }
+}
+
 module.exports = {
   convertDocxBufferToPdf,
 };
+

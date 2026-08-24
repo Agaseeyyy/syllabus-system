@@ -24,6 +24,8 @@ type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
   defaultFields?: LockedFieldsState;
   onStateChange?: (state: StructureConfigPanelState) => void;
+  /** Sheet-level overrides (e.g. review-screen removals) merged into the emitted structure. */
+  structureOverrides?: Partial<TemplateStructure>;
 };
 
 export function StructureConfigPanel({
@@ -32,6 +34,7 @@ export function StructureConfigPanel({
   defaultFields: initialDefaultFields,
   className,
   onStateChange,
+  structureOverrides,
 }: StructureConfigPanelProps) {
   const {
     structure,
@@ -126,7 +129,11 @@ export function StructureConfigPanel({
         className,
       )}
     >
-      <input type="hidden" name="structure" value={JSON.stringify(structure)} />
+      <input
+        type="hidden"
+        name="structure"
+        value={JSON.stringify({ ...structure, ...structureOverrides })}
+      />
       <input
         type="hidden"
         name="lockedFields"

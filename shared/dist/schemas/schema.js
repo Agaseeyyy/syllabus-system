@@ -98,20 +98,14 @@ var SuggestedLoopSchema = z3.object({
   label: z3.string().optional(),
   source: z3.object({
     tableBlockId: z3.string().optional(),
-    templateRowIndex: z3.number().optional(),
-    startBlockId: z3.string().optional(),
-    endBlockId: z3.string().optional(),
-    loopOver: z3.enum(["row", "column", "paragraph", "content", "list"]).optional()
+    templateRowIndex: z3.number().optional()
   }).optional(),
   section: z3.string().optional(),
   binding: z3.string().optional(),
   defaultOnly: z3.boolean().optional(),
-  startRow: z3.number().optional(),
-  endRow: z3.number().optional(),
   minRows: z3.number().optional(),
   maxRows: z3.number().optional(),
   fields: z3.array(SuggestedLoopFieldSchema),
-  nestedLoops: z3.lazy(() => z3.array(SuggestedLoopSchema)).optional(),
   reason: z3.string()
 });
 var SuggestedLockedFieldSchema = z3.object({
@@ -127,6 +121,11 @@ var TemplateClassificationSchema = z3.object({
 
 // schemas/template.schema.ts
 import { z as z4 } from "zod";
+var AiConfigSchema = z4.object({
+  enabled: z4.boolean(),
+  promptHint: z4.string().optional(),
+  dependsOn: z4.array(z4.string()).optional()
+});
 var Template = z4.object({
   id: z4.string().optional(),
   name: z4.string("Name is required").min(4, "Name must be at least 4 characters").max(100, "Name must be less than 100 characters"),
@@ -149,7 +148,8 @@ var TemplateStructureSchema = z4.object({
       binding: z4.string().optional(),
       source: z4.unknown().optional(),
       defaultOnly: z4.boolean().optional(),
-      richText: z4.boolean().optional()
+      richText: z4.boolean().optional(),
+      aiConfig: AiConfigSchema.optional()
     })
   ),
   loops: z4.array(
@@ -165,6 +165,8 @@ var TemplateStructureSchema = z4.object({
         rowMode: z4.enum(["repeat", "single"]).optional(),
         styleRowIndices: z4.array(z4.number()).optional()
       }).optional(),
+      protectedColIndices: z4.array(z4.number()).optional(),
+      geometry: z4.unknown().optional(),
       fields: z4.array(
         z4.object({
           name: z4.string(),
@@ -174,9 +176,17 @@ var TemplateStructureSchema = z4.object({
           cellIndex: z4.number().optional(),
           richText: z4.boolean().optional()
         })
-      )
+      ),
+      aiConfig: AiConfigSchema.optional()
     })
   ),
+  sections: z4.array(
+    z4.object({
+      id: z4.string(),
+      label: z4.string().optional(),
+      aiConfig: AiConfigSchema.optional()
+    })
+  ).optional(),
   removeBlocks: z4.array(z4.string()).optional()
 });
 var LockedLoopItemSchema = z4.lazy(
@@ -198,6 +208,7 @@ var TemplateConfigurationSchema = z4.object({
   lockedFields: LockedFieldsRecordSchema
 });
 export {
+  AiConfigSchema,
   DocxAnalysisSchema,
   DocxAnalysisSectionSchema,
   InstructorCourseFormSchema,

@@ -133,6 +133,11 @@ declare const TemplateClassificationSchema: z.ZodObject<{
 type DocxAnalysis = z.infer<typeof DocxAnalysisSchema>;
 type TemplateClassification = z.infer<typeof TemplateClassificationSchema>;
 
+declare const AiConfigSchema: z.ZodObject<{
+    enabled: z.ZodBoolean;
+    promptHint: z.ZodOptional<z.ZodString>;
+    dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+}, z.core.$strip>;
 declare const Template: z.ZodObject<{
     id: z.ZodOptional<z.ZodString>;
     name: z.ZodString;
@@ -159,6 +164,11 @@ declare const TemplateStructureSchema: z.ZodObject<{
         source: z.ZodOptional<z.ZodUnknown>;
         defaultOnly: z.ZodOptional<z.ZodBoolean>;
         richText: z.ZodOptional<z.ZodBoolean>;
+        aiConfig: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
+            promptHint: z.ZodOptional<z.ZodString>;
+            dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strip>>;
     }, z.core.$strip>>;
     loops: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
@@ -175,6 +185,8 @@ declare const TemplateStructureSchema: z.ZodObject<{
             }>>;
             styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
         }, z.core.$strip>>;
+        protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+        geometry: z.ZodOptional<z.ZodUnknown>;
         fields: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
             label: z.ZodOptional<z.ZodString>;
@@ -183,7 +195,21 @@ declare const TemplateStructureSchema: z.ZodObject<{
             cellIndex: z.ZodOptional<z.ZodNumber>;
             richText: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>;
+        aiConfig: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
+            promptHint: z.ZodOptional<z.ZodString>;
+            dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strip>>;
     }, z.core.$strip>>;
+    sections: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        label: z.ZodOptional<z.ZodString>;
+        aiConfig: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
+            promptHint: z.ZodOptional<z.ZodString>;
+            dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>>>;
     removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
 }, z.core.$strip>;
 declare const LockedFieldValueSchema: z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>]>;
@@ -198,6 +224,11 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             source: z.ZodOptional<z.ZodUnknown>;
             defaultOnly: z.ZodOptional<z.ZodBoolean>;
             richText: z.ZodOptional<z.ZodBoolean>;
+            aiConfig: z.ZodOptional<z.ZodObject<{
+                enabled: z.ZodBoolean;
+                promptHint: z.ZodOptional<z.ZodString>;
+                dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            }, z.core.$strip>>;
         }, z.core.$strip>>;
         loops: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
@@ -214,6 +245,8 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
                 }>>;
                 styleRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
             }, z.core.$strip>>;
+            protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+            geometry: z.ZodOptional<z.ZodUnknown>;
             fields: z.ZodArray<z.ZodObject<{
                 name: z.ZodString;
                 label: z.ZodOptional<z.ZodString>;
@@ -222,10 +255,24 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
                 cellIndex: z.ZodOptional<z.ZodNumber>;
                 richText: z.ZodOptional<z.ZodBoolean>;
             }, z.core.$strip>>;
+            aiConfig: z.ZodOptional<z.ZodObject<{
+                enabled: z.ZodBoolean;
+                promptHint: z.ZodOptional<z.ZodString>;
+                dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            }, z.core.$strip>>;
         }, z.core.$strip>>;
+        sections: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            label: z.ZodOptional<z.ZodString>;
+            aiConfig: z.ZodOptional<z.ZodObject<{
+                enabled: z.ZodBoolean;
+                promptHint: z.ZodOptional<z.ZodString>;
+                dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>>;
         removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strip>;
     lockedFields: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>]>>;
 }, z.core.$strip>;
 
-export { type DocxAnalysis, DocxAnalysisSchema, DocxAnalysisSectionSchema, InstructorCourseFormSchema, type InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, SuggestedLockedFieldSchema, SuggestedLoopFieldSchema, SuggestedLoopSchema, SuggestedVariableSchema, Syllabus, Template, type TemplateClassification, TemplateClassificationSchema, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm };
+export { AiConfigSchema, type DocxAnalysis, DocxAnalysisSchema, DocxAnalysisSectionSchema, InstructorCourseFormSchema, type InstructorCourseFormValues, LockedFieldValueSchema, LockedFieldsRecordSchema, SuggestedLockedFieldSchema, SuggestedLoopFieldSchema, SuggestedLoopSchema, SuggestedVariableSchema, Syllabus, Template, type TemplateClassification, TemplateClassificationSchema, TemplateConfigurationSchema, TemplateStructureSchema, classesFromInstructorCourseForm };

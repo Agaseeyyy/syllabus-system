@@ -5,48 +5,25 @@ const path = require("path");
 const { AppError } = require("../../shared/utils/AppError");
 const { ROLES } = require("../../shared/constants/roles");
 const {
-  extractTemplateStructure,
-} = require("./structure/structure-extractor");
-const {
   reconcileExtractedStructureWithLockedFields,
 } = require("./structure/locked-fields");
 const {
   analyzeTemplate,
   analyzeTemplateById,
-  applyClassificationToTemplate,
   compileTemplate,
+  applyClassificationToTemplate,
+  generateTaggedStructure,
 } = require("./template-compile.service");
 const { generateTemplateDocument } = require("./template-export.service");
 const {
   getTemplateActivePath,
   hasTemplateStructure,
+  resolveTemplateFilePath,
 } = require("./utils/template-paths");
-const { getDocxDefaultFont } = require("./utils/docx-font");
+const { getDocxDefaultFont } = require("../../shared/utils/docx-font");
 const { buildSampleContents } = require("./utils/build-sample-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
-const { generateTaggedStructure } = require("./docx/structure");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
-
-function buildLockedFieldsFromClassification(classification) {
-  const lockedFields = {};
-  for (const lf of classification.lockedFields || []) {
-    lockedFields[lf.name] = lf.value;
-  }
-  return lockedFields;
-}
-
-async function applyClassification(id, classification) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) throw new AppError(`Template not found: ${id}`, 404);
-
-  const structure = generateTaggedStructure(classification);
-  const lockedFields = buildLockedFieldsFromClassification(classification);
-
-  return prisma.template.update({
-    where: { id },
-    data: { structure, lockedFields },
-  });
-}
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
@@ -91,27 +68,11 @@ async function createTemplate(data) {
     throw result.error;
   }
 
-  let structure = null;
-  if (data.path) {
-    try {
-      structure = await extractTemplateStructure(data.path);
-      console.log(
-        "[template.service] Extracted structure:",
-        JSON.stringify(structure),
-      );
-    } catch (err) {
-      console.error(
-        "[template.service] Failed to extract structure (non-fatal):",
-        err.message,
-      );
-    }
-  }
-
   const template = await prisma.template.create({
     data: {
       ...result.data,
       originalPath: result.data.path,
-      structure,
+      structure: null,
       version: 1,
     },
   });
@@ -134,23 +95,6 @@ async function updateTemplate(id, data) {
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
-    try {
-      payload.structure = await extractTemplateStructure(newPath);
-
-      if (payload.structure) {
-        const reconciled = reconcileExtractedStructureWithLockedFields(
-          payload.structure,
-          existing.lockedFields,
-        );
-        payload.structure = reconciled.structure;
-        payload.lockedFields = reconciled.lockedFields;
-      }
-    } catch (err) {
-      console.error(
-        "[template.service] Failed to extract structure on replace (non-fatal):",
-        err.message,
-      );
-    }
   }
 
   const template = await prisma.template.update({
@@ -234,31 +178,10 @@ async function findStructureAndLockedFields(id) {
   });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
-  if (hasTemplateStructure(template.structure)) {
-    return {
-      structure: template.structure,
-      lockedFields: template.lockedFields,
-      fileHasStructure: true,
-    };
-  }
-
-  let fileStructure = { variables: [], loops: [] };
-  const filePath = getTemplateActivePath(template);
-  if (filePath) {
-    try {
-      fileStructure = await extractTemplateStructure(filePath);
-    } catch (err) {
-      console.error(
-        "[template.service] Failed to inspect template file structure:",
-        err.message,
-      );
-    }
-  }
-
   return {
     structure: template.structure,
     lockedFields: template.lockedFields,
-    fileHasStructure: hasTemplateStructure(fileStructure),
+    fileHasStructure: hasTemplateStructure(template.structure),
   };
 }
 
@@ -271,9 +194,6 @@ async function configureStructure(id, { structure, lockedFields }) {
     data: { structure, lockedFields },
   });
 }
-
-const { applyTagsToDocx } = require("./docx/tag-applicator");
-
 async function previewSampleTemplate(
   id,
   { lockedFields, defaultFields, structure: clientStructure } = {},
@@ -322,25 +242,30 @@ async function previewCompiledTemplate(
       ? template.structure
       : null;
 
-  if (!hasTemplateStructure(structure)) {
-    throw new AppError("Template has no structure to preview", 400);
+  if (structure) {
+    const { buffer } = await generateTemplateDocument(
+      id,
+      buildSampleContents(structure, template.lockedFields ?? {}),
+      { structure },
+    );
+    return {
+      buffer: await convertDocxBufferToPdf(buffer),
+      filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
+    };
   }
 
-  const filePath = getTemplateActivePath(template);
+  const filePath = template.originalPath || getTemplateActivePath(template);
   if (!filePath) {
     throw new AppError("Template has no associated file path", 404);
   }
 
-  const sourcePath = template.originalPath
-    ? path.resolve(template.originalPath)
-    : path.resolve(filePath);
-
-  const compiledBuffer = await applyTagsToDocx(sourcePath, structure);
-  const pdfBuffer = await convertDocxBufferToPdf(compiledBuffer);
+  const sourcePath = resolveTemplateFilePath(filePath);
+  const rawBuffer = fs.readFileSync(sourcePath);
+  const pdfBuffer = await convertDocxBufferToPdf(rawBuffer);
 
   return {
     buffer: pdfBuffer,
-    filename: `${template.name.replace(/\s+/g, "_")}-compiled.pdf`,
+    filename: `${template.name.replace(/\s+/g, "_")}-preview.pdf`,
   };
 }
 
@@ -371,7 +296,6 @@ module.exports = {
   analyzeTemplateById,
   compileTemplate,
   applyClassificationToTemplate,
-  applyClassification,
   getTemplateDefaultFont,
 };
 
