@@ -204,12 +204,14 @@ declare const TemplateStructureSchema: z.ZodObject<{
     sections: z.ZodOptional<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         label: z.ZodOptional<z.ZodString>;
+        kind: z.ZodOptional<z.ZodString>;
         aiConfig: z.ZodOptional<z.ZodObject<{
             enabled: z.ZodBoolean;
             promptHint: z.ZodOptional<z.ZodString>;
             dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strip>>;
     }, z.core.$strip>>>;
+    sectionOrder: z.ZodOptional<z.ZodArray<z.ZodString>>;
     removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
 }, z.core.$strip>;
 declare const LockedFieldValueSchema: z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>]>;
@@ -264,12 +266,14 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
         sections: z.ZodOptional<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             label: z.ZodOptional<z.ZodString>;
+            kind: z.ZodOptional<z.ZodString>;
             aiConfig: z.ZodOptional<z.ZodObject<{
                 enabled: z.ZodBoolean;
                 promptHint: z.ZodOptional<z.ZodString>;
                 dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
             }, z.core.$strip>>;
         }, z.core.$strip>>>;
+        sectionOrder: z.ZodOptional<z.ZodArray<z.ZodString>>;
         removeBlocks: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strip>;
     lockedFields: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>]>>;

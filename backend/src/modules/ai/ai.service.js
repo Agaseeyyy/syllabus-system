@@ -36,7 +36,55 @@ const CHUNK_ORDER = [
 ];
 
 function classifyKeysToChunks(keys, structure) {
+  // Template-driven chunking: group section keys by their sectionTitle groups in
+  // document order (structure.sectionOrder + structure.sections come from the
+  // classification enrichment). Falls back to the legacy keyword map when the
+  // template predates sectionOrder.
   const allKeys = keys && keys.length ? keys : Object.keys(structure || {});
+  const order = Array.isArray(structure?.sectionOrder) ? structure.sectionOrder : [];
+  const sectionLabels = new Map(
+    (Array.isArray(structure?.sections) ? structure.sections : []).map((s) => [s.id, s.label || s.id]),
+  );
+
+  if (order.length > 0) {
+    const active = order.filter((name) => allKeys.includes(name));
+    const groupMap = new Map();
+    for (const name of active) {
+      const group = sectionLabels.get(name) || "content";
+      if (!groupMap.has(group)) groupMap.set(group, []);
+      groupMap.get(group).push(name);
+    }
+    let chunks = [...groupMap.entries()].map(([name, chunkKeys]) => ({ name, keys: chunkKeys }));
+
+    // dependsOn-aware ordering: if a member of chunk A depends on a member of
+    // chunk B, B must generate first (stable topological pass).
+    const dependsOnMap = new Map();
+    for (const s of Array.isArray(structure?.sections) ? structure.sections : []) {
+      for (const dep of s.aiConfig?.dependsOn ?? []) dependsOnMap.set(s.id, dep);
+    }
+    const posIn = new Map(active.map((name, i) => [name, i]));
+    const chunkPos = (chunk) => Math.min(...chunk.keys.map((k) => posIn.get(k) ?? Number.MAX_SAFE_INTEGER));
+    for (let pass = 0; pass < chunks.length; pass++) {
+      let moved = false;
+      for (const chunk of chunks) {
+        for (const key of chunk.keys) {
+          const dep = dependsOnMap.get(key);
+          if (!dep) continue;
+          const depChunkIdx = chunks.findIndex((ch) => ch.keys.includes(dep));
+          const ownIdx = chunks.indexOf(chunk);
+          if (depChunkIdx > ownIdx) {
+            const [depChunk] = chunks.splice(depChunkIdx, 1);
+            chunks.splice(ownIdx, 0, depChunk);
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    chunks.sort((a, b) => chunkPos(a) - chunkPos(b));
+    return chunks.filter((ch) => ch.keys.length);
+  }
+
   const chunks = [];
   const chunkMap = {
     header: ["header", "title", "courseTitle", "courseCode"],
@@ -54,7 +102,6 @@ function classifyKeysToChunks(keys, structure) {
     const matched = allKeys.filter((k) => keywords.some((kw) => k.toLowerCase().includes(kw.toLowerCase()) || kw.toLowerCase().includes(k.toLowerCase())));
     if (matched.length) chunks.push({ name: chunkName, keys: matched });
   }
-  // Fallback: put remaining keys in last chunk
   const covered = new Set(chunks.flatMap((c) => c.keys));
   const remaining = allKeys.filter((k) => !covered.has(k));
   if (remaining.length) {

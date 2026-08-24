@@ -72,10 +72,12 @@ export const TemplateStructureSchema = z.object({
       z.object({
         id: z.string(),
         label: z.string().optional(),
+        kind: z.string().optional(),
         aiConfig: AiConfigSchema.optional(),
       }),
     )
     .optional(),
+  sectionOrder: z.array(z.string()).optional(),
   removeBlocks: z.array(z.string()).optional(),
 });
 

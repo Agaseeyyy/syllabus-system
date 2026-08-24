@@ -157,8 +157,41 @@ function enrichClassification(result, semanticStructure) {
   classifyAssessmentRubricRegion(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
+  deriveSectionOrderAndSections(result, semanticStructure);
 
   return result;
+}
+
+/**
+ * Document-order metadata for downstream consumers (syllabus AI generation):
+ * - sectionOrder: variable/loop names sorted by their anchor block position
+ * - sections: one entry per sectionTitle group + per loop (derived FROM the
+ *   classification — single source of truth, never hand-maintained)
+ */
+function deriveSectionOrderAndSections(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+  const posOf = (source) => {
+    const ids = [source?.blockId, source?.endBlockId, source?.tableBlockId];
+    let best = Number.MAX_SAFE_INTEGER;
+    for (const id of ids) {
+      if (id == null) continue;
+      const i = orderIndex.get(id);
+      if (i != null && i < best) best = i;
+    }
+    return best;
+  };
+  const entries = [
+    ...(result.variables ?? []).map((v) => ({ kind: "variable", name: v.name, label: v.label, pos: posOf(v.source), sectionTitle: v.source?.sectionTitle, aiConfig: v.aiConfig })),
+    ...(result.loops ?? []).map((l) => ({ kind: "loop", name: l.name, label: l.label, pos: posOf(l.source), sectionTitle: l.source?.sectionTitle ?? l.label, aiConfig: l.aiConfig })),
+  ].sort((a, b) => a.pos - b.pos);
+  result.sectionOrder = entries.map((e) => e.name);
+  result.sections = entries.map((e) => ({
+    id: e.name,
+    label: e.sectionTitle || e.label || e.name,
+    kind: e.kind,
+    aiConfig: e.aiConfig ?? { enabled: true },
+  }));
 }
 
 function pruneDuplicateLoops(result) {
@@ -853,6 +886,10 @@ function applyReplaceableRegions(result) {
       locked: false,
       binding: "user_input",
       richText: true,
+      aiConfig: {
+        enabled: true,
+        promptHint: "Draft this section's content as HTML. Include any rubric/assessment tables as <table> elements aligned with the course's assessment tasks and grading system.",
+      },
       source: {
         blockId: region.anchorBlockId,
         endBlockId: paragraphIds.at(-1) ?? region.anchorBlockId,
@@ -918,6 +955,10 @@ function classifyAssessmentRubricRegion(result, semanticStructure) {
     locked: false,
     binding: "user_input",
     richText: true,
+    aiConfig: {
+      enabled: true,
+      promptHint: "Draft this section's content as HTML. Include any rubric/assessment tables as <table> elements aligned with the course's assessment tasks and grading system.",
+    },
     source: {
       blockId: sections[startIdx].blockId,
       endBlockId: regionParas.at(-1)?.blockId ?? sections[startIdx].blockId,

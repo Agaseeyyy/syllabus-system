@@ -96,7 +96,46 @@ async function analyzeTemplateById(id) {
     throw new AppError("Template has no associated file path", 400);
   }
 
-  return analyzeTemplate(sourcePath);
+  const result = await analyzeTemplate(sourcePath);
+
+  // Re-analyze replaces the whole classification, which would wipe the user's
+  // AI-generation toggles/prompt hints. Carry aiConfig over from the existing
+  // structure by stable position keys (blockId+cell / table+row), with name as
+  // a secondary match for stable names.
+  if (template.structure) {
+    carryOverAiConfig(result.classification, template.structure);
+  }
+  return result;
+}
+
+function carryOverAiConfig(fresh, previous) {
+  const varKey = (v) =>
+    [v.source?.blockId, v.source?.rowIndex, v.source?.cellIndex].join(":");
+  const loopKey = (l) =>
+    [l.source?.tableBlockId, l.source?.templateRowIndex].join(":");
+  const prevVarsByName = new Map(
+    (previous.variables ?? []).map((v) => [v.name, v]),
+  );
+  const prevLoopsByName = new Map(
+    (previous.loops ?? []).map((l) => [l.name, l]),
+  );
+
+  for (const v of fresh.variables ?? []) {
+    if (v.aiConfig) continue;
+    const prev =
+      (previous.variables ?? []).find(
+        (p) => varKey(p) === varKey(v) && p.aiConfig,
+      ) ?? prevVarsByName.get(v.name);
+    if (prev?.aiConfig) v.aiConfig = prev.aiConfig;
+  }
+  for (const l of fresh.loops ?? []) {
+    if (l.aiConfig) continue;
+    const prev =
+      (previous.loops ?? []).find(
+        (p) => loopKey(p) === loopKey(l) && p.aiConfig,
+      ) ?? prevLoopsByName.get(l.name);
+    if (prev?.aiConfig) l.aiConfig = prev.aiConfig;
+  }
 }
 
 async function compileTemplate(id, classification) {

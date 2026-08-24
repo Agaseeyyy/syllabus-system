@@ -184,9 +184,11 @@ var TemplateStructureSchema = z4.object({
     z4.object({
       id: z4.string(),
       label: z4.string().optional(),
+      kind: z4.string().optional(),
       aiConfig: AiConfigSchema.optional()
     })
   ).optional(),
+  sectionOrder: z4.array(z4.string()).optional(),
   removeBlocks: z4.array(z4.string()).optional()
 });
 var LockedLoopItemSchema = z4.lazy(

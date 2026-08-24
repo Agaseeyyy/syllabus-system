@@ -239,9 +239,12 @@ export function getEditableSections(
           fields,
           supportsCareWeek: supportsCareWeekRows(loop),
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
-          minLength: MIN_LOOP_LENGTHS[loop.name],
-          maxLength: MAX_LOOP_LENGTHS[loop.name],
-          hideAddRow: isCurriculumPoCoMatrixLoop(loop.name, fieldNames),
+          // Template-declared row span (e.g. split CAM halves) takes precedence
+          minLength: (loop.source as { rowSpan?: number } | undefined)?.rowSpan ?? MIN_LOOP_LENGTHS[loop.name],
+          maxLength: (loop.source as { rowSpan?: number } | undefined)?.rowSpan ?? MAX_LOOP_LENGTHS[loop.name],
+          hideAddRow:
+            isCurriculumPoCoMatrixLoop(loop.name, fieldNames) ||
+            (loop.source as { rowSpan?: number } | undefined)?.rowSpan !== undefined,
           aiConfig: loop.aiConfig,
         },
       ];

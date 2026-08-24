@@ -225,9 +225,11 @@ var TemplateStructureSchema = import_zod4.z.object({
     import_zod4.z.object({
       id: import_zod4.z.string(),
       label: import_zod4.z.string().optional(),
+      kind: import_zod4.z.string().optional(),
       aiConfig: AiConfigSchema.optional()
     })
   ).optional(),
+  sectionOrder: import_zod4.z.array(import_zod4.z.string()).optional(),
   removeBlocks: import_zod4.z.array(import_zod4.z.string()).optional()
 });
 var LockedLoopItemSchema = import_zod4.z.lazy(
