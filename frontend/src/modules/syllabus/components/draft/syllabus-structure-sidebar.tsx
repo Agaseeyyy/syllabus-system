@@ -24,7 +24,7 @@ import { Toggle } from "@/shared/components/ui/toggle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { cn } from "@/shared/utils/utils";
 import { isDraftLandingExcludedSection } from "@/modules/syllabus/utils/syllabus-sections";
-import { BotMessageSquareIcon, CheckIcon, ChevronRightIcon, CircleIcon, Eye, EyeOff, LayersIcon, MessageSquareWarningIcon } from "lucide-react";
+import { BotMessageSquareIcon, CheckIcon, ChevronRightIcon, CircleIcon, Eye, EyeOff, MessageSquareWarningIcon } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SectionProgress,
@@ -117,7 +117,7 @@ export function SyllabusStructureSidebarContent({
                   ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary"
                   : status === "done"
                     ? "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground",
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground",
               )}
               aria-current={isActive ? "page" : undefined}
               aria-label={
@@ -162,7 +162,7 @@ export function SyllabusStructureSidebarContent({
               </span>
             </SidebarMenuButton>
           </TooltipTrigger>
-          <TooltipContent side="right" className="max-w-xs">
+          <TooltipContent side="right" sideOffset={8} className="max-w-xs z-50">
             <p className="font-medium">{section.label}</p>
             <p className="text-xs opacity-70">{completionLabel(status)}</p>
           </TooltipContent>
@@ -234,7 +234,7 @@ export function SyllabusStructureSidebarContent({
                 >
                   <SidebarGroup className="p-0">
                     <SidebarGroupLabel asChild>
-                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
+                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
                         <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40 group-data-[state=open]/collapsible:text-sidebar-foreground/70" />
                         <span className="truncate">{group.title}</span>
                         <span
@@ -242,7 +242,7 @@ export function SyllabusStructureSidebarContent({
                             "ml-auto rounded px-1 py-0 text-[10px] font-mono font-normal tracking-normal normal-case",
                             isComplete
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                              : "bg-sidebar-accent text-sidebar-foreground/50",
+                              : "bg-sidebar-accent/60 text-sidebar-foreground/60 border border-sidebar-border/50",
                           )}
                         >
                           {doneCount}/{group.sections.length}
@@ -263,45 +263,21 @@ export function SyllabusStructureSidebarContent({
               );
             })}
             {groupedSections.loopSections.length > 0 ? (
-              <Collapsible
-                defaultOpen
-                className="group/collapsible"
-              >
-                <SidebarGroup className="p-0">
-                  <SidebarGroupLabel asChild>
-                    <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
-                      <LayersIcon className="size-3 shrink-0 text-sidebar-foreground/40" />
-                      <span className="truncate">Document Sections</span>
-                      <span className="ml-auto flex items-center gap-1 font-mono text-[10px] font-normal tracking-normal normal-case text-sidebar-foreground/40">
-                        {
-                          groupedSections.loopSections.filter(
-                            (s) =>
-                              progressBySection[s.id]?.status === "done",
-                          ).length
-                        }
-                        /{groupedSections.loopSections.length}
-                      </span>
-                      <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40" />
-                    </CollapsibleTrigger>
-                  </SidebarGroupLabel>
-                  <CollapsibleContent>
-                    <SidebarGroupContent>
-                      <SidebarMenu className="gap-0.5 px-1">
-                        {groupedSections.loopSections.map((section, index) =>
-                          renderSectionItem(section, index),
-                        )}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </CollapsibleContent>
-                </SidebarGroup>
-              </Collapsible>
+              <>
+                <div className="my-2 border-t border-sidebar-border/30" />
+                <SidebarMenu className="gap-0.5 px-1">
+                  {groupedSections.loopSections.map((section, index) =>
+                    renderSectionItem(section, index),
+                  )}
+                </SidebarMenu>
+              </>
             ) : null}
           </div>
         </SidebarGroup>
 
         {syllabusId ? (
           <Collapsible>
-            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
+            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
               <ChevronRightIcon className="size-3 shrink-0 transition-transform" />
               <MessageSquareWarningIcon className="size-3.5 shrink-0" />
               <span>Revision Comments</span>
