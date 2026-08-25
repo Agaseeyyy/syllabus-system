@@ -163,7 +163,7 @@ var TemplateClassificationSchema = import_zod3.z.object({
 // schemas/template.schema.ts
 var import_zod4 = require("zod");
 var AiConfigSchema = import_zod4.z.object({
-  enabled: import_zod4.z.boolean(),
+  enabled: import_zod4.z.boolean().optional(),
   promptHint: import_zod4.z.string().optional(),
   dependsOn: import_zod4.z.array(import_zod4.z.string()).optional()
 });

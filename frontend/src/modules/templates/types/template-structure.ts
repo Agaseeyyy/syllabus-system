@@ -9,7 +9,7 @@ export type TemplateStructure = z.infer<typeof TemplateStructureSchema>;
 export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
 
 export type AiConfig = {
-  enabled: boolean;
+  enabled?: boolean;
   promptHint?: string;
   dependsOn?: string[];
 };

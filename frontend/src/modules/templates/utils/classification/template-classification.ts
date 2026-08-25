@@ -49,6 +49,7 @@ export function classificationToStructureWithDefaults(
         source: v.source,
         defaultOnly: v.defaultOnly,
         richText: Boolean(v.richText),
+        aiConfig: v.aiConfig,
       })),
       ...extraLockedFields.map((lf) => ({
         name: lf.name,
@@ -66,6 +67,7 @@ export function classificationToStructureWithDefaults(
       rendering: loop.rendering,
       protectedColIndices: loop.protectedColIndices,
       geometry: loop.geometry ?? null,
+      aiConfig: loop.aiConfig,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
         label: f.label,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const AiConfigSchema = z.object({
-  enabled: z.boolean(),
+  enabled: z.boolean().optional(),
   promptHint: z.string().optional(),
   dependsOn: z.array(z.string()).optional(),
 });

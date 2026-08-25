@@ -189,9 +189,13 @@ async function configureStructure(id, { structure, lockedFields }) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
+  // Preserve wizard-managed locked keys (e.g. program_outcomes) that the
+  // configure UI does not manage — incoming keys still win.
+  const mergedLockedFields = { ...(template.lockedFields ?? {}), ...(lockedFields ?? {}) };
+
   return prisma.template.update({
     where: { id },
-    data: { structure, lockedFields },
+    data: { structure, lockedFields: mergedLockedFields },
   });
 }
 async function previewSampleTemplate(

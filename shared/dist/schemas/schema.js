@@ -122,7 +122,7 @@ var TemplateClassificationSchema = z3.object({
 // schemas/template.schema.ts
 import { z as z4 } from "zod";
 var AiConfigSchema = z4.object({
-  enabled: z4.boolean(),
+  enabled: z4.boolean().optional(),
   promptHint: z4.string().optional(),
   dependsOn: z4.array(z4.string()).optional()
 });

@@ -14,6 +14,11 @@ export type TemplateClassification = {
     source?: unknown;
     defaultOnly?: boolean;
     richText?: boolean;
+    aiConfig?: {
+      enabled?: boolean;
+      promptHint?: string;
+      dependsOn?: string[];
+    };
     reason: string;
   }>;
   loops: Array<{
@@ -33,6 +38,11 @@ export type TemplateClassification = {
       labelRegions: Array<{ col: number; rowStart: number; rowEnd: number; text: string }>;
       colDrift?: boolean;
     } | null;
+    aiConfig?: {
+      enabled?: boolean;
+      promptHint?: string;
+      dependsOn?: string[];
+    };
     fields: Array<{
       name: string;
       label?: string;

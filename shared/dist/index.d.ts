@@ -134,7 +134,7 @@ type DocxAnalysis = z.infer<typeof DocxAnalysisSchema>;
 type TemplateClassification = z.infer<typeof TemplateClassificationSchema>;
 
 declare const AiConfigSchema: z.ZodObject<{
-    enabled: z.ZodBoolean;
+    enabled: z.ZodOptional<z.ZodBoolean>;
     promptHint: z.ZodOptional<z.ZodString>;
     dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
 }, z.core.$strip>;
@@ -165,7 +165,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         defaultOnly: z.ZodOptional<z.ZodBoolean>;
         richText: z.ZodOptional<z.ZodBoolean>;
         aiConfig: z.ZodOptional<z.ZodObject<{
-            enabled: z.ZodBoolean;
+            enabled: z.ZodOptional<z.ZodBoolean>;
             promptHint: z.ZodOptional<z.ZodString>;
             dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strip>>;
@@ -196,7 +196,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
             richText: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>;
         aiConfig: z.ZodOptional<z.ZodObject<{
-            enabled: z.ZodBoolean;
+            enabled: z.ZodOptional<z.ZodBoolean>;
             promptHint: z.ZodOptional<z.ZodString>;
             dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strip>>;
@@ -206,7 +206,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         label: z.ZodOptional<z.ZodString>;
         kind: z.ZodOptional<z.ZodString>;
         aiConfig: z.ZodOptional<z.ZodObject<{
-            enabled: z.ZodBoolean;
+            enabled: z.ZodOptional<z.ZodBoolean>;
             promptHint: z.ZodOptional<z.ZodString>;
             dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strip>>;
@@ -227,7 +227,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             defaultOnly: z.ZodOptional<z.ZodBoolean>;
             richText: z.ZodOptional<z.ZodBoolean>;
             aiConfig: z.ZodOptional<z.ZodObject<{
-                enabled: z.ZodBoolean;
+                enabled: z.ZodOptional<z.ZodBoolean>;
                 promptHint: z.ZodOptional<z.ZodString>;
                 dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
             }, z.core.$strip>>;
@@ -258,7 +258,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
                 richText: z.ZodOptional<z.ZodBoolean>;
             }, z.core.$strip>>;
             aiConfig: z.ZodOptional<z.ZodObject<{
-                enabled: z.ZodBoolean;
+                enabled: z.ZodOptional<z.ZodBoolean>;
                 promptHint: z.ZodOptional<z.ZodString>;
                 dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
             }, z.core.$strip>>;
@@ -268,7 +268,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             label: z.ZodOptional<z.ZodString>;
             kind: z.ZodOptional<z.ZodString>;
             aiConfig: z.ZodOptional<z.ZodObject<{
-                enabled: z.ZodBoolean;
+                enabled: z.ZodOptional<z.ZodBoolean>;
                 promptHint: z.ZodOptional<z.ZodString>;
                 dependsOn: z.ZodOptional<z.ZodArray<z.ZodString>>;
             }, z.core.$strip>>;
