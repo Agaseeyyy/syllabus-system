@@ -135,6 +135,30 @@ ${jsonShapeGuide}
 `;
 }
 
+function getAcademicQualityBlock(structure) {
+  const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
+  const rowExpectations = loops
+    .map((l) => {
+      const rows = Number(l.source && l.source.rowSpan) || Number(l.maxRows) || Number(l.minRows) || null;
+      const fields = (l.fields || []).map((f) => f.label || f.name).join(", ");
+      const rowsText = rows ? ("at least " + rows) : "all provided";
+      return "- " + (l.label || l.name) + ": populate " + rowsText + " rows. Fields: " + fields + ".";
+    })
+    .join("\n");
+  const rowBlock = rowExpectations ? ("\nSECTION ROW EXPECTATIONS:\n" + rowExpectations + "\n") : "";
+  return rowBlock + "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
+    "- Tabular sections: populate EVERY row and EVERY field with complete, specific content.\n" +
+    "- Learning outcomes/objectives: measurable action verbs (Bloom's taxonomy), numbered.\n" +
+    "- Content areas: specific topics, not generic labels.\n" +
+    "- Teaching-learning activities: name established pedagogical strategies (e.g., interactive discussion, case analysis, laboratory work, peer review).\n" +
+    "- Assessment tasks: specific, measurable, and aligned with the outcome of the same row (constructive alignment).\n" +
+    "- Resources/references: real, verifiable materials with author, year, title, publisher.\n" +
+    "- Time frames: week ranges relative to the term (e.g., Week 1, Week 2-4).\n" +
+    "- Grading/assessment weights: numeric percentages summing to 100%.\n" +
+    "- Rich-text sections: complete HTML (paragraphs, lists, tables) - never empty.\n" +
+    "- Formal academic register appropriate for a higher-education syllabus.";
+}
+
 function getSyllabusPrompt({
   mock_curriculum,
   courseTitle,
@@ -144,6 +168,7 @@ function getSyllabusPrompt({
   targetSection,
   includeKeys,
   contextSections,
+  structure,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -183,7 +208,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).`;
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).`; + getAcademicQualityBlock(structure)
 }
 
 
@@ -197,6 +222,7 @@ function getRevisionPrompt({
   targetSection,
   includeKeys,
   contextSections,
+  structure,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);

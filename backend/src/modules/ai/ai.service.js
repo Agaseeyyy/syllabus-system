@@ -138,15 +138,16 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     // Build prompt with accumulated context for uniformity
-    const { getSyllabusPrompt } = require("./utils/prompts");
-    const syllabusPrompt = basePromptArgs.isRevision ? getRevisionPrompt(basePromptArgs) : getSyllabusPrompt({
-      ...basePromptArgs,
-      includeKeys: chunk.keys,
-      contextSections: accumulatedContext,
-    });
+    const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
+    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure };
+    const buildChunkPrompt = (feedback) => {
+      const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
+      return feedback ? base + "\n\nCRITICAL: your previous output for these sections contained rows with EMPTY fields. Regenerate, populating EVERY field of EVERY row with complete, specific academic content." : base;
+    };
+    let syllabusPrompt = buildChunkPrompt(false);
     // Derive chunk-specific schema subset if needed
     const chunkSchemaOptions = { ...schemaOptions, targetSection: undefined };
-    const result = await generateChunkWithRetry({
+    let result = await generateChunkWithRetry({
       llmModel,
       systemPrompt,
       syllabusPrompt,
@@ -154,8 +155,34 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       structure,
       schemaOptions: chunkSchemaOptions,
       tools,
-      maxTokens: Math.min(chunkTokens, 16000),
+      maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
     });
+
+    // Output review: reject chunks whose loop rows are empty shells; retry once
+    // with explicit feedback, then strip all-empty rows as a last resort.
+    const allEmptyRow = (row) => Object.values(row ?? {}).every((v) => typeof v !== "string" || v.trim() === "");
+    const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => allEmptyRow(row));
+    const needsRetry = chunk.keys.some((k) => hasEmptyRows(result[k]));
+    if (needsRetry) {
+      const retryPrompt = buildChunkPrompt(true);
+      const retryResult = await generateChunkWithRetry({
+        llmModel,
+        systemPrompt,
+        syllabusPrompt: retryPrompt,
+        zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+        structure,
+        schemaOptions: chunkSchemaOptions,
+        tools,
+        maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
+      });
+      for (const k of chunk.keys) {
+        if (hasEmptyRows(result[k]) && retryResult[k] && !hasEmptyRows(retryResult[k])) result[k] = retryResult[k];
+      }
+    }
+    for (const k of chunk.keys) {
+      if (Array.isArray(result[k])) result[k] = result[k].filter((row) => !allEmptyRow(row));
+    }
+
     // Merge and accumulate
     mergedResult = { ...mergedResult, ...result };
     accumulatedContext = { ...accumulatedContext, ...result };
@@ -339,6 +366,7 @@ async function runSyllabusSuggestion({
         contextSections,
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
+        structure,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -349,6 +377,7 @@ async function runSyllabusSuggestion({
         contextSections,
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
+        structure,
       });
 
   const llmModel = getVercelModel();

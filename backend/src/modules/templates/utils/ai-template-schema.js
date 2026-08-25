@@ -27,6 +27,16 @@ const DEFAULT_LOOP_MAX = TEMPLATE_DEFAULT_MAX_ROWS;
 const ROW_TYPE_FIELD = "row_type";
 const NORMAL_ROW_TYPE = NORMAL_WEEK_ROW_TYPE;
 
+function loopFieldNames(loop) {
+  return [
+    ...new Set(
+      (loop?.fields ?? [])
+        .map((f) => (typeof f === "string" ? f : f && f.name))
+        .filter(Boolean),
+    ),
+  ];
+}
+
 function isTemplateControlField(name) {
   return String(name ?? "").startsWith("show_");
 }
@@ -39,6 +49,11 @@ function supportsCareWeekRows(loop) {
 
 function getLoopArrayBounds(loop) {
   const loopName = loop?.name;
+  // Template-declared row span (e.g. split CAM halves: 12 rows each) is exact
+  const rowSpan = Number(loop?.source?.rowSpan);
+  if (Number.isInteger(rowSpan) && rowSpan > 0) {
+    return { minItems: rowSpan, maxItems: rowSpan };
+  }
   if (isCurriculumPoCoMatrixLoop(loop)) {
     // New-style matrix (protectedColIndices set) → 24 explicit rows (12 PO + 12 CO)
     const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
@@ -186,7 +201,7 @@ function buildGeminiResponseSchema(structure, options) {
 
   for (const loop of editableLoops(structure)) {
     if (!include(loop.name)) continue;
-    const unique = [...new Set(loop.fields)];
+    const unique = loopFieldNames(loop);
     properties[loop.name] = {
       type: "array",
       items: {
@@ -231,7 +246,7 @@ function buildZodSchema(structure, options) {
   for (const loop of editableLoops(structure)) {
     if (!include(loop.name)) continue;
     const { minItems, maxItems } = getLoopArrayBounds(loop);
-    const uniqueFields = [...new Set(loop.fields)];
+    const uniqueFields = loopFieldNames(loop);
     const rowShape = Object.fromEntries(
       uniqueFields.map((fieldName) => [
         fieldName,

@@ -10,6 +10,7 @@ function runJob(job) {
       jobStore.updateJob(job.id, { status: "done", result });
     })
     .catch((error) => {
+      console.log('[AI JOB FAILED] ' + job.id + ' ' + String(error?.message || '').slice(0, 300));
       jobStore.updateJob(job.id, {
         status: "failed",
         error: error?.message || "Generation failed. Please try again.",
@@ -26,6 +27,7 @@ async function generateSyllabusSuggestion(req, res, next) {
     }
 
     const job = jobStore.createJob(params);
+    console.log('[AI JOB] created ' + job.id + ' mode=' + (params.mode || 'full') + ' syllabusId=' + (params.syllabusId || ''));
     runJob(job);
 
     res.status(202).json({ jobId: job.id, status: "pending" });
