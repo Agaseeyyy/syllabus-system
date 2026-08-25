@@ -66,3 +66,4 @@ __pycache__/
 *.js
 *.json
 *.conf
+node_modules
