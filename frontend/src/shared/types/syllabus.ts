@@ -67,6 +67,7 @@ export type SyllabusDraft = {
   template: {
     id: string;
     structure: TemplateStructure;
+    lockedFields?: Record<string, unknown>;
   };
   creator?: { id: string; name: string } | null;
   instructors?: { id: string; name: string }[];

@@ -380,6 +380,7 @@ async function runSyllabusSuggestion({
     mode,
     targetSection: mode === "section" ? targetSection.trim() : undefined,
     includeKeys,
+    lockedFields: template?.lockedFields ?? {},
   };
 
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
@@ -461,6 +462,7 @@ async function runSyllabusSuggestion({
     currentYear,
     selectedPO: effectiveSelectedPO,
     structure,
+    lockedFields: template?.lockedFields ?? {},
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
@@ -767,7 +769,14 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
 
   try {
     const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
-    return zodSchema.parse(coerced);
+    const validated = zodSchema.parse(coerced);
+    // Server-side lock guarantee: strip any key snapshotted in
+    // template.lockedFields regardless of per-entry flag drift or client
+    // behavior (defense in depth on top of schema-level exclusion).
+    for (const key of Object.keys(schemaOptions.lockedFields ?? {})) {
+      delete validated[key];
+    }
+    return validated;
   } catch (error) {
     if (error instanceof z.ZodError) {
       throw new AppError(
@@ -797,7 +806,7 @@ async function getCourseContext({ courseId, courseDescription, yearLevel, select
 
   const template = await prisma.template.findFirst({
     where: { status: "active" },
-    select: { structure: true },
+    select: { structure: true, lockedFields: true },
   });
 
   return {
@@ -819,7 +828,7 @@ async function getSyllabusContext(syllabusId) {
       courseId: true,
       curriculumId: true,
       courses: { select: { title: true } },
-      template: { select: { structure: true } },
+      template: { select: { structure: true, lockedFields: true } },
     },
   });
 

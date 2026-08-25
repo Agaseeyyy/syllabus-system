@@ -40,6 +40,10 @@ export function useDraftSyllabusAi({
     () => new Set(sections.map((section) => section.id)),
     [sections],
   );
+  const protectedKeys = useMemo(
+    () => Object.keys(syllabi.template.lockedFields ?? {}),
+    [syllabi.template.lockedFields],
+  );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
@@ -154,7 +158,12 @@ export function useDraftSyllabusAi({
       const payload = { [sectionId]: slice };
       const apply = () => {
         const current = form.getValues("contents");
-        const next = mergeAiSuggestion(current, payload, syllabi.template.structure);
+        const next = mergeAiSuggestion(
+          current,
+          payload,
+          syllabi.template.structure,
+          protectedKeys,
+        );
         form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
         setPendingByKey((prev) => {
           const nextPending = { ...prev };
@@ -174,7 +183,7 @@ export function useDraftSyllabusAi({
       }
       apply();
     },
-    [form, pendingByKey, syllabi.template.structure],
+    [form, pendingByKey, syllabi.template.structure, protectedKeys],
   );
 
   const rejectPendingKey = useCallback((sectionId: string) => {
@@ -189,7 +198,12 @@ export function useDraftSyllabusAi({
     if (Object.keys(pendingAiByKey).length === 0) return;
     const apply = () => {
       const current = form.getValues("contents");
-      const next = mergeAiSuggestion(current, pendingAiByKey, syllabi.template.structure);
+      const next = mergeAiSuggestion(
+        current,
+        pendingAiByKey,
+        syllabi.template.structure,
+        protectedKeys,
+      );
       form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
       setPendingByKey((prev) => {
         const nextPending = { ...prev };
@@ -208,7 +222,7 @@ export function useDraftSyllabusAi({
       return;
     }
     apply();
-  }, [form, pendingAiByKey, syllabi.template.structure]);
+  }, [form, pendingAiByKey, syllabi.template.structure, protectedKeys]);
 
   return {
     pendingAiByKey,

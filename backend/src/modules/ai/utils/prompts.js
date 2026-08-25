@@ -3,6 +3,10 @@ const {
   isAiEnabledLoop,
 } = require("../../templates/utils/ai-template-schema");
 
+// Bibliographic credibility floor for scalar reference regions (mirrors the
+// REFERENCE_LOOP_MIN bound in ai-template-schema.js).
+const REFERENCE_MIN_ENTRIES = 15;
+
 function getProgramNames(mock_curriculum) {
   return mock_curriculum.programs.map((program) => program.name).join(", ");
 }
@@ -62,24 +66,67 @@ function buildOutcomeVocabularyGuide(selectedPO) {
     identifiers.length > 0
       ? identifiers.map((code) => `"${code}"`).join(", ")
       : '(none selected — do not invent program outcome codes)';
+  const hasPoTexts =
+    Array.isArray(selectedPO) &&
+    selectedPO.some((po) =>
+      typeof po === "string"
+        ? po.trim().length > 0
+        : String(po?.description ?? po?.label ?? po?.outcome ?? "")
+            .trim().length > 0,
+    );
   return [
     "OUTCOME CODE VOCABULARY (STRICT):",
     '- Use ONLY the outcome code style established by this template\'s structure and OUTPUT JSON SHAPE (course outcomes look like "CO<number>", e.g., CO1, CO2).',
     `- The ONLY program outcome identifiers allowed are: ${allowedList}. Reference them by these exact codes.`,
     "- NEVER introduce alternative outcome acronyms such as ILO, PEO, or TLO — they are not part of this template. Every outcome reference anywhere (outcome lists, alignment tables, matrices, weekly rows) MUST use exactly the codes defined above.",
+    ...(hasPoTexts
+      ? [
+          "- AUTHORITATIVE DEFINITIONS: the program outcome texts provided in this prompt are canonical institutional definitions. Reproduce them VERBATIM wherever they are needed; NEVER paraphrase, redefine, shorten, or re-number them.",
+        ]
+      : []),
   ].join("\n");
+}
+
+// Locked template content gives the model authoritative institutional values
+// (weights, thresholds, canonical PO definitions) without letting it emit
+// those keys itself. Values are truncated to keep prompt size bounded.
+function buildLockedContextGuide(lockedFields) {
+  const entries = Object.entries(lockedFields ?? {});
+  if (entries.length === 0) return "";
+  const MAX_VALUE_CHARS = 1500;
+  const lines = entries.map(([key, value]) => {
+    let serialized;
+    try {
+      serialized = JSON.stringify(value) ?? String(value);
+    } catch (_) {
+      serialized = String(value);
+    }
+    if (serialized.length > MAX_VALUE_CHARS) {
+      serialized = serialized.slice(0, MAX_VALUE_CHARS) + "…(truncated)";
+    }
+    return `- "${key}" (LOCKED — do NOT emit this key): ${serialized}`;
+  });
+  return `\nLOCKED TEMPLATE CONTENT (authoritative institutional values — reuse their exact wording, weights, thresholds, and definitions where relevant):\n${lines.join("\n")}`;
 }
 
 function buildReferenceEntryRules(structure) {
   const refLoops = (structure?.loops ?? []).filter((loop) =>
     /reference/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`),
   );
-  if (refLoops.length === 0) return "";
   const lines = refLoops.map((loop) => {
     const minRows =
-      Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
+      Number(loop.minRows) >= 15 ? Number(loop.minRows) : 15;
     return `- "${loop.name}": EVERY row MUST be ONE complete bibliographic entry copied VERBATIM from the lookupBook tool results (Authors. Year. Title. Source/Publisher.). Never describe a database or website in place of an entry. Never duplicate an entry across rows or sections. Provide AT LEAST ${minRows} rows.`;
   });
+  const refVariables = (structure?.variables ?? []).filter((v) =>
+    /reference/i.test(`${v?.name ?? ""} ${v?.label ?? ""}`),
+  );
+  for (const v of refVariables) {
+    lines.push(
+      `- "${v.name}": provide AT LEAST ${REFERENCE_MIN_ENTRIES} complete bibliographic entries, ONE PER LINE (Authors. Year. Title. Source/Publisher.). Prefer including the DOI or URL whenever the lookupBook tool result provides one.`,
+    );
+  }
+  if (lines.length === 0) return "";
   return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}`;
 }
 
@@ -90,6 +137,7 @@ function getSystemPrompt({
   jsonShapeGuide,
   structure,
   useToolLookup = false,
+  lockedFields,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -184,7 +232,7 @@ ${buildOutcomeVocabularyGuide(selectedPO)}
 
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
-
+${buildLockedContextGuide(lockedFields)}
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
 `;
@@ -242,10 +290,40 @@ function getAcademicQualityBlock(structure) {
         "- Criteria must be observable and measurable; never leave rubric cells empty.\n")
     : "";
 
+  // Grade-formula rule: when any key signals grading/assessment content, the
+  // final-grade computation must be stated once, explicitly and consistently.
+  const gradingSignalText = (name, label) =>
+    /grading|assessment/i.test(`${name ?? ""} ${label ?? ""}`);
+  const hasGradingSignal =
+    (structure.variables ?? []).some((v) => gradingSignalText(v.name, v.label)) ||
+    loops.some((l) => gradingSignalText(l.name, l.label));
+  const gradeFormulaBlock = hasGradingSignal
+    ? ("\nFINAL GRADE FORMULA (STRICT):\n" +
+        "- State the final-grade computation EXACTLY ONCE as an explicit formula built from the emitted component weights, pattern: FG = <Component1>(w1) + <Component2>(w2) + ... where the weights sum to exactly 100%.\n" +
+        "- Use ONLY the components and percentages present in the provided template context (including LOCKED TEMPLATE CONTENT); never invent or alter percentages that contradict the grading rows.\n" +
+        "- State the institution's passing threshold ONLY IF it appears in the provided context (prompt hints or locked content); otherwise make no threshold claim.\n" +
+        "- Every assessment-measures section MUST reuse THE SAME component taxonomy and weights as the grading distribution.\n")
+    : "";
+
+  // Numbered-measures rule: continuous-quality-improvement prose must be
+  // explicitly numbered, one actionable sentence per measure.
+  const cqiSignalText = (name, label) =>
+    /quality|improvement/i.test(`${name ?? ""} ${label ?? ""}`);
+  const hasCqiSignal =
+    (structure.variables ?? []).some((v) => cqiSignalText(v.name, v.label)) ||
+    loops.some((l) => cqiSignalText(l.name, l.label));
+  const numberedMeasuresBlock = hasCqiSignal
+    ? ("\nQUALITY IMPROVEMENT MEASURES (FORMAT):\n" +
+        "- Emit quality-improvement content as explicitly numbered measures: \"1. ... 2. ... 3. ...\".\n" +
+        "- Each numbered measure is ONE actionable sentence.\n")
+    : "";
+
   return (
     rowBlock +
     distinctnessBlock +
     rubricBlock +
+    gradeFormulaBlock +
+    numberedMeasuresBlock +
     "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
     "- Tabular sections: populate EVERY row and EVERY field with complete, specific content.\n" +
     "- Learning outcomes/objectives: measurable action verbs (Bloom's taxonomy), numbered.\n" +

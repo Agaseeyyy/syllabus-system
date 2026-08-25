@@ -47,6 +47,7 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
     template: {
       id: json.template?.id ?? "",
       structure,
+      lockedFields: json.template?.lockedFields ?? {},
     },
     creator: json.creator ?? null,
     instructors: json.instructors ?? [],

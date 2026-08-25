@@ -24,11 +24,15 @@ export function mergeAiSuggestion(
   contents: SyllabusContents,
   suggestion: AiSuggestionPayload,
   structure: TemplateStructure,
+  protectedKeys: string[] = [],
 ): SyllabusContents {
   const next = { ...contents };
+  const protectedSet = new Set(protectedKeys);
 
   for (const [key, value] of Object.entries(suggestion)) {
     if (value === undefined) continue;
+    // Locked template keys are never overwritten by AI suggestions.
+    if (protectedSet.has(key)) continue;
 
     if (typeof value === "string") {
       next[key] = value;

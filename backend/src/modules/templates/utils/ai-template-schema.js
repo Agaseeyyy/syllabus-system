@@ -24,6 +24,9 @@ const MIN_LOOP_LENGTHS = {};
 
 const DEFAULT_LOOP_MIN = TEMPLATE_DEFAULT_MIN_ROWS;
 const DEFAULT_LOOP_MAX = TEMPLATE_DEFAULT_MAX_ROWS;
+// Reference loops/scalars must always request a credible bibliography size.
+const REFERENCE_LOOP_MIN = 15;
+const REFERENCE_LOOP_MAX = 25;
 const ROW_TYPE_FIELD = "row_type";
 const NORMAL_ROW_TYPE = NORMAL_WEEK_ROW_TYPE;
 
@@ -88,12 +91,18 @@ function getLoopArrayBounds(loop) {
   }
 
   if (ln.includes("reference")) {
-    const min =
+    const configuredMin =
       Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
-    const max =
-      Number.isInteger(loop?.maxRows) && loop.maxRows >= min
-        ? loop.maxRows
-        : 25;
+    const min = Math.max(configuredMin, REFERENCE_LOOP_MIN);
+    const max = Math.min(
+      Math.max(
+        Number.isInteger(loop?.maxRows) && loop.maxRows >= min
+          ? loop.maxRows
+          : REFERENCE_LOOP_MAX,
+        min,
+      ),
+      REFERENCE_LOOP_MAX,
+    );
     return { minItems: min, maxItems: max };
   }
 
@@ -116,9 +125,15 @@ function isAiEnabledLoop(loop) {
   return Boolean(loop && !loop.locked && loop.aiConfig?.enabled !== false);
 }
 
-function editableVariableNames(structure) {
+// Names snapshotted in template.lockedFields are AI-excluded regardless of
+// per-entry flag drift (locked/aiConfig flags can be lost on re-analysis).
+function lockedFieldNames(options) {
+  return new Set(Object.keys(options?.lockedFields ?? {}));
+}
+
+function editableVariableNames(structure, locked) {
   return (structure.variables ?? [])
-    .filter(isAiEnabledVariable)
+    .filter((v) => isAiEnabledVariable(v) && !(locked ?? new Set()).has(v.name))
     .map((v) => v.name);
 }
 
@@ -130,9 +145,10 @@ function richTextVariableNames(structure) {
   );
 }
 
-function editableLoops(structure) {
+function editableLoops(structure, locked) {
+  const lockedNames = locked ?? new Set();
   return (structure.loops ?? []).flatMap((loop) => {
-    if (!isAiEnabledLoop(loop)) return [];
+    if (!isAiEnabledLoop(loop) || lockedNames.has(loop.name)) return [];
     const fields = (loop.fields ?? []).filter(
       (f) => f && !f.locked && !isTemplateControlField(f.name),
     );
@@ -150,11 +166,12 @@ function editableLoops(structure) {
   });
 }
 
-function buildJsonShapeGuide(structure) {
+function buildJsonShapeGuide(structure, options) {
   const lines = [];
+  const locked = lockedFieldNames(options);
   const richText = richTextVariableNames(structure);
 
-  for (const name of editableVariableNames(structure)) {
+  for (const name of editableVariableNames(structure, locked)) {
     const variable = (structure.variables ?? []).find((v) => v.name === name);
     const aiHint = variable?.aiConfig?.promptHint ? ` — ${variable.aiConfig.promptHint}` : "";
     const htmlHint = richText.has(name)
@@ -163,7 +180,7 @@ function buildJsonShapeGuide(structure) {
     lines.push(`- "${name}"${htmlHint}${aiHint}`);
   }
 
-  for (const loop of editableLoops(structure)) {
+  for (const loop of editableLoops(structure, locked)) {
     const { minItems, maxItems } = getLoopArrayBounds(loop);
     const careWeekHint = loop.supportsCareWeek
       ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`
@@ -186,6 +203,7 @@ function buildJsonShapeGuide(structure) {
  */
 function buildGeminiResponseSchema(structure, options) {
   const { mode, targetSection, includeKeys } = options;
+  const locked = lockedFieldNames(options);
   const properties = {};
 
   const include = (key) => {
@@ -194,12 +212,12 @@ function buildGeminiResponseSchema(structure, options) {
     return true;
   };
 
-  for (const name of editableVariableNames(structure)) {
+  for (const name of editableVariableNames(structure, locked)) {
     if (!include(name)) continue;
     properties[name] = { type: "string" };
   }
 
-  for (const loop of editableLoops(structure)) {
+  for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
     const unique = loopFieldNames(loop);
     properties[loop.name] = {
@@ -230,6 +248,7 @@ function buildGeminiResponseSchema(structure, options) {
 
 function buildZodSchema(structure, options) {
   const { mode, targetSection, includeKeys } = options;
+  const locked = lockedFieldNames(options);
   const shape = {};
 
   const include = (key) => {
@@ -238,12 +257,12 @@ function buildZodSchema(structure, options) {
     return true;
   };
 
-  for (const name of editableVariableNames(structure)) {
+  for (const name of editableVariableNames(structure, locked)) {
     if (!include(name)) continue;
     shape[name] = z.string();
   }
 
-  for (const loop of editableLoops(structure)) {
+  for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
     const { minItems, maxItems } = getLoopArrayBounds(loop);
     const uniqueFields = loopFieldNames(loop);
@@ -292,6 +311,7 @@ function assertSchemaNotEmpty(schema, mode, targetSection) {
  */
 function coerceAiStringsFromStructure(parsed, structure, options) {
   const { mode, targetSection, includeKeys } = options;
+  const locked = lockedFieldNames(options);
   const include = (key) => {
     if (mode === "section") return key === targetSection;
     if (mode === "segment") return includeKeys?.includes(key);
@@ -305,13 +325,13 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
   /** @type {Record<string, unknown>} */
   const out = {};
 
-  for (const name of editableVariableNames(structure)) {
+  for (const name of editableVariableNames(structure, locked)) {
     if (!include(name)) continue;
     const v = src[name];
     out[name] = v === undefined || v === null ? "" : String(v);
   }
 
-  for (const loop of editableLoops(structure)) {
+  for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
     const uniqueFields = [...new Set(loop.fields)];
     const rawRows = Array.isArray(src[loop.name]) ? src[loop.name] : [];
