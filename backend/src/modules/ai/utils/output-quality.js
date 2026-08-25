@@ -154,7 +154,38 @@ function checkWeightConflicts(resultObj, tolerance = 1) {
 /**
  * One combined feedback message naming the concrete problems, demanding a fix.
  */
-function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null }) {
+function findVocabularyDefects(parsedResult) {
+  const definedKeyRe = /outcome|alignment/i;
+  const bannedTokenRe = /\b(?:ILO|PEO|TLO)\s*-?\s*\d{1,2}\b/gi;
+  const codeRe = /\b(CO|PO)\s?-?\s?(\d{1,2})\b/g;
+  const normalizeCode = (prefix, num) => `${prefix.toUpperCase()}${num}`;
+  const defined = new Set();
+  const referenced = new Set();
+  const bannedTokens = new Set();
+
+  for (const [key, value] of Object.entries(parsedResult ?? {})) {
+    if (!definedKeyRe.test(key)) continue;
+    for (const text of collectStrings(value)) {
+      for (const match of text.matchAll(codeRe)) {
+        defined.add(normalizeCode(match[1], match[2]));
+      }
+    }
+  }
+
+  for (const text of collectStrings(parsedResult)) {
+    for (const match of text.matchAll(bannedTokenRe)) {
+      bannedTokens.add(match[0].toUpperCase().replace(/[\s-]+/g, ""));
+    }
+    for (const match of text.matchAll(codeRe)) {
+      referenced.add(normalizeCode(match[1], match[2]));
+    }
+  }
+
+  const orphans = [...referenced].filter((code) => !defined.has(code)).sort();
+  return { orphans, bannedTokens: [...bannedTokens].sort() };
+}
+
+function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null }) {
   const parts = [];
 
   if (partialDefects.length > 0) {
@@ -186,6 +217,19 @@ function buildQualityFeedback({ partialDefects = [], refStats = null, weightStat
     );
   }
 
+  if (vocabularyDefects && (vocabularyDefects.bannedTokens.length > 0 || vocabularyDefects.orphans.length > 0)) {
+    const bannedDetail = vocabularyDefects.bannedTokens.length
+      ? `replace these invented outcome tokens with the canonical CO/PO codes from the template: ${vocabularyDefects.bannedTokens.join(", ")}.`
+      : null;
+    const orphanDetail = vocabularyDefects.orphans.length
+      ? `these outcome codes are referenced but never defined in the outcomes/alignment sections — remove them or define them: ${vocabularyDefects.orphans.join(", ")}.`
+      : null;
+    const vocabDetail = [bannedDetail, orphanDetail].filter(Boolean).join(" And ");
+    parts.push(
+      `OUTCOME VOCABULARY VIOLATION: ${vocabDetail} Use ONLY the outcome codes established by the template's OUTPUT JSON SHAPE and Selected Program Outcomes.`,
+    );
+  }
+
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
 }
 
@@ -195,5 +239,6 @@ module.exports = {
   stripAllEmptyRows,
   verifyReferenceRows,
   checkWeightConflicts,
+  findVocabularyDefects,
   buildQualityFeedback,
 };

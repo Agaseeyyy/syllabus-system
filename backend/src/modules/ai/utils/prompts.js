@@ -30,11 +30,65 @@ function formatSelectedPO(selectedPO) {
   return String(selectedPO);
 }
 
+function collectTemplateOutcomeText(structure) {
+  const parts = [];
+  for (const variable of structure?.variables ?? []) {
+    parts.push(variable?.name, variable?.label, variable?.aiConfig?.promptHint);
+  }
+  for (const loop of structure?.loops ?? []) {
+    parts.push(loop?.name, loop?.label, loop?.aiConfig?.promptHint);
+    for (const field of loop?.fields ?? []) {
+      parts.push(typeof field === "string" ? field : field?.name, field?.label);
+    }
+  }
+  for (const section of structure?.sections ?? []) {
+    parts.push(section?.id, section?.label);
+  }
+  return parts.filter((part) => typeof part === "string").join(" ");
+}
+
+function programOutcomeIdentifiers(selectedPO) {
+  if (!Array.isArray(selectedPO)) return [];
+  return selectedPO.map((po, index) => {
+    if (typeof po === "string") return `PO${index + 1}`;
+    const code = po?.code ?? po?.name ?? po?.id;
+    return typeof code === "string" && code.trim() ? code.trim() : `PO${index + 1}`;
+  });
+}
+
+function buildOutcomeVocabularyGuide(selectedPO) {
+  const identifiers = programOutcomeIdentifiers(selectedPO);
+  const allowedList =
+    identifiers.length > 0
+      ? identifiers.map((code) => `"${code}"`).join(", ")
+      : '(none selected — do not invent program outcome codes)';
+  return [
+    "OUTCOME CODE VOCABULARY (STRICT):",
+    '- Use ONLY the outcome code style established by this template\'s structure and OUTPUT JSON SHAPE (course outcomes look like "CO<number>", e.g., CO1, CO2).',
+    `- The ONLY program outcome identifiers allowed are: ${allowedList}. Reference them by these exact codes.`,
+    "- NEVER introduce alternative outcome acronyms such as ILO, PEO, or TLO — they are not part of this template. Every outcome reference anywhere (outcome lists, alignment tables, matrices, weekly rows) MUST use exactly the codes defined above.",
+  ].join("\n");
+}
+
+function buildReferenceEntryRules(structure) {
+  const refLoops = (structure?.loops ?? []).filter((loop) =>
+    /reference/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`),
+  );
+  if (refLoops.length === 0) return "";
+  const lines = refLoops.map((loop) => {
+    const minRows =
+      Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
+    return `- "${loop.name}": EVERY row MUST be ONE complete bibliographic entry copied VERBATIM from the lookupBook tool results (Authors. Year. Title. Source/Publisher.). Never describe a database or website in place of an entry. Never duplicate an entry across rows or sections. Provide AT LEAST ${minRows} rows.`;
+  });
+  return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}`;
+}
+
 function getSystemPrompt({
   mock_curriculum,
   currentYear,
   selectedPO,
   jsonShapeGuide,
+  structure,
   useToolLookup = false,
 }) {
   const programNames = getProgramNames(mock_curriculum);
@@ -65,7 +119,7 @@ COURSE OUTCOMES:
 
 CURRICULUM FRAMEWORK TABLES:
 - When the OUTPUT JSON SHAPE shows a curriculum/framework matrix as an array of 1 object, return exactly one object.
-- Put multiple ILO/PEO/PO/CO entries inside their matching cell strings separated by line breaks. Do not create one row per PO or CO.
+- Put multiple CO/PO outcome entries inside their matching cell strings separated by line breaks. Do not create one row per PO or CO.
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
@@ -124,6 +178,9 @@ ${
 - Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
 - For every reference, include authors, year, title, and publisher. Never invent ISBNs or DOIs.`
 }
+
+${buildReferenceEntryRules(structure)}
+${buildOutcomeVocabularyGuide(selectedPO)}
 
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
@@ -214,6 +271,7 @@ function getSyllabusPrompt({
   contextSections,
   structure,
   semesterContext,
+  selectedPO,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -256,7 +314,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).` + getAcademicQualityBlock(structure);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure);
 }
 
 
@@ -272,6 +330,7 @@ function getRevisionPrompt({
   contextSections,
   structure,
   semesterContext,
+  selectedPO,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -324,6 +383,7 @@ REVISION RULES:
 - Update outdated references, dates, and term-specific details for the new academic year.
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
+${buildOutcomeVocabularyGuide(selectedPO)}
 ` + getAcademicQualityBlock(structure);
 }
 

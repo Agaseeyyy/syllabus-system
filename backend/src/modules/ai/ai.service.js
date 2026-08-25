@@ -27,6 +27,7 @@ const {
   stripAllEmptyRows,
   verifyReferenceRows,
   checkWeightConflicts,
+  findVocabularyDefects,
   buildQualityFeedback,
 } = require("./utils/output-quality");
 
@@ -215,6 +216,43 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     const remainingDefects = defectsIn(result).filter((d) => d.rowIndex >= 0);
     if (remainingDefects.length > 0) {
       console.warn("[ai.service] partial rows left as-is:", JSON.stringify(remainingDefects));
+    }
+
+    // Outcome vocabulary fidelity: reject invented acronyms (ILO/PEO/TLO) and
+    // orphan outcome codes; one feedback retry naming the exact violations.
+    const vocabularyDefects = findVocabularyDefects(result);
+    const vocabCountIn = (obj) => {
+      const defects = findVocabularyDefects(obj);
+      return defects.bannedTokens.length + defects.orphans.length;
+    };
+    if (vocabCountIn(result) > 0) {
+      const retryPrompt = buildChunkPrompt(
+        buildQualityFeedback({ vocabularyDefects }),
+      );
+      try {
+        const retryResult = await generateChunkWithRetry({
+          llmModel,
+          systemPrompt,
+          syllabusPrompt: retryPrompt,
+          zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+          structure,
+          schemaOptions: chunkSchemaOptions,
+          maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
+          toolCollector: toolTexts,
+        });
+        for (const k of chunk.keys) {
+          if (
+            result[k] !== undefined &&
+            retryResult[k] !== undefined &&
+            vocabCountIn({ [k]: retryResult[k] }) <
+              vocabCountIn({ [k]: result[k] })
+          ) {
+            result[k] = retryResult[k];
+          }
+        }
+      } catch (_) {
+        // keep original chunk output on any retry failure
+      }
     }
 
     // Reference grounding fidelity: verify this chunk's reference rows against
@@ -422,6 +460,7 @@ async function runSyllabusSuggestion({
     mock_curriculum,
     currentYear,
     selectedPO: effectiveSelectedPO,
+    structure,
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
@@ -456,6 +495,7 @@ async function runSyllabusSuggestion({
         includeKeys: mode === "segment" ? includeKeys : undefined,
         structure,
         semesterContext,
+        selectedPO: effectiveSelectedPO,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -468,6 +508,7 @@ async function runSyllabusSuggestion({
         includeKeys: mode === "segment" ? includeKeys : undefined,
         structure,
         semesterContext,
+        selectedPO: effectiveSelectedPO,
       });
 
   const llmModel = getVercelModel();
@@ -484,6 +525,7 @@ async function runSyllabusSuggestion({
       oldSyllabusContents: revisionBaseContents || currentContents,
       isRevision: !!revisionBaseContents,
       semesterContext,
+      selectedPO: effectiveSelectedPO,
     };
     const llmModel = getVercelModel({});
     const chunkedResult = await generateFullChunked({
@@ -537,8 +579,11 @@ async function runSyllabusSuggestion({
       : null;
   const refFailed = refStats && refStats.total > 0 && refStats.unverified / refStats.total > 0.3;
   const weightStats = checkWeightConflicts(result);
-  if (partialDefects.length > 0 || refFailed || weightStats.conflict) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats });
+  const vocabularyDefects = findVocabularyDefects(result);
+  const hasVocabularyDefects =
+    vocabularyDefects.bannedTokens.length > 0 || vocabularyDefects.orphans.length > 0;
+  if (partialDefects.length > 0 || refFailed || weightStats.conflict || hasVocabularyDefects) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects });
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -568,6 +613,14 @@ async function runSyllabusSuggestion({
             findPartialRowDefects({ [k]: result[k] }, loops).length &&
           (!weightStats.conflict || !checkWeightConflicts({ [k]: retried[k] }).conflict);
         if (improved) result[k] = retried[k];
+      }
+      const beforeVocab = findVocabularyDefects(result);
+      const afterVocab = findVocabularyDefects(retried);
+      if (
+        afterVocab.bannedTokens.length + afterVocab.orphans.length <
+        beforeVocab.bannedTokens.length + beforeVocab.orphans.length
+      ) {
+        result = retried;
       }
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
