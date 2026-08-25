@@ -11,8 +11,8 @@ async function getSettings(req, res, next) {
 
 async function updateSettings(req, res, next) {
   try {
-    const { academicYear } = req.body;
-    const settings = await settingsService.update({ academicYear });
+    const { academicYear, semester, termWeeks } = req.body;
+    const settings = await settingsService.update({ academicYear, semester, termWeeks });
     res.json({ message: "Settings updated", resources: settings });
   } catch (err) {
     next(err);

@@ -18,12 +18,14 @@ interface SettingsFormProps {
 
 export function SettingsForm({ settings }: SettingsFormProps) {
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
+  const [semester, setSemester] = useState(settings.semester ?? "1st Semester");
+  const [termWeeks, setTermWeeks] = useState(settings.termWeeks ?? 18);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
   function handleSave() {
     startTransition(async () => {
-      const result = await updateSettings(academicYear);
+      const result = await updateSettings(academicYear, semester, Number(termWeeks));
       if (result.ok) {
         toast.success("Settings saved successfully");
         router.refresh();
@@ -34,15 +36,19 @@ export function SettingsForm({ settings }: SettingsFormProps) {
   }
 
   const years = getDynamicAcademicYear().map((year) => year.full);
-  const hasChanges = academicYear !== settings.academicYear;
+  const hasChanges =
+    academicYear !== settings.academicYear ||
+    semester !== (settings.semester ?? "1st Semester") ||
+    Number(termWeeks) !== (settings.termWeeks ?? 18);
 
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
         <CardTitle>Academic Settings</CardTitle>
         <CardDescription>
-          Configure the current academic year. This value is used when creating
-          new syllabi. Semester is determined by your curriculum assignment.
+          Configure the current academic year, semester, and term length. These
+          values are used when creating new syllabi and when the AI generates
+          syllabus drafts (week ranges and care weeks).
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -60,6 +66,38 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="semester">Semester</Label>
+          <Select value={semester} onValueChange={setSemester}>
+            <SelectTrigger id="semester">
+              <SelectValue placeholder="Select semester" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1st Semester">1st Semester</SelectItem>
+              <SelectItem value="2nd Semester">2nd Semester</SelectItem>
+              <SelectItem value="Midterm">Midterm</SelectItem>
+              <SelectItem value="Summer">Summer</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="term-weeks">Term Length (weeks)</Label>
+          <input
+            id="term-weeks"
+            type="number"
+            min={1}
+            max={52}
+            value={termWeeks}
+            onChange={(e) => setTermWeeks(Number(e.target.value))}
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+          />
+          <p className="text-xs text-muted-foreground">
+            Drives week ranges in AI-generated syllabi (e.g. Week 1–{termWeeks}, care
+            weeks at midterm and final).
+          </p>
         </div>
 
         <Button onClick={handleSave} disabled={isPending || !hasChanges} className="mt-2">

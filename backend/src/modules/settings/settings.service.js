@@ -1,27 +1,27 @@
 const { prisma } = require("../../shared/lib/db");
 
 async function get() {
-  const settings = await prisma.systemSettings.findUnique({
+  let settings = await prisma.systemSettings.findUnique({
     where: { id: "default" },
   });
-
   if (!settings) {
-    return prisma.systemSettings.create({
-      data: { id: "default", academicYear: "" },
+    settings = await prisma.systemSettings.create({
+      data: { id: "default", academicYear: "", semester: "1st Semester", termWeeks: 18 },
     });
   }
-
   return settings;
 }
 
-async function update({ academicYear }) {
+async function update({ academicYear, semester, termWeeks }) {
   const data = {};
-  if (academicYear !== undefined) data.academicYear = academicYear;
-
+  if (typeof academicYear === "string") data.academicYear = academicYear;
+  if (typeof semester === "string" && semester.trim()) data.semester = semester.trim();
+  const weeks = Number(termWeeks);
+  if (Number.isInteger(weeks) && weeks >= 1 && weeks <= 52) data.termWeeks = weeks;
   return prisma.systemSettings.upsert({
     where: { id: "default" },
-    create: { id: "default", ...data },
     update: data,
+    create: { id: "default", ...data },
   });
 }
 

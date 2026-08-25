@@ -10,6 +10,8 @@ export type UpdateSettingsResult =
 
 export async function updateSettings(
   academicYear: string,
+  semester: string,
+  termWeeks: number,
 ): Promise<UpdateSettingsResult> {
   await requireUser();
   try {
@@ -19,7 +21,7 @@ export async function updateSettings(
         "Content-Type": "application/json",
         Cookie: (await headers()).get("cookie") ?? "",
       },
-      body: JSON.stringify({ academicYear }),
+      body: JSON.stringify({ academicYear, semester, termWeeks }),
     });
 
     if (!res.ok) {
