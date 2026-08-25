@@ -61,8 +61,15 @@ async function updateAuthorEmbedding(authorId, vector, model) {
 }
 
 
-async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity = 0 } = {}) {
+async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity } = {}) {
   const safeLimit = Math.max(1, Math.min(limit, 100));
+  // Default similarity floor keeps lookupBook results relevant; override with
+  // BOOK_MIN_SIMILARITY env var.
+  const effectiveMin =
+    minSimilarity ??
+    (process.env.BOOK_MIN_SIMILARITY !== undefined && process.env.BOOK_MIN_SIMILARITY !== ""
+      ? Number(process.env.BOOK_MIN_SIMILARITY)
+      : 0.25);
   const vecStr = vectorToString(queryVector);
 
   const rows = await prisma.$queryRaw(
@@ -75,7 +82,7 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
       FROM book b
       WHERE
         b.embedding IS NOT NULL
-        AND 1 - (b.embedding <=> ${vecStr}::vector) >= ${minSimilarity}
+        AND 1 - (b.embedding <=> ${vecStr}::vector) >= ${effectiveMin}
       ORDER BY
         b.embedding <=> ${vecStr}::vector
       LIMIT ${safeLimit}

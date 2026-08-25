@@ -155,6 +155,14 @@ export default defineConfig([
               },
             },
             {
+              // AI generation composes dean-configurable academic settings
+              // (semester/AY header, term weeks) and keys its cache on them.
+              from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } } },
+              },
+            },
+            {
               from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } } },

@@ -1,0 +1,199 @@
+const { isAiEnabledLoop } = require("../../templates/utils/ai-template-schema");
+
+/**
+ * Template-driven, course-agnostic output-quality helpers shared by the
+ * chunked and non-chunked generation paths. Pure functions — no DB/LLM access.
+ */
+
+function includeKeyFn(schemaOptions) {
+  const { mode, targetSection, includeKeys } = schemaOptions ?? {};
+  return (key) => {
+    if (mode === "section") return key === targetSection;
+    if (mode === "segment") return Array.isArray(includeKeys) ? includeKeys.includes(key) : false;
+    return true;
+  };
+}
+
+/** Active (AI-editable + mode-included) loops as [{ name, fields }] */
+function activeLoopsFor(structure, schemaOptions) {
+  if (!structure || typeof structure !== "object") return [];
+  const include = includeKeyFn(schemaOptions);
+  return (structure.loops ?? [])
+    .filter((loop) => isAiEnabledLoop(loop) && include(loop.name))
+    .map((loop) => ({
+      name: loop.name,
+      fields: [
+        ...new Set(
+          (loop.fields ?? [])
+            .filter((f) => f && !f.locked && !String(f.name ?? "").startsWith("show_"))
+            .map((f) => f.name),
+        ),
+      ],
+    }))
+    .filter((l) => l.fields.length > 0);
+}
+
+function isEmptyStr(v) {
+  return typeof v !== "string" || v.trim() === "";
+}
+
+/**
+ * Partial-row defects: rows where MORE THAN HALF of the loop's fields are empty.
+ * Returns [{ key: loopName, rowIndex }].
+ */
+function findPartialRowDefects(parsedResult, loops) {
+  const defects = [];
+  for (const loop of loops ?? []) {
+    const rows = parsedResult?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    rows.forEach((row, rowIndex) => {
+      const fieldNames = Object.keys(row ?? {});
+      const scope = fieldNames.length ? fieldNames : loop.fields;
+      const empty = scope.filter((f) => isEmptyStr(row?.[f])).length;
+      if (scope.length > 0 && empty > scope.length / 2) {
+        defects.push({ key: loop.name, rowIndex });
+      }
+    });
+  }
+  return defects;
+}
+
+function stripAllEmptyRows(result, loops) {
+  for (const loop of loops ?? []) {
+    const rows = result?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    result[loop.name] = rows.filter(
+      (row) => !Object.values(row ?? {}).every((v) => isEmptyStr(v)),
+    );
+  }
+}
+
+function normalizeText(s) {
+  return String(s ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function rowWords(row) {
+  return normalizeText(Object.values(row ?? {}).join(" ")).split(" ").filter(Boolean);
+}
+
+/**
+ * A reference row is verified when a run of >= MIN_WORDS consecutive normalized
+ * words from the row appears in the collected lookupBook tool output corpus.
+ */
+function verifyReferenceRows(parsedResult, referenceLoopNames, toolTexts) {
+  const corpus = normalizeText((toolTexts ?? []).join("\n"));
+  const names = referenceLoopNames.filter((n) => Array.isArray(parsedResult?.[n]));
+  let total = 0;
+  let unverified = 0;
+  for (const name of names) {
+    for (const row of parsedResult[name]) {
+      total += 1;
+      const words = rowWords(row);
+      if (words.length === 0) {
+        unverified += 1;
+        continue;
+      }
+      let found = false;
+      const maxSize = Math.min(words.length, 14);
+      for (let size = maxSize; size >= 2 && !found; size--) {
+        for (let i = 0; i + size <= words.length; i++) {
+          if (corpus.includes(words.slice(i, i + size).join(" "))) {
+            found = true;
+            break;
+          }
+        }
+      }
+      if (!found) unverified += 1;
+    }
+  }
+  return { total, unverified };
+}
+
+const PCT_TOKEN = /\d+(?:\.\d+)?\s*%/g;
+
+function collectStrings(value, out = []) {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) value.forEach((v) => collectStrings(v, out));
+  else if (value && typeof value === "object") Object.values(value).forEach((v) => collectStrings(v, out));
+  return out;
+}
+
+/**
+ * Generic weight-consistency post-check: percentage tokens per top-level
+ * section key. Conflict when two keys with non-zero totals differ by >1pt and
+ * at least one totals meaningfully away from zero.
+ */
+function checkWeightConflicts(resultObj, tolerance = 1) {
+  const totals = {};
+  for (const [key, value] of Object.entries(resultObj ?? {})) {
+    const sum = collectStrings(value).reduce(
+      (acc, s) =>
+        acc +
+        (String(s).match(PCT_TOKEN) ?? []).reduce(
+          (a, t) => a + parseFloat(t),
+          0,
+        ),
+      0,
+    );
+    if (sum > 0) totals[key] = Math.round(sum * 100) / 100;
+  }
+  const values = Object.values(totals);
+  let conflict = false;
+  if (values.length >= 2) {
+    const max = Math.max(...values);
+    const min = Math.min(...values);
+    conflict = max - min > tolerance && min > 1;
+  }
+  return { conflict, totals };
+}
+
+/**
+ * One combined feedback message naming the concrete problems, demanding a fix.
+ */
+function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null }) {
+  const parts = [];
+
+  if (partialDefects.length > 0) {
+    const byKey = {};
+    for (const d of partialDefects) {
+      if (d.rowIndex >= 0) (byKey[d.key] ??= []).push(d.rowIndex);
+      else byKey[d.key] ??= [];
+    }
+    const detail = Object.entries(byKey)
+      .map(([key, idxs]) => (idxs.length ? `"${key}" rows [${idxs.join(", ")}]` : `"${key}" (entire rows)`))
+      .join("; ");
+    parts.push(
+      `QUALITY DEFECTS: the following loop rows have MOSTLY EMPTY cells: ${detail}. Regenerate these sections populating EVERY field of EVERY listed row with complete, specific academic content (no placeholders like "None", "TBA", or "N/A").`,
+    );
+  }
+
+  if (refStats && refStats.total > 0 && refStats.unverified / refStats.total > 0.3) {
+    parts.push(
+      `REFERENCE FIDELITY: ${refStats.unverified} of ${refStats.total} reference rows do not match the book results returned by the lookupBook tool. Cite ONLY books present in the tool results, copying author names, year, title, edition, and publisher VERBATIM exactly as given. Do not invent or alter editions or years.`,
+    );
+  }
+
+  if (weightStats?.conflict) {
+    const detail = Object.entries(weightStats.totals)
+      .map(([k, v]) => `${k}: ${v}%`)
+      .join(", ");
+    parts.push(
+      `WEIGHT INCONSISTENCY: sections report conflicting assessment weight distributions (${detail}). Use ONE consistent distribution across ALL sections; every distribution must sum to exactly 100%.`,
+    );
+  }
+
+  return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
+}
+
+module.exports = {
+  activeLoopsFor,
+  findPartialRowDefects,
+  stripAllEmptyRows,
+  verifyReferenceRows,
+  checkWeightConflicts,
+  buildQualityFeedback,
+};

@@ -21,6 +21,14 @@ const { getVercelModel } = require("./llm/client");
 const aiQueue = require("./queue");
 const { embedOne } = require("../book-lookup/infrastructure/embedding.model");
 const { findBooksByVectorSimilarity } = require("../book-lookup/embedding.repository");
+const {
+  activeLoopsFor,
+  findPartialRowDefects,
+  stripAllEmptyRows,
+  verifyReferenceRows,
+  checkWeightConflicts,
+  buildQualityFeedback,
+} = require("./utils/output-quality");
 
 
 const CHUNK_ORDER = [
@@ -118,11 +126,11 @@ function estimateTokensForChunk(keys, structure) {
   return base + keys.length * perKey;
 }
 
-async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0 }) {
+async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector }) {
   const MAX_RETRIES = 2;
   for (let i = 0; i <= MAX_RETRIES; i++) {
     try {
-      return await generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens });
+      return await generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, toolCollector });
     } catch (err) {
       if (i === MAX_RETRIES) throw err;
       await new Promise((r) => setTimeout(r, 500 * (i + 1)));
@@ -135,14 +143,17 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
   const chunks = classifyKeysToChunks(allKeys, structure);
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
+  const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
+  const referenceLoopNames = loops.map((l) => l.name).filter((n) => /reference|resource/i.test(n));
+  const toolTexts = [];
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     // Build prompt with accumulated context for uniformity
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure };
-    const buildChunkPrompt = (feedback) => {
+    const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
-      return feedback ? base + "\n\nCRITICAL: your previous output for these sections contained rows with EMPTY fields. Regenerate, populating EVERY field of EVERY row with complete, specific academic content." : base;
+      return extraFeedback ? base + extraFeedback : base;
     };
     let syllabusPrompt = buildChunkPrompt(false);
     // Derive chunk-specific schema subset if needed
@@ -156,31 +167,89 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       schemaOptions: chunkSchemaOptions,
       tools,
       maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
+      toolCollector: toolTexts,
     });
 
-    // Output review: reject chunks whose loop rows are empty shells; retry once
-    // with explicit feedback, then strip all-empty rows as a last resort.
+    // Output review: reject chunks whose loop rows are all-empty shells or
+    // mostly-empty ("partial") rows; retry once with explicit feedback naming
+    // the defective loops/rows, then strip all-empty rows as a last resort.
     const allEmptyRow = (row) => Object.values(row ?? {}).every((v) => typeof v !== "string" || v.trim() === "");
     const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => allEmptyRow(row));
-    const needsRetry = chunk.keys.some((k) => hasEmptyRows(result[k]));
-    if (needsRetry) {
-      const retryPrompt = buildChunkPrompt(true);
-      const retryResult = await generateChunkWithRetry({
-        llmModel,
-        systemPrompt,
-        syllabusPrompt: retryPrompt,
-        zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
-        structure,
-        schemaOptions: chunkSchemaOptions,
-        tools,
-        maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
-      });
+    const stripAllEmptyRowsFrom = (obj) => {
       for (const k of chunk.keys) {
-        if (hasEmptyRows(result[k]) && retryResult[k] && !hasEmptyRows(retryResult[k])) result[k] = retryResult[k];
+        if (Array.isArray(obj[k])) obj[k] = obj[k].filter((row) => !allEmptyRow(row));
+      }
+    };
+    const defectsIn = (obj) =>
+      findPartialRowDefects(Object.fromEntries(chunk.keys.filter((k) => k in obj).map((k) => [k, obj[k]])), loops)
+        .concat(chunk.keys.flatMap((k) => (hasEmptyRows(obj[k]) ? [{ key: k, rowIndex: -1 }] : [])));
+    let defects = defectsIn(result);
+    if (defects.length > 0) {
+      const retryPrompt = buildChunkPrompt(buildQualityFeedback({ partialDefects: defects }));
+      try {
+        const retryResult = await generateChunkWithRetry({
+          llmModel,
+          systemPrompt,
+          syllabusPrompt: retryPrompt,
+          zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+          structure,
+          schemaOptions: chunkSchemaOptions,
+          tools,
+          maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
+          toolCollector: toolTexts,
+        });
+        for (const k of chunk.keys) {
+          if (
+            result[k] !== undefined &&
+            retryResult[k] !== undefined &&
+            defectsIn({ [k]: retryResult[k] }).length < defectsIn({ [k]: result[k] }).length
+          ) {
+            result[k] = retryResult[k];
+          }
+        }
+      } catch (retryErr) {
+        console.warn("[ai.service] partial-row retry failed; keeping first output:", retryErr?.message);
       }
     }
-    for (const k of chunk.keys) {
-      if (Array.isArray(result[k])) result[k] = result[k].filter((row) => !allEmptyRow(row));
+    stripAllEmptyRowsFrom(result);
+    const remainingDefects = defectsIn(result).filter((d) => d.rowIndex >= 0);
+    if (remainingDefects.length > 0) {
+      console.warn("[ai.service] partial rows left as-is:", JSON.stringify(remainingDefects));
+    }
+
+    // Reference grounding fidelity: verify this chunk's reference rows against
+    // collected lookupBook outputs; one verbatim-citation retry when >30% fail.
+    const chunkRefLoops = referenceLoopNames.filter((n) => chunk.keys.includes(n));
+    if (chunkRefLoops.length > 0 && toolTexts.length > 0) {
+      const refStats = verifyReferenceRows(result, chunkRefLoops, toolTexts);
+      if (refStats.total > 0 && refStats.unverified / refStats.total > 0.3) {
+        const refFeedback = buildQualityFeedback({ refStats });
+        try {
+          const refRetry = await generateChunkWithRetry({
+            llmModel,
+            systemPrompt,
+            syllabusPrompt: buildChunkPrompt(refFeedback),
+            zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+            structure,
+            schemaOptions: chunkSchemaOptions,
+            tools,
+            maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
+            toolCollector: toolTexts,
+          });
+          for (const n of chunkRefLoops) {
+            if (refRetry[n] && Array.isArray(refRetry[n])) {
+              const afterStats = verifyReferenceRows({ [n]: refRetry[n] }, [n], toolTexts);
+              if (afterStats.unverified <= refStats.unverified) result[n] = refRetry[n];
+            }
+          }
+        } catch (_) {
+          // keep first output; LLM-recall fallback below
+        }
+        const finalStats = verifyReferenceRows(result, chunkRefLoops, toolTexts);
+        if (finalStats.unverified > 0) {
+          console.warn(`[ai.service] ${finalStats.unverified}/${finalStats.total} references unverified against tool results (kept as-is)`);
+        }
+      }
     }
 
     // Merge and accumulate
@@ -230,6 +299,7 @@ async function runSyllabusSuggestion({
   isRevision = false,
   oldSyllabusContents = null,
   revisionSourceId = null,
+  withBookLookup = false,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -297,7 +367,7 @@ async function runSyllabusSuggestion({
   let systemSettings = null;
   try {
     systemSettings = await require("../settings/settings.service").get();
-  } catch (eSettings) {}
+  } catch (_) {}
   const termWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
   const semesterLabel = (systemSettings && systemSettings.semester) || "1st Semester";
   const academicYearLabel = (systemSettings && systemSettings.academicYear) || "";
@@ -315,7 +385,11 @@ async function runSyllabusSuggestion({
     offsitePct,
   };
 
-  const includesReferences = (structure.loops ?? []).some((l) => /reference|resource/i.test(l.name));
+  // Register the book-lookup tool when the template has a references/resource
+  // loop (auto-detected) or the client explicitly requested it.
+  const includesReferences =
+    withBookLookup === true ||
+    (structure.loops ?? []).some((l) => /reference|resource/i.test(l.name));
 
   const tools = {};
   if (includesReferences) {
@@ -327,7 +401,7 @@ async function runSyllabusSuggestion({
       execute: async ({ query }) => {
         try {
           const queryVector = await embedOne(query);
-          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 10 });
+          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 20 });
           if (!vecResults || vecResults.length === 0) return "No textbooks found for this query.";
           const ids = vecResults.map((r) => r.id);
           const full = await prisma.book.findMany({
@@ -422,12 +496,19 @@ async function runSyllabusSuggestion({
       contextSections,
     });
     const finalResult = chunkedResult;
+    // Cross-section weight consistency can span multiple chunks; a targeted
+    // retry is not possible here, so surface it for observability only.
+    const weightStats = checkWeightConflicts(finalResult);
+    if (weightStats.conflict) {
+      console.warn("[ai.service] conflicting assessment weights across chunked sections:", JSON.stringify(weightStats.totals));
+    }
     // Cache and return early for chunked path
-    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections });
+    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });
     setCachedFinalSuggestion(cacheKey, finalResult);
     return finalResult;
   }
-const result = await aiQueue.enqueue({
+  const toolTexts = [];
+  let result = await aiQueue.enqueue({
     fn: () =>
       withRetry(() =>
         generateOnce({
@@ -438,9 +519,72 @@ const result = await aiQueue.enqueue({
           structure,
           schemaOptions,
           tools,
+          toolCollector: toolTexts,
         }),
       ),
   });
+
+  // Quality gate (single combined feedback retry):
+  // 1. partial-row defects (>half-empty rows),
+  // 2. reference grounding fidelity vs collected lookupBook outputs,
+  // 3. cross-section percentage-weight consistency.
+  const loops = activeLoopsFor(structure, schemaOptions);
+  const referenceLoopNames = loops.map((l) => l.name).filter((n) => /reference|resource/i.test(n));
+  const partialDefects = findPartialRowDefects(result, loops);
+  const refStats =
+    referenceLoopNames.length > 0 && toolTexts.length > 0
+      ? verifyReferenceRows(result, referenceLoopNames, toolTexts)
+      : null;
+  const refFailed = refStats && refStats.total > 0 && refStats.unverified / refStats.total > 0.3;
+  const weightStats = checkWeightConflicts(result);
+  if (partialDefects.length > 0 || refFailed || weightStats.conflict) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats });
+    try {
+      const retried = await aiQueue.enqueue({
+        fn: () =>
+          withRetry(() =>
+            generateOnce({
+              llmModel,
+              systemPrompt,
+              syllabusPrompt: retryPrompt,
+              zodSchema,
+              structure,
+              schemaOptions,
+              tools,
+              toolCollector: toolTexts,
+            }),
+          ),
+      });
+      // Adopt per-key improvements only; never destroy valid first-pass content.
+      const problemKeys = new Set(partialDefects.map((d) => d.key));
+      if (refFailed) problemKeys.add(referenceLoopNames[0]);
+      if (weightStats.conflict) {
+        Object.keys(weightStats.totals).forEach((k) => problemKeys.add(k));
+      }
+      for (const k of problemKeys) {
+        if (retried[k] === undefined) continue;
+        const improved =
+          findPartialRowDefects({ [k]: retried[k] }, loops).length <=
+            findPartialRowDefects({ [k]: result[k] }, loops).length &&
+          (!weightStats.conflict || !checkWeightConflicts({ [k]: retried[k] }).conflict);
+        if (improved) result[k] = retried[k];
+      }
+    } catch (retryErr) {
+      console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
+    }
+    const leftover = findPartialRowDefects(result, loops);
+    if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
+    if (refStats) {
+      const finalRefs = verifyReferenceRows(result, referenceLoopNames, toolTexts);
+      if (finalRefs.unverified > 0) {
+        console.warn(`[ai.service] ${finalRefs.unverified}/${finalRefs.total} references unverified against tool results (kept as-is)`);
+      }
+    }
+    if (checkWeightConflicts(result).conflict) {
+      console.warn("[ai.service] conflicting assessment weights remain across sections");
+    }
+  }
+  stripAllEmptyRows(result, loops);
 
   return {
     mode,
@@ -453,7 +597,7 @@ const result = await aiQueue.enqueue({
  * Call the LLM with JSON mode. Low temperature for deterministic structure;
  * 16K tokens for full syllabus output.
  */
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000 }) {
+async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
     model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
@@ -465,6 +609,16 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     temperature: 0.2,
     maxTokens,
   });
+  // Collect lookupBook outputs across all steps so reference rows can later be
+  // verified against what the model actually saw.
+  if (typeof toolCollector?.push === "function") {
+    for (const step of result.steps ?? []) {
+      for (const tr of step.toolResults ?? []) {
+        const out = tr.output ?? tr.result ?? tr;
+        toolCollector.push(typeof out === "string" ? out : JSON.stringify(out));
+      }
+    }
+  }
   const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
   return validated;
 }
@@ -487,6 +641,7 @@ function finalSuggestionKey({
   yearLevel,
   selectedPO,
   contextSections,
+  settings,
 }) {
   const normalizedPO = Array.isArray(selectedPO)
     ? selectedPO.map((p) => String(p).trim()).sort()
@@ -504,6 +659,13 @@ function finalSuggestionKey({
     yearLevel: yearLevel ?? null,
     selectedPO: normalizedPO,
     contextSections: contextSections ?? null,
+    // Academic settings shape the generated output (semester header, week
+    // ranges); changing them must not serve stale cached suggestions.
+    settings: {
+      academicYear: settings?.academicYear ?? null,
+      semester: settings?.semester ?? null,
+      termWeeks: settings?.termWeeks ?? null,
+    },
   };
   return JSON.stringify(subset);
 }
@@ -688,7 +850,13 @@ function pickSection(suggestion, targetSection) {
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
 
 async function generateSyllabusSuggestion(params) {
-  const cacheKey = finalSuggestionKey(params);
+  // Settings affect generated content (semester/AY header, week ranges), so
+  // they must be part of the cache key. Fetched once per request.
+  let settings = null;
+  try {
+    settings = await require("../settings/settings.service").get();
+  } catch (_) {}
+  const cacheKey = finalSuggestionKey({ ...params, settings });
   const cached = getCachedFinalSuggestion(cacheKey);
   if (cached) return cached;
 

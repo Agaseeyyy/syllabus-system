@@ -1,3 +1,8 @@
+const {
+  isAiEnabledVariable,
+  isAiEnabledLoop,
+} = require("../../templates/utils/ai-template-schema");
+
 function getProgramNames(mock_curriculum) {
   return mock_curriculum.programs.map((program) => program.name).join(", ");
 }
@@ -31,7 +36,6 @@ function getSystemPrompt({
   selectedPO,
   jsonShapeGuide,
   useToolLookup = false,
-  gradingConfig,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -101,26 +105,20 @@ ASSESSMENTS & REQUIREMENTS:
 - CRITICAL: The project description must be exactly 2 full sentences. The written examination line must be exactly 1 sentence. Do not deviate.
 
 GRADING SYSTEM (when your template has grading fields):
-- Use two-period grading: Midterm and Finals only.${
-  gradingConfig
-    ? `\n- Weights: Class Standing ${gradingConfig.classStanding}%, Examination ${gradingConfig.examination}%, Project ${gradingConfig.project}%.
-- Include the computation formulas:
-  Midterm Grade = Class Standing (${(gradingConfig.classStanding / 100).toFixed(2)}) + Examination (${(gradingConfig.examination / 100).toFixed(2)}) + Project (${(gradingConfig.project / 100).toFixed(2)})
-  Tentative Final Grade = Class Standing (${(gradingConfig.classStanding / 100).toFixed(2)}) + Examination (${(gradingConfig.examination / 100).toFixed(2)}) + Project (${(gradingConfig.project / 100).toFixed(2)})
-  Final Grade = (Midterm Grade + Tentative Final Grade) / 2`
-    : ""
-}
+- Use two-period grading: Midterm and Finals only.
+- Use ONE consistent set of assessment weights across ALL sections; every weight distribution must sum to exactly 100%.
 
 ${
   useToolLookup
     ? `REFERENCES / RESOURCES LOOPS:
-- CRITICAL: Your references array MUST contain at least 10 items.
+- CRITICAL: Your references array MUST contain at least 10 items (or your template's minimum row count shown in OUTPUT JSON SHAPE, whichever is higher).
 - Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make multiple searches for different subtopics to build a comprehensive reference list.
 - Cite ONLY titles returned by the tool. Do NOT invent, recall, or hallucinate textbooks.
+- COPY each cited entry VERBATIM from the tool results: author names, year, title, edition, and publisher must appear EXACTLY as given — never upgrade or alter editions, years, or publishers, and never add ISBNs/DOIs that were not returned.
+- Aim to fill the loop's row range shown in OUTPUT JSON SHAPE and format every entry consistently.
 - Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
 - If publisher is not shown, omit it. Never write the literal word "Publisher".
-- Every author name, publication year, title, and publisher MUST match the tool results verbatim.
-- IMPORTANT: Once you have gathered enough references (at least 10), stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
+- IMPORTANT: Once you have gathered enough references, stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items.
 - Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
@@ -146,7 +144,52 @@ function getAcademicQualityBlock(structure) {
     })
     .join("\n");
   const rowBlock = rowExpectations ? ("\nSECTION ROW EXPECTATIONS:\n" + rowExpectations + "\n") : "";
-  return rowBlock + "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
+
+  // Indicator-distinctness: template loops that pair an outcome-like field with
+  // an indicator-like field must not have the indicator restate the outcome.
+  const distinctnessRules = loops
+    .map((l) => {
+      const fields = (l.fields || []).filter((f) => f && !f.locked);
+      const outcomeField = fields.find((f) => /outcome|objective/i.test(f.name || ""));
+      const indicatorField = fields.find((f) => /indicator|evidence/i.test(f.name || ""));
+      if (!outcomeField || !indicatorField || outcomeField === indicatorField) return null;
+      return (
+        "- " + (l.label || l.name) + ": the \"" + (indicatorField.label || indicatorField.name) +
+        "\" field MUST be a DISTINCT sentence describing observable evidence of the \"" +
+        (outcomeField.label || outcomeField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the outcome text."
+      );
+    })
+    .filter(Boolean)
+    .join("\n");
+  const distinctnessBlock = distinctnessRules
+    ? ("\nOUTCOME / INDICATOR DISTINCTNESS:\n" + distinctnessRules + "\n")
+    : "";
+
+  // Rubric rule: when an enabled variable or loop's label/promptHint signals an
+  // assessment-measures/rubric section, require named rubrics per summative task.
+  const hasRubricSignal =
+    ((structure.variables ?? []).some(
+      (v) =>
+        isAiEnabledVariable(v) &&
+        /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
+    ) ||
+      loops.some(
+        (l) =>
+          isAiEnabledLoop(l) &&
+          /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
+      ));
+  const rubricBlock = hasRubricSignal
+    ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
+        "- For each summative assessment task, produce a NAMED rubric (one per task).\n" +
+        "- Each rubric is a table with criterion rows and DESCENDING point-scale levels (highest score first, e.g. Excellent down to Needs Improvement), with explicit point values per level.\n" +
+        "- Criteria must be observable and measurable; never leave rubric cells empty.\n")
+    : "";
+
+  return (
+    rowBlock +
+    distinctnessBlock +
+    rubricBlock +
+    "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
     "- Tabular sections: populate EVERY row and EVERY field with complete, specific content.\n" +
     "- Learning outcomes/objectives: measurable action verbs (Bloom's taxonomy), numbered.\n" +
     "- Content areas: specific topics, not generic labels.\n" +
@@ -156,7 +199,8 @@ function getAcademicQualityBlock(structure) {
     "- Time frames: week ranges relative to the term (e.g., Week 1, Week 2-4).\n" +
     "- Grading/assessment weights: numeric percentages summing to 100%.\n" +
     "- Rich-text sections: complete HTML (paragraphs, lists, tables) - never empty.\n" +
-    "- Formal academic register appropriate for a higher-education syllabus.";
+    "- Formal academic register appropriate for a higher-education syllabus."
+  );
 }
 
 function getSyllabusPrompt({
@@ -188,9 +232,12 @@ function getSyllabusPrompt({
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
-      ? `\n\nADDITIONAL CONTEXT SECTIONS (for uniform style/tone — use as reference, do not duplicate verbatim):\n${Object.entries(contextSections)
+      ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
           .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
-          .join("\n\n")}`
+          .join("\n\n")}
+- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
+- Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
+- Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
   return `Design an OBE syllabus for:
@@ -209,7 +256,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).`; + getAcademicQualityBlock(structure)
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).` + getAcademicQualityBlock(structure);
 }
 
 
@@ -224,6 +271,7 @@ function getRevisionPrompt({
   includeKeys,
   contextSections,
   structure,
+  semesterContext,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -245,9 +293,12 @@ function getRevisionPrompt({
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
-      ? `\n\nADDITIONAL CONTEXT SECTIONS (for uniform style/tone — use as reference, do not duplicate verbatim):\n${Object.entries(contextSections)
+      ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
           .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
-          .join("\n\n")}`
+          .join("\n\n")}
+- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
+- Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
+- Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
   return `REVISE (not regenerate) an OBE syllabus for:
@@ -273,7 +324,7 @@ REVISION RULES:
 - Update outdated references, dates, and term-specific details for the new academic year.
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
-`;
+` + getAcademicQualityBlock(structure);
 }
 
 module.exports = {
