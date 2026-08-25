@@ -119,6 +119,7 @@ function enrichClassification(result, semanticStructure) {
       if (best) v.source.sectionTitle = best.title;
     }
   }
+  propagateSectionTitlesWithinBlocks(result);
 
   result.loops = (result.loops ?? []).map((loop) => ({
     ...loop,
@@ -157,6 +158,8 @@ function enrichClassification(result, semanticStructure) {
   classifyAssessmentRubricRegion(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
+  propagateSectionTitlesWithinBlocks(result);
+  mergeRegionVariablesByAnchor(result, semanticStructure);
   deriveSectionOrderAndSections(result, semanticStructure);
 
   return result;
@@ -1094,6 +1097,70 @@ function splitOutcomeMatrixHalves(result, semanticStructure) {
       ],
     });
   }
+}
+
+
+/**
+ * Variables extracted from the SAME block (e.g. cells of one table) belong to
+ * the same document section. Propagate the first non-null sectionTitle to
+ * siblings — LLM output is inconsistent per-variable.
+ */
+function propagateSectionTitlesWithinBlocks(result) {
+  const byBlock = new Map();
+  for (const v of result.variables ?? []) {
+    const bid = v.source?.blockId;
+    if (!bid) continue;
+    if (!byBlock.has(bid)) byBlock.set(bid, []);
+    byBlock.get(bid).push(v);
+  }
+  for (const group of byBlock.values()) {
+    const titled = group.find((v) => v.source?.sectionTitle);
+    if (!titled) continue;
+    for (const v of group) {
+      if (!v.source?.sectionTitle) v.source = { ...(v.source ?? {}), sectionTitle: titled.source.sectionTitle };
+    }
+  }
+}
+
+/**
+ * Multiple replaceable regions sharing one anchor heading are ONE instructor-
+ * editable field (they can author multiple tables inside it). Merge them into
+ * the first variable; label generically from the anchor heading text so
+ * course-specific names (e.g. "Pre-Oral Defense Rubric") never leak into
+ * shared templates.
+ */
+function mergeRegionVariablesByAnchor(result, semanticStructure) {
+  const vars = result.variables ?? [];
+  const byAnchor = new Map();
+  vars.forEach((v, i) => {
+    if (Array.isArray(v.source?.regionTables) && v.source.regionTables.length > 0) {
+      const anchor = v.source.blockId;
+      if (!byAnchor.has(anchor)) byAnchor.set(anchor, []);
+      byAnchor.get(anchor).push(i);
+    }
+  });
+  const drop = new Set();
+  for (const idxs of byAnchor.values()) {
+    if (idxs.length <= 1) continue;
+    idxs.sort((a, b) => a - b);
+    const keep = vars[idxs[0]];
+    for (let k = 1; k < idxs.length; k += 1) {
+      const other = vars[idxs[k]];
+      keep.source.regionTables = [...new Set([...(keep.source.regionTables ?? []), ...(other.source?.regionTables ?? [])])];
+      keep.source.replacedParagraphs = [...new Set([...(keep.source.replacedParagraphs ?? []), ...(other.source?.replacedParagraphs ?? [])])];
+      drop.add(idxs[k]);
+    }
+    const heading = (semanticStructure?.sections ?? []).find((s) => s.blockId === keep.source.blockId);
+    const headingText = String(heading?.fullText ?? heading?.text ?? "").trim();
+    if (headingText) {
+      keep.label = headingText;
+      keep.source.sectionTitle = headingText;
+      const slug = headingText.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      const taken = new Set((result.variables ?? []).filter((v) => !drop.has(result.variables.indexOf(v))).map((v) => v.name));
+      if (!taken.has(slug)) keep.name = slug;
+    }
+  }
+  if (drop.size > 0) result.variables = vars.filter((_, i) => !drop.has(i));
 }
 
 function pruneOverlappingVariables(result, semanticStructure) {
