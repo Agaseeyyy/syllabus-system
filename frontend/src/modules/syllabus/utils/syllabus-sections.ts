@@ -217,10 +217,11 @@ export function getEditableSections(
       )
       .map((field) => ({
         id: field.name,
-        label: toSafeHeaderCase(field.name),
+        label: field.label || toSafeHeaderCase(field.name),
         kind: "variable" as const,
         field,
         readOnly: !!field.locked,
+        sectionTitle: (field.source as { sectionTitle?: string } | undefined)?.sectionTitle,
         aiConfig: field.aiConfig,
       })) ?? [];
 
@@ -234,7 +235,7 @@ export function getEditableSections(
       return [
         {
           id: loop.name,
-          label: toSafeHeaderCase(loop.name),
+          label: loop.label || toSafeHeaderCase(loop.name),
           kind: "loop" as const,
           fields,
           supportsCareWeek: supportsCareWeekRows(loop),

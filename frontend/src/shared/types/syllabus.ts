@@ -8,15 +8,18 @@ export type AiConfig = {
 
 export type TemplateField = {
   name: string;
+  label?: string;
   locked?: boolean;
   binding?: string;
   cellIndex?: number;
   richText?: boolean;
+  source?: unknown;
   aiConfig?: AiConfig;
 };
 
 export type TemplateLoop = {
   name: string;
+  label?: string;
   binding?: string;
   minRows?: number;
   maxRows?: number;

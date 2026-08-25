@@ -72,6 +72,96 @@ export function SyllabusStructureSidebarContent({
     });
   }, [sections, activeId, progressBySection, hideFilledMetadata]);
 
+  const groupedSections = useMemo(() => {
+    const groups: { title: string; sections: EditableSyllabusSection[] }[] = [];
+    const loopSections: EditableSyllabusSection[] = [];
+
+    for (const section of visibleSections) {
+      if (section.kind === "loop") {
+        loopSections.push(section);
+        continue;
+      }
+      const title = section.sectionTitle || "General Fields";
+      let group = groups.find((g) => g.title === title);
+      if (!group) {
+        group = { title, sections: [] };
+        groups.push(group);
+      }
+      group.sections.push(section);
+    }
+
+    return { groups, loopSections };
+  }, [visibleSections]);
+
+  const renderSectionItem = (
+    section: EditableSyllabusSection,
+    index: number,
+  ) => {
+    const progress = progressBySection[section.id];
+    const status = progress?.status ?? "empty";
+    const isActive = section.id === activeId;
+    const hasPendingAi = pendingSet.has(section.id);
+
+    return (
+      <SidebarMenuItem key={`${section.id}-${index}`}>
+        <SidebarMenuButton
+          isActive={isActive}
+          onClick={() => onNavigate(section.id)}
+          type="button"
+          className="justify-between gap-2 pr-2"
+          aria-current={isActive ? "page" : undefined}
+          title={isActive ? "Current section" : undefined}
+          aria-label={
+            isActive ? `${section.label}, current section` : section.label
+          }
+        >
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm",
+              status === "empty"
+                ? "text-sidebar-foreground/50"
+                : "text-sidebar-foreground",
+            )}
+          >
+            {section.label}
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            {hasPendingAi ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="secondary"
+                    className="h-5 gap-0.5 px-1 font-mono text-xs font-bold uppercase tracking-tight"
+                    aria-label="Pending AI suggestion"
+                  >
+                    <BotMessageSquareIcon
+                      className="size-2.5 opacity-80"
+                      aria-hidden
+                    />
+                    AI
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent side="left">
+                  Pending AI suggestion, review in the assistant panel
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex cursor-default">
+                  <CompletionGlyph status={status} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="left">
+                {completionLabel(status)}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
+
   return (
     <>
       <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
@@ -120,74 +210,27 @@ export function SyllabusStructureSidebarContent({
             </Badge>
           </SidebarGroupLabel>
 
-          <SidebarMenu>
-            {visibleSections.map((section, index) => {
-              const progress = progressBySection[section.id];
-              const status = progress?.status ?? "empty";
-              const isActive = section.id === activeId;
-              const hasPendingAi = pendingSet.has(section.id);
-
-              return (
-                <SidebarMenuItem key={`${section.id}-${index}`}>
-                  <SidebarMenuButton
-                    isActive={isActive}
-                    onClick={() => onNavigate(section.id)}
-                    type="button"
-                    className="justify-between gap-2 pr-2"
-                    aria-current={isActive ? "page" : undefined}
-                    title={isActive ? "Current section" : undefined}
-                    aria-label={
-                      isActive
-                        ? `${section.label}, current section`
-                        : section.label
-                    }
-                  >
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate text-sm",
-                        status === "empty"
-                          ? "text-sidebar-foreground/50"
-                          : "text-sidebar-foreground",
-                      )}
-                    >
-                      {section.label}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {hasPendingAi ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Badge
-                              variant="secondary"
-                              className="h-5 gap-0.5 px-1 font-mono text-xs font-bold uppercase tracking-tight"
-                              aria-label="Pending AI suggestion"
-                            >
-                              <BotMessageSquareIcon
-                                className="size-2.5 opacity-80"
-                                aria-hidden
-                              />
-                              AI
-                            </Badge>
-                          </TooltipTrigger>
-                          <TooltipContent side="left">
-                            Pending AI suggestion, review in the assistant panel
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex cursor-default">
-                            <CompletionGlyph status={status} />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="left">
-                          {completionLabel(status)}
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
+                    <SidebarMenu>
+            {groupedSections.groups.map((group) => (
+              <div key={group.title} className="flex flex-col gap-0.5">
+                <p className="px-2 pt-2 pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/50">
+                  {group.title}
+                </p>
+                {group.sections.map((section, index) =>
+                  renderSectionItem(section, index),
+                )}
+              </div>
+            ))}
+            {groupedSections.loopSections.length > 0 ? (
+              <div className="flex flex-col gap-0.5">
+                <p className="px-2 pt-2 pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/50">
+                  Document Sections
+                </p>
+                {groupedSections.loopSections.map((section, index) =>
+                  renderSectionItem(section, index),
+                )}
+              </div>
+            ) : null}
           </SidebarMenu>
         </SidebarGroup>
 
