@@ -4,6 +4,8 @@ import { SettingsForm } from "@/modules/settings/components/settings-form";
 const placeholderSettings = {
   id: "loading",
   academicYear: "2025-2026",
+  semester: "1st Semester",
+  termWeeks: 18,
   updatedAt: new Date().toISOString(),
 };
 
