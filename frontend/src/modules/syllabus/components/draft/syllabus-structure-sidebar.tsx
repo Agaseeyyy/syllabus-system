@@ -7,6 +7,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
@@ -23,7 +24,7 @@ import { Toggle } from "@/shared/components/ui/toggle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { cn } from "@/shared/utils/utils";
 import { isDraftLandingExcludedSection } from "@/modules/syllabus/utils/syllabus-sections";
-import { BotMessageSquareIcon, ChevronRightIcon, Eye, EyeOff, MessageSquareWarningIcon } from "lucide-react";
+import { BotMessageSquareIcon, CheckIcon, ChevronRightIcon, CircleIcon, Eye, EyeOff, LayersIcon, MessageSquareWarningIcon } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SectionProgress,
@@ -104,60 +105,68 @@ export function SyllabusStructureSidebarContent({
 
     return (
       <SidebarMenuItem key={`${section.id}-${index}`}>
-        <SidebarMenuButton
-          isActive={isActive}
-          onClick={() => onNavigate(section.id)}
-          type="button"
-          className="justify-between gap-2 pr-2"
-          aria-current={isActive ? "page" : undefined}
-          title={isActive ? "Current section" : undefined}
-          aria-label={
-            isActive ? `${section.label}, current section` : section.label
-          }
-        >
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-sm",
-              status === "empty"
-                ? "text-sidebar-foreground/50"
-                : "text-sidebar-foreground",
-            )}
-          >
-            {section.label}
-          </span>
-          <div className="flex shrink-0 items-center gap-1">
-            {hasPendingAi ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SidebarMenuButton
+              isActive={isActive}
+              onClick={() => onNavigate(section.id)}
+              type="button"
+              className={cn(
+                "group/item relative justify-between gap-2 pr-2 h-8 rounded-md border border-transparent transition-all",
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-sm ring-1 ring-sidebar-border before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary"
+                  : status === "done"
+                    ? "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground",
+              )}
+              aria-current={isActive ? "page" : undefined}
+              aria-label={
+                isActive ? `${section.label}, current section` : section.label
+              }
+            >
+              <span className="min-w-0 flex-1 truncate text-[13px] leading-none">
+                {section.label}
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                {hasPendingAi ? (
                   <Badge
                     variant="secondary"
-                    className="h-5 gap-0.5 px-1 font-mono text-xs font-bold uppercase tracking-tight"
+                    className="h-5 gap-0.5 px-1 font-mono text-[10px] font-bold uppercase tracking-tight bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20"
                     aria-label="Pending AI suggestion"
                   >
                     <BotMessageSquareIcon
-                      className="size-2.5 opacity-80"
+                      className="size-2.5"
                       aria-hidden
                     />
                     AI
                   </Badge>
-                </TooltipTrigger>
-                <TooltipContent side="left">
-                  Pending AI suggestion, review in the assistant panel
-                </TooltipContent>
-              </Tooltip>
-            ) : null}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex cursor-default">
-                  <CompletionGlyph status={status} />
+                ) : null}
+                <span
+                  className={cn(
+                    "flex size-5 items-center justify-center rounded-full border text-[10px] transition-colors",
+                    status === "done"
+                      ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : status === "active"
+                        ? "border-amber-500/20 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/30",
+                  )}
+                >
+                  {status === "done" ? (
+                    <CheckIcon className="size-3" aria-hidden />
+                  ) : status === "active" ? (
+                    <span className="size-1.5 rounded-full bg-current" aria-hidden />
+                  ) : (
+                    <CircleIcon className="size-3" aria-hidden />
+                  )}
                 </span>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                {completionLabel(status)}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </SidebarMenuButton>
+              </span>
+            </SidebarMenuButton>
+          </TooltipTrigger>
+          <TooltipContent side="right" className="max-w-xs">
+            <p className="font-medium">{section.label}</p>
+            <p className="text-xs opacity-70">{completionLabel(status)}</p>
+          </TooltipContent>
+        </Tooltip>
       </SidebarMenuItem>
     );
   };
@@ -210,28 +219,84 @@ export function SyllabusStructureSidebarContent({
             </Badge>
           </SidebarGroupLabel>
 
-                    <SidebarMenu>
-            {groupedSections.groups.map((group) => (
-              <div key={group.title} className="flex flex-col gap-0.5">
-                <p className="px-2 pt-2 pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/50">
-                  {group.title}
-                </p>
-                {group.sections.map((section, index) =>
-                  renderSectionItem(section, index),
-                )}
-              </div>
-            ))}
+                    <div className="flex flex-col gap-1.5">
+            {groupedSections.groups.map((group, idx) => {
+              const isActiveGroup = group.sections.some((s) => s.id === activeId);
+              const doneCount = group.sections.filter(
+                (s) => progressBySection[s.id]?.status === "done",
+              ).length;
+              const isComplete = doneCount === group.sections.length;
+              return (
+                <Collapsible
+                  key={group.title}
+                  defaultOpen={isActiveGroup || idx === 0}
+                  className="group/collapsible"
+                >
+                  <SidebarGroup className="p-0">
+                    <SidebarGroupLabel asChild>
+                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
+                        <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40 group-data-[state=open]/collapsible:text-sidebar-foreground/70" />
+                        <span className="truncate">{group.title}</span>
+                        <span
+                          className={cn(
+                            "ml-auto rounded px-1 py-0 text-[10px] font-mono font-normal tracking-normal normal-case",
+                            isComplete
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : "bg-sidebar-accent text-sidebar-foreground/50",
+                          )}
+                        >
+                          {doneCount}/{group.sections.length}
+                        </span>
+                      </CollapsibleTrigger>
+                    </SidebarGroupLabel>
+                    <CollapsibleContent>
+                      <SidebarGroupContent>
+                        <SidebarMenu className="gap-0.5 px-1">
+                          {group.sections.map((section, index) =>
+                            renderSectionItem(section, index),
+                          )}
+                        </SidebarMenu>
+                      </SidebarGroupContent>
+                    </CollapsibleContent>
+                  </SidebarGroup>
+                </Collapsible>
+              );
+            })}
             {groupedSections.loopSections.length > 0 ? (
-              <div className="flex flex-col gap-0.5">
-                <p className="px-2 pt-2 pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/50">
-                  Document Sections
-                </p>
-                {groupedSections.loopSections.map((section, index) =>
-                  renderSectionItem(section, index),
-                )}
-              </div>
+              <Collapsible
+                defaultOpen
+                className="group/collapsible"
+              >
+                <SidebarGroup className="p-0">
+                  <SidebarGroupLabel asChild>
+                    <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
+                      <LayersIcon className="size-3 shrink-0 text-sidebar-foreground/40" />
+                      <span className="truncate">Document Sections</span>
+                      <span className="ml-auto flex items-center gap-1 font-mono text-[10px] font-normal tracking-normal normal-case text-sidebar-foreground/40">
+                        {
+                          groupedSections.loopSections.filter(
+                            (s) =>
+                              progressBySection[s.id]?.status === "done",
+                          ).length
+                        }
+                        /{groupedSections.loopSections.length}
+                      </span>
+                      <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40" />
+                    </CollapsibleTrigger>
+                  </SidebarGroupLabel>
+                  <CollapsibleContent>
+                    <SidebarGroupContent>
+                      <SidebarMenu className="gap-0.5 px-1">
+                        {groupedSections.loopSections.map((section, index) =>
+                          renderSectionItem(section, index),
+                        )}
+                      </SidebarMenu>
+                    </SidebarGroupContent>
+                  </CollapsibleContent>
+                </SidebarGroup>
+              </Collapsible>
             ) : null}
-          </SidebarMenu>
+          </div>
         </SidebarGroup>
 
         {syllabusId ? (
@@ -263,7 +328,7 @@ export function SyllabusStructureSidebar(props: StructureSidebarNavProps) {
       className="hidden h-full shrink-0 border-r border-sidebar-border bg-sidebar md:flex"
       style={
         {
-          "--sidebar-width": "17rem",
+          "--sidebar-width": "19.5rem",
         } as CSSProperties
       }
     >
