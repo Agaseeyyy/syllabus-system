@@ -492,7 +492,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const courseId = data.courseId || source.courseId;
   const curriculumId = data.curriculumId || source.curriculumId;
-  const academicYear = data.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
+  const settings = await settingsService.get();
+  const academicYear = data.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
   const templateId = data.templateId || source.templateId;
 
   if (!courseId || !curriculumId) {
@@ -595,9 +596,12 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
             courseDescription: curriculumCourse.courseDescription,
             prerequisites: curriculumCourse.prerequisites,
             program: curriculumCourse.curriculum.program,
+            instructors: curriculumCourse.instructors,
           }
         : undefined,
-      instructor: curriculumCourse?.instructors?.[0] ?? undefined,
+      academicYear,
+      semester,
+      yearLevel,
     }
   );
 

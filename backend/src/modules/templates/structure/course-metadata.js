@@ -64,7 +64,7 @@ const COURSE_META_PATTERNS = [
     get: ({ semester }) => semester ?? "",
   },
   {
-    exact: ["semesteracademicyear", "semesterandacademicyear"],
+    exact: ["semesteracademicyear", "semesterandacademicyear", "semesteray", "semester_ay"],
     get: ({ semester, academicYear }) => {
       const sem = semester ?? "";
       const ay = academicYear ?? "";
@@ -90,6 +90,19 @@ const COURSE_META_PATTERNS = [
     exact: ["program", "programs", "programname", "degreeprogram", "courseprogram"],
     match: (key) => key.includes("program") && key.includes("name"),
     get: ({ curriculum }) => curriculum?.program?.name ?? "",
+  },
+  {
+    exact: ["prerequisites", "prerequisite", "prereq", "prereqs", "prerequisitecorequisite", "prerequisitesandcorequisites", "precocorequisite", "precocorequisites", "precoreq", "prereqandcoreq"],
+    match: (key) => key.includes("requisit") || key.includes("prereq") || key.includes("precoreq") || key.includes("preco") || key.includes("preandco"),
+    get: ({ curriculum }) => curriculum?.prerequisites ?? "",
+  },
+  {
+    exact: ["instructoremail", "instructoremails", "instructoremailaddress", "instructoremailaddresses", "instructorsemail", "instructorsemails", "facultyemail", "email", "emailaddress", "emailaddresses"],
+    match: (key) => key.includes("email"),
+    get: ({ curriculum }) => {
+      const instructors = curriculum?.instructors ?? [];
+      return instructors.map((i) => i?.email ?? "").filter(Boolean).join(", ");
+    },
   },
 ];
 
@@ -121,8 +134,15 @@ function buildExactCourseMetadataValues({
 
   const semesterShort = semester === "1st Semester" ? "1st" : "2nd";
   const semesterSy = `${semesterShort} Semester S/Y ${academicYear ?? ""}`.trim();
+  const semesterAy = `${semester ?? ""} ${academicYear ?? ""}`.trim();
+  const prereqs = curriculum?.prerequisites ?? "";
+  const instructors = curriculum?.instructors ?? [];
+  const instructorEmails = instructors
+    .map((i) => i?.email ?? "")
+    .filter(Boolean)
+    .join(", ");
 
-  return {
+  const values = {
     course_title: course.title ?? "",
     courseTitle: course.title ?? "",
     title: course.title ?? "",
@@ -147,6 +167,12 @@ function buildExactCourseMetadataValues({
     programName: curriculum?.program?.name ?? "",
     degree_program: curriculum?.program?.name ?? "",
   };
+
+  if (semesterAy) values.semester_ay = semesterAy;
+  if (prereqs) values.pre_co_requisites = prereqs;
+  if (instructorEmails) values.instructor_email_address = instructorEmails;
+
+  return values;
 }
 
 function applyCourseMetadataToContents(contents, structure, meta) {
