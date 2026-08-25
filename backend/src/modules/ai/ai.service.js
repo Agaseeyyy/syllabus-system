@@ -291,8 +291,22 @@ async function runSyllabusSuggestion({
   const programs = context.programs ?? [];
   const onsitePct = Number(process.env.SYLLABUS_ONSITE_PCT) || 70;
   const offsitePct = 100 - onsitePct;
+
+  // Dean-configurable academic settings (semester + term length drive week
+  // ranges, care weeks, and the semester/AY header field)
+  let systemSettings = null;
+  try {
+    systemSettings = await require("../settings/settings.service").get();
+  } catch (eSettings) {}
+  const termWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
+  const semesterLabel = (systemSettings && systemSettings.semester) || "1st Semester";
+  const academicYearLabel = (systemSettings && systemSettings.academicYear) || "";
+  let semesterContext = semesterLabel;
+  if (academicYearLabel) semesterContext = semesterContext + ", AY " + academicYearLabel;
+
   const mock_curriculum = {
-    weeks: TERM_WEEKS,
+    weeks: termWeeks,
+    semester: semesterContext,
     programs: programs.map((program) => ({
       name: program.name,
     })),
@@ -367,6 +381,7 @@ async function runSyllabusSuggestion({
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
         structure,
+        semesterContext,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -378,6 +393,7 @@ async function runSyllabusSuggestion({
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
         structure,
+        semesterContext,
       });
 
   const llmModel = getVercelModel();
@@ -393,6 +409,7 @@ async function runSyllabusSuggestion({
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
       isRevision: !!revisionBaseContents,
+      semesterContext,
     };
     const llmModel = getVercelModel({});
     const chunkedResult = await generateFullChunked({
