@@ -169,6 +169,7 @@ function getSyllabusPrompt({
   includeKeys,
   contextSections,
   structure,
+  semesterContext,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -196,7 +197,7 @@ function getSyllabusPrompt({
 
 Program: ${programNames}
 Year Level: Year ${mock_curriculum.yearLevel}
-Term: ${mock_curriculum.weeks} weeks
+Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}
@@ -253,7 +254,7 @@ function getRevisionPrompt({
 
 Program: ${programNames}
 Year Level: Year ${mock_curriculum.yearLevel}
-Term: ${mock_curriculum.weeks} weeks
+Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}
