@@ -219,7 +219,7 @@ export function SyllabusStructureSidebarContent({
             </Badge>
           </SidebarGroupLabel>
 
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-col gap-1">
             {groupedSections.groups.map((group, idx) => {
               const isActiveGroup = group.sections.some((s) => s.id === activeId);
               const doneCount = group.sections.filter(
@@ -251,7 +251,7 @@ export function SyllabusStructureSidebarContent({
                     </SidebarGroupLabel>
                     <CollapsibleContent>
                       <SidebarGroupContent>
-                        <SidebarMenu className="gap-0.5 px-1">
+                        <SidebarMenu className="gap-0.5 pl-6 pr-1">
                           {group.sections.map((section, index) =>
                             renderSectionItem(section, index),
                           )}
@@ -264,8 +264,8 @@ export function SyllabusStructureSidebarContent({
             })}
             {groupedSections.loopSections.length > 0 ? (
               <>
-                <div className="my-2 border-t border-sidebar-border/30" />
-                <SidebarMenu className="gap-0.5 px-1">
+                <div className="my-1.5 border-t border-sidebar-border/20" />
+                <SidebarMenu className="gap-0.5">
                   {groupedSections.loopSections.map((section, index) =>
                     renderSectionItem(section, index),
                   )}
