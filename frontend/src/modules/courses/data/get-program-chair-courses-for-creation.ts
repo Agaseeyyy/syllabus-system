@@ -42,8 +42,10 @@ export const getProgramChairCoursesForCreation = cache(
         };
       }
 
-      const json = (await res.json()) as { courses: ApiCourse[] };
-      const courses: Course[] = json.courses.map((course) => ({
+      // Backend returns a bare array; tolerate wrapped shapes too.
+      const json = (await res.json()) as ApiCourse[] | { courses: ApiCourse[] };
+      const list: ApiCourse[] = Array.isArray(json) ? json : (json.courses ?? []);
+      const courses: Course[] = list.map((course) => ({
         id: course.id,
         title: course.title,
         code: course.courseCode,

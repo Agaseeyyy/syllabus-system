@@ -123,19 +123,20 @@ export function ReviseFromRepositoryDialog({
         if (curriculumId) body.curriculumId = curriculumId;
         if (instruction.trim()) body.instruction = instruction.trim();
 
-        // Primary: POST /api/v1/syllabus/revise (uses LLM Revise prompt)
-        let res = await fetch("/api/v1/syllabus/revise", {
+        // Primary: POST /api/v1/syllabus/draft?sourceRepositoryId= (createDraftFromRepository
+        // creates a NEW draft revised from the approved source — correct for the create page)
+        let res = await fetch(`/api/v1/syllabus/draft?sourceRepositoryId=${encodeURIComponent(selectedId)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
 
-        // Fallback: POST /api/v1/syllabus/draft?sourceRepositoryId=
+        // Fallback: POST /api/v1/syllabus/revise (LLM Revise prompt on an EXISTING syllabus)
         if (!res.ok && res.status === 404) {
-          res = await fetch(`/api/v1/syllabus/draft?sourceRepositoryId=${encodeURIComponent(selectedId)}`, {
+          res = await fetch("/api/v1/syllabus/revise", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
+            body: JSON.stringify({ ...body, syllabusId: selectedId }),
           });
         }
 
