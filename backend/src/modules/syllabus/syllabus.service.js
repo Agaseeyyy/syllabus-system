@@ -642,9 +642,9 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
       contents: revisedContents,
       selectedProgramOutcomes: resolvedPOs,
       status: SyllabusStatus.DRAFT,
-      template: { connect: { id: templateId } },
-      course: { connect: { id: courseId } },
-      curriculum: { connect: { id: curriculumId } },
+      templateId,
+      courseId,
+      curriculumId,
       instructors: { connect: instructorIds.map((id) => ({ id })) },
     },
     include: {
