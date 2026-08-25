@@ -234,7 +234,7 @@ export function SyllabusStructureSidebarContent({
                 >
                   <SidebarGroup className="p-0">
                     <SidebarGroupLabel asChild>
-                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
+                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
                         <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40 group-data-[state=open]/collapsible:text-sidebar-foreground/70" />
                         <span className="truncate">{group.title}</span>
                         <span
@@ -251,7 +251,7 @@ export function SyllabusStructureSidebarContent({
                     </SidebarGroupLabel>
                     <CollapsibleContent>
                       <SidebarGroupContent>
-                        <SidebarMenu className="gap-0.5 pl-6 pr-1">
+                        <SidebarMenu className="gap-0.5 pl-4 pr-1">
                           {group.sections.map((section, index) =>
                             renderSectionItem(section, index),
                           )}
