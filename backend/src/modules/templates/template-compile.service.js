@@ -26,6 +26,7 @@ function generateTaggedStructure(classification) {
         binding: variable.binding,
         source: variable.source,
         richText: variable.richText,
+        aiConfig: variable.aiConfig,
         autoNumbered: Boolean(variable.autoNumbered),
       })),
     loops: (classification.loops ?? [])
@@ -34,7 +35,8 @@ function generateTaggedStructure(classification) {
         name: loop.name,
         label: loop.label,
         removable: Boolean(loop.removable),
-        protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
+        aiConfig: loop.aiConfig,
+                protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
         minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,
