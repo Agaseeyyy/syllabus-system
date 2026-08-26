@@ -173,17 +173,28 @@ function loopFieldText(field) {
 
 function isOutcomeBearingLoop(loop) {
   if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
-  // Alignment matrices are outcome-bearing by definition (e.g. course_alignment_matrix)
+  const ln = String(loop.name).toLowerCase();
+  // Structural weekly matrices (teaching-learning plans) must NOT be PO-pinned;
+  // they keep existing-row stability (e.g. 11 weeks) instead of the PO count (5).
+  if (/learning_plan|tlm|teaching[-_]?learning/.test(ln)) return false;
+  // Alignment matrices are outcome-bearing by definition (generic: any loop
+  // whose name contains "alignment"). This covers the known set:
+  // constructive_alignment_matrix, course_alignment_matrix,
+  // alignment_course_outcomes_assessment.
   if (/alignment/i.test(String(loop.name))) return true;
+  // Generic fallback: exactly an outcome/indicator pair (2 fields). Narrow to
+  // 2 fields to avoid false positives on weekly plans that happen to pair
+  // outcome+assessment among 5+ fields.
   const fields = loop.fields ?? [];
+  if (fields.length !== 2) return false;
   const hasOutcomeField = fields.some((f) =>
     /outcome|objective/i.test(loopFieldText(f)),
   );
   if (!hasOutcomeField) return false;
-  const hasEvidenceField = fields.some((f) =>
-    /indicator|evidence|assessment/i.test(loopFieldText(f)),
+  const hasIndicatorField = fields.some((f) =>
+    /indicator/i.test(loopFieldText(f)),
   );
-  return hasEvidenceField;
+  return hasIndicatorField;
 }
 
 function editableVariableNames(structure, locked) {
