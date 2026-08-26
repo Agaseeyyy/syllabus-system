@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getAdminOverview } from "@/modules/admin/data/get-admin-overview";
 import { AdminDashboard } from "@/modules/admin/components/admin-dashboard";
 
@@ -19,5 +20,9 @@ export default async function AdminDashboardPage() {
     );
   }
 
-  return <AdminDashboard data={result.data} />;
+  return (
+    <AppPageShell>
+      <AdminDashboard data={result.data} />
+    </AppPageShell>
+  );
 }
