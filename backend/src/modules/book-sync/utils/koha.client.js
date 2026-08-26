@@ -1,4 +1,44 @@
 const { getNextUserAgent } = require("./rotating-ua");
+let _dispatcher = null;
+function getDispatcher() {
+  if (_dispatcher) return _dispatcher;
+  try {
+    const { Agent } = require("undici");
+    _dispatcher = new Agent({ keepAliveTimeout: 30000, keepAliveMaxTimeout: 60000 });
+  } catch (_) {}
+  return _dispatcher;
+}
+async function fetchWithRetry(url, opts, retries=6) {
+  for (let attempt=1; attempt<=retries; attempt++) {
+    // pacing 60-150ms
+    await new Promise(r => setTimeout(r, 60 + Math.random()*90));
+    const dispatcher = getDispatcher();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const res = await fetch(url, { ...opts, signal: controller.signal, ...(dispatcher ? { dispatcher } : {}) });
+      clearTimeout(timeout);
+      if ([429,500,502,503].includes(res.status) && attempt < retries) {
+        const delay = attempt * 1200;
+        console.warn(`[koha] retry ${attempt}/${retries} for ${url.slice(0,60)} -> ${res.status}, backoff ${delay}ms`);
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      clearTimeout(timeout);
+      const msg = err?.message || "";
+      const isRetryable = /ECONNRESET|fetch failed|aborted|timeout/i.test(msg);
+      if (isRetryable && attempt < retries) {
+        const delay = attempt * 1200;
+        console.warn(`[koha] retry ${attempt}/${retries} for ${url.slice(0,60)} -> ${msg.slice(0,40)}, backoff ${delay}ms`);
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
 
 const KOHA_PUBLIC_ITEMS_PATH = "/api/v1/public/items";
 const KOHA_PUBLIC_BIBLIO_PATH = "/api/v1/public/biblios";
@@ -47,12 +87,11 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     const opacDetailUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${encodeURIComponent(biblioId)}`;
 
     try {
-      const response = await fetch(url, {
+            const response = await fetchWithRetry(url, {
         headers: {
           "User-Agent": getUa(),
           Accept: "application/marc-in-json",
         },
-        signal: AbortSignal.timeout(15000),
       });
 
       if (!response.ok) {
@@ -170,12 +209,11 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       params.set("q", JSON.stringify({ item_type_id: itemTypeId }));
     }
     const url = `${base}${KOHA_PUBLIC_ITEMS_PATH}?${params.toString()}`;
-    const response = await fetch(url, {
+          const response = await fetchWithRetry(url, {
       headers: {
         "User-Agent": getUa(),
         "x-koha-embed": "biblio,+strings",
       },
-      signal: AbortSignal.timeout(20000),
     });
 
     if (!response.ok) {

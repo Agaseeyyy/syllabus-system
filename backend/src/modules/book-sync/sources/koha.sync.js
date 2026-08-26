@@ -47,6 +47,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       });
 
       let pageNewBooksCount = 0;
+      const MARC_CONCURRENCY = 6;
 
       let _idx = 0;
       async function _processOne() {
