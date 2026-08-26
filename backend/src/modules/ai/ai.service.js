@@ -30,11 +30,8 @@ const {
 } = require("../templates/utils/ai-template-schema");
 const { poAnchorText } = require("../templates/structure/program-outcomes");
 const {
-  isPoAnchoredLoop: isStructuralPoAnchoredLoop,
   isAnchorBasedLoop: isStructuralAnchorBasedLoop,
   findAnchorField: findStructuralAnchorField,
-  snapshotLooksLikePo: snapshotLooksLikePoGeneric,
-  hasMatrixMetadata,
 } = require("../templates/structure/anchor-detection");
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../shared/lib/db");
@@ -337,167 +334,54 @@ function formatReferenceBooks(books) {
  * 4. Call LLM through queue + retry
  * 5. Validate, pick section if needed, return
  */
-// WHY: pin row counts to instructor's PO selection/contents — prevents shrinking/inflating the instructor's structure on regeneration.
-// Precedence per loop: outcome-anchor count > existing-contents count >
-// template bounds (rowSpan/config). Partially locked anchor loops get
-// per-row locked cells; unlocked alignment loops (CO/CI matrices) get their
-// row count pinned to the same anchored PO count. Returns null when nothing
-// can be resolved so callers fall back to static lockedFields.
-function deriveCreationAnchors(
-  structure,
-  lockedFields,
-  contents,
-  selectedProgramOutcomes = [],
-) {
+// WHY: pin row counts to instructor's PO selection — creation-aware anchoring so matrix matches selected POs.
+function deriveCreationAnchors(structure, lockedFields, contents, selectedProgramOutcomes = []) {
   const resolvedLockedFields = { ...(lockedFields ?? {}) };
   const expectedLoopRowCounts = {};
-  const selectedPOs = Array.isArray(selectedProgramOutcomes)
-    ? selectedProgramOutcomes.filter(Boolean)
-    : [];
-  const anchoredPOCount = resolveAnchoredPoCount(
-    structure,
-    contents,
-    selectedPOs,
-  );
+  const selectedPOs = Array.isArray(selectedProgramOutcomes) ? selectedProgramOutcomes.filter(Boolean) : [];
+  const anchoredPOCount = resolveAnchoredPoCount(structure, contents, selectedPOs);
   let pinnedAny = false;
-
   for (const loop of structure?.loops ?? []) {
-    // Structural detection: sample both lockedFields snapshot and draft contents rows for PO-like values
-    const snapshotForDetection =
-      resolvedLockedFields[loop?.name] ??
-      (Array.isArray(contents?.[loop.name]) ? contents[loop.name] : null);
-    const isPoAnchoredEarly = isStructuralPoAnchoredLoop(loop, snapshotForDetection);
-    // PO-anchored loops (e.g. program_outcomes with rowSpan 12) must be pinned
-    // even when fully locked (no editable fields) — otherwise 7 stale empties remain.
-    if (!isPoAnchoredEarly) {
-      if (isLoopFullyLocked(loop, new Set([loop?.name]))) continue;
-      if (!editableLoopFields(loop).length) continue;
-    } else if (!editableLoopFields(loop).length) {
-      // Fully locked anchor-based: pin row count to selected PO count
-      if (anchoredPOCount > 0) {
-        const poAnchorField = findStructuralAnchorField(loop) || (loop.fields ?? [])[0];
-        if (poAnchorField) {
-          const snapshot = resolvedLockedFields[loop?.name];
-          const hasSnapshot = Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;
-          if (hasSnapshot) {
-            // Trim snapshot to selected count if needed
-            if (snapshot.length !== anchoredPOCount) {
-              resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({
-                [poAnchorField.name]: poAnchorText(po, index),
-              }));
-            }
-          } else {
-            resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({
-              [poAnchorField.name]: poAnchorText(po, index),
-            }));
-          }
-          expectedLoopRowCounts[loop.name] = anchoredPOCount;
-          pinnedAny = true;
-        }
+    if (!isStructuralAnchorBasedLoop(loop)) {
+      const existingRows = Array.isArray(contents?.[loop.name]) ? contents[loop.name].length : 0;
+      if (existingRows > 0) {
+        expectedLoopRowCounts[loop.name] = existingRows;
+        pinnedAny = true;
       }
       continue;
     }
-    const snapshot = resolvedLockedFields[loop?.name];
-    const hasSnapshot =
-      Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;
-    // Generic anchor: any locked field serves as anchor (name-agnostic)
-    const anchorFields = (loop.fields ?? []).filter((field) => field && field.locked);
-
-    // Per-row anchors: prefer rows already seeded in the draft contents; skip
-    // all-empty/wiped rows instead of anchoring to blank cells. When contents
-    // carry no usable anchors, rebuild them from the selected POs themselves
-    // (same format buildAnchoredRows uses at draft creation).
-    if (hasSnapshot && anchorFields.length > 0) {
-      const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
-      const usableRows = rows.filter((row) =>
-        anchorFields.some(
-          (field) =>
-            typeof row?.[field.name] === "string" && row[field.name].trim().length > 0,
-        ),
-      );
-      if (usableRows.length > 0) {
-        expectedLoopRowCounts[loop.name] = usableRows.length;
-        resolvedLockedFields[loop.name] = usableRows.map((row) =>
-          Object.fromEntries(
-            anchorFields
-              .map((field) => [
-                field.name,
-                typeof row?.[field.name] === "string" ? row[field.name] : "",
-              ])
-              .filter(([, value]) => value.trim().length > 0),
-          ),
-        );
-        pinnedAny = true;
-        continue;
-      }
-      if (anchoredPOCount > 0) {
-        const primaryAnchor = anchorFields[0];
-        resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({
-          [primaryAnchor.name]: poAnchorText(po, index),
-        }));
-        expectedLoopRowCounts[loop.name] = selectedPOs.length;
-        pinnedAny = true;
-        continue;
-      }
-      // No usable anchors anywhere: leave anchor cells dynamic rather than
-      // pinning them to stale/blank counts, but still fall through so the
-      // loop's existing row count is preserved below.
-    }
-
-    // Unlocked outcome-bearing loops (e.g. CO/CI alignment matrices): pin the
-    // row count to the anchored PO count so every matrix stays 1:1 with the
-    // program-outcome rows.
-    if (!hasSnapshot && anchoredPOCount > 0 && isOutcomeBearingLoop(loop)) {
+    const anchorField = findStructuralAnchorField(loop) || (loop.fields ?? []).find((f) => f?.name);
+    if (!anchorField) continue;
+    if (anchoredPOCount > 0) {
+      resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({ [anchorField.name]: poAnchorText(po, index) }));
       expectedLoopRowCounts[loop.name] = anchoredPOCount;
       pinnedAny = true;
       continue;
     }
-
-    // Row-count stability: any other loop that already carries rows in the
-    // draft's current contents keeps its existing size — regeneration must
-    // not shrink or inflate the instructor's structure. Outcome-anchor
-    // counts above take precedence; empty loops keep template bounds.
-    const existingRows = Array.isArray(contents?.[loop.name])
-      ? contents[loop.name].length
-      : 0;
-    if (existingRows > 0) {
-      expectedLoopRowCounts[loop.name] = existingRows;
+    const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
+    const usable = rows.filter((r) => typeof r?.[anchorField.name] === "string" && r[anchorField.name].trim());
+    if (usable.length > 0) {
+      expectedLoopRowCounts[loop.name] = usable.length;
+      pinnedAny = true;
+    } else if (rows.length > 0) {
+      expectedLoopRowCounts[loop.name] = rows.length;
       pinnedAny = true;
     }
   }
   return pinnedAny ? { resolvedLockedFields, expectedLoopRowCounts } : null;
 }
 
-// Anchored PO count: the instructor's selection wins; otherwise derive from
-// the seeded multiline program_outcomes text, then from any filled outcome
-// anchor rows in the draft contents. Zero/absent means "unknown" — callers
-// must not pin counts in that case.
 function resolveAnchoredPoCount(structure, contents, selectedPOs) {
   if (selectedPOs.length > 0) return selectedPOs.length;
-  const poText =
-    typeof contents?.program_outcomes === "string" ? contents.program_outcomes : "";
-  const lines = poText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const poText = typeof contents?.program_outcomes === "string" ? contents.program_outcomes : "";
+  const lines = poText.split("\n").map((line) => line.trim()).filter(Boolean);
   if (lines.length > 0) return lines.length;
   for (const loop of structure?.loops ?? []) {
-    const snapshotRows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : null;
-    // Prefer structural anchor-based detection; fall back to outcome-bearing for legacy alignment matrices
-    const isAnchored =
-      isStructuralPoAnchoredLoop(loop, snapshotRows) || isOutcomeBearingLoop(loop);
-    if (!isAnchored) continue;
-    const anchorField =
-      findStructuralAnchorField(loop) ||
-      (loop.fields ?? []).find((f) =>
-        /^outcome|program.?outcome|objective/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-      );
+    if (!isStructuralAnchorBasedLoop(loop)) continue;
+    const anchorField = findStructuralAnchorField(loop);
     if (!anchorField) continue;
     const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
-    const filled = rows.filter(
-      (row) =>
-        typeof row?.[anchorField.name] === "string" && row[anchorField.name].trim(),
-    ).length;
+    const filled = rows.filter((row) => typeof row?.[anchorField.name] === "string" && row[anchorField.name].trim()).length;
     if (filled > 0) return filled;
   }
   return 0;

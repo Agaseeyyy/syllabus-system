@@ -11,11 +11,7 @@ const {
   isCurriculumPoCoMatrixLoop,
   isTableInstructionLoop,
 } = require("../../templates/structure/rendering");
-const {
-  isPoAnchoredLoop: isStructuralPoAnchoredLoop,
-  snapshotLooksLikePo,
-  hasMatrixMetadata,
-} = require("../structure/anchor-detection");
+const { isAnchorBasedLoop } = require("../structure/anchor-detection");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
@@ -57,32 +53,16 @@ function supportsCareWeekRows(loop) {
 
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
-  const snapshotForDetection = options?.lockedFields?.[loopName];
-  const structuralAnchored = isStructuralPoAnchoredLoop(loop, snapshotForDetection);
-  // Contents-aware override: deriveCreationAnchors resolves exact row counts
-  // (outcome-anchor count > existing-contents count) and only emits entries
-  // for loops that should be pinned, so any positive entry here is exact.
-  // rowSpan and config bounds are ignored for pinned loops.
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
   if (Number.isInteger(expectedCount) && expectedCount > 0) {
-    // Anchor-based loops (locked+unlocked+matrix/PO-snapshot/name fallback) may be fully locked
-    // yet still pinned to selected PO count — allow expectedCount even when
-    // no editable fields remain, so stale 12-row tails are not enforced.
-    const isPoAnchored = structuralAnchored || isStructuralPoAnchoredLoop(loop);
-    if (editableLoopFields(loop).length > 0 || isPoAnchored) {
+    // WHY: creation-aware anchoring so matrix matches selected POs
+    if (editableLoopFields(loop).length > 0 || isAnchorBasedLoop(loop)) {
       return { minItems: expectedCount, maxItems: expectedCount };
     }
   }
-  // Template-declared row span (e.g. split CAM halves: 12 rows each) is exact.
-  // For anchor-based loops the expectedCount above already handled trimming;
-  // a raw rowSpan of 12 must not re-pin stale drafts when selected count is smaller.
   const rowSpan = Number(loop?.source?.rowSpan);
   if (Number.isInteger(rowSpan) && rowSpan > 0) {
-    const isPoAnchoredRowSpan =
-      structuralAnchored ||
-      /alignment/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`) ||
-      isStructuralPoAnchoredLoop(loop, snapshotForDetection);
-    if (isPoAnchoredRowSpan && Number.isInteger(expectedCount) && expectedCount > 0) {
+    if (isAnchorBasedLoop(loop) && Number.isInteger(expectedCount) && expectedCount > 0) {
       return { minItems: expectedCount, maxItems: expectedCount };
     }
     return { minItems: rowSpan, maxItems: rowSpan };

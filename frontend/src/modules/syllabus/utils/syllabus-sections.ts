@@ -15,7 +15,7 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
-import { isPoAnchoredLoop as isStructuralPoAnchoredLoop } from "@/modules/syllabus/utils/anchor-detection";
+import { isAnchorBasedLoop } from "@/modules/syllabus/utils/anchor-detection";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 const COURSE_METADATA_FIELDS = new Set([
@@ -232,12 +232,8 @@ export function getEditableSections(
       if (fields.length === 0) return [];
 
       const fieldNames = fields.map((field) => field.name);
-      // Structural anchor-based detection: locked + unlocked (+ matrix/PO-snapshot/name fallback)
-      // Row-pinned to selected PO count, not to template rowSpan.
-      // Unlocked alignment matrices (no locked field) stay pinned via generic alignment fallback.
-      const isPoAnchoredLoop =
-        isStructuralPoAnchoredLoop(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop) ||
-        /alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`);
+      // WHY: creation-aware anchoring so matrix matches selected POs
+      const isAnchored = isAnchorBasedLoop(loop as unknown as TemplateLoop);
       const rowSpan = (loop.source as { rowSpan?: number } | undefined)?.rowSpan;
 
       return [
@@ -249,16 +245,9 @@ export function getEditableSections(
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
-          // Template-declared rowSpan is exact for generic loops, but PO-anchored
-          // loops (program_outcomes, constructive_alignment_matrix) are pinned to
-          // the selected PO count — use flexible bounds so 7 trailing empties are
-          // not forced and can be deleted.
-          minLength: isPoAnchoredLoop ? (MIN_LOOP_LENGTHS[loop.name] ?? 1) : (rowSpan ?? MIN_LOOP_LENGTHS[loop.name]),
-          maxLength: isPoAnchoredLoop ? (MAX_LOOP_LENGTHS[loop.name] ?? 12) : (rowSpan ?? MAX_LOOP_LENGTHS[loop.name]),
-          hideAddRow: isPoAnchoredLoop
-            ? false
-            : isCurriculumPoCoMatrixLoop(loop.name, fieldNames) ||
-              rowSpan !== undefined,
+          minLength: isAnchored ? (MIN_LOOP_LENGTHS[loop.name] ?? 1) : (rowSpan ?? MIN_LOOP_LENGTHS[loop.name]),
+          maxLength: isAnchored ? (MAX_LOOP_LENGTHS[loop.name] ?? 12) : (rowSpan ?? MAX_LOOP_LENGTHS[loop.name]),
+          hideAddRow: isAnchored ? false : isCurriculumPoCoMatrixLoop(loop.name, fieldNames) || rowSpan !== undefined,
           aiConfig: loop.aiConfig,
         },
       ];
