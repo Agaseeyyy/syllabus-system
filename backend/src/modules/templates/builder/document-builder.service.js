@@ -314,7 +314,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
 }
 
 
-function setCellContent(cell, paragraphsData, defaultFontFamily) {
+function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
   if (!cell || !paragraphsData) return;
   var content = cell.GetContent ? cell.GetContent() : null;
 
@@ -328,6 +328,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
   // Same x2t quirk as setParagraphContent: never carry justify onto new content,
   // and always write an explicit alignment so centered table styles don't bleed through
   if (!jcValue || jcValue === "both") jcValue = "left";
+  // Loop payload cells must not inherit positional template alignment (e.g. a
+  // centered CARE-WEEK banner row the draft happened to land on): force LEFT.
+  if (opts && opts.forceLeftAlignment) jcValue = "left";
 
   var count = content && content.GetElementsCount ? content.GetElementsCount() : 0;
   var lastP = count > 0 ? content.GetElement(count - 1) : null;
@@ -569,9 +572,15 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
     var targetRow = tbl.GetRow(absRow);
     if (!targetRow) {
       // Overflow payloads append at the end, copying the prototype row's format.
-      var lastIdx = tbl.GetRowsCount() - 1;
-      var anchorRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
-      targetRow = tbl.AddRow(anchorRow ? anchorRow.GetCell(0) : undefined, false);
+      // Anchor on protoRow (NOT the last table row): the last row may be a
+      // centered banner/summary row whose alignment would bleed into payload rows.
+      var anchorCell = protoRow && protoRow.GetCell ? protoRow.GetCell(0) : undefined;
+      if (!anchorCell) {
+        var lastIdx = tbl.GetRowsCount() - 1;
+        var lastRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
+        anchorCell = lastRow ? lastRow.GetCell(0) : undefined;
+      }
+      targetRow = tbl.AddRow(anchorCell, false);
       if (!targetRow) break;
     }
 
@@ -589,7 +598,7 @@ function setCellContent(cell, paragraphsData, defaultFontFamily) {
         if (isMergedContinuation(absRow, cellData.colIdx)) continue;
         var cell = targetRow.GetCell(cellData.colIdx);
         if (cell && cellData.paragraphs) {
-          setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)});
+          setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)}, { forceLeftAlignment: true });
         }
       }
     }

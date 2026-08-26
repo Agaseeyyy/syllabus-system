@@ -84,6 +84,20 @@ export function isInlineAiCopilotSection(
   return inferCopilotContext(section) !== "unsupported";
 }
 
+/**
+ * Full-draft dropdown eligibility — mirrors backend enabled-by-default semantics
+ * (!locked && aiConfig?.enabled !== false), excluding course-metadata landing sections.
+ * Unlike isInlineAiCopilotSection, absent aiConfig does NOT fall back to the legacy heuristic.
+ */
+export function isAiCopilotEligibleSection(
+  section: EditableSyllabusSection | undefined,
+): boolean {
+  if (!section) return false;
+  if (section.aiConfig?.enabled === false) return false;
+  if (section.kind === "variable" && section.field.locked) return false;
+  return !isDraftLandingExcludedSection(section);
+}
+
 /** Prefer Curriculum Framework, then other AI-support contexts, then first non-metadata section. */
 export function getDraftLandingSectionIndex(
   sections: EditableSyllabusSection[],

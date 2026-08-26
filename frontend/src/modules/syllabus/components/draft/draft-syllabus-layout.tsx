@@ -30,7 +30,7 @@ import {
   DraftSyllabusMobileAssistantTrigger,
 } from "./draft-syllabus-layout-sidebar";
 import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { isAiCopilotEligibleSection, isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
@@ -104,7 +104,7 @@ export function DraftSyllabusLayout({
     onFullDraftInstructionChange: ai.setFullDraftInstruction,
     isGeneratingFull: ai.isGenerating,
     scopeOptions: sections
-      .filter(isInlineAiCopilotSection)
+      .filter(isAiCopilotEligibleSection)
       .map((section) => ({
         id: section.id,
         label: section.label,
