@@ -84,17 +84,19 @@ async function purgeStaleBooks() {
   const currentYear = new Date().getFullYear();
   const cutoffYear = currentYear - MAX_BOOK_AGE_YEARS;
 
-  const deleted = await prisma.book.deleteMany({
-    where: {
-      publishYear: { lt: cutoffYear },
-    },
-  });
+  // KOHA (CSPC_LIBRARY) is the primary source (keep from 2015) — never purge it here.
+  // Only purge supplementary sources older than 5 years.
+  const deleted = await prisma.$executeRaw`
+    DELETE FROM "book"
+    WHERE "publishYear" < ${cutoffYear}
+      AND NOT ("sourceTags" @> '["CSPC_LIBRARY"]'::jsonb)
+  `;
 
-  if (deleted.count > 0) {
-    console.log(`[bookSync] Purged ${deleted.count} books older than ${MAX_BOOK_AGE_YEARS} years (pre-${cutoffYear})`);
+  if (deleted > 0) {
+    console.log(`[bookSync] Purged ${deleted} supplementary books older than ${MAX_BOOK_AGE_YEARS} years (pre-${cutoffYear}); KOHA retained`);
   }
 
-  return deleted.count;
+  return deleted;
 }
 
 async function findExistingBook(rawBook) {

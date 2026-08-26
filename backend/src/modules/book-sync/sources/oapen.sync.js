@@ -1,4 +1,4 @@
-const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS, SUPPLEMENTARY_MAX_PER_COURSE } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/bookSync.utils");
 const {
   findItemsBySubject,
@@ -9,7 +9,7 @@ const {
 const { upsertBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromOapen() {
+async function syncBooksFromOapen({ queries = [] } = {}) {
   const job = await createSyncJob(SOURCE_TYPES.OAPEN);
   let fetched = 0;
   let created = 0;
@@ -31,7 +31,14 @@ async function syncBooksFromOapen() {
     }
 
     fetched = rawBooks.length;
-    const deduped = deduplicateBooks(rawBooks);
+    let deduped = deduplicateBooks(rawBooks);
+    // Supplementary cap: 5-8 per course (KOHA primary)
+    const queryCountForCap = queries.length > 0 ? queries.length : 1;
+    const maxSupplementary = queryCountForCap * SUPPLEMENTARY_MAX_PER_COURSE;
+    if (deduped.length > maxSupplementary) {
+      console.log(`[bookSync] OAPEN cap reached per-course (5-8/course, ${queryCountForCap} queries) — trimming ${deduped.length} -> ${maxSupplementary}`);
+      deduped = deduped.slice(0, maxSupplementary);
+    }
     const currentYear = new Date().getFullYear();
 
     for (const raw of deduped) {

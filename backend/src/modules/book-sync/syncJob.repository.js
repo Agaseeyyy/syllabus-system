@@ -26,4 +26,11 @@ async function finishSyncJob(jobId, { status, recordsFetched, recordsCreated, re
   });
 }
 
-module.exports = { createSyncJob, finishSyncJob };
+async function updateSyncJobProgress(jobId, { recordsFetched = 0, recordsCreated = 0, recordsUpdated = 0, recordsFailed = 0 } = {}) {
+  return prisma.bookSyncJob.update({
+    where: { id: jobId },
+    data: { recordsFetched, recordsCreated, recordsUpdated, recordsFailed },
+  });
+}
+
+module.exports = { createSyncJob, finishSyncJob, updateSyncJobProgress };
