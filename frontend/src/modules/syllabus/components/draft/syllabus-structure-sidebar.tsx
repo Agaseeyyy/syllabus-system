@@ -129,8 +129,8 @@ export function SyllabusStructureSidebarContent({
                 isActive
                   ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary"
                   : status === "done"
-                    ? "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground",
+                    ? "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground",
               )}
               aria-current={isActive ? "page" : undefined}
               aria-label={
@@ -161,7 +161,7 @@ export function SyllabusStructureSidebarContent({
                       ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                       : status === "active"
                         ? "border-amber-500/20 bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                        : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/30",
+                        : "border-sidebar-border bg-sidebar-accent text-sidebar-foreground/65",
                   )}
                 >
                   {status === "done" ? (
@@ -188,7 +188,7 @@ export function SyllabusStructureSidebarContent({
     <>
       <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-sidebar-foreground/60">
+          <p className="text-xs font-bold uppercase tracking-widest text-sidebar-foreground/85">
             Draft Sections
           </p>
           <Tooltip>
@@ -227,7 +227,7 @@ export function SyllabusStructureSidebarContent({
         <SidebarGroup className="p-0">
           <SidebarGroupLabel className="flex items-center justify-between px-2 text-xs font-semibold uppercase tracking-widest text-primary">
             <span>Editable Fields</span>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" className="border-sidebar-border bg-card text-sidebar-foreground text-xs font-semibold shadow-sm">
               {visibleSections.length}
             </Badge>
           </SidebarGroupLabel>
@@ -258,7 +258,7 @@ export function SyllabusStructureSidebarContent({
                     >
                       <CollapsibleTrigger
                         title={`Toggle ${group.title}`}
-                        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-sidebar-foreground/40 hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground/70 transition-colors"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-sidebar-foreground/60 hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground/85 transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
@@ -270,7 +270,7 @@ export function SyllabusStructureSidebarContent({
                           "flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1 py-1 text-left text-[10px] font-bold uppercase tracking-[0.14em] transition-colors",
                           isActiveGroup
                             ? "text-sidebar-accent-foreground"
-                            : "text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                            : "text-sidebar-foreground hover:text-sidebar-foreground"
                         )}
                         aria-current={isActiveGroup ? "page" : undefined}
                         title={group.title}
@@ -285,7 +285,7 @@ export function SyllabusStructureSidebarContent({
                           "ml-auto rounded px-1 py-0 text-[10px] font-mono font-normal tracking-normal normal-case shrink-0",
                           isComplete
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                            : "bg-sidebar-accent/60 text-sidebar-foreground/60 border border-sidebar-border/50",
+                            : "bg-white dark:bg-sidebar-accent text-sidebar-foreground border border-sidebar-border shadow-sm",
                         )}
                       >
                         {doneCount}/{group.sections.length}
@@ -319,7 +319,7 @@ export function SyllabusStructureSidebarContent({
 
         {syllabusId ? (
           <Collapsible>
-            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
+            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
               <ChevronRightIcon className="size-3 shrink-0 transition-transform" />
               <MessageSquareWarningIcon className="size-3.5 shrink-0" />
               <span>Revision Comments</span>

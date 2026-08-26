@@ -104,7 +104,7 @@ export function DraftSyllabusLayoutContent({
         >
           {isGroupView ? (
             <div className="flex flex-col gap-6">
-              <Card className="border-primary/10">
+              <Card className="border-border shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-lg">{activeGroupTitle}</CardTitle>
                   <CardDescription>
@@ -122,7 +122,7 @@ export function DraftSyllabusLayoutContent({
                     key={s.id}
                     type="button"
                     onClick={() => scrollToSection(s.id)}
-                    className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+                    className="rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                   >
                     {s.label}
                   </button>
