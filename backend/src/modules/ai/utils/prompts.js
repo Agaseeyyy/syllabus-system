@@ -96,6 +96,8 @@ function buildLockedContextGuide(lockedFields, structure) {
   const entries = Object.entries(lockedFields ?? {});
   if (entries.length === 0) return "";
   const MAX_VALUE_CHARS = 1500;
+  const MAX_ANCHOR_ROWS = 15;
+  const MAX_ANCHOR_CHARS = 120;
   const lines = entries.map(([key, value]) => {
     let serialized;
     try {
@@ -111,10 +113,28 @@ function buildLockedContextGuide(lockedFields, structure) {
       : null;
     if (loop && !isLoopFullyLocked(loop, new Set([key]))) {
       const rowCount = value.length;
-      const openFields = editableLoopFields(loop)
-        .map((f) => `"${f.name}"`)
-        .join(", ");
-      return `- "${key}" (PARTIALLY LOCKED): the locked column values above are fixed anchors aligned BY ROW ORDER — your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 with them (row i of your output pairs with locked row i). In each row provide ONLY these keys: ${openFields}. Never restate locked cell values — they will be restored from the authoritative snapshot.`;
+      const lockedColumns = (loop.fields ?? []).filter((f) =>
+        value.some((row) => typeof row?.[f?.name] === "string" && row[f.name].trim()),
+      );
+      const openFields =
+        editableLoopFields(loop)
+          .filter((f) => !lockedColumns.some((locked) => locked.name === f.name))
+          .map((f) => `"${f.name}"`)
+          .join(", ") || "(none)";
+      const anchorLines = value
+        .slice(0, MAX_ANCHOR_ROWS)
+        .map((row, index) => {
+          const anchorText = lockedColumns
+            .map((f) => (typeof row?.[f.name] === "string" ? row[f.name].trim() : ""))
+            .filter(Boolean)
+            .join(" | ");
+          const display =
+            anchorText.length > MAX_ANCHOR_CHARS
+              ? `${anchorText.slice(0, MAX_ANCHOR_CHARS)}…`
+              : anchorText;
+          return `  - Row ${index + 1} anchor: ${display || "(no locked cell value)"}`;
+        });
+      return `- "${key}" (PARTIALLY LOCKED): your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 BY ROW ORDER with these fixed anchors (your row i pairs with anchor row i):\n${anchorLines.join("\n")}\n  In each row provide ONLY these keys: ${openFields}. Do NOT invent or prefix cells with outcome codes such as "CO1" — row identity comes from position alone. Never copy or paraphrase an anchor into another cell; each generated cell must be a fresh, specific statement grounded in its own row's anchor — locked cells will be restored from the authoritative snapshot.`;
     }
     return `- "${key}" (LOCKED — do NOT emit this key): ${serialized}`;
   });
