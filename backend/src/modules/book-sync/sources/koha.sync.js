@@ -1,10 +1,10 @@
-const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/bookSync.utils");
 const { resolveOfficialLibrarySource } = require("../utils/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExisting = true } = {}) {
+async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true } = {}) {
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
 
@@ -21,6 +21,7 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
   let updated = 0;
   let failed = 0;
   let hadFetchError = null;
+  let consecutiveEmptyPages = 0;
   const books = [];
 
   try {
@@ -42,7 +43,7 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
       const deduped = deduplicateBooks(batch.books);
       const filtered = deduped.filter((book) => {
         if (!book.publishYear) return true;
-        return book.publishYear >= currentYear - MAX_BOOK_AGE_YEARS;
+        return book.publishYear >= KOHA_MIN_YEAR;
       });
 
       let pageNewBooksCount = 0;
@@ -59,7 +60,7 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
             try {
               const detail = await source.getBiblioMarc(biblioId);
               if (detail) {
-                if (detail.description) raw.description = detail.description;
+                if (detail.description && !raw.description) raw.description = detail.description;
                 if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
                 if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
                 if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
@@ -85,11 +86,15 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
 
       if (batch.books.length < perPage) break;
 
-      // Early stop: If an entire page of recent books already exists in DB,
-      // all subsequent older pages were already ingested in previous runs.
+      // Early stop: require 3 consecutive empty pages to avoid false stop when the 2015-2020 tail is deeper than page 1.
       if (earlyStopOnExisting && pageNewBooksCount === 0 && filtered.length > 0) {
-        console.log(`[bookSync] Koha catalog up-to-date (no new books on page ${page}), stopping pagination early.`);
-        break;
+        consecutiveEmptyPages += 1;
+        if (consecutiveEmptyPages >= 3) {
+          console.log(`[bookSync] Koha catalog up-to-date (no new books for 3 pages, last page ${page}), stopping pagination early.`);
+          break;
+        }
+      } else {
+        consecutiveEmptyPages = 0;
       }
     }
 
