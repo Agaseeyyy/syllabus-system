@@ -185,7 +185,80 @@ function findVocabularyDefects(parsedResult) {
   return { orphans, bannedTokens: [...bannedTokens].sort() };
 }
 
-function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null }) {
+/**
+ * Duplicate-reference detector: flags reference rows whose normalized token
+ * overlap is >= 80% (same work cited twice within or across reference loops).
+ */
+function rowTokenSet(row) {
+  return new Set(
+    normalizeText(Object.values(row ?? {}).join(" ")).split(" ").filter(Boolean),
+  );
+}
+
+function tokenOverlap(aTokens, bTokens) {
+  if (aTokens.size === 0 || bTokens.size === 0) return 0;
+  let intersection = 0;
+  for (const t of aTokens) if (bTokens.has(t)) intersection++;
+  return intersection / Math.min(aTokens.size, bTokens.size);
+}
+
+function findDuplicateReferences(parsedResult, referenceLoopNames) {
+  const duplicates = [];
+  const seen = [];
+  const names = (referenceLoopNames ?? []).filter(
+    (name) => Array.isArray(parsedResult?.[name]),
+  );
+  for (const name of names) {
+    parsedResult[name].forEach((row, rowIndex) => {
+      const tokens = rowTokenSet(row);
+      if (tokens.size === 0) return;
+      const match = seen.find((prev) => tokenOverlap(prev.tokens, tokens) >= 0.8);
+      if (match) {
+        duplicates.push({
+          key: name,
+          rows: [match.rowIndex, rowIndex],
+        });
+        return;
+      }
+      seen.push({ key: name, rowIndex, tokens });
+    });
+  }
+  return { count: duplicates.length, duplicates };
+}
+
+const OUTCOME_LINE_RE =
+  /^(?:[-*▪•]\s*)?(?:\d+[.)]\s*)?(?:(?:course\s+)?(?:CO|outcome)\s?\d{1,2}\s*[:.)-]?\s*)?([a-zA-Z]{3,})\b/i;
+
+/**
+ * Outcome verb-uniqueness detector: extracts the leading verb of each outcome
+ * line across outcome-bearing keys; repeated verbs are defects.
+ * count = number of EXCESS occurrences beyond the first.
+ */
+function findOutcomeVerbDuplicates(parsedResult) {
+  const counts = new Map();
+  for (const [key, value] of Object.entries(parsedResult ?? {})) {
+    if (!/outcome/i.test(key)) continue;
+    for (const text of collectStrings(value)) {
+      for (const rawLine of String(text ?? "").split("\n")) {
+        const line = rawLine.trim();
+        if (!line || /^week\b/i.test(line)) continue;
+        const match = line.match(OUTCOME_LINE_RE);
+        if (!match) continue;
+        const verb = match[1].toLowerCase();
+        counts.set(verb, (counts.get(verb) ?? 0) + 1);
+      }
+    }
+  }
+  const duplicates = [...counts.entries()]
+    .filter(([, n]) => n > 1)
+    .map(([verb, n]) => ({ verb, count: n }));
+  return {
+    count: duplicates.reduce((sum, d) => sum + (d.count - 1), 0),
+    duplicates,
+  };
+}
+
+function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null, duplicateRefs = null, verbDuplicates = null }) {
   const parts = [];
 
   if (partialDefects.length > 0) {
@@ -230,6 +303,24 @@ function buildQualityFeedback({ partialDefects = [], refStats = null, weightStat
     );
   }
 
+  if (duplicateRefs && duplicateRefs.count > 0) {
+    const detail = duplicateRefs.duplicates
+      .map((d) => `"${d.key}" rows [${d.rows.join(", ")}]`)
+      .join("; ");
+    parts.push(
+      `DUPLICATE REFERENCES: remove duplicate entries \u2014 ${detail}. The same work appears more than once; cite each distinct title exactly ONCE (dedupe by normalized title across all reference sections).`,
+    );
+  }
+
+  if (verbDuplicates && verbDuplicates.count > 0) {
+    const detail = verbDuplicates.duplicates
+      .map((d) => `${d.verb} (x${d.count})`)
+      .join(", ");
+    parts.push(
+      `OUTCOME VERB REPETITION: use a distinct Bloom-taxonomy verb per course outcome \u2014 repeated leading verbs: ${detail}.`,
+    );
+  }
+
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
 }
 
@@ -240,5 +331,7 @@ module.exports = {
   verifyReferenceRows,
   checkWeightConflicts,
   findVocabularyDefects,
+  findDuplicateReferences,
+  findOutcomeVerbDuplicates,
   buildQualityFeedback,
 };

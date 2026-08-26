@@ -116,14 +116,14 @@ function buildReferenceEntryRules(structure) {
   const lines = refLoops.map((loop) => {
     const minRows =
       Number(loop.minRows) >= 15 ? Number(loop.minRows) : 15;
-    return `- "${loop.name}": EVERY row MUST be ONE complete bibliographic entry copied VERBATIM from the lookupBook tool results (Authors. Year. Title. Source/Publisher.). Never describe a database or website in place of an entry. Never duplicate an entry across rows or sections. Provide AT LEAST ${minRows} rows.`;
+    return `- "${loop.name}": EVERY row MUST be ONE complete bibliographic entry copied VERBATIM from the lookupBook tool results (Authors. Year. Title. Publisher.). Use the EXACT year shown for each book \u2014 never substitute the current year. Append the sourceUrl or DOI when the tool result provides one. Never describe a database or website in place of an entry. Never duplicate an entry across rows or sections. Provide AT LEAST ${minRows} rows.`;
   });
   const refVariables = (structure?.variables ?? []).filter((v) =>
     /reference/i.test(`${v?.name ?? ""} ${v?.label ?? ""}`),
   );
   for (const v of refVariables) {
     lines.push(
-      `- "${v.name}": provide AT LEAST ${REFERENCE_MIN_ENTRIES} complete bibliographic entries, ONE PER LINE (Authors. Year. Title. Source/Publisher.). Prefer including the DOI or URL whenever the lookupBook tool result provides one.`,
+      `- "${v.name}": provide AT LEAST ${REFERENCE_MIN_ENTRIES} complete bibliographic entries, ONE PER LINE (Authors. Year. Title. Source/Publisher.). Use the EXACT year given per book in the lookupBook results \u2014 never substitute the current year. Append the sourceUrl or DOI whenever provided, and never repeat the same work twice.`,
     );
   }
   if (lines.length === 0) return "";
@@ -216,8 +216,9 @@ ${
 - CRITICAL: Your references array MUST contain at least 10 items (or your template's minimum row count shown in OUTPUT JSON SHAPE, whichever is higher).
 - Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make multiple searches for different subtopics to build a comprehensive reference list.
 - Cite ONLY titles returned by the tool. Do NOT invent, recall, or hallucinate textbooks.
-- COPY each cited entry VERBATIM from the tool results: author names, year, title, edition, and publisher must appear EXACTLY as given — never upgrade or alter editions, years, or publishers, and never add ISBNs/DOIs that were not returned.
+- COPY each cited entry VERBATIM from the tool results: author names, year, title, and publisher must appear EXACTLY as given — use the EXACT 'Year:' value printed for each book (never substitute ${currentYear}), never alter editions or publishers, and never invent ISBNs/DOIs/URLs that were not returned.
 - Aim to fill the loop's row range shown in OUTPUT JSON SHAPE and format every entry consistently.
+- Each tool result line carries labeled fields (Title | authors | Year | Publisher | URL | DOI). When a URL or DOI is present, append it to that citation. Cite each distinct title exactly once — no repeated works within or across sections.
 - Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
 - If publisher is not shown, omit it. Never write the literal word "Publisher".
 - IMPORTANT: Once you have gathered enough references, stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
@@ -261,7 +262,8 @@ function getAcademicQualityBlock(structure) {
       return (
         "- " + (l.label || l.name) + ": the \"" + (indicatorField.label || indicatorField.name) +
         "\" field MUST be a DISTINCT sentence describing observable evidence of the \"" +
-        (outcomeField.label || outcomeField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the outcome text."
+        (outcomeField.label || outcomeField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the outcome text. " +
+        "Prefix every indicator cell with its indicator code derived from the row's outcome code style (CO1 -> 'CI 1:', CO2 -> 'CI 2:', ...); keep the outcome codes themselves as-is."
       );
     })
     .filter(Boolean)
@@ -285,8 +287,9 @@ function getAcademicQualityBlock(structure) {
       ));
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
-        "- For each summative assessment task, produce a NAMED rubric (one per task).\n" +
-        "- Each rubric is a table with criterion rows and DESCENDING point-scale levels (highest score first, e.g. Excellent down to Needs Improvement), with explicit point values per level.\n" +
+        "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
+        "- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands per performance level: Excellent (highest band, max..min points), then Good, Satisfactory, Needs Improvement \u2014 highest band first, explicit numeric ranges in every cell (e.g. 18-20 / 14-17 / 10-13 / 0-9).\n" +
+        "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty.\n")
     : "";
 
@@ -350,6 +353,7 @@ function getSyllabusPrompt({
   structure,
   semesterContext,
   selectedPO,
+  formulaHostKey,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -392,7 +396,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey);
 }
 
 
@@ -409,6 +413,7 @@ function getRevisionPrompt({
   structure,
   semesterContext,
   selectedPO,
+  formulaHostKey,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -462,11 +467,62 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure);
+` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey);
+}
+
+// Grade-formula host selection: the formula can only live in an AI-editable,
+// unlocked section whose name/label signals assessment/grading content and that
+// is part of the keys the current call will emit. Structural priority follows
+// template document order (sectionOrder when enriched, else variables->loops).
+const FORMULA_HOST_KEY_RE = /assessment_measures|assessment|grading|requirement/i;
+
+function formulaHostCandidates(structure) {
+  const entries = [
+    ...(structure?.variables ?? []).map((v) => ({ name: v.name, label: v.label, enabled: isAiEnabledVariable(v) })),
+    ...(structure?.loops ?? []).map((l) => ({ name: l.name, label: l.label, enabled: isAiEnabledLoop(l) })),
+  ];
+  const byName = new Map(entries.map((e) => [e.name, e]));
+  const order = Array.isArray(structure?.sectionOrder)
+    ? structure.sectionOrder
+    : entries.map((e) => e.name);
+  return order
+    .map((name) => byName.get(name))
+    .filter(Boolean);
+}
+
+function pickFormulaHostKey({ structure, includeKeys = null, lockedFields }) {
+  const locked = new Set(Object.keys(lockedFields ?? {}));
+  const candidates = formulaHostCandidates(structure).filter(
+    (e) =>
+      e.enabled &&
+      !locked.has(e.name) &&
+      FORMULA_HOST_KEY_RE.test(`${e.name ?? ""} ${e.label ?? ""}`) &&
+      (!Array.isArray(includeKeys) || includeKeys.includes(e.name)),
+  );
+  return candidates[0]?.name ?? null;
+}
+
+function hasFormulaSignalKeys(structure) {
+  return formulaHostCandidates(structure).some((e) =>
+    FORMULA_HOST_KEY_RE.test(`${e.name ?? ""} ${e.label ?? ""}`),
+  );
+}
+
+function buildFormulaHostRule(hostKey) {
+  if (!hostKey) return "";
+  return (
+    "\nFINAL GRADE FORMULA PLACEMENT:" +
+    `\n- Include at the end of "${hostKey}": one line stating the final-grade formula from the provided grading distribution ` +
+    "(e.g. FG = CS\u00d70.40 + Exam\u00d70.30 + Project\u00d70.30 using EXACTLY the locked/provided component names+weights) " +
+    "followed by the passing-threshold sentence if provided in context."
+  );
 }
 
 module.exports = {
   getSystemPrompt,
   getSyllabusPrompt,
   getRevisionPrompt,
+  pickFormulaHostKey,
+  buildFormulaHostRule,
+  hasFormulaSignalKeys,
 };

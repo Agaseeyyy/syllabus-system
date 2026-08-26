@@ -3,6 +3,8 @@ const {
   getSystemPrompt,
   getSyllabusPrompt,
   getRevisionPrompt,
+  pickFormulaHostKey,
+  hasFormulaSignalKeys,
 } = require("./utils/prompts");
 const { withRetry } = require("./utils/retry");
 const {
@@ -28,6 +30,8 @@ const {
   verifyReferenceRows,
   checkWeightConflicts,
   findVocabularyDefects,
+  findDuplicateReferences,
+  findOutcomeVerbDuplicates,
   buildQualityFeedback,
 } = require("./utils/output-quality");
 
@@ -139,19 +143,32 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   }
 }
 
-async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections }) {
-  const allKeys = Object.keys(structure || {});
+async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections, lockedFields }) {
+  // sectionOrder holds the real content keys (variable/loop names) when the
+  // template is classification-enriched; Object.keys(structure) would only
+  // return the container arrays ("variables"/"loops"/...).
+  const allKeys = Array.isArray(structure?.sectionOrder)
+    ? structure.sectionOrder
+    : Object.keys(structure || {});
   const chunks = classifyKeysToChunks(allKeys, structure);
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
   const referenceLoopNames = loops.map((l) => l.name).filter((n) => /reference|resource/i.test(n));
   const toolTexts = [];
+  let warnedNoFormulaHost = false;
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     // Build prompt with accumulated context for uniformity
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
-    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure };
+    const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
+    if (!formulaHostKey && !warnedNoFormulaHost) {
+      warnedNoFormulaHost = true;
+      if (hasFormulaSignalKeys(structure)) {
+        console.warn("[ai.service] grade formula: no unlocked host key in scope for any chunk \u2014 skipping formula placement");
+      }
+    }
+    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure, formulaHostKey };
     const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
       return extraFeedback ? base + extraFeedback : base;
@@ -221,13 +238,18 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     // Outcome vocabulary fidelity: reject invented acronyms (ILO/PEO/TLO) and
     // orphan outcome codes; one feedback retry naming the exact violations.
     const vocabularyDefects = findVocabularyDefects(result);
+    const verbDuplicates = findOutcomeVerbDuplicates(result);
     const vocabCountIn = (obj) => {
       const defects = findVocabularyDefects(obj);
-      return defects.bannedTokens.length + defects.orphans.length;
+      const verbs = findOutcomeVerbDuplicates(obj);
+      return defects.bannedTokens.length + defects.orphans.length + verbs.count;
     };
     if (vocabCountIn(result) > 0) {
       const retryPrompt = buildChunkPrompt(
-        buildQualityFeedback({ vocabularyDefects }),
+        buildQualityFeedback({
+          vocabularyDefects,
+          verbDuplicates: verbDuplicates.count > 0 ? verbDuplicates : null,
+        }),
       );
       try {
         const retryResult = await generateChunkWithRetry({
@@ -260,8 +282,14 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     const chunkRefLoops = referenceLoopNames.filter((n) => chunk.keys.includes(n));
     if (chunkRefLoops.length > 0 && toolTexts.length > 0) {
       const refStats = verifyReferenceRows(result, chunkRefLoops, toolTexts);
-      if (refStats.total > 0 && refStats.unverified / refStats.total > 0.3) {
-        const refFeedback = buildQualityFeedback({ refStats });
+      const duplicateRefs = findDuplicateReferences(result, chunkRefLoops);
+      const refFailed =
+        refStats.total > 0 && refStats.unverified / refStats.total > 0.3;
+      if (refFailed || duplicateRefs.count > 0) {
+        const refFeedback = buildQualityFeedback({
+          refStats: refFailed ? refStats : null,
+          duplicateRefs: duplicateRefs.count > 0 ? duplicateRefs : null,
+        });
         try {
           const refRetry = await generateChunkWithRetry({
             llmModel,
@@ -287,6 +315,10 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
         if (finalStats.unverified > 0) {
           console.warn(`[ai.service] ${finalStats.unverified}/${finalStats.total} references unverified against tool results (kept as-is)`);
         }
+        const leftoverDups = findDuplicateReferences(result, chunkRefLoops);
+        if (leftoverDups.count > 0) {
+          console.warn(`[ai.service] ${leftoverDups.count} duplicate reference pairs remain (kept as-is)`);
+        }
       }
     }
 
@@ -298,18 +330,34 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
 }
 function formatReferenceBooks(books) {
   if (!Array.isArray(books) || books.length === 0) return "";
+  const authorNames = (value) =>
+    Array.isArray(value)
+      ? value.map((a) => (typeof a === "string" ? a : a?.name)).filter(Boolean).join(", ")
+      : typeof value === "string"
+        ? value
+        : "";
+  const firstSourceUrl = (value) =>
+    Array.isArray(value) ? value.find(Boolean) : undefined;
+  const rawDataDoi = (value) => {
+    if (!value || typeof value !== "object") return undefined;
+    return value.doi ?? value.DOI ?? value.Doi;
+  };
   return books
     .map((b, i) => {
-      const authors = Array.isArray(b.authors)
-        ? b.authors.join(", ")
-        : b.authors || "";
-      const parts = [];
-      if (authors) parts.push(authors);
-      if (b.year) parts.push(`${b.year}.`);
-      parts.push(b.title || "");
-      if (b.publisher) parts.push(`. ${b.publisher}`);
-      if (b.isbn13) parts.push(`ISBN: ${b.isbn13}`);
-      return `${i + 1}. ${parts.filter(Boolean).join(" ")}`;
+      // Book table exposes the true publication year as publishYear (no
+      // "year" column); sourceUrls is a JSON array; doi lives in rawData.
+      const authors = authorNames(b.authors);
+      const year = b.publishYear ?? b.year;
+      const url = firstSourceUrl(b.sourceUrls);
+      const doi = rawDataDoi(b.rawData);
+      const parts = [`${i + 1}. Title: ${b.title || "(untitled)"}`];
+      if (authors) parts.push(`Authors: ${authors}`);
+      if (year) parts.push(`Year: ${year}`);
+      else parts.push("Year: (unknown)");
+      if (b.publisher) parts.push(`Publisher: ${b.publisher}`);
+      if (url) parts.push(`URL: ${url}`);
+      if (doi) parts.push(`DOI: ${doi}`);
+      return parts.join(" | ");
     })
     .join("\n");
   }
@@ -376,12 +424,32 @@ async function runSyllabusSuggestion({
     throw new AppError("At least one section is required for selected-section generation", 400);
   }
 
+  const lockedFieldsForRun = template?.lockedFields ?? {};
   const schemaOptions = {
     mode,
     targetSection: mode === "section" ? targetSection.trim() : undefined,
     includeKeys,
-    lockedFields: template?.lockedFields ?? {},
+    lockedFields: lockedFieldsForRun,
   };
+
+  // FIX formula-host: pick the one unlocked section (in scope for this call)
+  // that will carry the final-grade formula sentence.
+  const formulaScopeKeys =
+    mode === "section"
+      ? [schemaOptions.targetSection]
+      : mode === "segment"
+        ? includeKeys
+        : Array.isArray(structure.sectionOrder) && structure.sectionOrder.length > 0
+          ? structure.sectionOrder
+          : null;
+  const formulaHostKey = pickFormulaHostKey({
+    structure,
+    includeKeys: formulaScopeKeys,
+    lockedFields: lockedFieldsForRun,
+  });
+  if (!formulaHostKey && hasFormulaSignalKeys(structure)) {
+    console.warn("[ai.service] grade formula: no unlocked host key in scope \u2014 skipping formula placement");
+  }
 
   const responseSchema = buildGeminiResponseSchema(structure, schemaOptions);
   try {
@@ -498,6 +566,7 @@ async function runSyllabusSuggestion({
         structure,
         semesterContext,
         selectedPO: effectiveSelectedPO,
+        formulaHostKey,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -511,6 +580,7 @@ async function runSyllabusSuggestion({
         structure,
         semesterContext,
         selectedPO: effectiveSelectedPO,
+        formulaHostKey,
       });
 
   const llmModel = getVercelModel();
@@ -538,6 +608,7 @@ async function runSyllabusSuggestion({
       schemaOptions,
       tools,
       contextSections,
+      lockedFields: lockedFieldsForRun,
     });
     const finalResult = chunkedResult;
     // Cross-section weight consistency can span multiple chunks; a targeted
@@ -584,8 +655,22 @@ async function runSyllabusSuggestion({
   const vocabularyDefects = findVocabularyDefects(result);
   const hasVocabularyDefects =
     vocabularyDefects.bannedTokens.length > 0 || vocabularyDefects.orphans.length > 0;
-  if (partialDefects.length > 0 || refFailed || weightStats.conflict || hasVocabularyDefects) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects });
+  const duplicateRefs =
+    referenceLoopNames.length > 0
+      ? findDuplicateReferences(result, referenceLoopNames)
+      : { count: 0, duplicates: [] };
+  const hasDuplicateRefs = duplicateRefs.count > 0;
+  const verbDuplicates = findOutcomeVerbDuplicates(result);
+  const hasVerbDuplicates = verbDuplicates.count > 0;
+  if (
+    partialDefects.length > 0 ||
+    refFailed ||
+    weightStats.conflict ||
+    hasVocabularyDefects ||
+    hasDuplicateRefs ||
+    hasVerbDuplicates
+  ) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null });
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -604,7 +689,7 @@ async function runSyllabusSuggestion({
       });
       // Adopt per-key improvements only; never destroy valid first-pass content.
       const problemKeys = new Set(partialDefects.map((d) => d.key));
-      if (refFailed) problemKeys.add(referenceLoopNames[0]);
+      if (refFailed || hasDuplicateRefs) problemKeys.add(referenceLoopNames[0]);
       if (weightStats.conflict) {
         Object.keys(weightStats.totals).forEach((k) => problemKeys.add(k));
       }
@@ -618,9 +703,23 @@ async function runSyllabusSuggestion({
       }
       const beforeVocab = findVocabularyDefects(result);
       const afterVocab = findVocabularyDefects(retried);
-      if (
+      const beforeVerbs = findOutcomeVerbDuplicates(result).count;
+      const afterVerbs = findOutcomeVerbDuplicates(retried).count;
+      const beforeDups =
+        referenceLoopNames.length > 0
+          ? findDuplicateReferences(result, referenceLoopNames).count
+          : 0;
+      const afterDups =
+        referenceLoopNames.length > 0
+          ? findDuplicateReferences(retried, referenceLoopNames).count
+          : 0;
+      const vocabImproved =
         afterVocab.bannedTokens.length + afterVocab.orphans.length <
-        beforeVocab.bannedTokens.length + beforeVocab.orphans.length
+        beforeVocab.bannedTokens.length + beforeVocab.orphans.length;
+      if (
+        vocabImproved ||
+        afterVerbs < beforeVerbs ||
+        (beforeDups > 0 && afterDups < beforeDups)
       ) {
         result = retried;
       }
