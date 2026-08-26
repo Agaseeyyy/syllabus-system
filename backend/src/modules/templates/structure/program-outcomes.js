@@ -41,8 +41,7 @@ function formatProgramOutcomesHtml(selectedProgramOutcomes) {
 
 function poAnchorText(po, index) {
   const text = typeof po === "string" ? po.trim() : String(po?.text ?? po?.description ?? po?.label ?? "").trim();
-  const rawCode = typeof po === "string" ? null : (po?.id ?? po?.code ?? po?.name) ?? null;
-  const code = typeof rawCode === "string" && rawCode.trim() ? rawCode.trim() : `PO${index + 1}`;
+  const code = `PO${index + 1}`;
   return text ? `${code}: ${text}` : code;
 }
 

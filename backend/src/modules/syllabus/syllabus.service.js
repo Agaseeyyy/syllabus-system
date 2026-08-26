@@ -179,13 +179,17 @@ async function createDraft(data, options = {}) {
 
   const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
+  const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
   const selectedIds = new Set(
     (parsedData.data.selectedProgramOutcomes ?? [])
       .map((po) => (typeof po === "string" ? po : po?.id))
       .filter(Boolean),
   );
+  const selectedOrder = (parsedData.data.selectedProgramOutcomes ?? [])
+    .map((po) => (typeof po === "string" ? po : po?.id))
+    .filter(Boolean);
   const resolvedPOs = selectedIds.size > 0
-    ? availablePOs.filter((po) => selectedIds.has(po.id))
+    ? selectedOrder.map((id) => availableMap.get(id)).filter(Boolean)
     : parsedData.data.selectedProgramOutcomes ?? [];
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
@@ -567,13 +571,17 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
+  const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
   const selectedIds = new Set(
     (data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [])
       .map((po) => (typeof po === "string" ? po : po?.id))
       .filter(Boolean)
   );
+  const selectedOrder = (data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [])
+    .map((po) => (typeof po === "string" ? po : po?.id))
+    .filter(Boolean);
   const resolvedPOs = selectedIds.size > 0
-    ? availablePOs.filter((po) => selectedIds.has(po.id))
+    ? selectedOrder.map((id) => availableMap.get(id)).filter(Boolean)
     : data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [];
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
