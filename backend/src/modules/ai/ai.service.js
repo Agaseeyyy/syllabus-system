@@ -146,10 +146,21 @@ function classifyKeysToChunks(keys, structure) {
 }
 
 function estimateTokensForChunk(keys, structure) {
-  // Rough estimate: 800 tokens per section key + overhead
+  // Rough estimate: 800 tokens per section key + overhead; rubric-heavy chunks need more (15-30w * 4 bands * 4-5 criteria = dense prose)
   const base = 500;
   const perKey = 800;
-  return base + keys.length * perKey;
+  const isRubricChunk = keys.some((k) => /assessment|rubric/i.test(k));
+  const hasRubricStructure =
+    !isRubricChunk &&
+    Array.isArray(structure?.variables) &&
+    [...(structure.variables ?? []), ...(structure.loops ?? [])].some(
+      (e) => keys.includes(e?.name) && /assessment|rubric/i.test(`${e?.label ?? ""} ${e?.aiConfig?.promptHint ?? ""}`),
+    );
+  const rubricBonus = isRubricChunk || hasRubricStructure ? 3000 : 0;
+  const estimated = base + keys.length * perKey + rubricBonus;
+  // Rubric chunks need headroom for 15-30w per band * 4 bands * 4-5 criteria
+  if (isRubricChunk || hasRubricStructure) return Math.max(estimated, 6000);
+  return estimated;
 }
 
 async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector }) {
@@ -368,6 +379,45 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
         if (leftoverDups.count > 0) {
           console.warn(`[ai.service] ${leftoverDups.count} duplicate reference pairs remain (kept as-is)`);
         }
+      }
+    }
+
+    // Rubric prose fidelity (chunked path): each band must be 15-30w; one feedback retry expanding short bands.
+    // Previously this check existed only in the non-chunked single-shot quality gate, so chunked generation never self-corrected.
+    const chunkRubricDefects = findRubricProseDefects(result, structure);
+    if (chunkRubricDefects.count > 0) {
+      const rubricFeedback = buildQualityFeedback({ rubricProseDefects: chunkRubricDefects });
+      try {
+        const rubricRetry = await generateChunkWithRetry({
+          llmModel,
+          systemPrompt,
+          syllabusPrompt: buildChunkPrompt(rubricFeedback),
+          zodSchema: chunkZodSchema,
+          structure,
+          schemaOptions: chunkSchemaOptions,
+          tools,
+          maxTokens: Math.min(Math.max(chunkTokens, 6000), 16000),
+          toolCollector: toolTexts,
+        });
+        // Adopt per-key improvements where retry reduces rubric defects for that chunk's keys
+        const rubricKeysInChunk = new Set(chunkRubricDefects.defects.map((d) => d.key));
+        for (const k of chunk.keys) {
+          if (rubricRetry[k] === undefined || result[k] === undefined) continue;
+          if (!rubricKeysInChunk.has(k)) continue;
+          const before = findRubricProseDefects({ [k]: result[k] }, structure).count;
+          const after = findRubricProseDefects({ [k]: rubricRetry[k] }, structure).count;
+          if (after < before || after === 0) result[k] = rubricRetry[k];
+        }
+        // If whole-chunk retry eliminates all rubric defects, adopt wholesale
+        if (findRubricProseDefects(rubricRetry, structure).count === 0) {
+          for (const k of chunk.keys) if (rubricRetry[k] !== undefined) result[k] = rubricRetry[k];
+        }
+      } catch (_) {
+        // keep first output on retry failure
+      }
+      const finalRubric = findRubricProseDefects(result, structure);
+      if (finalRubric.count > 0) {
+        console.warn(`[ai.service] ${finalRubric.defects.reduce((s, d) => s + d.badCells, 0)} rubric bands still <15w after retry (kept as-is): ${JSON.stringify(finalRubric.defects.slice(0, 2))}`);
       }
     }
 

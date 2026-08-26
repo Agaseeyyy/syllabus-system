@@ -639,9 +639,9 @@ function buildQualityFeedback({ partialDefects = [], refStats = null, weightStat
   }
 
   if (rubricProseDefects && rubricProseDefects.count > 0) {
-    const detail = rubricProseDefects.defects.slice(0, 2).map((d) => `"${d.key}" ${d.bands} bands, ${d.badCells} numeric-only cells`).join("; ");
+    const detail = rubricProseDefects.defects.slice(0, 2).map((d) => `"${d.key}" ${d.bands} bands, ${d.badCells} short cells (<15w) sample: "${(d.sample ?? "").slice(0, 120).replace(/"/g, "'")}"`).join("; ");
     parts.push(
-      `RUBRIC PROSE FENCE: rubric band descriptors are numeric-only or too short. Each band cell (e.g., 18-20) MUST contain a 15-30 word observable behavior sentence in addition to the numeric range (not just numbers). Failures: ${detail}. Rewrite each scale point as "18-20: 15-30 word observable behavior sentence".`,
+      `RUBRIC PROSE FENCE: ${rubricProseDefects.count} rubric section(s) have band descriptors that are numeric-only or under 15 words. COUNT YOUR WORDS — EVERY band cell (e.g., 18-20) MUST contain a 15-30 word observable behavior sentence in addition to the numeric range (target 18-22 words, MINIMUM 15). Expand each short band to at least 15 words of observable behavior describing what the learner does. Failures: ${detail}. Rewrite each scale point as "18-20: 15-30 word observable behavior sentence (count: 18-22 words)". Example 18w: "18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis."`,
     );
   }
 
