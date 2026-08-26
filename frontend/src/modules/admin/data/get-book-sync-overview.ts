@@ -38,6 +38,7 @@ export type BookSyncOverview = {
     embeddingCoveragePct: number;
     booksWithEmbedding: number;
     manualRunInFlight: boolean;
+    manualRunPhase: string | null;
   };
   runningJob: BookSyncJob | null;
   lastCompletedJob: BookSyncJob | null;

@@ -411,7 +411,7 @@ export function BookSyncMonitor({
               ) : isRunning ? (
                 <Status variant="info">
                   <StatusIndicator />
-                  <StatusLabel>Enriching…</StatusLabel>
+                  <StatusLabel>Enriching{ snapshot?.overview.stats.manualRunPhase ? ` · ${snapshot.overview.stats.manualRunPhase}` : "…"}</StatusLabel>
                 </Status>
               ) : (
                 <Badge variant="secondary">Idle</Badge>
