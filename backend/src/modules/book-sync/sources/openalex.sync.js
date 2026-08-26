@@ -1,10 +1,10 @@
-const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS } = require("../utils/constants");
+const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS, SUPPLEMENTARY_MAX_PER_COURSE } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/bookSync.utils");
 const { searchOpenAlex } = require("../utils/openalex.client");
 const { upsertBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) {
+async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = SUPPLEMENTARY_MAX_PER_COURSE } = {}) {
   const job = await createSyncJob(SOURCE_TYPES.OPEN_ALEX);
   let fetched = 0;
   let created = 0;
@@ -34,8 +34,13 @@ async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = 25 } = {}) 
       }
     }
     fetched = rawBooks.length;
-
-    const deduped = deduplicateBooks(rawBooks);
+    let deduped = deduplicateBooks(rawBooks);
+    // Supplementary cap: 5-8 per course (KOHA primary)
+    const maxSupplementary = queries.length > 0 ? queries.length * SUPPLEMENTARY_MAX_PER_COURSE : deduped.length;
+    if (deduped.length > maxSupplementary) {
+      console.log(`[bookSync] OpenAlex cap reached per-course (5-8/course, ${queries.length} queries) — trimming ${deduped.length} -> ${maxSupplementary}`);
+      deduped = deduped.slice(0, maxSupplementary);
+    }
 
     for (const raw of deduped) {
       try {

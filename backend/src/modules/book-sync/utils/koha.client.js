@@ -30,11 +30,18 @@ function parseAuthors(raw) {
         }
       }
       name = name.replace(/[.,;:]+$/, "").trim();
-      return name ? { name, openLibraryKey: null } : null;
+      const cleaned = clean(name);
+      return cleaned ? { name: cleaned, openLibraryKey: null } : null;
     })
     .filter(Boolean);
 }
 
+function clean(v) {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  if (!t || t.toLowerCase() === 'null' || t.toLowerCase() === 'unknown') return null;
+  return t;
+}
 function createKohaSource({ baseUrl, userAgent } = {}) {
   const base = (baseUrl || "https://library.cspc.edu.ph").replace(/\/$/, "");
   const ua = userAgent || "SyllabusSystem/1.0 (academic research)";
@@ -88,35 +95,38 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           }
 
           if (tag === "245") {
-            title = (sub.a || "").replace(/\s*\/$/, "").trim();
-            if (sub.b) subtitle = sub.b.replace(/\s*\/$/, "").trim();
+            const t245a = clean((sub.a || "").replace(/\s*\/$/, ""));
+            if (t245a && !title) title = t245a;
+            const t245b = clean(sub.b ? sub.b.replace(/\s*\/$/, "") : null);
+            if (t245b && !subtitle) subtitle = t245b;
           } else if (tag === "250" && sub.a) {
-            edition = sub.a.replace(/[.,;:]+$/, "").trim();
+            const v = clean(sub.a.replace(/[.,;:]+$/, ""));
+            if (v && !edition) edition = v;
           } else if (tag === "100" && sub.a) {
-            const name = sub.a.replace(/[.,;:]+$/, "").trim();
+            const name = clean(sub.a.replace(/[.,;:]+$/, ""));
             if (name) authors.push({ name, openLibraryKey: null });
           } else if (tag === "700" && sub.a) {
-            const name = sub.a.replace(/[.,;:]+$/, "").trim();
+            const name = clean(sub.a.replace(/[.,;:]+$/, ""));
             if (name) authors.push({ name, openLibraryKey: null });
           } else if (tag === "650" && sub.a) {
-            const subj = sub.a.replace(/[.,;:]+$/, "").trim();
+            const subj = clean(sub.a.replace(/[.,;:]+$/, ""));
             if (subj && !subjects.includes(subj)) subjects.push(subj);
           } else if (tag === "505" && sub.a) {
-            toc.push(sub.a.trim());
+            const v = clean(sub.a); if (v) toc.push(v);
           } else if (tag === "520" && sub.a) {
-            summaries.push(sub.a.trim());
+            const v = clean(sub.a); if (v) summaries.push(v);
           } else if (tag.startsWith("5") && sub.a) {
-            notes.push(sub.a.trim());
+            const v = clean(sub.a); if (v) notes.push(v);
           } else if (tag === "020" && sub.a) {
             const parsed = parseIsbn(sub.a);
             if (parsed.isbn13 && !isbn13) isbn13 = parsed.isbn13;
             if (parsed.isbn10 && !isbn10) isbn10 = parsed.isbn10;
           } else if (tag === "260" || tag === "264") {
-            if (sub.a && !publicationPlace) publicationPlace = sub.a.replace(/[.,;:]+$/, "").trim();
-            if (sub.b && !publisher) publisher = sub.b.replace(/[.,;:]+$/, "").trim();
+            if (sub.a && !publicationPlace) { const v = clean(sub.a.replace(/[.,;:]+$/, "")); if (v) publicationPlace = v; }
+            if (sub.b && !publisher) { const v = clean(sub.b.replace(/[.,;:]+$/, "")); if (v) publisher = v; }
             if (sub.c && !publishYear) {
               const yrMatch = sub.c.match(/\b(19\d\d|20\d\d)\b/);
-              if (yrMatch) publishYear = parseInt(yrMatch[1], 10);
+              if (yrMatch) { const y = parseInt(yrMatch[1], 10); const cy = new Date().getFullYear(); if (y >= 1000 && y <= cy + 1) publishYear = y; }
             }
           }
         }
