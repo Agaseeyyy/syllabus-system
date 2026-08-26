@@ -8,19 +8,89 @@ const {
 // WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
 const REFERENCE_MIN_ENTRIES = 15;
 
-// WHY: capstone fences must not bleed into non-capstone courses (e.g., IT 101 Intro to Computing).
-const CAPSTONE_PATTERN = /capstone|thesis|CPST|IT\s*41/i;
+// WHY: fences are template-driven — course data is primary source, template locked content is secondary.
+// - Course lexeme: if title/code/description literally contains capstone/thesis, treat as capstone (data-driven, no hardcoded course codes).
+// - Template signal: if any locked/template text contains capstone-oriented anchors, keep fence; otherwise neutral.
+const COURSE_CAPSTONE_LEXEME_RE = /capstone|thesis/i;
+const TEMPLATE_CAPSTONE_SIGNAL_RE = /capstone|thesis|prototype|defense/i;
 
-function isCapstoneCourse(courseTitle, courseCode, courseDescription) {
-  // Support both positional args and single object arg { courseTitle, courseCode, courseDescription }
+function normalizeCourseArgs(courseTitle, courseCode, courseDescription) {
   if (courseTitle && typeof courseTitle === "object" && !Array.isArray(courseTitle)) {
     const obj = courseTitle;
     courseTitle = obj.courseTitle ?? obj.title;
     courseCode = obj.courseCode ?? obj.code;
     courseDescription = obj.courseDescription ?? obj.description;
   }
-  const haystack = `${courseTitle ?? ""} ${courseCode ?? ""} ${courseDescription ?? ""}`;
-  return CAPSTONE_PATTERN.test(haystack);
+  return { courseTitle, courseCode, courseDescription };
+}
+
+function isCapstoneCourse(courseTitle, courseCode, courseDescription) {
+  const { courseTitle: t, courseCode: c, courseDescription: d } = normalizeCourseArgs(courseTitle, courseCode, courseDescription);
+  const haystack = `${t ?? ""} ${c ?? ""} ${d ?? ""}`;
+  return COURSE_CAPSTONE_LEXEME_RE.test(haystack);
+}
+
+function collectTemplateSignalText(structure, lockedFields) {
+  const parts = [];
+  for (const v of structure?.variables ?? []) parts.push(v?.name, v?.label, v?.aiConfig?.promptHint);
+  for (const loop of structure?.loops ?? []) {
+    parts.push(loop?.name, loop?.label, loop?.aiConfig?.promptHint);
+    for (const f of loop?.fields ?? []) parts.push(typeof f === "string" ? f : f?.name, f?.label);
+  }
+  for (const [key, val] of Object.entries(lockedFields ?? {})) {
+    try { parts.push(key, JSON.stringify(val)); } catch (_) { parts.push(key, String(val)); }
+  }
+  return parts.filter((p) => typeof p === "string" && p.trim()).join(" ");
+}
+
+function templateHasCapstoneSignals(structure, lockedFields) {
+  return TEMPLATE_CAPSTONE_SIGNAL_RE.test(collectTemplateSignalText(structure, lockedFields));
+}
+
+function isCapstoneContext(courseTitle, courseCode, courseDescription, structure, lockedFields) {
+  if (isCapstoneCourse(courseTitle, courseCode, courseDescription)) return true;
+  return templateHasCapstoneSignals(structure, lockedFields);
+}
+
+function extractOutlineExamples(structure, lockedFields, outlineLoops) {
+  const examples = [];
+  const pushIfUseful = (val) => {
+    if (typeof val !== "string" || !val.trim()) return;
+    const trimmed = val.trim().slice(0, 140);
+    if (trimmed.length < 4) return;
+    // keep week-anchored or deliverable-anchored strings
+    if (/week/i.test(trimmed) || TEMPLATE_CAPSTONE_SIGNAL_RE.test(trimmed) || /%|project|chapter|manuscript|publication/i.test(trimmed)) {
+      examples.push(trimmed);
+    }
+  };
+  for (const loop of outlineLoops ?? []) {
+    const rows = lockedFields?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      for (const v of Object.values(row)) pushIfUseful(v);
+      if (examples.length >= 4) break;
+    }
+    if (examples.length >= 4) break;
+  }
+  // fallback: any locked loop row with week token
+  if (examples.length === 0) {
+    for (const val of Object.values(lockedFields ?? {})) {
+      if (!Array.isArray(val)) continue;
+      for (const row of val) {
+        if (!row || typeof row !== "object") continue;
+        for (const v of Object.values(row)) pushIfUseful(v);
+        if (examples.length >= 3) break;
+      }
+      if (examples.length >= 3) break;
+    }
+  }
+  return [...new Set(examples)].slice(0, 4);
+}
+
+function formatTemplateExamples(examples) {
+  if (!examples || examples.length === 0) return "";
+  return examples.map((e) => `"${e.replace(/"/g, "'")}"`).join(", ");
 }
 
 function getProgramNames(mock_curriculum) {
@@ -191,7 +261,7 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
   const courseTitle = extra.courseTitle ?? extra.title;
   const courseCode = extra.courseCode ?? extra.code;
   const courseDescription = extra.courseDescription ?? extra.description;
-  const isCapstone = isCapstoneCourse(courseTitle, courseCode, courseDescription);
+  const isCapstone = isCapstoneContext(courseTitle, courseCode, courseDescription, structure, lockedFields);
   const loops = (structure?.loops ?? []);
   const artifactLoops = loops.filter((loop) => {
     const fields = loop.fields ?? [];
@@ -201,24 +271,44 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
     return hasOutcome && hasIndicator;
   });
   if (artifactLoops.length === 0) return "";
+  const hintText = collectPromptHintText(structure, lockedFields);
+  const artifactExamples = [];
+  for (const loop of artifactLoops) {
+    const rows = lockedFields?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      for (const v of Object.values(row)) {
+        if (typeof v === "string" && v.trim() && /chapter|client|prototype|SMART|manuscript|artifact|deliverable/i.test(v)) {
+          artifactExamples.push(v.trim().slice(0, 120));
+          if (artifactExamples.length >= 3) break;
+        }
+      }
+      if (artifactExamples.length >= 3) break;
+    }
+  }
+  const artifactHintMatches = hintText.match(/[^|]{0,120}(?:Chapter|client|prototype|SMART|artifact|deliverable|manuscript|benchmark)[^|]{0,120}/gi);
+  const collectedHints = artifactExamples.length > 0
+    ? artifactExamples
+    : (artifactHintMatches ? artifactHintMatches.slice(0, 3).map((s) => s.trim()).filter(Boolean) : []);
+  const artifactContext = collectedHints.length > 0
+    ? ` Template artifacts/context: ${collectedHints.join(" | ").slice(0, 500)}. Use these verifiable artifacts where applicable;`
+    : "";
   if (!isCapstone) {
-    // Non-capstone: use course-appropriate, quantifiable artifacts (e.g., IT 101: Python, binary, digital logic, lab exercises)
     const perLoop = artifactLoops.map((loop) => {
       const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
       const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
-      return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., lab exercise, machine problem, programming output, exam %, quiz %). Every indicator MUST contain a quantifier: digit+% or artifact noun like lab/exercise/program/project/output. Do NOT use capstone-specific terms (Chapter, client, prototype, SMART, manuscript) unless the course is explicitly capstone/thesis.`;
+      return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., lab exercise, machine problem, programming output, exam %, quiz %). Every indicator MUST contain a quantifier: digit+% or artifact noun like lab/exercise/program/project/output. Do NOT use deliverable terms absent from Course Title/Description or template locked content.`;
     }).join("\n");
-    return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., 100% lab exercises passed, machine problem score). Do NOT use Chapter/client/prototype/SMART unless course is capstone/thesis.\n- Example GOOD: "CI 2: Implements correct binary conversions and Python programs achieving 100% pass on lab exercises." BAD: "CI 2: Produces step-by-step algorithmic solutions without verification."`;
+    return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., 100% lab exercises passed, machine problem score). Use only terminology present in course data or template.${artifactContext ? "\n- Note:" + artifactContext : ""}\n- Example GOOD: "CI 2: Implements correct binary conversions and Python programs achieving 100% pass on lab exercises." BAD: "CI 2: Produces step-by-step algorithmic solutions without verification."`;
   }
-  const hintText = collectPromptHintText(structure, lockedFields);
-  const artifactHints = hintText.match(/[^|]{0,120}(?:Chapter|client|prototype|SMART|artifact|deliverable|manuscript|benchmark)[^|]{0,120}/gi);
-  const artifactContext = artifactHints && artifactHints.length > 0
-    ? ` Template artifacts/context: ${artifactHints.slice(0, 3).join(" | ").slice(0, 500)}. Use these verifiable artifacts where applicable;`
-    : "";
   const perLoop = artifactLoops.map((loop) => {
     const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
     const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
-    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable artifact with quantifier (e.g., Chapter 3-4, SMART 100%, bug-free %, client-validated, prototype %). Every indicator MUST contain at least one of: digit+%, "Chapter", "client", "prototype", "SMART", or artifact noun.`;
+    const exampleClause = collectedHints.length > 0
+      ? ` (e.g., ${collectedHints.slice(0,2).map((e) => `"${e.replace(/"/g,"'")}"`).join(", ")})`
+      : ` (derived from template deliverables — use only terms present in Course Title/Description or template)`;
+    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable artifact with quantifier${exampleClause}. Every indicator MUST contain a quantifier (digit+%) and reference a concrete artifact noun present in the template.`;
   }).join("\n");
   return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback when no template artifact is listed: anchor each indicator to a verifiable artifact with quantifier.${artifactContext}\n- Example GOOD: "CI 2: Produces bug-free algorithmic solutions validated against client requirements (Chapter 3-4, 100% SMART criteria met)." BAD: "CI 2: Produces step-by-step algorithmic solutions."`;
 }
@@ -273,20 +363,27 @@ function buildOutlineBlock(structure, mockCurriculum, extra = {}) {
   const courseTitle = extra.courseTitle ?? extra.title;
   const courseCode = extra.courseCode ?? extra.code;
   const courseDescription = extra.courseDescription ?? extra.description;
-  const isCapstone = isCapstoneCourse(courseTitle, courseCode, courseDescription);
+  const lockedFields = extra.lockedFields ?? null;
+  const isCapstone = isCapstoneContext(courseTitle, courseCode, courseDescription, structure, lockedFields);
   const loops = (structure?.loops ?? []);
   let outlineLoops = loops.filter(isOutlineLoop);
-  // Generic fallback: if no explicit outline loop but we have a time_frame loop with week-like fields, treat as outline
   if (outlineLoops.length === 0 && collectOutlineLoopFallback(loops)) {
     outlineLoops = loops.filter((l) => (l.fields ?? []).some((f) => /time_frame/i.test(String(f?.name ?? ""))));
   }
-  // If still none, but we have a weekly matrix (TLM) we still need outline coverage guidance via the weekly matrix's time field
   if (outlineLoops.length === 0) return "";
   const finalWeek = Number(mockCurriculum?.weeks) || Number(loops.find((l) => Number(l.source?.rowSpan))?.source?.rowSpan) || 18;
+  const templateExamples = extractOutlineExamples(structure, lockedFields, outlineLoops);
+  const exampleSnippet = templateExamples.length > 0
+    ? ` Template-derived deliverable examples: ${formatTemplateExamples(templateExamples)}. Mirror these quantifiers/milestones where applicable.`
+    : "";
   if (!isCapstone) {
-    return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include course-appropriate deliverable markers with quantifiers (e.g., "Midterm Project", "Final Project", "Machine Problem", "Laboratory Exercise", "100% lab exercises completed"). Use neutral terms like "Midterm/Final Project" or "machine problem" — do NOT use capstone-specific terms (Prototype %, Pre-Oral/Final Defense, Paper Publication, Capstone project, Chapter 1-5 client-validated) unless the course is explicitly capstone/thesis.\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4"). Summative rows in the final 4 weeks should use course-appropriate tokens (e.g., Final Project/Paper, Midterm Exam) rather than defense/publication.`;
+    return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include course-appropriate deliverable markers with quantifiers (e.g., "Midterm Project", "Final Project", "Machine Problem", "Laboratory Exercise", "100% lab exercises completed"). Use only terminology present in Course Title/Description or template locked content/outline rows — do NOT introduce milestone terms absent from those sources.${exampleSnippet}\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4"). Summative rows in the final 4 weeks should use course-appropriate tokens (e.g., Final Project/Paper, Midterm Exam) rather than terms absent from the sources.`;
   }
-  return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include % completion/deliverable markers with quantifiers: "80% System/Software Prototype", "100% Final System w/ IP Rights", "100% working output", etc.\n- Include summative milestones: "Pre-Oral Defense", "Final Oral Defense", "Final Defense", "Paper Publication (ACM Format)" within Weeks ${Math.max(1, finalWeek - 3)}-${finalWeek}.\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4") AND at least one summative token in the final 4 weeks (prototype % or defense/publication).`;
+  // Capstone: prefer template-derived strings; otherwise describe quantifiers generically without inventing terms
+  const capstoneDeliverableLine = templateExamples.length > 0
+    ? `- Include % completion/deliverable markers derived from template: ${formatTemplateExamples(templateExamples)}. Include summative milestones as they appear in the template locked content within Weeks ${Math.max(1, finalWeek - 3)}-${finalWeek}.`
+    : `- Include % completion/deliverable markers with quantifiers as exemplified by the template's own outline rows (use only terms present in Course Title/Description or template). Include summative milestones as they appear in Course Title/Description or template locked content within Weeks ${Math.max(1, finalWeek - 3)}-${finalWeek} — do not invent milestones absent from those sources.`;
+  return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n${capstoneDeliverableLine}\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4") AND at least one summative token in the final 4 weeks derived from the template or course data (not from a hardcoded list).`;
 }
 
 function getSystemPrompt({
@@ -472,10 +569,17 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const courseTitleForRubric = extra.courseTitle ?? extra.title;
   const courseCodeForRubric = extra.courseCode ?? extra.code;
   const courseDescForRubric = extra.courseDescription ?? extra.description;
-  const isCapstoneForRubric = isCapstoneCourse(courseTitleForRubric, courseCodeForRubric, courseDescForRubric);
-  const capstoneExample = " Example GOOD cell (20 words): \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated successfully.\"";
+  const isCapstoneForRubric = isCapstoneContext(courseTitleForRubric, courseCodeForRubric, courseDescForRubric, structure, lockedFields);
+  // Derive rubric example from template where possible; otherwise generic. Avoid hardcoding capstone terms when template/course data lacks them.
   const genericExample = " Example GOOD cell (20 words): \"18-20: All programs pass 100% of lab test cases and the final machine problem is submitted with complete documentation and correct outputs.\"";
-  const rubricExampleTail = isCapstoneForRubric ? capstoneExample : genericExample;
+  let rubricExampleTail = genericExample;
+  if (isCapstoneForRubric) {
+    const hintTextRubric = collectTemplateSignalText(structure, lockedFields);
+    const hasTemplatePrototype = /prototype|defense|chapter|manuscript/i.test(hintTextRubric);
+    rubricExampleTail = hasTemplatePrototype
+      ? " Example GOOD cell (20 words): \"18-20: All team members appeared ready and presentable; deliverable follows template-specified format with complete chapters and a client-validated prototype demonstrated successfully.\""
+      : genericExample;
+  }
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
@@ -483,7 +587,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). COUNT YOUR WORDS — each descriptor MUST be at least 15 words (15-30 words, target 18-22 for richness). Example GOOD cell (18 words): \"18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis.\"" + rubricExampleTail + " BAD (12 words — FAILS 15w floor): \"14-17: Submits documentation mostly complete with minor formatting errors and adequate explanations.\" BAD: \"18-20\" alone.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
-        "- Do NOT use capstone-specific terms (Capstone, Thesis, Pre-Oral/Final Defense, Chapter 1-5, client-validated prototype, Paper Publication) unless the course itself is explicitly a capstone/thesis course — use course-appropriate project terms instead.\n")
+        "- Do NOT use deliverable or milestone terms absent from Course Title/Description or template locked content — use only terminology grounded in those sources; introduce capstone-like milestones only when the course or template explicitly contains those terms.\n")
     : "";
 
   // WHY: single formula prevents contradictory weights across sections.
@@ -583,7 +687,7 @@ function getSyllabusPrompt({
       : "";
 
   const effectiveCourseCode = courseCode ?? mock_curriculum?.courseCode ?? "";
-  const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Do NOT use "Capstone", "Thesis", "Pre-Oral/Final Defense", "Prototype %", "Chapter 1-5 client-validated", or "Paper Publication" unless Course Title/Description explicitly contains those terms. Use course-appropriate project terms (e.g., "Midterm/Final Project", "machine problem", "lab exercise" for introductory courses; capstone-specific terms only for capstone/thesis courses).`;
+  const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Do NOT use deliverable, milestone, or artifact terms that are not present in the Course Title/Description or the template's locked content and outline rows. Use only terminology grounded in those sources — e.g., "Midterm/Final Project", "machine problem", "lab exercise" where appropriate; include prototype/defense/publication milestones only when the course or template explicitly contains those terms.`;
   return `Design an OBE syllabus for:
 
 Program: ${programNames}
@@ -651,7 +755,7 @@ function getRevisionPrompt({
       : "";
 
   const effectiveCourseCodeRev = courseCode ?? mock_curriculum?.courseCode ?? "";
-  const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Do NOT use "Capstone", "Thesis", "Pre-Oral/Final Defense", "Prototype %", "Chapter 1-5 client-validated", or "Paper Publication" unless Course Title/Description explicitly contains those terms. Use course-appropriate project terms (e.g., "Midterm/Final Project", "machine problem", "lab exercise" for introductory courses; capstone-specific terms only for capstone/thesis courses).`;
+  const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Do NOT use deliverable, milestone, or artifact terms that are not present in the Course Title/Description or the template's locked content and outline rows. Use only terminology grounded in those sources — e.g., "Midterm/Final Project", "machine problem", "lab exercise" where appropriate; include prototype/defense/publication milestones only when the course or template explicitly contains those terms.`;
   return `REVISE (not regenerate) an OBE syllabus for:
 
 Program: ${programNames}
