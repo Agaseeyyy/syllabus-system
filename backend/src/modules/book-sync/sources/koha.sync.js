@@ -48,41 +48,42 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
 
       let pageNewBooksCount = 0;
 
-      for (const raw of filtered) {
-        try {
-          const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
-
-          // Fast DB pre-check: If book already exists with full description, skip MARC HTTP request
-          const existing = await findExistingBook(raw);
-          const hasFullDescription = existing?.description && existing.description.length > 50;
-
-          if (!hasFullDescription && biblioId) {
-            try {
-              const detail = await source.getBiblioMarc(biblioId);
-              if (detail) {
-                if (detail.description && !raw.description) raw.description = detail.description;
-                if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
-                if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
-                if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
-                if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
-                if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
-                if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
-              }
-            } catch (_) {}
+      let _idx = 0;
+      async function _processOne() {
+        while (_idx < filtered.length) {
+          const raw = filtered[_idx++];
+          try {
+            const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
+            const existing = await findExistingBook(raw);
+            const hasFullDescription = existing?.description && existing.description.length > 50;
+            if (!hasFullDescription && biblioId) {
+              try {
+                const detail = await source.getBiblioMarc(biblioId);
+                if (detail) {
+                  if (detail.description && !raw.description) raw.description = detail.description;
+                  if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
+                  if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
+                  if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
+                  if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
+                  if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
+                  if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
+                }
+              } catch (_) {}
+            }
+            const { created: isNew } = await upsertBook(raw);
+            if (isNew) {
+              created += 1;
+              pageNewBooksCount += 1;
+            } else {
+              updated += 1;
+            }
+            books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
+          } catch {
+            failed += 1;
           }
-
-          const { created: isNew } = await upsertBook(raw);
-          if (isNew) {
-            created += 1;
-            pageNewBooksCount += 1;
-          } else {
-            updated += 1;
-          }
-          books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
-        } catch {
-          failed += 1;
         }
       }
+      await Promise.all(Array.from({ length: Math.min(8, filtered.length) }, () => _processOne()));
 
       if (batch.books.length < perPage) break;
 
