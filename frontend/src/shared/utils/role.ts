@@ -6,6 +6,8 @@ export function hasRole(userRole: string | null | undefined, ...allowed: Role[])
 
 export function redirectByRole(role: string | null | undefined): string {
   switch (role) {
+    case ROLES.ADMIN:
+      return "/admin/dashboard";
     case ROLES.STAFF:
       return "/dean-staff/dashboard";
     case ROLES.PC:

@@ -7,7 +7,7 @@ const router = Router();
 
 router
   .route("/")
-  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), settingsController.getSettings)
-  .patch(requireRole(ROLES.STAFF), settingsController.updateSettings);
+  .get(requireRole(ROLES.ADMIN, ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), settingsController.getSettings)
+  .patch(requireRole(ROLES.ADMIN, ROLES.STAFF), settingsController.updateSettings);
 
 module.exports = router;

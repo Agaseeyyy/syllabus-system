@@ -192,6 +192,27 @@ export default defineConfig([
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'users' } } },
               },
             },
+            {
+              // Settings/users controllers record system audit entries via the
+              // admin module's audit service.
+              from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'users' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } } },
+              },
+            },
+            {
+              // Admin book-sync management composes the book-sync service.
+              from: { element: { type: 'module', captured: { moduleName: 'admin' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-sync' } } },
+              },
+            },
           ],
         },
       ],

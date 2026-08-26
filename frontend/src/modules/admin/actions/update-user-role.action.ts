@@ -1,0 +1,36 @@
+"use server";
+
+import { headers } from "next/headers";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { requireUser } from "@/shared/lib/auth/require-user";
+
+export type UpdateUserRoleResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function updateUserRole(userId: string, role: string): Promise<UpdateUserRoleResult> {
+  const user = await requireUser();
+  if (user.user.role !== "ADMIN") {
+    return { ok: false, error: "Only admins can change roles" };
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/users/${userId}/role`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify({ role }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data.error || `Failed to update role (${res.status})` };
+    }
+
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}

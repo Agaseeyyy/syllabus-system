@@ -61,9 +61,39 @@ model User {
   createdSyllabi              Syllabus[]         @relation("SyllabusCreator")
   assignedSyllabi             Syllabus[]         @relation("SyllabusInstructors")
   activityLogs                ActivityLogs[]     @relation("ActorActivityLogs")
+  auditLogs                   AuditLog[]         @relation("ActorAuditLogs")
 
   @@unique([email])
   @@map("user")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@map("audit_log")
+}
+
+model AiConfig {
+  id        String   @id @default("default")
+  provider  String?
+  model     String?
+  baseUrl   String?
+  apiKey    String?
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_config")
 }
 
 // Models

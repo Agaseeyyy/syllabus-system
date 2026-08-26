@@ -1,0 +1,41 @@
+"use server";
+
+import { headers } from "next/headers";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { requireUser } from "@/shared/lib/auth/require-user";
+
+export type TriggerBookSyncInput = {
+  sourceTypes?: string[];
+  skipEnrichment?: boolean;
+};
+
+export type TriggerBookSyncResult =
+  | { ok: true; message: string }
+  | { ok: false; error: string };
+
+export async function triggerBookSync(input: TriggerBookSyncInput): Promise<TriggerBookSyncResult> {
+  const user = await requireUser();
+  if (user.user.role !== "ADMIN") {
+    return { ok: false, error: "Only admins can trigger book sync" };
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/trigger`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify(input),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.error || `Failed to trigger sync (${res.status})` };
+    }
+
+    return { ok: true, message: json.message ?? "Sync started" };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
