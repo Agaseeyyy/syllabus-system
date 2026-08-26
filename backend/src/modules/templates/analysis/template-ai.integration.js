@@ -24,6 +24,15 @@ async function analyzeTemplateStructure(semanticStructure) {
       maxTokens: 4000,
       maxRetries: 2,
       abortSignal: AbortSignal.timeout(60_000),
+      providerOptions: {
+        openai: {
+          extra_body: {
+            thinking: {
+              type: "disabled",
+            },
+          },
+        },
+      }
     });
 
     const raw = (result.text || "").trim();
