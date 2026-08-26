@@ -29,6 +29,13 @@ const {
   getLoopArrayBounds,
 } = require("../templates/utils/ai-template-schema");
 const { poAnchorText } = require("../templates/structure/program-outcomes");
+const {
+  isPoAnchoredLoop: isStructuralPoAnchoredLoop,
+  isAnchorBasedLoop: isStructuralAnchorBasedLoop,
+  findAnchorField: findStructuralAnchorField,
+  snapshotLooksLikePo: snapshotLooksLikePoGeneric,
+  hasMatrixMetadata,
+} = require("../templates/structure/anchor-detection");
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../shared/lib/db");
 const { Prisma } = require("../../shared/lib/db/generated/prisma");
@@ -355,28 +362,20 @@ function deriveCreationAnchors(
   let pinnedAny = false;
 
   for (const loop of structure?.loops ?? []) {
-    const isPoAnchoredEarly =
-      /program.?outcome/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`) ||
-      (loop?.fields ?? []).some((f) =>
-        /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-      );
+    // Structural detection: sample both lockedFields snapshot and draft contents rows for PO-like values
+    const snapshotForDetection =
+      resolvedLockedFields[loop?.name] ??
+      (Array.isArray(contents?.[loop.name]) ? contents[loop.name] : null);
+    const isPoAnchoredEarly = isStructuralPoAnchoredLoop(loop, snapshotForDetection);
     // PO-anchored loops (e.g. program_outcomes with rowSpan 12) must be pinned
     // even when fully locked (no editable fields) — otherwise 7 stale empties remain.
     if (!isPoAnchoredEarly) {
       if (isLoopFullyLocked(loop, new Set([loop?.name]))) continue;
       if (!editableLoopFields(loop).length) continue;
     } else if (!editableLoopFields(loop).length) {
-      // Fully locked PO-anchored: pin row count to selected PO count
+      // Fully locked anchor-based: pin row count to selected PO count
       if (anchoredPOCount > 0) {
-        // Find anchor field (prefer locked outcome, fallback to any outcome)
-        const poAnchorField =
-          (loop.fields ?? []).find(
-            (f) => f && f.locked && /^outcome|program.?outcome/i.test(`${f.name ?? ""} ${f.label ?? ""}`),
-          ) ||
-          (loop.fields ?? []).find((f) =>
-            /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-          ) ||
-          (loop.fields ?? [])[0];
+        const poAnchorField = findStructuralAnchorField(loop) || (loop.fields ?? [])[0];
         if (poAnchorField) {
           const snapshot = resolvedLockedFields[loop?.name];
           const hasSnapshot = Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;
@@ -401,12 +400,8 @@ function deriveCreationAnchors(
     const snapshot = resolvedLockedFields[loop?.name];
     const hasSnapshot =
       Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;
-    const anchorFields = (loop.fields ?? []).filter(
-      (field) =>
-        field &&
-        field.locked &&
-        /^outcome|program.?outcome/i.test(`${field.name ?? ""} ${field.label ?? ""}`),
-    );
+    // Generic anchor: any locked field serves as anchor (name-agnostic)
+    const anchorFields = (loop.fields ?? []).filter((field) => field && field.locked);
 
     // Per-row anchors: prefer rows already seeded in the draft contents; skip
     // all-empty/wiped rows instead of anchoring to blank cells. When contents
@@ -487,10 +482,16 @@ function resolveAnchoredPoCount(structure, contents, selectedPOs) {
     .filter(Boolean);
   if (lines.length > 0) return lines.length;
   for (const loop of structure?.loops ?? []) {
-    if (!isOutcomeBearingLoop(loop)) continue;
-    const anchorField = (loop.fields ?? []).find((f) =>
-      /^outcome|program.?outcome|objective/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-    );
+    const snapshotRows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : null;
+    // Prefer structural anchor-based detection; fall back to outcome-bearing for legacy alignment matrices
+    const isAnchored =
+      isStructuralPoAnchoredLoop(loop, snapshotRows) || isOutcomeBearingLoop(loop);
+    if (!isAnchored) continue;
+    const anchorField =
+      findStructuralAnchorField(loop) ||
+      (loop.fields ?? []).find((f) =>
+        /^outcome|program.?outcome|objective/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+      );
     if (!anchorField) continue;
     const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
     const filled = rows.filter(

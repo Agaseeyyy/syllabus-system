@@ -15,6 +15,7 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
+import { isPoAnchoredLoop as isStructuralPoAnchoredLoop } from "@/modules/syllabus/utils/anchor-detection";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 const COURSE_METADATA_FIELDS = new Set([
@@ -231,14 +232,12 @@ export function getEditableSections(
       if (fields.length === 0) return [];
 
       const fieldNames = fields.map((field) => field.name);
-      // PO-anchored detection (structural, no hardcoded names): loop name/label
-      // contains program.?outcome/alignment OR any field is an outcome anchor.
-      // These loops are row-pinned to selected PO count, not to template rowSpan.
+      // Structural anchor-based detection: locked + unlocked (+ matrix/PO-snapshot/name fallback)
+      // Row-pinned to selected PO count, not to template rowSpan.
+      // Unlocked alignment matrices (no locked field) stay pinned via generic alignment fallback.
       const isPoAnchoredLoop =
-        /program.?outcome|alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`) ||
-        (loop.fields ?? []).some((f) =>
-          /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-        );
+        isStructuralPoAnchoredLoop(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop) ||
+        /alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`);
       const rowSpan = (loop.source as { rowSpan?: number } | undefined)?.rowSpan;
 
       return [

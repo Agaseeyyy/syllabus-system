@@ -41,12 +41,21 @@ function formatProgramOutcomesHtml(selectedProgramOutcomes) {
 }
 
 const { getEditableContentFields } = require("./field-helpers");
+const {
+  PO_ANCHOR_VALUE_PATTERN,
+  PO_LOOP_NAME_PATTERN,
+  OUTCOME_ANCHOR_FIELD_PATTERN,
+  isPoAnchoredLoop: isStructuralPoAnchoredLoop,
+  isAnchorBasedLoop,
+  findAnchorField,
+  snapshotLooksLikePo,
+  hasMatrixMetadata,
+} = require("./anchor-detection");
 
 const PO_CONTENT_PATTERN = /<strong>\s*PO\s*\d+/i;
-// Structural naming convention only (never course-specific names): a locked
-// matrix column whose name/label identifies a program-outcome anchor column.
-const OUTCOME_ANCHOR_FIELD_PATTERN = /^outcome|program.?outcome/i;
-const PO_LOOP_NAME_PATTERN = /program.?outcome/i;
+// Re-export patterns for backward compat (legacy imports may rely on them)
+const _OUTCOME_ANCHOR_FIELD_PATTERN = OUTCOME_ANCHOR_FIELD_PATTERN;
+const _PO_LOOP_NAME_PATTERN = PO_LOOP_NAME_PATTERN;
 
 function poAnchorText(po, index) {
   const text =
@@ -75,33 +84,26 @@ function isPartiallyLockedLoop(loop) {
 }
 
 function findOutcomeAnchorField(loop) {
-  return (loop?.fields ?? []).find(
-    (field) =>
-      field &&
-      field.locked &&
-      OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
-  );
+  return findAnchorField(loop) && (loop?.fields ?? []).find((f) => f && f.locked && f.name === findAnchorField(loop)?.name)
+    ? findAnchorField(loop)
+    : (loop?.fields ?? []).find(
+        (field) =>
+          field &&
+          field.locked &&
+          OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
+      ) || findAnchorField(loop);
 }
 
-function isPoAnchoredLoop(loop) {
-  const nameLabel = `${loop?.name ?? ""} ${loop?.label ?? ""}`;
-  if (PO_LOOP_NAME_PATTERN.test(nameLabel)) return true;
-  return (loop?.fields ?? []).some(
-    (field) =>
-      field &&
-      OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
-  );
+function isPoAnchoredLoop(loop, snapshotRows) {
+  // Structural, name-agnostic: locked + unlocked + (matrix metadata OR PO-like snapshot OR name fallback)
+  // snapshotRows may be contents[loop.name] or lockedFields[loop.name]
+  if (isStructuralPoAnchoredLoop(loop, snapshotRows)) return true;
+  // Fallback when snapshot not provided: also check contents-style PO pattern via PO_CONTENT_PATTERN
+  return false;
 }
 
 function findPoAnchorField(loop) {
-  return (
-    findOutcomeAnchorField(loop) ||
-    (loop?.fields ?? []).find(
-      (field) =>
-        field &&
-        OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
-    )
-  );
+  return findAnchorField(loop);
 }
 
 // Creation-aware anchoring: exactly one row per selected program outcome, the
@@ -142,13 +144,18 @@ function prefillSelectedProgramOutcomesInContents(
     const fields = loop.fields ?? [];
     if (!fields.length) continue;
 
+    // Structural detection: anchor-based loop = locked + unlocked (+ matrix/PO-snapshot/fallback)
+    // For prefill, sample existing contents rows as snapshot so custom-named matrices with PO-like
+    // locked values (e.g. custom_matrix_1) are detected without hardcoded name.
+    const snapshotRows = Array.isArray(contents[loop.name])
+      ? contents[loop.name]
+      : Array.isArray(next[loop.name])
+        ? next[loop.name]
+        : null;
     // PO-anchored structures (program_outcomes loop/variable and alignment
     // matrices) pin each row to exactly one selected PO — replace template-
     // default rows with N anchored rows, regardless of lock type.
-    // Structural detection: loop name/label contains program.?outcome OR has an
-    // outcome field. Fully locked loops (e.g. program_outcomes with rowSpan 12)
-    // must also be trimmed to selected count.
-    if (isPoAnchoredLoop(loop)) {
+    if (isPoAnchoredLoop(loop, snapshotRows)) {
       const anchorField =
         findPoAnchorField(loop) || fields.find((field) => field && field.name);
       if (anchorField) {
@@ -161,10 +168,12 @@ function prefillSelectedProgramOutcomesInContents(
       }
     }
 
-    // Legacy fallback: partially locked outcome-anchored matrices
+    // Legacy fallback: partially locked outcome-anchored matrices (name-agnostic via findAnchorField)
     const anchorField =
       isPartiallyLockedLoop(loop) && findOutcomeAnchorField(loop);
-    if (anchorField) {
+    // Only treat as fallback if not already handled; isPoAnchoredLoop already covers structural case,
+    // but keep for backward compat when snapshot not yet PO-like yet loop is structurally anchored.
+    if (anchorField && isAnchorBasedLoop(loop, snapshotRows)) {
       next[loop.name] = buildAnchoredRows(
         loop,
         anchorField,
@@ -193,4 +202,11 @@ function prefillSelectedProgramOutcomesInContents(
 module.exports = {
   prefillSelectedProgramOutcomesInContents,
   poAnchorText,
+  isPoAnchoredLoop,
+  findPoAnchorField,
+  isPartiallyLockedLoop,
+  findOutcomeAnchorField,
+  PO_LOOP_NAME_PATTERN,
+  OUTCOME_ANCHOR_FIELD_PATTERN,
+  PO_ANCHOR_VALUE_PATTERN,
 };

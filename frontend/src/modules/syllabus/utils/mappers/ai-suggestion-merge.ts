@@ -22,6 +22,11 @@ import {
   existingHasContent,
   incomingHasContent,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+import {
+  isPoAnchoredLoop as isStructuralPoAnchoredLoop,
+  snapshotLooksLikePo,
+  hasMatrixMetadata,
+} from "@/modules/syllabus/utils/anchor-detection";
 
 /**
  * Protected keys are the names snapshotted in template.lockedFields.
@@ -68,15 +73,21 @@ function overlayPartiallyLockedLoop(
     .map((f) => f?.name)
     .filter((name): name is string => Boolean(name) && !editableNames.has(name));
 
-  // PO-anchored trimming: cap base to expected selected count so 7 trailing
-  // empties from stale 12-row drafts are not carried forward. Structural
-  // detection: loop name/label contains program.?outcome/alignment OR has an
-  // outcome field. Snapshot length is the authoritative trimmed count.
+  // Structural anchor-based trimming: cap base to expected selected count so 7 trailing
+  // empties from stale 12-row drafts are not carried forward. Detection is name-agnostic:
+  // locked + unlocked + (matrix metadata / PO-like snapshot / name fallback). Snapshot length
+  // is the authoritative trimmed count.
+  // Sample both staticRows (lockedFields snapshot) and baseRows for PO-like values.
+  const snapshotForDetection = (snapshotRows.length > 0 ? snapshotRows : rawBaseRows) as unknown[];
+  const structuralAnchored =
+    isStructuralPoAnchoredLoop(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop, snapshotForDetection) ||
+    snapshotLooksLikePo(snapshotRows) ||
+    snapshotLooksLikePo(rawBaseRows) ||
+    hasMatrixMetadata(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop);
+  // Keep alignment fallback for unlocked matrices (no locked field)
   const isPoAnchored =
-    /program.?outcome|alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`) ||
-    (loop.fields ?? []).some((f) =>
-      /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
-    );
+    structuralAnchored ||
+    /alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`);
   let baseRows = rawBaseRows;
   if (isPoAnchored) {
     const snapshotLen = snapshotRows.length;
