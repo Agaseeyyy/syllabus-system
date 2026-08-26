@@ -11,7 +11,7 @@ const { enrichBooksWithSearch } = require("./enrichment/searchEnrichment");
 const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/contentIngestion");
 const { backfillEmbeddings } = require("./embeddings/embeddingBackfill");
 
-async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {} } = {}) {
+async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {}, onPhase } = {}) {
   await purgeStaleBooks();
 
   let finalQueries = queries;
@@ -78,11 +78,19 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
     return { syncResults: results, skippedEnrichment: true };
   }
 
+  // selective enrichment: only enrich books for the sources that were synced
+  const enrichFilter = sourceTypes;
+  if (onPhase) await onPhase("descriptions");
   const descResult = await backfillDescriptions({ batchSize: 50 });
+  if (onPhase) await onPhase("search-enrichment");
   const searchResult = await enrichBooksWithSearch({ batchSize: 20, allowedTags: enrichFilter });
+  if (onPhase) await onPhase("rechunk");
   const rechunkResult = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags: enrichFilter });
+  if (onPhase) await onPhase("embeddings");
   const embeddingResult = await backfillEmbeddings({ batchSize: 50, allowedTags: enrichFilter });
+  if (onPhase) await onPhase("content-ingestion");
   const contentResult = await ingestContentForBooks({ batchSize: 10, allowedTags: enrichFilter });
+  if (onPhase) await onPhase(null);
 
   return { syncResults: results, descResult, searchResult, rechunkResult, embeddingResult, contentResult };
 }
