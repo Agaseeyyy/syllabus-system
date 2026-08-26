@@ -232,7 +232,7 @@ function buildRubricProseBlock(structure) {
         (l) => isAiEnabledLoop(l) && /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
       ));
   if (!hasRubricSignal) return "";
-  return `\nRUBRIC PROSE FENCE (STRICT):\n- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands (e.g., 18-20 / 14-17 / 10-13 / 0-9).\n- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Example: "18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated." BAD: "18-20" alone.\n- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.`;
+  return `\nRUBRIC PROSE FENCE (STRICT):\n- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands (e.g., 18-20 / 14-17 / 10-13 / 0-9).\n- In addition to numbers, EVERY band cell MUST contain a 12-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Target 18-22 words for richness. Example (20 words): "18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated successfully." BAD: "18-20" alone.\n- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.`;
 }
 
 function isOutlineLoop(loop) {
@@ -431,7 +431,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
 
   // Rubric rule: when an enabled variable or loop's label/promptHint signals an
   // assessment-measures/rubric section, require named rubrics per summative task
-  // with prose descriptors (15-30 words per band).
+  // with prose descriptors (12-30 words per band, target 18-22).
   const hasRubricSignal =
     ((structure.variables ?? []).some(
       (v) =>
@@ -447,7 +447,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
         "- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands per performance level: Excellent (highest band, max..min points), then Good, Satisfactory, Needs Improvement \u2014 highest band first, explicit numeric ranges in every cell (e.g. 18-20 / 14-17 / 10-13 / 0-9).\n" +
-        "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Example GOOD cell: \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated.\" BAD: \"18-20\" alone. Each scale point: 15-30 word observable behavior sentence.\n" +
+        "- In addition to numbers, EVERY band cell MUST contain a 12-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Target 18-22 words for richness. Example GOOD cell (20 words): \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated successfully.\" BAD: \"18-20\" alone. Each scale point: 12-30 words (aim 18-22) observable behavior sentence.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n")
     : "";

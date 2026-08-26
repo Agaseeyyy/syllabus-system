@@ -447,8 +447,11 @@ function findRubricProseDefects(parsedResult, structure = null) {
     for (const raw of vals) {
       const text = stripHtml(raw);
       // Filter to rubric-like bands (max >=9) to avoid matching chapter ranges like "1-5"
+      // and exclude Week ranges like "Weeks 10-11" (false positive for rubric bands)
       const allMatches = [...text.matchAll(bandRe)];
       const rubricMatches = allMatches.filter((m) => {
+        const pre = text.slice(Math.max(0, m.index - 6), m.index);
+        if (/Weeks?\s*$/i.test(pre)) return false;
         const token = m[0];
         const nums = token.split(/\s*-\s*/).map((n) => Number(n.trim()));
         if (nums.length !== 2 || nums.some((n) => Number.isNaN(n))) return false;
@@ -464,13 +467,13 @@ function findRubricProseDefects(parsedResult, structure = null) {
         const cleaned = descriptor.replace(/^[:\-\s]+/, "");
         const words = cleaned.split(/\s+/).filter(Boolean);
         const wordCount = words.filter((w) => !/^\d/.test(w) && w.length > 1).length;
-        if (wordCount > 0 && wordCount < 15) badCells++;
+        if (wordCount > 0 && wordCount < 12) badCells++;
         if (wordCount === 0) badCells++;
       }
       if (badCells === 0) {
         const totalWords = text.replace(bandRe, " ").split(/\s+/).filter((w) => w && !/^\d/.test(w) && w.length > 1).length;
         const avg = totalWords / rubricMatches.length;
-        if (avg < 15) badCells = rubricMatches.length;
+        if (avg < 12) badCells = rubricMatches.length;
       }
       if (badCells > 0) {
         defects.push({ key, bands: rubricMatches.length, badCells, sample: text.slice(0, 180) });
