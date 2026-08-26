@@ -1,3 +1,5 @@
+const { getNextUserAgent } = require("./rotating-ua");
+
 const KOHA_PUBLIC_ITEMS_PATH = "/api/v1/public/items";
 const KOHA_PUBLIC_BIBLIO_PATH = "/api/v1/public/biblios";
 const KOHA_DETAIL_PATH = "/cgi-bin/koha/opac-detail.pl";
@@ -37,7 +39,7 @@ function parseAuthors(raw) {
 
 function createKohaSource({ baseUrl, userAgent } = {}) {
   const base = (baseUrl || "https://library.cspc.edu.ph").replace(/\/$/, "");
-  const ua = userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  const getUa = () => userAgent || getNextUserAgent();
 
   async function getBiblioMarc(biblioId) {
     if (!biblioId) return null;
@@ -47,7 +49,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     try {
       const response = await fetch(url, {
         headers: {
-          "User-Agent": ua,
+          "User-Agent": getUa(),
           Accept: "application/marc-in-json",
         },
         signal: AbortSignal.timeout(15000),
@@ -170,7 +172,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     const url = `${base}${KOHA_PUBLIC_ITEMS_PATH}?${params.toString()}`;
     const response = await fetch(url, {
       headers: {
-        "User-Agent": ua,
+        "User-Agent": getUa(),
         "x-koha-embed": "biblio,+strings",
       },
       signal: AbortSignal.timeout(20000),

@@ -6,7 +6,7 @@ let lastRequestTime = 0;
 function buildHeaders() {
   return {
     Accept: "application/json",
-    "User-Agent": `SyllabusSystem/1.0 (mailto:${POLITE_EMAIL})`,
+    "User-Agent": getNextUserAgent(),
   };
 }
 
