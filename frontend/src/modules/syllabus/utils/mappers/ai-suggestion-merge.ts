@@ -60,13 +60,40 @@ function overlayPartiallyLockedLoop(
     ? (staticRows as SyllabusLoopRow[])
     : [];
 
-  const baseRows = Array.isArray(contents[key])
+  const rawBaseRows = Array.isArray(contents[key])
     ? (contents[key] as SyllabusLoopRow[])
     : [];
   const editableNames = new Set(editableFields.map((f) => f.name));
   const lockedFieldNames = (loop.fields ?? [])
     .map((f) => f?.name)
     .filter((name): name is string => Boolean(name) && !editableNames.has(name));
+
+  // PO-anchored trimming: cap base to expected selected count so 7 trailing
+  // empties from stale 12-row drafts are not carried forward. Structural
+  // detection: loop name/label contains program.?outcome/alignment OR has an
+  // outcome field. Snapshot length is the authoritative trimmed count.
+  const isPoAnchored =
+    /program.?outcome|alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`) ||
+    (loop.fields ?? []).some((f) =>
+      /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+    );
+  let baseRows = rawBaseRows;
+  if (isPoAnchored) {
+    const snapshotLen = snapshotRows.length;
+    if (snapshotLen > 0 && rawBaseRows.length > snapshotLen) {
+      // Trim stale trailing empties (legacy 12-row draft now pinned to 5)
+      baseRows = rawBaseRows.slice(0, snapshotLen);
+    } else if (snapshotLen === 0 && rawBaseRows.length > normalizedIncoming.length) {
+      // No snapshot: trim trailing rows whose locked anchor is empty
+      const trimmed = rawBaseRows.filter((row) =>
+        lockedFieldNames.some((name) => String(row[name] ?? "").trim() !== ""),
+      );
+      if (trimmed.length > 0 && trimmed.length < rawBaseRows.length) {
+        baseRows = rawBaseRows.slice(0, trimmed.length);
+      }
+    }
+  }
+
   const rows: SyllabusLoopRow[] = baseRows.map((baseRow, i) => {
     const merged: SyllabusLoopRow = { ...baseRow };
     // Wiped-anchor repair: legacy drafts can hold empty locked cells within
@@ -104,6 +131,10 @@ function overlayPartiallyLockedLoop(
     }
     return merged;
   });
+  // PO-anchored loops must not be extended beyond the trimmed anchor count
+  // (selected PO count). Incoming rows beyond base are dropped to avoid
+  // re-introducing the stale 7-row tail.
+  if (isPoAnchored) return rows;
   for (let i = baseRows.length; i < normalizedIncoming.length; i++) {
     // No seeded base row: start from the static snapshot row (locked cells
     // keep their anchor values) and fill unlocked cells from the suggestion.

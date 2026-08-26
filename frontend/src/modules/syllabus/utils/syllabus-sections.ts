@@ -231,6 +231,15 @@ export function getEditableSections(
       if (fields.length === 0) return [];
 
       const fieldNames = fields.map((field) => field.name);
+      // PO-anchored detection (structural, no hardcoded names): loop name/label
+      // contains program.?outcome/alignment OR any field is an outcome anchor.
+      // These loops are row-pinned to selected PO count, not to template rowSpan.
+      const isPoAnchoredLoop =
+        /program.?outcome|alignment/i.test(`${loop.name ?? ""} ${loop.label ?? ""}`) ||
+        (loop.fields ?? []).some((f) =>
+          /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+        );
+      const rowSpan = (loop.source as { rowSpan?: number } | undefined)?.rowSpan;
 
       return [
         {
@@ -241,12 +250,16 @@ export function getEditableSections(
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
-          // Template-declared row span (e.g. split CAM halves) takes precedence
-          minLength: (loop.source as { rowSpan?: number } | undefined)?.rowSpan ?? MIN_LOOP_LENGTHS[loop.name],
-          maxLength: (loop.source as { rowSpan?: number } | undefined)?.rowSpan ?? MAX_LOOP_LENGTHS[loop.name],
-          hideAddRow:
-            isCurriculumPoCoMatrixLoop(loop.name, fieldNames) ||
-            (loop.source as { rowSpan?: number } | undefined)?.rowSpan !== undefined,
+          // Template-declared rowSpan is exact for generic loops, but PO-anchored
+          // loops (program_outcomes, constructive_alignment_matrix) are pinned to
+          // the selected PO count — use flexible bounds so 7 trailing empties are
+          // not forced and can be deleted.
+          minLength: isPoAnchoredLoop ? (MIN_LOOP_LENGTHS[loop.name] ?? 1) : (rowSpan ?? MIN_LOOP_LENGTHS[loop.name]),
+          maxLength: isPoAnchoredLoop ? (MAX_LOOP_LENGTHS[loop.name] ?? 12) : (rowSpan ?? MAX_LOOP_LENGTHS[loop.name]),
+          hideAddRow: isPoAnchoredLoop
+            ? false
+            : isCurriculumPoCoMatrixLoop(loop.name, fieldNames) ||
+              rowSpan !== undefined,
           aiConfig: loop.aiConfig,
         },
       ];

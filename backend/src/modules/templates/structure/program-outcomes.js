@@ -46,6 +46,7 @@ const PO_CONTENT_PATTERN = /<strong>\s*PO\s*\d+/i;
 // Structural naming convention only (never course-specific names): a locked
 // matrix column whose name/label identifies a program-outcome anchor column.
 const OUTCOME_ANCHOR_FIELD_PATTERN = /^outcome|program.?outcome/i;
+const PO_LOOP_NAME_PATTERN = /program.?outcome/i;
 
 function poAnchorText(po, index) {
   const text =
@@ -79,6 +80,27 @@ function findOutcomeAnchorField(loop) {
       field &&
       field.locked &&
       OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
+  );
+}
+
+function isPoAnchoredLoop(loop) {
+  const nameLabel = `${loop?.name ?? ""} ${loop?.label ?? ""}`;
+  if (PO_LOOP_NAME_PATTERN.test(nameLabel)) return true;
+  return (loop?.fields ?? []).some(
+    (field) =>
+      field &&
+      OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
+  );
+}
+
+function findPoAnchorField(loop) {
+  return (
+    findOutcomeAnchorField(loop) ||
+    (loop?.fields ?? []).find(
+      (field) =>
+        field &&
+        OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
+    )
   );
 }
 
@@ -120,8 +142,26 @@ function prefillSelectedProgramOutcomesInContents(
     const fields = loop.fields ?? [];
     if (!fields.length) continue;
 
-    // Partially locked outcome-anchored matrices pin each row to exactly one
-    // selected PO — replace template-default rows with N anchored rows.
+    // PO-anchored structures (program_outcomes loop/variable and alignment
+    // matrices) pin each row to exactly one selected PO — replace template-
+    // default rows with N anchored rows, regardless of lock type.
+    // Structural detection: loop name/label contains program.?outcome OR has an
+    // outcome field. Fully locked loops (e.g. program_outcomes with rowSpan 12)
+    // must also be trimmed to selected count.
+    if (isPoAnchoredLoop(loop)) {
+      const anchorField =
+        findPoAnchorField(loop) || fields.find((field) => field && field.name);
+      if (anchorField) {
+        next[loop.name] = buildAnchoredRows(
+          loop,
+          anchorField,
+          selectedProgramOutcomes,
+        );
+        continue;
+      }
+    }
+
+    // Legacy fallback: partially locked outcome-anchored matrices
     const anchorField =
       isPartiallyLockedLoop(loop) && findOutcomeAnchorField(loop);
     if (anchorField) {

@@ -355,8 +355,49 @@ function deriveCreationAnchors(
   let pinnedAny = false;
 
   for (const loop of structure?.loops ?? []) {
-    if (isLoopFullyLocked(loop, new Set([loop?.name]))) continue;
-    if (!editableLoopFields(loop).length) continue;
+    const isPoAnchoredEarly =
+      /program.?outcome/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`) ||
+      (loop?.fields ?? []).some((f) =>
+        /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+      );
+    // PO-anchored loops (e.g. program_outcomes with rowSpan 12) must be pinned
+    // even when fully locked (no editable fields) — otherwise 7 stale empties remain.
+    if (!isPoAnchoredEarly) {
+      if (isLoopFullyLocked(loop, new Set([loop?.name]))) continue;
+      if (!editableLoopFields(loop).length) continue;
+    } else if (!editableLoopFields(loop).length) {
+      // Fully locked PO-anchored: pin row count to selected PO count
+      if (anchoredPOCount > 0) {
+        // Find anchor field (prefer locked outcome, fallback to any outcome)
+        const poAnchorField =
+          (loop.fields ?? []).find(
+            (f) => f && f.locked && /^outcome|program.?outcome/i.test(`${f.name ?? ""} ${f.label ?? ""}`),
+          ) ||
+          (loop.fields ?? []).find((f) =>
+            /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+          ) ||
+          (loop.fields ?? [])[0];
+        if (poAnchorField) {
+          const snapshot = resolvedLockedFields[loop?.name];
+          const hasSnapshot = Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;
+          if (hasSnapshot) {
+            // Trim snapshot to selected count if needed
+            if (snapshot.length !== anchoredPOCount) {
+              resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({
+                [poAnchorField.name]: poAnchorText(po, index),
+              }));
+            }
+          } else {
+            resolvedLockedFields[loop.name] = selectedPOs.map((po, index) => ({
+              [poAnchorField.name]: poAnchorText(po, index),
+            }));
+          }
+          expectedLoopRowCounts[loop.name] = anchoredPOCount;
+          pinnedAny = true;
+        }
+      }
+      continue;
+    }
     const snapshot = resolvedLockedFields[loop?.name];
     const hasSnapshot =
       Array.isArray(snapshot) && snapshot.length > 0 ? snapshot : null;

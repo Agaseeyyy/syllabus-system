@@ -57,16 +57,32 @@ function getLoopArrayBounds(loop, options = {}) {
   // for loops that should be pinned, so any positive entry here is exact.
   // rowSpan and config bounds are ignored for pinned loops.
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
-  if (
-    Number.isInteger(expectedCount) &&
-    expectedCount > 0 &&
-    editableLoopFields(loop).length > 0
-  ) {
-    return { minItems: expectedCount, maxItems: expectedCount };
+  if (Number.isInteger(expectedCount) && expectedCount > 0) {
+    // PO-anchored loops (program.?outcome / outcome field) may be fully locked
+    // yet still pinned to selected PO count — allow expectedCount even when
+    // no editable fields remain, so stale 12-row tails are not enforced.
+    const isPoAnchored =
+      /program.?outcome/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`) ||
+      (loop?.fields ?? []).some((f) =>
+        /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+      );
+    if (editableLoopFields(loop).length > 0 || isPoAnchored) {
+      return { minItems: expectedCount, maxItems: expectedCount };
+    }
   }
-  // Template-declared row span (e.g. split CAM halves: 12 rows each) is exact
+  // Template-declared row span (e.g. split CAM halves: 12 rows each) is exact.
+  // For PO-anchored loops the expectedCount above already handled trimming;
+  // a raw rowSpan of 12 must not re-pin stale drafts when selected count is smaller.
   const rowSpan = Number(loop?.source?.rowSpan);
   if (Number.isInteger(rowSpan) && rowSpan > 0) {
+    const isPoAnchoredRowSpan =
+      /program.?outcome|alignment/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`) ||
+      (loop?.fields ?? []).some((f) =>
+        /^outcome|program.?outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+      );
+    if (isPoAnchoredRowSpan && Number.isInteger(expectedCount) && expectedCount > 0) {
+      return { minItems: expectedCount, maxItems: expectedCount };
+    }
     return { minItems: rowSpan, maxItems: rowSpan };
   }
   if (isCurriculumPoCoMatrixLoop(loop)) {
