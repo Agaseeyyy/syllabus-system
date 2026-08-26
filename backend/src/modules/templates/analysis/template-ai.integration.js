@@ -16,7 +16,7 @@ async function analyzeTemplateStructure(semanticStructure) {
   let parsed;
   try {
     const result = await generateText({
-      model: getVercelModel(),
+      model: getVercelModel({ extraBody: { thinking: { type: "disabled" } } }),
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.0,
@@ -24,15 +24,6 @@ async function analyzeTemplateStructure(semanticStructure) {
       maxTokens: 4000,
       maxRetries: 2,
       abortSignal: AbortSignal.timeout(60_000),
-      providerOptions: {
-        openai: {
-          extra_body: {
-            thinking: {
-              type: "disabled",
-            },
-          },
-        },
-      }
     });
 
     const raw = (result.text || "").trim();
