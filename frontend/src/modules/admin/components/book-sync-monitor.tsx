@@ -16,6 +16,11 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { CardTitle } from "@/shared/components/ui/card";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Progress } from "@/shared/components/ui/progress";
@@ -28,7 +33,7 @@ import {
 } from "@/shared/components/ui/select";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
 import { Switch } from "@/shared/components/ui/switch";
-import { RefreshCwIcon, TimerIcon } from "lucide-react";
+import { RefreshCwIcon, TimerIcon, ChevronDownIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { DashboardCard } from "@/shared/components/cards/dashboard-card";
@@ -73,10 +78,11 @@ function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-function jobStatusVariant(status: string): "info" | "success" | "error" | "default" {
+function jobStatusVariant(status: string): "info" | "success" | "error" | "warning" | "default" {
   if (status === "RUNNING") return "info";
   if (status === "FAILED" || status === "ERROR") return "error";
   if (status === "SUCCESS" || status === "COMPLETED") return "success";
+  if (status === "INTERRUPTED") return "warning";
   return "default";
 }
 
@@ -171,9 +177,11 @@ export function BookSyncMonitor({
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
   const [logQuery, setLogQuery] = useState("");
   const [showAllLogs, setShowAllLogs] = useState(false);
+  const [logsOpen, setLogsOpen] = useState(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Keep streaming even when collapsed so logs accumulate while minimized.
   const refreshLogs = useCallback(async () => {
     const result = await getSyncLogs({ lines: 150, q: showAllLogs ? undefined : "sync" });
     if (result.ok) {
@@ -484,66 +492,97 @@ export function BookSyncMonitor({
         />
       </DataTableCard>
 
-      <DashboardCard
-        title="Live Server Logs"
-        description={isRunning ? "Streaming while sync runs" : "Recent sync-related server output"}
-        cardClassName="h-auto"
-        action={
-          <div className="flex items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-              <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
-              All logs
-            </label>
-            <Button variant="ghost" size="sm" onClick={() => void refreshLogs()}>
-              <RefreshCwIcon className="size-4" />
-              Refresh
-            </Button>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-2">
-          <input
-            value={logQuery}
-            onChange={(e) => setLogQuery(e.target.value)}
-            placeholder="Filter log lines..."
-            className="h-8 w-full max-w-sm rounded-md border border-input bg-transparent px-2.5 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
-          <div
-            ref={logBoxRef}
-            className="max-h-72 min-h-24 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
-          >
-            {(() => {
-              const visible = logQuery
-                ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
-                : logs;
-              if (visible.length === 0) {
-                return <p className="text-[#8b949e]">No matching log lines.</p>;
-              }
-              return visible.map((l, i) => (
-                <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
-                  <span className="shrink-0 text-[#8b949e]">
-                    {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
+      <Collapsible open={logsOpen} onOpenChange={setLogsOpen}>
+        <DashboardCard
+          title={
+            <CollapsibleTrigger className="flex w-full items-center gap-2 text-left">
+              <ChevronDownIcon
+                className={`size-4 shrink-0 text-muted-foreground transition-transform ${logsOpen ? "" : "-rotate-90"}`}
+              />
+              Live Server Logs
+              {isRunning && !logsOpen ? (
+                <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-500 opacity-60" />
+                    <span className="relative inline-flex size-2 rounded-full bg-blue-500" />
                   </span>
-                  <span
-                    className={
-                      l.level === "error"
-                        ? "text-[#f85149]"
-                        : l.level === "warn"
-                          ? "text-[#d29922]"
-                          : "text-[#c9d1d9]"
-                    }
-                  >
-                    {l.text}
-                  </span>
-                </div>
-              ));
-            })()}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Errors appear in red. Toggle "All logs" to see every server line, not just sync activity.
-          </p>
-        </div>
-      </DashboardCard>
+                  streaming
+                </span>
+              ) : null}
+              {logs.some((l) => l.level === "error") ? (
+                <Badge variant="destructive">
+                  {logs.filter((l) => l.level === "error").length} error
+                  {logs.filter((l) => l.level === "error").length === 1 ? "" : "s"}
+                </Badge>
+              ) : null}
+            </CollapsibleTrigger>
+          }
+          description={isRunning ? "Streaming while sync runs" : "Recent sync-related server output"}
+          cardClassName="h-auto"
+          action={
+            <div className="flex items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
+                All logs
+              </label>
+              <Button variant="ghost" size="sm" onClick={() => void refreshLogs()}>
+                <RefreshCwIcon className="size-4" />
+                Refresh
+              </Button>
+            </div>
+          }
+        >
+          <CollapsibleContent>
+            <div className="flex flex-col gap-2">
+              <Input
+                value={logQuery}
+                onChange={(e) => setLogQuery(e.target.value)}
+                placeholder="Filter log lines..."
+                className="h-8 max-w-sm font-mono text-xs"
+              />
+              <div
+                ref={logBoxRef}
+                className="max-h-72 min-h-24 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
+              >
+                {(() => {
+                  const visible = logQuery
+                    ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
+                    : logs;
+                  if (visible.length === 0) {
+                    return <p className="text-[#8b949e]">No matching log lines.</p>;
+                  }
+                  return visible.map((l, i) => (
+                    <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
+                      <span className="shrink-0 text-[#8b949e]">
+                        {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
+                      </span>
+                      <span
+                        className={
+                          l.level === "error"
+                            ? "text-[#f85149]"
+                            : l.level === "warn"
+                              ? "text-[#d29922]"
+                              : "text-[#c9d1d9]"
+                        }
+                      >
+                        {l.text}
+                      </span>
+                    </div>
+                  ));
+                })()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Errors appear in red. Toggle "All logs" to see every server line, not just sync activity.
+              </p>
+            </div>
+          </CollapsibleContent>
+          {!logsOpen ? (
+            <p className="text-sm text-muted-foreground">
+              Collapsed — logs keep streaming in the background. Click the title to expand.
+            </p>
+          ) : null}
+        </DashboardCard>
+      </Collapsible>
     </div>
   );
 }
