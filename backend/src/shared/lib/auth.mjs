@@ -3,7 +3,10 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db/index.js";
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || undefined,
+  baseURL: {
+    allowedHosts: ["agatech.indevs.in", "localhost:3000", "localhost:5000"],
+    fallback: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  },
   basePath: "/api/auth",
   trustedOrigins: [
     ...new Set(
