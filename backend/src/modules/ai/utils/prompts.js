@@ -165,6 +165,101 @@ function buildReferenceEntryRules(structure) {
   return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}`;
 }
 
+// --- Template-driven guardrail helpers (generic, no course-specific hardcoding) ---
+
+function collectPromptHintText(structure, lockedFields) {
+  const texts = [
+    ...(structure?.variables ?? []).flatMap((v) => [v?.aiConfig?.promptHint, v?.label]),
+    ...(structure?.loops ?? []).flatMap((l) => [l?.aiConfig?.promptHint, l?.label]),
+    ...Object.values(lockedFields ?? {}).map((v) => {
+      try { return JSON.stringify(v); } catch (_) { return ""; }
+    }),
+  ].filter((t) => typeof t === "string" && t.trim());
+  return texts.join(" | ");
+}
+
+function buildArtifactAnchorBlock(structure, lockedFields) {
+  const loops = (structure?.loops ?? []);
+  const artifactLoops = loops.filter((loop) => {
+    const fields = loop.fields ?? [];
+    const hasOutcome = fields.some((f) => /outcome|objective/i.test(String(f?.name ?? "")));
+    const unlockedFields = fields.filter((f) => f && !f.locked);
+    const hasIndicator = unlockedFields.some((f) => /indicator|evidence/i.test(String(f?.name ?? "")));
+    return hasOutcome && hasIndicator;
+  });
+  if (artifactLoops.length === 0) return "";
+  const hintText = collectPromptHintText(structure, lockedFields);
+  const artifactHints = hintText.match(/[^|]{0,120}(?:Chapter|client|prototype|SMART|artifact|deliverable|manuscript|benchmark)[^|]{0,120}/gi);
+  const artifactContext = artifactHints && artifactHints.length > 0
+    ? ` Template artifacts/context: ${artifactHints.slice(0, 3).join(" | ").slice(0, 500)}. Use these verifiable artifacts where applicable;`
+    : "";
+  const perLoop = artifactLoops.map((loop) => {
+    const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
+    const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
+    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable artifact with quantifier (e.g., Chapter 3-4, SMART 100%, bug-free %, client-validated, prototype %). Every indicator MUST contain at least one of: digit+%, "Chapter", "client", "prototype", "SMART", or artifact noun.`;
+  }).join("\n");
+  return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback when no template artifact is listed: anchor each indicator to a verifiable artifact with quantifier.${artifactContext}\n- Example GOOD: "CI 2: Produces bug-free algorithmic solutions validated against client requirements (Chapter 3-4, 100% SMART criteria met)." BAD: "CI 2: Produces step-by-step algorithmic solutions."`;
+}
+
+function isLearningPlanLoop(loop) {
+  const name = String(loop?.name ?? "");
+  if (/learning_plan|tlm|teaching[-_]?learning/i.test(name)) return true;
+  const fields = (loop?.fields ?? []).map((f) => String(f?.name ?? ""));
+  const hasTla = fields.some((n) => /tla|teaching|activity/i.test(n));
+  const hasOutcome = fields.some((n) => /outcome|objective/i.test(n));
+  const hasTime = fields.some((n) => /time|week|duration/i.test(n));
+  return hasTla && hasOutcome && hasTime && fields.length >= 5;
+}
+
+function buildLearningPlanGuardBlock(structure, lockedFields) {
+  const loops = (structure?.loops ?? []).filter(isLearningPlanLoop);
+  if (loops.length === 0) return "";
+  const hintText = collectPromptHintText(structure, lockedFields);
+  const toolkitHints = hintText.match(/[^|]{0,120}(?:LeOnS|Turnitin|Buzz Session|Real-Time Consultation|Case Analysis|Hands-on|Cooperative Learning|Group Dynamics)[^|]{0,120}/gi);
+  const toolkitContext = toolkitHints && toolkitHints.length > 0
+    ? ` Institutional toolkit hints: ${toolkitHints.slice(0, 2).join(" | ").slice(0, 400)}.`
+    : "";
+  const perLoop = loops.map((loop) => `- "${loop.name}":`).join("\n");
+  return `\nLEARNING PLAN TOOL-NOUN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list ≥2 distinct teaching methods/tools per row from the institutional toolkit. Use varied methods: Lecture, LeOnS, Turnitin, Buzz Session, Real-Time Consultation, Case Analysis, Hands-on, Group Discussion, Cooperative Learning, Interactive, Brainstorming, Peer Review, Laboratory, Simulation, Workshop, etc. — avoid repeating the same 2 methods across rows.${toolkitContext}\n- Every non-CARE row MUST include an Author Year citation in the references field (e.g., "O'Regan 2021" — Author + 4-digit year pattern). CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the year requirement.\n- TLA cells must be 3-5 newline-separated short labels (2-5 words each) naming concrete tools/methods; vary combinations across rows.`;
+}
+
+function buildRubricProseBlock(structure) {
+  const hasRubricSignal =
+    ((structure.variables ?? []).some(
+      (v) => isAiEnabledVariable(v) && /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
+    ) ||
+      (structure.loops ?? []).some(
+        (l) => isAiEnabledLoop(l) && /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
+      ));
+  if (!hasRubricSignal) return "";
+  return `\nRUBRIC PROSE FENCE (STRICT):\n- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands (e.g., 18-20 / 14-17 / 10-13 / 0-9).\n- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Example: "18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated." BAD: "18-20" alone.\n- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.`;
+}
+
+function isOutlineLoop(loop) {
+  return /outline|timeframe|course_outline/i.test(String(loop?.name ?? "")) ||
+    ((loop?.fields ?? []).some((f) => /time.*frame|week/i.test(String(f?.name ?? ""))) && /outline/i.test(String(loop?.label ?? "")));
+}
+
+function collectOutlineLoopFallback(loops) {
+  return loops.some((l) => {
+    const fields = (l.fields ?? []).map((f) => String(f?.name ?? "").toLowerCase());
+    return fields.includes("time_frame_contact_hours") || fields.includes("time_frame") || fields.includes("timeframe");
+  });
+}
+
+function buildOutlineBlock(structure, mockCurriculum) {
+  const loops = (structure?.loops ?? []);
+  let outlineLoops = loops.filter(isOutlineLoop);
+  // Generic fallback: if no explicit outline loop but we have a time_frame loop with week-like fields, treat as outline
+  if (outlineLoops.length === 0 && collectOutlineLoopFallback(loops)) {
+    outlineLoops = loops.filter((l) => (l.fields ?? []).some((f) => /time_frame/i.test(String(f?.name ?? ""))));
+  }
+  // If still none, but we have a weekly matrix (TLM) we still need outline coverage guidance via the weekly matrix's time field
+  if (outlineLoops.length === 0) return "";
+  const finalWeek = Number(mockCurriculum?.weeks) || Number(loops.find((l) => Number(l.source?.rowSpan))?.source?.rowSpan) || 18;
+  return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include % completion/deliverable markers with quantifiers: "80% System/Software Prototype", "100% Final System w/ IP Rights", "100% working output", etc.\n- Include summative milestones: "Pre-Oral Defense", "Final Oral Defense", "Final Defense", "Paper Publication (ACM Format)" within Weeks ${Math.max(1, finalWeek - 3)}-${finalWeek}.\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4") AND at least one summative token in the final 4 weeks (prototype % or defense/publication).`;
+}
+
 function getSystemPrompt({
   mock_curriculum,
   currentYear,
@@ -274,8 +369,10 @@ ${jsonShapeGuide}
 `;
 }
 
-function getAcademicQualityBlock(structure) {
+function getAcademicQualityBlock(structure, extra = {}) {
   const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
+  const lockedFields = extra.lockedFields ?? null;
+  const mockCurriculum = extra.mock_curriculum ?? extra.mockCurriculum ?? null;
   const rowExpectations = loops
     .map((l) => {
       const rows = Number(l.source && l.source.rowSpan) || Number(l.maxRows) || Number(l.minRows) || null;
@@ -333,7 +430,8 @@ function getAcademicQualityBlock(structure) {
     : "";
 
   // Rubric rule: when an enabled variable or loop's label/promptHint signals an
-  // assessment-measures/rubric section, require named rubrics per summative task.
+  // assessment-measures/rubric section, require named rubrics per summative task
+  // with prose descriptors (15-30 words per band).
   const hasRubricSignal =
     ((structure.variables ?? []).some(
       (v) =>
@@ -349,8 +447,9 @@ function getAcademicQualityBlock(structure) {
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
         "- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands per performance level: Excellent (highest band, max..min points), then Good, Satisfactory, Needs Improvement \u2014 highest band first, explicit numeric ranges in every cell (e.g. 18-20 / 14-17 / 10-13 / 0-9).\n" +
+        "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). Example GOOD cell: \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated.\" BAD: \"18-20\" alone. Each scale point: 15-30 word observable behavior sentence.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
-        "- Criteria must be observable and measurable; never leave rubric cells empty.\n")
+        "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n")
     : "";
 
   // Grade-formula rule: when any key signals grading/assessment content, the
@@ -381,11 +480,18 @@ function getAcademicQualityBlock(structure) {
         "- Each numbered measure is ONE actionable sentence.\n")
     : "";
 
+  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
+  const lpBlock = buildLearningPlanGuardBlock(structure, lockedFields);
+  const outlineBlock = buildOutlineBlock(structure, mockCurriculum);
+
   return (
     rowBlock +
     distinctnessBlock +
     outcomeStatementBlock +
+    artifactBlock +
+    lpBlock +
     rubricBlock +
+    outlineBlock +
     gradeFormulaBlock +
     numberedMeasuresBlock +
     "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
@@ -459,7 +565,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -532,7 +638,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,

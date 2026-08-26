@@ -258,6 +258,272 @@ function findOutcomeVerbDuplicates(parsedResult) {
   };
 }
 
+const ARTIFACT_RE = /(?:\d+\s*%)|Chapter|client|prototype|SMART|artifact|deliverable|defense|manuscript|publication/i;
+const YEAR_RE = /\b(19|20)\d{2}\b/;
+const TOOLKIT_PHRASES = [
+  "lecture", "leons", "turnitin", "buzz session", "real-time consultation", "real time consultation",
+  "case analysis", "hands-on", "hands on", "group discussion", "cooperative learning", "group dynamics",
+  "interactive", "brainstorming", "peer review", "laboratory", "case study", "q&a", "simulation",
+  "workshop", "demo", "presentation", "consultation", "hands-on activity", "focused discussion",
+  "cooperative", "interactive discussion",
+];
+
+function isLpLoopName(name) {
+  return /learning_plan|tlm|teaching[-_]?learning/i.test(String(name ?? ""));
+}
+
+function isCareRow(row) {
+  if (!row || typeof row !== "object") return false;
+  if (String(row.row_type ?? "").toLowerCase() === "care_week") return true;
+  const joined = Object.values(row).join(" ");
+  return /\bCARE\b/i.test(joined);
+}
+
+function detectIndicatorLoops(structure) {
+  const loops = (structure?.loops ?? []);
+  return loops.filter((loop) => {
+    const fields = loop.fields ?? [];
+    const hasOutcome = fields.some((f) => /outcome|objective/i.test(String(f?.name ?? "")));
+    const unlocked = fields.filter((f) => f && !f.locked);
+    const hasIndicator = unlocked.some((f) => /indicator|evidence/i.test(String(f?.name ?? "")));
+    return hasOutcome && hasIndicator;
+  });
+}
+
+function findIndicatorArtifactDefects(parsedResult, structure = null) {
+  const defects = [];
+  let loops = [];
+  if (structure) {
+    loops = detectIndicatorLoops(structure);
+  } else {
+    // fallback heuristic: keys with both outcome and indicator in name
+    loops = Object.keys(parsedResult ?? {}).filter((k) => /outcome/i.test(k)).map((k) => ({ name: k, fields: [{ name: "indicator" }] }));
+  }
+  const loopNames = new Set(loops.map((l) => l.name));
+  // If structure not supplied or loops empty, fallback to scanning topic keys that look indicator-bearing
+  const targets = loops.length > 0 ? loops : Object.keys(parsedResult ?? {}).map((k) => ({ name: k }));
+  for (const loop of targets) {
+    const rows = parsedResult?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    // find indicator field name if structure known
+    let indicatorField = null;
+    if (structure) {
+      const def = loops.find((l) => l.name === loop.name);
+      if (def) {
+        const unlocked = (def.fields ?? []).filter((f) => f && !f.locked);
+        const found = unlocked.find((f) => /indicator|evidence/i.test(String(f?.name ?? "")));
+        indicatorField = found?.name ?? null;
+      }
+    }
+    // fallback: guess indicator field per row
+    rows.forEach((row, rowIndex) => {
+      if (!row || typeof row !== "object") return;
+      let text = "";
+      if (indicatorField && typeof row[indicatorField] === "string") {
+        text = row[indicatorField];
+      } else {
+        // try any field containing indicator/evidence, else join all string values
+        const cand = Object.entries(row).find(([k]) => /indicator|evidence/i.test(k));
+        if (cand && typeof cand[1] === "string") text = cand[1];
+        else text = Object.values(row).filter((v) => typeof v === "string").join(" ");
+      }
+      if (!text || !text.trim()) return;
+      // skip empty indicator? that's partial defect already
+      if (!ARTIFACT_RE.test(text)) {
+        defects.push({ key: loop.name, rowIndex, text: String(text).slice(0, 120) });
+      }
+    });
+  }
+  return { count: defects.length, defects };
+}
+
+function countToolkitHits(text) {
+  const lower = String(text ?? "").toLowerCase();
+  let count = 0;
+  for (const phrase of TOOLKIT_PHRASES) {
+    if (lower.includes(phrase)) count++;
+  }
+  return count;
+}
+
+function findLearningPlanToolDefects(parsedResult, structure = null) {
+  const defects = [];
+  const loops = structure ? (structure.loops ?? []).filter(isLpLoopName) : Object.keys(parsedResult ?? {}).filter(isLpLoopName).map((n) => ({ name: n }));
+  const targetNames = loops.length > 0 ? loops.map((l) => l.name ?? l) : Object.keys(parsedResult ?? {}).filter(isLpLoopName);
+  for (const name of targetNames) {
+    const key = typeof name === "string" ? name : name.name;
+    const rows = parsedResult?.[key];
+    if (!Array.isArray(rows)) continue;
+    // find TLA field name if possible
+    let tlaField = null;
+    if (structure) {
+      const def = (structure.loops ?? []).find((l) => l.name === key);
+      if (def) {
+        const cand = (def.fields ?? []).find((f) => /tla|teaching|activity/i.test(String(f?.name ?? "")));
+        tlaField = cand?.name ?? null;
+      }
+    }
+    rows.forEach((row, rowIndex) => {
+      if (isCareRow(row)) return;
+      let text = "";
+      if (tlaField && typeof row[tlaField] === "string") text = row[tlaField];
+      else {
+        const cand = Object.entries(row).find(([k]) => /tla|teaching|activity/i.test(k));
+        if (cand && typeof cand[1] === "string") text = cand[1];
+        else text = Object.values(row).filter((v) => typeof v === "string").join(" ");
+      }
+      const hits = countToolkitHits(text);
+      if (hits < 2) {
+        defects.push({ key, rowIndex, hits, text: String(text).slice(0, 120) });
+      }
+    });
+  }
+  return { count: defects.length, defects };
+}
+
+function findLearningPlanReferenceDefects(parsedResult, structure = null) {
+  const defects = [];
+  const loops = structure ? (structure.loops ?? []).filter(isLpLoopName) : Object.keys(parsedResult ?? {}).filter(isLpLoopName).map((n) => ({ name: n }));
+  const targetNames = loops.length > 0 ? loops.map((l) => l.name ?? l) : Object.keys(parsedResult ?? {}).filter(isLpLoopName);
+  for (const name of targetNames) {
+    const key = typeof name === "string" ? name : name.name;
+    const rows = parsedResult?.[key];
+    if (!Array.isArray(rows)) continue;
+    let refField = null;
+    if (structure) {
+      const def = (structure.loops ?? []).find((l) => l.name === key);
+      if (def) {
+        const cand = (def.fields ?? []).find((f) => /reference/i.test(String(f?.name ?? "")));
+        refField = cand?.name ?? null;
+      }
+    }
+    rows.forEach((row, rowIndex) => {
+      if (isCareRow(row)) return;
+      let text = "";
+      if (refField && typeof row[refField] === "string") text = row[refField];
+      else {
+        const cand = Object.entries(row).find(([k]) => /reference/i.test(k));
+        if (cand && typeof cand[1] === "string") text = cand[1];
+        else if (typeof row.references === "string") text = row.references;
+        else text = "";
+      }
+      if (!YEAR_RE.test(String(text ?? ""))) {
+        defects.push({ key, rowIndex, text: String(text ?? "").slice(0, 120) });
+      }
+    });
+  }
+  return { count: defects.length, defects };
+}
+
+function stripHtml(s) {
+  return String(s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function findRubricProseDefects(parsedResult, structure = null) {
+  const defects = [];
+  const bandRe = /\b\d{1,2}\s*-\s*\d{1,2}\b/g;
+  const bandCheckRe = /\b\d{1,2}\s*-\s*\d{1,2}\b/;
+  // Identify rubric-like keys: name contains assessment/rubric OR value contains band pattern
+  const rubricKeys = Object.keys(parsedResult ?? {}).filter((k) => {
+    if (/assessment|rubric/i.test(k)) return true;
+    const vals = collectStrings(parsedResult[k]);
+    return vals.some((v) => bandCheckRe.test(String(v)));
+  });
+  // Also add structure-detected rubric variables/loops if structure provided
+  if (structure) {
+    for (const v of structure.variables ?? []) {
+      if (/assessment|rubric/i.test(`${v?.label ?? ""} ${v?.aiConfig?.promptHint ?? ""}`) && !rubricKeys.includes(v.name)) {
+        if (parsedResult?.[v.name] !== undefined) rubricKeys.push(v.name);
+      }
+    }
+    for (const l of structure.loops ?? []) {
+      if (/assessment|rubric/i.test(`${l?.label ?? ""} ${l?.aiConfig?.promptHint ?? ""}`) && !rubricKeys.includes(l.name)) {
+        if (parsedResult?.[l.name] !== undefined) rubricKeys.push(l.name);
+      }
+    }
+  }
+  for (const key of rubricKeys) {
+    const vals = collectStrings(parsedResult[key]);
+    for (const raw of vals) {
+      const text = stripHtml(raw);
+      // Filter to rubric-like bands (max >=9) to avoid matching chapter ranges like "1-5"
+      const allMatches = [...text.matchAll(bandRe)];
+      const rubricMatches = allMatches.filter((m) => {
+        const token = m[0];
+        const nums = token.split(/\s*-\s*/).map((n) => Number(n.trim()));
+        if (nums.length !== 2 || nums.some((n) => Number.isNaN(n))) return false;
+        return Math.max(nums[0], nums[1]) >= 9;
+      });
+      if (rubricMatches.length === 0) continue;
+      let badCells = 0;
+      for (let i = 0; i < rubricMatches.length; i++) {
+        const start = rubricMatches[i].index + rubricMatches[i][0].length;
+        const end = rubricMatches[i + 1]?.index ?? text.length;
+        const descriptor = text.slice(start, end).split(/[\n|]/)[0].trim();
+        // Remove leading punctuation/colons
+        const cleaned = descriptor.replace(/^[:\-\s]+/, "");
+        const words = cleaned.split(/\s+/).filter(Boolean);
+        const wordCount = words.filter((w) => !/^\d/.test(w) && w.length > 1).length;
+        if (wordCount > 0 && wordCount < 15) badCells++;
+        if (wordCount === 0) badCells++;
+      }
+      if (badCells === 0) {
+        const totalWords = text.replace(bandRe, " ").split(/\s+/).filter((w) => w && !/^\d/.test(w) && w.length > 1).length;
+        const avg = totalWords / rubricMatches.length;
+        if (avg < 15) badCells = rubricMatches.length;
+      }
+      if (badCells > 0) {
+        defects.push({ key, bands: rubricMatches.length, badCells, sample: text.slice(0, 180) });
+      }
+    }
+  }
+  return { count: defects.length, defects };
+}
+
+function findOutlineCompletenessDefects(parsedResult, structure = null, termWeeks = 18) {
+  const defects = [];
+  const outlineLoopNames = [];
+  if (structure) {
+    for (const loop of structure.loops ?? []) {
+      const name = String(loop?.name ?? "");
+      const label = String(loop?.label ?? "");
+      if (/outline|timeframe|course_outline/i.test(name) || (/outline/i.test(label) && /time/i.test(name))) {
+        outlineLoopNames.push(loop.name);
+      } else if ((loop.fields ?? []).some((f) => /time_frame/i.test(String(f?.name ?? ""))) && /outline/i.test(label)) {
+        outlineLoopNames.push(loop.name);
+      }
+    }
+    // Fallback: any loop with time_frame field when no explicit outline loop found but weekly matrix exists
+    if (outlineLoopNames.length === 0) {
+      for (const loop of structure.loops ?? []) {
+        if ((loop.fields ?? []).some((f) => /time_frame/i.test(String(f?.name ?? "")))) {
+          outlineLoopNames.push(loop.name);
+        }
+      }
+    }
+  } else {
+    for (const k of Object.keys(parsedResult ?? {})) {
+      if (/outline|timeframe/i.test(k)) outlineLoopNames.push(k);
+    }
+  }
+  if (outlineLoopNames.length === 0) return { count: 0, defects };
+  const finalWeek = Number(termWeeks) || 18;
+  for (const key of outlineLoopNames) {
+    const rows = parsedResult?.[key];
+    let combined = "";
+    if (Array.isArray(rows)) combined = rows.map((r) => Object.values(r ?? {}).join(" ")).join(" ");
+    else combined = collectStrings(parsedResult[key]).join(" ");
+    const hasWeek1 = /Week\s*1\b/i.test(combined);
+    const hasFinal = new RegExp(`Week\\s*${finalWeek}\\b`, "i").test(combined) || new RegExp(`Weeks?\\s*\\d+\\s*[-–]\\s*${finalWeek}\\b`, "i").test(combined);
+    const hasPercent = /%/.test(combined) || /\d+\s*%/.test(combined);
+    const hasDefense = /defense|publication|prototype/i.test(combined);
+    if (!hasWeek1 || !hasFinal || !hasPercent || !hasDefense) {
+      defects.push({ key, hasWeek1, hasFinal, hasPercent, hasDefense, finalWeek, sample: combined.slice(0, 200) });
+    }
+  }
+  return { count: defects.length, defects };
+}
+
 const BARE_OUTCOME_CODE_RE = /^\s*CO\s?\d+\s*\.?\s*$/i;
 
 /**
@@ -278,7 +544,7 @@ function findBareOutcomeCodes(parsedResult) {
   return { count: samples.length, samples };
 }
 
-function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null, duplicateRefs = null, verbDuplicates = null, bareOutcomeCodes = null }) {
+function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null, duplicateRefs = null, verbDuplicates = null, bareOutcomeCodes = null, artifactDefects = null, lpToolDefects = null, lpRefDefects = null, rubricProseDefects = null, outlineDefects = null }) {
   const parts = [];
 
   if (partialDefects.length > 0) {
@@ -348,6 +614,41 @@ function buildQualityFeedback({ partialDefects = [], refStats = null, weightStat
     );
   }
 
+  if (artifactDefects && artifactDefects.count > 0) {
+    const detail = artifactDefects.defects.slice(0, 3).map((d) => `"${d.key}" row ${d.rowIndex} ("${d.text}")`).join("; ");
+    parts.push(
+      `ARTIFACT-ANCHORED INDICATORS: ${artifactDefects.count} indicator cell(s) lack a concrete artifact/threshold. Each CI/PI MUST contain at least one of: digit+%, "Chapter", "client", "prototype", "SMART", or artifact noun (e.g., Chapter 3-4, SMART 100%, bug-free %, client-validated, prototype %). Examples: ${detail}. Anchor each indicator to a verifiable artifact with quantifier.`,
+    );
+  }
+
+  if (lpToolDefects && lpToolDefects.count > 0) {
+    const detail = lpToolDefects.defects.slice(0, 3).map((d) => `"${d.key}" row ${d.rowIndex} (hits=${d.hits})`).join("; ");
+    parts.push(
+      `LEARNING PLAN TOOL-NOUN GUARD: ${lpToolDefects.count} LP row(s) list fewer than 2 distinct teaching methods/tools. Each non-CARE row MUST list ≥2 distinct tools/methods from the institutional toolkit: Lecture, LeOnS, Turnitin, Buzz Session, Real-Time Consultation, Case Analysis, Hands-on, Group Discussion, etc. — avoid repeating the same 2 across rows. Failures: ${detail}.`,
+    );
+  }
+
+  if (lpRefDefects && lpRefDefects.count > 0) {
+    const detail = lpRefDefects.defects.slice(0, 3).map((d) => `"${d.key}" row ${d.rowIndex}`).join("; ");
+    parts.push(
+      `LEARNING PLAN REFERENCES: ${lpRefDefects.count} LP non-CARE row(s) lack an Author Year citation. Every non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST include a reference with Author + 4-digit year (e.g., "O'Regan 2021") in the references field. Failures: ${detail}. CARE rows are exempt.`,
+    );
+  }
+
+  if (rubricProseDefects && rubricProseDefects.count > 0) {
+    const detail = rubricProseDefects.defects.slice(0, 2).map((d) => `"${d.key}" ${d.bands} bands, ${d.badCells} numeric-only cells`).join("; ");
+    parts.push(
+      `RUBRIC PROSE FENCE: rubric band descriptors are numeric-only or too short. Each band cell (e.g., 18-20) MUST contain a 15-30 word observable behavior sentence in addition to the numeric range (not just numbers). Failures: ${detail}. Rewrite each scale point as "18-20: 15-30 word observable behavior sentence".`,
+    );
+  }
+
+  if (outlineDefects && outlineDefects.count > 0) {
+    const detail = outlineDefects.defects.map((d) => `"${d.key}" Week1=${d.hasWeek1} FinalWeek${d.finalWeek}=${d.hasFinal} %= ${d.hasPercent} defense=${d.hasDefense}`).join("; ");
+    parts.push(
+      `OUTLINE COMPLETENESS FENCE: outline does not span Week 1 to final_week with summative markers. Required: Week 1 through Week ${outlineDefects.defects[0]?.finalWeek ?? 18} with % completion markers (80% Prototype, 100% Prototype) and Final Defense/Publication milestones in final weeks. Failures: ${detail}. Ensure outline includes 80% Prototype, 100% Prototype, Final Defense, Publication tokens and % signs.`,
+    );
+  }
+
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
 }
 
@@ -361,5 +662,10 @@ module.exports = {
   findDuplicateReferences,
   findOutcomeVerbDuplicates,
   findBareOutcomeCodes,
+  findIndicatorArtifactDefects,
+  findLearningPlanToolDefects,
+  findLearningPlanReferenceDefects,
+  findRubricProseDefects,
+  findOutlineCompletenessDefects,
   buildQualityFeedback,
 };

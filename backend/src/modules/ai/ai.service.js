@@ -48,6 +48,11 @@ const {
   findDuplicateReferences,
   findOutcomeVerbDuplicates,
   findBareOutcomeCodes,
+  findIndicatorArtifactDefects,
+  findLearningPlanToolDefects,
+  findLearningPlanReferenceDefects,
+  findRubricProseDefects,
+  findOutlineCompletenessDefects,
   buildQualityFeedback,
 } = require("./utils/output-quality");
 
@@ -861,6 +866,16 @@ async function runSyllabusSuggestion({
   const hasVerbDuplicates = verbDuplicates.count > 0;
   const bareOutcomeCodes = findBareOutcomeCodes(result);
   const hasBareOutcomeCodes = bareOutcomeCodes.count > 0;
+  const artifactDefects = findIndicatorArtifactDefects(result, structure);
+  const hasArtifactDefects = artifactDefects.count > 0;
+  const lpToolDefects = findLearningPlanToolDefects(result, structure);
+  const hasLpToolDefects = lpToolDefects.count > 0;
+  const lpRefDefects = findLearningPlanReferenceDefects(result, structure);
+  const hasLpRefDefects = lpRefDefects.count > 0;
+  const rubricProseDefects = findRubricProseDefects(result, structure);
+  const hasRubricProseDefects = rubricProseDefects.count > 0;
+  const outlineDefects = findOutlineCompletenessDefects(result, structure, termWeeks);
+  const hasOutlineDefects = outlineDefects.count > 0;
   if (
     partialDefects.length > 0 ||
     refFailed ||
@@ -868,9 +883,14 @@ async function runSyllabusSuggestion({
     hasVocabularyDefects ||
     hasDuplicateRefs ||
     hasVerbDuplicates ||
-    hasBareOutcomeCodes
+    hasBareOutcomeCodes ||
+    hasArtifactDefects ||
+    hasLpToolDefects ||
+    hasLpRefDefects ||
+    hasRubricProseDefects ||
+    hasOutlineDefects
   ) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null, bareOutcomeCodes: hasBareOutcomeCodes ? bareOutcomeCodes : null });
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null, bareOutcomeCodes: hasBareOutcomeCodes ? bareOutcomeCodes : null, artifactDefects: hasArtifactDefects ? artifactDefects : null, lpToolDefects: hasLpToolDefects ? lpToolDefects : null, lpRefDefects: hasLpRefDefects ? lpRefDefects : null, rubricProseDefects: hasRubricProseDefects ? rubricProseDefects : null, outlineDefects: hasOutlineDefects ? outlineDefects : null });
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -893,6 +913,11 @@ async function runSyllabusSuggestion({
       if (weightStats.conflict) {
         Object.keys(weightStats.totals).forEach((k) => problemKeys.add(k));
       }
+      if (hasArtifactDefects) artifactDefects.defects.forEach((d) => problemKeys.add(d.key));
+      if (hasLpToolDefects) lpToolDefects.defects.forEach((d) => problemKeys.add(d.key));
+      if (hasLpRefDefects) lpRefDefects.defects.forEach((d) => problemKeys.add(d.key));
+      if (hasRubricProseDefects) rubricProseDefects.defects.forEach((d) => problemKeys.add(d.key));
+      if (hasOutlineDefects) outlineDefects.defects.forEach((d) => problemKeys.add(d.key));
       for (const k of problemKeys) {
         if (retried[k] === undefined) continue;
         const improved =
@@ -918,11 +943,26 @@ async function runSyllabusSuggestion({
         beforeVocab.bannedTokens.length + beforeVocab.orphans.length;
       const beforeBare = findBareOutcomeCodes(result).count;
       const afterBare = findBareOutcomeCodes(retried).count;
+      const beforeArtifact = findIndicatorArtifactDefects(result, structure).count;
+      const afterArtifact = findIndicatorArtifactDefects(retried, structure).count;
+      const beforeLpTool = findLearningPlanToolDefects(result, structure).count;
+      const afterLpTool = findLearningPlanToolDefects(retried, structure).count;
+      const beforeLpRef = findLearningPlanReferenceDefects(result, structure).count;
+      const afterLpRef = findLearningPlanReferenceDefects(retried, structure).count;
+      const beforeRubric = findRubricProseDefects(result, structure).count;
+      const afterRubric = findRubricProseDefects(retried, structure).count;
+      const beforeOutline = findOutlineCompletenessDefects(result, structure, termWeeks).count;
+      const afterOutline = findOutlineCompletenessDefects(retried, structure, termWeeks).count;
       if (
         vocabImproved ||
         afterVerbs < beforeVerbs ||
         (beforeDups > 0 && afterDups < beforeDups) ||
-        afterBare < beforeBare
+        afterBare < beforeBare ||
+        afterArtifact < beforeArtifact ||
+        afterLpTool < beforeLpTool ||
+        afterLpRef < beforeLpRef ||
+        afterRubric < beforeRubric ||
+        afterOutline < beforeOutline
       ) {
         result = retried;
       }
