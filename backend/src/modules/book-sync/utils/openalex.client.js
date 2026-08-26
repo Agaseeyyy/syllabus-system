@@ -1,4 +1,5 @@
 const { OPENALEX_BASE_URL, MIN_REQUEST_INTERVAL_MS } = require("./constants");
+const { getNextUserAgent } = require("./rotating-ua");
 const POLITE_EMAIL = process.env.OPENALEX_CONTACT_EMAIL || "dev@example.com";
 const API_KEY = process.env.OPENALEX_API_KEY || null;
 let lastRequestTime = 0;
