@@ -432,7 +432,7 @@ export function BookSyncMonitor({
                   ) : null}
                 </Button>
               </SheetTrigger>
-              <SheetContent className="flex w-full flex-col gap-3 sm:max-w-2xl lg:max-w-4xl">
+              <SheetContent className="flex w-full flex-col gap-3 data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-4xl">
                 <SheetHeader>
                   <SheetTitle>Live Server Logs</SheetTitle>
                   <SheetDescription>
