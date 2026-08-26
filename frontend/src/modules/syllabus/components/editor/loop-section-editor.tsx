@@ -22,6 +22,7 @@ import { SectionAiDiff } from "./section-ai-diff";
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
   sectionAi?: SectionAiBindings;
+  hideDescription?: boolean;
 };
 
 export function LoopSectionEditor({
@@ -29,6 +30,7 @@ export function LoopSectionEditor({
   control,
   setValue,
   sectionAi,
+  hideDescription,
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
@@ -88,15 +90,17 @@ export function LoopSectionEditor({
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
             <CardTitle>{section.label}</CardTitle>
-            <CardDescription>
-              {getLoopSectionDescription(
-                isFixed,
-                isSingleFieldLoop,
-                minLength,
-                maxLength,
-                section.hideAddRow,
-              )}
-            </CardDescription>
+            {!hideDescription ? (
+              <CardDescription>
+                {getLoopSectionDescription(
+                  isFixed,
+                  isSingleFieldLoop,
+                  minLength,
+                  maxLength,
+                  section.hideAddRow,
+                )}
+              </CardDescription>
+            ) : null}
           </div>
           {isFixed ? (
             <Badge variant="outline">{section.fixedLength} rows</Badge>

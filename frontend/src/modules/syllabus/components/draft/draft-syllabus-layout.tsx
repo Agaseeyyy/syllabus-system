@@ -52,10 +52,14 @@ export function DraftSyllabusLayout({
     activeIndex,
     setActiveIndex,
     activeSection,
+    activeGroupTitle,
+    activeGroupSections,
+    groupedByTitle,
     activeProgress,
     progressBySection,
     overallProgress,
     navigateToSection,
+    navigateToGroup,
     goToPreviousSection,
     goToNextSection,
   } = useDraftSyllabusNavigation(syllabi, watchedContents);
@@ -90,11 +94,13 @@ export function DraftSyllabusLayout({
   const structureSidebarNav = {
     sections,
     activeId: activeSection?.id ?? "",
+    activeGroupTitle,
     progressBySection,
     pendingSuggestionSectionIds: ai.pendingSuggestionSectionIds,
     syllabusId: syllabi.id,
     initialComments,
     onNavigate: navigateToSection,
+    onNavigateGroup: navigateToGroup,
   };
 
   const copilotProps = {
@@ -220,11 +226,19 @@ export function DraftSyllabusLayout({
 
         <DraftSyllabusLayoutContent
           activeSection={activeSection}
+          activeGroupTitle={activeGroupTitle}
+          activeGroupSections={activeGroupSections}
           form={form}
           sectionAi={sectionAi}
+          pendingAiByKey={ai.pendingAiByKey}
+          currentContents={currentContents}
+          poCount={poCount}
+          onAcceptPendingKey={ai.acceptPendingKey}
+          onRejectPendingKey={ai.rejectPendingKey}
+          onNavigateToSection={navigateToSection}
           assistantTrigger={mobileAssistantTrigger}
-          canGoPrevious={activeIndex > 0 && sections.length > 0}
-          canGoNext={sections.length > 0 && activeIndex < sections.length - 1}
+          canGoPrevious={activeGroupTitle ? true : activeIndex > 0 && sections.length > 0}
+          canGoNext={activeGroupTitle ? true : sections.length > 0 && activeIndex < sections.length - 1}
           onPrevious={goToPreviousSection}
           onNext={goToNextSection}
           onSave={form.handleSubmit(handleSave)}

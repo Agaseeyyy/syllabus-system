@@ -7,6 +7,7 @@ import {
   getEditableSections,
   getSectionProgress,
 } from "@/modules/syllabus/utils/syllabus-sections";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SyllabusContents,
   SyllabusDraft,
@@ -32,7 +33,26 @@ export function useDraftSyllabusNavigation(
       sections.length === 0 ? 0 : Math.min(current, sections.length - 1),
     );
   }
+  const groupedByTitle = useMemo(() => {
+    const map = new Map<string, EditableSyllabusSection[]>();
+    for (const s of sections) {
+      const title = (s.sectionTitle as string | undefined) ?? "General Fields";
+      // loops without sectionTitle will also bucket under "General Fields" or their own title
+      // keep order of first appearance
+      if (!map.has(title)) map.set(title, []);
+      map.get(title)!.push(s);
+    }
+    return map;
+  }, [sections]);
+
+  const [activeGroupTitle, setActiveGroupTitle] = useState<string | null>(null);
+
   const activeSection = sections[activeIndex] ?? sections[0];
+  const activeGroupSections = useMemo(() => {
+    if (!activeGroupTitle) return null;
+    return groupedByTitle.get(activeGroupTitle) ?? null;
+  }, [activeGroupTitle, groupedByTitle]);
+
   const progressBySection = useMemo(
     () =>
       Object.fromEntries(
@@ -51,24 +71,67 @@ export function useDraftSyllabusNavigation(
   const navigateToSection = useCallback(
     (sectionId: string) => {
       const nextIndex = sections.findIndex((section) => section.id === sectionId);
-      if (nextIndex !== -1) setActiveIndex(nextIndex);
+      if (nextIndex !== -1) {
+        setActiveGroupTitle(null);
+        setActiveIndex(nextIndex);
+      }
     },
     [sections],
   );
-  const goToPreviousSection = useCallback(() => setActiveIndex((c) => Math.max(0, c - 1)), []);
+  const navigateToGroup = useCallback(
+    (title: string) => {
+      const group = groupedByTitle.get(title);
+      if (!group || group.length === 0) return;
+      setActiveGroupTitle(title);
+      // keep activeIndex on first item of group for footer / initial selection if needed
+      const firstId = group[0].id;
+      const idx = sections.findIndex((s) => s.id === firstId);
+      if (idx !== -1) setActiveIndex(idx);
+    },
+    [groupedByTitle, sections],
+  );
+  const goToPreviousSection = useCallback(() => {
+    if (activeGroupTitle) {
+      // previous group
+      const titles = Array.from(groupedByTitle.keys());
+      const idx = titles.indexOf(activeGroupTitle);
+      if (idx > 0) {
+        navigateToGroup(titles[idx - 1]);
+        return;
+      }
+      // fallback to section navigation
+      setActiveGroupTitle(null);
+    }
+    setActiveIndex((c) => Math.max(0, c - 1));
+  }, [activeGroupTitle, groupedByTitle, navigateToGroup]);
   const goToNextSection = useCallback(
-    () => setActiveIndex((c) => Math.min(sections.length - 1, c + 1)),
-    [sections.length],
+    () => {
+      if (activeGroupTitle) {
+        const titles = Array.from(groupedByTitle.keys());
+        const idx = titles.indexOf(activeGroupTitle);
+        if (idx !== -1 && idx < titles.length - 1) {
+          navigateToGroup(titles[idx + 1]);
+          return;
+        }
+        setActiveGroupTitle(null);
+      }
+      setActiveIndex((c) => Math.min(sections.length - 1, c + 1));
+    },
+    [sections.length, activeGroupTitle, groupedByTitle, navigateToGroup],
   );
   return {
     sections,
     activeIndex,
     setActiveIndex,
     activeSection,
+    activeGroupTitle,
+    activeGroupSections,
+    groupedByTitle,
     activeProgress,
     progressBySection,
     overallProgress,
     navigateToSection,
+    navigateToGroup,
     goToPreviousSection,
     goToNextSection,
   };

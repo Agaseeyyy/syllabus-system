@@ -22,12 +22,14 @@ type VariableSectionEditorProps = {
   section: EditableVariableSection;
   control: SectionControl;
   sectionAi?: SectionAiBindings;
+  hideDescription?: boolean;
 };
 
 export function VariableSectionEditor({
   section,
   control,
   sectionAi,
+  hideDescription,
 }: VariableSectionEditorProps) {
   const fieldName = `contents.${section.id}` as SyllabusPath;
   const hasPending =
@@ -38,9 +40,11 @@ export function VariableSectionEditor({
     <Card>
       <CardHeader>
         <CardTitle>{section.label}</CardTitle>
-        <CardDescription>
-          Fill out this section as it should appear in the exported syllabus.
-        </CardDescription>
+        {!hideDescription ? (
+          <CardDescription>
+            Fill out this section as it should appear in the exported syllabus.
+          </CardDescription>
+        ) : null}
       </CardHeader>
       <CardContent>
         <FieldGroup>

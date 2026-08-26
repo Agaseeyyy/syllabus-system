@@ -40,17 +40,21 @@ export interface StructureSidebarNavProps {
   pendingSuggestionSectionIds?: ReadonlySet<string>;
   syllabusId?: string;
   initialComments?: ActivityLog[];
+  activeGroupTitle?: string | null;
   onNavigate: (sectionId: string) => void;
+  onNavigateGroup?: (groupTitle: string) => void;
 }
 
 export function SyllabusStructureSidebarContent({
   sections,
   activeId,
+  activeGroupTitle,
   progressBySection,
   pendingSuggestionSectionIds,
   syllabusId,
   initialComments,
   onNavigate,
+  onNavigateGroup,
 }: StructureSidebarNavProps) {
   const pendingSet = pendingSuggestionSectionIds ?? new Set<string>();
   const [hideFilledMetadata, setHideFilledMetadata] = useState(true);
@@ -59,6 +63,7 @@ export function SyllabusStructureSidebarContent({
     const filtered = hideFilledMetadata
       ? sections.filter((section) => {
           if (section.id === activeId) return true;
+          if (activeGroupTitle && section.sectionTitle === activeGroupTitle) return true;
           if (!isDraftLandingExcludedSection(section)) return true;
           const status = progressBySection[section.id]?.status ?? "empty";
           return status !== "done";
@@ -71,24 +76,32 @@ export function SyllabusStructureSidebarContent({
       seen.add(section.id);
       return true;
     });
-  }, [sections, activeId, progressBySection, hideFilledMetadata]);
+  }, [sections, activeId, activeGroupTitle, progressBySection, hideFilledMetadata]);
 
   const groupedSections = useMemo(() => {
     const groups: { title: string; sections: EditableSyllabusSection[] }[] = [];
     const loopSections: EditableSyllabusSection[] = [];
 
     for (const section of visibleSections) {
-      if (section.kind === "loop") {
+      const title = section.sectionTitle;
+      if (title) {
+        let group = groups.find((g) => g.title === title);
+        if (!group) {
+          group = { title, sections: [] };
+          groups.push(group);
+        }
+        group.sections.push(section);
+      } else if (section.kind === "loop") {
         loopSections.push(section);
-        continue;
+      } else {
+        const fallback = "General Fields";
+        let group = groups.find((g) => g.title === fallback);
+        if (!group) {
+          group = { title: fallback, sections: [] };
+          groups.push(group);
+        }
+        group.sections.push(section);
       }
-      const title = section.sectionTitle || "General Fields";
-      let group = groups.find((g) => g.title === title);
-      if (!group) {
-        group = { title, sections: [] };
-        groups.push(group);
-      }
-      group.sections.push(section);
     }
 
     return { groups, loopSections };
@@ -100,7 +113,7 @@ export function SyllabusStructureSidebarContent({
   ) => {
     const progress = progressBySection[section.id];
     const status = progress?.status ?? "empty";
-    const isActive = section.id === activeId;
+    const isActive = !activeGroupTitle && section.id === activeId;
     const hasPendingAi = pendingSet.has(section.id);
 
     return (
@@ -221,34 +234,63 @@ export function SyllabusStructureSidebarContent({
 
                     <div className="flex flex-col gap-1">
             {groupedSections.groups.map((group, idx) => {
-              const isActiveGroup = group.sections.some((s) => s.id === activeId);
+              const isActiveGroup = activeGroupTitle === group.title;
+              const containsActive = group.sections.some((s) => s.id === activeId);
               const doneCount = group.sections.filter(
                 (s) => progressBySection[s.id]?.status === "done",
               ).length;
               const isComplete = doneCount === group.sections.length;
+              const hasPendingGroup = group.sections.some((s) => pendingSet.has(s.id));
               return (
                 <Collapsible
                   key={group.title}
-                  defaultOpen={isActiveGroup || idx === 0}
+                  defaultOpen={isActiveGroup || containsActive || idx === 0}
                   className="group/collapsible"
                 >
                   <SidebarGroup className="p-0">
-                    <SidebarGroupLabel asChild>
-                      <CollapsibleTrigger title={group.title} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground data-[state=open]:bg-sidebar-accent/50 transition-colors">
-                        <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90 text-sidebar-foreground/40 group-data-[state=open]/collapsible:text-sidebar-foreground/70" />
-                        <span className="truncate">{group.title}</span>
-                        <span
-                          className={cn(
-                            "ml-auto rounded px-1 py-0 text-[10px] font-mono font-normal tracking-normal normal-case",
-                            isComplete
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                              : "bg-sidebar-accent/60 text-sidebar-foreground/60 border border-sidebar-border/50",
-                          )}
-                        >
-                          {doneCount}/{group.sections.length}
-                        </span>
+                    <div
+                      className={cn(
+                        "flex w-full items-center gap-1 rounded-md px-1 py-0.5 transition-colors",
+                        isActiveGroup
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                          : "hover:bg-sidebar-accent/50"
+                      )}
+                    >
+                      <CollapsibleTrigger
+                        title={`Toggle ${group.title}`}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-sidebar-foreground/40 hover:text-sidebar-foreground data-[state=open]:text-sidebar-foreground/70 transition-colors"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ChevronRightIcon className="size-3 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
                       </CollapsibleTrigger>
-                    </SidebarGroupLabel>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateGroup?.(group.title)}
+                        className={cn(
+                          "flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1 py-1 text-left text-[10px] font-bold uppercase tracking-[0.14em] transition-colors",
+                          isActiveGroup
+                            ? "text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                        )}
+                        aria-current={isActiveGroup ? "page" : undefined}
+                        title={group.title}
+                      >
+                        <span className="truncate">{group.title}</span>
+                        {hasPendingGroup ? (
+                          <span className="inline-flex size-2 rounded-full bg-amber-500 shrink-0" aria-label="Pending AI in group" />
+                        ) : null}
+                      </button>
+                      <span
+                        className={cn(
+                          "ml-auto rounded px-1 py-0 text-[10px] font-mono font-normal tracking-normal normal-case shrink-0",
+                          isComplete
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-sidebar-accent/60 text-sidebar-foreground/60 border border-sidebar-border/50",
+                        )}
+                      >
+                        {doneCount}/{group.sections.length}
+                      </span>
+                    </div>
                     <CollapsibleContent>
                       <SidebarGroupContent>
                         <SidebarMenu className="gap-0.5 pl-4 pr-1">

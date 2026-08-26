@@ -15,6 +15,7 @@ type SyllabusSectionEditorProps = {
   control: Control<SyllabusDraftFormValues>;
   setValue: UseFormSetValue<SyllabusDraftFormValues>;
   sectionAi?: SectionAiBindings;
+  hideDescription?: boolean;
 };
 
 export function SyllabusSectionEditor({
@@ -22,6 +23,7 @@ export function SyllabusSectionEditor({
   control,
   setValue,
   sectionAi,
+  hideDescription,
 }: SyllabusSectionEditorProps) {
   if (section.kind === "variable") {
     return (
@@ -29,6 +31,7 @@ export function SyllabusSectionEditor({
         section={section}
         control={control}
         sectionAi={sectionAi}
+        hideDescription={hideDescription}
       />
     );
   }
@@ -39,6 +42,7 @@ export function SyllabusSectionEditor({
       control={control}
       setValue={setValue}
       sectionAi={sectionAi}
+      hideDescription={hideDescription}
     />
   );
 }

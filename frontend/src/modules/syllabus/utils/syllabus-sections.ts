@@ -239,6 +239,7 @@ export function getEditableSections(
           kind: "loop" as const,
           fields,
           supportsCareWeek: supportsCareWeekRows(loop),
+          sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
           // Template-declared row span (e.g. split CAM halves) takes precedence
           minLength: (loop.source as { rowSpan?: number } | undefined)?.rowSpan ?? MIN_LOOP_LENGTHS[loop.name],
