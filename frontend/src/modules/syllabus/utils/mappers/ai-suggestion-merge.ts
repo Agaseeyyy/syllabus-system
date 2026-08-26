@@ -86,7 +86,21 @@ function overlayPartiallyLockedLoop(
     const source = normalizedIncoming[i];
     if (!source) return merged;
     for (const field of editableFields) {
-      merged[field.name] = source[field.name] ?? "";
+      const incomingVal = source[field.name];
+      // Generic partially-locked merge: only overwrite unlocked cells when
+      // the suggestion provides a non-empty value. Preserve existing content
+      // when the suggestion cell is undefined/empty to avoid wiping user edits.
+      // Locked fields stay untouched (already cloned from baseRow).
+      if (typeof incomingVal === "string" && incomingVal.trim() !== "") {
+        merged[field.name] = incomingVal;
+      } else if (incomingVal === "") {
+        // Suggestion explicitly empty — keep existing if it has content;
+        // otherwise set empty (no-op for the empty -> empty case).
+        if (String(merged[field.name] ?? "").trim() === "") {
+          merged[field.name] = "";
+        }
+      }
+      // undefined/null: keep existing unlocked value (no suggestion for this cell)
     }
     return merged;
   });
@@ -100,7 +114,14 @@ function overlayPartiallyLockedLoop(
     }
     const merged: SyllabusLoopRow = { ...snapRow };
     for (const field of editableFields) {
-      merged[field.name] = normalizedIncoming[i][field.name] ?? "";
+      const incomingVal = normalizedIncoming[i][field.name];
+      if (typeof incomingVal === "string" && incomingVal.trim() !== "") {
+        merged[field.name] = incomingVal;
+      } else if (incomingVal === "") {
+        if (String(merged[field.name] ?? "").trim() === "") {
+          merged[field.name] = incomingVal;
+        }
+      }
     }
     rows.push(merged);
   }

@@ -287,6 +287,11 @@ function hasRow(
   loopPreviewColumns?: LoopPreviewColumn[],
 ) {
   if (!row) return false;
+  if (loopPreviewColumns?.length) {
+    return loopPreviewColumns.some(
+      (column) => String(row[column.name] ?? "").trim().length > 0,
+    );
+  }
   return nonEmptyValues(row).length > 0;
 }
 
