@@ -990,10 +990,6 @@ async function runSyllabusSuggestion({
   };
 }
 
-/**
- * Call the LLM with JSON mode. Low temperature for deterministic structure;
- * 16K tokens for full syllabus output.
- */
 async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
