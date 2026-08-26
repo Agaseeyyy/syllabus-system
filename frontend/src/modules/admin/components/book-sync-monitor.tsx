@@ -39,6 +39,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { getSyncMonitor, type SyncMonitorSnapshot } from "@/modules/admin/actions/get-sync-monitor.action";
 import { triggerBookSync } from "@/modules/admin/actions/trigger-book-sync.action";
 import { updateBookSyncSchedule } from "@/modules/admin/actions/update-book-sync-schedule.action";
+import { getSyncLogs, type SyncLogLine } from "@/modules/admin/actions/get-sync-logs.action";
 import type { SyncJobWithDuration } from "@/modules/admin/data/get-book-sync-jobs";
 import { relativeTime } from "@/shared/utils/relative-time";
 
@@ -167,7 +168,28 @@ export function BookSyncMonitor({
   const [cronValue, setCronValue] = useState(initialSnapshot?.overview.schedule.cronExpression ?? "0 3 * * *");
   const [enabledValue, setEnabledValue] = useState(initialSnapshot?.overview.schedule.enabled ?? false);
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
+  const [logs, setLogs] = useState<SyncLogLine[]>([]);
+  const [logQuery, setLogQuery] = useState("");
+  const [showAllLogs, setShowAllLogs] = useState(false);
+  const logBoxRef = useRef<HTMLDivElement | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const refreshLogs = useCallback(async () => {
+    const result = await getSyncLogs({ lines: 150, q: showAllLogs ? undefined : "sync" });
+    if (result.ok) {
+      setLogs(result.logs);
+    }
+  }, [showAllLogs]);
+
+  useEffect(() => {
+    void refreshLogs();
+  }, [refreshLogs]);
+
+  useEffect(() => {
+    if (logs.length > 0 && logBoxRef.current) {
+      logBoxRef.current.scrollTop = logBoxRef.current.scrollHeight;
+    }
+  }, [logs]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -201,7 +223,10 @@ export function BookSyncMonitor({
     }
 
     if (!pollRef.current) {
-      pollRef.current = setInterval(() => void refresh(), 5000);
+      pollRef.current = setInterval(() => {
+        void refresh();
+        void refreshLogs();
+      }, 5000);
     }
     return () => {
       if (pollRef.current) {
@@ -458,6 +483,66 @@ export function BookSyncMonitor({
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} jobs`}
         />
       </DataTableCard>
+
+      <DashboardCard
+        title="Live Server Logs"
+        description={isRunning ? "Streaming while sync runs" : "Recent sync-related server output"}
+        action={
+          <div className="flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
+              All logs
+            </label>
+            <Button variant="ghost" size="sm" onClick={() => void refreshLogs()}>
+              <RefreshCwIcon className="size-4" />
+              Refresh
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <input
+            value={logQuery}
+            onChange={(e) => setLogQuery(e.target.value)}
+            placeholder="Filter log lines..."
+            className="h-8 w-full max-w-sm rounded-md border border-input bg-transparent px-2.5 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+          <div
+            ref={logBoxRef}
+            className="max-h-72 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
+          >
+            {(() => {
+              const visible = logQuery
+                ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
+                : logs;
+              if (visible.length === 0) {
+                return <p className="text-[#8b949e]">No matching log lines.</p>;
+              }
+              return visible.map((l, i) => (
+                <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
+                  <span className="shrink-0 text-[#8b949e]">
+                    {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
+                  </span>
+                  <span
+                    className={
+                      l.level === "error"
+                        ? "text-[#f85149]"
+                        : l.level === "warn"
+                          ? "text-[#d29922]"
+                          : "text-[#c9d1d9]"
+                    }
+                  >
+                    {l.text}
+                  </span>
+                </div>
+              ));
+            })()}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Errors appear in red. Toggle "All logs" to see every server line, not just sync activity.
+          </p>
+        </div>
+      </DashboardCard>
     </div>
   );
 }

@@ -10,6 +10,7 @@ const {
   isAuthenticated,
 } = require("./src/shared/middlewares/auth");
 const errorHandler = require("./src/shared/middlewares/error");
+require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
 
 const app = express();
