@@ -6,6 +6,8 @@ function normalizeTemplateFieldKey(name) {
 
 function isCurriculumPoCoMatrixLoop(loop) {
   const loopKey = normalizeTemplateFieldKey(loop?.name);
+  // Alignment matrices must never be classified as curriculum PO/CO matrices
+  if (loopKey.includes("alignment")) return false;
   const fields = loop?.fields ?? [];
   const fieldKeys = new Set(fields.map((field) => normalizeTemplateFieldKey(field?.name)));
 
@@ -19,7 +21,8 @@ function isCurriculumPoCoMatrixLoop(loop) {
   const structMatch = protectedCols.length === 2 &&
     protectedCols.includes(0) && protectedCols.includes(2) &&
     fields.some(f => f.cellIndex === 1) &&
-    fields.some(f => f.cellIndex === 3);
+    fields.some(f => f.cellIndex === 3) &&
+    (loopKey.includes("curriculum") || loopKey.includes("framework") || (fieldKeys.has("po") && fieldKeys.has("co")));
 
   return nameMatch || structMatch;
 }

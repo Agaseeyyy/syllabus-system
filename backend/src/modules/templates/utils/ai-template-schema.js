@@ -173,6 +173,8 @@ function loopFieldText(field) {
 
 function isOutcomeBearingLoop(loop) {
   if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
+  // Alignment matrices are outcome-bearing by definition (e.g. course_alignment_matrix)
+  if (/alignment/i.test(String(loop.name))) return true;
   const fields = loop.fields ?? [];
   const hasOutcomeField = fields.some((f) =>
     /outcome|objective/i.test(loopFieldText(f)),
@@ -181,7 +183,7 @@ function isOutcomeBearingLoop(loop) {
   const hasEvidenceField = fields.some((f) =>
     /indicator|evidence|assessment/i.test(loopFieldText(f)),
   );
-  return hasEvidenceField || /alignment/i.test(String(loop.name));
+  return hasEvidenceField;
 }
 
 function editableVariableNames(structure, locked) {

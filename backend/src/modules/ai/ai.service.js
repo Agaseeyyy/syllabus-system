@@ -26,6 +26,7 @@ const {
   isAiEnabledLoop,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
+  getLoopArrayBounds,
 } = require("../templates/utils/ai-template-schema");
 const { poAnchorText } = require("../templates/structure/program-outcomes");
 const { TERM_WEEKS } = require("../templates/utils/constants");
@@ -212,13 +213,15 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       return extraFeedback ? base + extraFeedback : base;
     };
     let syllabusPrompt = buildChunkPrompt(false);
-    // Derive chunk-specific schema subset if needed
-    const chunkSchemaOptions = { ...schemaOptions, targetSection: undefined };
+    // Derive chunk-specific schema subset: segment mode so bounds/validation are per-chunk
+    // and expectedLoopRowCounts (pinned counts) propagate to each chunk schema.
+    const chunkSchemaOptions = { ...schemaOptions, mode: "segment", includeKeys: chunk.keys, targetSection: undefined };
+    const chunkZodSchema = buildZodSchema(structure, chunkSchemaOptions);
     let result = await generateChunkWithRetry({
       llmModel,
       systemPrompt,
       syllabusPrompt,
-      zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+      zodSchema: chunkZodSchema,
       structure,
       schemaOptions: chunkSchemaOptions,
       tools,
@@ -247,7 +250,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
           llmModel,
           systemPrompt,
           syllabusPrompt: retryPrompt,
-          zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+          zodSchema: chunkZodSchema,
           structure,
           schemaOptions: chunkSchemaOptions,
           tools,
@@ -297,7 +300,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
           llmModel,
           systemPrompt,
           syllabusPrompt: retryPrompt,
-          zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+          zodSchema: chunkZodSchema,
           structure,
           schemaOptions: chunkSchemaOptions,
           maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
@@ -336,7 +339,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
             llmModel,
             systemPrompt,
             syllabusPrompt: buildChunkPrompt(refFeedback),
-            zodSchema: schemaOptions.zodSchema || schemaOptions.schema,
+            zodSchema: chunkZodSchema,
             structure,
             schemaOptions: chunkSchemaOptions,
             tools,
@@ -1113,6 +1116,93 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
     return validated;
   } catch (error) {
     if (error instanceof z.ZodError) {
+      // Graceful fallback for pinned row count mismatches: truncate/pad arrays that violate
+      // minItems/maxItems (model over/under-production) without failing the whole job.
+      // Expected counts come from deriveCreationAnchors (outcome-anchor > existing-contents > rowSpan).
+      try {
+        const coercedForFix = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+        let fixedAny = false;
+        let hasNonSizeIssue = false;
+        for (const issue of error.issues) {
+          const path = Array.isArray(issue.path) ? issue.path : [];
+          // Only top-level loop array size issues are gracefully handled
+          if (path.length !== 1 || typeof path[0] !== "string") {
+            hasNonSizeIssue = true;
+            continue;
+          }
+          const loopName = String(path[0]);
+          const loop = (structure?.loops ?? []).find((l) => l?.name === loopName);
+          if (!loop) {
+            hasNonSizeIssue = true;
+            continue;
+          }
+          const val = coercedForFix[loopName];
+          if (!Array.isArray(val)) {
+            hasNonSizeIssue = true;
+            continue;
+          }
+          const isArraySizeCode = issue.code === "too_big" || issue.code === "too_small";
+          const isArraySizeMsg = /expected array|too big|too small|array must contain/i.test(String(issue.message ?? ""));
+          if (!isArraySizeCode && !isArraySizeMsg) {
+            hasNonSizeIssue = true;
+            continue;
+          }
+          const { minItems, maxItems } = getLoopArrayBounds(loop, schemaOptions);
+          const n = val.length;
+          if (n >= minItems && n <= maxItems) continue; // already within bounds (should not happen)
+          if (n > maxItems) {
+            coercedForFix[loopName] = val.slice(0, maxItems);
+            console.warn(`[ai.service] truncated ${loopName} from ${n} to ${maxItems}`);
+            fixedAny = true;
+          } else if (n < minItems) {
+            const needed = minItems - n;
+            // Clone last row template for padding; if empty, build empty row from loop fields
+            const lastRow = n > 0 ? val[n - 1] : null;
+            let templateRow;
+            if (lastRow && typeof lastRow === "object" && !Array.isArray(lastRow)) {
+              templateRow = { ...lastRow };
+            } else {
+              const fieldNames = (loop.fields ?? []).map((f) => (typeof f === "string" ? f : f?.name)).filter(Boolean);
+              templateRow = Object.fromEntries(fieldNames.map((fn) => [fn, ""]));
+              // Ensure string coercion for any missing fields
+              const coercedFields = coerceAiStringsFromStructure({ [loopName]: [templateRow] }, structure, schemaOptions)[loopName];
+              if (Array.isArray(coercedFields) && coercedFields[0]) templateRow = coercedFields[0];
+            }
+            const padded = [...val];
+            for (let i = 0; i < needed; i += 1) padded.push({ ...templateRow });
+            coercedForFix[loopName] = padded;
+            console.warn(`[ai.service] padded ${loopName} from ${n} to ${minItems}`);
+            fixedAny = true;
+          }
+        }
+        if (fixedAny) {
+          const revalidated = zodSchema.parse(coercedForFix);
+          const lockedKeys = new Set(Object.keys(schemaOptions.lockedFields ?? {}));
+          for (const loop of structure?.loops ?? []) {
+            if (!isLoopFullyLocked(loop, lockedKeys)) lockedKeys.delete(loop.name);
+          }
+          for (const key of lockedKeys) {
+            delete revalidated[key];
+          }
+          return revalidated;
+        }
+        // No fixes applied and/or non-size errors present — fall through to hard fail
+        if (hasNonSizeIssue || !fixedAny) {
+          // Intentional fallthrough to log + throw below
+        }
+      } catch (fixErr) {
+        // If fix attempt itself throws a ZodError, we have not fully recovered — report it
+        if (fixErr instanceof z.ZodError) {
+          logBadPayload(rawText);
+          throw new AppError(
+            `AI output failed validation: ${fixErr.issues
+              .map((issue) => [issue.path.length ? issue.path.join(".") : null, issue.message].filter(Boolean).join(" — "))
+              .join("; ")}`,
+            502,
+          );
+        }
+        // Other fix errors are ignored — fall through to original error
+      }
       logBadPayload(rawText);
       throw new AppError(
         `AI output failed validation: ${error.issues
