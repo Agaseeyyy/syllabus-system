@@ -258,7 +258,27 @@ function findOutcomeVerbDuplicates(parsedResult) {
   };
 }
 
-function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null, duplicateRefs = null, verbDuplicates = null }) {
+const BARE_OUTCOME_CODE_RE = /^\s*CO\s?\d+\s*\.?\s*$/i;
+
+/**
+ * Bare outcome-code detector: outcome-bearing cells must hold complete,
+ * verb-prefixed statements; a cell that is ONLY a code ("CO1") is a defect.
+ */
+function findBareOutcomeCodes(parsedResult) {
+  const samples = [];
+  for (const [key, value] of Object.entries(parsedResult ?? {})) {
+    if (!/outcome|alignment/i.test(key)) continue;
+    for (const text of collectStrings(value)) {
+      const cell = String(text ?? "").trim();
+      if (cell && BARE_OUTCOME_CODE_RE.test(cell)) {
+        samples.push({ key, cell });
+      }
+    }
+  }
+  return { count: samples.length, samples };
+}
+
+function buildQualityFeedback({ partialDefects = [], refStats = null, weightStats = null, vocabularyDefects = null, duplicateRefs = null, verbDuplicates = null, bareOutcomeCodes = null }) {
   const parts = [];
 
   if (partialDefects.length > 0) {
@@ -321,6 +341,13 @@ function buildQualityFeedback({ partialDefects = [], refStats = null, weightStat
     );
   }
 
+  if (bareOutcomeCodes && bareOutcomeCodes.count > 0) {
+    const example = bareOutcomeCodes.samples[0]?.cell ?? "CO1";
+    parts.push(
+      `BARE OUTCOME CODES: ${bareOutcomeCodes.count} outcome cell(s) contain only a code (e.g. "${example}") instead of a statement. Rewrite each bare CO code as the full outcome statement defined upstream \u2014 every course_outcome/outcome cell MUST be ONE complete verb-prefixed outcome statement (e.g. "CO1: Explain ..."), never a bare code.`,
+    );
+  }
+
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
 }
 
@@ -333,5 +360,6 @@ module.exports = {
   findVocabularyDefects,
   findDuplicateReferences,
   findOutcomeVerbDuplicates,
+  findBareOutcomeCodes,
   buildQualityFeedback,
 };

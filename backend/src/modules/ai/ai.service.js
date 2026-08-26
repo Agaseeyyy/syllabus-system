@@ -34,6 +34,7 @@ const {
   findVocabularyDefects,
   findDuplicateReferences,
   findOutcomeVerbDuplicates,
+  findBareOutcomeCodes,
   buildQualityFeedback,
 } = require("./utils/output-quality");
 
@@ -170,7 +171,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
         console.warn("[ai.service] grade formula: no unlocked host key in scope for any chunk \u2014 skipping formula placement");
       }
     }
-    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure, formulaHostKey };
+    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure, formulaHostKey, lockedFields };
     const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
       return extraFeedback ? base + extraFeedback : base;
@@ -241,16 +242,19 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     // orphan outcome codes; one feedback retry naming the exact violations.
     const vocabularyDefects = findVocabularyDefects(result);
     const verbDuplicates = findOutcomeVerbDuplicates(result);
+    const bareOutcomeCodes = findBareOutcomeCodes(result);
     const vocabCountIn = (obj) => {
       const defects = findVocabularyDefects(obj);
       const verbs = findOutcomeVerbDuplicates(obj);
-      return defects.bannedTokens.length + defects.orphans.length + verbs.count;
+      const bare = findBareOutcomeCodes(obj);
+      return defects.bannedTokens.length + defects.orphans.length + verbs.count + bare.count;
     };
     if (vocabCountIn(result) > 0) {
       const retryPrompt = buildChunkPrompt(
         buildQualityFeedback({
           vocabularyDefects,
           verbDuplicates: verbDuplicates.count > 0 ? verbDuplicates : null,
+          bareOutcomeCodes: bareOutcomeCodes.count > 0 ? bareOutcomeCodes : null,
         }),
       );
       try {
@@ -572,6 +576,7 @@ async function runSyllabusSuggestion({
         semesterContext,
         selectedPO: effectiveSelectedPO,
         formulaHostKey,
+        lockedFields: lockedFieldsForRun,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -586,6 +591,7 @@ async function runSyllabusSuggestion({
         semesterContext,
         selectedPO: effectiveSelectedPO,
         formulaHostKey,
+        lockedFields: lockedFieldsForRun,
       });
 
   const llmModel = getVercelModel();
@@ -667,15 +673,18 @@ async function runSyllabusSuggestion({
   const hasDuplicateRefs = duplicateRefs.count > 0;
   const verbDuplicates = findOutcomeVerbDuplicates(result);
   const hasVerbDuplicates = verbDuplicates.count > 0;
+  const bareOutcomeCodes = findBareOutcomeCodes(result);
+  const hasBareOutcomeCodes = bareOutcomeCodes.count > 0;
   if (
     partialDefects.length > 0 ||
     refFailed ||
     weightStats.conflict ||
     hasVocabularyDefects ||
     hasDuplicateRefs ||
-    hasVerbDuplicates
+    hasVerbDuplicates ||
+    hasBareOutcomeCodes
   ) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null });
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null, bareOutcomeCodes: hasBareOutcomeCodes ? bareOutcomeCodes : null });
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -721,10 +730,13 @@ async function runSyllabusSuggestion({
       const vocabImproved =
         afterVocab.bannedTokens.length + afterVocab.orphans.length <
         beforeVocab.bannedTokens.length + beforeVocab.orphans.length;
+      const beforeBare = findBareOutcomeCodes(result).count;
+      const afterBare = findBareOutcomeCodes(retried).count;
       if (
         vocabImproved ||
         afterVerbs < beforeVerbs ||
-        (beforeDups > 0 && afterDups < beforeDups)
+        (beforeDups > 0 && afterDups < beforeDups) ||
+        afterBare < beforeBare
       ) {
         result = retried;
       }

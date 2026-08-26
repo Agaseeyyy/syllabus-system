@@ -272,6 +272,26 @@ function getAcademicQualityBlock(structure) {
     ? ("\nOUTCOME / INDICATOR DISTINCTNESS:\n" + distinctnessRules + "\n")
     : "";
 
+  // Full-statement rule: outcome-bearing keys must emit complete verb-prefixed
+  // outcome statements, never bare codes.
+  const hasOutcomeSignal =
+    (structure.variables ?? []).some(
+      (v) =>
+        isAiEnabledVariable(v) &&
+        /outcome|alignment/i.test(`${v.name ?? ""} ${v.label ?? ""}`),
+    ) ||
+    loops.some(
+      (l) =>
+        isAiEnabledLoop(l) &&
+        (/outcome|alignment/i.test(`${l.name ?? ""} ${l.label ?? ""}`) ||
+          (l.fields ?? []).some((f) => /outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`))),
+    );
+  const outcomeStatementBlock = hasOutcomeSignal
+    ? ("\nOUTCOME STATEMENTS (STRICT):\n" +
+        "- Every course_outcome/outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Explain ...\"), measurable, phrased with a Bloom's-taxonomy verb.\n" +
+        "- NEVER emit a bare outcome code (\"CO1\", \"CO 2.\") in place of the statement \u2014 the code may prefix the sentence but the full statement MUST follow it.\n")
+    : "";
+
   // Rubric rule: when an enabled variable or loop's label/promptHint signals an
   // assessment-measures/rubric section, require named rubrics per summative task.
   const hasRubricSignal =
@@ -324,6 +344,7 @@ function getAcademicQualityBlock(structure) {
   return (
     rowBlock +
     distinctnessBlock +
+    outcomeStatementBlock +
     rubricBlock +
     gradeFormulaBlock +
     numberedMeasuresBlock +
@@ -354,11 +375,13 @@ function getSyllabusPrompt({
   semesterContext,
   selectedPO,
   formulaHostKey,
+  lockedFields,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
+  const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const draftContext = currentContents
     ? `\n\nEXISTING SYLLABUS (use as style reference — follow its CO structure, assessment labels, TLA format, and overall tone):\n${JSON.stringify(currentContents)}`
     : "";
@@ -396,7 +419,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -414,11 +437,13 @@ function getRevisionPrompt({
   semesterContext,
   selectedPO,
   formulaHostKey,
+  lockedFields,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
+  const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const oldSyllabusText = oldSyllabusContents
     ? `\n\nOLD APPROVED SYLLABUS TO REVISE (use as BASE — keep overall structure, CO numbering style, assessment labels, TLA format, and tone; update for new term, improve where needed; do NOT regenerate from scratch):\n${JSON.stringify(oldSyllabusContents, null, 2)}`
     : "";
@@ -467,7 +492,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey);
+` + getAcademicQualityBlock(structure) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,
@@ -508,14 +533,69 @@ function hasFormulaSignalKeys(structure) {
   );
 }
 
-function buildFormulaHostRule(hostKey) {
+function buildFormulaHostRule(hostKey, passingNote = "") {
   if (!hostKey) return "";
+  const noteLine = passingNote
+    ? `\n- Immediately after the formula line, include this exact passing-threshold sentence: "${passingNote}"`
+    : "";
   return (
     "\nFINAL GRADE FORMULA PLACEMENT:" +
     `\n- Include at the end of "${hostKey}": one line stating the final-grade formula from the provided grading distribution ` +
-    "(e.g. FG = CS\u00d70.40 + Exam\u00d70.30 + Project\u00d70.30 using EXACTLY the locked/provided component names+weights) " +
-    "followed by the passing-threshold sentence if provided in context."
+    "(e.g. FG = CS\u00d70.40 + Exam\u00d70.30 + Project\u00d70.30 using EXACTLY the locked/provided component names+weights)" +
+    noteLine +
+    "."
   );
+}
+
+/**
+ * Passing-threshold detection: scan provided context ONLY (locked template
+ * content, prompt hints). Returns the threshold percentage or null \u2014 never
+ * invents one, so callers omit the passing note when this returns null.
+ */
+function findPassingThreshold(contextTexts) {
+  for (const raw of contextTexts ?? []) {
+    const text = String(raw ?? "");
+    if (!text || !/pass/i.test(text)) continue;
+    for (const sentence of text.split(/(?<=[.;\n])/)) {
+      if (!/pass/i.test(sentence)) continue;
+      const pctMatch = sentence.match(/(\d{1,3}(?:\.\d+)?)\s*%/);
+      if (pctMatch) {
+        const pct = parseFloat(pctMatch[1]);
+        if (pct >= 50 && pct <= 100) return pct;
+        continue;
+      }
+      const wordMatch = sentence.match(
+        /(?:grade|score|mark|threshold|rating)[^\d%]{0,30}(\d{1,3}(?:\.\d+)?)/i,
+      );
+      if (wordMatch) {
+        const pct = parseFloat(wordMatch[1]);
+        if (pct >= 50 && pct <= 100) return pct;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Institution-standard passing-threshold sentence derived from context, or ""
+ * when no threshold appears in the provided locked content/prompt hints.
+ */
+function buildPassingThresholdSentence({ lockedFields, structure } = {}) {
+  const texts = [
+    ...Object.values(lockedFields ?? {}).map((v) => {
+      try {
+        return JSON.stringify(v);
+      } catch (_) {
+        return "";
+      }
+    }),
+    ...(structure?.variables ?? []).flatMap((v) => [v?.label, v?.aiConfig?.promptHint]),
+    ...(structure?.loops ?? []).flatMap((l) => [l?.label, l?.aiConfig?.promptHint]),
+  ];
+  const pct = findPassingThreshold(texts);
+  return pct === null
+    ? ""
+    : `The passing threshold is ${pct}% \u2014 a final grade of ${pct}% or higher is PASSING.`;
 }
 
 module.exports = {
@@ -525,4 +605,5 @@ module.exports = {
   pickFormulaHostKey,
   buildFormulaHostRule,
   hasFormulaSignalKeys,
+  buildPassingThresholdSentence,
 };
