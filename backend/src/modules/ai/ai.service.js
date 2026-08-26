@@ -1390,6 +1390,9 @@ async function generateSyllabusSuggestion(params) {
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
     try {
       const result = await runSyllabusSuggestion(params);
+      // result is validated object (parseAndValidate → JSON.parse + Zod), never a
+      // pre-stringified JSON string with literal \n — stored as object so
+      // res.json's JSON.stringify escapes control chars correctly.
       setCachedFinalSuggestion(cacheKey, result);
       return result;
     } catch (err) {

@@ -50,12 +50,29 @@ function getJob(id) {
 function updateJob(id, patch) {
   const job = jobs.get(id);
   if (!job) return null;
-  Object.assign(job, patch, { updatedAt: Date.now() });
+  // Store objects, not pre-stringified JSON. If a caller accidentally passes
+  // a JSON string containing literal control chars, parse it so the object is
+  // stored — res.json's JSON.stringify will then correctly escape \n as \\n.
+  const safePatch = { ...patch };
+  if (typeof safePatch.result === "string") {
+    const t = safePatch.result.trim();
+    if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
+      try {
+        safePatch.result = JSON.parse(t);
+      } catch (_) {
+        // leave as string — res.json will escape control chars via JSON.stringify
+      }
+    }
+  }
+  Object.assign(job, safePatch, { updatedAt: Date.now() });
   return job;
 }
 
 function publicView(job) {
   if (!job) return null;
+  // Return plain object for res.json; Express will JSON.stringify it, which
+  // escapes \n, \r, \t and other control chars as \\n etc. — never build JSON
+  // via string concatenation/template literals.
   return {
     id: job.id,
     status: job.status,

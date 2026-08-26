@@ -7,6 +7,9 @@ function runJob(job) {
   aiService
     .generateSyllabusSuggestion(job.params)
     .then((result) => {
+      // result is a parsed object (from parseAndValidate → JSON.parse), not a
+      // pre-stringified JSON string. Storing the object lets res.json handle
+      // escaping via JSON.stringify.
       jobStore.updateJob(job.id, { status: "done", result });
     })
     .catch((error) => {
@@ -42,6 +45,9 @@ async function getSyllabusSuggestionJob(req, res, next) {
       return res.status(404).json({ status: "failed", error: "Job not found or expired." });
     }
     const view = jobStore.publicView(job);
+    // Use res.json (JSON.stringify) — it escapes \n as \\n and all control
+    // chars. Never build JSON via template literals or string concatenation,
+    // which leaks literal newlines and breaks JSON.parse with "Bad control character".
     return res
       .status(job.status === "done" || job.status === "failed" ? 200 : 202)
       .json(view);
