@@ -5,8 +5,7 @@ const {
   isLoopFullyLocked,
 } = require("../../templates/utils/ai-template-schema");
 
-// Bibliographic credibility floor for scalar reference regions (mirrors the
-// REFERENCE_LOOP_MIN bound in ai-template-schema.js).
+// WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
 const REFERENCE_MIN_ENTRIES = 15;
 
 function getProgramNames(mock_curriculum) {
@@ -89,12 +88,7 @@ function buildOutcomeVocabularyGuide(selectedPO) {
   ].join("\n");
 }
 
-// Locked template content gives the model authoritative institutional values
-// (weights, thresholds, canonical PO definitions) without letting it emit
-// those keys itself. Values are truncated to keep prompt size bounded.
-// `lockedFields` may be the static template snapshot or the creation-aware
-// anchors resolved from the syllabus's current contents (see
-// ai.service.deriveCreationAnchors); the output shape is identical either way.
+// WHY: lockedFields are authoritative institutional values (weights/POs) — model sees them but must not emit; truncation keeps prompt bounded.
 function buildLockedContextGuide(lockedFields, structure) {
   const entries = Object.entries(lockedFields ?? {});
   if (entries.length === 0) return "";
@@ -165,7 +159,7 @@ function buildReferenceEntryRules(structure) {
   return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}`;
 }
 
-// --- Template-driven guardrail helpers (generic, no course-specific hardcoding) ---
+// WHY: prompt-only guardrails — no regex fallback; strength comes from wording alone.
 
 function collectPromptHintText(structure, lockedFields) {
   const texts = [
@@ -383,10 +377,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     .join("\n");
   const rowBlock = rowExpectations ? ("\nSECTION ROW EXPECTATIONS:\n" + rowExpectations + "\n") : "";
 
-  // Indicator-distinctness: template loops that pair an outcome-like field with
-  // an indicator-like field must not have the indicator restate the outcome.
-  // The outcome field may be LOCKED (anchor column) — the rule still applies
-  // because the generated indicator must be distinct from that row's anchor.
+  // WHY: indicator must be independently verifiable evidence — prevents tautology where indicator parrots outcome.
   const distinctnessRules = loops
     .map((l) => {
       const allFields = l.fields || [];
@@ -409,8 +400,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     ? ("\nOUTCOME / INDICATOR DISTINCTNESS:\n" + distinctnessRules + "\n")
     : "";
 
-  // Full-statement rule: outcome-bearing keys must emit complete verb-prefixed
-  // outcome statements, never bare codes.
+  // WHY: bare CO codes fail Bloom verb and alignment checks — prompt demands full statement.
   const hasOutcomeSignal =
     (structure.variables ?? []).some(
       (v) =>
@@ -429,9 +419,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- NEVER emit a bare outcome code (\"CO1\", \"CO 2.\") in place of the statement \u2014 the code may prefix the sentence but the full statement MUST follow it.\n")
     : "";
 
-  // Rubric rule: when an enabled variable or loop's label/promptHint signals an
-  // assessment-measures/rubric section, require named rubrics per summative task
-  // with prose descriptors (15-30 words per band, target 18-22).
+  // WHY: 15-30w mirrors human benchmark rubrics (20-30w behavioral sentences) — prompt is sole enforcer now.
   const hasRubricSignal =
     ((structure.variables ?? []).some(
       (v) =>
@@ -452,8 +440,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n")
     : "";
 
-  // Grade-formula rule: when any key signals grading/assessment content, the
-  // final-grade computation must be stated once, explicitly and consistently.
+  // WHY: single formula prevents contradictory weights across sections.
   const gradingSignalText = (name, label) =>
     /grading|assessment/i.test(`${name ?? ""} ${label ?? ""}`);
   const hasGradingSignal =
@@ -467,8 +454,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- Every assessment-measures section MUST reuse THE SAME component taxonomy and weights as the grading distribution.\n")
     : "";
 
-  // Numbered-measures rule: continuous-quality-improvement prose must be
-  // explicitly numbered, one actionable sentence per measure.
+  // WHY: numbered single-sentence measures are machine-verifiable vs free-form prose.
   const cqiSignalText = (name, label) =>
     /quality|improvement/i.test(`${name ?? ""} ${label ?? ""}`);
   const hasCqiSignal =

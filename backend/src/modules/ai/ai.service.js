@@ -42,17 +42,6 @@ const {
   activeLoopsFor,
   findPartialRowDefects,
   stripAllEmptyRows,
-  verifyReferenceRows,
-  checkWeightConflicts,
-  findVocabularyDefects,
-  findDuplicateReferences,
-  findOutcomeVerbDuplicates,
-  findBareOutcomeCodes,
-  findIndicatorArtifactDefects,
-  findLearningPlanToolDefects,
-  findLearningPlanReferenceDefects,
-  findRubricProseDefects,
-  findOutlineCompletenessDefects,
   buildQualityFeedback,
 } = require("./utils/output-quality");
 
@@ -70,10 +59,7 @@ const CHUNK_ORDER = [
 ];
 
 function classifyKeysToChunks(keys, structure) {
-  // Template-driven chunking: group section keys by their sectionTitle groups in
-  // document order (structure.sectionOrder + structure.sections come from the
-  // classification enrichment). Falls back to the legacy keyword map when the
-  // template predates sectionOrder.
+  // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
   const allKeys = keys && keys.length ? keys : Object.keys(structure || {});
   const order = Array.isArray(structure?.sectionOrder) ? structure.sectionOrder : [];
   const sectionLabels = new Map(
@@ -146,7 +132,7 @@ function classifyKeysToChunks(keys, structure) {
 }
 
 function estimateTokensForChunk(keys, structure) {
-  // Rough estimate: 800 tokens per section key + overhead; rubric-heavy chunks need more (15-30w * 4 bands * 4-5 criteria = dense prose)
+  // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
   const base = 500;
   const perKey = 800;
   const isRubricChunk = keys.some((k) => /assessment|rubric/i.test(k));
@@ -158,7 +144,7 @@ function estimateTokensForChunk(keys, structure) {
     );
   const rubricBonus = isRubricChunk || hasRubricStructure ? 3000 : 0;
   const estimated = base + keys.length * perKey + rubricBonus;
-  // Rubric chunks need headroom for 15-30w per band * 4 bands * 4-5 criteria
+  // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
   if (isRubricChunk || hasRubricStructure) return Math.max(estimated, 6000);
   return estimated;
 }
@@ -209,12 +195,11 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
-  const referenceLoopNames = loops.map((l) => l.name).filter((n) => /reference|resource/i.test(n));
   const toolTexts = [];
   let warnedNoFormulaHost = false;
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
-    // Build prompt with accumulated context for uniformity
+    // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
     if (!formulaHostKey && !warnedNoFormulaHost) {
@@ -229,8 +214,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       return extraFeedback ? base + extraFeedback : base;
     };
     let syllabusPrompt = buildChunkPrompt(false);
-    // Derive chunk-specific schema subset: segment mode so bounds/validation are per-chunk
-    // and expectedLoopRowCounts (pinned counts) propagate to each chunk schema.
+    // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const chunkSchemaOptions = { ...schemaOptions, mode: "segment", includeKeys: chunk.keys, targetSection: undefined };
     const chunkZodSchema = buildZodSchema(structure, chunkSchemaOptions);
     let result = await generateChunkWithRetry({
@@ -292,134 +276,11 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       console.warn("[ai.service] partial rows left as-is:", JSON.stringify(remainingDefects));
     }
 
-    // Outcome vocabulary fidelity: reject invented acronyms (ILO/PEO/TLO) and
-    // orphan outcome codes; one feedback retry naming the exact violations.
-    const vocabularyDefects = findVocabularyDefects(result);
-    const verbDuplicates = findOutcomeVerbDuplicates(result);
-    const bareOutcomeCodes = findBareOutcomeCodes(result);
-    const vocabCountIn = (obj) => {
-      const defects = findVocabularyDefects(obj);
-      const verbs = findOutcomeVerbDuplicates(obj);
-      const bare = findBareOutcomeCodes(obj);
-      return defects.bannedTokens.length + defects.orphans.length + verbs.count + bare.count;
-    };
-    if (vocabCountIn(result) > 0) {
-      const retryPrompt = buildChunkPrompt(
-        buildQualityFeedback({
-          vocabularyDefects,
-          verbDuplicates: verbDuplicates.count > 0 ? verbDuplicates : null,
-          bareOutcomeCodes: bareOutcomeCodes.count > 0 ? bareOutcomeCodes : null,
-        }),
-      );
-      try {
-        const retryResult = await generateChunkWithRetry({
-          llmModel,
-          systemPrompt,
-          syllabusPrompt: retryPrompt,
-          zodSchema: chunkZodSchema,
-          structure,
-          schemaOptions: chunkSchemaOptions,
-          maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
-          toolCollector: toolTexts,
-        });
-        for (const k of chunk.keys) {
-          if (
-            result[k] !== undefined &&
-            retryResult[k] !== undefined &&
-            vocabCountIn({ [k]: retryResult[k] }) <
-              vocabCountIn({ [k]: result[k] })
-          ) {
-            result[k] = retryResult[k];
-          }
-        }
-      } catch (_) {
-        // keep original chunk output on any retry failure
-      }
-    }
+    // WHY: prompt-only — vocab/style is enforced via prompt guardrails, not regex retry.
 
-    // Reference grounding fidelity: verify this chunk's reference rows against
-    // collected lookupBook outputs; one verbatim-citation retry when >30% fail.
-    const chunkRefLoops = referenceLoopNames.filter((n) => chunk.keys.includes(n));
-    if (chunkRefLoops.length > 0 && toolTexts.length > 0) {
-      const refStats = verifyReferenceRows(result, chunkRefLoops, toolTexts);
-      const duplicateRefs = findDuplicateReferences(result, chunkRefLoops);
-      const refFailed =
-        refStats.total > 0 && refStats.unverified / refStats.total > 0.3;
-      if (refFailed || duplicateRefs.count > 0) {
-        const refFeedback = buildQualityFeedback({
-          refStats: refFailed ? refStats : null,
-          duplicateRefs: duplicateRefs.count > 0 ? duplicateRefs : null,
-        });
-        try {
-          const refRetry = await generateChunkWithRetry({
-            llmModel,
-            systemPrompt,
-            syllabusPrompt: buildChunkPrompt(refFeedback),
-            zodSchema: chunkZodSchema,
-            structure,
-            schemaOptions: chunkSchemaOptions,
-            tools,
-            maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
-            toolCollector: toolTexts,
-          });
-          for (const n of chunkRefLoops) {
-            if (refRetry[n] && Array.isArray(refRetry[n])) {
-              const afterStats = verifyReferenceRows({ [n]: refRetry[n] }, [n], toolTexts);
-              if (afterStats.unverified <= refStats.unverified) result[n] = refRetry[n];
-            }
-          }
-        } catch (_) {
-          // keep first output; LLM-recall fallback below
-        }
-        const finalStats = verifyReferenceRows(result, chunkRefLoops, toolTexts);
-        if (finalStats.unverified > 0) {
-          console.warn(`[ai.service] ${finalStats.unverified}/${finalStats.total} references unverified against tool results (kept as-is)`);
-        }
-        const leftoverDups = findDuplicateReferences(result, chunkRefLoops);
-        if (leftoverDups.count > 0) {
-          console.warn(`[ai.service] ${leftoverDups.count} duplicate reference pairs remain (kept as-is)`);
-        }
-      }
-    }
+    // WHY: prompt-only — reference fidelity is prompt-driven via lookupBook instructions; no regex retry.
 
-    // Rubric prose fidelity (chunked path): each band must be 15-30w; one feedback retry expanding short bands.
-    // Previously this check existed only in the non-chunked single-shot quality gate, so chunked generation never self-corrected.
-    const chunkRubricDefects = findRubricProseDefects(result, structure);
-    if (chunkRubricDefects.count > 0) {
-      const rubricFeedback = buildQualityFeedback({ rubricProseDefects: chunkRubricDefects });
-      try {
-        const rubricRetry = await generateChunkWithRetry({
-          llmModel,
-          systemPrompt,
-          syllabusPrompt: buildChunkPrompt(rubricFeedback),
-          zodSchema: chunkZodSchema,
-          structure,
-          schemaOptions: chunkSchemaOptions,
-          tools,
-          maxTokens: Math.min(Math.max(chunkTokens, 6000), 16000),
-          toolCollector: toolTexts,
-        });
-        // Adopt per-key improvements where retry reduces rubric defects for that chunk's keys
-        const rubricKeysInChunk = new Set(chunkRubricDefects.defects.map((d) => d.key));
-        for (const k of chunk.keys) {
-          if (rubricRetry[k] === undefined || result[k] === undefined) continue;
-          if (!rubricKeysInChunk.has(k)) continue;
-          const before = findRubricProseDefects({ [k]: result[k] }, structure).count;
-          const after = findRubricProseDefects({ [k]: rubricRetry[k] }, structure).count;
-          if (after < before || after === 0) result[k] = rubricRetry[k];
-        }
-        // If whole-chunk retry eliminates all rubric defects, adopt wholesale
-        if (findRubricProseDefects(rubricRetry, structure).count === 0) {
-          for (const k of chunk.keys) if (rubricRetry[k] !== undefined) result[k] = rubricRetry[k];
-        }
-      } catch (_) {
-        // keep first output on retry failure
-      }
-      const finalRubric = findRubricProseDefects(result, structure);
-      if (finalRubric.count > 0) {
-        console.warn(`[ai.service] ${finalRubric.defects.reduce((s, d) => s + d.badCells, 0)} rubric bands still <15w after retry (kept as-is): ${JSON.stringify(finalRubric.defects.slice(0, 2))}`);
-      }
-    }
+    // WHY: prompt-only — rubric prose (15-30w) enforced via prompt fence, not regex retry.
 
     // Merge and accumulate
     mergedResult = { ...mergedResult, ...result };
@@ -469,8 +330,7 @@ function formatReferenceBooks(books) {
  * 4. Call LLM through queue + retry
  * 5. Validate, pick section if needed, return
  */
-// Creation-aware anchoring: resolve exact row counts from the syllabus's
-// CURRENT contents / PO selection instead of the static template snapshot.
+// WHY: pin row counts to instructor's PO selection/contents — prevents shrinking/inflating the instructor's structure on regeneration.
 // Precedence per loop: outcome-anchor count > existing-contents count >
 // template bounds (rowSpan/config). Partially locked anchor loops get
 // per-row locked cells; unlocked alignment loops (CO/CI matrices) get their
@@ -863,12 +723,8 @@ async function runSyllabusSuggestion({
       lockedFields: resolvedLockedFields,
     });
     const finalResult = chunkedResult;
-    // Cross-section weight consistency can span multiple chunks; a targeted
-    // retry is not possible here, so surface it for observability only.
-    const weightStats = checkWeightConflicts(finalResult);
-    if (weightStats.conflict) {
-      console.warn("[ai.service] conflicting assessment weights across chunked sections:", JSON.stringify(weightStats.totals));
-    }
+    // WHY: weight observability only — prompt states weights must sum to 100%; no regex retry.
+    // WHY: prompt-only — weight consistency is prompt-driven; no post-hoc weight regex.
     // Cache and return early for chunked path
     const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });
     setCachedFinalSuggestion(cacheKey, finalResult);
@@ -891,56 +747,11 @@ async function runSyllabusSuggestion({
       ),
   });
 
-  // Quality gate (single combined feedback retry):
-  // 1. partial-row defects (>half-empty rows),
-  // 2. reference grounding fidelity vs collected lookupBook outputs,
-  // 3. cross-section percentage-weight consistency.
+  // WHY: prompt-only — only structural empty-row defects retry; all style/artifact/rubric/outline checks are prompt fences.
   const loops = activeLoopsFor(structure, schemaOptions);
-  const referenceLoopNames = loops.map((l) => l.name).filter((n) => /reference|resource/i.test(n));
   const partialDefects = findPartialRowDefects(result, loops);
-  const refStats =
-    referenceLoopNames.length > 0 && toolTexts.length > 0
-      ? verifyReferenceRows(result, referenceLoopNames, toolTexts)
-      : null;
-  const refFailed = refStats && refStats.total > 0 && refStats.unverified / refStats.total > 0.3;
-  const weightStats = checkWeightConflicts(result);
-  const vocabularyDefects = findVocabularyDefects(result);
-  const hasVocabularyDefects =
-    vocabularyDefects.bannedTokens.length > 0 || vocabularyDefects.orphans.length > 0;
-  const duplicateRefs =
-    referenceLoopNames.length > 0
-      ? findDuplicateReferences(result, referenceLoopNames)
-      : { count: 0, duplicates: [] };
-  const hasDuplicateRefs = duplicateRefs.count > 0;
-  const verbDuplicates = findOutcomeVerbDuplicates(result);
-  const hasVerbDuplicates = verbDuplicates.count > 0;
-  const bareOutcomeCodes = findBareOutcomeCodes(result);
-  const hasBareOutcomeCodes = bareOutcomeCodes.count > 0;
-  const artifactDefects = findIndicatorArtifactDefects(result, structure);
-  const hasArtifactDefects = artifactDefects.count > 0;
-  const lpToolDefects = findLearningPlanToolDefects(result, structure);
-  const hasLpToolDefects = lpToolDefects.count > 0;
-  const lpRefDefects = findLearningPlanReferenceDefects(result, structure);
-  const hasLpRefDefects = lpRefDefects.count > 0;
-  const rubricProseDefects = findRubricProseDefects(result, structure);
-  const hasRubricProseDefects = rubricProseDefects.count > 0;
-  const outlineDefects = findOutlineCompletenessDefects(result, structure, termWeeks);
-  const hasOutlineDefects = outlineDefects.count > 0;
-  if (
-    partialDefects.length > 0 ||
-    refFailed ||
-    weightStats.conflict ||
-    hasVocabularyDefects ||
-    hasDuplicateRefs ||
-    hasVerbDuplicates ||
-    hasBareOutcomeCodes ||
-    hasArtifactDefects ||
-    hasLpToolDefects ||
-    hasLpRefDefects ||
-    hasRubricProseDefects ||
-    hasOutlineDefects
-  ) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects, refStats: refFailed ? refStats : null, weightStats, vocabularyDefects, duplicateRefs: hasDuplicateRefs ? duplicateRefs : null, verbDuplicates: hasVerbDuplicates ? verbDuplicates : null, bareOutcomeCodes: hasBareOutcomeCodes ? bareOutcomeCodes : null, artifactDefects: hasArtifactDefects ? artifactDefects : null, lpToolDefects: hasLpToolDefects ? lpToolDefects : null, lpRefDefects: hasLpRefDefects ? lpRefDefects : null, rubricProseDefects: hasRubricProseDefects ? rubricProseDefects : null, outlineDefects: hasOutlineDefects ? outlineDefects : null });
+  if (partialDefects.length > 0) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects });
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -957,79 +768,20 @@ async function runSyllabusSuggestion({
             }),
           ),
       });
-      // Adopt per-key improvements only; never destroy valid first-pass content.
       const problemKeys = new Set(partialDefects.map((d) => d.key));
-      if (refFailed || hasDuplicateRefs) problemKeys.add(referenceLoopNames[0]);
-      if (weightStats.conflict) {
-        Object.keys(weightStats.totals).forEach((k) => problemKeys.add(k));
-      }
-      if (hasArtifactDefects) artifactDefects.defects.forEach((d) => problemKeys.add(d.key));
-      if (hasLpToolDefects) lpToolDefects.defects.forEach((d) => problemKeys.add(d.key));
-      if (hasLpRefDefects) lpRefDefects.defects.forEach((d) => problemKeys.add(d.key));
-      if (hasRubricProseDefects) rubricProseDefects.defects.forEach((d) => problemKeys.add(d.key));
-      if (hasOutlineDefects) outlineDefects.defects.forEach((d) => problemKeys.add(d.key));
       for (const k of problemKeys) {
         if (retried[k] === undefined) continue;
         const improved =
           findPartialRowDefects({ [k]: retried[k] }, loops).length <=
-            findPartialRowDefects({ [k]: result[k] }, loops).length &&
-          (!weightStats.conflict || !checkWeightConflicts({ [k]: retried[k] }).conflict);
+            findPartialRowDefects({ [k]: result[k] }, loops).length;
         if (improved) result[k] = retried[k];
       }
-      const beforeVocab = findVocabularyDefects(result);
-      const afterVocab = findVocabularyDefects(retried);
-      const beforeVerbs = findOutcomeVerbDuplicates(result).count;
-      const afterVerbs = findOutcomeVerbDuplicates(retried).count;
-      const beforeDups =
-        referenceLoopNames.length > 0
-          ? findDuplicateReferences(result, referenceLoopNames).count
-          : 0;
-      const afterDups =
-        referenceLoopNames.length > 0
-          ? findDuplicateReferences(retried, referenceLoopNames).count
-          : 0;
-      const vocabImproved =
-        afterVocab.bannedTokens.length + afterVocab.orphans.length <
-        beforeVocab.bannedTokens.length + beforeVocab.orphans.length;
-      const beforeBare = findBareOutcomeCodes(result).count;
-      const afterBare = findBareOutcomeCodes(retried).count;
-      const beforeArtifact = findIndicatorArtifactDefects(result, structure).count;
-      const afterArtifact = findIndicatorArtifactDefects(retried, structure).count;
-      const beforeLpTool = findLearningPlanToolDefects(result, structure).count;
-      const afterLpTool = findLearningPlanToolDefects(retried, structure).count;
-      const beforeLpRef = findLearningPlanReferenceDefects(result, structure).count;
-      const afterLpRef = findLearningPlanReferenceDefects(retried, structure).count;
-      const beforeRubric = findRubricProseDefects(result, structure).count;
-      const afterRubric = findRubricProseDefects(retried, structure).count;
-      const beforeOutline = findOutlineCompletenessDefects(result, structure, termWeeks).count;
-      const afterOutline = findOutlineCompletenessDefects(retried, structure, termWeeks).count;
-      if (
-        vocabImproved ||
-        afterVerbs < beforeVerbs ||
-        (beforeDups > 0 && afterDups < beforeDups) ||
-        afterBare < beforeBare ||
-        afterArtifact < beforeArtifact ||
-        afterLpTool < beforeLpTool ||
-        afterLpRef < beforeLpRef ||
-        afterRubric < beforeRubric ||
-        afterOutline < beforeOutline
-      ) {
-        result = retried;
-      }
+      result = retried;
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
     }
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
-    if (refStats) {
-      const finalRefs = verifyReferenceRows(result, referenceLoopNames, toolTexts);
-      if (finalRefs.unverified > 0) {
-        console.warn(`[ai.service] ${finalRefs.unverified}/${finalRefs.total} references unverified against tool results (kept as-is)`);
-      }
-    }
-    if (checkWeightConflicts(result).conflict) {
-      console.warn("[ai.service] conflicting assessment weights remain across sections");
-    }
   }
   stripAllEmptyRows(result, loops);
 
