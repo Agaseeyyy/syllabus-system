@@ -1,5 +1,6 @@
 import type {
   SyllabusContents,
+  SyllabusLoopRow,
   TemplateStructure,
 } from "@/modules/syllabus/types/syllabus";
 import {
@@ -10,8 +11,10 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
 import type { AiSuggestionPayload } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
+import { getEditableLoopFields } from "@/modules/syllabus/utils/syllabus-sections";
 import {
   fieldNamesForLoop,
+  getLoop,
   loopSupportsCareWeek,
   normalizeLoopRowFromAi,
   resizeLoopRows,
@@ -20,19 +23,84 @@ import {
   incomingHasContent,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 
+/**
+ * Protected keys are the names snapshotted in template.lockedFields.
+ * Accepts the lockedFields record itself (preferred — enables partial-lock
+ * overlay) or, for backward compatibility, a plain string array.
+ */
+export type ProtectedKeysInput = string[] | Record<string, unknown>;
+
+// Overlay semantics for a partially locked loop: existing contents hold the
+// locked anchor rows; clone them, fill unlocked cells from the incoming
+// suggestion by row index, and append any incoming rows beyond the base
+// length as-is. Locked cells always keep their base values. Returns undefined
+// when the key is not a partially locked loop (fully locked keys and scalars
+// must never be overwritten).
+function overlayPartiallyLockedLoop(
+  key: string,
+  incoming: unknown,
+  contents: SyllabusContents,
+  structure: TemplateStructure,
+): SyllabusLoopRow[] | undefined {
+  if (!Array.isArray(incoming) || incoming.length === 0) return undefined;
+  const loop = getLoop(structure, key);
+  if (!loop) return undefined;
+  const editableFields = getEditableLoopFields(loop);
+  if (editableFields.length === 0) return undefined;
+
+  const allFieldNames = fieldNamesForLoop(structure, key, contents);
+  if (allFieldNames.length === 0) return undefined;
+  const supportsCareWeek = loopSupportsCareWeek(structure, key);
+  const normalizedIncoming = incoming.map((row) =>
+    normalizeLoopRowFromAi(row, allFieldNames, supportsCareWeek),
+  );
+
+  const baseRows = Array.isArray(contents[key])
+    ? (contents[key] as SyllabusLoopRow[])
+    : [];
+  const rows: SyllabusLoopRow[] = baseRows.map((baseRow, i) => {
+    const merged: SyllabusLoopRow = { ...baseRow };
+    const source = normalizedIncoming[i];
+    if (!source) return merged;
+    for (const field of editableFields) {
+      merged[field.name] = source[field.name] ?? "";
+    }
+    return merged;
+  });
+  for (let i = baseRows.length; i < normalizedIncoming.length; i++) {
+    rows.push(normalizedIncoming[i]);
+  }
+  return rows;
+}
+
 export function mergeAiSuggestion(
   contents: SyllabusContents,
   suggestion: AiSuggestionPayload,
   structure: TemplateStructure,
-  protectedKeys: string[] = [],
+  protectedKeys: ProtectedKeysInput = [],
 ): SyllabusContents {
   const next = { ...contents };
-  const protectedSet = new Set(protectedKeys);
+  const lockedFieldsRecord = Array.isArray(protectedKeys)
+    ? null
+    : (protectedKeys ?? null);
+  const protectedSet = new Set(
+    Array.isArray(protectedKeys)
+      ? protectedKeys
+      : Object.keys(protectedKeys ?? {}),
+  );
 
   for (const [key, value] of Object.entries(suggestion)) {
     if (value === undefined) continue;
-    // Locked template keys are never overwritten by AI suggestions.
-    if (protectedSet.has(key)) continue;
+    // Locked template keys are never overwritten wholesale by AI suggestions;
+    // partially locked loops overlay unlocked cells onto their locked anchor
+    // rows instead.
+    if (protectedSet.has(key)) {
+      const overlaid = lockedFieldsRecord
+        ? overlayPartiallyLockedLoop(key, value, contents, structure)
+        : undefined;
+      if (overlaid !== undefined) next[key] = overlaid;
+      continue;
+    }
 
     if (typeof value === "string") {
       next[key] = value;

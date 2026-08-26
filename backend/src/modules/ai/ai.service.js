@@ -15,6 +15,7 @@ const {
   coerceAiStringsFromStructure,
   isAiEnabledVariable,
   isAiEnabledLoop,
+  isLoopFullyLocked,
 } = require("../templates/utils/ai-template-schema");
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../shared/lib/db");
@@ -889,7 +890,13 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
     // Server-side lock guarantee: strip any key snapshotted in
     // template.lockedFields regardless of per-entry flag drift or client
     // behavior (defense in depth on top of schema-level exclusion).
-    for (const key of Object.keys(schemaOptions.lockedFields ?? {})) {
+    // Partially locked loops keep their generated unlocked fields, so only
+    // fully locked loop names and non-loop (scalar) keys are stripped here.
+    const lockedKeys = new Set(Object.keys(schemaOptions.lockedFields ?? {}));
+    for (const loop of structure?.loops ?? []) {
+      if (!isLoopFullyLocked(loop, lockedKeys)) lockedKeys.delete(loop.name);
+    }
+    for (const key of lockedKeys) {
       delete validated[key];
     }
     return validated;

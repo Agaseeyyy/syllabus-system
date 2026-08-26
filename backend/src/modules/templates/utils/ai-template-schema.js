@@ -131,6 +131,22 @@ function lockedFieldNames(options) {
   return new Set(Object.keys(options?.lockedFields ?? {}));
 }
 
+// Unlocked, non-control fields the AI may fill for this loop.
+function editableLoopFields(loop) {
+  return (loop?.fields ?? []).filter(
+    (f) => f && !f.locked && !isTemplateControlField(f.name),
+  );
+}
+
+// A loop is fully locked when its name is snapshotted in lockedFields AND no
+// editable fields remain. A partially locked loop (some cells locked, e.g. a
+// fixed anchor column) stays in generation with only its unlocked fields.
+function isLoopFullyLocked(loop, locked) {
+  const lockedNames = locked ?? new Set();
+  if (!loop?.name || !lockedNames.has(loop.name)) return false;
+  return editableLoopFields(loop).length === 0;
+}
+
 function editableVariableNames(structure, locked) {
   return (structure.variables ?? [])
     .filter((v) => isAiEnabledVariable(v) && !(locked ?? new Set()).has(v.name))
@@ -148,12 +164,14 @@ function richTextVariableNames(structure) {
 function editableLoops(structure, locked) {
   const lockedNames = locked ?? new Set();
   return (structure.loops ?? []).flatMap((loop) => {
-    if (!isAiEnabledLoop(loop) || lockedNames.has(loop.name)) return [];
-    const fields = (loop.fields ?? []).filter(
-      (f) => f && !f.locked && !isTemplateControlField(f.name),
-    );
-    if (!loop?.name || fields.length === 0) return [];
-    const fieldNames = fields.map((f) => f.name);
+    // Per-field filter first: partially locked loops stay included with their
+    // locked fields removed from the row shape below. Only fully locked loops
+    // (no editable fields left) are excluded via the lockedFields snapshot.
+    if (!isAiEnabledLoop(loop) || isLoopFullyLocked(loop, lockedNames))
+      return [];
+    if (!loop?.name) return [];
+    const fieldNames = editableLoopFields(loop).map((f) => f.name);
+    if (fieldNames.length === 0) return [];
     return [
       {
         name: loop.name,
@@ -370,4 +388,6 @@ module.exports = {
   richTextVariableNames,
   isAiEnabledVariable,
   isAiEnabledLoop,
+  editableLoopFields,
+  isLoopFullyLocked,
 };

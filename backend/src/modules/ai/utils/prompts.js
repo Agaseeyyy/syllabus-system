@@ -1,6 +1,8 @@
 const {
   isAiEnabledVariable,
   isAiEnabledLoop,
+  editableLoopFields,
+  isLoopFullyLocked,
 } = require("../../templates/utils/ai-template-schema");
 
 // Bibliographic credibility floor for scalar reference regions (mirrors the
@@ -90,7 +92,7 @@ function buildOutcomeVocabularyGuide(selectedPO) {
 // Locked template content gives the model authoritative institutional values
 // (weights, thresholds, canonical PO definitions) without letting it emit
 // those keys itself. Values are truncated to keep prompt size bounded.
-function buildLockedContextGuide(lockedFields) {
+function buildLockedContextGuide(lockedFields, structure) {
   const entries = Object.entries(lockedFields ?? {});
   if (entries.length === 0) return "";
   const MAX_VALUE_CHARS = 1500;
@@ -103,6 +105,16 @@ function buildLockedContextGuide(lockedFields) {
     }
     if (serialized.length > MAX_VALUE_CHARS) {
       serialized = serialized.slice(0, MAX_VALUE_CHARS) + "…(truncated)";
+    }
+    const loop = Array.isArray(value)
+      ? (structure?.loops ?? []).find((l) => l?.name === key)
+      : null;
+    if (loop && !isLoopFullyLocked(loop, new Set([key]))) {
+      const rowCount = value.length;
+      const openFields = editableLoopFields(loop)
+        .map((f) => `"${f.name}"`)
+        .join(", ");
+      return `- "${key}" (PARTIALLY LOCKED): the locked column values above are fixed anchors aligned BY ROW ORDER — your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 with them (row i of your output pairs with locked row i). In each row provide ONLY these keys: ${openFields}. Never restate locked cell values — they will be restored from the authoritative snapshot.`;
     }
     return `- "${key}" (LOCKED — do NOT emit this key): ${serialized}`;
   });
@@ -233,7 +245,7 @@ ${buildOutcomeVocabularyGuide(selectedPO)}
 
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
-${buildLockedContextGuide(lockedFields)}
+${buildLockedContextGuide(lockedFields, structure)}
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
 `;

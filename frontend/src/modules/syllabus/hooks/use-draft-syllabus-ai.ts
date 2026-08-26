@@ -41,7 +41,7 @@ export function useDraftSyllabusAi({
     [sections],
   );
   const protectedKeys = useMemo(
-    () => Object.keys(syllabi.template.lockedFields ?? {}),
+    () => syllabi.template.lockedFields ?? {},
     [syllabi.template.lockedFields],
   );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
