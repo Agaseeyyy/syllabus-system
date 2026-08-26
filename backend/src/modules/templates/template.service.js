@@ -106,18 +106,19 @@ async function updateTemplate(id, data) {
   });
 
   if (newPath && existing.path && existing.path !== newPath) {
-    fs.unlink(existing.path, (err) => {
-      if (err) {
-        console.error("Error deleting old template file:", err);
-        throw new AppError("Failed to delete old template file", 500);
-      }
-    });
-    fs.unlink(existing.originalPath, (err) => {
-       if (err) {
-        console.error("Error deleting original template file:", err);
-        throw new AppError("Failed to delete original template file", 500);
-      }
-    })
+    // Best-effort cleanup of old files. ENOENT means already missing — warn and continue.
+    // Never throw inside unlink callback (would be uncaught and crash --watch server).
+    for (const filePath of [existing.path, existing.originalPath]) {
+      if (!filePath) continue;
+      fs.unlink(filePath, (err) => {
+        if (!err) return;
+        if (err.code === "ENOENT") {
+          console.warn(`Template file already missing, skipping delete: ${filePath}`);
+          return;
+        }
+        console.error("Error deleting old template file:", filePath, err);
+      });
+    }
   }
 
   return template;
