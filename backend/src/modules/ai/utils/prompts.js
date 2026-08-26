@@ -92,6 +92,9 @@ function buildOutcomeVocabularyGuide(selectedPO) {
 // Locked template content gives the model authoritative institutional values
 // (weights, thresholds, canonical PO definitions) without letting it emit
 // those keys itself. Values are truncated to keep prompt size bounded.
+// `lockedFields` may be the static template snapshot or the creation-aware
+// anchors resolved from the syllabus's current contents (see
+// ai.service.deriveCreationAnchors); the output shape is identical either way.
 function buildLockedContextGuide(lockedFields, structure) {
   const entries = Object.entries(lockedFields ?? {});
   if (entries.length === 0) return "";

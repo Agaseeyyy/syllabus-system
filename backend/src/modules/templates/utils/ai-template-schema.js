@@ -50,8 +50,21 @@ function supportsCareWeekRows(loop) {
   );
 }
 
-function getLoopArrayBounds(loop) {
+function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
+  // Contents-aware override: creation-anchored partially locked loops emit
+  // exactly as many rows as the syllabus draft seeded (rowSpan is ignored for
+  // that loop). Only applies when the loop name is snapshotted in lockedFields
+  // and unlocked fields remain for generation.
+  const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
+  if (
+    Number.isInteger(expectedCount) &&
+    expectedCount > 0 &&
+    Object.prototype.hasOwnProperty.call(options?.lockedFields ?? {}, loopName) &&
+    editableLoopFields(loop).length > 0
+  ) {
+    return { minItems: expectedCount, maxItems: expectedCount };
+  }
   // Template-declared row span (e.g. split CAM halves: 12 rows each) is exact
   const rowSpan = Number(loop?.source?.rowSpan);
   if (Number.isInteger(rowSpan) && rowSpan > 0) {
@@ -199,7 +212,7 @@ function buildJsonShapeGuide(structure, options) {
   }
 
   for (const loop of editableLoops(structure, locked)) {
-    const { minItems, maxItems } = getLoopArrayBounds(loop);
+    const { minItems, maxItems } = getLoopArrayBounds(loop, options);
     const careWeekHint = loop.supportsCareWeek
       ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`
       : "";
@@ -282,7 +295,7 @@ function buildZodSchema(structure, options) {
 
   for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
-    const { minItems, maxItems } = getLoopArrayBounds(loop);
+    const { minItems, maxItems } = getLoopArrayBounds(loop, options);
     const uniqueFields = loopFieldNames(loop);
     const rowShape = Object.fromEntries(
       uniqueFields.map((fieldName) => [

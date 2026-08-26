@@ -40,7 +40,63 @@ function formatProgramOutcomesHtml(selectedProgramOutcomes) {
     .join("");
 }
 
+const { getEditableContentFields } = require("./field-helpers");
+
 const PO_CONTENT_PATTERN = /<strong>\s*PO\s*\d+/i;
+// Structural naming convention only (never course-specific names): a locked
+// matrix column whose name/label identifies a program-outcome anchor column.
+const OUTCOME_ANCHOR_FIELD_PATTERN = /^outcome|program.?outcome/i;
+
+function poAnchorText(po, index) {
+  const text =
+    typeof po === "string"
+      ? po.trim()
+      : String(po?.text ?? po?.description ?? po?.label ?? "").trim();
+  // Mirror the lockedFields anchor format ("<CODE>: <text>") using the PO's own
+  // identifier when available (e.g. non-sequential selections like PO2/PO7);
+  // bare strings fall back to positional numbering.
+  const rawCode =
+    typeof po === "string" ? null : (po?.id ?? po?.code ?? po?.name) ?? null;
+  const code =
+    typeof rawCode === "string" && rawCode.trim()
+      ? rawCode.trim()
+      : `PO${index + 1}`;
+  return text ? `${code}: ${text}` : code;
+}
+
+// A partially locked loop has locked anchor cells plus fields the AI may fill.
+function isPartiallyLockedLoop(loop) {
+  const fields = loop?.fields ?? [];
+  return (
+    fields.some((field) => field && field.locked) &&
+    getEditableContentFields(fields).length > 0
+  );
+}
+
+function findOutcomeAnchorField(loop) {
+  return (loop?.fields ?? []).find(
+    (field) =>
+      field &&
+      field.locked &&
+      OUTCOME_ANCHOR_FIELD_PATTERN.test(`${field.name ?? ""} ${field.label ?? ""}`),
+  );
+}
+
+// Creation-aware anchoring: exactly one row per selected program outcome, the
+// locked outcome cell mirroring the lockedFields anchor format ("PO<n>: <text>").
+function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes) {
+  const fieldNames = (loop.fields ?? [])
+    .filter((field) => field && field.name)
+    .map((field) => field.name);
+  return selectedProgramOutcomes.map((po, index) => {
+    const row = {};
+    for (const name of fieldNames) {
+      row[name] = "";
+    }
+    row[anchorField.name] = poAnchorText(po, index);
+    return row;
+  });
+}
 
 function prefillSelectedProgramOutcomesInContents(
   contents,
@@ -62,8 +118,22 @@ function prefillSelectedProgramOutcomesInContents(
 
   for (const loop of structure.loops ?? []) {
     const fields = loop.fields ?? [];
-    if (!fields.length || !Array.isArray(next[loop.name])) continue;
+    if (!fields.length) continue;
 
+    // Partially locked outcome-anchored matrices pin each row to exactly one
+    // selected PO — replace template-default rows with N anchored rows.
+    const anchorField =
+      isPartiallyLockedLoop(loop) && findOutcomeAnchorField(loop);
+    if (anchorField) {
+      next[loop.name] = buildAnchoredRows(
+        loop,
+        anchorField,
+        selectedProgramOutcomes,
+      );
+      continue;
+    }
+
+    if (!Array.isArray(next[loop.name])) continue;
     next[loop.name] = next[loop.name].map((row) => {
       if (!row || typeof row !== "object") return row;
       const updated = { ...row };

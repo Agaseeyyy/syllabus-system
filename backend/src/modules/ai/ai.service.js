@@ -377,6 +377,45 @@ function formatReferenceBooks(books) {
  * 4. Call LLM through queue + retry
  * 5. Validate, pick section if needed, return
  */
+// Creation-aware anchoring: for partially locked loops whose locked outcome
+// column pins rows to the instructor's selected program outcomes, resolve
+// per-row anchors and exact row counts from the syllabus's CURRENT contents
+// instead of the static template snapshot. Returns null when contents are
+// absent/empty so callers fall back to static lockedFields (e.g. section
+// modes without seeded rows).
+function deriveCreationAnchors(structure, lockedFields, contents) {
+  const resolvedLockedFields = { ...(lockedFields ?? {}) };
+  const expectedLoopRowCounts = {};
+  let anchored = false;
+  for (const loop of structure?.loops ?? []) {
+    const snapshot = resolvedLockedFields[loop?.name];
+    if (!Array.isArray(snapshot) || snapshot.length === 0) continue;
+    if (isLoopFullyLocked(loop, new Set([loop.name]))) continue;
+    const anchorFields = (loop.fields ?? []).filter(
+      (field) =>
+        field &&
+        field.locked &&
+        /^outcome|program.?outcome/i.test(`${field.name ?? ""} ${field.label ?? ""}`),
+    );
+    if (anchorFields.length === 0) continue;
+    const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
+    if (rows.length === 0) continue;
+    expectedLoopRowCounts[loop.name] = rows.length;
+    resolvedLockedFields[loop.name] = rows.map((row) =>
+      Object.fromEntries(
+        anchorFields
+          .map((field) => [
+            field.name,
+            typeof row?.[field.name] === "string" ? row[field.name] : "",
+          ])
+          .filter(([, value]) => value.trim().length > 0),
+      ),
+    );
+    anchored = true;
+  }
+  return anchored ? { resolvedLockedFields, expectedLoopRowCounts } : null;
+}
+
 async function runSyllabusSuggestion({
   syllabusId,
   mode = "full",
@@ -432,11 +471,23 @@ async function runSyllabusSuggestion({
   }
 
   const lockedFieldsForRun = template?.lockedFields ?? {};
+  // Anchors resolved from the syllabus's current contents win over the static
+  // template snapshot; keys (locked names) are identical either way.
+  const creationAnchors = deriveCreationAnchors(
+    structure,
+    lockedFieldsForRun,
+    context.contents ?? currentContents ?? oldSyllabusContents ?? null,
+  );
+  const resolvedLockedFields =
+    creationAnchors?.resolvedLockedFields ?? lockedFieldsForRun;
   const schemaOptions = {
     mode,
     targetSection: mode === "section" ? targetSection.trim() : undefined,
     includeKeys,
-    lockedFields: lockedFieldsForRun,
+    lockedFields: resolvedLockedFields,
+    ...(creationAnchors
+      ? { expectedLoopRowCounts: creationAnchors.expectedLoopRowCounts }
+      : {}),
   };
 
   // FIX formula-host: pick the one unlocked section (in scope for this call)
@@ -466,7 +517,12 @@ async function runSyllabusSuggestion({
   }
 
   const zodSchema = buildZodSchema(structure, schemaOptions);
-  const jsonShapeGuide = buildJsonShapeGuide(structure);
+  const jsonShapeGuide = buildJsonShapeGuide(
+    structure,
+    creationAnchors
+      ? { expectedLoopRowCounts: creationAnchors.expectedLoopRowCounts }
+      : undefined,
+  );
   const selectedSectionHint =
     mode === "segment" && Array.isArray(includeKeys) && includeKeys.length > 0
       ? `\n\nSELECTED SECTIONS MODE: emit only these template sections (schema is restricted to them):\n${includeKeys.join("\n")}`
@@ -540,7 +596,7 @@ async function runSyllabusSuggestion({
     currentYear,
     selectedPO: effectiveSelectedPO,
     structure,
-    lockedFields: template?.lockedFields ?? {},
+    lockedFields: resolvedLockedFields,
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
@@ -577,7 +633,7 @@ async function runSyllabusSuggestion({
         semesterContext,
         selectedPO: effectiveSelectedPO,
         formulaHostKey,
-        lockedFields: lockedFieldsForRun,
+        lockedFields: resolvedLockedFields,
       })
     : getSyllabusPrompt({
         mock_curriculum,
@@ -592,7 +648,7 @@ async function runSyllabusSuggestion({
         semesterContext,
         selectedPO: effectiveSelectedPO,
         formulaHostKey,
-        lockedFields: lockedFieldsForRun,
+        lockedFields: resolvedLockedFields,
       });
 
   const llmModel = getVercelModel();
@@ -620,7 +676,7 @@ async function runSyllabusSuggestion({
       schemaOptions,
       tools,
       contextSections,
-      lockedFields: lockedFieldsForRun,
+      lockedFields: resolvedLockedFields,
     });
     const finalResult = chunkedResult;
     // Cross-section weight consistency can span multiple chunks; a targeted
@@ -948,6 +1004,7 @@ async function getSyllabusContext(syllabusId) {
     select: {
       yearLevel: true,
       selectedProgramOutcomes: true,
+      contents: true,
       courseId: true,
       curriculumId: true,
       courses: { select: { title: true } },
@@ -1014,6 +1071,7 @@ async function getSyllabusContext(syllabusId) {
     template: syllabus.template,
     yearLevel: syllabus.yearLevel,
     programs,
+    contents: syllabus.contents,
     effectiveCourseDescription: courseDescription,
     effectiveSelectedPO: syllabus.selectedProgramOutcomes,
   };
