@@ -33,14 +33,16 @@ export type ProtectedKeysInput = string[] | Record<string, unknown>;
 // Overlay semantics for a partially locked loop: existing contents hold the
 // locked anchor rows; clone them, fill unlocked cells from the incoming
 // suggestion by row index, and append any incoming rows beyond the base
-// length as-is. Locked cells always keep their base values. Returns undefined
-// when the key is not a partially locked loop (fully locked keys and scalars
-// must never be overwritten).
+// length as-is. Locked cells always keep their base values — appended rows
+// take theirs from the template's static lockedFields snapshot so fresh rows
+// never lose their anchors. Returns undefined when the key is not a partially
+// locked loop (fully locked keys and scalars must never be overwritten).
 function overlayPartiallyLockedLoop(
   key: string,
   incoming: unknown,
   contents: SyllabusContents,
   structure: TemplateStructure,
+  staticRows?: unknown,
 ): SyllabusLoopRow[] | undefined {
   if (!Array.isArray(incoming) || incoming.length === 0) return undefined;
   const loop = getLoop(structure, key);
@@ -54,6 +56,9 @@ function overlayPartiallyLockedLoop(
   const normalizedIncoming = incoming.map((row) =>
     normalizeLoopRowFromAi(row, allFieldNames, supportsCareWeek),
   );
+  const snapshotRows = Array.isArray(staticRows)
+    ? (staticRows as SyllabusLoopRow[])
+    : [];
 
   const baseRows = Array.isArray(contents[key])
     ? (contents[key] as SyllabusLoopRow[])
@@ -68,7 +73,18 @@ function overlayPartiallyLockedLoop(
     return merged;
   });
   for (let i = baseRows.length; i < normalizedIncoming.length; i++) {
-    rows.push(normalizedIncoming[i]);
+    // No seeded base row: start from the static snapshot row (locked cells
+    // keep their anchor values) and fill unlocked cells from the suggestion.
+    const snapRow = snapshotRows[i];
+    if (!snapRow) {
+      rows.push(normalizedIncoming[i]);
+      continue;
+    }
+    const merged: SyllabusLoopRow = { ...snapRow };
+    for (const field of editableFields) {
+      merged[field.name] = normalizedIncoming[i][field.name] ?? "";
+    }
+    rows.push(merged);
   }
   return rows;
 }
@@ -96,7 +112,13 @@ export function mergeAiSuggestion(
     // rows instead.
     if (protectedSet.has(key)) {
       const overlaid = lockedFieldsRecord
-        ? overlayPartiallyLockedLoop(key, value, contents, structure)
+        ? overlayPartiallyLockedLoop(
+            key,
+            value,
+            contents,
+            structure,
+            lockedFieldsRecord[key],
+          )
         : undefined;
       if (overlaid !== undefined) next[key] = overlaid;
       continue;

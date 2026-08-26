@@ -137,7 +137,7 @@ function buildLockedContextGuide(lockedFields, structure) {
               : anchorText;
           return `  - Row ${index + 1} anchor: ${display || "(no locked cell value)"}`;
         });
-      return `- "${key}" (PARTIALLY LOCKED): your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 BY ROW ORDER with these fixed anchors (your row i pairs with anchor row i):\n${anchorLines.join("\n")}\n  In each row provide ONLY these keys: ${openFields}. Do NOT invent or prefix cells with outcome codes such as "CO1" — row identity comes from position alone. Never copy or paraphrase an anchor into another cell; each generated cell must be a fresh, specific statement grounded in its own row's anchor — locked cells will be restored from the authoritative snapshot.`;
+      return `- "${key}" (PARTIALLY LOCKED): your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 BY ROW ORDER with these fixed anchors (your row i pairs with anchor row i):\n${anchorLines.join("\n")}\n  In each row provide ONLY these keys: ${openFields}. Do NOT copy an outcome code itself into a generated cell — row identity comes from position alone; you MAY label indicator cells with their derived indicator code ('PI 1:' for a row anchored at PO1, 'CI 2:' for CO2, ...). Never copy or paraphrase an anchor into another cell; each generated cell must be a fresh, specific statement grounded in its own row's anchor — locked cells will be restored from the authoritative snapshot.`;
     }
     return `- "${key}" (LOCKED — do NOT emit this key): ${serialized}`;
   });
@@ -288,17 +288,22 @@ function getAcademicQualityBlock(structure) {
 
   // Indicator-distinctness: template loops that pair an outcome-like field with
   // an indicator-like field must not have the indicator restate the outcome.
+  // The outcome field may be LOCKED (anchor column) — the rule still applies
+  // because the generated indicator must be distinct from that row's anchor.
   const distinctnessRules = loops
     .map((l) => {
-      const fields = (l.fields || []).filter((f) => f && !f.locked);
-      const outcomeField = fields.find((f) => /outcome|objective/i.test(f.name || ""));
-      const indicatorField = fields.find((f) => /indicator|evidence/i.test(f.name || ""));
-      if (!outcomeField || !indicatorField || outcomeField === indicatorField) return null;
+      const allFields = l.fields || [];
+      const unlockedFields = allFields.filter((f) => f && !f.locked);
+      const outcomeField = allFields.find((f) => /outcome|objective/i.test(f.name || ""));
+      const indicatorField = unlockedFields.find((f) =>
+        /indicator|evidence/i.test(f.name || ""),
+      );
+      if (!outcomeField || !indicatorField) return null;
       return (
         "- " + (l.label || l.name) + ": the \"" + (indicatorField.label || indicatorField.name) +
         "\" field MUST be a DISTINCT sentence describing observable evidence of the \"" +
         (outcomeField.label || outcomeField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the outcome text. " +
-        "Prefix every indicator cell with its indicator code derived from the row's outcome code style (CO1 -> 'CI 1:', CO2 -> 'CI 2:', ...); keep the outcome codes themselves as-is."
+        "Prefix every indicator cell with its indicator code derived from the row's outcome code by swapping the trailing 'O' of the code prefix for 'I' (PO1 -> 'PI 1:', CO2 -> 'CI 2:', LO3 -> 'LI 3:', ...); keep the outcome codes themselves as-is."
       );
     })
     .filter(Boolean)
@@ -641,4 +646,5 @@ module.exports = {
   buildFormulaHostRule,
   hasFormulaSignalKeys,
   buildPassingThresholdSentence,
+  buildAcademicQualityBlock: getAcademicQualityBlock,
 };

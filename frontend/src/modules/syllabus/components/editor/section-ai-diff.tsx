@@ -27,10 +27,39 @@ export type SectionAiDiffProps = {
   section: EditableSyllabusSection;
   pending: string | SyllabusLoopRow[];
   existing?: string | SyllabusLoopRow[];
+  /** Editable (unlocked) columns — the only cells AI suggestions may change. */
   loopPreviewColumns?: LoopPreviewColumn[];
+  /** Locked anchor columns (e.g. outcome texts) shown as neutral row context, never diffed. */
+  anchorColumns?: LoopPreviewColumn[];
   onAccept: () => void;
   onReject: () => void;
 };
+
+// Derive an indicator code label from a row's outcome anchor text
+// ("PO1: Understand…" -> "PI 1:", "CO2: Analyze…" -> "CI 2:") using the same
+// trailing-O -> I convention as the backend prompt rule.
+function deriveIndicatorCode(
+  anchorText: string | undefined,
+): string | undefined {
+  const match = (anchorText ?? "").trim().match(/^([A-Za-z]{1,6})\s*[-_.]?(\d+)/);
+  if (!match) return undefined;
+  const letters = match[1].toUpperCase();
+  const indicatorLetters = letters.endsWith("O")
+    ? `${letters.slice(0, -1)}I`
+    : letters;
+  return `${indicatorLetters} ${match[2]}:`;
+}
+
+function anchorCellText(
+  row: SyllabusLoopRow | undefined,
+  anchorColumns?: LoopPreviewColumn[],
+) {
+  if (!row || !anchorColumns?.length) return undefined;
+  const parts = anchorColumns
+    .map((column) => String(row[column.name] ?? "").trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
 
 function FieldText({ value }: { value: string }) {
   if (isHtml(value)) {
@@ -44,9 +73,11 @@ function FieldText({ value }: { value: string }) {
 function DiffRowBlock({
   tone,
   text,
+  code,
 }: {
   tone: "current" | "suggested";
   text: string;
+  code?: string;
 }) {
   const tones = {
     current:
@@ -61,6 +92,24 @@ function DiffRowBlock({
     >
       <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
         {labels[tone]}
+        {code ? (
+          <span className="ml-2 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] normal-case text-foreground">
+            {code}
+          </span>
+        ) : null}
+      </p>
+      <FieldText value={text} />
+    </div>
+  );
+}
+
+// Neutral (never strikethrough) display of a row's locked anchor cells — the
+// outcome statement the suggestion is anchored to, which the AI cannot change.
+function AnchorContextBlock({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-input bg-muted/40 px-3 py-2">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
       </p>
       <FieldText value={text} />
     </div>
@@ -72,6 +121,7 @@ export function SectionAiDiff({
   pending,
   existing,
   loopPreviewColumns,
+  anchorColumns,
   onAccept,
   onReject,
 }: SectionAiDiffProps) {
@@ -94,16 +144,24 @@ export function SectionAiDiff({
             ? primaryLoopCellText(existingRows[index], loopPreviewColumns)
             : undefined;
           const suggestedText = primaryLoopCellText(row, loopPreviewColumns);
+          const anchorText = anchorCellText(existingRows[index], anchorColumns);
           return (
             <div key={index} className="flex items-start gap-3">
               <span className="mt-2 w-8 shrink-0 text-end text-xs text-muted-foreground">
                 {index + 1}.
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {anchorText ? (
+                  <AnchorContextBlock label="Outcome" text={anchorText} />
+                ) : null}
                 {existingText ? (
                   <DiffRowBlock tone="current" text={existingText} />
                 ) : null}
-                <DiffRowBlock tone="suggested" text={suggestedText} />
+                <DiffRowBlock
+                  tone="suggested"
+                  text={suggestedText}
+                  code={deriveIndicatorCode(anchorText)}
+                />
               </div>
             </div>
           );
@@ -119,6 +177,7 @@ export function SectionAiDiff({
       : [0];
   const suggestedRow = pendingRows[safeIndex];
   const existingRow = existingRows[safeIndex];
+  const rowAnchorText = anchorCellText(existingRow, anchorColumns);
 
   return (
     <div className="flex flex-col gap-3">
@@ -135,6 +194,10 @@ export function SectionAiDiff({
           </Badge>
         ) : null}
       </div>
+
+      {rowAnchorText ? (
+        <AnchorContextBlock label="Outcome" text={rowAnchorText} />
+      ) : null}
 
       {multiColumn ? (
         <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
@@ -154,7 +217,15 @@ export function SectionAiDiff({
                 {existingValue ? (
                   <DiffRowBlock tone="current" text={existingValue} />
                 ) : null}
-                <DiffRowBlock tone="suggested" text={suggestedValue} />
+                <DiffRowBlock
+                  tone="suggested"
+                  text={suggestedValue}
+                  code={
+                    /indicator|evidence/i.test(column.name)
+                      ? deriveIndicatorCode(rowAnchorText)
+                      : undefined
+                  }
+                />
               </div>
             );
           })}
@@ -174,6 +245,7 @@ export function SectionAiDiff({
                 ? pending
                 : primaryLoopCellText(suggestedRow ?? [], loopPreviewColumns)
             }
+            code={deriveIndicatorCode(rowAnchorText)}
           />
         </>
       )}

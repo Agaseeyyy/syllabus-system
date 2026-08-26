@@ -121,10 +121,18 @@ export function LoopSectionEditor({
                 ? sectionAi.existingForSection
                 : undefined
             }
-            loopPreviewColumns={section.fields.map((field) => ({
-              name: field.name,
-              label: toSafeHeaderCase(field.name),
-            }))}
+            loopPreviewColumns={section.fields
+              .filter((field) => !field.locked)
+              .map((field) => ({
+                name: field.name,
+                label: toSafeHeaderCase(field.name),
+              }))}
+            anchorColumns={section.fields
+              .filter((field) => field.locked)
+              .map((field) => ({
+                name: field.name,
+                label: toSafeHeaderCase(field.name),
+              }))}
             onAccept={sectionAi.onAcceptSectionPending}
             onReject={sectionAi.onRejectSectionPending}
           />

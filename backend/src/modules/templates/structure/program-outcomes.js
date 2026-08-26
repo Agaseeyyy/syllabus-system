@@ -152,4 +152,5 @@ function prefillSelectedProgramOutcomesInContents(
 
 module.exports = {
   prefillSelectedProgramOutcomesInContents,
+  poAnchorText,
 };

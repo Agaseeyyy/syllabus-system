@@ -52,16 +52,18 @@ function supportsCareWeekRows(loop) {
 
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
-  // Contents-aware override: creation-anchored partially locked loops emit
-  // exactly as many rows as the syllabus draft seeded (rowSpan is ignored for
-  // that loop). Only applies when the loop name is snapshotted in lockedFields
-  // and unlocked fields remain for generation.
+  // Contents-aware override: creation-anchored outcome loops emit exactly as
+  // many rows as the syllabus draft anchors (rowSpan is ignored for that
+  // loop). Applies to partially locked anchor loops (name snapshotted in
+  // lockedFields) and, since anchor-count pinning, to any unlocked
+  // outcome-bearing alignment loop whose count was resolved from the draft.
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
   if (
     Number.isInteger(expectedCount) &&
     expectedCount > 0 &&
-    Object.prototype.hasOwnProperty.call(options?.lockedFields ?? {}, loopName) &&
-    editableLoopFields(loop).length > 0
+    editableLoopFields(loop).length > 0 &&
+    (Object.prototype.hasOwnProperty.call(options?.lockedFields ?? {}, loopName) ||
+      isOutcomeBearingLoop(loop))
   ) {
     return { minItems: expectedCount, maxItems: expectedCount };
   }
@@ -158,6 +160,23 @@ function isLoopFullyLocked(loop, locked) {
   const lockedNames = locked ?? new Set();
   if (!loop?.name || !lockedNames.has(loop.name)) return false;
   return editableLoopFields(loop).length === 0;
+}
+
+// Structural detection (naming convention only, never course-specific): a
+// loop that pairs an outcome/objective field with indicator/evidence/assessment
+// evidence — or whose own name marks it as an alignment matrix. These loops are
+// row-pinned 1:1 to the draft's selected program outcomes.
+function isOutcomeBearingLoop(loop) {
+  if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
+  const fields = loop.fields ?? [];
+  const hasOutcomeField = fields.some((f) =>
+    /outcome|objective/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+  );
+  if (!hasOutcomeField) return false;
+  const hasEvidenceField = fields.some((f) =>
+    /indicator|evidence|assessment/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+  );
+  return hasEvidenceField || /alignment/i.test(String(loop.name));
 }
 
 function editableVariableNames(structure, locked) {
@@ -398,9 +417,11 @@ module.exports = {
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
+  getLoopArrayBounds,
   richTextVariableNames,
   isAiEnabledVariable,
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
+  isOutcomeBearingLoop,
 };
