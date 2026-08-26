@@ -6,12 +6,13 @@ const {
 const { DEFAULT_EMBEDDING_MODEL } = require("../../book-lookup/utils/constants");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function backfillEmbeddings({ batchSize = 50 } = {}) {
+async function backfillEmbeddings({ batchSize = 50, allowedTags = null } = {}) {
   let totalEmbedded = 0;
 
   while (true) {
     const books = await findBooksMissingEmbeddings(batchSize);
     if (books.length === 0) break;
+    if (allowedTags) { const tf = books.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))); if (tf.length===0) { console.log(`[bookSync] No ${allowedTags.join(",")} books need embeddings`); break; } books = tf; }
 
     const texts = books.map((b) =>
       [b.title, b.subtitle, b.description].filter(Boolean).join("\n"),

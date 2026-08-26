@@ -1,7 +1,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/integrations/content-scraper");
 
-async function backfillDescriptions({ batchSize = 20, concurrency = 5 } = {}) {
+async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTags = null } = {}) {
   let totalUpdated = 0;
 
   while (true) {
@@ -14,6 +14,10 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5 } = {}) {
     });
 
     if (books.length === 0) break;
+    const filteredByTags = allowedTags ? books.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))) : books;
+    if (filteredByTags.length === 0) { if (allowedTags) console.log(`[bookSync] No ${allowedTags.join(",")} books need description backfill`); break; }
+    // Use filtered list for processing (reassign via slicing)
+    books.length = 0; books.push(...filteredByTags);
 
     let updated = 0;
     let idx = 0;

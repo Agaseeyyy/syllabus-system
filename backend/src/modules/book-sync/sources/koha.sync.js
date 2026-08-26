@@ -20,6 +20,7 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
   let created = 0;
   let updated = 0;
   let failed = 0;
+  let hadFetchError = null;
   const books = [];
 
   try {
@@ -32,7 +33,8 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
         batch = await source.fetchCatalogBatch({ page, perPage });
         if (!batch.books || batch.books.length === 0) break;
       } catch (err) {
-        console.warn(`[bookSync] Koha catalog batch page ${page} failed:`, err?.message);
+        hadFetchError = err;
+        console.error(`[bookSync] Koha catalog batch page ${page} failed:`, err?.message);
         break;
       }
 
@@ -91,12 +93,15 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
       }
     }
 
+    const finalStatus = hadFetchError && fetched === 0 ? "FAILED" : "COMPLETED";
+    const finalError = hadFetchError && fetched === 0 ? hadFetchError.message : null;
     await finishSyncJob(job.id, {
-      status: "COMPLETED",
+      status: finalStatus,
       recordsFetched: fetched,
       recordsCreated: created,
       recordsUpdated: updated,
       recordsFailed: failed,
+      ...(finalError ? { errorMessage: finalError } : {}),
     });
   } catch (err) {
     await finishSyncJob(job.id, {

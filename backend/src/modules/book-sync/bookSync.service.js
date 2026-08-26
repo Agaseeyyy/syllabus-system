@@ -79,10 +79,10 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   }
 
   const descResult = await backfillDescriptions({ batchSize: 50 });
-  const searchResult = await enrichBooksWithSearch({ batchSize: 20 });
-  const rechunkResult = await rechunkBooksWithShortContent({ batchSize: 20 });
-  const embeddingResult = await backfillEmbeddings({ batchSize: 50 });
-  const contentResult = await ingestContentForBooks({ batchSize: 10 });
+  const searchResult = await enrichBooksWithSearch({ batchSize: 20, allowedTags: enrichFilter });
+  const rechunkResult = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags: enrichFilter });
+  const embeddingResult = await backfillEmbeddings({ batchSize: 50, allowedTags: enrichFilter });
+  const contentResult = await ingestContentForBooks({ batchSize: 10, allowedTags: enrichFilter });
 
   return { syncResults: results, descResult, searchResult, rechunkResult, embeddingResult, contentResult };
 }
