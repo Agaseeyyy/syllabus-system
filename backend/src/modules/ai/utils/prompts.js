@@ -8,6 +8,21 @@ const {
 // WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
 const REFERENCE_MIN_ENTRIES = 15;
 
+// WHY: capstone fences must not bleed into non-capstone courses (e.g., IT 101 Intro to Computing).
+const CAPSTONE_PATTERN = /capstone|thesis|CPST|IT\s*41/i;
+
+function isCapstoneCourse(courseTitle, courseCode, courseDescription) {
+  // Support both positional args and single object arg { courseTitle, courseCode, courseDescription }
+  if (courseTitle && typeof courseTitle === "object" && !Array.isArray(courseTitle)) {
+    const obj = courseTitle;
+    courseTitle = obj.courseTitle ?? obj.title;
+    courseCode = obj.courseCode ?? obj.code;
+    courseDescription = obj.courseDescription ?? obj.description;
+  }
+  const haystack = `${courseTitle ?? ""} ${courseCode ?? ""} ${courseDescription ?? ""}`;
+  return CAPSTONE_PATTERN.test(haystack);
+}
+
 function getProgramNames(mock_curriculum) {
   return mock_curriculum.programs.map((program) => program.name).join(", ");
 }
@@ -138,7 +153,7 @@ function buildLockedContextGuide(lockedFields, structure) {
   return `\nLOCKED TEMPLATE CONTENT (authoritative institutional values — reuse their exact wording, weights, thresholds, and definitions where relevant):\n${lines.join("\n")}`;
 }
 
-function buildReferenceEntryRules(structure) {
+function buildReferenceEntryRules(structure, extra = {}) {
   const refLoops = (structure?.loops ?? []).filter((loop) =>
     /reference/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`),
   );
@@ -172,7 +187,11 @@ function collectPromptHintText(structure, lockedFields) {
   return texts.join(" | ");
 }
 
-function buildArtifactAnchorBlock(structure, lockedFields) {
+function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
+  const courseTitle = extra.courseTitle ?? extra.title;
+  const courseCode = extra.courseCode ?? extra.code;
+  const courseDescription = extra.courseDescription ?? extra.description;
+  const isCapstone = isCapstoneCourse(courseTitle, courseCode, courseDescription);
   const loops = (structure?.loops ?? []);
   const artifactLoops = loops.filter((loop) => {
     const fields = loop.fields ?? [];
@@ -182,6 +201,15 @@ function buildArtifactAnchorBlock(structure, lockedFields) {
     return hasOutcome && hasIndicator;
   });
   if (artifactLoops.length === 0) return "";
+  if (!isCapstone) {
+    // Non-capstone: use course-appropriate, quantifiable artifacts (e.g., IT 101: Python, binary, digital logic, lab exercises)
+    const perLoop = artifactLoops.map((loop) => {
+      const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
+      const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
+      return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., lab exercise, machine problem, programming output, exam %, quiz %). Every indicator MUST contain a quantifier: digit+% or artifact noun like lab/exercise/program/project/output. Do NOT use capstone-specific terms (Chapter, client, prototype, SMART, manuscript) unless the course is explicitly capstone/thesis.`;
+    }).join("\n");
+    return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., 100% lab exercises passed, machine problem score). Do NOT use Chapter/client/prototype/SMART unless course is capstone/thesis.\n- Example GOOD: "CI 2: Implements correct binary conversions and Python programs achieving 100% pass on lab exercises." BAD: "CI 2: Produces step-by-step algorithmic solutions without verification."`;
+  }
   const hintText = collectPromptHintText(structure, lockedFields);
   const artifactHints = hintText.match(/[^|]{0,120}(?:Chapter|client|prototype|SMART|artifact|deliverable|manuscript|benchmark)[^|]{0,120}/gi);
   const artifactContext = artifactHints && artifactHints.length > 0
@@ -241,7 +269,11 @@ function collectOutlineLoopFallback(loops) {
   });
 }
 
-function buildOutlineBlock(structure, mockCurriculum) {
+function buildOutlineBlock(structure, mockCurriculum, extra = {}) {
+  const courseTitle = extra.courseTitle ?? extra.title;
+  const courseCode = extra.courseCode ?? extra.code;
+  const courseDescription = extra.courseDescription ?? extra.description;
+  const isCapstone = isCapstoneCourse(courseTitle, courseCode, courseDescription);
   const loops = (structure?.loops ?? []);
   let outlineLoops = loops.filter(isOutlineLoop);
   // Generic fallback: if no explicit outline loop but we have a time_frame loop with week-like fields, treat as outline
@@ -251,6 +283,9 @@ function buildOutlineBlock(structure, mockCurriculum) {
   // If still none, but we have a weekly matrix (TLM) we still need outline coverage guidance via the weekly matrix's time field
   if (outlineLoops.length === 0) return "";
   const finalWeek = Number(mockCurriculum?.weeks) || Number(loops.find((l) => Number(l.source?.rowSpan))?.source?.rowSpan) || 18;
+  if (!isCapstone) {
+    return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include course-appropriate deliverable markers with quantifiers (e.g., "Midterm Project", "Final Project", "Machine Problem", "Laboratory Exercise", "100% lab exercises completed"). Use neutral terms like "Midterm/Final Project" or "machine problem" — do NOT use capstone-specific terms (Prototype %, Pre-Oral/Final Defense, Paper Publication, Capstone project, Chapter 1-5 client-validated) unless the course is explicitly capstone/thesis.\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4"). Summative rows in the final 4 weeks should use course-appropriate tokens (e.g., Final Project/Paper, Midterm Exam) rather than defense/publication.`;
+  }
   return `\nOUTLINE COMPLETENESS FENCE (STRICT):\n- Outline loop(s) ${outlineLoops.map((l) => `"${l.name}"`).join(", ")} MUST span Week 1 through Week ${finalWeek} (final_week=${finalWeek} from SystemSettings termWeeks or structure rowSpan) with grouped week ranges covering the entire term. Do NOT truncate at Week 11.\n- Include % completion/deliverable markers with quantifiers: "80% System/Software Prototype", "100% Final System w/ IP Rights", "100% working output", etc.\n- Include summative milestones: "Pre-Oral Defense", "Final Oral Defense", "Final Defense", "Paper Publication (ACM Format)" within Weeks ${Math.max(1, finalWeek - 3)}-${finalWeek}.\n- Each outline row's time_frame/content MUST contain week tokens (e.g., "Week 1", "Weeks 2-4") AND at least one summative token in the final 4 weeks (prototype % or defense/publication).`;
 }
 
@@ -262,6 +297,9 @@ function getSystemPrompt({
   structure,
   useToolLookup = false,
   lockedFields,
+  courseTitle,
+  courseCode,
+  courseDescription,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -431,13 +469,21 @@ function getAcademicQualityBlock(structure, extra = {}) {
           isAiEnabledLoop(l) &&
           /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
       ));
+  const courseTitleForRubric = extra.courseTitle ?? extra.title;
+  const courseCodeForRubric = extra.courseCode ?? extra.code;
+  const courseDescForRubric = extra.courseDescription ?? extra.description;
+  const isCapstoneForRubric = isCapstoneCourse(courseTitleForRubric, courseCodeForRubric, courseDescForRubric);
+  const capstoneExample = " Example GOOD cell (20 words): \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated successfully.\"";
+  const genericExample = " Example GOOD cell (20 words): \"18-20: All programs pass 100% of lab test cases and the final machine problem is submitted with complete documentation and correct outputs.\"";
+  const rubricExampleTail = isCapstoneForRubric ? capstoneExample : genericExample;
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
         "- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands per performance level: Excellent (highest band, max..min points), then Good, Satisfactory, Needs Improvement \u2014 highest band first, explicit numeric ranges in every cell (e.g. 18-20 / 14-17 / 10-13 / 0-9).\n" +
-        "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). COUNT YOUR WORDS — each descriptor MUST be at least 15 words (15-30 words, target 18-22 for richness). Example GOOD cell (18 words): \"18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis.\" Example GOOD cell (20 words): \"18-20: All team members appeared ready and presentable; manuscript follows ACM format with complete Chapters 1-5 and client-validated prototype demonstrated successfully.\" BAD (12 words — FAILS 15w floor): \"14-17: Submits documentation mostly complete with minor formatting errors and adequate explanations.\" BAD: \"18-20\" alone.\n" +
+        "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). COUNT YOUR WORDS — each descriptor MUST be at least 15 words (15-30 words, target 18-22 for richness). Example GOOD cell (18 words): \"18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis.\"" + rubricExampleTail + " BAD (12 words — FAILS 15w floor): \"14-17: Submits documentation mostly complete with minor formatting errors and adequate explanations.\" BAD: \"18-20\" alone.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
-        "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n")
+        "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
+        "- Do NOT use capstone-specific terms (Capstone, Thesis, Pre-Oral/Final Defense, Chapter 1-5, client-validated prototype, Paper Publication) unless the course itself is explicitly a capstone/thesis course — use course-appropriate project terms instead.\n")
     : "";
 
   // WHY: single formula prevents contradictory weights across sections.
@@ -466,9 +512,9 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- Each numbered measure is ONE actionable sentence.\n")
     : "";
 
-  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
+  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields, extra);
   const lpBlock = buildLearningPlanGuardBlock(structure, lockedFields);
-  const outlineBlock = buildOutlineBlock(structure, mockCurriculum);
+  const outlineBlock = buildOutlineBlock(structure, mockCurriculum, extra);
 
   return (
     rowBlock +
@@ -498,6 +544,7 @@ function getSyllabusPrompt({
   mock_curriculum,
   courseTitle,
   courseDescription,
+  courseCode,
   currentContents,
   instruction,
   targetSection,
@@ -535,6 +582,8 @@ function getSyllabusPrompt({
 - Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
+  const effectiveCourseCode = courseCode ?? mock_curriculum?.courseCode ?? "";
+  const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Do NOT use "Capstone", "Thesis", "Pre-Oral/Final Defense", "Prototype %", "Chapter 1-5 client-validated", or "Paper Publication" unless Course Title/Description explicitly contains those terms. Use course-appropriate project terms (e.g., "Midterm/Final Project", "machine problem", "lab exercise" for introductory courses; capstone-specific terms only for capstone/thesis courses).`;
   return `Design an OBE syllabus for:
 
 Program: ${programNames}
@@ -542,7 +591,7 @@ Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
-Course Description: ${courseDescription}
+Course Description: ${courseDescription}${syllabusCourseGuard}
 IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
@@ -551,7 +600,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -559,6 +608,7 @@ function getRevisionPrompt({
   mock_curriculum,
   courseTitle,
   courseDescription,
+  courseCode,
   oldSyllabusContents,
   currentContents,
   instruction,
@@ -600,6 +650,8 @@ function getRevisionPrompt({
 - Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
+  const effectiveCourseCodeRev = courseCode ?? mock_curriculum?.courseCode ?? "";
+  const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Do NOT use "Capstone", "Thesis", "Pre-Oral/Final Defense", "Prototype %", "Chapter 1-5 client-validated", or "Paper Publication" unless Course Title/Description explicitly contains those terms. Use course-appropriate project terms (e.g., "Midterm/Final Project", "machine problem", "lab exercise" for introductory courses; capstone-specific terms only for capstone/thesis courses).`;
   return `REVISE (not regenerate) an OBE syllabus for:
 
 Program: ${programNames}
@@ -607,7 +659,7 @@ Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
-Course Description: ${courseDescription}
+Course Description: ${courseDescription}${revisionCourseGuard}
 IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
@@ -624,7 +676,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,

@@ -523,6 +523,7 @@ async function runSyllabusSuggestion({
     yearLevel: context.yearLevel,
     onsitePct,
     offsitePct,
+    courseCode: course?.courseCode ?? null,
   };
 
   // Register the book-lookup tool when any AI-enabled template entry (loop or
@@ -567,6 +568,9 @@ async function runSyllabusSuggestion({
     selectedPO: effectiveSelectedPO,
     structure,
     lockedFields: resolvedLockedFields,
+    courseTitle: course?.title,
+    courseCode: course?.courseCode ?? mock_curriculum.courseCode,
+    courseDescription: effectiveCourseDescription,
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`
@@ -593,6 +597,7 @@ async function runSyllabusSuggestion({
         mock_curriculum,
         courseTitle: course.title,
         courseDescription: effectiveCourseDescription,
+        courseCode: course?.courseCode ?? mock_curriculum.courseCode,
         oldSyllabusContents: revisionBaseContents || currentContents,
         currentContents,
         instruction,
@@ -609,6 +614,7 @@ async function runSyllabusSuggestion({
         mock_curriculum,
         courseTitle: course.title,
         courseDescription: effectiveCourseDescription,
+        courseCode: course?.courseCode ?? mock_curriculum.courseCode,
         currentContents,
         instruction,
         contextSections,
@@ -628,8 +634,9 @@ async function runSyllabusSuggestion({
   if (mode === "full" && enabledCount > 6) {
     const basePromptArgs = {
       mock_curriculum,
-      courseTitle: effectiveCourseDescription?.slice(0, 100) || course?.title || "Course",
+      courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
       courseDescription: effectiveCourseDescription,
+      courseCode: course?.courseCode ?? mock_curriculum.courseCode,
       currentContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
@@ -986,7 +993,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
 async function doesCourseExist(courseId) {
   return await prisma.courses.findUnique({
     where: { id: courseId },
-    select: { title: true },
+    select: { title: true, courseCode: true },
   });
 }
 
@@ -1017,7 +1024,7 @@ async function getSyllabusContext(syllabusId) {
       contents: true,
       courseId: true,
       curriculumId: true,
-      courses: { select: { title: true } },
+      courses: { select: { title: true, courseCode: true } },
       template: { select: { structure: true, lockedFields: true } },
     },
   });
