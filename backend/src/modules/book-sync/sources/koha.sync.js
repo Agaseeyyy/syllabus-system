@@ -4,7 +4,7 @@ const { resolveOfficialLibrarySource } = require("../utils/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
 
-async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExisting = true } = {}) {
+async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true } = {}) {
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
 
@@ -21,6 +21,7 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
   let updated = 0;
   let failed = 0;
   let hadFetchError = null;
+  let consecutiveEmptyPages = 0;
   const books = [];
 
   try {
@@ -85,11 +86,15 @@ async function syncBooksFromKoha({ maxPages = 50, perPage = 100, earlyStopOnExis
 
       if (batch.books.length < perPage) break;
 
-      // Early stop: If an entire page of recent books already exists in DB,
-      // all subsequent older pages were already ingested in previous runs.
+      // Early stop: require 3 consecutive empty pages to avoid false stop when the 2015-2020 tail is deeper than page 1.
       if (earlyStopOnExisting && pageNewBooksCount === 0 && filtered.length > 0) {
-        console.log(`[bookSync] Koha catalog up-to-date (no new books on page ${page}), stopping pagination early.`);
-        break;
+        consecutiveEmptyPages += 1;
+        if (consecutiveEmptyPages >= 3) {
+          console.log(`[bookSync] Koha catalog up-to-date (no new books for 3 pages, last page ${page}), stopping pagination early.`);
+          break;
+        }
+      } else {
+        consecutiveEmptyPages = 0;
       }
     }
 
