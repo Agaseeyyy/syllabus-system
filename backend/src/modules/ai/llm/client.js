@@ -27,12 +27,27 @@ function createJsonModeFetch() {
   };
 }
 
+/**
+ * Model selection (env-driven):
+ * - LLM_MODEL controls the model (default: deepseek-chat). Any deepseek-* passes
+ *   through on api.deepseek.com so LLM_MODEL=deepseek-v4-flash (latest) or
+ *   deepseek-reasoner can be set via env without code change.
+ * - Only truly foreign model names are clamped to deepseek-chat to avoid 404s.
+ * - Thinking disabled via Vercel provider options when tools are present
+ *   (ai.service.js: extraBody:{thinking:{type:"disabled"}}), not hardcoded.
+ */
 function getVercelModel(modelOptions) {
   const apiKey = process.env.LLM_API_KEY;
   const baseURL = process.env.CUSTOM_BASE_URL;
   let model = process.env.LLM_MODEL || "deepseek-chat";
   const url = baseURL || "https://api.deepseek.com/v1";
-  if (url.includes("api.deepseek.com") && !["deepseek-chat", "deepseek-reasoner"].includes(model)) {
+  // Only clamp truly foreign model names on the official DeepSeek host to avoid
+  // 404s. Any deepseek-* (e.g. deepseek-v4-flash, deepseek-reasoner, deepseek-chat)
+  // passes through so the model can be configured via LLM_MODEL env.
+  if (url.includes("api.deepseek.com") && !model.startsWith("deepseek-")) {
+    console.warn(
+      `[llm/client] LLM_MODEL "${model}" not recognized for ${url} — falling back to deepseek-chat. Set LLM_MODEL=deepseek-v4-flash or deepseek-reasoner via env.`,
+    );
     model = "deepseek-chat";
   }
 
