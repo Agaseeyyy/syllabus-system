@@ -1,6 +1,6 @@
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 
 /** Keys match template JSON output from the API (variable strings + loop row arrays). */
 export type AiSuggestionPayload = Partial<SyllabusContents>;
@@ -20,8 +20,8 @@ export function pickEditableSuggestionKeys(
   return out;
 }
 
-/** Drop metadata / source-of-truth sections — only framework, TLM, requirements, resources (inferCopilotContext). */
-export function filterSuggestionToInlineAiCopilotSections(
+/** Drop metadata / landing sections — same eligibility predicate as the full-draft dropdown (aiConfig-driven, not the legacy heuristic). */
+export function filterSuggestionToAiCopilotEligibleSections(
   suggestion: AiSuggestionPayload,
   sections: EditableSyllabusSection[],
 ): AiSuggestionPayload {
@@ -31,7 +31,7 @@ export function filterSuggestionToInlineAiCopilotSections(
   for (const [key, value] of Object.entries(suggestion)) {
     if (value === undefined) continue;
     const sec = byId.get(key);
-    if (!sec || !isInlineAiCopilotSection(sec)) continue;
+    if (!sec || !isAiCopilotEligibleSection(sec)) continue;
     out[key] = value as SyllabusContents[string];
   }
 

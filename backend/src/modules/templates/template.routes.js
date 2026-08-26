@@ -9,45 +9,45 @@ const router = Router();
 // List (any authenticated role)
 router
   .route("/")
-  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.list)
-  .post(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC), templateController.store);
+  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN), templateController.list)
+  .post(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.store);
 
 // Single template operations
 router
   .route("/:id")
-  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC), templateController.getTemplateById)
-  .put(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC), templateController.store)
-  .delete(requireRole(ROLES.STAFF, ROLES.PC), templateController.destroy);
+  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN), templateController.getTemplateById)
+  .put(uploadSingleTemplate, requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.store)
+  .delete(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.destroy);
 
 // AI analysis and compile endpoints
 router
   .route("/analyze")
   .post(
     uploadSingleTemplate,
-    requireRole(ROLES.STAFF, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN),
     templateController.analyze,
   );
 router
   .route("/:id/analyze")
-  .post(requireRole(ROLES.STAFF, ROLES.PC), templateController.analyze);
+  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.analyze);
 router
   .route("/:id/compile")
-  .post(requireRole(ROLES.STAFF, ROLES.PC), templateController.compile);
+  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.compile);
 
 // Structure (STAFF and PC writes; STAFF/INSTRUCTOR/PC reads)
 router
   .route("/:id/structure")
   .get(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.getStructureAndLockedFields,
   )
-  .patch(requireRole(ROLES.STAFF, ROLES.PC), templateController.configureStructure);
+  .patch(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.configureStructure);
 
 // Default font (Dean Staff, Instructor, Program Chair)
 router
   .route("/:id/font")
   .get(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.getTemplateFont,
   );
 
@@ -55,7 +55,7 @@ router
 router
   .route("/:id/locked-fields")
   .get(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.getLockedFields,
   )
   .patch(requireRole(ROLES.STAFF), templateController.updateLockedFields);
@@ -64,11 +64,11 @@ router
 router
   .route("/:id/preview")
   .get(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.previewTemplate,
   )
   .post(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.previewTemplate,
   );
 
@@ -76,7 +76,7 @@ router
 router
   .route("/:id/preview-sample")
   .post(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.previewSample,
   );
 
@@ -84,7 +84,7 @@ router
 router
   .route("/:id/export")
   .post(
-    requireRole(ROLES.STAFF, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN),
     templateController.exportSyllabus,
   );
 
@@ -92,7 +92,7 @@ router
 router
   .route("/:id/download")
   .get(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.downloadTemplate,
   );
 

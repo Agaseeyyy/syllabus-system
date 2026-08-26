@@ -8,32 +8,32 @@ const router = Router();
 // Revise-from-repository feature: explicit draft/revise endpoints (must be before /:id to avoid shadowing)
 router
   .route("/draft")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createDraft);
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createDraft);
 
 router
   .route("/revise")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createRevisionDraft);
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createRevisionDraft);
 
 router
   .route("/:id/revise")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.reviseSyllabus);
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.reviseSyllabus);
 
 router
   .route("/")
-  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listSyllabus)
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.createDraft)
-  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.deleteSyllabus);
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listSyllabus)
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createDraft)
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.deleteSyllabus);
 
 router
   .route("/:id")
-  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.updateDraft)
-  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.findSyllabusById);
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.updateDraft)
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.findSyllabusById);
 
 router.route("/:id/preview-pdf").post(syllabusController.previewPdf);
 
 router
   .route("/:id/submit")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.submitSyllabus);
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.submitSyllabus);
 
 router
   .route("/:id/approve")
@@ -49,7 +49,7 @@ router
 
 router
   .route("/:id/comments")
-  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), syllabusController.listComments);
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listComments);
 
 router
   .route("/:id/check")

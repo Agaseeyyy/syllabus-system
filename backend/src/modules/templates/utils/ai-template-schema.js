@@ -52,18 +52,15 @@ function supportsCareWeekRows(loop) {
 
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
-  // Contents-aware override: creation-anchored outcome loops emit exactly as
-  // many rows as the syllabus draft anchors (rowSpan is ignored for that
-  // loop). Applies to partially locked anchor loops (name snapshotted in
-  // lockedFields) and, since anchor-count pinning, to any unlocked
-  // outcome-bearing alignment loop whose count was resolved from the draft.
+  // Contents-aware override: deriveCreationAnchors resolves exact row counts
+  // (outcome-anchor count > existing-contents count) and only emits entries
+  // for loops that should be pinned, so any positive entry here is exact.
+  // rowSpan and config bounds are ignored for pinned loops.
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
   if (
     Number.isInteger(expectedCount) &&
     expectedCount > 0 &&
-    editableLoopFields(loop).length > 0 &&
-    (Object.prototype.hasOwnProperty.call(options?.lockedFields ?? {}, loopName) ||
-      isOutcomeBearingLoop(loop))
+    editableLoopFields(loop).length > 0
   ) {
     return { minItems: expectedCount, maxItems: expectedCount };
   }
@@ -166,15 +163,23 @@ function isLoopFullyLocked(loop, locked) {
 // loop that pairs an outcome/objective field with indicator/evidence/assessment
 // evidence — or whose own name marks it as an alignment matrix. These loops are
 // row-pinned 1:1 to the draft's selected program outcomes.
+// Fields may be template field objects ({name,label}) OR plain name strings —
+// editableLoops() maps fields down to strings before bounds/schema building,
+// so both shapes must match the naming regexes.
+function loopFieldText(field) {
+  if (typeof field === "string") return field;
+  return `${field?.name ?? ""} ${field?.label ?? ""}`;
+}
+
 function isOutcomeBearingLoop(loop) {
   if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
   const fields = loop.fields ?? [];
   const hasOutcomeField = fields.some((f) =>
-    /outcome|objective/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+    /outcome|objective/i.test(loopFieldText(f)),
   );
   if (!hasOutcomeField) return false;
   const hasEvidenceField = fields.some((f) =>
-    /indicator|evidence|assessment/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`),
+    /indicator|evidence|assessment/i.test(loopFieldText(f)),
   );
   return hasEvidenceField || /alignment/i.test(String(loop.name));
 }
@@ -202,14 +207,14 @@ function editableLoops(structure, locked) {
     if (!isAiEnabledLoop(loop) || isLoopFullyLocked(loop, lockedNames))
       return [];
     if (!loop?.name) return [];
-    const fieldNames = editableLoopFields(loop).map((f) => f.name);
-    if (fieldNames.length === 0) return [];
+    const editableFields = editableLoopFields(loop);
+    if (editableFields.length === 0) return [];
     return [
       {
         name: loop.name,
         fields: supportsCareWeekRows(loop)
-          ? [...fieldNames, ROW_TYPE_FIELD]
-          : fieldNames,
+          ? [...editableFields, { name: ROW_TYPE_FIELD, label: ROW_TYPE_FIELD }]
+          : editableFields,
         supportsCareWeek: supportsCareWeekRows(loop),
       },
     ];
@@ -237,7 +242,7 @@ function buildJsonShapeGuide(structure, options) {
       : "";
     const hint = loop.aiConfig?.promptHint ? ` — ${loop.aiConfig.promptHint}` : "";
     lines.push(
-      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${f}"`).join(", ")}${careWeekHint})${hint}`,
+      `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${typeof f === "string" ? f : f.name}"`).join(", ")}${careWeekHint})${hint}`,
     );
   }
 
@@ -383,7 +388,7 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
 
   for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
-    const uniqueFields = [...new Set(loop.fields)];
+    const uniqueFields = loopFieldNames(loop);
     const rawRows = Array.isArray(src[loop.name]) ? src[loop.name] : [];
 
     out[loop.name] = rawRows.map((row) => {

@@ -63,8 +63,26 @@ function overlayPartiallyLockedLoop(
   const baseRows = Array.isArray(contents[key])
     ? (contents[key] as SyllabusLoopRow[])
     : [];
+  const editableNames = new Set(editableFields.map((f) => f.name));
+  const lockedFieldNames = (loop.fields ?? [])
+    .map((f) => f?.name)
+    .filter((name): name is string => Boolean(name) && !editableNames.has(name));
   const rows: SyllabusLoopRow[] = baseRows.map((baseRow, i) => {
     const merged: SyllabusLoopRow = { ...baseRow };
+    // Wiped-anchor repair: legacy drafts can hold empty locked cells within
+    // the static snapshot range. Restore each empty locked cell from the
+    // snapshot row at the same index; non-empty cells keep their base values.
+    const snapAnchor = i < snapshotRows.length ? snapshotRows[i] : undefined;
+    if (snapAnchor && typeof snapAnchor === "object") {
+      for (const name of lockedFieldNames) {
+        const current = merged[name];
+        if (typeof current === "string" && current.trim() !== "") continue;
+        const anchor = snapAnchor[name];
+        if (typeof anchor === "string" && anchor.trim() !== "") {
+          merged[name] = anchor;
+        }
+      }
+    }
     const source = normalizedIncoming[i];
     if (!source) return merged;
     for (const field of editableFields) {

@@ -6,13 +6,12 @@ import { toast } from "sonner";
 
 import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
-import { isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import {
   mergeAiSuggestion,
   hasExistingAiTargets,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
 import {
-  filterSuggestionToInlineAiCopilotSections,
+  filterSuggestionToAiCopilotEligibleSections,
   pickEditableSuggestionKeys,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import type { ReplaceContentConfirm } from "@/modules/syllabus/types/ai";
@@ -63,7 +62,7 @@ export function useDraftSyllabusAi({
   } = useSuggestedBooks(form);
 
   const pendingAiByKey = useMemo(
-    () => filterSuggestionToInlineAiCopilotSections(pendingByKey, sections),
+    () => filterSuggestionToAiCopilotEligibleSections(pendingByKey, sections),
     [pendingByKey, sections],
   );
 
@@ -75,7 +74,7 @@ export function useDraftSyllabusAi({
   if (sectionsKey !== prevSectionsKey) {
     setPrevSectionsKey(sectionsKey);
     setPendingByKey((prev) => {
-      const cleaned = filterSuggestionToInlineAiCopilotSections(prev, sections);
+      const cleaned = filterSuggestionToAiCopilotEligibleSections(prev, sections);
       return Object.keys(cleaned).length === Object.keys(prev).length
         ? prev
         : cleaned;
@@ -127,7 +126,7 @@ export function useDraftSyllabusAi({
       return false;
     }
     const picked = pickEditableSuggestionKeys(result.data.suggestion, editableSectionIds);
-    const aiScoped = filterSuggestionToInlineAiCopilotSections(picked, sections);
+    const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
     const count = Object.keys(aiScoped).length;
     if (count === 0) {
       toast.message("No AI-assisted sections in the response (metadata fields were skipped).");

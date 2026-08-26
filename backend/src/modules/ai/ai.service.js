@@ -150,11 +150,28 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
   const BUSY_MAX_RETRIES = 4;
   let lastErr;
+  let validationFeedback = "";
   for (let i = 0; i <= BUSY_MAX_RETRIES; i++) {
     try {
-      return await generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, toolCollector });
+      return await generateOnce({
+        llmModel,
+        systemPrompt,
+        syllabusPrompt: syllabusPrompt + validationFeedback,
+        zodSchema,
+        structure,
+        schemaOptions,
+        tools,
+        maxTokens,
+        toolCollector,
+      });
     } catch (err) {
       lastErr = err;
+      // Validation rejections must reach the model: the Zod message names the
+      // exact required row count ("Array must contain exactly N element(s)") —
+      // feed it back verbatim so retries can match pinned row counts.
+      if (/AI output failed validation|AI returned invalid JSON/.test(String(err?.message))) {
+        validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED \u2014 ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
+      }
       const isBusy = isProviderBusyError(err);
       const maxRetries = isBusy ? BUSY_MAX_RETRIES : MAX_RETRIES;
       if (i === maxRetries) throw err;
@@ -394,9 +411,10 @@ function formatReferenceBooks(books) {
  * 4. Call LLM through queue + retry
  * 5. Validate, pick section if needed, return
  */
-// Creation-aware anchoring: for outcome-bearing loops, resolve per-row anchors
-// and exact row counts from the syllabus's CURRENT contents / PO selection
-// instead of the static template snapshot. Partially locked anchor loops get
+// Creation-aware anchoring: resolve exact row counts from the syllabus's
+// CURRENT contents / PO selection instead of the static template snapshot.
+// Precedence per loop: outcome-anchor count > existing-contents count >
+// template bounds (rowSpan/config). Partially locked anchor loops get
 // per-row locked cells; unlocked alignment loops (CO/CI matrices) get their
 // row count pinned to the same anchored PO count. Returns null when nothing
 // can be resolved so callers fall back to static lockedFields.
@@ -467,9 +485,9 @@ function deriveCreationAnchors(
         pinnedAny = true;
         continue;
       }
-      // No usable anchors anywhere: leave this loop dynamic rather than
-      // pinning it to stale/blank counts.
-      continue;
+      // No usable anchors anywhere: leave anchor cells dynamic rather than
+      // pinning them to stale/blank counts, but still fall through so the
+      // loop's existing row count is preserved below.
     }
 
     // Unlocked outcome-bearing loops (e.g. CO/CI alignment matrices): pin the
@@ -477,6 +495,19 @@ function deriveCreationAnchors(
     // program-outcome rows.
     if (!hasSnapshot && anchoredPOCount > 0 && isOutcomeBearingLoop(loop)) {
       expectedLoopRowCounts[loop.name] = anchoredPOCount;
+      pinnedAny = true;
+      continue;
+    }
+
+    // Row-count stability: any other loop that already carries rows in the
+    // draft's current contents keeps its existing size — regeneration must
+    // not shrink or inflate the instructor's structure. Outcome-anchor
+    // counts above take precedence; empty loops keep template bounds.
+    const existingRows = Array.isArray(contents?.[loop.name])
+      ? contents[loop.name].length
+      : 0;
+    if (existingRows > 0) {
+      expectedLoopRowCounts[loop.name] = existingRows;
       pinnedAny = true;
     }
   }
