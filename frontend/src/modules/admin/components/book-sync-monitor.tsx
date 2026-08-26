@@ -487,6 +487,7 @@ export function BookSyncMonitor({
       <DashboardCard
         title="Live Server Logs"
         description={isRunning ? "Streaming while sync runs" : "Recent sync-related server output"}
+        cardClassName="h-auto"
         action={
           <div className="flex items-center gap-2">
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
@@ -509,7 +510,7 @@ export function BookSyncMonitor({
           />
           <div
             ref={logBoxRef}
-            className="max-h-72 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
+            className="max-h-72 min-h-24 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
           >
             {(() => {
               const visible = logQuery
