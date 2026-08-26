@@ -112,4 +112,30 @@ export const headerConfig: Record<
     title: "Repository",
     description: "Browse and retrieve past syllabi records for accreditation and review.",
   },
+
+  // ─── Admin routes ──────────────────────────────────────────────────────────
+  "/admin/dashboard": {
+    title: "Admin Dashboard",
+    description: "System-wide oversight of users, syllabi, book sync, and AI config.",
+  },
+  "/admin/audit-logs": {
+    title: "Audit Logs",
+    description: "System audit trail and syllabus activity history.",
+  },
+  "/admin/book-sync": {
+    title: "Book Sync",
+    description: "Monitor and manage repository book synchronization.",
+  },
+  "/admin/api-keys": {
+    title: "AI & API Keys",
+    description: "Manage the LLM provider, model, API key, and monitor credits.",
+  },
+  "/admin/users": {
+    title: "User Management",
+    description: "Manage user accounts and role assignments.",
+  },
+  "/admin/settings": {
+    title: "Settings",
+    description: "Configure system-wide academic settings.",
+  },
 };
