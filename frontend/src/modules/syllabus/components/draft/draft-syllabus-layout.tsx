@@ -129,7 +129,7 @@ export function DraftSyllabusLayout({
   const poCount = syllabi.selectedProgramOutcomes.length;
   const currentContents = form.getValues("contents");
   const sectionAi: SectionAiBindings | undefined =
-    activeSection && isInlineAiCopilotSection(activeSection)
+    activeSection && isAiCopilotEligibleSection(activeSection)
       ? {
           pendingForSection: ai.pendingAiByKey[activeSection.id],
           existingForSection: existingHasContent(

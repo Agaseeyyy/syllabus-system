@@ -179,6 +179,24 @@ export function SectionAiDiff({
   const existingRow = existingRows[safeIndex];
   const rowAnchorText = anchorCellText(existingRow, anchorColumns);
 
+  // Generic variable richText diff: handle string pending/existing via type check (no section-name hardcoding)
+  if (typeof pending === "string") {
+    const hasExistingString =
+      typeof existing === "string" && existing.trim().length > 0;
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="truncate text-sm font-medium">{section.label}</p>
+        {hasExistingString ? (
+          <DiffRowBlock tone="current" text={existing as string} />
+        ) : null}
+        <DiffRowBlock tone="suggested" text={pending} />
+        <div className="flex justify-end">
+          <Actions onReject={onReject} onAccept={onAccept} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
