@@ -13,6 +13,8 @@ const {
   buildZodSchema,
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
+  isAiEnabledVariable,
+  isAiEnabledLoop,
 } = require("../templates/utils/ai-template-schema");
 const { TERM_WEEKS } = require("../templates/utils/constants");
 const { prisma } = require("../../shared/lib/db");
@@ -492,11 +494,14 @@ async function runSyllabusSuggestion({
     offsitePct,
   };
 
-  // Register the book-lookup tool when the template has a references/resource
-  // loop (auto-detected) or the client explicitly requested it.
+  // Register the book-lookup tool when any AI-enabled template entry (loop or
+  // variable) looks reference-like, or the client explicitly requested it.
+  const isReferenceLike = (entry) =>
+    /reference|resource/i.test(`${entry?.name ?? ""} ${entry?.label ?? ""}`);
   const includesReferences =
     withBookLookup === true ||
-    (structure.loops ?? []).some((l) => /reference|resource/i.test(l.name));
+    (structure.loops ?? []).some((l) => isAiEnabledLoop(l) && isReferenceLike(l)) ||
+    (structure.variables ?? []).some((v) => isAiEnabledVariable(v) && isReferenceLike(v));
 
   const tools = {};
   if (includesReferences) {
