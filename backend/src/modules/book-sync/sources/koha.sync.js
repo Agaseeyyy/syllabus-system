@@ -84,7 +84,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
           }
         }
       }
-      await Promise.all(Array.from({ length: Math.min(8, filtered.length) }, () => _processOne()));
+      await Promise.all(Array.from({ length: Math.min(MARC_CONCURRENCY, filtered.length) }, () => _processOne()));
 
       if (batch.books.length < perPage) break;
 
