@@ -467,13 +467,13 @@ function findRubricProseDefects(parsedResult, structure = null) {
         const cleaned = descriptor.replace(/^[:\-\s]+/, "");
         const words = cleaned.split(/\s+/).filter(Boolean);
         const wordCount = words.filter((w) => !/^\d/.test(w) && w.length > 1).length;
-        if (wordCount > 0 && wordCount < 12) badCells++;
+        if (wordCount > 0 && wordCount < 15) badCells++;
         if (wordCount === 0) badCells++;
       }
       if (badCells === 0) {
         const totalWords = text.replace(bandRe, " ").split(/\s+/).filter((w) => w && !/^\d/.test(w) && w.length > 1).length;
         const avg = totalWords / rubricMatches.length;
-        if (avg < 12) badCells = rubricMatches.length;
+        if (avg < 15) badCells = rubricMatches.length;
       }
       if (badCells > 0) {
         defects.push({ key, bands: rubricMatches.length, badCells, sample: text.slice(0, 180) });
