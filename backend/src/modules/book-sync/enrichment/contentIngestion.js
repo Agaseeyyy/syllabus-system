@@ -1,7 +1,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { ingestBookContent } = require("../../book-lookup/infrastructure/rag");
 
-async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
+async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {
   let totalIngested = 0;
 
   while (true) {
@@ -17,6 +17,7 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
     });
 
     if (books.length === 0) break;
+    if (allowedTags) { const tf = books.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))); if (tf.length===0) { console.log(`[bookSync] No ${allowedTags.join(",")} books for content ingestion`); break; } books.length=0; books.push(...tf); }
 
     let ingested = 0;
     let idx = 0;
@@ -48,7 +49,7 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3 } = {}) {
   return { booksIngested: totalIngested };
 }
 
-async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 100 } = {}) {
+async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 100, allowedTags = null } = {}) {
   let totalRechunked = 0;
 
   while (true) {

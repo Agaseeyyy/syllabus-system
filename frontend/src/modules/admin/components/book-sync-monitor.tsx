@@ -179,7 +179,7 @@ export function BookSyncMonitor({
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
   const [logQuery, setLogQuery] = useState("");
-  const [showAllLogs, setShowAllLogs] = useState(false);
+  const [showAllLogs, setShowAllLogs] = useState(true);
   const [logsOpen, setLogsOpen] = useState(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
     const errorCount = logs.filter((l) => l.level === "error").length;
@@ -407,6 +407,11 @@ export function BookSyncMonitor({
                 <Status variant="info">
                   <StatusIndicator />
                   <StatusLabel>RUNNING · {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}</StatusLabel>
+                </Status>
+              ) : isRunning ? (
+                <Status variant="info">
+                  <StatusIndicator />
+                  <StatusLabel>Enriching…</StatusLabel>
                 </Status>
               ) : (
                 <Badge variant="secondary">Idle</Badge>

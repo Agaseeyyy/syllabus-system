@@ -1,7 +1,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { searchDuckDuckGo, fetchPageContent } = require("../utils/duckduckgo.client");
 
-async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
+async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3, allowedTags = null } = {}) {
   let totalEnriched = 0;
 
   while (true) {
@@ -14,6 +14,10 @@ async function enrichBooksWithSearch({ batchSize = 20, concurrency = 3 } = {}) {
     });
 
     if (allBooks.length === 0) break;
+    const tagFiltered = allowedTags ? allBooks.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))) : allBooks;
+    if (tagFiltered.length === 0 && allowedTags) { console.log(`[bookSync] No ${allowedTags.join(",")} books need search enrichment`); break; }
+    // Replace allBooks with tagFiltered for subsequent batch logic
+    allBooks.length = 0; allBooks.push(...tagFiltered);
 
     const batch = allBooks.filter((b) => {
       const desc = b.description || "";
