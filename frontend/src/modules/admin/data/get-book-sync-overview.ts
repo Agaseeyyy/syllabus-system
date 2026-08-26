@@ -22,7 +22,10 @@ export type BookSyncJob = {
 export type SyncSchedule = {
   enabled: boolean;
   cron: string | null;
+  cronExpression: string;
   timezone: string;
+  source: "db" | "env";
+  updatedAt: string | null;
   description: string;
   sources: string[];
 };

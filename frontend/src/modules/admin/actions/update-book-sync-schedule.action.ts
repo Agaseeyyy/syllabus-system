@@ -1,0 +1,43 @@
+"use server";
+
+import { headers } from "next/headers";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import type { SyncSchedule } from "@/modules/admin/data/get-book-sync-overview";
+
+export type UpdateScheduleInput = {
+  enabled?: boolean;
+  cronExpression?: string;
+  timezone?: string;
+};
+
+export type UpdateScheduleResult =
+  | { ok: true; data: SyncSchedule }
+  | { ok: false; error: string };
+
+export async function updateBookSyncSchedule(input: UpdateScheduleInput): Promise<UpdateScheduleResult> {
+  const user = await requireUser();
+  if (user.user.role !== "ADMIN") {
+    return { ok: false, error: "Only admins can change the sync schedule" };
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/schedule`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify(input),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.message || json.error || `Failed to update schedule (${res.status})` };
+    }
+
+    return { ok: true, data: json.data };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}

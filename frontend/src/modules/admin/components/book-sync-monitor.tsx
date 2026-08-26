@@ -16,9 +16,18 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { CardTitle } from "@/shared/components/ui/card";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Progress } from "@/shared/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
+import { Switch } from "@/shared/components/ui/switch";
 import { RefreshCwIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -29,6 +38,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { getSyncMonitor, type SyncMonitorSnapshot } from "@/modules/admin/actions/get-sync-monitor.action";
 import { triggerBookSync } from "@/modules/admin/actions/trigger-book-sync.action";
+import { updateBookSyncSchedule } from "@/modules/admin/actions/update-book-sync-schedule.action";
 import type { SyncJobWithDuration } from "@/modules/admin/data/get-book-sync-jobs";
 import { relativeTime } from "@/shared/utils/relative-time";
 
@@ -37,6 +47,13 @@ const SOURCE_LABELS: Record<string, string> = {
   OAPEN: "OAPEN",
   CSPC_LIBRARY: "CSPC Library (Koha)",
 };
+
+const CRON_PRESETS = [
+  { value: "0 3 * * *", label: "Nightly 03:00" },
+  { value: "0 3 * * 1", label: "Weekly Mon 03:00" },
+  { value: "0 */6 * * *", label: "Every 6 hours" },
+  { value: "*/30 * * * *", label: "Every 30 minutes" },
+];
 
 function formatDuration(ms: number | null): string {
   if (ms === null) return "";
@@ -147,7 +164,16 @@ export function BookSyncMonitor({
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [isTriggering, setIsTriggering] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [cronValue, setCronValue] = useState(initialSnapshot?.overview.schedule.cronExpression ?? "0 3 * * *");
+  const [enabledValue, setEnabledValue] = useState(initialSnapshot?.overview.schedule.enabled ?? false);
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!snapshot) return;
+    setCronValue(snapshot.overview.schedule.cronExpression);
+    setEnabledValue(snapshot.overview.schedule.enabled);
+  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled]);
 
   const isRunning =
     snapshot?.overview.stats.manualRunInFlight ||
@@ -189,6 +215,28 @@ export function BookSyncMonitor({
     setSelectedSources((prev) =>
       prev.includes(source) ? prev.filter((s) => s !== source) : [...prev, source]
     );
+  }
+
+  async function handleSaveSchedule() {
+    setIsSavingSchedule(true);
+    try {
+      const result = await updateBookSyncSchedule({
+        enabled: enabledValue,
+        cronExpression: cronValue,
+      });
+      if (result.ok) {
+        toast.success(
+          result.data.enabled
+            ? `Schedule saved: ${result.data.cronExpression} (${result.data.timezone})`
+            : "Schedule saved and disabled"
+        );
+        await refresh();
+      } else {
+        toast.error(result.error);
+      }
+    } finally {
+      setIsSavingSchedule(false);
+    }
   }
 
   async function handleTrigger() {
@@ -257,21 +305,60 @@ export function BookSyncMonitor({
             </Status>
           }
         >
-          <div className="flex flex-col gap-1.5 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Cron</span>
-              <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{schedule.cron ?? "not scheduled"}</code>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Timezone</span>
-              <span>{schedule.timezone}</span>
-            </div>
+          <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="shrink-0 text-muted-foreground">Sources</span>
-              <span className="truncate text-right text-xs">
-                {schedule.sources.map((s) => SOURCE_LABELS[s] ?? s).join(", ")}
-              </span>
+              <Label htmlFor="sync-enabled" className="text-sm">
+                Run automatically
+              </Label>
+              <Switch
+                id="sync-enabled"
+                checked={enabledValue}
+                onCheckedChange={setEnabledValue}
+              />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="sync-cron" className="text-sm">
+                Cron expression
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="sync-cron"
+                  value={cronValue}
+                  onChange={(e) => setCronValue(e.target.value)}
+                  placeholder="0 3 * * *"
+                  className="font-mono text-xs"
+                />
+                <Select value={CRON_PRESETS.some((p) => p.value === cronValue) ? cronValue : "custom"} onValueChange={setCronValue}>
+                  <SelectTrigger size="sm" className="w-40 shrink-0">
+                    <SelectValue placeholder="Presets" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CRON_PRESETS.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="custom" disabled>
+                      Custom
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {schedule.timezone} · applies immediately, no restart needed
+                {schedule.source === "db" ? " · saved in DB" : ""}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => void handleSaveSchedule()}
+              disabled={
+                isSavingSchedule ||
+                (enabledValue === schedule.enabled && cronValue === schedule.cronExpression)
+              }
+            >
+              {isSavingSchedule ? "Saving..." : "Save Schedule"}
+            </Button>
           </div>
         </DashboardCard>
 
