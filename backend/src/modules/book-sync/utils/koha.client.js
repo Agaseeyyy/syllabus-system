@@ -1,3 +1,5 @@
+const { getNextUserAgent } = require("./rotating-ua");
+
 const KOHA_PUBLIC_ITEMS_PATH = "/api/v1/public/items";
 const KOHA_PUBLIC_BIBLIO_PATH = "/api/v1/public/biblios";
 const KOHA_DETAIL_PATH = "/cgi-bin/koha/opac-detail.pl";
@@ -30,21 +32,14 @@ function parseAuthors(raw) {
         }
       }
       name = name.replace(/[.,;:]+$/, "").trim();
-      const cleaned = clean(name);
-      return cleaned ? { name: cleaned, openLibraryKey: null } : null;
+      return name ? { name, openLibraryKey: null } : null;
     })
     .filter(Boolean);
 }
 
-function clean(v) {
-  if (typeof v !== 'string') return null;
-  const t = v.trim();
-  if (!t || t.toLowerCase() === 'null' || t.toLowerCase() === 'unknown') return null;
-  return t;
-}
 function createKohaSource({ baseUrl, userAgent } = {}) {
   const base = (baseUrl || "https://library.cspc.edu.ph").replace(/\/$/, "");
-  const ua = userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  const getUa = () => userAgent || getNextUserAgent();
 
   async function getBiblioMarc(biblioId) {
     if (!biblioId) return null;
@@ -54,7 +49,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     try {
       const response = await fetch(url, {
         headers: {
-          "User-Agent": ua,
+          "User-Agent": getUa(),
           Accept: "application/marc-in-json",
         },
         signal: AbortSignal.timeout(15000),
@@ -95,38 +90,35 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           }
 
           if (tag === "245") {
-            const t245a = clean((sub.a || "").replace(/\s*\/$/, ""));
-            if (t245a && !title) title = t245a;
-            const t245b = clean(sub.b ? sub.b.replace(/\s*\/$/, "") : null);
-            if (t245b && !subtitle) subtitle = t245b;
+            title = (sub.a || "").replace(/\s*\/$/, "").trim();
+            if (sub.b) subtitle = sub.b.replace(/\s*\/$/, "").trim();
           } else if (tag === "250" && sub.a) {
-            const v = clean(sub.a.replace(/[.,;:]+$/, ""));
-            if (v && !edition) edition = v;
+            edition = sub.a.replace(/[.,;:]+$/, "").trim();
           } else if (tag === "100" && sub.a) {
-            const name = clean(sub.a.replace(/[.,;:]+$/, ""));
+            const name = sub.a.replace(/[.,;:]+$/, "").trim();
             if (name) authors.push({ name, openLibraryKey: null });
           } else if (tag === "700" && sub.a) {
-            const name = clean(sub.a.replace(/[.,;:]+$/, ""));
+            const name = sub.a.replace(/[.,;:]+$/, "").trim();
             if (name) authors.push({ name, openLibraryKey: null });
           } else if (tag === "650" && sub.a) {
-            const subj = clean(sub.a.replace(/[.,;:]+$/, ""));
+            const subj = sub.a.replace(/[.,;:]+$/, "").trim();
             if (subj && !subjects.includes(subj)) subjects.push(subj);
           } else if (tag === "505" && sub.a) {
-            const v = clean(sub.a); if (v) toc.push(v);
+            toc.push(sub.a.trim());
           } else if (tag === "520" && sub.a) {
-            const v = clean(sub.a); if (v) summaries.push(v);
+            summaries.push(sub.a.trim());
           } else if (tag.startsWith("5") && sub.a) {
-            const v = clean(sub.a); if (v) notes.push(v);
+            notes.push(sub.a.trim());
           } else if (tag === "020" && sub.a) {
             const parsed = parseIsbn(sub.a);
             if (parsed.isbn13 && !isbn13) isbn13 = parsed.isbn13;
             if (parsed.isbn10 && !isbn10) isbn10 = parsed.isbn10;
           } else if (tag === "260" || tag === "264") {
-            if (sub.a && !publicationPlace) { const v = clean(sub.a.replace(/[.,;:]+$/, "")); if (v) publicationPlace = v; }
-            if (sub.b && !publisher) { const v = clean(sub.b.replace(/[.,;:]+$/, "")); if (v) publisher = v; }
+            if (sub.a && !publicationPlace) publicationPlace = sub.a.replace(/[.,;:]+$/, "").trim();
+            if (sub.b && !publisher) publisher = sub.b.replace(/[.,;:]+$/, "").trim();
             if (sub.c && !publishYear) {
               const yrMatch = sub.c.match(/\b(19\d\d|20\d\d)\b/);
-              if (yrMatch) { const y = parseInt(yrMatch[1], 10); const cy = new Date().getFullYear(); if (y >= 1000 && y <= cy + 1) publishYear = y; }
+              if (yrMatch) publishYear = parseInt(yrMatch[1], 10);
             }
           }
         }
@@ -180,7 +172,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     const url = `${base}${KOHA_PUBLIC_ITEMS_PATH}?${params.toString()}`;
     const response = await fetch(url, {
       headers: {
-        "User-Agent": ua,
+        "User-Agent": getUa(),
         "x-koha-embed": "biblio,+strings",
       },
       signal: AbortSignal.timeout(20000),
