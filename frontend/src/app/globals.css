@@ -251,6 +251,11 @@
   }
 }
 
+/* Sidebar group-label contrast — override shadcn /70 to /80 via theme (do not edit sidebar.tsx) */
+[data-sidebar="group-label"] {
+  color: color-mix(in oklch, var(--sidebar-foreground) 80%, transparent) !important;
+}
+
 /* Rich text editor tables */
 .tiptap,
 .tiptap *,
