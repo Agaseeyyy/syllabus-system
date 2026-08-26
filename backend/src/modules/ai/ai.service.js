@@ -6,7 +6,15 @@ const {
   pickFormulaHostKey,
   hasFormulaSignalKeys,
 } = require("./utils/prompts");
-const { withRetry } = require("./utils/retry");
+const {
+  withRetry,
+  ProviderBusyError,
+  looksLikeProviderBusyText,
+  isProviderBusyError,
+  isTransientProviderError,
+  busyDelayMs,
+  sleep,
+} = require("./utils/retry");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
@@ -136,15 +144,21 @@ function estimateTokensForChunk(keys, structure) {
 }
 
 async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector }) {
-  const MAX_RETRIES = 2;
-  for (let i = 0; i <= MAX_RETRIES; i++) {
+  const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
+  const BUSY_MAX_RETRIES = 4;
+  let lastErr;
+  for (let i = 0; i <= BUSY_MAX_RETRIES; i++) {
     try {
       return await generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, toolCollector });
     } catch (err) {
-      if (i === MAX_RETRIES) throw err;
-      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+      lastErr = err;
+      const isBusy = isProviderBusyError(err);
+      const maxRetries = isBusy ? BUSY_MAX_RETRIES : MAX_RETRIES;
+      if (i === maxRetries) throw err;
+      await sleep(isBusy ? busyDelayMs(i) : 500 * (i + 1));
     }
   }
+  throw lastErr;
 }
 
 async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections, lockedFields }) {
@@ -837,6 +851,24 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     temperature: 0.2,
     maxTokens,
   });
+
+  // Fail fast on provider rate-limit/error bodies (tiny non-JSON payloads) instead of
+  // letting JSON.parse produce a misleading "AI returned invalid JSON". Also covers the
+  // json_object+tools edge case where the model spends its budget on tool calls and ends
+  // without emitting final content.
+  const rawOutput = typeof result.text === "string" ? result.text : "";
+  if (looksLikeProviderBusyText(rawOutput)) {
+    const endedOnTools =
+      !rawOutput.trim() &&
+      Array.isArray(result.steps) &&
+      result.steps.some((step) => (step.toolResults ?? []).length > 0 || (step.toolCalls ?? []).length > 0);
+    throw new ProviderBusyError(
+      endedOnTools
+        ? "Model spent budget on tool calls and produced no JSON content"
+        : `Provider returned busy/non-JSON payload (len=${rawOutput.trim().length})`,
+    );
+  }
+
   // Collect lookupBook outputs across all steps so reference rows can later be
   // verified against what the model actually saw.
   if (typeof toolCollector?.push === "function") {
@@ -922,6 +954,17 @@ function setCachedFinalSuggestion(key, result) {
  * outside the first { … } before parsing. Uses coerceAiStringsFromStructure for
  * type coercion before Zod validation.
  */
+// Structured diagnostic for any parse/validation failure — always explains WHY on the
+// console without dumping large payloads (head capped at 120 chars, total line < 200).
+function logBadPayload(rawText, status = "unknown") {
+  const raw = typeof rawText === "string" ? rawText : "";
+  const head = raw
+    .slice(0, 120)
+    .replace(/\\/g, "\\\\")
+    .replace(/[\r\n\t"]/g, (c) => ({ "\r": "\\r", "\n": "\\n", "\t": "\\t", '"': '\\"' })[c]);
+  console.warn(`[ai.service] LLM bad payload: len=${raw.length} status=${status} head=${head}`);
+}
+
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   let cleanText = (rawText || "").trim();
   const firstBrace = cleanText.indexOf("{");
@@ -934,7 +977,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   try {
     parsed = JSON.parse(cleanText);
   } catch (parseError) {
-    console.error("[ai.service] JSON parse failed. Error:", parseError.message, "Raw length:", rawText?.length);
+    logBadPayload(rawText);
     const err = new AppError("AI returned invalid JSON", 502);
     err.status = "AI_INVALID_JSON";
     throw err;
@@ -958,6 +1001,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
     return validated;
   } catch (error) {
     if (error instanceof z.ZodError) {
+      logBadPayload(rawText);
       throw new AppError(
         `AI output failed validation: ${error.issues
           .map((issue) =>
@@ -1104,6 +1148,7 @@ async function generateSyllabusSuggestion(params) {
   if (cached) return cached;
 
   let lastErr;
+  let busyRunRetries = 0; // provider rate-limit gets exactly ONE whole-run retry after a cool-down
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
     try {
       const result = await runSyllabusSuggestion(params);
@@ -1112,7 +1157,15 @@ async function generateSyllabusSuggestion(params) {
     } catch (err) {
       lastErr = err;
       const msg = String(err?.message ?? "").toLowerCase();
-      const isTransient = /timeout|timed out|unavailable|internal|5\d\d/i.test(msg);
+      const isBusy =
+        isProviderBusyError(err) || /rate.?limit|quota|too many requests|provider busy/i.test(msg);
+      if (isBusy) {
+        if (busyRunRetries >= 1) throw err;
+        busyRunRetries += 1;
+        await sleep(15000);
+        continue;
+      }
+      const isTransient = isTransientProviderError(err);
       if (!isTransient || attempt === MAX_RATE_LIMIT_RETRIES) throw err;
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
     }

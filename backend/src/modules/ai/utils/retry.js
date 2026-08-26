@@ -1,3 +1,41 @@
+const TRANSIENT_ERROR_PATTERN =
+  /timeout|timed out|unavailable|internal|5\d\d|rate.?limit|quota|too many requests|provider busy/i;
+const PROVIDER_BUSY_TEXT_PATTERN =
+  /\b(429|rate.?limit|quota|insufficient balance|too many requests|busy)\b/i;
+// Long backoffs for provider rate-limit/busy bodies: 2s, 5s, 10s, 20s (+ jitter).
+const BUSY_RETRY_DELAYS_MS = [2000, 5000, 10000, 20000];
+const BUSY_JITTER_MS = 1000;
+
+class ProviderBusyError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ProviderBusyError";
+    this.transient = "rate_limit";
+  }
+}
+
+function looksLikeProviderBusyText(text) {
+  const t = String(text ?? "").trim();
+  return t.length < 50 || PROVIDER_BUSY_TEXT_PATTERN.test(t);
+}
+
+function isProviderBusyError(err) {
+  return err instanceof ProviderBusyError || err?.transient === "rate_limit";
+}
+
+function isTransientProviderError(err) {
+  return isProviderBusyError(err) || TRANSIENT_ERROR_PATTERN.test(String(err?.message ?? ""));
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function busyDelayMs(attempt) {
+  const base = BUSY_RETRY_DELAYS_MS[Math.min(attempt, BUSY_RETRY_DELAYS_MS.length - 1)];
+  return base + Math.floor(Math.random() * BUSY_JITTER_MS);
+}
+
 async function withRetry(fn, attempts = 3) {
   let lastError;
   for (let i = 0; i < attempts; i++) {
@@ -5,14 +43,20 @@ async function withRetry(fn, attempts = 3) {
       return await fn();
     } catch (error) {
       lastError = error;
-      const msg = String(error?.message ?? "").toLowerCase();
       // Only retry on transient network/provider errors — not validation or auth failures.
-      const isTransient = /timeout|timed out|unavailable|internal|5\d\d/i.test(msg);
-      if (!isTransient || i === attempts - 1) throw error;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
+      if (!isTransientProviderError(error) || i === attempts - 1) throw error;
+      await sleep(isProviderBusyError(error) ? busyDelayMs(i) : 1000 * 2 ** i);
     }
   }
   throw lastError;
 }
 
-module.exports = { withRetry };
+module.exports = {
+  withRetry,
+  ProviderBusyError,
+  looksLikeProviderBusyText,
+  isProviderBusyError,
+  isTransientProviderError,
+  busyDelayMs,
+  sleep,
+};
