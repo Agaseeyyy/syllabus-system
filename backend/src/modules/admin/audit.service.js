@@ -7,6 +7,7 @@ const AUDIT_ACTIONS = {
   SYNC_SCHEDULE_UPDATED: "SYNC_SCHEDULE_UPDATED",
   LOGIN: "LOGIN",
   AI_CONFIG_UPDATED: "AI_CONFIG_UPDATED",
+  AI_CONNECTION_TESTED: "AI_CONNECTION_TESTED",
 };
 
 async function recordAudit({ actorId, action, entityType, entityId, metadata, ip }) {

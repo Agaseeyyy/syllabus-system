@@ -7,6 +7,7 @@ const router = Router();
 // Admin overview - stub that satisfies frontend AdminOverview shape
 router.get("/overview", async (req, res, next) => {
   try {
+    const aiCfg = await require("./ai-config.service").get().catch(() => null);
     const [totalUsers, usersByRoleRaw, totalSyllabi, totalBooks, activeTemplates, runningSyncJobs, lastJob, recentAudit] = await Promise.all([
       prisma.user.count().catch(() => 0),
       prisma.user.groupBy({ by: ["role"], _count: true }).catch(() => []),
@@ -28,7 +29,7 @@ router.get("/overview", async (req, res, next) => {
       ok: true,
       data: {
         stats: { totalUsers, usersByRole, totalSyllabi, syllabiByStatus, totalBooks, activeTemplates, runningSyncJobs },
-        llm: { provider: process.env.LLM_PROVIDER || "gemini", model: process.env.LLM_MODEL || null, isCustom: false, updatedAt: null },
+        llm: { provider: aiCfg?.provider || process.env.LLM_PROVIDER || "gemini", model: aiCfg?.model || process.env.LLM_MODEL || null, isCustom: aiCfg?._row != null, updatedAt: aiCfg?.updatedAt || null },
         bookSync: { lastJob },
         recentAudit: recentAudit.map(a => ({ id: a.id, action: a.action, entityType: a.entityType, entityId: a.entityId, createdAt: a.createdAt, actor: a.actor })),
       },
@@ -80,13 +81,39 @@ router.get("/audit-facets", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// ai-config stubs (frontend expects it but we have no service - return env)
-router.get("/ai-config", async (req, res) => {
-  res.json({ ok: true, data: { provider: process.env.LLM_PROVIDER || "gemini", model: process.env.LLM_MODEL || null, baseUrl: process.env.LLM_BASE_URL || "", source: { provider: "env", model: "env", baseUrl: "env", apiKey: "env" }, apiKeyMasked: null, hasApiKey: !!process.env.LLM_API_KEY, updatedAt: null } });
+const aiConfigService = require("./ai-config.service");
+const { recordAudit: recordAuditAi, AUDIT_ACTIONS: AUDIT_ACTIONS_AI } = require("./audit.service");
+
+// ai-config - DB-backed with env fallback, DeepSeek/OpenRouter balance
+router.get("/ai-config", async (req, res, next) => {
+  try {
+    const data = await aiConfigService.get();
+    const { _rawApiKey, _row, ...publicData } = data;
+    res.json({ ok: true, data: publicData });
+  } catch (err) { next(err); }
 });
-router.put("/ai-config", async (req, res) => { res.json({ ok: true, data: req.body }); });
-router.post("/ai-config/test", async (req, res) => { res.json({ ok: true, data: { success: true } }); });
-router.get("/ai-config/balance", async (req, res) => { res.json({ ok: true, data: { balance: null } }); });
+router.put("/ai-config", async (req, res, next) => {
+  try {
+    const { provider, model, baseUrl, apiKey } = req.body || {};
+    const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
+    const { _rawApiKey, _row, ...publicData } = data;
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
+    res.json({ ok: true, data: publicData });
+  } catch (err) { next(err); }
+});
+router.post("/ai-config/test", async (req, res, next) => {
+  try {
+    const result = await aiConfigService.testConnection();
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONNECTION_TESTED || "AI_CONNECTION_TESTED", entityType: "ai_config", entityId: "default", metadata: { provider: result.provider }, ip: req.ip }); } catch {}
+    res.json({ ok: true, data: result });
+  } catch (err) { next(err); }
+});
+router.get("/ai-config/balance", async (req, res, next) => {
+  try {
+    const data = await aiConfigService.getBalance();
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+});
 
 // book-sync admin
 router.get("/book-sync/overview", async (req, res, next) => {
