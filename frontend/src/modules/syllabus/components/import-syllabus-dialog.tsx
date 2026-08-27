@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { FileUp, Loader2, Eye } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
 import { Button } from "@/shared/components/ui/button";
+import { Spinner } from "@/shared/components/ui/spinner";
+import { PdfViewer } from "@/shared/components/pdf-viewer";
 import {
   Dialog,
   DialogContent,
@@ -22,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
 import type { Template } from "@/shared/types/template";
@@ -77,6 +78,9 @@ export function ImportSyllabusDialog({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [previewContents, setPreviewContents] = useState<Record<string, unknown> | null>(null);
   const [previewCounts, setPreviewCounts] = useState<string>("");
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -137,6 +141,26 @@ export function ImportSyllabusDialog({
     setPreviewId(null);
     setPreviewContents(null);
     setPreviewCounts("");
+    setPdfError(false);
+  };
+
+  const generatePdfPreview = async (id: string, contents: Record<string, unknown>) => {
+    setPdfLoading(true);
+    setPdfError(false);
+    try {
+      const res = await fetch(`/pdf/syllabus/${id}/preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents }),
+      });
+      if (!res.ok) throw new Error(`PDF preview failed (${res.status})`);
+      const blob = await res.blob();
+      setPdfUrl(URL.createObjectURL(blob));
+    } catch {
+      setPdfError(true);
+    } finally {
+      setPdfLoading(false);
+    }
   };
 
   const handleImport = () => {
@@ -208,6 +232,7 @@ export function ImportSyllabusDialog({
         setPreviewCounts(counts);
         setPreviewId(nid);
         toast.success("Syllabus imported — preview below");
+        if (nid) void generatePdfPreview(nid, contents);
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         setError(msg);
@@ -220,6 +245,9 @@ export function ImportSyllabusDialog({
     setPreviewId(null);
     setPreviewContents(null);
     setPreviewCounts("");
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    setPdfUrl(null);
+    setPdfError(false);
     setFile(null);
     setError("");
   };
@@ -338,20 +366,20 @@ export function ImportSyllabusDialog({
               </p>
             </div>
 
-            {previewContents ? (
-              <div className="rounded-md border">
-                <p className="text-xs font-medium px-3 pt-3">Contents preview (JSON)</p>
-                <ScrollArea className="h-[220px] p-3">
-                  <pre className="text-xs bg-muted p-2 rounded whitespace-pre-wrap break-words">
-                    {JSON.stringify(previewContents, null, 2).slice(0, 8000)}
-                  </pre>
-                </ScrollArea>
+            {pdfLoading ? (
+              <div className="flex h-[400px] items-center justify-center gap-2 rounded-md border text-sm text-muted-foreground">
+                <Spinner data-icon="inline-start" />
+                Generating preview...
+              </div>
+            ) : pdfError ? (
+              <div className="flex h-[400px] items-center justify-center rounded-md border px-6 text-center text-sm text-muted-foreground">
+                Preview unavailable — open the draft to review.
+              </div>
+            ) : pdfUrl ? (
+              <div className="h-[400px] overflow-hidden rounded-md border bg-muted/40">
+                <PdfViewer fileUrl={pdfUrl} />
               </div>
             ) : null}
-
-            <div className="rounded-md border p-3 text-xs text-muted-foreground">
-              Preview available in editor — open the draft to review and edit all mapped sections.
-            </div>
 
             <DialogFooter className="flex gap-2 sm:justify-between">
               <Button
