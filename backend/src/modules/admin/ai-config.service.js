@@ -80,14 +80,23 @@ async function update({ provider, model, baseUrl, apiKey }) {
   return get();
 }
 
-async function testConnection() {
-  const cfg = await get();
+async function testConnection(candidate) {
+  let cfg = await get();
+  if (candidate && (candidate.provider || candidate.model || candidate.baseUrl || candidate.apiKey)) {
+    cfg = {
+      provider: candidate.provider ?? cfg.provider,
+      model: candidate.model ?? cfg.model,
+      baseUrl: candidate.baseUrl ?? cfg.baseUrl,
+      _rawApiKey: candidate.apiKey ?? cfg._rawApiKey,
+    };
+  }
   const apiKey = cfg._rawApiKey;
   const baseUrl = cfg.baseUrl || "https://api.deepseek.com/v1";
   if (!apiKey) throw new Error("No API key configured");
 
   // Try a minimal chat completion
   const url = baseUrl.replace(/\/$/, "") + "/chat/completions";
+  const start = Date.now();
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -101,7 +110,10 @@ async function testConnection() {
     const body = await res.text().catch(() => "");
     throw new Error(`Provider ${cfg.provider} test failed ${res.status}: ${body.slice(0, 500)}`);
   }
-  return { ok: true, provider: cfg.provider, model: cfg.model };
+  const latencyMs = Date.now() - start;
+  let sample = "";
+  try { const j = await res.clone().json(); sample = j?.choices?.[0]?.message?.content?.slice(0,200) || "ok"; } catch { sample = "ok"; }
+  return { ok: true, provider: cfg.provider, model: cfg.model, latencyMs, sample };
 }
 
 async function getBalance() {

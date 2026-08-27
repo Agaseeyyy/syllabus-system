@@ -101,12 +101,28 @@ router.put("/ai-config", async (req, res, next) => {
     res.json({ ok: true, data: publicData });
   } catch (err) { next(err); }
 });
+router.patch("/ai-config", async (req, res, next) => {
+  try {
+    const { provider, model, baseUrl, apiKey } = req.body || {};
+    const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
+    const { _rawApiKey, _row, ...publicData } = data;
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
+    res.json({ ok: true, data: publicData });
+  } catch (err) { next(err); }
+});
 router.post("/ai-config/test", async (req, res, next) => {
   try {
-    const result = await aiConfigService.testConnection();
-    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONNECTION_TESTED || "AI_CONNECTION_TESTED", entityType: "ai_config", entityId: "default", metadata: { provider: result.provider }, ip: req.ip }); } catch {}
-    res.json({ ok: true, data: result });
-  } catch (err) { next(err); }
+    const candidate = req.body || {};
+    const hasCandidate = candidate.provider || candidate.model || candidate.baseUrl || candidate.apiKey;
+    const result = await aiConfigService.testConnection(hasCandidate ? candidate : undefined);
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONNECTION_TESTED || "AI_CONNECTION_TESTED", entityType: "ai_config", entityId: "default", metadata: { provider: result.provider || candidate.provider }, ip: req.ip }); } catch {}
+    // frontend expects { ok:true, result: { ok, latencyMs, sample, model } }
+    const latencyMs = result.latencyMs ?? 0;
+    res.json({ ok: true, result: { ok: true, latencyMs, sample: result.sample || "pong", model: result.model, provider: result.provider } });
+  } catch (err) {
+    // return 200 with ok:false so frontend can show error, not 500
+    res.json({ ok: false, error: err.message || String(err) });
+  }
 });
 router.get("/ai-config/balance", async (req, res, next) => {
   try {
