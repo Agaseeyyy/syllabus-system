@@ -42,17 +42,17 @@ const COURSE_META_PATTERNS = [
   {
     exact: ["title", "coursename", "coursetitle", "nameofcourse", "subject", "subjecttitle", "coursesubject"],
     match: (key) => key.includes("course") && key.includes("title"),
-    get: ({ course }) => course.title ?? "",
+    get: ({ course }) => course?.title ?? "",
   },
   {
     exact: ["coursecode", "code", "subjectcode", "catalognumber", "coursesnumber"],
     match: (key) => key.includes("course") && key.includes("code"),
-    get: ({ course }) => course.courseCode ?? "",
+    get: ({ course }) => course?.courseCode ?? "",
   },
   {
     exact: ["units", "lecunits", "creditunits", "numberofunits", "courseunits"],
     match: (key) => key.endsWith("units") || (key.includes("credit") && key.includes("unit")),
-    get: ({ course }) => course.units == null ? "" : String(course.units),
+    get: ({ course }) => (course?.units == null ? "" : String(course.units)),
   },
   {
     exact: ["description", "coursedescription", "courseabstract", "overview", "courseoverview"],
@@ -104,7 +104,28 @@ const COURSE_META_PATTERNS = [
       return instructors.map((i) => i?.email ?? "").filter(Boolean).join(", ");
     },
   },
+  {
+    exact: ["contacthours", "contacthoursforleclab", "contacthourslecandlab", "hours"],
+    match: (key) => key.includes("contact") && key.includes("hour"),
+    get: ({ course }) => {
+      const classes = course?.classes ?? [];
+      if (!Array.isArray(classes) || classes.length === 0) return undefined;
+      const lec = classes.find((c) => String(c?.type).toUpperCase() === "LECTURE")?.hours;
+      const lab = classes.find((c) => String(c?.type).toUpperCase() === "LAB")?.hours;
+      if (lec != null || lab != null) {
+        return `Lec: ${lec ?? 0}, Lab: ${lab ?? 0}`;
+      }
+      return undefined;
+    },
+  },
 ];
+
+function isCourseMetadataVariable(v, meta) {
+  if (!v || !v.name) return false;
+  if (v.binding && v.binding !== "user_input" && v.binding !== "unbound") return true;
+  const inferred = inferCourseMetadataByVariableName(v.name, meta || {});
+  return inferred !== undefined;
+}
 
 function inferCourseMetadataByVariableName(name, meta) {
   const candidates = expandAliasKeys(name);
@@ -113,7 +134,7 @@ function inferCourseMetadataByVariableName(name, meta) {
       (key) =>
         pattern.exact.includes(key) || (pattern.match && pattern.match(key)),
     );
-    if (matched) return pattern.get(meta);
+    if (matched) return pattern.get(meta || {});
   }
   return undefined;
 }
@@ -175,8 +196,9 @@ function buildExactCourseMetadataValues({
   return values;
 }
 
-function applyCourseMetadataToContents(contents, structure, meta) {
+function applyCourseMetadataToContents(contents, structure, meta, options = {}) {
   const next = { ...contents };
+  const overwrite = Boolean(options?.overwriteMetadata ?? options?.overwrite);
 
   for (const v of structure?.variables ?? []) {
     if (!(v.name in next)) {
@@ -184,10 +206,7 @@ function applyCourseMetadataToContents(contents, structure, meta) {
     }
   }
 
-  const exactValues = buildExactCourseMetadataValues(meta);
-  for (const [key, value] of Object.entries(exactValues)) {
-    next[key] = value;
-  }
+  const exactValues = buildExactCourseMetadataValues(meta || {});
 
   for (const v of structure?.variables ?? []) {
     const cur = next[v.name];
@@ -195,17 +214,42 @@ function applyCourseMetadataToContents(contents, structure, meta) {
       cur === undefined ||
       cur === null ||
       (typeof cur === "string" && cur.trim() === "");
+
+    // 1. Explicit variable binding (e.g. course.instructors.*)
     const bound = valueForVariableBinding(v.binding, meta);
     if (bound !== undefined) {
-      next[v.name] = bound;
+      if (isEmpty || overwrite) {
+        next[v.name] = bound;
+      }
       continue;
     }
 
-    if (!isEmpty) continue;
+    // 2. Exact match in exactValues dictionary
+    if (v.name in exactValues && exactValues[v.name] !== undefined) {
+      if (isEmpty || overwrite) {
+        if (exactValues[v.name] !== "" || isEmpty) {
+          next[v.name] = exactValues[v.name];
+        }
+      }
+      if (!isEmpty && !overwrite) continue;
+    }
 
-    const inferred = inferCourseMetadataByVariableName(v.name, meta);
+    // 3. Pattern-inferred metadata (dynamic aliases, regex matchers, case-insensitive)
+    const inferred = inferCourseMetadataByVariableName(v.name, meta || {});
     if (inferred !== undefined) {
-      next[v.name] = inferred;
+      if (isEmpty || overwrite) {
+        if (inferred !== "" || isEmpty) {
+          next[v.name] = inferred;
+        } else if (overwrite && meta?.latestContents?.[v.name]) {
+          next[v.name] = meta.latestContents[v.name];
+        }
+      }
+      continue;
+    }
+
+    // 4. Fallback from latest syllabus contents for recognized metadata fields
+    if (overwrite && isEmpty && meta?.latestContents?.[v.name]) {
+      next[v.name] = meta.latestContents[v.name];
     }
   }
 
@@ -287,4 +331,7 @@ function instructorValueForBinding(instructor, binding) {
 
 module.exports = {
   applyCourseMetadataToContents,
+  buildExactCourseMetadataValues,
+  inferCourseMetadataByVariableName,
+  isCourseMetadataVariable,
 };

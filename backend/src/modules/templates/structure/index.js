@@ -3,6 +3,9 @@ const {
 } = require("./content-initializer");
 const {
   applyCourseMetadataToContents,
+  buildExactCourseMetadataValues,
+  inferCourseMetadataByVariableName,
+  isCourseMetadataVariable,
 } = require("./course-metadata");
 const {
   getEditableContentFields,
@@ -20,8 +23,11 @@ const {
 
 module.exports = {
   applyCourseMetadataToContents,
+  buildExactCourseMetadataValues,
   getEditableContentFields,
+  inferCourseMetadataByVariableName,
   initializeSyllabusContent,
+  isCourseMetadataVariable,
   isTemplateControlField,
   prefillSelectedProgramOutcomesInContents,
   reconcileExtractedStructureWithLockedFields,

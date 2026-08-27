@@ -2,6 +2,8 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
 const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const settingsService = require("../../settings/settings.service");
@@ -16,38 +18,105 @@ const {
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
 } = require("../../templates/structure");
+const { extractSemanticStructure } = require("../../templates/docx/semantic-extractor");
 
-function decodeEntities(s) {
-  return s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+const execFileAsync = promisify(execFile);
+// x2t converts PDFs the docbuilder cannot open directly (open file error 88 on some PDFs).
+const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";
+const X2T_LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
+// Below this serialized length, PDF extraction is considered too thin (textbox-wrapped
+// PDFs) and the pdftotext fallback runs instead.
+const PDF_FALLBACK_MIN_CHARS = 1000;
+
+function estimateSectionsCharLength(sections) {
+  let total = 0;
+  for (const s of sections) {
+    if (s.type === "paragraph") {
+      total += (s.fullText || "").length;
+    } else if (s.type === "table") {
+      for (const row of s.fullRows || []) total += row.join("").length;
+    }
+  }
+  return total;
 }
 
-async function extractDocxText(buffer) {
-  const JSZip = require("jszip");
-  const zip = await JSZip.loadAsync(buffer);
-  const entry = zip.file("word/document.xml");
-  if (!entry) return "";
-  let xml = await entry.async("string");
-  xml = xml.replace(/<w:p[^>]*>/g, "\n");
-  xml = xml.replace(/<[^>]+>/g, " ");
-  xml = decodeEntities(xml);
-  return xml.replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+async function convertPdfToDocx(pdfPath) {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "import-pdf-"));
+  const docxPath = path.join(tmpDir, "source.docx");
+  try {
+    await execFileAsync(X2T_PATH, [pdfPath, docxPath], {
+      env: { ...process.env, LD_LIBRARY_PATH: X2T_LIB_DIR },
+      timeout: 60000,
+      maxBuffer: 10 * 1024 * 1024,
+    });
+  } catch (err) {
+    await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    throw new AppError("Could not extract text from file", 400);
+  }
+  return { docxPath, tmpDir };
 }
 
-async function extractPdfText(buffer) {
-  let pdfParse = require("pdf-parse/lib/pdf-parse.js");
-  if (pdfParse && pdfParse.default) pdfParse = pdfParse.default;
-  const data = await pdfParse(buffer);
-  return (data.text || "").trim();
+async function extractImportedSections(filePath) {
+  if (path.extname(filePath).toLowerCase() === ".pdf") {
+    const { docxPath, tmpDir } = await convertPdfToDocx(filePath);
+    try {
+      const result = await extractSemanticStructure(docxPath);
+      const sections = Array.isArray(result) ? result : result?.sections;
+      if (Array.isArray(sections) && sections.length > 0 && estimateSectionsCharLength(sections) >= PDF_FALLBACK_MIN_CHARS) {
+        return sections;
+      }
+      // Some PDFs (e.g. Word-print, %PDF-1.4) convert to DOCX whose text lives in
+      // floating textboxes docbuilder cannot read (0 or near-0 body text). pdftotext
+      // (poppler) still yields the full text layer in layout order.
+      return await extractPdfTextWithPoppler(filePath);
+    } finally {
+      await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  // extractSemanticStructure resolves to { sections: [...] } (wrapper object)
+  const result = await extractSemanticStructure(filePath);
+  const sections = Array.isArray(result) ? result : result?.sections;
+  if (!Array.isArray(sections) || sections.length === 0) {
+    throw new AppError("Could not extract text from file", 400);
+  }
+  return sections;
+}
+
+// Fallback: poppler pdftotext -layout -> plain-text "sections" compatible with
+// serializeSectionsForLlm (paragraph lines only, no table structure).
+async function extractPdfTextWithPoppler(pdfPath) {
+  try {
+    const { stdout } = await execFileAsync(
+      process.env.PDFTOTEXT_PATH || "pdftotext",
+      ["-layout", pdfPath, "-"],
+      { timeout: 60000, maxBuffer: 20 * 1024 * 1024 },
+    );
+    const lines = stdout
+      .split("\n")
+      .map((l) => l.replace(/\s+$/, ""))
+      .filter((l) => l.trim().length > 0);
+    if (lines.length === 0) {
+      throw new AppError("Could not extract text from file", 400);
+    }
+    return lines.map((text, i) => ({ type: "paragraph", fullText: text, position: i }));
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError("Could not extract text from file", 400);
+  }
+}
+
+function serializeSectionsForLlm(sections) {
+  const lines = [];
+  for (const s of sections) {
+    if (s.type === "paragraph") {
+      if (s.fullText) lines.push(s.fullText);
+    } else if (s.type === "table" && Array.isArray(s.fullRows)) {
+      lines.push("[TABLE]");
+      for (const row of s.fullRows) lines.push(row.join(" | "));
+    }
+  }
+  return lines.join("\n").trim();
 }
 
 function parseJsonRobust(text) {
@@ -228,6 +297,105 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
 }
 
 /**
+ * Resolve the latest authoritative course & curriculum metadata from the database,
+ * active system settings, and the most recent syllabus for this course.
+ * Ensures importing updates metadata fields based on the latest records rather than
+ * blindly copying outdated metadata from the imported document.
+ */
+async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
+  if (!courseId) return null;
+
+  const [course, curriculumCourse, settings, latestSyllabus] = await Promise.all([
+    prisma.courses.findUnique({
+      where: { id: courseId },
+      include: { classes: true },
+    }),
+    curriculumId
+      ? prisma.curriculumCourse.findUnique({
+          where: { curriculumId_courseId: { curriculumId, courseId } },
+          select: {
+            semester: true,
+            yearLevel: true,
+            courseDescription: true,
+            prerequisites: true,
+            instructors: { select: { id: true, name: true, email: true, title: true } },
+            curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
+          },
+        })
+      : null,
+    settingsService.get(),
+    prisma.syllabus.findFirst({
+      where: {
+        courseId,
+        ...(curriculumId ? { curriculumId } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        academicYear: true,
+        semester: true,
+        yearLevel: true,
+        contents: true,
+        instructors: { select: { id: true, name: true, email: true, title: true } },
+      },
+    }),
+  ]);
+
+  if (!course) return null;
+
+  const academicYear =
+    settings?.academicYear ||
+    latestSyllabus?.academicYear ||
+    `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
+
+  const semester =
+    settings?.semester ||
+    curriculumCourse?.semester ||
+    latestSyllabus?.semester ||
+    "1st Semester";
+
+  const yearLevel =
+    Number(curriculumCourse?.yearLevel?.[0]) ||
+    latestSyllabus?.yearLevel ||
+    1;
+
+  const instructors =
+    curriculumCourse?.instructors?.length
+      ? curriculumCourse.instructors
+      : latestSyllabus?.instructors?.length
+      ? latestSyllabus.instructors
+      : user?.id
+      ? [user]
+      : [];
+
+  return {
+    course: {
+      courseCode: course.courseCode,
+      title: course.title,
+      units: course.units ? `${course.units} units` : "",
+      classes: course.classes || [],
+    },
+    curriculum: curriculumCourse
+      ? {
+          courseDescription: curriculumCourse.courseDescription,
+          prerequisites: curriculumCourse.prerequisites,
+          instructors,
+          program: curriculumCourse.curriculum?.program,
+        }
+      : {
+          courseDescription: "",
+          prerequisites: "",
+          instructors,
+          program: null,
+        },
+    academicYear,
+    semester,
+    yearLevel,
+    latestContents: latestSyllabus?.contents || null,
+    latestSyllabus,
+  };
+}
+
+/**
  * Phase 1 of import: extract text, auto-detect course/curriculum, LLM-map onto the
  * template structure. Performs NO database writes. Returns the analysis result that
  * the client reviews before committing.
@@ -258,16 +426,13 @@ async function analyzeImportedFile({ file, body, user }) {
       await fsp.writeFile(tmpPath, buffer);
     } else if (file.path) {
       tmpPath = file.path;
-      buffer = await fsp.readFile(tmpPath);
     } else {
       throw new AppError("Invalid file upload", 400);
     }
 
-    // --- extract text ---
-    let extracted = "";
-    if (ext === ".docx") extracted = await extractDocxText(buffer);
-    else extracted = await extractPdfText(buffer);
-    extracted = extracted.trim();
+    // --- extract sections via OnlyOffice Document Builder (direct, no conversion) ---
+    const sections = await extractImportedSections(tmpPath);
+    const extracted = serializeSectionsForLlm(sections);
     if (!extracted) throw new AppError("Could not extract text from file", 400);
     // --- auto-detect course/curriculum if not provided ---
     if (!courseId || !curriculumId) {
@@ -353,6 +518,12 @@ async function analyzeImportedFile({ file, body, user }) {
     delete base._unmapped;
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
+    // Synchronize metadata fields with the latest active system/course records
+    const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
+    if (latestMeta) {
+      base = applyCourseMetadataToContents(base, structure, latestMeta, { overwriteMetadata: true });
+    }
+
     const stats = computeImportStats(structure, base);
 
     return {
@@ -405,30 +576,19 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
   for (const [k, v] of Object.entries(sanitized)) base[k] = v;
   base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
-  const course = await prisma.courses.findUnique({ where: { id: courseId }, select: { courseCode: true, title: true, units: true } });
-  if (!course) throw new AppError("Course not found", 404);
-  const curriculumCourse = await prisma.curriculumCourse.findUnique({
-    where: { curriculumId_courseId: { curriculumId, courseId } },
-    select: {
-      semester: true,
-      yearLevel: true,
-      courseDescription: true,
-      prerequisites: true,
-      instructors: { select: { id: true, name: true, email: true, title: true } },
-      curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
-    },
+  const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
+  if (!latestMeta) throw new AppError("Course not found", 404);
+
+  const academicYear = latestMeta.academicYear;
+  const semester = latestMeta.semester;
+  const yearLevel = latestMeta.yearLevel;
+
+  const existing = await prisma.syllabus.findUnique({
+    where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } },
   });
-
-  const settings = await settingsService.get();
-  const academicYear = `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`.length
-    ? settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
-    : "";
-
-  const existing = await prisma.syllabus.findUnique({ where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } } });
-  if (existing) throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
-
-  const semester = curriculumCourse?.semester || "1st Semester";
-  const yearLevel = Number(curriculumCourse?.yearLevel?.[0]) || 1;
+  if (existing) {
+    throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+  }
 
   let resolvedPOs = [];
   try {
@@ -443,26 +603,18 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
 
   let finalContents = contentsWithPo;
   try {
-    finalContents = applyCourseMetadataToContents(contentsWithPo, structure, {
-      course: { courseCode: course.courseCode, title: course.title, units: course.units + " units" },
-      curriculum: curriculumCourse
-        ? {
-            courseDescription: curriculumCourse.courseDescription,
-            prerequisites: curriculumCourse.prerequisites,
-            instructors: curriculumCourse.instructors,
-            program: curriculumCourse.curriculum?.program,
-          }
-        : null,
-      academicYear,
-      semester,
-      yearLevel,
-    });
+    finalContents = applyCourseMetadataToContents(
+      contentsWithPo,
+      structure,
+      latestMeta,
+      { overwriteMetadata: true }
+    );
   } catch (_) {
     finalContents = contentsWithPo;
   }
 
-  const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
-  const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [user.id];
+  const assignedInstructorIds = latestMeta.curriculum?.instructors?.map((i) => i.id) ?? [];
+  const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : (user?.id ? [user.id] : []);
 
   const importMeta = contents._importMeta || null;
   const storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
@@ -544,4 +696,6 @@ module.exports = {
   importAndCreateDraft,
   previewImportedContentsPdf,
   mapImportedTextToContents,
+  extractImportedSections,
+  serializeSectionsForLlm,
 };

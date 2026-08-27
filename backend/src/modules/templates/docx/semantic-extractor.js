@@ -27,6 +27,7 @@ async function extractSemanticStructure(filePath) {
 
   const docbuilderScript = `
 builder.OpenFile(${JSON.stringify(absolutePath)});
+try {
 var oDocument = Api.GetDocument();
 var count = oDocument.GetElementsCount();
 
@@ -130,6 +131,12 @@ for (var i = 0; i < count; i++) {
 }
 
 console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections }) + "EXTRACT_RESULT_END");
+} catch (e) {
+  // OpenFile failure leaves Api undefined; emit structured empty result instead of crashing.
+  var openError = "";
+  try { openError = String((e && e.message) || e); } catch (e2) { openError = "unknown error"; }
+  console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: [], openError: openError }) + "EXTRACT_RESULT_END");
+}
 builder.CloseFile();
 `;
 
