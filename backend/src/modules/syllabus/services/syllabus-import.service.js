@@ -205,30 +205,80 @@ async function importSyllabusDraft({ file, body, user }) {
     else extracted = await extractPdfText(buffer);
     extracted = extracted.trim();
     if (!extracted) throw new AppError("Could not extract text from file", 400);
-    // Auto-detect course/curriculum when not provided (toolbar import)
+    // --- auto-detect course/curriculum if not provided ---
     if (!courseId || !curriculumId) {
-      try {
-        const m = extracted.match(/\b([A-Z]{2,4})\s*[- ]?\s*(\d{3,4}[A-Z]?)\b/);
-        if (m) {
-          const code = `${m[1]} ${m[2]}`.toUpperCase().replace(/\s+/g, " ").trim();
-          const found = await prisma.courses.findFirst({ where: { courseCode: { equals: code, mode: "insensitive" } }, select: { id: true } });
-          if (found) courseId = found.id;
-        }
-        if (!courseId) {
-          const fallbackCourse = await prisma.courses.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true } });
-          if (fallbackCourse) courseId = fallbackCourse.id;
-        }
-        if (!curriculumId && courseId) {
-          const cc = await prisma.curriculumCourse.findFirst({ where: { courseId }, select: { curriculumId: true } });
+      const codePattern = /\b([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)\b/g;
+      const candidates = [];
+      const upperText = extracted.toUpperCase();
+      let m;
+      while ((m = codePattern.exec(upperText)) !== null) {
+        const raw = `${m[1]} ${m[2]}`.replace(/\s+/g, " ").trim();
+        const compact = `${m[1]}${m[2]}`.replace(/\s+/g, "");
+        candidates.push(raw);
+        candidates.push(compact);
+        if (candidates.length > 10) break;
+      }
+      const uniqCandidates = [...new Set(candidates)];
+      let detectedCourse = null;
+      for (const c of uniqCandidates) {
+        try {
+          detectedCourse = await prisma.courses.findFirst({
+            where: { courseCode: { equals: c, mode: "insensitive" } },
+            select: { id: true, courseCode: true },
+          });
+          if (detectedCourse) break;
+          const alt = c.includes(" ") ? c.replace(/\s/g, "") : c.replace(/([A-Z]+)(\d)/, "$1 $2");
+          if (alt !== c) {
+            detectedCourse = await prisma.courses.findFirst({
+              where: { courseCode: { equals: alt, mode: "insensitive" } },
+              select: { id: true, courseCode: true },
+            });
+            if (detectedCourse) break;
+          }
+        } catch (_) {}
+      }
+      if (!courseId && detectedCourse) courseId = detectedCourse.id;
+      if (!courseId) {
+        try {
+          const assigned = await prisma.curriculumCourse.findFirst({
+            where: { instructors: { some: { id: user.id } } },
+            select: { courseId: true, curriculumId: true },
+            orderBy: { courseId: "asc" },
+          });
+          if (assigned) {
+            courseId = assigned.courseId;
+            if (!curriculumId) curriculumId = assigned.curriculumId;
+          }
+        } catch (_) {}
+      }
+      if (!courseId) {
+        try {
+          const firstCourse = await prisma.courses.findFirst({
+            select: { id: true },
+            orderBy: { createdAt: "asc" },
+          });
+          if (firstCourse) courseId = firstCourse.id;
+        } catch (_) {}
+      }
+      if (courseId && !curriculumId) {
+        try {
+          const cc = await prisma.curriculumCourse.findFirst({
+            where: { courseId },
+            select: { curriculumId: true },
+            orderBy: { curriculumId: "asc" },
+          });
           if (cc) curriculumId = cc.curriculumId;
           else {
-            const fallbackCurr = await prisma.curriculum.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true } });
-            if (fallbackCurr) curriculumId = fallbackCurr.id;
+            const anyCC = await prisma.curriculumCourse.findFirst({
+              select: { curriculumId: true },
+              orderBy: { curriculumId: "asc" },
+            });
+            if (anyCC) curriculumId = anyCC.curriculumId;
           }
-        }
-      } catch {}
-      if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required (auto-detect failed)", 400);
+        } catch (_) {}
+      }
     }
+    if (!courseId || !curriculumId) throw new AppError("Could not auto-detect course/curriculum. Please select them.", 400);
 
     // --- LLM mapping via extracted helper ---
     const sanitized = await mapImportedTextToContents({ rawText: extracted, structure });

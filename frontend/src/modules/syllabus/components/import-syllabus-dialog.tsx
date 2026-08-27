@@ -26,7 +26,6 @@ import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
 import type { Template } from "@/shared/types/template";
-import type { Course } from "@/modules/syllabus/types/wizard";
 
 type TemplateOpt = Template & { version?: string | number };
 
@@ -41,7 +40,7 @@ function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr:
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
   const d = data as Record<string, unknown>;
-  const v = d?.resources ?? d?.data ?? d?.templates ?? d?.courses ?? d?.curriculums ?? d;
+  const v = d?.resources ?? d?.data ?? d?.templates ?? d;
   if (Array.isArray(v)) return v as T[];
   return [];
 }
@@ -53,7 +52,7 @@ export function ImportSyllabusDialog({
   curriculumId: initialCurriculumId,
   templateId: initialTemplateId,
   templates: templatesProp,
-  courses: coursesProp,
+  courses: _coursesProp,
   onSuccess,
 }: {
   triggerLabel?: string;
@@ -62,7 +61,7 @@ export function ImportSyllabusDialog({
   curriculumId?: string;
   templateId?: string;
   templates?: Template[];
-  courses?: Course[];
+  courses?: unknown[];
   onSuccess?: (id: string) => void;
 }) {
   const router = useRouter();
@@ -85,12 +84,9 @@ export function ImportSyllabusDialog({
     if (templatesProp && templatesProp.length) setTemplates(sortByLatest(templatesProp as TemplateOpt[]));
   }, [templatesProp]);
 
-  void coursesProp;
-
   useEffect(() => {
     if (!open) return;
     setError("");
-
     if (!templatesProp || templatesProp.length === 0) {
       setTemplatesLoading(true);
       fetch("/api/v1/templates", { cache: "no-store" })
@@ -237,7 +233,7 @@ export function ImportSyllabusDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={variant as unknown as never} className="gap-2">
+        <Button variant={variant as unknown as "outline"} className="gap-2">
           <FileUp className="h-4 w-4" />
           {triggerLabel}
         </Button>
@@ -316,8 +312,7 @@ export function ImportSyllabusDialog({
 
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <p className="text-xs text-muted-foreground">
-              PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure. Course will be
-              auto-detected from file if not specified.
+              PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
             </p>
             <Button onClick={handleImport} disabled={isPending || !file || !templateId} className="w-full gap-2">
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
