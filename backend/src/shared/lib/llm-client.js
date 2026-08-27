@@ -1,30 +1,5 @@
 const { createOpenAI } = require("@ai-sdk/openai");
 
-/**
- * DeepSeek API rejects json_schema and only supports json_object for
- * structured output. Inject response_format on chat/completions when absent.
- * Disable with AI_JSON_MODE=off.
- */
-function createJsonModeFetch() {
-  return async (url, init) => {
-    try {
-      if (
-        init &&
-        init.method === "POST" &&
-        typeof init.body === "string" &&
-        String(url).includes("/chat/completions")
-      ) {
-        const body = JSON.parse(init.body);
-        if (!body.response_format) {
-          body.response_format = { type: "json_object" };
-          init = { ...init, body: JSON.stringify(body) };
-        }
-      }
-    } catch (_) {}
-    return fetch(url, init);
-  };
-}
-
 function createInjectFetch(extraBody, jsonMode) {
   return async (url, init) => {
     try {

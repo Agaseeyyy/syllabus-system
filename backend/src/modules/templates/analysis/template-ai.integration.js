@@ -1,6 +1,6 @@
 const { AppError } = require('../../../shared/utils/AppError');
 const { generateText } = require('ai');
-const { getVercelModel } = require('../../ai/llm/client');
+const { getVercelModel } = require('../../../shared/lib/llm-client');
 const { SYSTEM_PROMPT, buildTemplateAnalysisPrompt } = require('./prompt');
 const { enrichClassification } = require('./enrich-classification');
 const { validateClassification } = require('./validate-classification');

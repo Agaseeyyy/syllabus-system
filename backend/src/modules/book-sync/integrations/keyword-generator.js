@@ -1,5 +1,5 @@
 const { generateText } = require("ai");
-const { getVercelModel } = require("../../ai/llm/client");
+const { getVercelModel } = require("../../../shared/lib/llm-client");
 
 const KEYWORD_PROMPT = `You are a library science assistant specializing in academic textbook discovery. Given a list of academic course titles, generate comprehensive search queries to find ALL relevant textbooks.
 
