@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, FileUp, Loader2, Minus, Plus, PlusIcon, Trash2, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, FileUp, Loader2, Minus, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -14,8 +14,6 @@ import {
 } from "@/shared/components/ui/sheet";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
-import { Label } from "@/shared/components/ui/label";
-import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
@@ -45,7 +43,6 @@ export function ImportReviewSheet({
   onCommitted?: (id: string) => void;
 }) {
   const router = useRouter();
-  const [contents, setContents] = useState<Record<string, unknown>>({});
   const [isCommitting, setIsCommitting] = useState(false);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>();
@@ -56,7 +53,6 @@ export function ImportReviewSheet({
 
   useEffect(() => {
     if (open && meta) {
-      setContents(JSON.parse(JSON.stringify(meta.editableContents)) as Record<string, unknown>);
       setPreviewVisible(false);
       setPdfBuffer(undefined);
       setPdfError(false);
@@ -74,7 +70,7 @@ export function ImportReviewSheet({
         const res = await fetch("/api/v1/syllabus/import/preview-pdf", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ templateId: meta.templateId, contents }),
+          body: JSON.stringify({ templateId: meta.templateId, contents: meta.editableContents }),
         });
         if (!res.ok) throw new Error(`PDF preview failed (${res.status})`);
         const blob = await res.blob();
@@ -87,7 +83,7 @@ export function ImportReviewSheet({
       }
     }, 400);
     return () => { cancelled = true; clearTimeout(timeout); };
-  }, [meta, previewVisible, open, contents]);
+  }, [meta, previewVisible, open]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -103,35 +99,7 @@ export function ImportReviewSheet({
     [pdfBuffer],
   );
 
-  const setValue = useCallback((path: (string | number)[], value: string) => {
-    setContents((prev) => {
-      const next: Record<string, unknown> = JSON.parse(JSON.stringify(prev));
-      let cur: unknown = next;
-      for (let i = 0; i < path.length - 1; i += 1) cur = (cur as Record<string, unknown>)[path[i] as string];
-      (cur as Record<string, unknown>)[path[path.length - 1] as string] = value;
-      return next;
-    });
-  }, []);
-
-  const addRow = useCallback((loopKey: string, fields: string[]) => {
-    setContents((prev) => {
-      const arr = Array.isArray(prev[loopKey]) ? ([...prev[loopKey]] as Record<string, unknown>[]) : [];
-      const row: Record<string, unknown> = {};
-      for (const f of fields) row[f] = "";
-      arr.push(row);
-      return { ...prev, [loopKey]: arr };
-    });
-  }, []);
-
-  const removeRow = useCallback((loopKey: string, index: number) => {
-    setContents((prev) => {
-      const arr = Array.isArray(prev[loopKey]) ? [...(prev[loopKey] as unknown[])] : [];
-      arr.splice(index, 1);
-      return { ...prev, [loopKey]: arr };
-    });
-  }, []);
-
-  const handleCommit = async () => {
+  const handleCommit = useCallback(async () => {
     if (!meta) return;
     setIsCommitting(true);
     try {
@@ -142,7 +110,7 @@ export function ImportReviewSheet({
           templateId: meta.templateId,
           courseId: meta.courseId || undefined,
           curriculumId: meta.curriculumId || undefined,
-          contents,
+          contents: meta.editableContents,
         }),
       });
       if (!res.ok) {
@@ -166,14 +134,54 @@ export function ImportReviewSheet({
     } finally {
       setIsCommitting(false);
     }
+  }, [meta, onCommitted, onOpenChange, router]);
+
+  if (!meta) return null;
+
+  const mappedEntries = Object.entries(meta.editableContents);
+
+  const renderValue = (key: string, value: unknown) => {
+    const label = key.replace(/^show_/, "").replace(/_/g, " ");
+    if (Array.isArray(value)) {
+      if (value.length === 0) return null;
+      return (
+        <div key={key} className="rounded-lg border">
+          <div className="flex items-center justify-between border-b px-3 py-2">
+            <p className="text-sm font-medium capitalize">{label}</p>
+            <Badge variant="outline" className="text-[10px]">{value.length} rows</Badge>
+          </div>
+          <div className="divide-y">
+            {value.map((row, ri) => (
+              <div key={ri} className="px-3 py-2">
+                <p className="mb-1 text-[11px] text-muted-foreground">Row {ri + 1}</p>
+                {typeof row === "object" && row !== null ? (
+                  <dl className="space-y-1">
+                    {Object.entries(row as Record<string, unknown>).map(([fk, fv]) => (
+                      <div key={fk} className="grid grid-cols-[160px_1fr] gap-2 text-sm">
+                        <dt className="text-muted-foreground capitalize truncate">{String(fk).replace(/_/g, " ")}</dt>
+                        <dd className="text-foreground whitespace-pre-wrap break-words">{String(fv ?? "") || "—"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    if (typeof value !== "string" || !value.trim()) return null;
+    return (
+      <div key={key} className="space-y-0.5">
+        <p className="text-sm font-medium capitalize">{label}</p>
+        <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">{value}</p>
+      </div>
+    );
   };
 
-  const mappedEntries = Object.entries(contents);
   const hasMappedContent = mappedEntries.some(([, v]) =>
     Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim().length > 0 : false,
   );
-
-  if (!meta) return null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -187,16 +195,16 @@ export function ImportReviewSheet({
           </div>
           <SheetDescription>
             {meta.templateName ? (
-              <>Mapping onto <span className="font-medium text-foreground">{meta.templateName}</span>. Edit below before creating the draft.</>
+              <>Mapped from <span className="font-medium text-foreground">{meta.templateName}</span>. Confirm the summary below — you'll be taken to the editor to refine the draft.</>
             ) : (
-              "Edit below before creating the draft."
+              "Confirm the summary below — you'll be taken to the editor to refine the draft."
             )}
           </SheetDescription>
           {meta.mappingPartial ? (
             <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
               <span className="flex items-start gap-2">
                 <TriangleAlert className="size-4 shrink-0 mt-px" />
-                <span>AI mapping did not fully complete — some sections may be missing. Edit fields manually or Cancel and retry.</span>
+                <span>AI mapping did not fully complete — some sections may be missing. You can still create the draft and fix them in the editor.</span>
               </span>
             </div>
           ) : null}
@@ -205,77 +213,17 @@ export function ImportReviewSheet({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-6 pt-4">
           <Tabs defaultValue="fields" className="flex min-h-0 flex-1 flex-col">
             <TabsList className="shrink-0 self-start mb-3">
-              <TabsTrigger value="fields">Fields</TabsTrigger>
+              <TabsTrigger value="fields">Mapped ({mappedEntries.filter(([, v]) => Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim().length > 0 : false).length})</TabsTrigger>
               <TabsTrigger value="unmapped">Unmapped ({meta.unmapped.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="fields" className="min-h-0 flex-1 overflow-y-auto pr-1 mt-0 space-y-4">
               {!hasMappedContent ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No content was mapped{meta.mappingPartial ? " (AI mapping incomplete)" : ""}. Fill fields or create the draft and edit in the syllabus editor.
+                  No content was mapped{meta.mappingPartial ? " (AI mapping incomplete)" : ""}. Create the draft and fill it in the editor.
                 </p>
               ) : (
-                mappedEntries.map(([key, value]) => {
-                  const label = key.replace(/^show_/, "").replace(/_/g, " ");
-                  if (Array.isArray(value)) {
-                    const fieldNames =
-                      value.length > 0 && typeof value[0] === "object" && value[0] !== null
-                        ? Object.keys(value[0] as Record<string, unknown>)
-                        : [];
-                    return (
-                      <div key={key} className="rounded-lg border">
-                        <div className="flex items-center justify-between border-b px-3 py-2">
-                          <p className="text-sm font-medium capitalize">{label}</p>
-                          <Badge variant="outline" className="text-[10px]">{value.length} rows</Badge>
-                        </div>
-                        <div className="space-y-3 p-3">
-                          {value.map((row, ri) => (
-                            <div key={ri} className="space-y-1.5 rounded-md border-l-2 pl-3 py-0.5">
-                              <div className="flex items-center justify-between">
-                                <p className="text-[11px] text-muted-foreground">Row {ri + 1}</p>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-1.5 text-destructive hover:text-destructive"
-                                  onClick={() => removeRow(key, ri)}
-                                >
-                                  <Trash2 className="size-3" />
-                                </Button>
-                              </div>
-                              {typeof row === "object" && row !== null
-                                ? Object.entries(row as Record<string, unknown>).map(([fk, fv]) => (
-                                    <div key={fk} className="space-y-0.5">
-                                      <Label className="text-[10px] text-muted-foreground capitalize">{String(fk).replace(/_/g, " ")}</Label>
-                                      <RichTextEditor
-                                        value={String(fv ?? "")}
-                                        onChange={(html) => setValue([key, ri, fk], html)}
-                                        variant="inline"
-                                      />
-                                    </div>
-                                  ))
-                                : null}
-                            </div>
-                          ))}
-                          {fieldNames.length ? (
-                            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => addRow(key, fieldNames)}>
-                              <PlusIcon className="size-3.5" /> Add row
-                            </Button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  }
-                  if (typeof value !== "string") return null;
-                  return (
-                    <div key={key} className="space-y-1">
-                      <Label className="capitalize">{label}</Label>
-                      <RichTextEditor
-                        value={value}
-                        onChange={(html) => setValue([key], html)}
-                      />
-                    </div>
-                  );
-                })
+                mappedEntries.map(([key, value]) => renderValue(key, value))
               )}
             </TabsContent>
 
@@ -384,7 +332,7 @@ export function ImportReviewSheet({
           </Button>
           <Button onClick={handleCommit} disabled={isCommitting} className="gap-2 min-w-[130px]">
             {isCommitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-            {isCommitting ? "Creating..." : "Create Draft"}
+            {isCommitting ? "Creating..." : "Create Draft & Edit"}
           </Button>
         </SheetFooter>
       </SheetContent>
