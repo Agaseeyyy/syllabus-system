@@ -57,12 +57,35 @@ const SOURCE_LABELS: Record<string, string> = {
   CSPC_LIBRARY: "CSPC Library (Koha)",
 };
 
-const CRON_PRESETS = [
-  { value: "0 3 * * *", label: "Nightly 03:00" },
-  { value: "0 3 * * 1", label: "Weekly Mon 03:00" },
-  { value: "0 */6 * * *", label: "Every 6 hours" },
-  { value: "*/30 * * * *", label: "Every 30 minutes" },
+const WEEKDAYS = [
+  { value: "1", label: "Monday" },
+  { value: "2", label: "Tuesday" },
+  { value: "3", label: "Wednesday" },
+  { value: "4", label: "Thursday" },
+  { value: "5", label: "Friday" },
+  { value: "6", label: "Saturday" },
+  { value: "0", label: "Sunday" },
 ];
+type ScheduleFrequency = "daily" | "weekly" | "monthly" | "custom";
+function parseCron(cron: string): { frequency: ScheduleFrequency; time: string; weekday: string; monthDay: string; custom: string } {
+  const parts = cron.trim().split(/\s+/);
+  if (parts.length !== 5) return { frequency: "custom", time: "03:00", weekday: "1", monthDay: "1", custom: cron };
+  const [min, hour, dom, mon, dow] = parts;
+  const time = `${hour.padStart(2,"0")}:${min.padStart(2,"0")}`;
+  if (dow !== "*" && dom === "*") return { frequency: "weekly", time, weekday: dow, monthDay: "1", custom: cron };
+  if (dom !== "*" && dow === "*") return { frequency: "monthly", time, weekday: "1", monthDay: dom, custom: cron };
+  if (cron === "0 */6 * * *" || cron === "*/30 * * * *") return { frequency: "custom", time, weekday: "1", monthDay: "1", custom: cron };
+  return { frequency: "daily", time, weekday: "1", monthDay: "1", custom: cron };
+}
+function toCron(f: ScheduleFrequency, time: string, weekday: string, monthDay: string, custom: string): string {
+  if (f === "custom") return custom.trim() || "0 3 * * *";
+  const [h,m]=time.split(":").map(Number);
+  const cronMin=String(m), cronHour=String(h);
+  if (f==="daily") return `${cronMin} ${cronHour} * * *`;
+  if (f==="weekly") return `${cronMin} ${cronHour} * * ${weekday}`;
+  if (f==="monthly") return `${cronMin} ${cronHour} ${monthDay} * *`;
+  return custom;
+}
 
 function formatDuration(ms: number | null): string {
   if (ms === null) return "";
@@ -174,7 +197,13 @@ export function BookSyncMonitor({
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [isTriggering, setIsTriggering] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [cronValue, setCronValue] = useState(initialSnapshot?.overview.schedule.cronExpression ?? "0 3 * * *");
+  const _initial = parseCron(initialSnapshot?.overview.schedule.cronExpression ?? "0 3 * * *");
+  const [frequency, setFrequency] = useState<ScheduleFrequency>(_initial.frequency);
+  const [timeValue, setTimeValue] = useState(_initial.time);
+  const [weekdayValue, setWeekdayValue] = useState(_initial.weekday);
+  const [monthDayValue, setMonthDayValue] = useState(_initial.monthDay);
+  const [customCron, setCustomCron] = useState(_initial.custom);
+  const cronValue = frequency === "custom" ? customCron : toCron(frequency, timeValue, weekdayValue, monthDayValue, customCron);
   const [enabledValue, setEnabledValue] = useState(initialSnapshot?.overview.schedule.enabled ?? false);
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
@@ -205,7 +234,12 @@ export function BookSyncMonitor({
 
   useEffect(() => {
     if (!snapshot) return;
-    setCronValue(snapshot.overview.schedule.cronExpression);
+    const parsed = parseCron(snapshot.overview.schedule.cronExpression);
+    setFrequency(parsed.frequency);
+    setTimeValue(parsed.time);
+    setWeekdayValue(parsed.weekday);
+    setMonthDayValue(parsed.monthDay);
+    setCustomCron(parsed.custom);
     setEnabledValue(snapshot.overview.schedule.enabled);
   }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled]);
 
@@ -354,37 +388,52 @@ export function BookSyncMonitor({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sync-cron" className="text-sm">
-                Cron expression
-              </Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="sync-cron"
-                  value={cronValue}
-                  onChange={(e) => setCronValue(e.target.value)}
-                  placeholder="0 3 * * *"
-                  className="font-mono text-xs"
-                />
-                <Select value={CRON_PRESETS.some((p) => p.value === cronValue) ? cronValue : "custom"} onValueChange={setCronValue}>
-                  <SelectTrigger size="sm" className="w-40 shrink-0">
-                    <SelectValue placeholder="Presets" />
-                  </SelectTrigger>
+              <Label className="text-sm">Schedule</Label>
+              <div className="flex flex-col gap-2">
+                <Select value={frequency} onValueChange={(v) => setFrequency(v as ScheduleFrequency)}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Frequency" /></SelectTrigger>
                   <SelectContent>
-                    {CRON_PRESETS.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="custom" disabled>
-                      Custom
-                    </SelectItem>
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="custom">Custom (cron)</SelectItem>
                   </SelectContent>
                 </Select>
+                {frequency === "daily" && (
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs text-muted-foreground shrink-0">Time</Label>
+                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
+                    <span className="text-xs text-muted-foreground">{schedule.timezone}</span>
+                  </div>
+                )}
+                {frequency === "weekly" && (
+                  <div className="flex items-center gap-2">
+                    <Select value={weekdayValue} onValueChange={setWeekdayValue}>
+                      <SelectTrigger className="flex-1"><SelectValue placeholder="Day" /></SelectTrigger>
+                      <SelectContent>{WEEKDAYS.map((d) => (<SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>))}</SelectContent>
+                    </Select>
+                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
+                  </div>
+                )}
+                {frequency === "monthly" && (
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs text-muted-foreground shrink-0">Day</Label>
+                    <Input type="number" min={1} max={31} value={monthDayValue} onChange={(e) => setMonthDayValue(e.target.value)} className="w-20" />
+                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
+                  </div>
+                )}
+                {frequency === "custom" && (
+                  <div className="flex items-center gap-2">
+                    <Input value={customCron} onChange={(e) => setCustomCron(e.target.value)} placeholder="0 3 * * *" className="font-mono text-xs flex-1" />
+                    <span className="text-xs text-muted-foreground">cron</span>
+                  </div>
+                )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {schedule.timezone} · applies immediately, no restart needed
-                {schedule.source === "db" ? " · saved in DB" : ""}
+                {frequency !== "custom" ? `Runs ${frequency} at ${timeValue} ` : `Custom: ${cronValue} `}
+                {schedule.timezone} · no restart needed{schedule.source === "db" ? " · saved in DB" : ""}
               </p>
+              {frequency !== "custom" && <p className="text-xs font-mono text-muted-foreground">cron: {cronValue}</p>}
             </div>
             <Button
               size="sm"
