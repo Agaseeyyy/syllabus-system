@@ -173,10 +173,9 @@ async function importSyllabusDraft({ file, body, user }) {
   const originalname = file.originalname || "upload";
   const ext = path.extname(originalname).toLowerCase();
   if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx allowed", 400);
-  const courseId = body.courseId;
-  const curriculumId = body.curriculumId;
-  let templateId = body.templateId;
-  if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required", 400);
+  let courseId = (body.courseId || "").toString().trim() || null;
+  let curriculumId = (body.curriculumId || "").toString().trim() || null;
+  let templateId = (body.templateId || "").toString().trim() || null;
 
   if (!templateId) throw new AppError("templateId is required", 400);
 
@@ -206,6 +205,30 @@ async function importSyllabusDraft({ file, body, user }) {
     else extracted = await extractPdfText(buffer);
     extracted = extracted.trim();
     if (!extracted) throw new AppError("Could not extract text from file", 400);
+    // Auto-detect course/curriculum when not provided (toolbar import)
+    if (!courseId || !curriculumId) {
+      try {
+        const m = extracted.match(/\b([A-Z]{2,4})\s*[- ]?\s*(\d{3,4}[A-Z]?)\b/);
+        if (m) {
+          const code = `${m[1]} ${m[2]}`.toUpperCase().replace(/\s+/g, " ").trim();
+          const found = await prisma.courses.findFirst({ where: { courseCode: { equals: code, mode: "insensitive" } }, select: { id: true } });
+          if (found) courseId = found.id;
+        }
+        if (!courseId) {
+          const fallbackCourse = await prisma.courses.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true } });
+          if (fallbackCourse) courseId = fallbackCourse.id;
+        }
+        if (!curriculumId && courseId) {
+          const cc = await prisma.curriculumCourse.findFirst({ where: { courseId }, select: { curriculumId: true } });
+          if (cc) curriculumId = cc.curriculumId;
+          else {
+            const fallbackCurr = await prisma.curriculum.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true } });
+            if (fallbackCurr) curriculumId = fallbackCurr.id;
+          }
+        }
+      } catch {}
+      if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required (auto-detect failed)", 400);
+    }
 
     // --- LLM mapping via extracted helper ---
     const sanitized = await mapImportedTextToContents({ rawText: extracted, structure });

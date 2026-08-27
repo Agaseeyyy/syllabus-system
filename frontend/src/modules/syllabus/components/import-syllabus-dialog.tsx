@@ -1,55 +1,380 @@
 "use client";
-import { useState, useTransition, useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileUp, Loader2 } from "lucide-react";
+import { FileUp, Loader2, Eye } from "lucide-react";
+import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
+import type { Template } from "@/shared/types/template";
+import type { Course } from "@/modules/syllabus/types/wizard";
 
-type TemplateOpt = { id:string; name:string; updatedAt:string; createdAt:string };
+type TemplateOpt = Template & { version?: string | number };
 
-export function ImportSyllabusDialog({ triggerLabel = "Import from File", variant = "outline", courseId: initialCourseId, curriculumId: initialCurriculumId, templateId: initialTemplateId, onSuccess }: { triggerLabel?: string; variant?: "default"|"outline"|"secondary"; courseId?: string; curriculumId?: string; templateId?: string; onSuccess?: (id:string)=>void }) {
-  const router=useRouter();
-  const [open,setOpen]=useState(false);
-  const [file,setFile]=useState<File|null>(null);
-  const [templateId,setTemplateId]=useState(initialTemplateId||"");
-  const [templates,setTemplates]=useState<TemplateOpt[]>([]);
-  const [previewId,setPreviewId]=useState<string|null>(null);
-  const [previewCount,setPreviewCount]=useState<string>("");
-  const [courseId,setCourseId]=useState(initialCourseId||"");
-  const [curriculumId,setCurriculumId]=useState(initialCurriculumId||"");
-  const [courses,setCourses]=useState<any[]>([]);
-  const [curriculums,setCurriculums]=useState<any[]>([]);
-  const [error,setError]=useState("");
-  const [isPending,startTransition]=useTransition();
+function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr: T[]): T[] {
+  return [...arr].sort(
+    (a, b) =>
+      new Date(b.updatedAt || b.createdAt || 0).getTime() -
+      new Date(a.updatedAt || a.createdAt || 0).getTime(),
+  );
+}
 
-  useEffect(()=>{ if(!open) return; fetch("/api/v1/templates",{cache:"no-store"}).then(r=>r.json()).then(d=>{ const list=d?.resources||d?.data||d||[]; const sorted=[...list].sort((a:any,b:any)=> new Date(b.updatedAt||b.createdAt).getTime() - new Date(a.updatedAt||a.createdAt).getTime()); setTemplates(sorted); if(!templateId && sorted[0]) setTemplateId(sorted[0].id); }).catch(()=>{}); if(!initialCourseId) fetch("/api/v1/courses",{cache:"no-store"}).then(r=>r.json()).then(d=>{ const list=d?.resources||d?.data||d||[]; const sorted=[...list].sort((a:any,b:any)=> new Date(b.updatedAt||b.createdAt).getTime() - new Date(a.updatedAt||a.createdAt).getTime()); setCourses(sorted.slice(0,50)); }).catch(()=>{}); if(!initialCurriculumId) fetch("/api/v1/curriculums",{cache:"no-store"}).then(r=>r.json()).then(d=>{ const list=d?.resources||d?.data||d||[]; const sorted=[...list].sort((a:any,b:any)=> new Date(b.updatedAt||b.createdAt).getTime() - new Date(a.updatedAt||a.createdAt).getTime()); setCurriculums(sorted.slice(0,50)); }).catch(()=>{}); },[open]);
+function extractList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  const d = data as Record<string, unknown>;
+  const v = d?.resources ?? d?.data ?? d?.templates ?? d?.courses ?? d?.curriculums ?? d;
+  if (Array.isArray(v)) return v as T[];
+  return [];
+}
 
-  const handleFile=(f:File|null)=>{ if(!f){setFile(null);return;} const ext=f.name.toLowerCase().split(".").pop(); if(!["pdf","docx"].includes(ext||"")){setError("Only .pdf and .docx allowed");return;} if(f.size>15*1024*1024){setError("File too large (max 15MB)");return;} setError(""); setFile(f); setPreviewId(null); setPreviewCount(""); };
+export function ImportSyllabusDialog({
+  triggerLabel = "Import from File",
+  variant = "outline",
+  courseId: initialCourseId,
+  curriculumId: initialCurriculumId,
+  templateId: initialTemplateId,
+  templates: templatesProp,
+  courses: coursesProp,
+  onSuccess,
+}: {
+  triggerLabel?: string;
+  variant?: "default" | "outline" | "secondary";
+  courseId?: string;
+  curriculumId?: string;
+  templateId?: string;
+  templates?: Template[];
+  courses?: Course[];
+  onSuccess?: (id: string) => void;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [templateId, setTemplateId] = useState(initialTemplateId || "");
+  const [courseId] = useState(initialCourseId || "");
+  const [curriculumId] = useState(initialCurriculumId || "");
+  const [templates, setTemplates] = useState<TemplateOpt[]>(
+    () => (templatesProp ? sortByLatest(templatesProp as TemplateOpt[]) : []),
+  );
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewContents, setPreviewContents] = useState<Record<string, unknown> | null>(null);
+  const [previewCounts, setPreviewCounts] = useState<string>("");
+  const [error, setError] = useState("");
+  const [isPending, startTransition] = useTransition();
 
-  const handleImport=()=>{ if(!file){setError("File required");return;} if(!templateId){setError("Select a template (latest first)");return;} const cid=courseId||initialCourseId||""; const cur=curriculumId||initialCurriculumId||""; if(!cid||!cur){ setError("Course/curriculum context required - open from a course page"); return; } setError(""); startTransition(async()=>{ try{ const fd=new FormData(); fd.append("file",file); fd.append("courseId",cid); fd.append("curriculumId",cur); fd.append("templateId",templateId); const res=await fetch("/api/v1/syllabus/import",{method:"POST", body:fd}); if(!res.ok){ const txt=await res.text().catch(()=>res.statusText); let m=txt; try{const j=JSON.parse(txt); m=j?.error||j?.message||txt;}catch{} throw new Error(m);} const data=await res.json().catch(()=>({})); const nid=data?.resources?.id||data?.id; const cnt=data?.resources?.contents? Object.keys(data.resources.contents).length : 0; setPreviewCount(cnt? `${cnt} fields mapped` : "Parsed successfully"); setPreviewId(nid||null); toast.success("Syllabus imported - preview below"); }catch(e:any){ setError(e?.message||"Import failed"); toast.error(e?.message||"Import failed"); } }); };
+  useEffect(() => {
+    if (templatesProp && templatesProp.length) setTemplates(sortByLatest(templatesProp as TemplateOpt[]));
+  }, [templatesProp]);
+
+  void coursesProp;
+
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+
+    if (!templatesProp || templatesProp.length === 0) {
+      setTemplatesLoading(true);
+      fetch("/api/v1/templates", { cache: "no-store" })
+        .then((r) => {
+          if (!r.ok) throw new Error(`Failed to load templates (${r.status})`);
+          return r.json();
+        })
+        .then((d) => {
+          const list = extractList<TemplateOpt>(d);
+          const sorted = sortByLatest(list);
+          setTemplates(sorted);
+          if (!initialTemplateId && !templateId && sorted.length) {
+            const active = sorted.find((t) => t.status?.toLowerCase() === "active") || sorted[0];
+            if (active) setTemplateId(active.id);
+          }
+        })
+        .catch(() => {
+          toast.error("Failed to load templates");
+        })
+        .finally(() => setTemplatesLoading(false));
+    } else if (!initialTemplateId && !templateId && templates.length) {
+      const active = templates.find((t) => t.status?.toLowerCase() === "active") || templates[0];
+      if (active) setTemplateId(active.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const handleFile = (f: File | null) => {
+    if (!f) {
+      setFile(null);
+      return;
+    }
+    const ext = f.name.toLowerCase().split(".").pop();
+    if (!["pdf", "docx"].includes(ext || "")) {
+      const msg = "Only .pdf and .docx allowed";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (f.size > 15 * 1024 * 1024) {
+      const msg = "File too large (max 15MB)";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    setError("");
+    setFile(f);
+    setPreviewId(null);
+    setPreviewContents(null);
+    setPreviewCounts("");
+  };
+
+  const handleImport = () => {
+    if (!file) {
+      const msg = "File is required";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!templateId) {
+      const msg = "Select a template (latest first)";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    const cid = courseId || initialCourseId || "";
+    const cur = curriculumId || initialCurriculumId || "";
+    setError("");
+    startTransition(async () => {
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("templateId", templateId);
+        if (cid) fd.append("courseId", cid);
+        if (cur) fd.append("curriculumId", cur);
+        const res = await fetch("/api/v1/syllabus/import", { method: "POST", body: fd });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => res.statusText);
+          let m = txt;
+          try {
+            const j = JSON.parse(txt);
+            m = j?.error || j?.message || txt;
+          } catch {}
+          throw new Error(m || "Import failed");
+        }
+        const data = await res.json().catch(() => ({}));
+        const syllabus = (data?.resources ?? data) as Record<string, unknown>;
+        const nid =
+          (syllabus?.id as string) ||
+          (data?.id as string) ||
+          ((data?.syllabus as Record<string, unknown>)?.id as string) ||
+          null;
+        const contents = (syllabus?.contents ??
+          (data?.contents as unknown) ??
+          ((syllabus?.syllabus as Record<string, unknown>)?.contents as unknown) ??
+          ((data?.resources as Record<string, unknown>)?.contents as unknown) ??
+          {}) as Record<string, unknown>;
+        let varCount = 0;
+        let loopCount = 0;
+        let loopRows = 0;
+        if (contents && typeof contents === "object") {
+          for (const v of Object.values(contents)) {
+            if (Array.isArray(v)) {
+              loopCount += 1;
+              loopRows += v.length;
+            } else if (typeof v === "string") {
+              varCount += 1;
+            } else if (v != null && typeof v === "object") {
+              varCount += 1;
+            }
+          }
+        }
+        const counts = loopCount
+          ? `Parsed ${varCount} variables, ${loopCount} loops${loopRows ? ` (${loopRows} rows)` : ""}`
+          : contents && Object.keys(contents as object).length
+            ? `${Object.keys(contents as object).length} fields mapped`
+            : "Parsed successfully";
+        setPreviewContents(contents && typeof contents === "object" ? (contents as Record<string, unknown>) : {});
+        setPreviewCounts(counts);
+        setPreviewId(nid);
+        toast.success("Syllabus imported — preview below");
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : String(e);
+        setError(msg);
+        toast.error(msg);
+      }
+    });
+  };
+
+  const resetPreview = () => {
+    setPreviewId(null);
+    setPreviewContents(null);
+    setPreviewCounts("");
+    setFile(null);
+    setError("");
+  };
 
   return (
-    <Dialog open={open} onOpenChange={(v)=>{ setOpen(v); if(!v){ setPreviewId(null); setPreviewCount(""); } }}>
-      <DialogTrigger asChild><Button variant={variant as any} className="gap-2"><FileUp className="h-4 w-4"/>{triggerLabel}</Button></DialogTrigger>
-      <DialogContent className="max-w-xl">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5"/>Import Syllabus from File</DialogTitle><DialogDescription>Upload a PDF or DOCX. Fields are auto-detected via AI and mapped onto the selected template (latest first). Temporary file only.</DialogDescription></DialogHeader>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (!v) resetPreview();
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant={variant as unknown as never} className="gap-2">
+          <FileUp className="h-4 w-4" />
+          {triggerLabel}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileUp className="h-5 w-5" />
+            Import Syllabus from File
+          </DialogTitle>
+          <DialogDescription>
+            Upload a PDF or DOCX. Content will be mapped onto the template via AI and created as DRAFT. File is
+            scanned temporarily and deleted after mapping.
+          </DialogDescription>
+        </DialogHeader>
+
         {!previewId ? (
           <div className="space-y-4 py-2">
-            {!initialCourseId && courses.length>0 && <div className="space-y-2"><Label>Course (latest first)</Label><Select value={courseId} onValueChange={setCourseId}><SelectTrigger><SelectValue placeholder="Select course"/></SelectTrigger><SelectContent>{courses.map((cc:any)=><SelectItem key={cc.id} value={cc.id}>{cc.courseCode? `${cc.courseCode} - ${cc.title}`: cc.title||cc.name}</SelectItem>)}</SelectContent></Select></div>}
-            {!initialCurriculumId && curriculums.length>0 && <div className="space-y-2"><Label>Curriculum (latest first)</Label><Select value={curriculumId} onValueChange={setCurriculumId}><SelectTrigger><SelectValue placeholder="Select curriculum"/></SelectTrigger><SelectContent>{curriculums.map((cc:any)=><SelectItem key={cc.id} value={cc.id}>{cc.name}</SelectItem>)}</SelectContent></Select></div>}
-            <div className="space-y-2"><Label>Template (latest first)</Label><Select value={templateId} onValueChange={setTemplateId}><SelectTrigger><SelectValue placeholder="Select template"/></SelectTrigger><SelectContent>{templates.map(t=><SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></div>
-            <div className="space-y-2"><Label>File (PDF/DOCX, max 15MB)</Label><div className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); const f=e.dataTransfer.files?.[0]||null; handleFile(f);}}><input type="file" accept=".pdf,.docx" onChange={e=>handleFile(e.target.files?.[0]||null)} className="mx-auto block"/><p className="mt-2 truncate">{file?.name||"No file selected"}</p></div></div>
-            {error&&<p className="text-sm text-destructive">{error}</p>}
-            <Button onClick={handleImport} disabled={isPending||!file||!templateId} className="w-full">{isPending?<><Loader2 className="h-4 w-4 animate-spin"/>Importing...</>:"Import & Create Draft"}</Button>
+            <div className="space-y-2">
+              <Label>Template (latest first)</Label>
+              <Select value={templateId} onValueChange={setTemplateId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={templatesLoading ? "Loading templates..." : "Select template"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {templatesLoading ? (
+                      <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates...</div>
+                    ) : templates.length === 0 ? (
+                      <div className="px-2 py-2 text-sm text-muted-foreground">No templates available</div>
+                    ) : (
+                      templates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          <span className="flex items-center gap-2">
+                            {t.name}
+                            {(t as { version?: string | number }).version
+                              ? ` — v${(t as { version?: string | number }).version}`
+                              : ""}
+                            {t.status ? (
+                              <Badge
+                                variant={
+                                  (t.status.toLowerCase() === "active" ? "default" : "secondary") as
+                                    | "default"
+                                    | "secondary"
+                                }
+                                className="ml-1 text-[10px] px-1.5 py-0"
+                              >
+                                {t.status}
+                              </Badge>
+                            ) : null}
+                          </span>
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>File (PDF/DOCX, max 15MB)</Label>
+              <FileUploadDropzone5
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                maxSize={15 * 1024 * 1024}
+                maxFiles={1}
+                multiple={false}
+                label="Syllabus file"
+                heading="Drop syllabus file here"
+                subheading="PDF or DOCX, max 15MB"
+                browseLabel="Browse Files"
+                value={file ? [file] : []}
+                onValueChange={(files) => handleFile(files[0] || null)}
+                className="w-full max-w-none"
+              />
+            </div>
+
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            <p className="text-xs text-muted-foreground">
+              PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure. Course will be
+              auto-detected from file if not specified.
+            </p>
+            <Button onClick={handleImport} disabled={isPending || !file || !templateId} className="w-full gap-2">
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+              {isPending ? "Importing..." : "Import & Create Draft"}
+            </Button>
           </div>
         ) : (
           <div className="space-y-4 py-2">
-            <div className="rounded-md bg-muted p-3 text-sm"><p className="font-medium">Import successful</p><p className="text-muted-foreground">{previewCount}</p><p className="text-xs mt-1">File was scanned temporarily and deleted after mapping. Draft created as DRAFT.</p></div>
-            <div className="rounded-md border p-3 text-xs text-muted-foreground">Preview: open the draft to review and edit all mapped sections. Template fields show actual content, not placeholders.</div>
-            <div className="flex gap-2"><Button onClick={()=>{ if(previewId){ if(onSuccess) onSuccess(previewId); else router.push(`/instructors/syllabi-list/${previewId}`);} }} className="flex-1">Open Draft</Button><Button variant="outline" onClick={()=>{ setPreviewId(null); setFile(null); }}>Import Another</Button></div>
+            <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+              <p className="font-medium flex items-center gap-2">
+                <Eye className="h-4 w-4" /> Import successful — Draft created
+              </p>
+              <div className="flex gap-2 flex-wrap">
+                <Badge variant="secondary">{previewCounts}</Badge>
+                {previewId ? (
+                  <Badge variant="outline" className="font-mono text-[11px]">
+                    {previewId.slice(0, 8)}…
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                File was scanned temporarily and deleted after mapping. Draft is DRAFT status.
+              </p>
+            </div>
+
+            {previewContents ? (
+              <div className="rounded-md border">
+                <p className="text-xs font-medium px-3 pt-3">Contents preview (JSON)</p>
+                <ScrollArea className="h-[220px] p-3">
+                  <pre className="text-xs bg-muted p-2 rounded whitespace-pre-wrap break-words">
+                    {JSON.stringify(previewContents, null, 2).slice(0, 8000)}
+                  </pre>
+                </ScrollArea>
+              </div>
+            ) : null}
+
+            <div className="rounded-md border p-3 text-xs text-muted-foreground">
+              Preview available in editor — open the draft to review and edit all mapped sections.
+            </div>
+
+            <DialogFooter className="flex gap-2 sm:justify-between">
+              <Button
+                onClick={() => {
+                  if (previewId) {
+                    if (onSuccess) onSuccess(previewId);
+                    else router.push(`/instructors/syllabi-list/${previewId}`);
+                  }
+                }}
+                className="flex-1 gap-2"
+              >
+                <Eye className="h-4 w-4" />
+                View Draft
+              </Button>
+              <Button variant="outline" onClick={resetPreview} className="flex-1">
+                Import Another
+              </Button>
+            </DialogFooter>
           </div>
         )}
       </DialogContent>
