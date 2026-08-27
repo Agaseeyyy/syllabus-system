@@ -128,85 +128,7 @@ function normalizeUnmapped(rawUnmapped) {
     .filter((item) => item.heading.trim() !== "" || item.excerpt.trim() !== "");
 }
 
-function normalizeHeadingKey(s) {
-  return String(s || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-}
 
-/**
- * Deterministic mapper: split the extracted text into "heading -> block" chunks using
- * ALL-CAPS paragraph lines as headings, then match each template variable's label
- * against a heading. Fast, no LLM, always works. Used as a reliable baseline so the
- * import never comes back empty even when the LLM is slow/unavailable.
- */
-function mapByHeadings(rawText, structure) {
-  const contents = {};
-  for (const v of structure.variables || []) contents[v.name] = "";
-  for (const l of structure.loops || []) contents[l.name] = [];
-
-  const lines = String(rawText || "")
-    .split("\n")
-    .map((l) => l.trim());
-  if (!lines.length) return contents;
-
-  // Find heading lines (short-ish ALL-CAPS). Keep their line index + text.
-  const headings = [];
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    if (!l) continue;
-    const alpha = l.replace(/[^A-Za-z]/g, "");
-    if (l.length < 3 || l.length > 80 || alpha.length < 3) continue;
-    if (l !== l.toUpperCase()) continue;
-    // avoid treating matrix/table cell headers (DURATION, CO1, CO2...) as sections
-    if (/^(CO\d|ILO\d|PEO\d|PO\d|DURATION|WEEK\s?\d)/i.test(l)) continue;
-    // skip "label: value" lines (e.g. ": IT EC", "COURSE CODE : BSIT 3") — values, not headings
-    if (/^:/.test(l)) continue;
-    if (l.endsWith(":")) continue;
-    headings.push({ line: i, text: l });
-  }
-
-  // label -> variable name lookup (normalized)
-  const labelVars = [];
-  for (const v of structure.variables || []) {
-    const key = normalizeHeadingKey(v.label || v.name);
-    if (key) labelVars.push({ name: v.name, key, rawLabel: v.label || v.name });
-  }
-
-  // For each variable label, find the heading whose normalized text is closest match.
-  const assigned = new Set();
-  for (const lv of labelVars) {
-    // exact normalized equality first
-    let match = headings.find((h) => normalizeHeadingKey(h.text) === lv.key && !assigned.has(h.line));
-    // fallback: label is a substring of heading OR heading is substring of label (len>=5)
-    if (!match) {
-      match = headings.find((h) => {
-        if (assigned.has(h.line)) return false;
-        const hk = normalizeHeadingKey(h.text);
-        if (!hk) return false;
-        return (hk.length >= 5 && hk.includes(lv.key)) || (lv.key.length >= 5 && lv.key.includes(hk));
-      });
-    }
-    if (!match) continue;
-
-    // collect content lines until the next heading
-    const nextHeading = headings.find((h) => h.line > match.line);
-    const end = nextHeading ? nextHeading.line : lines.length;
-    const body = lines
-      .slice(match.line + 1, end)
-      .filter(Boolean)
-      .join("\n")
-      .trim()
-      // strip leading "label: value" artifacts (": IT EC") -> "IT EC"
-      .replace(/^[:：]\s*/, "");
-    if (body) {
-      contents[lv.name] = body.slice(0, 4000);
-      assigned.add(match.line);
-    }
-  }
-
-  return contents;
-}
 
 /**
  * Generic LLM mapper: rawText + structure -> { contents: { varName: string, loopName: row[] }, unmapped: [{heading, excerpt}] }
@@ -243,60 +165,36 @@ async function mapImportedTextToContents({ rawText, structure }) {
 
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
 
-  let mappingFailed = false;
-  let llmContents = null;
-  let llmUnmapped = [];
+  let text = "{}";
   try {
     const { generateText } = require("ai");
     const model = getVercelModel();
-    let text = "{}";
-    try {
-      const result = await Promise.race([
-        generateText({
-          model,
-          temperature: 0.1,
-          maxOutputTokens: 12000,
-          system: systemPrompt,
-          prompt: userPrompt,
-          abortSignal: AbortSignal.timeout(90000),
-        }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error("LLM timeout")), 90000)),
-      ]);
-      text = result.text || "{}";
-    } catch (e) {
-      console.warn("[import] LLM mapping failed or timed out, fallback to raw:", e.message);
-      mappingFailed = true;
-      text = "{}";
-    }
-    const parsed = parseJsonRobust(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      mappingFailed = mappingFailed || true;
-      llmContents = null;
-    } else {
-      llmContents = sanitizeMapped(parsed, structure);
-      llmUnmapped = normalizeUnmapped(parsed._unmapped);
-    }
-  } catch (_) {
-    mappingFailed = true;
-    llmContents = null;
+    const result = await Promise.race([
+      generateText({
+        model,
+        temperature: 0.1,
+        maxOutputTokens: 12000,
+        system: systemPrompt,
+        prompt: userPrompt,
+        abortSignal: AbortSignal.timeout(90000),
+      }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("AI mapping timed out (90s)")), 90000)),
+    ]);
+    text = result.text || "{}";
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : String(e);
+    console.warn("[import] LLM mapping failed:", reason);
+    throw new AppError(`AI mapping failed: ${reason}. Please retry the import.`, 502);
   }
-
-  // Deterministic baseline always runs — guarantees non-empty variables.
-  const deterministic = mapByHeadings(truncated, structure);
-  const contents = { ...emptyContents, ...deterministic };
-
-  // Merge LLM output on top (fills loops + refines variables when it succeeds).
-  if (llmContents) {
-    for (const [k, v] of Object.entries(llmContents)) {
-      if (Array.isArray(v)) {
-        if (v.length) contents[k] = v;
-      } else if (typeof v === "string" && v.trim()) {
-        contents[k] = v.slice(0, 4000);
-      }
-    }
+  const parsed = parseJsonRobust(text);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new AppError("AI mapping returned an unreadable response. Please retry the import.", 502);
   }
-
-  return { contents, unmapped: llmUnmapped, mappingPartial: mappingFailed };
+  const unmapped = normalizeUnmapped(parsed._unmapped);
+  const cleanParsed = { ...parsed };
+  delete cleanParsed._unmapped;
+  const contents = sanitizeMapped(cleanParsed, structure);
+  return { contents, unmapped };
 }
 
 /**
@@ -445,8 +343,8 @@ async function analyzeImportedFile({ file, body, user }) {
     }
     if (!courseId || !curriculumId) throw new AppError("Could not auto-detect course/curriculum. Please select them.", 400);
 
-    // --- LLM mapping via extracted helper ---
-    const { contents: sanitized, unmapped, mappingPartial } = await mapImportedTextToContents({ rawText: extracted, structure });
+    // --- LLM mapping via extracted helper (throws AppError 502 on failure) ---
+    const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
 
     // --- build analyzed contents (no DB writes yet) ---
     let base = initializeSyllabusContent(structure);
@@ -463,7 +361,6 @@ async function analyzeImportedFile({ file, body, user }) {
       contents: base,
       unmapped,
       stats,
-      mappingPartial: Boolean(mappingPartial),
     };
   } finally {
     if (tmpPath) {

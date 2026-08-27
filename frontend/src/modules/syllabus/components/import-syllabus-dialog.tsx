@@ -166,7 +166,7 @@ export function ImportSyllabusDialog({
         }
         const data = await res.json().catch(() => ({}));
         const r = (data?.resources ?? data) as Record<string, unknown>;
-        // Analyze contract: { templateId, courseId, curriculumId, contents, unmapped, stats, mappingPartial }
+        // Analyze contract: { templateId, courseId, curriculumId, contents, unmapped, stats }
         const contents = ((r?.contents as Record<string, unknown> | undefined) ??
           {}) as Record<string, unknown>;
         const unmappedRaw = (r?.unmapped ?? data?.unmapped ?? []) as {
@@ -195,7 +195,6 @@ export function ImportSyllabusDialog({
                   rows: Number(statsRaw.rows) || 0,
                 }
               : null,
-          mappingPartial: Boolean(r?.mappingPartial),
           editableContents: JSON.parse(
             JSON.stringify(contents),
           ) as Record<string, unknown>,

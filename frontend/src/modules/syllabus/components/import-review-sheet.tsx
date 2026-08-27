@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, FileUp, Loader2, Minus, Plus, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, FileUp, Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -27,7 +27,6 @@ export type ImportReviewMeta = {
   curriculumId: string;
   unmapped: ImportUnmappedItem[];
   stats: { fields: number; matched: number; tables: number; rows: number } | null;
-  mappingPartial: boolean;
   editableContents: Record<string, unknown>;
 };
 
@@ -200,14 +199,6 @@ export function ImportReviewSheet({
               "Confirm the summary below — you'll be taken to the editor to refine the draft."
             )}
           </SheetDescription>
-          {meta.mappingPartial ? (
-            <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-              <span className="flex items-start gap-2">
-                <TriangleAlert className="size-4 shrink-0 mt-px" />
-                <span>AI mapping did not fully complete — some sections may be missing. You can still create the draft and fix them in the editor.</span>
-              </span>
-            </div>
-          ) : null}
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-6 pt-4">
@@ -220,7 +211,7 @@ export function ImportReviewSheet({
             <TabsContent value="fields" className="min-h-0 flex-1 overflow-y-auto pr-1 mt-0 space-y-4">
               {!hasMappedContent ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No content was mapped{meta.mappingPartial ? " (AI mapping incomplete)" : ""}. Create the draft and fill it in the editor.
+                  No content was mapped. Create the draft and fill it in the editor.
                 </p>
               ) : (
                 mappedEntries.map(([key, value]) => renderValue(key, value))
@@ -230,9 +221,7 @@ export function ImportReviewSheet({
             <TabsContent value="unmapped" className="min-h-0 flex-1 overflow-y-auto pr-1 mt-0 space-y-2">
               {meta.unmapped.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  {meta.mappingPartial
-                    ? "No unmapped list was produced because AI mapping didn't finish. Retry the import for a detailed breakdown."
-                    : "Everything in the document mapped onto the template."}
+                  Everything in the document mapped onto the template.
                 </p>
               ) : (
                 meta.unmapped.map((u, i) => (
