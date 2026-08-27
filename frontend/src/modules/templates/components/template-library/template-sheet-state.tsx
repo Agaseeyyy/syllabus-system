@@ -17,12 +17,12 @@ import { ProcessingStepProgress } from "@/shared/components/feedback/processing-
 
 const placeholderStructure: TemplateStructure = {
   variables: [
-    { name: "course_title", label: "Course Title", locked: true },
-    { name: "course_code", label: "Course Code", locked: true },
-    { name: "units", label: "Credit Units", locked: true },
-    { name: "prerequisites", label: "Prerequisites", locked: true },
-    { name: "prepared_by", label: "Prepared By", locked: true },
-    { name: "approved_by", label: "Approved By", locked: true },
+    { name: "course_title", label: "Course Title", locked: false },
+    { name: "course_code", label: "Course Code", locked: false },
+    { name: "units", label: "Credit Units", locked: false },
+    { name: "prerequisites", label: "Prerequisites", locked: false },
+    { name: "prepared_by", label: "Prepared By", locked: false },
+    { name: "approved_by", label: "Approved By", locked: false },
   ],
   loops: [
     {
