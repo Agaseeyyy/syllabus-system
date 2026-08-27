@@ -20,8 +20,10 @@ export default async function AdminSettingsPage() {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-8rem)]">
-      <SettingsForm settings={result.data} />
+    <div className="flex flex-1 flex-col">
+      <div className="@container/main flex min-h-[calc(100vh-var(--header-height))] flex-1 flex-col gap-6 p-4 lg:p-6 bg-muted/40">
+        <SettingsForm settings={result.data} />
+      </div>
     </div>
   );
 }
