@@ -178,15 +178,13 @@ export function ImportSyllabusDialog({
 
   const handleImport = () => {
     if (!file) {
-      const msg = "File is required";
-      setError(msg);
-      toast.error(msg);
+      toast.error("File is required");
+      setError("File is required");
       return;
     }
     if (!templateId) {
-      const msg = "Select a template (latest first)";
-      setError(msg);
-      toast.error(msg);
+      toast.error("Select a template (latest first)");
+      setError("Select a template (latest first)");
       return;
     }
     const cid = courseId || initialCourseId || "";
@@ -204,31 +202,79 @@ export function ImportSyllabusDialog({
           const txt = await res.text().catch(() => res.statusText);
           let m = txt;
           try {
-            const j = JSON.parse(txt);
-            m = j?.error || j?.message || txt;
+            m = JSON.parse(txt)?.error || txt;
           } catch {}
           throw new Error(m || "Import failed");
         }
         const data = await res.json().catch(() => ({}));
-        const syllabus = (data?.resources ?? data) as Record<string, unknown>;
-        const nid =
-          (syllabus?.id as string) ||
-          (data?.id as string) ||
-          ((data?.syllabus as Record<string, unknown>)?.id as string) ||
-          null;
-        const contents = (syllabus?.contents ??
-          (data?.contents as unknown) ??
-          ((syllabus?.syllabus as Record<string, unknown>)?.contents as unknown) ??
-          ((data?.resources as Record<string, unknown>)?.contents as unknown) ??
+        const r = (data?.resources ?? data) as Record<string, unknown>;
+        // Analyze contract: { templateId, courseId, curriculumId, contents, unmapped, stats }
+        const contents = ((r?.contents as Record<string, unknown> | undefined) ??
           {}) as Record<string, unknown>;
+        const unmappedRaw = (r?.unmapped ?? data?.unmapped ?? []) as {
+          heading?: unknown;
+          excerpt?: unknown;
+        }[];
+        const statsRaw = (r?.stats ?? null) as Record<string, number> | null;
+        setAnalyzeMeta({
+          templateId,
+          courseId: typeof r?.courseId === "string" ? r.courseId : cid,
+          curriculumId: typeof r?.curriculumId === "string" ? r.curriculumId : cur,
+          unmapped: Array.isArray(unmappedRaw)
+            ? unmappedRaw.map((u) => ({
+                heading: typeof u?.heading === "string" ? u.heading : "",
+                excerpt: typeof u?.excerpt === "string" ? u.excerpt : "",
+              }))
+            : [],
+          stats:
+            statsRaw && typeof statsRaw === "object"
+              ? {
+                  fields: Number(statsRaw.fields) || 0,
+                  matched: Number(statsRaw.matched) || 0,
+                  tables: Number(statsRaw.tables) || 0,
+                  rows: Number(statsRaw.rows) || 0,
+                }
+              : null,
+          editableContents: JSON.parse(
+            JSON.stringify(contents),
+          ) as Record<string, unknown>,
+        });
+        setShowPdf(false);
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        setPdfUrl(null);
         setReviewStage(true);
         toast.success("Parsed — review before creating draft");
-      } catch (e: unknown) {
+      } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         setError(msg);
         toast.error(msg);
       }
     });
+  };
+
+  const generatePdfPreviewFromTemplate = async () => {
+    if (!analyzeMeta || pdfLoading) return;
+    if (pdfUrl) {
+      setShowPdf(true);
+      return;
+    }
+    setPdfLoading(true);
+    setPdfError(false);
+    try {
+      const res = await fetch("/api/v1/templates/" + analyzeMeta.templateId + "/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: analyzeMeta.editableContents, variant: "filled" }),
+      });
+      if (!res.ok) throw new Error("PDF preview failed (" + res.status + ")");
+      const blob = await res.blob();
+      setPdfUrl(URL.createObjectURL(blob));
+      setShowPdf(true);
+    } catch {
+      setPdfError(true);
+    } finally {
+      setPdfLoading(false);
+    }
   };
 
   function updateEditableContents(path: (string | number)[], value: string) {
@@ -322,7 +368,7 @@ export function ImportSyllabusDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {!previewId || !reviewStage ? (
+        {reviewStage && analyzeMeta ? (
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Template (latest first)</Label>
@@ -491,8 +537,14 @@ export function ImportSyllabusDialog({
             <DialogFooter className="flex gap-2 sm:justify-between">
               <Button
                 variant="outline"
-                onClick={() => setShowPdf((s) => !s)}
-                disabled={isCommitting}
+                onClick={() => {
+                  if (showPdf) {
+                    setShowPdf(false);
+                    return;
+                  }
+                  void generatePdfPreviewFromTemplate();
+                }}
+                disabled={isCommitting || pdfLoading}
                 className="gap-2"
               >
                 <Eye className="h-4 w-4" /> {showPdf ? "Hide PDF" : "Preview PDF"}
