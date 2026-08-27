@@ -331,7 +331,7 @@ export function ReviseFromRepositoryDialog({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="px-6 py-3.5 border-t shrink-0 bg-background flex items-center justify-between sm:justify-between">
+        <DialogFooter className="m-0! px-6 py-3.5 border-t shrink-0 bg-muted/20 flex flex-row items-center justify-end gap-2 sm:justify-end">
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel
           </Button>
