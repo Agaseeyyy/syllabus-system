@@ -52,7 +52,9 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   const results = [];
   for (const sourceType of sourceTypes) {
     try {
-      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 180_000 : 600_000;
+      // Koha's catalog is large (45k+ items) and each new book may need an
+      // extra MARC detail fetch — give it 15 min; the others keep 10.
+      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 900_000 : 600_000;
       const result = await Promise.race([
         (async () => {
           if (sourceType === SOURCE_TYPES.OPEN_ALEX) {

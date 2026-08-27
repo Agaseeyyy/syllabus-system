@@ -43,4 +43,27 @@ export const auth = betterAuth({
       },
     },
   },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (session) => {
+          try {
+            await prisma.auditLog.create({
+              data: {
+                actorId: session.userId,
+                action: "LOGIN",
+                entityType: "session",
+                entityId: session.id ?? null,
+                ip: session.ipAddress ?? null,
+                metadata: { userAgent: session.userAgent ?? null },
+              },
+            });
+          } catch (err) {
+            console.error("[audit] login audit failed:", err?.message);
+          }
+          return { data: session };
+        },
+      },
+    },
+  },
 });

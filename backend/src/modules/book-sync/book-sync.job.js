@@ -1,6 +1,5 @@
-const cron = require("node-cron");
 const { runBookSync } = require("./bookSync.service");
-const { SOURCE_TYPES } = require("./utils/constants");
+const { bootSchedule } = require("./sync-config.service");
 
 let inFlight = null;
 
@@ -12,6 +11,7 @@ async function runNightlySync() {
 
   inFlight = (async () => {
     try {
+      const { SOURCE_TYPES } = require("./utils/constants");
       const sourceTypes = [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN];
       if (process.env.OFFICIAL_LIBRARY_URL) {
         sourceTypes.push(SOURCE_TYPES.CSPC_LIBRARY);
@@ -25,30 +25,13 @@ async function runNightlySync() {
   return inFlight;
 }
 
+/**
+ * Boot hook — registers the DB-driven schedule (env ENABLE_BOOK_SYNC as
+ * bootstrap default). Kept for backward compatibility with app.js.
+ */
 function startBookSyncJob() {
-  if (process.env.ENABLE_BOOK_SYNC !== "true") {
-    console.log(
-      "[book-sync] ENABLE_BOOK_SYNC is not 'true'; nightly job not registered",
-    );
-    return null;
-  }
-
-  const task = cron.schedule(
-    "0 3 * * *",
-    async () => {
-      console.log("[book-sync] nightly tick started");
-      try {
-        await runNightlySync();
-        console.log("[book-sync] nightly tick completed");
-      } catch (err) {
-        console.error("[book-sync] nightly tick failed:", err?.message);
-      }
-    },
-    { timezone: "Asia/Manila" },
-  );
-
-  console.log("[book-sync] nightly job scheduled at 0 3 * * * (Asia/Manila)");
-  return task;
+  bootSchedule().catch((err) => console.error("[book-sync] boot schedule failed:", err?.message));
+  return null;
 }
 
 module.exports = {

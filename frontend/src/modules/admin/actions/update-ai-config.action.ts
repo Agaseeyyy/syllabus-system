@@ -1,0 +1,44 @@
+"use server";
+
+import { headers } from "next/headers";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import type { AiPublicConfig } from "@/modules/admin/data/get-ai-config";
+
+export type UpdateAiConfigInput = {
+  provider?: string;
+  model?: string;
+  baseUrl?: string;
+  apiKey?: string | null;
+};
+
+export type UpdateAiConfigResult =
+  | { ok: true; data: AiPublicConfig }
+  | { ok: false; error: string };
+
+export async function updateAiConfig(input: UpdateAiConfigInput): Promise<UpdateAiConfigResult> {
+  const user = await requireUser();
+  if (user.user.role !== "ADMIN") {
+    return { ok: false, error: "Only admins can change AI config" };
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify(input),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.error || `Failed to save AI config (${res.status})` };
+    }
+
+    return { ok: true, data: json.data };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
