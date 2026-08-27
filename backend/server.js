@@ -18,10 +18,13 @@ const host = process.env.HOST || "dual";
 const start = (h) =>
   app.listen(port, h, () => console.log(`Backend running on ${h}:${port}`));
 
-if (host === "dual") {
-  start("0.0.0.0");
-  start("::1");
-} else {
-  start(host);
-}
+(async () => {
+  try { await require("./src/modules/admin/ai-config.service").syncEnvFromDb(); } catch (e) { console.warn("[ai-config] syncEnvFromDb failed", e?.message); }
+  if (host === "dual") {
+    start("0.0.0.0");
+    start("::1");
+  } else {
+    start(host);
+  }
+})();
 
