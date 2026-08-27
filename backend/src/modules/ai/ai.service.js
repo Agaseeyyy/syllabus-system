@@ -334,6 +334,11 @@ function formatReferenceBooks(books) {
  * 4. Call LLM through queue + retry
  * 5. Validate, pick section if needed, return
  */
+function isEmptyRow(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return true;
+  return Object.values(row).every((v) => v == null || (typeof v === "string" && v.trim() === ""));
+}
+
 // WHY: pin row counts to instructor's PO selection — creation-aware anchoring so matrix matches selected POs.
 function deriveCreationAnchors(structure, lockedFields, contents, selectedProgramOutcomes = []) {
   const resolvedLockedFields = { ...(lockedFields ?? {}) };
@@ -343,11 +348,13 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   let pinnedAny = false;
   for (const loop of structure?.loops ?? []) {
     if (!isStructuralAnchorBasedLoop(loop)) {
-      const existingRows = Array.isArray(contents?.[loop.name]) ? contents[loop.name].length : 0;
-      if (existingRows > 0) {
-        expectedLoopRowCounts[loop.name] = existingRows;
-        pinnedAny = true;
-      }
+      const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
+      if (rows.length === 0) continue;
+      // Placeholder single empty row (fresh draft with 1 empty week) must NOT pin to 1 —
+      // fall through so getLoopArrayBounds uses template rowSpan/minRows (11, 18, etc.).
+      if (rows.length === 1 && isEmptyRow(rows[0])) continue;
+      expectedLoopRowCounts[loop.name] = rows.length;
+      pinnedAny = true;
       continue;
     }
     const anchorField = findStructuralAnchorField(loop) || (loop.fields ?? []).find((f) => f?.name);
@@ -359,11 +366,15 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
       continue;
     }
     const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
+    if (rows.length === 0) continue;
+    if (rows.length === 1 && isEmptyRow(rows[0])) continue;
     const usable = rows.filter((r) => typeof r?.[anchorField.name] === "string" && r[anchorField.name].trim());
     if (usable.length > 0) {
       expectedLoopRowCounts[loop.name] = usable.length;
       pinnedAny = true;
-    } else if (rows.length > 0) {
+    } else {
+      const hasAnyContent = rows.some((r) => !isEmptyRow(r));
+      if (!hasAnyContent) continue;
       expectedLoopRowCounts[loop.name] = rows.length;
       pinnedAny = true;
     }
