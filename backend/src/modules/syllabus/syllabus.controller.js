@@ -292,6 +292,20 @@ async function importSyllabusCommit(req, res, next) {
   }
 }
 
+async function importPreviewPdf(req, res, next) {
+  try {
+    const { buffer, filename } = await syllabusImportService.previewImportedContentsPdf({
+      templateId: req.body?.templateId,
+      contents: req.body?.contents,
+    });
+    res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
+    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    res.end(buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
 const importSyllabus = importSyllabusDraft;
 
 module.exports = {
@@ -312,5 +326,6 @@ module.exports = {
   returnForRevision,
   importSyllabusDraft,
   importSyllabusCommit,
+  importPreviewPdf,
   importSyllabus,
 };

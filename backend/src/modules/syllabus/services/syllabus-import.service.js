@@ -6,6 +6,11 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const settingsService = require("../../settings/settings.service");
 const { getVercelModel } = require("../../ai/llm/client");
+const templateService = require("../../templates/template.service");
+const {
+  normalizeCurriculumPoCoContents,
+} = require("../../templates/structure/rendering");
+const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
   initializeSyllabusContent,
   prefillSelectedProgramOutcomesInContents,
@@ -155,6 +160,7 @@ async function mapImportedTextToContents({ rawText, structure }) {
 
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
 
+  let mappingFailed = false;
   try {
     const { generateText } = require("ai");
     const model = getVercelModel();
@@ -173,18 +179,19 @@ async function mapImportedTextToContents({ rawText, structure }) {
       text = result.text || "{}";
     } catch (e) {
       console.warn("[import] LLM mapping failed or timed out, fallback to raw:", e.message);
+      mappingFailed = true;
       text = "{}";
     }
     const parsed = parseJsonRobust(text);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { contents: sanitizeMapped({}, structure), unmapped: [] };
+      return { contents: sanitizeMapped({}, structure), unmapped: [], mappingPartial: mappingFailed };
     }
     const unmapped = normalizeUnmapped(parsed._unmapped);
     const cleanParsed = { ...parsed };
     delete cleanParsed._unmapped;
-    return { contents: sanitizeMapped(cleanParsed, structure), unmapped };
+    return { contents: sanitizeMapped(cleanParsed, structure), unmapped, mappingPartial: mappingFailed };
   } catch (_) {
-    return { contents: sanitizeMapped({}, structure), unmapped: [] };
+    return { contents: sanitizeMapped({}, structure), unmapped: [], mappingPartial: true };
   }
 }
 
@@ -335,7 +342,7 @@ async function analyzeImportedFile({ file, body, user }) {
     if (!courseId || !curriculumId) throw new AppError("Could not auto-detect course/curriculum. Please select them.", 400);
 
     // --- LLM mapping via extracted helper ---
-    const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
+    const { contents: sanitized, unmapped, mappingPartial } = await mapImportedTextToContents({ rawText: extracted, structure });
 
     // --- build analyzed contents (no DB writes yet) ---
     let base = initializeSyllabusContent(structure);
@@ -352,6 +359,7 @@ async function analyzeImportedFile({ file, body, user }) {
       contents: base,
       unmapped,
       stats,
+      mappingPartial: Boolean(mappingPartial),
     };
   } finally {
     if (tmpPath) {
@@ -477,8 +485,31 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
   return syllabus;
 }
 
+/**
+ * Pre-commit PDF preview for the import review screen. No syllabus row exists yet,
+ * so render straight from the template + client-provided contents.
+ */
+async function previewImportedContentsPdf({ templateId, contents }) {
+  if (!templateId || typeof templateId !== "string") throw new AppError("templateId is required", 400);
+  if (!contents || typeof contents !== "object" || Array.isArray(contents)) {
+    throw new AppError("contents object is required", 400);
+  }
+  const template = await prisma.template.findFirst({ where: { id: templateId }, select: { structure: true, name: true } });
+  if (!template) throw new AppError("Template not found", 404);
+
+  const { buffer } = await templateService.generateTemplateDocument(
+    templateId,
+    normalizeCurriculumPoCoContents(contents, template.structure),
+  );
+  return {
+    buffer: await convertDocxBufferToPdf(buffer),
+    filename: `${template.name.replace(/\s+/g, "_")}-import-preview.pdf`,
+  };
+}
+
 module.exports = {
   analyzeImportedFile,
   createImportedDraftFromContents,
+  previewImportedContentsPdf,
   mapImportedTextToContents,
 };

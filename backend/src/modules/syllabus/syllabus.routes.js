@@ -44,6 +44,11 @@ router
   .route("/import/commit")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.importSyllabusCommit);
 
+// Pre-commit PDF preview for the import review screen (JSON body, no multer)
+router
+  .route("/import/preview-pdf")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.importPreviewPdf);
+
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listSyllabus)
