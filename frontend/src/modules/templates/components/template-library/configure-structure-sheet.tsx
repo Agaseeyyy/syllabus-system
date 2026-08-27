@@ -316,7 +316,9 @@ export function ConfigureStructureSheet({
           "flex flex-col h-full p-0 gap-0 transition-all duration-300",
           isFullscreen
             ? "w-screen! max-w-full! sm:max-w-full! h-screen! inset-0 rounded-none border-none"
-            : "w-full! sm:max-w-[95vw]! xl:max-w-[92vw]! 2xl:max-w-[90vw]!",
+            : isPreviewOpen
+            ? "w-full! sm:max-w-[95vw]! xl:max-w-[92vw]!"
+            : "w-full! sm:max-w-5xl!",
         )}
       >
         <form
