@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight, PlusIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight, PlusIcon, Share2 } from "lucide-react";
+import { toast } from "sonner";
 
 import type { InstructorCourse } from "@/modules/courses/types";
 import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
@@ -13,6 +15,13 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/status-badge";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/shared/components/ui/context-menu";
 import { cn } from "@/shared/utils/utils";
 
 const statusVariantMap: Record<string, "Draft" | "Pending Review" | "Revision Needed" | "Approved"> = {
@@ -58,6 +67,7 @@ export function InstructorCoursesView({
   instructors = [],
   currentAcademicYear,
 }: Props) {
+  const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
 
   if (courses.length === 0) {
@@ -178,13 +188,21 @@ export function InstructorCoursesView({
         const status = syllabus?.status ?? "NONE";
         const isDraft = status === "DRAFT" || status === "REVISION";
 
-        return (
+        const targetHref = syllabus
+          ? `/instructors/syllabi-list/${syllabus.id}`
+          : createHref;
+
+        const cardContent = (
           <Card
-            key={key}
             className={cn(
-              "relative overflow-hidden group/card bg-card/40 border transition-all duration-300 flex flex-col justify-between",
-              "hover:-translate-y-1 hover:border-primary/20 hover:shadow-md hover:bg-card/60"
+              "relative overflow-hidden group/card bg-card/40 border transition-all duration-300 flex flex-col justify-between cursor-pointer select-none",
+              "hover:-translate-y-1 hover:border-primary/30 hover:shadow-md hover:bg-card/70"
             )}
+            onClick={(e) => {
+              const target = e.target as HTMLElement;
+              if (target.closest("button, a, [data-prevent-card-click]")) return;
+              router.push(targetHref);
+            }}
           >
             <CardContent className="p-5 flex flex-col gap-4 justify-between h-full">
               {/* Monospace Code Tag & Units Badge */}
@@ -235,42 +253,93 @@ export function InstructorCoursesView({
                     type="button"
                     size="sm"
                     variant={isDraft ? "default" : "outline"}
-                    className="w-full text-xs gap-1.5 group-hover/card:border-primary/20 transition-all duration-300"
-                    asChild
+                    className="w-full text-xs gap-1.5 group-hover/card:border-primary/20 transition-all duration-300 pointer-events-none"
+                    tabIndex={-1}
                   >
-                    <Link href={`/instructors/syllabi-list/${syllabus.id}`}>
-                      {isDraft ? (
-                        <>
-                          <Pencil className="size-3.5" />
-                          <span>Continue Draft</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="size-3.5" />
-                          <span>View Syllabus</span>
-                        </>
-                      )}
-                      <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
-                    </Link>
+                    {isDraft ? (
+                      <>
+                        <Pencil className="size-3.5" />
+                        <span>Continue Draft</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="size-3.5" />
+                        <span>View Syllabus</span>
+                      </>
+                    )}
+                    <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
                   </Button>
                 ) : (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="w-full text-xs gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300"
-                    asChild
+                    className="w-full text-xs gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 pointer-events-none"
+                    tabIndex={-1}
                   >
-                    <Link href={createHref}>
-                      <FilePlus2 className="size-3.5" />
-                      <span>Create Syllabus</span>
-                      <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
-                    </Link>
+                    <FilePlus2 className="size-3.5" />
+                    <span>Create Syllabus</span>
+                    <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
                   </Button>
                 )}
               </div>
             </CardContent>
           </Card>
+        );
+
+        return (
+          <ContextMenu key={key}>
+            <ContextMenuTrigger asChild>
+              {cardContent}
+            </ContextMenuTrigger>
+            <ContextMenuContent className="w-48">
+              {syllabus ? (
+                <>
+                  <ContextMenuItem onClick={() => router.push(`/instructors/syllabi-list/${syllabus.id}`)}>
+                    {isDraft ? <Pencil className="size-3.5" /> : <Eye className="size-3.5" />}
+                    <span>{isDraft ? "Continue Draft" : "View Syllabus"}</span>
+                  </ContextMenuItem>
+                  {syllabus.status === "APPROVED" && (
+                    <ContextMenuItem
+                      onClick={async () => {
+                        try {
+                          const res = await fetch(`/api/v1/syllabus/${syllabus.id}/public-share`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ isPublic: true }),
+                          });
+                          if (res.ok) {
+                            const data = await res.json();
+                            const token = data.resources?.publicShareToken;
+                            if (token) {
+                              const url = `${window.location.origin}/public/syllabus/${token}`;
+                              await navigator.clipboard.writeText(url);
+                              toast.success("Public share link copied to clipboard!");
+                            }
+                          }
+                        } catch {
+                          toast.error("Failed to copy public link");
+                        }
+                      }}
+                    >
+                      <Share2 className="size-3.5" />
+                      <span>Copy Public Link</span>
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuSeparator />
+                  <ContextMenuItem onClick={() => router.push(createHref)}>
+                    <FilePlus2 className="size-3.5" />
+                    <span>Create New Version</span>
+                  </ContextMenuItem>
+                </>
+              ) : (
+                <ContextMenuItem onClick={() => router.push(createHref)}>
+                  <FilePlus2 className="size-3.5" />
+                  <span>Create Syllabus</span>
+                </ContextMenuItem>
+              )}
+            </ContextMenuContent>
+          </ContextMenu>
         );
       })}
       </div>

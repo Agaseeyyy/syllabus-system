@@ -3,7 +3,8 @@
 import { useMemo, useState, useActionState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, Eye, Pencil, Share2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -11,6 +12,12 @@ import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { deleteSyllabus } from "@/modules/syllabus/actions/delete-syllabus.action";
 import { addToRepository } from "@/modules/syllabus/actions/add-to-repository.action";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
+import { toUiSyllabusStatus } from "@/shared/utils/utils";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
 import { useSyllabiColumns } from "@/modules/syllabus/hooks/use-syllabi-columns";
@@ -162,6 +169,76 @@ export function SyllabiDataTable({
             }
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
+            onRowClick={(row) => {
+              router.push(`/instructors/syllabi-list/${row.original.id}`);
+            }}
+            renderRowContextMenu={(row) => {
+              const item = row.original;
+              const uiStatus = toUiSyllabusStatus(item.status);
+              const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
+              const primaryLabel =
+                uiStatus === "Draft"
+                  ? "Edit"
+                  : uiStatus === "Revision Needed"
+                    ? "Revise"
+                    : "View";
+              const PrimaryIcon = editable ? Pencil : Eye;
+
+              return (
+                <ContextMenuContent className="w-48">
+                  <ContextMenuItem
+                    onClick={() =>
+                      router.push(`/instructors/syllabi-list/${item.id}`)
+                    }
+                  >
+                    <PrimaryIcon className="size-3.5" />
+                    <span>{primaryLabel}</span>
+                  </ContextMenuItem>
+                  {item.status === "APPROVED" && (
+                    <ContextMenuItem
+                      onClick={async () => {
+                        try {
+                          const res = await fetch(
+                            `/api/v1/syllabus/${item.id}/public-share`,
+                            {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ isPublic: true }),
+                            },
+                          );
+                          if (res.ok) {
+                            const data = await res.json();
+                            const token = data.resources?.publicShareToken;
+                            if (token) {
+                              const url = `${window.location.origin}/public/syllabus/${token}`;
+                              await navigator.clipboard.writeText(url);
+                              toast.success("Public share link copied to clipboard!");
+                            }
+                          }
+                        } catch {
+                          toast.error("Failed to copy public link");
+                        }
+                      }}
+                    >
+                      <Share2 className="size-3.5" />
+                      <span>Copy Public Link</span>
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuItem onClick={() => handleArchiveClick(item.id)}>
+                    <ArchiveIcon className="size-3.5" />
+                    <span>Add to Repository</span>
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant="destructive"
+                    onClick={() => handleDeleteClick(item.id)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Delete</span>
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              );
+            }}
           />
         </DataTableCard>
       </div>

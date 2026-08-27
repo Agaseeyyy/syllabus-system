@@ -7,6 +7,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   type RowSelectionState,
+  type Row,
   useReactTable,
   type ColumnDef,
   type ColumnFiltersState,
@@ -51,6 +52,10 @@ export interface DataTableProps<TData> {
   onRowSelectionChange?: React.Dispatch<
     React.SetStateAction<RowSelectionState>
   >;
+  /** Left-click handler on row (ignored if clicking interactive children) */
+  onRowClick?: (row: Row<TData>, event: React.MouseEvent) => void;
+  /** Right-click context menu content renderer for each row */
+  renderRowContextMenu?: (row: Row<TData>) => React.ReactNode;
 }
 
 export function DataTable<TData>({
@@ -65,6 +70,8 @@ export function DataTable<TData>({
   animateRows = false,
   rowSelection: controlledRowSelection,
   onRowSelectionChange,
+  onRowClick,
+  renderRowContextMenu,
 }: DataTableProps<TData>) {
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({});
@@ -158,12 +165,16 @@ export function DataTable<TData>({
                 rows={tableRows}
                 emptyLabel={emptyLabel}
                 columnCount={columns.length}
+                onRowClick={onRowClick}
+                renderRowContextMenu={renderRowContextMenu}
               />
             ) : (
               <DataTablePlainRows
                 rows={tableRows}
                 emptyLabel={emptyLabel}
                 columnCount={columns.length}
+                onRowClick={onRowClick}
+                renderRowContextMenu={renderRowContextMenu}
               />
             )}
           </TableBody>

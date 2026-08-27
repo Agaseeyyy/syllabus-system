@@ -16,6 +16,12 @@ import {
   createTemplateColumns,
   type TemplateColumnMode,
 } from "@/modules/templates/hooks/use-template-columns";
+import { FileText, Eye, Sliders, Upload, Trash2 } from "lucide-react";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
 import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 
@@ -189,6 +195,74 @@ export function TemplateDataTable({
           paginationLabel={(start, end, total) =>
             `Showing ${start}-${end} of ${total} templates`
           }
+          onRowClick={(row) => {
+            if (mode === "use" && useHref) {
+              router.push(useHref.replace("{id}", row.original.id));
+            } else {
+              selectTemplate(row.original);
+              setDetailOpen(true);
+            }
+          }}
+          renderRowContextMenu={(row) => {
+            if (mode === "use") {
+              return (
+                <ContextMenuContent className="w-44">
+                  <ContextMenuItem
+                    onClick={() => {
+                      if (useHref) {
+                        router.push(useHref.replace("{id}", row.original.id));
+                      }
+                    }}
+                  >
+                    <FileText className="size-3.5" />
+                    <span>Use Template</span>
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              );
+            }
+            return (
+              <ContextMenuContent className="w-44">
+                <ContextMenuItem
+                  onClick={() => {
+                    selectTemplate(row.original);
+                    setDetailOpen(true);
+                  }}
+                >
+                  <Eye className="size-3.5" />
+                  <span>View Details</span>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={() => {
+                    selectTemplate(row.original);
+                    setConfigOpen(true);
+                  }}
+                >
+                  <Sliders className="size-3.5" />
+                  <span>Configure</span>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={() => {
+                    setTemplateForReplace(row.original);
+                    setReplaceOpen(true);
+                  }}
+                >
+                  <Upload className="size-3.5" />
+                  <span>Replace</span>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant="destructive"
+                  onClick={() => {
+                    setSelectedTemplate(row.original);
+                    setDeleteOpen(true);
+                  }}
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>Delete</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            );
+          }}
         />
       </DataTableCard>
 
