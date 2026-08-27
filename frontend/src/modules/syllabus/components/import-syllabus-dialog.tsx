@@ -141,8 +141,8 @@ export function ImportSyllabusDialog({
       return;
     }
     if (!templateId) {
-      toast.error("Select a template (latest first)");
-      setError("Select a template (latest first)");
+      toast.error("Select a template");
+      setError("Select a template");
       return;
     }
     const cid = courseId || initialCourseId || "";
@@ -242,7 +242,7 @@ export function ImportSyllabusDialog({
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>Template (latest first)</Label>
+            <Label>Template</Label>
             <Select value={templateId} onValueChange={setTemplateId}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder={templatesLoading ? "Loading templates..." : "Select template"} />
