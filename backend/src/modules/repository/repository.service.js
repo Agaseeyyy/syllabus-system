@@ -3,6 +3,12 @@ const { prisma } = require("../../shared/lib/db");
 const templateService = require("../templates/template.service");
 const syllabusService = require("../syllabus/syllabus.service");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
+const {
+  fillEmptyWithPlaceholders,
+} = require("../templates/utils/build-placeholder-contents");
+const {
+  normalizeCurriculumPoCoContents,
+} = require("../templates/structure/rendering");
 
 const REPOSITORY_SELECT = {
   id: true,
@@ -88,14 +94,29 @@ async function previewRepositoryById(id) {
     select: {
       ...REPOSITORY_SELECT,
       templateId: true,
+      template: {
+        select: {
+          structure: true,
+        },
+      },
       contents: true,
     },
   });
 
   if (!repository) throw new AppError("Syllabus not found in repository", 404);
+
+  const effectiveContents = fillEmptyWithPlaceholders(
+    repository.contents ?? {},
+    repository.template?.structure,
+  );
+
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    repository.contents,
+    normalizeCurriculumPoCoContents(
+      effectiveContents,
+      repository.template?.structure,
+    ),
+    { usePlaceholders: true },
   );
 
   return {
@@ -114,15 +135,29 @@ async function exportRepository({ format, id }) {
     where: { id },
     select: {
       templateId: true,
+      template: {
+        select: {
+          structure: true,
+        },
+      },
       contents: true,
     },
   });
 
   if (!repository) throw new AppError("Syllabus not found in repository", 404);
 
+  const effectiveContents = fillEmptyWithPlaceholders(
+    repository.contents ?? {},
+    repository.template?.structure,
+  );
+
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    repository.contents,
+    normalizeCurriculumPoCoContents(
+      effectiveContents,
+      repository.template?.structure,
+    ),
+    { usePlaceholders: true },
   );
 
   if (format === "pdf") {
