@@ -36,7 +36,7 @@ router.get("/overview", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// audit logs
+// audit logs - frontend expects { logs, pagination }
 router.get("/audit-logs", async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -46,9 +46,9 @@ router.get("/audit-logs", async (req, res, next) => {
     if (req.query.entityType) where.entityType = req.query.entityType;
     const [total, logs] = await Promise.all([
       prisma.auditLog.count({ where }),
-      prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize, include: { actor: { select: { name: true, email: true } } } }),
+      prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize, include: { actor: { select: { id: true, name: true, email: true, role: true } } } }),
     ]);
-    res.json({ ok: true, data: logs, pagination: { page, pageSize, total, totalPages: Math.ceil(total/pageSize) } });
+    res.json({ logs, pagination: { page, pageSize, total, totalPages: Math.ceil(total/pageSize) } });
   } catch (err) { next(err); }
 });
 
@@ -56,17 +56,27 @@ router.get("/activity-logs", async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const pageSize = Math.min(100, Number(req.query.pageSize) || 20);
-    const logs = await prisma.activityLog.findMany({ orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize }).catch(() => []);
-    const total = await prisma.activityLog.count().catch(() => 0);
-    res.json({ ok: true, data: logs, pagination: { page, pageSize, total, totalPages: Math.ceil(total/pageSize) } });
+    // ActivityLogs model is plural in schema
+    const [total, logs] = await Promise.all([
+      prisma.activityLogs.count().catch(() => 0),
+      prisma.activityLogs.findMany({ orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize, include: { actor: { select: { id: true, name: true, email: true, role: true } }, syllabus: { select: { id: true, title: true, status: true } } } }).catch(() => []),
+    ]);
+    res.json({ logs, pagination: { page, pageSize, total, totalPages: Math.ceil(total/pageSize) } });
   } catch (err) { next(err); }
 });
 
 router.get("/audit-facets", async (req, res, next) => {
   try {
-    const actions = await prisma.auditLog.findMany({ distinct: ["action"], select: { action: true } }).catch(() => []);
-    const entityTypes = await prisma.auditLog.findMany({ distinct: ["entityType"], select: { entityType: true } }).catch(() => []);
-    res.json({ ok: true, data: { actions: actions.map(a=>a.action), entityTypes: entityTypes.map(e=>e.entityType) } });
+    const [actionsRaw, entityTypesRaw, activityActionsRaw] = await Promise.all([
+      prisma.auditLog.groupBy({ by: ["action"], _count: true }).catch(() => []),
+      prisma.auditLog.groupBy({ by: ["entityType"], _count: true }).catch(() => []),
+      prisma.activityLogs.groupBy({ by: ["action"], _count: true }).catch(() => []),
+    ]);
+    res.json({ data: {
+      actions: actionsRaw.map(r => ({ value: r.action, count: r._count })),
+      entityTypes: entityTypesRaw.map(r => ({ value: r.entityType, count: r._count })),
+      activityActions: activityActionsRaw.map(r => ({ value: r.action, count: r._count })),
+    }});
   } catch (err) { next(err); }
 });
 
@@ -92,8 +102,14 @@ router.get("/book-sync/jobs", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 router.get("/book-sync/logs", async (req, res) => {
-  // return recent server logs stub - frontend polls this, empty is fine
-  res.json({ ok: true, data: [] });
+  try {
+    const { getLogs } = require("../../shared/lib/log-buffer");
+    const limit = Math.min(500, Number(req.query.limit) || 200);
+    const logs = getLogs(limit);
+    res.json({ ok: true, data: logs });
+  } catch {
+    res.json({ ok: true, data: [] });
+  }
 });
 router.post("/book-sync/trigger", async (req, res, next) => {
   try {
