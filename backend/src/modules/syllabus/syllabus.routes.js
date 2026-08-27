@@ -39,6 +39,11 @@ router
     syllabusController.importSyllabus,
   );
 
+// Commit must be declared BEFORE "/:id" so "commit" is not treated as an id
+router
+  .route("/import/commit")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.importSyllabusCommit);
+
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listSyllabus)

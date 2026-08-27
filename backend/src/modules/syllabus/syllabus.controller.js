@@ -266,9 +266,21 @@ async function returnForRevision(req, res, next) {
 
 async function importSyllabusDraft(req, res, next) {
   try {
-    const syllabus = await syllabusImportService.importSyllabusDraft({
+    const analysis = await syllabusImportService.analyzeImportedFile({
       file: req.file,
       body: req.body,
+      user: req.user,
+    });
+    res.json({ ok: true, resources: analysis });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function importSyllabusCommit(req, res, next) {
+  try {
+    const syllabus = await syllabusImportService.createImportedDraftFromContents({
+      ...req.body,
       user: req.user,
     });
     res.json({
@@ -299,5 +311,6 @@ module.exports = {
   checkSyllabus,
   returnForRevision,
   importSyllabusDraft,
+  importSyllabusCommit,
   importSyllabus,
 };

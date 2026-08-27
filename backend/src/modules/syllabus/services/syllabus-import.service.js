@@ -110,17 +110,31 @@ function sanitizeMapped(parsed, structure) {
 }
 
 /**
- * Generic LLM mapper: rawText + structure -> { varName: string, loopName: row[] }
+ * Normalize the LLM-provided `_unmapped` array into [{heading, excerpt}], capped at 15 items.
+ */
+function normalizeUnmapped(rawUnmapped) {
+  if (!Array.isArray(rawUnmapped)) return [];
+  return rawUnmapped
+    .slice(0, 15)
+    .map((item) => ({
+      heading: item && typeof item === "object" && item.heading != null ? String(item.heading).slice(0, 500) : "",
+      excerpt: item && typeof item === "object" && item.excerpt != null ? String(item.excerpt).slice(0, 2000) : "",
+    }))
+    .filter((item) => item.heading.trim() !== "" || item.excerpt.trim() !== "");
+}
+
+/**
+ * Generic LLM mapper: rawText + structure -> { contents: { varName: string, loopName: row[] }, unmapped: [{heading, excerpt}] }
  * No hardcoded section names - purely driven by structure.
  */
 async function mapImportedTextToContents({ rawText, structure }) {
-  if (!structure || typeof structure !== "object") return {};
+  if (!structure || typeof structure !== "object") return { contents: {}, unmapped: [] };
   const truncated = String(rawText || "").slice(0, 30000);
   if (!truncated.trim()) {
     const empty = {};
     for (const v of structure.variables || []) empty[v.name] = "";
     for (const l of structure.loops || []) empty[l.name] = [];
-    return empty;
+    return { contents: empty, unmapped: [] };
   }
 
   const variables = (structure.variables || []).map((v) => ({ name: v.name, label: v.label || v.name }));
@@ -132,9 +146,11 @@ async function mapImportedTextToContents({ rawText, structure }) {
 
   const systemPrompt =
     "You are a syllabus import assistant. Map the extracted syllabus text onto the template structure.\n" +
-    "Return ONLY valid JSON object: { \"<variableName>\": \"string value\", \"<loopName>\": [ { \"<fieldName>\": \"string\" }, ... ] }.\n" +
+    'Return ONLY valid JSON object: { "<variableName>": "string value", "<loopName>": [ { "<fieldName>": "string" }, ... ], "_unmapped": [ { "heading": "section heading or title", "excerpt": "short excerpt of the content" }, ... ] }.\n' +
     "Keep only names from the structure. For variables, extract relevant section text or leave \"\" if not found.\n" +
-    "For loops, extract rows found in text, map fields; if no rows found leave empty array. Do not add extra keys.\n" +
+    "For loops, extract rows found in text, map fields; if no rows found leave empty array.\n" +
+    'For "_unmapped", list up to 15 document blocks/headings (e.g. replaced tables, extra sections) whose content did NOT fit any variable or loop field above. If everything mapped onto the structure, use an empty array []. Each item needs a short "heading" and a brief "excerpt" of the skipped content.\n' +
+    "Do not add extra keys other than those described. Do not include \"_unmapped\" keys inside loop rows.\n" +
     "Keep values concise but complete (preserve paragraphs). Truncate each string to ~2000 chars.";
 
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
@@ -160,11 +176,34 @@ async function mapImportedTextToContents({ rawText, structure }) {
       text = "{}";
     }
     const parsed = parseJsonRobust(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return sanitizeMapped({}, structure);
-    return sanitizeMapped(parsed, structure);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { contents: sanitizeMapped({}, structure), unmapped: [] };
+    }
+    const unmapped = normalizeUnmapped(parsed._unmapped);
+    const cleanParsed = { ...parsed };
+    delete cleanParsed._unmapped;
+    return { contents: sanitizeMapped(cleanParsed, structure), unmapped };
   } catch (_) {
-    return sanitizeMapped({}, structure);
+    return { contents: sanitizeMapped({}, structure), unmapped: [] };
   }
+}
+
+/**
+ * Compute import stats by diffing mapped contents against the template structure.
+ * No hardcoded section names - driven purely by structure definitions.
+ */
+function computeImportStats(structure, contents) {
+  const safeContents = contents && typeof contents === "object" ? contents : {};
+  const variables = structure.variables || [];
+  const loops = structure.loops || [];
+  const fields = variables.length;
+  const matched = variables.filter((v) => String(safeContents[v.name] ?? "").trim() !== "").length;
+  const tables = loops.length;
+  const rows = loops.reduce((sum, l) => {
+    const arr = safeContents[l.name];
+    return sum + (Array.isArray(arr) ? arr.length : 0);
+  }, 0);
+  return { fields, matched, tables, rows };
 }
 
 function applyStoredDefaultsToContents(contents, structure, lockedFields) {
@@ -178,7 +217,12 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   return next;
 }
 
-async function importSyllabusDraft({ file, body, user }) {
+/**
+ * Phase 1 of import: extract text, auto-detect course/curriculum, LLM-map onto the
+ * template structure. Performs NO database writes. Returns the analysis result that
+ * the client reviews before committing.
+ */
+async function analyzeImportedFile({ file, body, user }) {
   if (!file) throw new AppError("File is required (field 'file')", 400);
   const originalname = file.originalname || "upload";
   const ext = path.extname(originalname).toLowerCase();
@@ -248,7 +292,7 @@ async function importSyllabusDraft({ file, body, user }) {
         } catch (_) {}
       }
       if (!courseId && detectedCourse) courseId = detectedCourse.id;
-      if (!courseId) {
+      if (!courseId && user && user.id) {
         try {
           const assigned = await prisma.curriculumCourse.findFirst({
             where: { instructors: { some: { id: user.id } } },
@@ -291,108 +335,24 @@ async function importSyllabusDraft({ file, body, user }) {
     if (!courseId || !curriculumId) throw new AppError("Could not auto-detect course/curriculum. Please select them.", 400);
 
     // --- LLM mapping via extracted helper ---
-    const sanitized = await mapImportedTextToContents({ rawText: extracted, structure });
+    const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
 
-    // --- build contents ---
+    // --- build analyzed contents (no DB writes yet) ---
     let base = initializeSyllabusContent(structure);
     for (const [k, v] of Object.entries(sanitized)) base[k] = v;
+    delete base._unmapped;
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
-    const course = await prisma.courses.findUnique({ where: { id: courseId }, select: { courseCode: true, title: true, units: true } });
-    if (!course) throw new AppError("Course not found", 404);
-    const curriculumCourse = await prisma.curriculumCourse.findUnique({
-      where: { curriculumId_courseId: { curriculumId, courseId } },
-      select: {
-        semester: true,
-        yearLevel: true,
-        courseDescription: true,
-        prerequisites: true,
-        instructors: { select: { id: true, name: true, email: true, title: true } },
-        curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
-      },
-    });
+    const stats = computeImportStats(structure, base);
 
-    const settings = await settingsService.get();
-    const academicYear = body.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
-
-    const existing = await prisma.syllabus.findUnique({ where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } } });
-    if (existing) throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
-
-    const semester = body.semester || curriculumCourse?.semester || "1st Semester";
-    const yearLevel = Number(body.yearLevel) || curriculumCourse?.yearLevel?.[0] || 1;
-
-    // instruction passthrough (optional, not stored but available for future AI refinement)
-    // keep body.instruction validated as optional string
-    if (body.instruction && typeof body.instruction !== "string") {
-      // no-op, ignore invalid type
-    }
-
-    let resolvedPOs = body.selectedProgramOutcomes || [];
-    // allow JSON string input
-    if (typeof resolvedPOs === "string") {
-      try {
-        resolvedPOs = JSON.parse(resolvedPOs);
-      } catch (_) {
-        resolvedPOs = [];
-      }
-    }
-    try {
-      const { findProgramOutcomesInLockedFields } = require("../../templates/utils/parse-program-outcomes");
-      const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
-      const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
-      const selectedOrder = (resolvedPOs || []).map((po) => (typeof po === "string" ? po : po?.id)).filter(Boolean);
-      if (selectedOrder.length) resolvedPOs = selectedOrder.map((id) => availableMap.get(id)).filter(Boolean);
-    } catch (_) {}
-
-    let contentsWithPo = base;
-    try {
-      contentsWithPo = prefillSelectedProgramOutcomesInContents(base, structure, resolvedPOs);
-    } catch (_) {}
-
-    let finalContents = contentsWithPo;
-    try {
-      finalContents = applyCourseMetadataToContents(contentsWithPo, structure, {
-        course: { courseCode: course.courseCode, title: course.title, units: course.units + " units" },
-        curriculum: curriculumCourse
-          ? {
-              courseDescription: curriculumCourse.courseDescription,
-              prerequisites: curriculumCourse.prerequisites,
-              instructors: curriculumCourse.instructors,
-              program: curriculumCourse.curriculum?.program,
-            }
-          : null,
-        academicYear,
-        semester,
-        yearLevel,
-      });
-    } catch (_) {
-      finalContents = contentsWithPo;
-    }
-
-    const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
-    const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [user.id];
-
-    const syllabus = await prisma.syllabus.create({
-      data: {
-        courseId,
-        curriculumId,
-        templateId,
-        academicYear,
-        semester,
-        yearLevel,
-        creatorId: user.id,
-        contents: finalContents,
-        selectedProgramOutcomes: resolvedPOs,
-        instructors: { connect: instructorIds.map((id) => ({ id })) },
-      },
-      include: {
-        instructors: { select: { id: true, name: true } },
-        curriculum: { select: { id: true, name: true } },
-        courses: { select: { courseCode: true, title: true } },
-      },
-    });
-
-    return syllabus;
+    return {
+      templateId,
+      courseId,
+      curriculumId,
+      contents: base,
+      unmapped,
+      stats,
+    };
   } finally {
     if (tmpPath) {
       try {
@@ -406,4 +366,119 @@ async function importSyllabusDraft({ file, body, user }) {
   }
 }
 
-module.exports = { importSyllabusDraft, mapImportedTextToContents };
+/**
+ * Phase 2 of import: take client-reviewed contents and create the DRAFT syllabus row.
+ * Re-sanitizes contents against the template structure, then runs the standard draft
+ * creation tail (metadata enrichment, duplicate check, creation).
+ */
+async function createImportedDraftFromContents({ templateId, courseId, curriculumId, contents, user }) {
+  templateId = (templateId || "").toString().trim() || null;
+  courseId = (courseId || "").toString().trim() || null;
+  curriculumId = (curriculumId || "").toString().trim() || null;
+
+  if (!templateId) throw new AppError("templateId is required", 400);
+  if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required", 400);
+  if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("contents object is required", 400);
+
+  const template = await prisma.template.findFirst({ where: { id: templateId } });
+  if (!template) throw new AppError("Template not found", 404);
+  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+  const structure = template.structure;
+
+  // strip the reserved analysis key before sanitizing (sanitizer drops unknown keys anyway)
+  const incoming = { ...contents };
+  delete incoming._unmapped;
+
+  const sanitized = sanitizeMapped(incoming, structure);
+
+  let base = initializeSyllabusContent(structure);
+  for (const [k, v] of Object.entries(sanitized)) base[k] = v;
+  base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
+
+  const course = await prisma.courses.findUnique({ where: { id: courseId }, select: { courseCode: true, title: true, units: true } });
+  if (!course) throw new AppError("Course not found", 404);
+  const curriculumCourse = await prisma.curriculumCourse.findUnique({
+    where: { curriculumId_courseId: { curriculumId, courseId } },
+    select: {
+      semester: true,
+      yearLevel: true,
+      courseDescription: true,
+      prerequisites: true,
+      instructors: { select: { id: true, name: true, email: true, title: true } },
+      curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
+    },
+  });
+
+  const settings = await settingsService.get();
+  const academicYear = `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`.length
+    ? settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
+    : "";
+
+  const existing = await prisma.syllabus.findUnique({ where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } } });
+  if (existing) throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+
+  const semester = curriculumCourse?.semester || "1st Semester";
+  const yearLevel = Number(curriculumCourse?.yearLevel?.[0]) || 1;
+
+  let resolvedPOs = [];
+  try {
+    const { findProgramOutcomesInLockedFields } = require("../../templates/utils/parse-program-outcomes");
+    findProgramOutcomesInLockedFields(template.lockedFields);
+  } catch (_) {}
+
+  let contentsWithPo = base;
+  try {
+    contentsWithPo = prefillSelectedProgramOutcomesInContents(base, structure, resolvedPOs);
+  } catch (_) {}
+
+  let finalContents = contentsWithPo;
+  try {
+    finalContents = applyCourseMetadataToContents(contentsWithPo, structure, {
+      course: { courseCode: course.courseCode, title: course.title, units: course.units + " units" },
+      curriculum: curriculumCourse
+        ? {
+            courseDescription: curriculumCourse.courseDescription,
+            prerequisites: curriculumCourse.prerequisites,
+            instructors: curriculumCourse.instructors,
+            program: curriculumCourse.curriculum?.program,
+          }
+        : null,
+      academicYear,
+      semester,
+      yearLevel,
+    });
+  } catch (_) {
+    finalContents = contentsWithPo;
+  }
+
+  const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
+  const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [user.id];
+
+  const syllabus = await prisma.syllabus.create({
+    data: {
+      courseId,
+      curriculumId,
+      templateId,
+      academicYear,
+      semester,
+      yearLevel,
+      creatorId: user.id,
+      contents: finalContents,
+      selectedProgramOutcomes: resolvedPOs,
+      instructors: { connect: instructorIds.map((id) => ({ id })) },
+    },
+    include: {
+      instructors: { select: { id: true, name: true } },
+      curriculum: { select: { id: true, name: true } },
+      courses: { select: { courseCode: true, title: true } },
+    },
+  });
+
+  return syllabus;
+}
+
+module.exports = {
+  analyzeImportedFile,
+  createImportedDraftFromContents,
+  mapImportedTextToContents,
+};
