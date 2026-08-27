@@ -212,7 +212,7 @@ export function ImportSyllabusDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="sm:max-w-md max-h-[85vh] overflow-y-auto overflow-x-hidden"
+        className="max-w-xl sm:max-w-xl max-h-[85vh] overflow-y-auto overflow-x-hidden"
         onPointerDownOutside={(e) => {
           if (isPending) e.preventDefault();
         }}
