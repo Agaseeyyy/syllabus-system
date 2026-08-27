@@ -10,7 +10,7 @@ import { stableContentsHash } from "@/shared/utils/content-hash";
  * plain fetch, so a cache problem can never break a preview.
  */
 
-const DB_NAME = "syllabus-pdf-cache";
+const DB_NAME = "syllabus-pdf-cache-v2";
 const STORE_NAME = "pdf-previews";
 const MAX_ENTRIES = 60;
 const MAX_BYTES = 50 * 1024 * 1024; // ~50MB per browser

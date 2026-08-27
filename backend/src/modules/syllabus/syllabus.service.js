@@ -14,6 +14,9 @@ const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter"
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const templateService = require("../templates/template.service");
+const {
+  fillEmptyWithPlaceholders,
+} = require("../templates/utils/build-placeholder-contents");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
@@ -440,9 +443,14 @@ async function generateSyllabusPdfPreview(id, contents, user) {
     throw new AppError("Not authorized to view this syllabus", 403);
   }
 
+  const effectiveContents = fillEmptyWithPlaceholders(
+    contents,
+    syllabus.template.structure,
+  );
+
   const { buffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
-    normalizeCurriculumPoCoContents(contents, syllabus.template.structure),
+    normalizeCurriculumPoCoContents(effectiveContents, syllabus.template.structure),
   );
 
   return {

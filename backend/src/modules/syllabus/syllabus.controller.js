@@ -271,10 +271,19 @@ async function findSyllabusById(req, res, next) {
 
 async function previewPdf(req, res, next) {
   try {
+    let contents = req.body?.contents;
+    if (!contents || typeof contents !== "object") {
+      const syllabus = await prisma.syllabus.findUnique({
+        where: { id: req.params.id },
+        select: { contents: true },
+      });
+      contents = syllabus?.contents ?? {};
+    }
+
     const { buffer, filename } =
       await syllabusService.generateSyllabusPdfPreview(
         req.params.id,
-        req.body.contents,
+        contents,
         req.user,
       );
 

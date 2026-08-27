@@ -25,6 +25,9 @@ const {
   sanitizeMapped,
 } = require("../import/mapper");
 const {
+  fillEmptyWithPlaceholders,
+} = require("../../templates/utils/build-placeholder-contents");
+const {
   resolveLatestCourseMetadata,
   detectCourseAndCurriculum,
 } = require("../import/course-resolver");
@@ -301,9 +304,14 @@ async function previewImportedContentsPdf({ templateId, contents }) {
   const template = await prisma.template.findFirst({ where: { id: templateId }, select: { structure: true, name: true } });
   if (!template) throw new AppError("Template not found", 404);
 
+  const effectiveContents = fillEmptyWithPlaceholders(
+    contents,
+    template.structure,
+  );
+
   const { buffer } = await templateService.generateTemplateDocument(
     templateId,
-    normalizeCurriculumPoCoContents(contents, template.structure),
+    normalizeCurriculumPoCoContents(effectiveContents, template.structure),
   );
   return {
     buffer: await convertDocxBufferToPdf(buffer),

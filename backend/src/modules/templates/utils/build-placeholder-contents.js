@@ -56,6 +56,71 @@ function buildPlaceholderContents(structure) {
   return contents;
 }
 
+function isValueEmpty(val) {
+  if (val === undefined || val === null) return true;
+  if (typeof val === "string") {
+    const str = val.trim();
+    if (
+      str === "" ||
+      str === "<p></p>" ||
+      str === "<p><br></p>" ||
+      str === "<p><br/></p>" ||
+      str === "<div></div>" ||
+      str === "{}" ||
+      str === "[]"
+    ) {
+      return true;
+    }
+    const plain = str.replace(/<[^>]+>/g, "").trim();
+    return plain === "";
+  }
+  if (Array.isArray(val)) {
+    return val.length === 0 || !val.some((row) => !isRowEmpty(row));
+  }
+  if (typeof val === "object") {
+    return Object.keys(val).length === 0 || Object.values(val).every(isValueEmpty);
+  }
+  return false;
+}
+
+function isRowEmpty(row) {
+  if (!row || typeof row !== "object") return true;
+  return Object.entries(row).every(([k, v]) => {
+    if (k.startsWith(CONTROL_FIELD_PREFIX) || k === "row_type") return true;
+    return isValueEmpty(v);
+  });
+}
+
+/**
+ * Merges contents with placeholder text for any unauthored or empty fields.
+ * Preserves user-authored values and populates empty ones with "[INSERT YOUR <LABEL> HERE]".
+ */
+function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
+  const next = { ...(contents || {}) };
+
+  // Variables
+  for (const variable of structure?.variables ?? []) {
+    if (!variable?.name) continue;
+    if (isValueEmpty(next[variable.name])) {
+      next[variable.name] = placeholderText(variable.name, variable.label);
+    }
+  }
+
+  // Loops
+  for (const loop of structure?.loops ?? []) {
+    if (!loop?.name) continue;
+    const existing = next[loop.name];
+    if (isValueEmpty(existing)) {
+      next[loop.name] = placeholderLoopRows(loop);
+    }
+  }
+
+  return next;
+}
+
 module.exports = {
   buildPlaceholderContents,
+  fillEmptyWithPlaceholders,
+  placeholderText,
+  placeholderLabel,
 };

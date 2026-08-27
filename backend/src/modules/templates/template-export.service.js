@@ -8,6 +8,7 @@ const {
 const { validateTemplateData } = require("./structure/validator");
 const { getTemplateActivePath } = require("./utils/template-paths");
 const { buildDocumentWithDocbuilder } = require("./builder/document-builder.service");
+const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 
 function resolveTemplateFilePath(p) {
   if (!p) return null;
@@ -35,8 +36,11 @@ async function generateTemplateDocument(id, data, options = {}) {
   }
 
   const effectiveStructure = options.structure ?? template.structure;
+  const effectiveData = options.usePlaceholders
+    ? fillEmptyWithPlaceholders(data, effectiveStructure)
+    : data;
   const normalizedData = normalizeCurriculumPoCoContents(
-    data,
+    effectiveData,
     effectiveStructure,
   );
 

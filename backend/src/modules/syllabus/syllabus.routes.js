@@ -86,7 +86,10 @@ router
   .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.updateDraft)
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.findSyllabusById);
 
-router.route("/:id/preview-pdf").post(syllabusController.previewPdf);
+router
+  .route("/:id/preview-pdf")
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.previewPdf)
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.previewPdf);
 
 router
   .route("/:id/submit")
