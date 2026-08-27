@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { TablerIcon } from "@tabler/icons-react";
 
 import {
@@ -21,26 +22,46 @@ import { ChevronRight, LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
-type Props = {
-  items: {
-    title: string;
-    url: string;
-    icon?: TablerIcon | LucideIcon;
-    /** Optional count badge displayed on the right of the label. Hidden in icon-collapsed mode. */
-    badge?: number;
-    subItems?: { title: string; url: string }[];
-  }[];
+export type NavItem = {
+  title: string;
+  url: string;
+  icon?: TablerIcon | LucideIcon;
+  /** Optional count badge displayed on the right of the label. Hidden in icon-collapsed mode. */
+  badge?: number;
+  subItems?: { title: string; url: string }[];
 };
 
-export function NavMain({ items }: Props) {
+export type NavGroup = {
+  label?: string;
+  items: NavItem[];
+};
+
+type Props = {
+  items?: NavItem[];
+  groups?: NavGroup[];
+};
+
+export function NavMain({ items, groups }: Props) {
   const pathname = usePathname();
 
+  const normalizedGroups: NavGroup[] = useMemo(() => {
+    if (groups && groups.length > 0) return groups;
+    if (items && items.length > 0) return [{ label: "General", items }];
+    return [];
+  }, [groups, items]);
+
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="font-bold">General</SidebarGroupLabel>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu>
-          {items.map((item) => {
+    <>
+      {normalizedGroups.map((group, groupIdx) => (
+        <SidebarGroup key={group.label ?? groupIdx} className="py-1">
+          {group.label ? (
+            <SidebarGroupLabel className="font-semibold text-xs uppercase tracking-wider text-muted-foreground/75">
+              {group.label}
+            </SidebarGroupLabel>
+          ) : null}
+          <SidebarGroupContent className="flex flex-col gap-1">
+            <SidebarMenu>
+              {group.items.map((item) => {
             const isActive = item.url !== "#" && item.url === pathname;
             const hasActiveSubItem = item.subItems?.some(
               (sub) => sub.url !== "#" && sub.url === pathname,
@@ -111,5 +132,7 @@ export function NavMain({ items }: Props) {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
+  ))}
+</>
   );
 }

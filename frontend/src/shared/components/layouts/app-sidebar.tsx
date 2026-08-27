@@ -9,7 +9,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
 
-import { NavMain } from "@/shared/components/navigation/nav-main";
+import { NavMain, type NavItem, type NavGroup } from "@/shared/components/navigation/nav-main";
 import { NavUser } from "@/shared/components/navigation/nav-user";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import {
@@ -23,20 +23,15 @@ import {
   SidebarSeparator,
 } from "@/shared/components/ui/sidebar";
 
-export type NavItem = {
-  title: string;
-  url: string;
-  icon?: LucideIcon | TablerIcon;
-  badge?: number;
-  subItems?: { title: string; url: string }[];
-};
+export type { NavItem, NavGroup };
 
 type Brand =
   | { type: "image"; src: string; alt: string }
   | { type: "icon" };
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
-  navItems: NavItem[];
+  navItems?: NavItem[];
+  navGroups?: NavGroup[];
   brand?: Brand;
   brandName?: ReactNode;
   subtitle?: string;
@@ -47,6 +42,7 @@ const defaultBrand: Brand = { type: "icon" };
 
 export function AppSidebar({
   navItems,
+  navGroups,
   brand = defaultBrand,
   brandName = (
     <>
@@ -117,7 +113,7 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <NavMain items={navItems} />
+        <NavMain items={navItems} groups={navGroups} />
       </SidebarContent>
 
       <SidebarFooter>
