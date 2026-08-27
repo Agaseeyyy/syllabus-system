@@ -5,7 +5,6 @@ import {
   Settings,
   ScrollText,
   DatabaseZap,
-  KeyRound,
   BookOpen,
   LayoutTemplate,
   FolderKanban,
@@ -43,7 +42,6 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Users", url: "/admin/users", icon: IconUsers },
       { title: "Book Sync", url: "/admin/book-sync", icon: DatabaseZap },
-      { title: "AI & API Keys", url: "/admin/api-keys", icon: KeyRound },
     ],
   },
   {

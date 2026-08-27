@@ -21,6 +21,7 @@ import {
   Minus,
   Plus,
   ArrowRight,
+  KeyRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -66,9 +67,14 @@ import { updateSettings } from "@/modules/settings/actions/update-settings.actio
 import type { Settings } from "@/modules/settings/types/settings";
 import { getDynamicAcademicYear, cn } from "@/shared/utils/utils";
 import { relativeTime } from "@/shared/utils/relative-time";
+import { AiConfigForm } from "@/modules/admin/components/ai-config-form";
+import type { AiPublicConfig } from "@/modules/admin/data/get-ai-config";
 
 interface SettingsFormProps {
   settings: Settings;
+  aiConfig?: AiPublicConfig | null;
+  isAdmin?: boolean;
+  initialTab?: string;
 }
 
 const TERM_PRESETS = [
@@ -94,7 +100,14 @@ const TERM_PRESETS = [
   },
 ];
 
-export function SettingsForm({ settings }: SettingsFormProps) {
+export function SettingsForm({
+  settings,
+  aiConfig,
+  isAdmin = false,
+  initialTab,
+}: SettingsFormProps) {
+  const validTabs = ["academic", "ai", "institution", "governance"];
+  const defaultTab = initialTab && validTabs.includes(initialTab) ? initialTab : "academic";
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
   const [semester, setSemester] = useState(settings.semester ?? "1st Semester");
   const [termWeeks, setTermWeeks] = useState(settings.termWeeks ?? 18);
@@ -159,7 +172,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               Settings
             </h1>
             <Badge variant="outline" className="text-xs font-mono font-normal">
-              Admin Governance
+              {isAdmin ? "Admin Governance" : "Academic Management"}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -191,7 +204,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
       </div>
 
       {/* Main Tabs Navigation */}
-      <Tabs defaultValue="academic" className="flex flex-col gap-6">
+      <Tabs defaultValue={defaultTab} className="flex flex-col gap-6">
         <TabsList className="w-full justify-start h-auto p-1 bg-card border border-border/80 rounded-xl gap-1 overflow-x-auto">
           <TabsTrigger
             value="academic"
@@ -201,18 +214,18 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             <span>Academic Calendar</span>
           </TabsTrigger>
           <TabsTrigger
+            value="ai"
+            className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+          >
+            <KeyRound className="size-4" />
+            <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
+          </TabsTrigger>
+          <TabsTrigger
             value="institution"
             className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
           >
             <Building2 className="size-4" />
             <span>Institution Profile</span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="policies"
-            className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
-            <Sparkles className="size-4" />
-            <span>Syllabus & AI Policies</span>
           </TabsTrigger>
           <TabsTrigger
             value="governance"
@@ -646,119 +659,193 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           </div>
         </TabsContent>
 
-        {/* TAB 3: Syllabus & AI Policies */}
-        <TabsContent value="policies" className="m-0 focus-visible:outline-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="border-border shadow-xs">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">
-                    OBE Alignment Hierarchy
-                  </CardTitle>
-                </div>
-                <CardDescription>
-                  Cascading outcome structure enforced during draft creation.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3 text-xs">
-                <div className="p-3 rounded-lg border border-border bg-card flex items-center gap-3">
-                  <div className="size-7 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold font-mono">
-                    1
-                  </div>
-                  <div>
-                    <div className="font-semibold text-foreground">Program Educational Objectives (PEO)</div>
-                    <div className="text-muted-foreground text-[11px]">Broad career competencies achieved 3–5 years post graduation.</div>
-                  </div>
-                </div>
+        {/* TAB 2: AI & API Keys (Full configuration for Admin, safe view for Non-Admin) */}
+        <TabsContent value="ai" className="m-0 focus-visible:outline-hidden">
+          {isAdmin ? (
+            aiConfig ? (
+              <div className="flex flex-col gap-6">
+                <AiConfigForm config={aiConfig} />
 
-                <div className="p-3 rounded-lg border border-border bg-card flex items-center gap-3">
-                  <div className="size-7 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold font-mono">
-                    2
-                  </div>
-                  <div>
-                    <div className="font-semibold text-foreground">Program Outcomes (PO)</div>
-                    <div className="text-muted-foreground text-[11px]">Standardized student outcomes required by CHED Memorandum Orders.</div>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg border border-border bg-card flex items-center gap-3">
-                  <div className="size-7 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold font-mono">
-                    3
-                  </div>
-                  <div>
-                    <div className="font-semibold text-foreground">Course Outcomes (CO)</div>
-                    <div className="text-muted-foreground text-[11px]">Subject-specific masteries demonstrated upon course completion.</div>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg border border-border bg-card flex items-center gap-3">
-                  <div className="size-7 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold font-mono">
-                    4
-                  </div>
-                  <div>
-                    <div className="font-semibold text-foreground">Intended Learning Outcomes (ILO)</div>
-                    <div className="text-muted-foreground text-[11px]">Weekly granular skills mapped to assessment tasks and rubrics.</div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border shadow-xs">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Layers className="size-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">
-                    Related System Services
-                  </CardTitle>
-                </div>
-                <CardDescription>
-                  Configure external engine providers and bibliographic catalogs.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <Link
-                  href="/admin/api-keys"
-                  className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-card hover:bg-muted/40 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                      <Cpu className="size-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
-                        LLM & AI Providers
+                {/* Additional Admin Context: OBE & Book Sync Links */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                  <Card className="border-border shadow-xs">
+                    <CardHeader>
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="size-4 text-primary" />
+                        <CardTitle className="text-base font-semibold">
+                          OBE Outcome Mapping Rules
+                        </CardTitle>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Configure DeepSeek / OpenAI models and token budgets
+                      <CardDescription>
+                        Outcome hierarchy enforced during AI draft generation.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-2.5 text-xs">
+                      <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
+                        <span className="font-medium text-foreground">Program Educational Objectives (PEO)</span>
+                        <Badge variant="outline">Institutional</Badge>
                       </div>
-                    </div>
-                  </div>
-                  <ArrowRight className="size-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                </Link>
+                      <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
+                        <span className="font-medium text-foreground">Program Outcomes (PO)</span>
+                        <Badge variant="outline">CHED CMO 25</Badge>
+                      </div>
+                      <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
+                        <span className="font-medium text-foreground">Course Outcomes (CO)</span>
+                        <Badge variant="outline">Subject Specific</Badge>
+                      </div>
+                      <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
+                        <span className="font-medium text-foreground">Intended Learning Outcomes (ILO)</span>
+                        <Badge variant="outline">Weekly Granular</Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-                <Link
-                  href="/admin/book-sync"
-                  className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-card hover:bg-muted/40 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                      <Database className="size-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
-                        Book Sync & Repositories
+                  <Card className="border-border shadow-xs">
+                    <CardHeader>
+                      <div className="flex items-center gap-2">
+                        <Database className="size-4 text-primary" />
+                        <CardTitle className="text-base font-semibold">
+                          Bibliographic Reference Sync
+                        </CardTitle>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Sync references with Koha Library & OpenAlex repository
-                      </div>
+                      <CardDescription>
+                        Repository integrations feeding textbook suggestions.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-3">
+                      <Link
+                        href="/admin/book-sync"
+                        className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-card hover:bg-muted/40 transition-colors group"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                            <Database className="size-4" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                              Book Sync Monitor
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              Manage OpenAlex and Koha library sync jobs
+                            </div>
+                          </div>
+                        </div>
+                        <ArrowRight className="size-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
+                      </Link>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            ) : (
+              <Card className="border-border shadow-xs">
+                <CardContent className="flex items-center justify-center p-8">
+                  <p className="text-sm text-muted-foreground">
+                    Unable to load AI configuration. Check server environment.
+                  </p>
+                </CardContent>
+              </Card>
+            )
+          ) : (
+            /* Safe view for Dean Staff / Program Chair (no secret keys or credentials exposed) */
+            <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="border-border shadow-xs">
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="size-4 text-primary" />
+                      <CardTitle className="text-base font-semibold">Active AI Generation Engine</CardTitle>
                     </div>
+                    <CardDescription>
+                      Centralized language model powering automated syllabus drafts and topic alignment.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-4 text-sm">
+                    <div className="flex items-center justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Active Provider</span>
+                      <span className="font-medium text-foreground capitalize">{aiConfig?.provider || "DeepSeek"}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Model Architecture</span>
+                      <span className="font-mono text-xs text-foreground font-medium">{aiConfig?.model || "deepseek-chat"}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Operational Status</span>
+                      <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs">
+                        Active & Available
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-muted-foreground">Credential Security</span>
+                      <span className="text-xs text-muted-foreground italic">Managed centrally by IT Administrator</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border shadow-xs">
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-primary" />
+                      <CardTitle className="text-base font-semibold">Institutional AI Policy</CardTitle>
+                    </div>
+                    <CardDescription>
+                      Compliance guidelines for generative curriculum assistance.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
+                    <p>
+                      AI assistance in the CSPC Syllabus System serves as an accelerator for faculty, generating drafted Intended Learning Outcomes (ILOs), care week suggestions, and teaching methodologies aligned with CMO 25, s. 2015.
+                    </p>
+                    <p>
+                      Faculty members and Program Chairs retain authoritative editorial oversight to approve, revise, or override any generated section before final review and print approval.
+                    </p>
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border mt-1">
+                      <Info className="size-4 text-primary shrink-0 mt-0.5" />
+                      <span>
+                        To request token quota updates or adjustments to the underlying model provider, please contact the campus IT Administrator.
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* OBE outcome hierarchy */}
+              <Card className="border-border shadow-xs">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="size-4 text-primary" />
+                    <CardTitle className="text-base font-semibold">
+                      OBE Alignment Hierarchy
+                    </CardTitle>
                   </div>
-                  <ArrowRight className="size-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-              </CardContent>
-            </Card>
-          </div>
+                  <CardDescription>
+                    Cascading outcome structure enforced during draft creation.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-lg border border-border bg-card flex flex-col gap-1">
+                    <div className="font-bold text-primary font-mono text-xs">Level 1</div>
+                    <div className="font-semibold text-foreground">PEO</div>
+                    <div className="text-muted-foreground text-[11px]">Program Educational Objectives (3–5 years post graduation).</div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-border bg-card flex flex-col gap-1">
+                    <div className="font-bold text-primary font-mono text-xs">Level 2</div>
+                    <div className="font-semibold text-foreground">PO</div>
+                    <div className="text-muted-foreground text-[11px]">Program Outcomes mandated by CHED memorandum orders.</div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-border bg-card flex flex-col gap-1">
+                    <div className="font-bold text-primary font-mono text-xs">Level 3</div>
+                    <div className="font-semibold text-foreground">CO</div>
+                    <div className="text-muted-foreground text-[11px]">Subject-specific masteries demonstrated upon completion.</div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-border bg-card flex flex-col gap-1">
+                    <div className="font-bold text-primary font-mono text-xs">Level 4</div>
+                    <div className="font-semibold text-foreground">ILO</div>
+                    <div className="text-muted-foreground text-[11px]">Weekly granular skills mapped to assessment tasks.</div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </TabsContent>
 
         {/* TAB 4: Governance & System Runtime */}
@@ -797,58 +884,60 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               </CardContent>
             </Card>
 
-            {/* Maintenance & Reset Zone */}
-            <Card className="border-border shadow-xs">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <RotateCcw className="size-4 text-destructive" />
-                  <CardTitle className="text-base font-semibold text-destructive">
-                    Maintenance & Reset
-                  </CardTitle>
-                </div>
-                <CardDescription>
-                  Restore system parameters to official institution baselines.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4 text-sm">
-                <p className="text-xs text-muted-foreground">
-                  Resetting will restore the academic parameters to standard values (AY {years[1] ?? "2026-2027"}, 1st Semester, 18 Weeks). Existing submitted and approved syllabi will retain their original metadata.
-                </p>
+            {/* Maintenance & Reset Zone (Admins only) */}
+            {isAdmin && (
+              <Card className="border-border shadow-xs">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <RotateCcw className="size-4 text-destructive" />
+                    <CardTitle className="text-base font-semibold text-destructive">
+                      Maintenance & Reset
+                    </CardTitle>
+                  </div>
+                  <CardDescription>
+                    Restore system parameters to official institution baselines.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    Resetting will restore the academic parameters to standard values (AY {years[1] ?? "2026-2027"}, 1st Semester, 18 Weeks). Existing submitted and approved syllabi will retain their original metadata.
+                  </p>
 
-                <div className="pt-2">
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isPending}
-                        className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive gap-1.5"
-                      >
-                        <RotateCcw className="size-3.5" />
-                        <span>Reset to CHED Defaults</span>
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Reset Academic Settings?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will reset the active Academic Year to {years[1] ?? "2026-2027"}, Semester to &quot;1st Semester&quot;, and Term Length to 18 weeks. Existing syllabi will not be modified.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={handleResetToDefaults}
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  <div className="pt-2">
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isPending}
+                          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive gap-1.5"
                         >
-                          Confirm Reset
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </CardContent>
-            </Card>
+                          <RotateCcw className="size-3.5" />
+                          <span>Reset to CHED Defaults</span>
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Reset Academic Settings?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will reset the active Academic Year to {years[1] ?? "2026-2027"}, Semester to &quot;1st Semester&quot;, and Term Length to 18 weeks. Existing syllabi will not be modified.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleResetToDefaults}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Confirm Reset
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
       </Tabs>
