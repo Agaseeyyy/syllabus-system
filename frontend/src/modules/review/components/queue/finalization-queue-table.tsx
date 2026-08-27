@@ -1,12 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, Printer } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
 import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
@@ -18,6 +24,7 @@ type FinalizationQueueTableProps = {
 };
 
 export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
+  const router = useRouter();
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 5,
@@ -73,6 +80,34 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
             paginationLabel={(start, end, total) =>
               `Showing ${start}–${end} of ${total} entries`
             }
+            onRowClick={(row) => {
+              router.push(
+                `/dean-staff/print-queue/${row.original.id}?step=preview`,
+              );
+            }}
+            renderRowContextMenu={(row) => (
+              <ContextMenuContent className="w-52">
+                <ContextMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/dean-staff/print-queue/${row.original.id}?step=preview`,
+                    )
+                  }
+                >
+                  <Printer className="size-3.5" />
+                  <span>Review & Print</span>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onClick={() =>
+                    router.push(`/instructors/syllabi-list/${row.original.id}`)
+                  }
+                >
+                  <Eye className="size-3.5" />
+                  <span>Open Full View</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            )}
           />
         </div>
 

@@ -34,6 +34,10 @@ import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { SortableHeader } from "@/shared/components/data-display/sortable-header";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/shared/components/ui/context-menu";
 
 interface AdminCurriculaViewProps {
   courses: AdminCourse[];
@@ -253,6 +257,23 @@ export function AdminCurriculaView({
               pagination={pagination}
               onPaginationChange={setPagination}
               paginationLabel={paginationLabel}
+              onRowClick={(row) => {
+                setEditTarget(row.original as CurriculumEditTarget);
+                setCreateOpen(true);
+              }}
+              renderRowContextMenu={(row) => (
+                <ContextMenuContent className="w-44">
+                  <ContextMenuItem
+                    onClick={() => {
+                      setEditTarget(row.original as CurriculumEditTarget);
+                      setCreateOpen(true);
+                    }}
+                  >
+                    <Pencil className="size-3.5" />
+                    <span>Edit Curriculum</span>
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              )}
             />
           ) : (
             <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">

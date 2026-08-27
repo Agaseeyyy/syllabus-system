@@ -18,9 +18,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, CheckCircle, Eye } from "lucide-react";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -151,6 +156,30 @@ export function PendingApprovalsTable({
           emptyLabel="No syllabi awaiting review."
           pageSize={10}
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
+          onRowClick={(row) => {
+            router.push(`/program-chair/review-queue/${row.original.id}`);
+          }}
+          renderRowContextMenu={(row) => (
+            <ContextMenuContent className="w-48">
+              <ContextMenuItem
+                onClick={() =>
+                  router.push(`/program-chair/review-queue/${row.original.id}`)
+                }
+              >
+                <CheckCircle className="size-3.5" />
+                <span>Review Syllabus</span>
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onClick={() =>
+                  router.push(`/instructors/syllabi-list/${row.original.id}`)
+                }
+              >
+                <Eye className="size-3.5" />
+                <span>Open Full View</span>
+              </ContextMenuItem>
+            </ContextMenuContent>
+          )}
         />
       </DataTableCard>
     </div>

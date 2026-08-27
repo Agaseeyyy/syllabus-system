@@ -1,8 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { CardTitle } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/shared/components/ui/context-menu";
 
 import { columns, type SyllabusRevision } from "./recent-revisions-table/columns";
 
@@ -11,6 +17,8 @@ interface RecentRevisionsTableProps {
 }
 
 export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTableProps) {
+  const router = useRouter();
+
   return (
     <div>
       <DataTableCard
@@ -30,6 +38,21 @@ export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTablePro
           paginationLabel={(s, e, t) =>
             `Showing ${s}–${e} of ${t} pending`
           }
+          onRowClick={(row) => {
+            router.push(row.original.actionHref);
+          }}
+          renderRowContextMenu={(row) => (
+            <ContextMenuContent className="w-44">
+              <ContextMenuItem
+                onClick={() => {
+                  router.push(row.original.actionHref);
+                }}
+              >
+                <ExternalLink className="size-3.5" />
+                <span>{row.original.actionLabel}</span>
+              </ContextMenuItem>
+            </ContextMenuContent>
+          )}
         />
       </DataTableCard>
     </div>

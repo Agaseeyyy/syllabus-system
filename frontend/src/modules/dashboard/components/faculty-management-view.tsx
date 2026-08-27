@@ -1,11 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpDown, Check, Filter, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowUpDown, Check, Filter, Search, Eye, Mail, Copy } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 import {
   Popover,
   PopoverContent,
@@ -34,6 +41,7 @@ export function FacultyManagementView({
 }: {
   faculty: FacultyMember[];
 }) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("none");
@@ -196,6 +204,43 @@ export function FacultyManagementView({
             paginationLabel={(start, end, total) =>
               `Showing ${start} to ${end} of ${total} faculty`
             }
+            onRowClick={(row) => {
+              router.push(
+                `/program-chair/review-queue?faculty=${encodeURIComponent(row.original.name)}`,
+              );
+            }}
+            renderRowContextMenu={(row) => (
+              <ContextMenuContent className="w-48">
+                <ContextMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/program-chair/review-queue?faculty=${encodeURIComponent(row.original.name)}`,
+                    )
+                  }
+                >
+                  <Eye className="size-3.5" />
+                  <span>View Syllabi</span>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(row.original.email);
+                    toast.success("Email copied to clipboard!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Email</span>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onClick={() => {
+                    window.location.href = `mailto:${row.original.email}`;
+                  }}
+                >
+                  <Mail className="size-3.5" />
+                  <span>Send Email</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            )}
           />
         </DataTableCard>
       </div>

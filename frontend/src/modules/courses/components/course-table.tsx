@@ -13,6 +13,11 @@ import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { SortableHeader } from "@/shared/components/data-display/sortable-header";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 
 type Props = {
   courses: AdminCourse[];
@@ -183,6 +188,27 @@ export function CourseTable({
           pagination={pagination}
           onPaginationChange={setPagination}
           paginationLabel={paginationLabel}
+          onRowClick={(row) => {
+            if (!readOnly) onEdit(row.original);
+          }}
+          renderRowContextMenu={(row) => {
+            if (readOnly) return null;
+            const course = row.original;
+            return (
+              <ContextMenuContent className="w-48">
+                <ContextMenuItem onClick={() => onEdit(course)}>
+                  <Pencil className="size-3.5" />
+                  <span>Edit Course</span>
+                </ContextMenuItem>
+                {onAssign && course.curriculum.length > 0 && (
+                  <ContextMenuItem onClick={() => onAssign(course)}>
+                    <UserPlus className="size-3.5" />
+                    <span>Assign Instructors</span>
+                  </ContextMenuItem>
+                )}
+              </ContextMenuContent>
+            );
+          }}
         />
       ) : (
         <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
