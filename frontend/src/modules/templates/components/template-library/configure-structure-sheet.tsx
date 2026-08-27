@@ -11,11 +11,12 @@ import { Badge } from "@/shared/components/ui/badge";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { Loader2, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import { TemplatePreviewPane } from "./template-preview-pane";
+import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
@@ -70,6 +71,7 @@ export function ConfigureStructureSheet({
   const [configState, setConfigState] =
     useState<StructureConfigPanelState | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [reanalyzedConfig, setReanalyzedConfig] =
     useState<LoadedTemplateConfiguration | null>(null);
@@ -91,6 +93,7 @@ export function ConfigureStructureSheet({
       setReanalyzedConfig(null);
       setConfigState(null);
       setIsPreviewOpen(false);
+      setIsFullscreen(false);
       setDiffSummary(null);
       setPreviousLockedSnapshot(null);
     }
@@ -308,7 +311,16 @@ export function ConfigureStructureSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 gap-0">
+      <SheetContent
+        className={cn(
+          "flex flex-col h-full p-0 gap-0 transition-all duration-300",
+          isFullscreen
+            ? "w-screen! max-w-full! sm:max-w-full! h-screen! inset-0 rounded-none border-none"
+            : isPreviewOpen
+            ? "w-full! sm:max-w-[94vw]! xl:max-w-[92vw]!"
+            : "w-full! sm:max-w-5xl!",
+        )}
+      >
         <form
           action={action}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -324,23 +336,40 @@ export function ConfigureStructureSheet({
                 . Locked fields require system values instead of user input.
               </SheetDescription>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReanalyze}
-              disabled={loading}
-              className="gap-2 shrink-0 border-primary/20 hover:bg-primary/5 text-xs h-8"
-            >
-              {isReanalyzing ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin text-primary" />
-                  <span>Re-analyzing...</span>
-                </>
-              ) : (
-                <span>Re-analyze with AI</span>
-              )}
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleReanalyze}
+                disabled={loading}
+                className="gap-2 shrink-0 border-primary/20 hover:bg-primary/5 text-xs h-8"
+              >
+                {isReanalyzing ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin text-primary" />
+                    <span>Re-analyzing...</span>
+                  </>
+                ) : (
+                  <span>Re-analyze with AI</span>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsFullscreen((prev) => !prev)}
+                className="size-8 text-muted-foreground hover:text-foreground cursor-pointer"
+                title={isFullscreen ? "Exit full screen" : "Full screen"}
+                aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="size-4" />
+                ) : (
+                  <Maximize2 className="size-4" />
+                )}
+              </Button>
+            </div>
           </SheetHeader>
 
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-6">
@@ -348,6 +377,20 @@ export function ConfigureStructureSheet({
               <TemplateSheetLoadingState />
             ) : config ? (
               <>
+                {isReanalyzing ? (
+                  <ProcessingStepProgress
+                    variant="banner"
+                    title="Re-analyzing Template Structure"
+                    subtitle="Detecting sections, repeatable table loops, and AI semantic field classifications..."
+                    steps={[
+                      { label: "Inspecting document paragraphs & tables" },
+                      { label: "Running semantic AI classifier" },
+                      { label: "Reconciling variables & locked fields" },
+                    ]}
+                    stepIntervals={[2000, 3500, 5000]}
+                    className="shrink-0"
+                  />
+                ) : null}
                 {reviewItems.length ? (
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 shrink-0">
                     <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
@@ -485,46 +528,77 @@ export function ConfigureStructureSheet({
                     )}
                   </div>
                 ) : null}
-                <TemplateFontProvider templateId={template.id}>
-                  <StructureConfigPanel
-                    key={configVersion}
-                    structure={config.structure}
-                    structureOverrides={{ removeBlocks: [...removedBlocks] }}
-                    lockedFields={config.lockedFields}
-                    defaultFields={config.defaultFields}
-                    previousLockedFields={previousLockedSnapshot ?? undefined}
-                    onStateChange={setConfigState}
-                    className={cn(isPreviewOpen ? "hidden" : "flex-1 min-h-0")}
-                  />
-                </TemplateFontProvider>
-                {config.classification ? (
-                  <input
-                    type="hidden"
-                    name="classification"
-                    value={JSON.stringify(config.classification)}
-                  />
-                ) : null}
+                <div className="flex min-h-0 flex-1 flex-col lg:flex-row gap-5 overflow-hidden">
+                  {/* Left Column: Structure Configuration Panel */}
+                  <div
+                    className={cn(
+                      "flex min-h-0 flex-col overflow-hidden transition-all duration-300",
+                      isPreviewOpen ? "lg:w-1/2 flex-1" : "w-full flex-1",
+                    )}
+                  >
+                    <TemplateFontProvider templateId={template.id}>
+                      <StructureConfigPanel
+                        key={configVersion}
+                        structure={config.structure}
+                        structureOverrides={{ removeBlocks: [...removedBlocks] }}
+                        lockedFields={config.lockedFields}
+                        defaultFields={config.defaultFields}
+                        previousLockedFields={previousLockedSnapshot ?? undefined}
+                        onStateChange={setConfigState}
+                        className="flex-1 min-h-0"
+                      />
+                    </TemplateFontProvider>
+                    {config.classification ? (
+                      <input
+                        type="hidden"
+                        name="classification"
+                        value={JSON.stringify(config.classification)}
+                      />
+                    ) : null}
+                    {!isPreviewOpen ? (
+                      <TemplatePreviewPane
+                        templateId={template.id}
+                        updatedAt={
+                          template.updatedAt
+                            ? `${template.updatedAt}::${configVersion}`
+                            : String(configVersion)
+                        }
+                        structure={
+                          configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
+                        }
+                        lockedFields={
+                          (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
+                        }
+                        defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
+                        onVisibleChange={setIsPreviewOpen}
+                        className="mt-3 shrink-0"
+                      />
+                    ) : null}
+                  </div>
 
-                <TemplatePreviewPane
-                  templateId={template.id}
-                  updatedAt={
-                    template.updatedAt
-                      ? `${template.updatedAt}::${configVersion}`
-                      : String(configVersion)
-                  }
-                  structure={
-                    configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
-                  }
-                  lockedFields={
-                    (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
-                  }
-                  defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
-                  onVisibleChange={setIsPreviewOpen}
-                  className={cn(
-                    "transition-all duration-300",
-                    isPreviewOpen ? "flex-1 min-h-0" : "shrink-0",
-                  )}
-                />
+                  {/* Right Column: Side-by-Side Interactive Live Preview */}
+                  {isPreviewOpen ? (
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:w-1/2 rounded-xl border border-border/80 bg-card/40 shadow-xs">
+                      <TemplatePreviewPane
+                        templateId={template.id}
+                        updatedAt={
+                          template.updatedAt
+                            ? `${template.updatedAt}::${configVersion}`
+                            : String(configVersion)
+                        }
+                        structure={
+                          configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
+                        }
+                        lockedFields={
+                          (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
+                        }
+                        defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
+                        onVisibleChange={setIsPreviewOpen}
+                        className="flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                      />
+                    </div>
+                  ) : null}
+                </div>
               </>
             ) : (
               <TemplateSheetEmptyState

@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui
 
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
+import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
 const FULL_DRAFT_PROMPTS = [
@@ -181,6 +182,38 @@ export function AICopilotPanel({
                 placeholder="Whole syllabus (full mode)…"
                 disabled={!canUseAi || busy}
               />
+
+              {busy ? (
+                <ProcessingStepProgress
+                  variant="banner"
+                  title={
+                    scoped
+                      ? `Generating ${selectedSectionIds.length} Section${selectedSectionIds.length > 1 ? "s" : ""}`
+                      : "Generating Full Syllabus Draft"
+                  }
+                  subtitle="SAM is drafting OBE-aligned content using course curriculum and program outcomes"
+                  steps={[
+                    {
+                      label: "Analyzing course scope & POs",
+                      description: "Aligning learning objectives with selected program outcomes",
+                    },
+                    {
+                      label: "Scanning reference materials",
+                      description: "Matching course topics with textbooks & library catalogs",
+                    },
+                    {
+                      label: "Synthesizing draft sections",
+                      description: "Formulating learning plan, outcomes, and assessment rubrics",
+                    },
+                    {
+                      label: "Preparing review cards",
+                      description: "Finalizing suggestions for your side-by-side inspection",
+                    },
+                  ]}
+                  stepIntervals={[3000, 6000, 9000, 12000]}
+                />
+              ) : null}
+
               <div className="flex items-end gap-2">
                 <textarea
                   value={fullDraftInstruction}

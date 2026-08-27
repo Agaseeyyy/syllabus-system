@@ -9,10 +9,35 @@ import {
   EmptyTitle,
 } from "@/shared/components/ui/empty";
 
-export function TemplateSheetLoadingState() {
+import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
+
+export function TemplateSheetLoadingState({ title = "Analyzing Template Structure" }: { title?: string }) {
   return (
-    <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-4">
-      <p className="text-sm text-muted-foreground">Loading configuration...</p>
+    <div className="flex min-h-64 items-center justify-center p-4">
+      <ProcessingStepProgress
+        title={title}
+        subtitle="Extracting semantic structure and configuring editable fields"
+        steps={[
+          {
+            label: "Extracting template elements",
+            description: "Opening template document and reading paragraphs, tables, and styles",
+          },
+          {
+            label: "Analyzing variables and tables",
+            description: "Detecting placeholders, repeatable table loops, and section boundaries",
+          },
+          {
+            label: "AI semantic classification",
+            description: "Categorizing fields into user inputs vs. locked system metadata",
+          },
+          {
+            label: "Building configuration workspace",
+            description: "Preparing live editable structure panel and preview pane",
+          },
+        ]}
+        stepIntervals={[2500, 3500, 5000, 7000]}
+        className="w-full max-w-lg"
+      />
     </div>
   );
 }

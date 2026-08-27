@@ -3,6 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
+import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -289,6 +290,37 @@ export function ImportSyllabusDialog({
             />
           </div>
 
+          {isPending ? (
+            <ProcessingStepProgress
+              title="Importing & Analyzing Syllabus"
+              subtitle="SAM is reading document content and mapping onto the selected template"
+              steps={[
+                {
+                  label: "Uploading document",
+                  description: "Securely transferring file to server",
+                },
+                {
+                  label: "Extracting sections & tables",
+                  description: "Parsing paragraphs and table matrices with Document Builder",
+                },
+                {
+                  label: "AI semantic mapping",
+                  description: "Matching syllabus content onto template variables and loops",
+                },
+                {
+                  label: "Synchronizing course metadata",
+                  description: "Applying latest academic year, semester, and course records",
+                },
+                {
+                  label: "Finalizing draft syllabus",
+                  description: "Preparing your syllabus editor workspace",
+                },
+              ]}
+              stepIntervals={[2500, 4500, 7500, 9000]}
+              className="border-primary/20 bg-primary/5"
+            />
+          ) : null}
+
           {error ? (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
               <AlertCircle className="size-4 shrink-0 mt-0.5" />
@@ -298,9 +330,22 @@ export function ImportSyllabusDialog({
           <p className="text-xs text-muted-foreground">
             PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
           </p>
-          <Button onClick={handleImport} disabled={isPending || !file || !templateId} className="w-full gap-2 cursor-pointer">
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-            {isPending ? "Extracting & Creating Draft..." : "Import & Open Draft"}
+          <Button
+            onClick={handleImport}
+            disabled={isPending || !file || !templateId}
+            className="w-full gap-2 cursor-pointer"
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Importing in progress...</span>
+              </>
+            ) : (
+              <>
+                <FileUp className="h-4 w-4" />
+                <span>Import & Open Draft</span>
+              </>
+            )}
           </Button>
         </div>
       </DialogContent>
