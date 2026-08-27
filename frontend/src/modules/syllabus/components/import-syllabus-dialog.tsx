@@ -3,6 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, Loader2, Eye } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PdfViewer } from "@/shared/components/pdf-viewer";
@@ -16,6 +17,7 @@ import {
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
+import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -77,6 +79,17 @@ export function ImportSyllabusDialog({
   const [templatesLoading, setTemplatesLoading] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [previewContents, setPreviewContents] = useState<Record<string, unknown> | null>(null);
+  const [reviewStage, setReviewStage] = useState(false);
+  const [showPdf, setShowPdf] = useState(false);
+  const [isCommitting, setIsCommitting] = useState(false);
+  const [analyzeMeta, setAnalyzeMeta] = useState<{
+    templateId: string;
+    courseId: string;
+    curriculumId: string;
+    unmapped: { heading: string; excerpt: string }[];
+    stats: { fields: number; matched: number; tables: number; rows: number } | null;
+    editableContents: Record<string, unknown>;
+  } | null>(null);
   const [previewCounts, setPreviewCounts] = useState<string>("");
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
@@ -208,31 +221,8 @@ export function ImportSyllabusDialog({
           ((syllabus?.syllabus as Record<string, unknown>)?.contents as unknown) ??
           ((data?.resources as Record<string, unknown>)?.contents as unknown) ??
           {}) as Record<string, unknown>;
-        let varCount = 0;
-        let loopCount = 0;
-        let loopRows = 0;
-        if (contents && typeof contents === "object") {
-          for (const v of Object.values(contents)) {
-            if (Array.isArray(v)) {
-              loopCount += 1;
-              loopRows += v.length;
-            } else if (typeof v === "string") {
-              varCount += 1;
-            } else if (v != null && typeof v === "object") {
-              varCount += 1;
-            }
-          }
-        }
-        const counts = loopCount
-          ? `Parsed ${varCount} variables, ${loopCount} loops${loopRows ? ` (${loopRows} rows)` : ""}`
-          : contents && Object.keys(contents as object).length
-            ? `${Object.keys(contents as object).length} fields mapped`
-            : "Parsed successfully";
-        setPreviewContents(contents && typeof contents === "object" ? (contents as Record<string, unknown>) : {});
-        setPreviewCounts(counts);
-        setPreviewId(nid);
-        toast.success("Syllabus imported — preview below");
-        if (nid) void generatePdfPreview(nid, contents);
+        setReviewStage(true);
+        toast.success("Parsed — review before creating draft");
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         setError(msg);
@@ -241,10 +231,65 @@ export function ImportSyllabusDialog({
     });
   };
 
+  function updateEditableContents(path: (string | number)[], value: string) {
+    setAnalyzeMeta((prev) => {
+      if (!prev) return prev;
+      const next: Record<string, unknown> = JSON.parse(JSON.stringify(prev.editableContents));
+      let cur: unknown = next;
+      for (let i = 0; i < path.length - 1; i += 1) cur = (cur as Record<string, unknown>)[path[i] as string];
+      (cur as Record<string, unknown>)[path[path.length - 1] as string] = value;
+      return { ...prev, editableContents: next };
+    });
+  }
+
+  const handleCommit = async () => {
+    if (!analyzeMeta || !templateId) return;
+    setIsCommitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/v1/syllabus/import/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          templateId: analyzeMeta.templateId,
+          courseId: analyzeMeta.courseId || undefined,
+          curriculumId: analyzeMeta.curriculumId || undefined,
+          contents: analyzeMeta.editableContents,
+        }),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => res.statusText);
+        let m = txt;
+        try {
+          m = JSON.parse(txt)?.error || txt;
+        } catch {}
+        throw new Error(m);
+      }
+      const data = await res.json().catch(() => ({}));
+      const row = (data?.resources ?? data) as Record<string, unknown>;
+      const nid = (row?.id as string) || "";
+      toast.success("Draft created");
+      setOpen(false);
+      resetPreview();
+      if (nid) {
+        if (onSuccess) onSuccess(nid);
+        else router.push(`/instructors/syllabi-list/${nid}`);
+      } else router.refresh();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setIsCommitting(false);
+    }
+  };
+
   const resetPreview = () => {
     setPreviewId(null);
     setPreviewContents(null);
     setPreviewCounts("");
+    setReviewStage(false);
+    setAnalyzeMeta(null);
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     setPdfUrl(null);
     setPdfError(false);
@@ -273,12 +318,11 @@ export function ImportSyllabusDialog({
             Import Syllabus from File
           </DialogTitle>
           <DialogDescription>
-            Upload a PDF or DOCX. Content will be mapped onto the template via AI and created as DRAFT. File is
-            scanned temporarily and deleted after mapping.
+            Upload a PDF or DOCX to map its contents onto a template.
           </DialogDescription>
         </DialogHeader>
 
-        {!previewId ? (
+        {!previewId || !reviewStage ? (
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Template (latest first)</Label>
@@ -347,59 +391,124 @@ export function ImportSyllabusDialog({
               {isPending ? "Importing..." : "Import & Create Draft"}
             </Button>
           </div>
-        ) : (
+        ) : analyzeMeta ? (
           <div className="space-y-4 py-2">
-            <div className="rounded-md bg-muted p-3 text-sm space-y-1">
-              <p className="font-medium flex items-center gap-2">
-                <Eye className="h-4 w-4" /> Import successful — Draft created
-              </p>
-              <div className="flex gap-2 flex-wrap">
-                <Badge variant="secondary">{previewCounts}</Badge>
-                {previewId ? (
-                  <Badge variant="outline" className="font-mono text-[11px]">
-                    {previewId.slice(0, 8)}…
-                  </Badge>
-                ) : null}
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="font-medium">Review import</p>
+                <p className="text-xs text-muted-foreground">Check what mapped onto the template before creating the draft.</p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                File was scanned temporarily and deleted after mapping. Draft is DRAFT status.
-              </p>
+              {analyzeMeta.stats ? (
+                <Badge variant="secondary">{`Parsed ${analyzeMeta.stats.matched} of ${analyzeMeta.stats.fields} fields · ${analyzeMeta.stats.tables} tables (${analyzeMeta.stats.rows} rows)`}</Badge>
+              ) : null}
             </div>
 
-            {pdfLoading ? (
-              <div className="flex h-[400px] items-center justify-center gap-2 rounded-md border text-sm text-muted-foreground">
-                <Spinner data-icon="inline-start" />
-                Generating preview...
-              </div>
-            ) : pdfError ? (
-              <div className="flex h-[400px] items-center justify-center rounded-md border px-6 text-center text-sm text-muted-foreground">
-                Preview unavailable — open the draft to review.
-              </div>
-            ) : pdfUrl ? (
-              <div className="h-[400px] overflow-hidden rounded-md border bg-muted/40">
-                <PdfViewer fileUrl={pdfUrl} />
-              </div>
-            ) : null}
+            {showPdf ? (
+              pdfLoading ? (
+                <div className="flex h-[400px] items-center justify-center gap-2 rounded-md border text-sm text-muted-foreground">
+                  <Spinner data-icon="inline-start" /> Generating preview...
+                </div>
+              ) : pdfUrl ? (
+                <div className="h-[400px] overflow-hidden rounded-md border bg-muted/40">
+                  <PdfViewer fileUrl={pdfUrl} />
+                </div>
+              ) : (
+                <div className="flex h-[200px] items-center justify-center rounded-md border px-6 text-center text-sm text-muted-foreground">
+                  Preview unavailable — create the draft to review in the editor.
+                </div>
+              )
+            ) : (
+              <Tabs defaultValue="mapped" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="mapped">Mapped fields</TabsTrigger>
+                  <TabsTrigger value="unmapped">Unmapped ({analyzeMeta.unmapped.length})</TabsTrigger>
+                </TabsList>
+                <TabsContent value="mapped" className="max-h-[320px] space-y-3 overflow-y-auto pr-1">
+                  {Object.entries(analyzeMeta.editableContents).filter(([, v]) =>
+                    Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim().length > 0 : false
+                  ).length === 0 ? (
+                    <p className="text-sm text-muted-foreground py-6 text-center">No content was mapped from the file.</p>
+                  ) : (
+                    Object.entries(analyzeMeta.editableContents).map(([key, value]) => {
+                      const label = key.replace(/^show_/, "").replace(/_/g, " ");
+                      if (Array.isArray(value)) {
+                        return (
+                          <div key={key} className="space-y-2 rounded-md border p-3">
+                            <p className="text-xs font-medium capitalize">{label}</p>
+                            {value.map((row, ri) => (
+                              <div key={ri} className="space-y-1.5 rounded border-l-2 pl-2">
+                                <p className="text-[11px] text-muted-foreground">Row {ri + 1}</p>
+                                {typeof row === "object" && row !== null
+                                  ? Object.entries(row as Record<string, unknown>).map(([fk, fv]) => (
+                                      <div key={fk} className="space-y-0.5">
+                                        <Label className="text-[10px] text-muted-foreground capitalize">{String(fk).replace(/_/g, " ")}</Label>
+                                        <Textarea
+                                          rows={1}
+                                          className="min-h-[32px] text-xs"
+                                          value={String(fv ?? "")}
+                                          onChange={(e: { target: { value: string } }) => updateEditableContents([key, ri, fk], e.target.value)}
+                                        />
+                                      </div>
+                                    ))
+                                  : null}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      }
+                      if (typeof value !== "string" || !value.trim()) return null;
+                      return (
+                        <div key={key} className="space-y-1">
+                          <Label className="capitalize">{label}</Label>
+                          <Textarea
+                            rows={value.length > 120 ? 3 : 1}
+                            value={value}
+                            onChange={(e: { target: { value: string } }) => updateEditableContents([key], e.target.value)}
+                          />
+                        </div>
+                      );
+                    })
+                  )}
+                </TabsContent>
+                <TabsContent value="unmapped" className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
+                  {analyzeMeta.unmapped.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">Everything mapped onto the template.</p>
+                  ) : (
+                    analyzeMeta.unmapped.map((u, i) => (
+                      <div key={i} className="space-y-0.5 rounded-md border p-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-medium">{u.heading || "Untitled block"}</p>
+                          <Badge variant="outline" className="shrink-0 text-[10px]">Not in template</Badge>
+                        </div>
+                        {u.excerpt ? <p className="line-clamp-3 text-xs text-muted-foreground">{u.excerpt}</p> : null}
+                      </div>
+                    ))
+                  )}
+                </TabsContent>
+              </Tabs>
+            )}
 
             <DialogFooter className="flex gap-2 sm:justify-between">
               <Button
-                onClick={() => {
-                  if (previewId) {
-                    if (onSuccess) onSuccess(previewId);
-                    else router.push(`/instructors/syllabi-list/${previewId}`);
-                  }
-                }}
-                className="flex-1 gap-2"
+                variant="outline"
+                onClick={() => setShowPdf((s) => !s)}
+                disabled={isCommitting}
+                className="gap-2"
               >
-                <Eye className="h-4 w-4" />
-                View Draft
+                <Eye className="h-4 w-4" /> {showPdf ? "Hide PDF" : "Preview PDF"}
               </Button>
-              <Button variant="outline" onClick={resetPreview} className="flex-1">
-                Import Another
-              </Button>
+              <div className="flex flex-1 gap-2 sm:justify-end">
+                <Button variant="outline" onClick={resetPreview} disabled={isCommitting}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCommit} disabled={isCommitting} className="gap-2 min-w-[130px]">
+                  {isCommitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {isCommitting ? "Creating..." : "Create Draft"}
+                </Button>
+              </div>
             </DialogFooter>
           </div>
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   );
