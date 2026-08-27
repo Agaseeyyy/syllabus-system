@@ -82,7 +82,7 @@ router.get("/audit-facets", async (req, res, next) => {
 
 // ai-config stubs (frontend expects it but we have no service - return env)
 router.get("/ai-config", async (req, res) => {
-  res.json({ ok: true, data: { provider: process.env.LLM_PROVIDER || "gemini", model: process.env.LLM_MODEL || null, isCustom: false, updatedAt: null, hasApiKey: !!process.env.LLM_API_KEY } });
+  res.json({ ok: true, data: { provider: process.env.LLM_PROVIDER || "gemini", model: process.env.LLM_MODEL || null, baseUrl: process.env.LLM_BASE_URL || "", source: { provider: "env", model: "env", baseUrl: "env", apiKey: "env" }, apiKeyMasked: null, hasApiKey: !!process.env.LLM_API_KEY, updatedAt: null } });
 });
 router.put("/ai-config", async (req, res) => { res.json({ ok: true, data: req.body }); });
 router.post("/ai-config/test", async (req, res) => { res.json({ ok: true, data: { success: true } }); });
