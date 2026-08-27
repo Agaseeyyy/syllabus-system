@@ -157,42 +157,78 @@ function isLoopFullyLocked(loop, locked) {
   return editableLoopFields(loop).length === 0;
 }
 
-// Structural detection (naming convention only, never course-specific): a
-// loop that pairs an outcome/objective field with indicator/evidence/assessment
-// evidence — or whose own name marks it as an alignment matrix. These loops are
-// row-pinned 1:1 to the draft's selected program outcomes.
-// Fields may be template field objects ({name,label}) OR plain name strings —
-// editableLoops() maps fields down to strings before bounds/schema building,
-// so both shapes must match the naming regexes.
 function loopFieldText(field) {
   if (typeof field === "string") return field;
   return `${field?.name ?? ""} ${field?.label ?? ""}`;
 }
 
+function loopFieldTextLower(field) {
+  return loopFieldText(field).toLowerCase();
+}
+
+function hasOutcomeField(loop) {
+  return (loop?.fields ?? []).some((f) => /outcome|objective/i.test(loopFieldText(f)));
+}
+
+function hasIndicatorField(loop) {
+  return (loop?.fields ?? []).some((f) => /indicator|evidence/i.test(loopFieldText(f)));
+}
+
+function hasAssessmentField(loop) {
+  return (loop?.fields ?? []).some((f) => /assessment|evaluation/i.test(loopFieldText(f)));
+}
+
+// Structural: learning-plan / TLM weekly matrix fingerprint.
+// - 7 fields with desired_learning_outcomes + content_area, OR
+// - generic TLA + outcome + time with >=5 fields
+function isLearningPlanStructuralLoop(loop) {
+  const fields = loop?.fields ?? [];
+  if (fields.length === 0) return false;
+  const names = fields.map((f) => String(typeof f === "string" ? f : f?.name ?? "").toLowerCase());
+  const hasDesired = names.some((n) => n.includes("desired_learning_outcomes"));
+  const hasContentArea = names.some((n) => n.includes("content_area"));
+  if (hasDesired && hasContentArea) return true;
+  if (fields.length === 7 && hasDesired && hasContentArea) return true;
+  // fallback fingerprint: 7-field learning plan with typical column split
+  if (fields.length === 7) {
+    const hasOutcome = names.some((n) => /outcome|objective/.test(n));
+    const hasTla = names.some((n) => /tla|teaching|activity/.test(n));
+    const hasTime = names.some((n) => /time|week|duration/.test(n));
+    if (hasOutcome && hasTla && hasTime) return true;
+  }
+  const hasTla = names.some((n) => /tla|teaching|activity/.test(n));
+  const hasOutcome = names.some((n) => /outcome|objective/.test(n));
+  const hasTime = names.some((n) => /time|week|duration/.test(n));
+  return hasTla && hasOutcome && hasTime && fields.length >= 5;
+}
+
+// Structural: alignment / constructive alignment matrix fingerprint.
+// Has outcome field AND (indicator OR assessment OR alignment field).
+// Excludes curriculum PO/CO matrix and learning-plan loops.
+function isAlignmentStructuralLoop(loop) {
+  if (!loop?.fields || loop.fields.length === 0) return false;
+  if (isCurriculumPoCoMatrixLoop(loop)) return false;
+  if (isLearningPlanStructuralLoop(loop)) return false;
+  const hasOutcome = hasOutcomeField(loop);
+  if (!hasOutcome) return false;
+  const hasIndicator = hasIndicatorField(loop);
+  const hasAssessment = hasAssessmentField(loop);
+  const hasAlignmentField = (loop.fields ?? []).some((f) => /alignment/i.test(loopFieldTextLower(f)));
+  return hasIndicator || hasAssessment || hasAlignmentField;
+}
+
+// Structural detection: a loop that pairs an outcome/objective field with
+// indicator/evidence/assessment — row-pinned 1:1 to selected POs.
+// Uses field combinations + anchor status, not loop.name regex.
 function isOutcomeBearingLoop(loop) {
   if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
-  const ln = String(loop.name).toLowerCase();
-  // Structural weekly matrices (teaching-learning plans) must NOT be PO-pinned;
-  // they keep existing-row stability (e.g. 11 weeks) instead of the PO count (5).
-  if (/learning_plan|tlm|teaching[-_]?learning/.test(ln)) return false;
-  // Alignment matrices are outcome-bearing by definition (generic: any loop
-  // whose name contains "alignment"). This covers the known set:
-  // constructive_alignment_matrix, course_alignment_matrix,
-  // alignment_course_outcomes_assessment.
-  if (/alignment/i.test(String(loop.name))) return true;
-  // Generic fallback: exactly an outcome/indicator pair (2 fields). Narrow to
-  // 2 fields to avoid false positives on weekly plans that happen to pair
-  // outcome+assessment among 5+ fields.
+  if (isLearningPlanStructuralLoop(loop)) return false;
+  if (isAlignmentStructuralLoop(loop)) return true;
+  // Generic fallback: exactly an outcome/indicator pair (2 fields).
   const fields = loop.fields ?? [];
   if (fields.length !== 2) return false;
-  const hasOutcomeField = fields.some((f) =>
-    /outcome|objective/i.test(loopFieldText(f)),
-  );
-  if (!hasOutcomeField) return false;
-  const hasIndicatorField = fields.some((f) =>
-    /indicator/i.test(loopFieldText(f)),
-  );
-  return hasIndicatorField;
+  if (!hasOutcomeField(loop)) return false;
+  return hasIndicatorField(loop);
 }
 
 function editableVariableNames(structure, locked) {
@@ -440,4 +476,10 @@ module.exports = {
   editableLoopFields,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
+  isAlignmentStructuralLoop,
+  isLearningPlanStructuralLoop,
+  hasOutcomeField,
+  hasIndicatorField,
+  hasAssessmentField,
+  loopFieldText,
 };

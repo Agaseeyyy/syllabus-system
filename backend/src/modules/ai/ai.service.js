@@ -26,6 +26,7 @@ const {
   isAiEnabledLoop,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
+  isAlignmentStructuralLoop,
   getLoopArrayBounds,
 } = require("../templates/utils/ai-template-schema");
 const { poAnchorText } = require("../templates/structure/program-outcomes");
@@ -347,8 +348,8 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   const anchoredPOCount = resolveAnchoredPoCount(structure, contents, selectedPOs);
   let pinnedAny = false;
   for (const loop of structure?.loops ?? []) {
-    // Alignment/outcome loops should pin to selected PO count even when not anchor-based
-    const isAlignmentLoop = /alignment|constructive_alignment_matrix|course_alignment_matrix/i.test(loop.name);
+    // Structural detection: alignment loops pin to PO count via outcome+indicator/assessment fields, not name regex
+    const isAlignmentLoop = isAlignmentStructuralLoop(loop) || isOutcomeBearingLoop(loop);
     if (isAlignmentLoop && anchoredPOCount > 0) {
       expectedLoopRowCounts[loop.name] = anchoredPOCount;
       pinnedAny = true;

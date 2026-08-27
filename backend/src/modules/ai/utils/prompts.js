@@ -314,9 +314,13 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
 }
 
 function isLearningPlanLoop(loop) {
-  const name = String(loop?.name ?? "");
-  if (/learning_plan|tlm|teaching[-_]?learning/i.test(name)) return true;
   const fields = (loop?.fields ?? []).map((f) => String(f?.name ?? ""));
+  const lowerNames = fields.map((n) => n.toLowerCase());
+  // Structural: desired_learning_outcomes + content_area (canonical 7-field learning plan)
+  const hasDesired = lowerNames.some((n) => n.includes("desired_learning_outcomes"));
+  const hasContentArea = lowerNames.some((n) => n.includes("content_area"));
+  if (hasDesired && hasContentArea) return true;
+  if (fields.length === 7 && hasDesired && hasContentArea) return true;
   const hasTla = fields.some((n) => /tla|teaching|activity/i.test(n));
   const hasOutcome = fields.some((n) => /outcome|objective/i.test(n));
   const hasTime = fields.some((n) => /time|week|duration/i.test(n));
