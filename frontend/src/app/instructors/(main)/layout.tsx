@@ -13,7 +13,11 @@ type Props = {
 export default async function InstructorLayout({ children }: Props) {
   const session = await requireUser();
 
-  if (!isRoleGuardDisabled() && session.user.role !== ROLES.INSTRUCTOR) {
+  if (
+    !isRoleGuardDisabled() &&
+    session.user.role !== ROLES.INSTRUCTOR &&
+    session.user.role !== ROLES.ADMIN
+  ) {
     redirect(redirectByRole(session.user.role));
   }
 

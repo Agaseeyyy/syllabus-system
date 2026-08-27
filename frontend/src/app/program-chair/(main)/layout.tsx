@@ -16,7 +16,11 @@ export default async function ProgramChairLayout({
 }: Props) {
   const session = await requireUser();
 
-  if (!isRoleGuardDisabled() && session.user.role !== ROLES.PC) {
+  if (
+    !isRoleGuardDisabled() &&
+    session.user.role !== ROLES.PC &&
+    session.user.role !== ROLES.ADMIN
+  ) {
     redirect(redirectByRole(session.user.role));
   }
 

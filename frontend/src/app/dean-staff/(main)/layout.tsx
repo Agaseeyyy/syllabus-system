@@ -14,7 +14,11 @@ type Props = {
 export default async function DeanStaffLayout({ children }: Props) {
   const session = await requireUser();
 
-  if (!isRoleGuardDisabled() && session.user.role !== ROLES.STAFF) {
+  if (
+    !isRoleGuardDisabled() &&
+    session.user.role !== ROLES.STAFF &&
+    session.user.role !== ROLES.ADMIN
+  ) {
     redirect(redirectByRole(session.user.role));
   }
 

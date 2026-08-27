@@ -16,7 +16,7 @@ const { Syllabus } = require("@syllabus-system/shared");
 const templateService = require("../templates/template.service");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
-  const canViewAll = role === "STAFF" || role === "PC";
+  const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
 
   const syllabus = await prisma.syllabus.findMany({
     select: {
