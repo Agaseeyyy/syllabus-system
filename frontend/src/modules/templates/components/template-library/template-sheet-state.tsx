@@ -13,7 +13,7 @@ import { ProcessingStepProgress } from "@/shared/components/feedback/processing-
 
 export function TemplateSheetLoadingState({ title = "Analyzing Template Structure" }: { title?: string }) {
   return (
-    <div className="flex min-h-64 items-center justify-center p-4">
+    <div className="flex min-h-[420px] flex-1 items-center justify-center p-8">
       <ProcessingStepProgress
         title={title}
         subtitle="Extracting semantic structure and configuring editable fields"
@@ -36,7 +36,7 @@ export function TemplateSheetLoadingState({ title = "Analyzing Template Structur
           },
         ]}
         stepIntervals={[2500, 3500, 5000, 7000]}
-        className="w-full max-w-lg"
+        className="w-full max-w-xl shadow-xs border-border"
       />
     </div>
   );

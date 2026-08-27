@@ -231,69 +231,11 @@ export function ImportSyllabusDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>Template</Label>
-            <Select value={templateId} onValueChange={setTemplateId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={templatesLoading ? "Loading templates..." : "Select template"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {templatesLoading ? (
-                    <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates...</div>
-                  ) : templates.length === 0 ? (
-                    <div className="px-2 py-2 text-sm text-muted-foreground">No templates available</div>
-                  ) : (
-                    templates.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        <span className="flex items-center gap-2">
-                          {t.name}
-                          {(t as { version?: string | number }).version
-                            ? ` — v${(t as { version?: string | number }).version}`
-                            : ""}
-                          {t.status ? (
-                            <Badge
-                              variant={
-                                (t.status.toLowerCase() === "active" ? "default" : "secondary") as
-                                  | "default"
-                                  | "secondary"
-                              }
-                              className="ml-1 text-[10px] px-1.5 py-0"
-                            >
-                              {t.status}
-                            </Badge>
-                          ) : null}
-                        </span>
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
-            <Label>File (PDF/DOCX, max 15MB)</Label>
-            <FileUploadDropzone5
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              maxSize={15 * 1024 * 1024}
-              maxFiles={1}
-              multiple={false}
-              label="Syllabus file"
-              heading="Drop syllabus file here"
-              subheading="PDF or DOCX, max 15MB"
-              browseLabel="Browse Files"
-              value={file ? [file] : []}
-              onValueChange={(files) => handleFile(files[0] || null)}
-              className="w-full max-w-none"
-            />
-          </div>
-
-          {isPending ? (
+        {isPending ? (
+          <div className="py-3 space-y-4">
             <ProcessingStepProgress
               title="Importing & Analyzing Syllabus"
-              subtitle="SAM is reading document content and mapping onto the selected template"
+              subtitle="SAM is extracting document content and mapping onto the selected template"
               steps={[
                 {
                   label: "Uploading document",
@@ -317,37 +259,91 @@ export function ImportSyllabusDialog({
                 },
               ]}
               stepIntervals={[2500, 4500, 7500, 9000]}
-              className="border-primary/20 bg-primary/5"
+              className="border-primary/20 bg-primary/5 shadow-xs"
             />
-          ) : null}
-
-          {error ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
-              <AlertCircle className="size-4 shrink-0 mt-0.5" />
-              <div className="flex-1 font-medium leading-relaxed">{error}</div>
+            <p className="text-center text-xs text-muted-foreground">
+              Please keep this dialog open. You will be automatically redirected to the syllabus editor once ready.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Template</Label>
+              <Select value={templateId} onValueChange={setTemplateId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={templatesLoading ? "Loading templates..." : "Select template"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {templatesLoading ? (
+                      <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates...</div>
+                    ) : templates.length === 0 ? (
+                      <div className="px-2 py-2 text-sm text-muted-foreground">No templates available</div>
+                    ) : (
+                      templates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          <span className="flex items-center gap-2">
+                            {t.name}
+                            {(t as { version?: string | number }).version
+                              ? ` — v${(t as { version?: string | number }).version}`
+                              : ""}
+                            {t.status ? (
+                              <Badge
+                                variant={
+                                  (t.status.toLowerCase() === "active" ? "default" : "secondary") as
+                                    | "default"
+                                    | "secondary"
+                                }
+                                className="ml-1 text-[10px] px-1.5 py-0"
+                              >
+                                {t.status}
+                              </Badge>
+                            ) : null}
+                          </span>
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </div>
-          ) : null}
-          <p className="text-xs text-muted-foreground">
-            PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
-          </p>
-          <Button
-            onClick={handleImport}
-            disabled={isPending || !file || !templateId}
-            className="w-full gap-2 cursor-pointer"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Importing in progress...</span>
-              </>
-            ) : (
-              <>
-                <FileUp className="h-4 w-4" />
-                <span>Import & Open Draft</span>
-              </>
-            )}
-          </Button>
-        </div>
+
+            <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
+              <Label>File (PDF/DOCX, max 15MB)</Label>
+              <FileUploadDropzone5
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                maxSize={15 * 1024 * 1024}
+                maxFiles={1}
+                multiple={false}
+                label="Syllabus file"
+                heading="Drop syllabus file here"
+                subheading="PDF or DOCX, max 15MB"
+                browseLabel="Browse Files"
+                value={file ? [file] : []}
+                onValueChange={(files) => handleFile(files[0] || null)}
+                className="w-full max-w-none"
+              />
+            </div>
+
+            {error ? (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
+                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                <div className="flex-1 font-medium leading-relaxed">{error}</div>
+              </div>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
+            </p>
+            <Button
+              onClick={handleImport}
+              disabled={!file || !templateId}
+              className="w-full gap-2 cursor-pointer"
+            >
+              <FileUp className="h-4 w-4" />
+              <span>Import & Open Draft</span>
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
