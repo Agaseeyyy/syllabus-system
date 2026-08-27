@@ -8,9 +8,42 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/shared/components/ui/empty";
-import { Loader2 } from "lucide-react";
-
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
+import { StructureConfigPanel } from "./structure-config-panel";
+import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
+
+const placeholderStructure: TemplateStructure = {
+  variables: [
+    { name: "course_title", label: "Course Title", locked: true },
+    { name: "course_code", label: "Course Code", locked: true },
+    { name: "units", label: "Credit Units", locked: true },
+    { name: "prerequisites", label: "Prerequisites", locked: true },
+    { name: "prepared_by", label: "Prepared By", locked: true },
+    { name: "approved_by", label: "Approved By", locked: true },
+  ],
+  loops: [
+    {
+      name: "learning_plan",
+      label: "Teaching-Learning Matrix",
+      fields: [
+        { name: "week", label: "Week", locked: false },
+        { name: "topic", label: "Topic", locked: false },
+      ],
+    },
+  ],
+};
+
+const placeholderLocked: LockedFieldsState = {
+  course_title: "Introduction to Computing",
+  course_code: "IT 101",
+  units: "3",
+  prerequisites: "None",
+  prepared_by: "Faculty Member",
+  approved_by: "Department Chair",
+};
 
 export function TemplateSheetLoadingState({
   title = "Analyzing Template Structure",
@@ -21,18 +54,17 @@ export function TemplateSheetLoadingState({
 }) {
   if (variant === "fetch") {
     return (
-      <div className="flex min-h-64 flex-1 items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              Loading template configuration
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Retrieving template structure and locked fields...
-            </p>
-          </div>
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <PhantomSkeleton>
+          <TemplateFontProvider templateId="placeholder">
+            <StructureConfigPanel
+              structure={placeholderStructure}
+              lockedFields={placeholderLocked}
+              defaultFields={placeholderLocked}
+              className="flex-1 min-h-0 pointer-events-none select-none"
+            />
+          </TemplateFontProvider>
+        </PhantomSkeleton>
       </div>
     );
   }
