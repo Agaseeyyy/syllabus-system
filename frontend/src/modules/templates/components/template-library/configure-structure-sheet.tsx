@@ -11,7 +11,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
-import { Loader2, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
+import { Eye, Loader2, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
@@ -73,6 +73,7 @@ export function ConfigureStructureSheet({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
+  const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
   const [reanalyzedConfig, setReanalyzedConfig] =
     useState<LoadedTemplateConfiguration | null>(null);
   const [configVersion, setConfigVersion] = useState(() => Date.now());
@@ -94,6 +95,7 @@ export function ConfigureStructureSheet({
       setConfigState(null);
       setIsPreviewOpen(false);
       setIsFullscreen(false);
+      setIsAiAnalyzingInitial(false);
       setDiffSummary(null);
       setPreviousLockedSnapshot(null);
     }
@@ -115,19 +117,24 @@ export function ConfigureStructureSheet({
       }
     }
 
-    // 2. Only if template has no structure saved in DB, run AI analysis
-    const analyzeResult = await analyzeTemplateById(templateId);
-    if (!analyzeResult.success || !analyzeResult.classification) return null;
+    // 2. Only if template genuinely has no structure saved in DB, run AI analysis
+    setIsAiAnalyzingInitial(true);
+    try {
+      const analyzeResult = await analyzeTemplateById(templateId);
+      if (!analyzeResult.success || !analyzeResult.classification) return null;
 
-    const config = classificationToStructureWithDefaults(
-      analyzeResult.classification as TemplateClassification,
-      (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
-    );
+      const config = classificationToStructureWithDefaults(
+        analyzeResult.classification as TemplateClassification,
+        (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
+      );
 
-    return {
-      ...config,
-      classification: analyzeResult.classification as TemplateClassification,
-    };
+      return {
+        ...config,
+        classification: analyzeResult.classification as TemplateClassification,
+      };
+    } finally {
+      setIsAiAnalyzingInitial(false);
+    }
   }, []);
 
   const handleReanalyze = async () => {
@@ -374,7 +381,9 @@ export function ConfigureStructureSheet({
 
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-6">
             {loading ? (
-              <TemplateSheetLoadingState />
+              <TemplateSheetLoadingState
+                variant={isAiAnalyzingInitial || isReanalyzing ? "ai" : "fetch"}
+              />
             ) : config ? (
               <>
                 {isReanalyzing ? (
@@ -556,23 +565,15 @@ export function ConfigureStructureSheet({
                       />
                     ) : null}
                     {!isPreviewOpen ? (
-                      <TemplatePreviewPane
-                        templateId={template.id}
-                        updatedAt={
-                          template.updatedAt
-                            ? `${template.updatedAt}::${configVersion}`
-                            : String(configVersion)
-                        }
-                        structure={
-                          configState?.structure ?? config?.structure ?? { variables: [], loops: [] }
-                        }
-                        lockedFields={
-                          (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
-                        }
-                        defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
-                        onVisibleChange={setIsPreviewOpen}
-                        className="mt-3 shrink-0"
-                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsPreviewOpen(true)}
+                        className="mt-3 w-full shrink-0 gap-2 cursor-pointer"
+                      >
+                        <Eye className="size-4" />
+                        <span>Show Preview</span>
+                      </Button>
                     ) : null}
                   </div>
 
@@ -593,6 +594,7 @@ export function ConfigureStructureSheet({
                           (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState
                         }
                         defaultFields={configState?.defaultFields ?? config?.defaultFields ?? {}}
+                        visible={true}
                         onVisibleChange={setIsPreviewOpen}
                         className="flex-1 min-h-0 border-0 rounded-none bg-transparent"
                       />

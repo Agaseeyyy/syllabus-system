@@ -8,10 +8,35 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/shared/components/ui/empty";
+import { Loader2 } from "lucide-react";
 
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 
-export function TemplateSheetLoadingState({ title = "Analyzing Template Structure" }: { title?: string }) {
+export function TemplateSheetLoadingState({
+  title = "Analyzing Template Structure",
+  variant = "fetch",
+}: {
+  title?: string;
+  variant?: "fetch" | "ai";
+}) {
+  if (variant === "fetch") {
+    return (
+      <div className="flex min-h-64 flex-1 items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Loader2 className="size-6 animate-spin text-primary" />
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-foreground">
+              Loading template configuration
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Retrieving template structure and locked fields...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-64 flex-1 items-center justify-center p-4">
       <ProcessingStepProgress

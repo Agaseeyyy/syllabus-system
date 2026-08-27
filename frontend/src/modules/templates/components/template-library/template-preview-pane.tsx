@@ -29,6 +29,8 @@ type TemplatePreviewPaneProps = {
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
   className?: string;
+  visible?: boolean;
+  defaultVisible?: boolean;
   onVisibleChange?: (visible: boolean) => void;
 };
 
@@ -39,9 +41,13 @@ export function TemplatePreviewPane({
   lockedFields,
   defaultFields,
   className,
+  visible: propVisible,
+  defaultVisible,
   onVisibleChange,
 }: TemplatePreviewPaneProps) {
-  const [visible, setVisible] = useState(false);
+  const [internalVisible, setInternalVisible] = useState(defaultVisible ?? false);
+  const isControlled = propVisible !== undefined;
+  const visible = isControlled ? propVisible : internalVisible;
   const [mode, setMode] = useState<PreviewMode>("sample");
   const [templateBuffer, setTemplateBuffer] = useState<Uint8Array | undefined>(
     undefined,
@@ -59,7 +65,9 @@ export function TemplatePreviewPane({
   const [pdfState, setPdfState] = useState({ scale: 1 });
 
   const handleSetVisible = (next: boolean) => {
-    setVisible(next);
+    if (!isControlled) {
+      setInternalVisible(next);
+    }
     onVisibleChange?.(next);
   };
 
