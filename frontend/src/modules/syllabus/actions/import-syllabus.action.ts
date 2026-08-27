@@ -45,7 +45,13 @@ export async function importSyllabusAction(formData: FormData) {
       };
     }
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (data && (data.ok === false || data.success === false)) {
+      return {
+        success: false,
+        error: data.message || data.error || "Import failed",
+      };
+    }
     return {
       success: true,
       data,

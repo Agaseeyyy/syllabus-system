@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileUp, Loader2 } from "lucide-react";
+import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
@@ -162,7 +162,15 @@ export function ImportSyllabusDialog({
 
         const data = result.data as Record<string, unknown>;
         const r = (data?.resources ?? data) as Record<string, unknown>;
-        const newId = (r?.id as string) || "";
+        const newId = (r?.id as string) || (data?.id as string) || "";
+
+        if (!newId) {
+          const errMsg =
+            (data?.message as string) ||
+            (data?.error as string) ||
+            "Failed to create draft: no syllabus ID was returned from server.";
+          throw new Error(errMsg);
+        }
 
         toast.success("Syllabus draft created!", {
           description: "Mapped contents directly into your draft syllabus.",
@@ -172,12 +180,10 @@ export function ImportSyllabusDialog({
         setFile(null);
         setError("");
 
-        if (onSuccess && newId) {
+        if (onSuccess) {
           onSuccess(newId);
-        } else if (newId) {
-          router.push(`/instructors/syllabi-list/${newId}?mode=edit`);
         } else {
-          router.refresh();
+          router.push(`/instructors/syllabi-list/${newId}?mode=edit`);
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
@@ -191,6 +197,7 @@ export function ImportSyllabusDialog({
     <Dialog
       open={open}
       onOpenChange={(v) => {
+        if (isPending) return;
         setOpen(v);
         if (!v) {
           setFile(null);
@@ -204,7 +211,15 @@ export function ImportSyllabusDialog({
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-xl max-h-[85vh] overflow-y-auto"
+        onPointerDownOutside={(e) => {
+          if (isPending) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileUp className="h-5 w-5" />
@@ -274,7 +289,12 @@ export function ImportSyllabusDialog({
             />
           </div>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
+              <AlertCircle className="size-4 shrink-0 mt-0.5" />
+              <div className="flex-1 font-medium leading-relaxed">{error}</div>
+            </div>
+          ) : null}
           <p className="text-xs text-muted-foreground">
             PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
           </p>
