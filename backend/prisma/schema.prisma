@@ -197,11 +197,23 @@ model Syllabus {
   creatorId    String?
   creator      User?       @relation("SyllabusCreator", fields: [creatorId], references: [id])
   instructors  User[]      @relation("SyllabusInstructors")
+
+  // Public sharing
+  isPublic          Boolean   @default(false)
+  publicShareToken  String?   @unique
+
+  // Edit locking
+  editLockUserId    String?
+  editLockUserName  String?
+  editLockExpiresAt DateTime?
+
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
   @@unique([courseId, curriculumId, academicYear])
   @@index([status, academicYear])
+  @@index([publicShareToken])
+  @@index([editLockExpiresAt])
   @@map("syllabus")
 }
 

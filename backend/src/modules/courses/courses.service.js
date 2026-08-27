@@ -111,6 +111,11 @@ function normalizeCurriculumEntries(entries) {
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
       prerequisites: entry.prerequisites || null,
+      instructorIds: Array.isArray(entry.instructorIds)
+        ? entry.instructorIds
+        : Array.isArray(entry.instructors)
+          ? entry.instructors.map((i) => (typeof i === "string" ? i : i.id)).filter(Boolean)
+          : [],
     };
   });
 }
@@ -128,12 +133,30 @@ async function createCourse(payload) {
     throw new AppError("courseCode, title and units are required", 400);
   }
 
+  const trimmedCode = courseCode.trim();
+  const trimmedTitle = title.trim();
+
+  // Allow duplicate course code alone, but NOT the same code AND title combination
+  const duplicate = await prisma.courses.findFirst({
+    where: {
+      courseCode: { equals: trimmedCode, mode: "insensitive" },
+      title: { equals: trimmedTitle, mode: "insensitive" },
+    },
+  });
+
+  if (duplicate) {
+    throw new AppError(
+      `A course with code "${trimmedCode}" and title "${trimmedTitle}" already exists`,
+      409,
+    );
+  }
+
   const curriculumEntries = normalizeCurriculumEntries(rawEntries);
 
-  return prisma.courses.create({
+  const course = await prisma.courses.create({
     data: {
-      courseCode,
-      title,
+      courseCode: trimmedCode,
+      title: trimmedTitle,
       units: Number(units),
       ...(Array.isArray(classes) && classes.length > 0
         ? {
@@ -144,16 +167,31 @@ async function createCourse(payload) {
             },
           }
         : {}),
-      ...(curriculumEntries.length > 0
-        ? {
-            curriculum: {
-              createMany: {
-                data: curriculumEntries,
-              },
-            },
-          }
-        : {}),
     },
+  });
+
+  for (const entry of curriculumEntries) {
+    await prisma.curriculumCourse.create({
+      data: {
+        courseId: course.id,
+        curriculumId: entry.curriculumId,
+        yearLevel: entry.yearLevel,
+        semester: entry.semester,
+        courseDescription: entry.courseDescription,
+        prerequisites: entry.prerequisites,
+        ...(entry.instructorIds.length > 0
+          ? {
+              instructors: {
+                connect: entry.instructorIds.map((id) => ({ id })),
+              },
+            }
+          : {}),
+      },
+    });
+  }
+
+  return prisma.courses.findUnique({
+    where: { id: course.id },
     include: COURSE_INCLUDE,
   });
 }
@@ -168,6 +206,26 @@ async function updateCourse({ courseId, data }) {
     curriculumEntries: rawEntries,
     classes,
   } = data;
+
+  if (data.courseCode !== undefined || data.title !== undefined) {
+    const checkCode = (data.courseCode !== undefined ? data.courseCode : existing.courseCode).trim();
+    const checkTitle = (data.title !== undefined ? data.title : existing.title).trim();
+
+    const duplicate = await prisma.courses.findFirst({
+      where: {
+        id: { not: courseId },
+        courseCode: { equals: checkCode, mode: "insensitive" },
+        title: { equals: checkTitle, mode: "insensitive" },
+      },
+    });
+
+    if (duplicate) {
+      throw new AppError(
+        `A course with code "${checkCode}" and title "${checkTitle}" already exists`,
+        409,
+      );
+    }
+  }
 
   const updatedPayload = {};
 
@@ -189,12 +247,26 @@ async function updateCourse({ courseId, data }) {
 
   if (rawEntries !== undefined) {
     const curriculumEntries = normalizeCurriculumEntries(rawEntries);
-    updatedPayload.curriculum = {
-      deleteMany: {},
-      ...(curriculumEntries.length > 0
-        ? { createMany: { data: curriculumEntries } }
-        : {}),
-    };
+    await prisma.curriculumCourse.deleteMany({ where: { courseId } });
+    for (const entry of curriculumEntries) {
+      await prisma.curriculumCourse.create({
+        data: {
+          courseId,
+          curriculumId: entry.curriculumId,
+          yearLevel: entry.yearLevel,
+          semester: entry.semester,
+          courseDescription: entry.courseDescription,
+          prerequisites: entry.prerequisites,
+          ...(entry.instructorIds.length > 0
+            ? {
+                instructors: {
+                  connect: entry.instructorIds.map((id) => ({ id })),
+                },
+              }
+            : {}),
+        },
+      });
+    }
   }
 
   return prisma.courses.update({

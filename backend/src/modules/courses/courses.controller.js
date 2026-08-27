@@ -24,30 +24,36 @@ async function getCoursesByInstructor(req, res, next) {
 async function createNewCourse(req, res, next) {
   try {
     let payload = { ...req.body };
-    
-    // Automatically link to default curriculum and assign the instructor if they are an INSTRUCTOR
+
+    // When an INSTRUCTOR creates a course, ensure self-assignment + preserve co-instructors
     if (req.user && req.user.role === ROLES.INSTRUCTOR) {
-      const defaultCurriculum = await prisma.curriculum.findFirst();
-      if (defaultCurriculum) {
-        payload.curriculumEntries = [{
-          curriculumId: defaultCurriculum.id,
-          yearLevel: [1],
-          semester: "1st Semester",
-          courseDescription: req.body.courseDescription || null,
-          prerequisites: req.body.prerequisites || null
-        }];
+      if (Array.isArray(payload.curriculumEntries) && payload.curriculumEntries.length > 0) {
+        payload.curriculumEntries = payload.curriculumEntries.map((entry) => {
+          const ids = new Set(Array.isArray(entry.instructorIds) ? entry.instructorIds : []);
+          ids.add(req.user.id);
+          return {
+            ...entry,
+            instructorIds: Array.from(ids),
+          };
+        });
+      } else {
+        const defaultCurriculum = await prisma.curriculum.findFirst();
+        if (defaultCurriculum) {
+          payload.curriculumEntries = [
+            {
+              curriculumId: defaultCurriculum.id,
+              yearLevel: [1],
+              semester: "1st Semester",
+              courseDescription: req.body.courseDescription || null,
+              prerequisites: req.body.prerequisites || null,
+              instructorIds: [req.user.id],
+            },
+          ];
+        }
       }
     }
 
     const course = await courseService.createCourse(payload);
-
-    if (req.user && req.user.role === ROLES.INSTRUCTOR && payload.curriculumEntries) {
-      await courseService.assignInstructors({
-        courseId: course.id,
-        curriculumId: payload.curriculumEntries[0].curriculumId,
-        instructorIds: [req.user.id]
-      });
-    }
 
     res.status(201).json({
       message: "Course created successfully",

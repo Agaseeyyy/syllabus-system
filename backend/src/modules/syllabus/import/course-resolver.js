@@ -137,8 +137,31 @@ function extractCourseCodeCandidates(extractedText) {
  *
  * @returns {Promise<{courseId: string|null, curriculumId: string|null}>}
  */
+function extractCandidateCourseDetails(extractedText) {
+  const codes = extractCourseCodeCandidates(extractedText);
+  const candidateCode = codes[0] || "";
+
+  let candidateTitle = "";
+  const titleMatch = extractedText.match(/(?:course\s*title|descriptive\s*title|course\s*name)\s*[:\-]?\s*([^\n\r]+)/i);
+  if (titleMatch && titleMatch[1]) {
+    candidateTitle = titleMatch[1].trim().replace(/^[:\-\s]+/, "").slice(0, 100);
+  }
+
+  let candidateUnits = 3;
+  const unitsMatch = extractedText.match(/(?:credit\s*units?|units?|credits?)\s*[:\-]?\s*(\d+)/i);
+  if (unitsMatch && unitsMatch[1]) {
+    candidateUnits = parseInt(unitsMatch[1], 10) || 3;
+  }
+
+  return {
+    courseCode: candidateCode,
+    title: candidateTitle,
+    units: candidateUnits,
+  };
+}
+
 async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user }) {
-  if (courseId && curriculumId) return { courseId, curriculumId };
+  if (courseId && curriculumId) return { courseId, curriculumId, courseNotFound: false };
 
   let detectedCourseId = courseId;
   let detectedCurriculumId = curriculumId;
@@ -169,28 +192,16 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
     }
   }
 
-  if (!detectedCourseId && user && user.id) {
-    try {
-      const assigned = await prisma.curriculumCourse.findFirst({
-        where: { instructors: { some: { id: user.id } } },
-        select: { courseId: true, curriculumId: true },
-        orderBy: { courseId: "asc" },
-      });
-      if (assigned) {
-        detectedCourseId = assigned.courseId;
-        if (!detectedCurriculumId) detectedCurriculumId = assigned.curriculumId;
-      }
-    } catch (_) {}
-  }
-
+  // If no course exists in the database matching the syllabus document,
+  // report it so the user can be prompted to create/assign the course.
   if (!detectedCourseId) {
-    try {
-      const firstCourse = await prisma.courses.findFirst({
-        select: { id: true },
-        orderBy: { createdAt: "asc" },
-      });
-      if (firstCourse) detectedCourseId = firstCourse.id;
-    } catch (_) {}
+    const candidate = extractCandidateCourseDetails(extractedText);
+    return {
+      courseId: null,
+      curriculumId: null,
+      courseNotFound: true,
+      detectedCourse: candidate,
+    };
   }
 
   if (detectedCourseId && !detectedCurriculumId) {
@@ -202,17 +213,15 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
       });
       if (cc) {
         detectedCurriculumId = cc.curriculumId;
-      } else {
-        const anyCC = await prisma.curriculumCourse.findFirst({
-          select: { curriculumId: true },
-          orderBy: { curriculumId: "asc" },
-        });
-        if (anyCC) detectedCurriculumId = anyCC.curriculumId;
       }
     } catch (_) {}
   }
 
-  return { courseId: detectedCourseId, curriculumId: detectedCurriculumId };
+  return {
+    courseId: detectedCourseId,
+    curriculumId: detectedCurriculumId,
+    courseNotFound: false,
+  };
 }
 
 module.exports = {

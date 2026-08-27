@@ -27,7 +27,7 @@ router
 router
   .post(
     "/:id/assign-instructors",
-    requireRole(ROLES.STAFF, ROLES.PC),
+    requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR),
     assignInstructors,
   );
 

@@ -13,6 +13,7 @@ type DraftNavigationFooterProps = {
   onNext: () => void;
   onSave: () => void;
   assistantTrigger?: ReactNode;
+  readOnly?: boolean;
 };
 
 export function DraftNavigationFooter({
@@ -24,6 +25,7 @@ export function DraftNavigationFooter({
   onNext,
   onSave,
   assistantTrigger,
+  readOnly = false,
 }: DraftNavigationFooterProps) {
   return (
     <div className="border-t bg-background px-4 py-3">
@@ -50,7 +52,7 @@ export function DraftNavigationFooter({
             Next
             <ChevronRightIcon data-icon="inline-end" />
           </Button>
-          <Button type="button" onClick={onSave} disabled={isSaving}>
+          <Button type="button" onClick={onSave} disabled={isSaving || readOnly}>
             <SaveIcon data-icon="inline-start" />
             {isSaving
               ? "Saving..."

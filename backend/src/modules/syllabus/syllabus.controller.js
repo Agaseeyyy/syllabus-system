@@ -2,6 +2,8 @@ const syllabusService = require("./syllabus.service");
 const syllabusImportService = require("./services/syllabus-import.service");
 const approvalService = require("./services/approval.service");
 const finalizationService = require("./services/finalization.service");
+const syllabusLockService = require("./services/syllabus-lock.service");
+const publicSyllabusService = require("./services/public-syllabus.service");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/http");
 
 async function listSyllabus(req, res, next) {
@@ -90,9 +92,63 @@ async function reviseSyllabus(req, res, next) {
 
 async function updateDraft(req, res, next) {
   try {
-    const syllabus = await syllabusService.updateDraft(req.params.id, {
+    const { id } = req.params;
+
+    // Granular field-level patch (used for auto-save & section saves)
+    if (req.body.fieldKey !== undefined) {
+      const { fieldKey, value } = req.body;
+
+      syllabusLockService.verifyFieldLockForSave({
+        syllabusId: id,
+        fieldKey,
+        userId: req.user.id,
+      });
+
+      const { prisma } = require("../../shared/lib/db");
+      const existing = await prisma.syllabus.findUnique({
+        where: { id },
+        select: { contents: true },
+      });
+
+      const merged = {
+        ...(existing?.contents || {}),
+        [fieldKey]: value,
+      };
+
+      const updated = await prisma.syllabus.update({
+        where: { id },
+        data: { contents: merged },
+        select: { id: true, contents: true, updatedAt: true },
+      });
+
+      syllabusLockService.broadcastToSyllabus(id, "FIELD_SAVED", {
+        fieldKey,
+        value,
+        updatedBy: req.user.name,
+        updatedAt: updated.updatedAt,
+      });
+
+      return res.json({
+        message: "Field updated successfully",
+        resources: { fieldKey, value, updatedAt: updated.updatedAt },
+      });
+    }
+
+    // Full syllabus save
+    await syllabusLockService.verifyLockForSave({
+      syllabusId: id,
+      userId: req.user.id,
+    });
+
+    const syllabus = await syllabusService.updateDraft(id, {
       ...req.body,
       userId: req.user.id,
+    });
+
+    syllabusLockService.broadcastToSyllabus(id, "SYLLABUS_SAVED", {
+      contents: syllabus.contents,
+      updatedAt: syllabus.updatedAt,
+      updatedBy: req.user.name,
     });
 
     res.json({
@@ -101,6 +157,101 @@ async function updateDraft(req, res, next) {
     });
   } catch (err) {
     console.error(err);
+    next(err);
+  }
+}
+
+async function acquireFieldLock(req, res, next) {
+  try {
+    const result = syllabusLockService.acquireOrRenewFieldLock({
+      syllabusId: req.params.id,
+      fieldKey: req.body.fieldKey,
+      userId: req.user.id,
+      userName: req.user.name,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function releaseFieldLock(req, res, next) {
+  try {
+    const result = syllabusLockService.releaseFieldLock({
+      syllabusId: req.params.id,
+      fieldKey: req.body.fieldKey,
+      userId: req.user.id,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function acquireLock(req, res, next) {
+  try {
+    const result = await syllabusLockService.acquireOrRenewLock({
+      syllabusId: req.params.id,
+      userId: req.user.id,
+      userName: req.user.name,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function releaseLock(req, res, next) {
+  try {
+    const result = await syllabusLockService.releaseLock({
+      syllabusId: req.params.id,
+      userId: req.user.id,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function subscribeSse(req, res, next) {
+  try {
+    await syllabusLockService.subscribeSse(req, res);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function togglePublicShare(req, res, next) {
+  try {
+    const result = await publicSyllabusService.togglePublicShare({
+      syllabusId: req.params.id,
+      isPublic: req.body.isPublic,
+    });
+    res.json({
+      message: result.isPublic ? "Syllabus shared publicly" : "Public link disabled",
+      resources: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getPublicSyllabus(req, res, next) {
+  try {
+    const syllabus = await publicSyllabusService.getPublicSyllabus(req.params.token);
+    res.json({ resources: syllabus });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getPublicSyllabusPdf(req, res, next) {
+  try {
+    const { buffer, filename } = await publicSyllabusService.getPublicSyllabusPdfBuffer(req.params.token);
+    res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
+    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    res.end(buffer);
+  } catch (err) {
     next(err);
   }
 }
@@ -341,4 +492,12 @@ module.exports = {
   importSyllabusCommit,
   importPreviewPdf,
   importSyllabus,
+  acquireLock,
+  releaseLock,
+  acquireFieldLock,
+  releaseFieldLock,
+  subscribeSse,
+  togglePublicShare,
+  getPublicSyllabus,
+  getPublicSyllabusPdf,
 };

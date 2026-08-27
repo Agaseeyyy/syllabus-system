@@ -9,7 +9,7 @@ import { AlertCircle, BookOpen, Check, Layers, PlusIcon, Trash2 } from "lucide-r
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
-import type { AdminCourse, CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import {
   courseSchema,
@@ -63,6 +63,7 @@ type Props = {
   mode: "create" | "edit";
   course?: AdminCourse;
   curricula: CurriculumOption[];
+  instructors?: InstructorOption[];
 };
 
 export function CourseFormDrawer({
@@ -71,6 +72,7 @@ export function CourseFormDrawer({
   mode,
   course,
   curricula,
+  instructors,
 }: Props) {
   const router = useRouter();
   const form = useForm<CourseFormValues>({
@@ -363,6 +365,7 @@ export function CourseFormDrawer({
                               control={control}
                               namePrefix={`curriculumEntries.${index}`}
                               expanded={isExpanded}
+                              instructors={instructors}
                               onToggle={() =>
                                 setEditingIndex(isExpanded ? null : index)
                               }

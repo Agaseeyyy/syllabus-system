@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import {
   AlertDialog,
@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 
+import { Lock } from "lucide-react";
 import { DraftHeader } from "./draft-header";
 import { PdfPreviewDialog } from "./pdf-preview-dialog";
 import {
@@ -20,6 +21,7 @@ import {
   SyllabusStructureSidebarContent,
 } from "./syllabus-structure-sidebar";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
+import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
@@ -37,7 +39,7 @@ import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isAiCopilotEligibleSection, isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 
 export function DraftSyllabusLayout({
@@ -83,6 +85,38 @@ export function DraftSyllabusLayout({
     setActiveIndex,
   });
   const {
+    fieldLocks,
+    isFieldLockedByOther,
+    getFieldLockedByName,
+    lockField,
+    unlockField,
+  } = useSyllabusLock({
+    syllabusId: syllabi.id,
+    readOnly,
+    onRemoteUpdate: (updatedContents) => {
+      form.reset({
+        ...form.getValues(),
+        contents: updatedContents as unknown as SyllabusContents,
+      });
+    },
+    onRemoteFieldUpdate: (fieldKey, value) => {
+      form.setValue(`contents.${fieldKey}` as any, value as any, {
+        shouldDirty: false,
+      });
+    },
+  });
+
+  const isCurrentSectionLocked = activeSection?.id ? isFieldLockedByOther(activeSection.id) : false;
+
+  useEffect(() => {
+    if (activeSection?.id && !readOnly) {
+      lockField(activeSection.id);
+    }
+  }, [activeSection?.id, readOnly, lockField]);
+
+  const effectiveReadOnly = readOnly || isCurrentSectionLocked;
+
+  const {
     previewOpen,
     setPreviewOpen,
     previewUrl,
@@ -97,10 +131,17 @@ export function DraftSyllabusLayout({
     form,
     watchedContents,
     normalizeContentsForTemplate,
-    readOnly,
+    readOnly: effectiveReadOnly,
   });
 
-  useAutoSave(form, syllabi.id, normalizeContentsForTemplate);
+  const { flushSave } = useAutoSave(
+    form,
+    syllabi.id,
+    normalizeContentsForTemplate,
+    4000,
+    readOnly || isCurrentSectionLocked,
+    activeSection?.id,
+  );
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(form, syllabi.id, normalizeContentsForTemplate);
 
   const structureSidebarNav = {
@@ -222,7 +263,19 @@ export function DraftSyllabusLayout({
         hasChanges={form.formState.isDirty}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
+        readOnly={effectiveReadOnly}
       />
+
+      {isCurrentSectionLocked && (
+        <div className="flex items-center justify-between border-b bg-amber-500/15 border-amber-500/30 px-4 py-2 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+          <div className="flex items-center gap-2">
+            <Lock className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>
+              <strong>Section Locked:</strong> <em>{activeSection?.label}</em> is currently being edited by <em>{getFieldLockedByName(activeSection?.id ?? "")}</em>. Other sections remain open for editing. Changes will auto-sync when saved.
+            </span>
+          </div>
+        </div>
+      )}
 
       {unmappedItems.length > 0 && !unmappedDismissed ? (
         <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
@@ -293,6 +346,11 @@ export function DraftSyllabusLayout({
           onSave={form.handleSubmit(handleSave)}
           isSaving={form.formState.isSubmitting}
           hasChanges={form.formState.isDirty}
+          readOnly={effectiveReadOnly}
+          isFieldLockedByOther={isFieldLockedByOther}
+          getFieldLockedByName={getFieldLockedByName}
+          onSectionFocus={lockField}
+          onSectionBlur={flushSave}
         />
 
         {copilotSidebar}

@@ -94,7 +94,6 @@ async function analyzeImportedFile({ file, body, user }) {
     const detected = await detectCourseAndCurriculum({ extractedText: extracted, courseId, curriculumId, user });
     courseId = detected.courseId;
     curriculumId = detected.curriculumId;
-    if (!courseId || !curriculumId) throw new AppError("Could not auto-detect course/curriculum. Please select them.", 400);
 
     const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
 
@@ -104,17 +103,21 @@ async function analyzeImportedFile({ file, body, user }) {
     delete base._unmapped;
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
-    const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
-    if (latestMeta) {
-      base = applyCourseMetadataToContents(base, structure, latestMeta, { overwriteMetadata: true });
+    if (courseId) {
+      const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
+      if (latestMeta) {
+        base = applyCourseMetadataToContents(base, structure, latestMeta, { overwriteMetadata: true });
+      }
     }
 
     const stats = computeImportStats(structure, base);
 
     return {
       templateId,
-      courseId,
-      curriculumId,
+      courseId: courseId || null,
+      curriculumId: curriculumId || null,
+      courseNotFound: Boolean(detected.courseNotFound),
+      detectedCourse: detected.detectedCourse || null,
       contents: base,
       unmapped,
       stats,
@@ -125,18 +128,48 @@ async function analyzeImportedFile({ file, body, user }) {
 }
 
 /**
- * Phase 2 of import: create the DRAFT syllabus row from client-reviewed contents.
- * Re-sanitizes contents against the template structure (client input is
- * untrusted), refuses duplicates on the (course, curriculum, academicYear)
- * unique key with 409, then enriches metadata before creation.
+ * Phase 2 of import: commit the user-reviewed contents into a new DRAFT
+ * syllabus row. Overwrites metadata fields against current DB authoritative
+ * records (course, curriculum, latest syllabus) rather than copying whatever
+ * stale data came from the imported document.
+ *
+ * @param {Object} payload
+ * @param {string} payload.templateId
+ * @param {string} [payload.courseId]
+ * @param {string} [payload.curriculumId]
+ * @param {Object} payload.contents - reviewed contents from phase 1
+ * @param {Object} payload.user - req.user (actor)
+ * @param {Object} [payload.newCourse] - if course wasn't in DB yet
+ * @returns {Promise<Syllabus>} created DRAFT syllabus
  */
-async function createImportedDraftFromContents({ templateId, courseId, curriculumId, contents, user }) {
+async function createImportedDraftFromContents(payload) {
+  let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
+
+  if (!courseId && newCourse) {
+    const courseService = require("../../courses/courses.service");
+    const createdCourse = await courseService.createCourse({
+      courseCode: newCourse.courseCode,
+      title: newCourse.title,
+      units: newCourse.units || 3,
+      curriculumEntries: [
+        {
+          curriculumId: newCourse.curriculumId,
+          yearLevel: newCourse.yearLevel || [1],
+          semester: newCourse.semester || "1st Semester",
+          instructorIds: user?.id ? [user.id] : [],
+        },
+      ],
+    });
+    courseId = createdCourse.id;
+    curriculumId = newCourse.curriculumId;
+  }
+
+  if (!templateId || !courseId) throw new AppError("templateId and courseId are required", 400);
+
   templateId = (templateId || "").toString().trim() || null;
   courseId = (courseId || "").toString().trim() || null;
   curriculumId = (curriculumId || "").toString().trim() || null;
 
-  if (!templateId) throw new AppError("templateId is required", 400);
-  if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required", 400);
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("contents object is required", 400);
 
   const template = await prisma.template.findFirst({ where: { id: templateId } });
@@ -229,6 +262,13 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
  */
 async function importAndCreateDraft({ file, body, user }) {
   const analysis = await analyzeImportedFile({ file, body, user });
+
+  if (analysis.courseNotFound) {
+    return {
+      courseNotFound: true,
+      ...analysis,
+    };
+  }
 
   const syllabus = await createImportedDraftFromContents({
     templateId: analysis.templateId,

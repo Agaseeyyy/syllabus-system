@@ -49,11 +49,37 @@ router
   .route("/import/preview-pdf")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.importPreviewPdf);
 
+// Publicly shareable syllabus endpoints (no login required, rate limited)
+const { publicRateLimiter } = require("./services/public-syllabus.service");
+router.get("/public/:token", publicRateLimiter, syllabusController.getPublicSyllabus);
+router.get("/public/:token/pdf", publicRateLimiter, syllabusController.getPublicSyllabusPdf);
+
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listSyllabus)
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createDraft)
   .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.deleteSyllabus);
+
+// Live SSE events stream for real-time lock and save updates
+router
+  .route("/:id/events")
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.subscribeSse);
+
+// Collaborative edit lock endpoints (document-level and field-level)
+router
+  .route("/:id/lock")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.acquireLock)
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.releaseLock);
+
+router
+  .route("/:id/field-lock")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.acquireFieldLock)
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.releaseFieldLock);
+
+// Toggle public sharing for approved syllabi
+router
+  .route("/:id/public-share")
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.togglePublicShare);
 
 router
   .route("/:id")

@@ -31,6 +31,7 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
+import { PublicSharePopover } from "@/modules/syllabus/components/public-share-popover";
 
 interface InstructorWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
@@ -51,6 +52,8 @@ interface InstructorWorkspaceHeaderProps extends PanelContentProps {
 }
 
 export function InstructorWorkspaceHeader({
+  id,
+  status,
   courseCode,
   courseTitle,
   submittedBy,
@@ -204,6 +207,10 @@ export function InstructorWorkspaceHeader({
               <PencilIcon className="size-3.5" />
               Edit syllabus
             </Button>
+          ) : null}
+
+          {id && status === "APPROVED" ? (
+            <PublicSharePopover syllabusId={id} status={status} />
           ) : null}
 
           <ButtonGroup>

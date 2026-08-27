@@ -19,6 +19,7 @@ export const curriculumEntrySchema = z.object({
   semester: z.string().min(1, "Semester is required"),
   courseDescription: z.string().optional().nullable(),
   prerequisites: z.string().optional().nullable(),
+  instructorIds: z.array(z.string()).optional(),
 });
 
 export const courseSchema = z.object({

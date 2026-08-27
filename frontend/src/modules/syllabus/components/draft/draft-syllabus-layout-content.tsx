@@ -14,6 +14,7 @@ import {
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Separator } from "@/shared/components/ui/separator";
+import { Lock } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
@@ -40,6 +41,11 @@ export function DraftSyllabusLayoutContent({
   onSave,
   isSaving,
   hasChanges,
+  readOnly = false,
+  isFieldLockedByOther,
+  getFieldLockedByName,
+  onSectionFocus,
+  onSectionBlur,
 }: {
   activeSection: EditableSyllabusSection | undefined;
   activeGroupTitle?: string | null;
@@ -60,6 +66,11 @@ export function DraftSyllabusLayoutContent({
   onSave: () => void;
   isSaving: boolean;
   hasChanges: boolean;
+  readOnly?: boolean;
+  isFieldLockedByOther?: (fieldKey: string) => boolean;
+  getFieldLockedByName?: (fieldKey: string) => string;
+  onSectionFocus?: (fieldKey: string) => void;
+  onSectionBlur?: (fieldKey: string) => void;
 }) {
   const isGroupView = !!activeGroupTitle && !!activeGroupSections && activeGroupSections.length > 0;
 
@@ -102,6 +113,7 @@ export function DraftSyllabusLayoutContent({
           onSubmit={form.handleSubmit(onSave)}
           className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 lg:px-8"
         >
+          <fieldset disabled={readOnly} className="contents">
           {isGroupView ? (
             <div className="flex flex-col gap-6">
               <Card className="border-border shadow-sm">
@@ -138,29 +150,82 @@ export function DraftSyllabusLayoutContent({
                   const aiForThis = hasPending ? bindings : bindings?.pendingForSection !== undefined ? bindings : undefined;
                   // If single view's sectionAi matches this section, reuse it for accurate generating state
                   const effectiveAi = section.id === activeSection?.id && sectionAi ? sectionAi : (aiForThis ?? undefined);
+                  const isSectionLocked = isFieldLockedByOther?.(section.id) ?? false;
+                  const lockedBy = getFieldLockedByName?.(section.id) ?? "another instructor";
+
                   return (
-                    <div key={section.id} id={`group-section-${section.id}`} className="scroll-mt-6">
+                    <div
+                      key={section.id}
+                      id={`group-section-${section.id}`}
+                      className="scroll-mt-6"
+                      onFocus={() => onSectionFocus?.(section.id)}
+                      onClick={() => onSectionFocus?.(section.id)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          onSectionBlur?.(section.id);
+                        }
+                      }}
+                    >
                       {idx > 0 ? <Separator className="mb-6 opacity-60" /> : null}
-                      <SyllabusSectionEditor
-                        section={section}
-                        control={form.control}
-                        setValue={form.setValue}
-                        sectionAi={effectiveAi}
-                        hideDescription
-                      />
+
+                      {isSectionLocked && (
+                        <div className="mb-3 flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                          <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                          <span>
+                            <strong>{section.label}</strong> is currently being edited by <strong>{lockedBy}</strong>. Edits to this section are locked; changes will auto-sync when saved.
+                          </span>
+                        </div>
+                      )}
+
+                      <fieldset disabled={isSectionLocked} className={isSectionLocked ? "opacity-70 pointer-events-none" : ""}>
+                        <SyllabusSectionEditor
+                          section={section}
+                          control={form.control}
+                          setValue={form.setValue}
+                          sectionAi={effectiveAi}
+                          hideDescription
+                        />
+                      </fieldset>
                     </div>
                   );
                 })}
               </div>
             </div>
           ) : activeSection ? (
-            <SyllabusSectionEditor
-              key={activeSection.id}
-              section={activeSection}
-              control={form.control}
-              setValue={form.setValue}
-              sectionAi={sectionAi}
-            />
+            (() => {
+              const isSectionLocked = isFieldLockedByOther?.(activeSection.id) ?? false;
+              const lockedBy = getFieldLockedByName?.(activeSection.id) ?? "another instructor";
+              return (
+                <div
+                  onFocus={() => onSectionFocus?.(activeSection.id)}
+                  onClick={() => onSectionFocus?.(activeSection.id)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      onSectionBlur?.(activeSection.id);
+                    }
+                  }}
+                  className="flex flex-col gap-3"
+                >
+                  {isSectionLocked && (
+                    <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                      <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>
+                        <strong>{activeSection.label}</strong> is currently being edited by <strong>{lockedBy}</strong>. Edits to this section are locked; changes will auto-sync when saved.
+                      </span>
+                    </div>
+                  )}
+                  <fieldset disabled={isSectionLocked} className={isSectionLocked ? "opacity-70 pointer-events-none" : ""}>
+                    <SyllabusSectionEditor
+                      key={activeSection.id}
+                      section={activeSection}
+                      control={form.control}
+                      setValue={form.setValue}
+                      sectionAi={sectionAi}
+                    />
+                  </fieldset>
+                </div>
+              );
+            })()
           ) : (
             <Empty>
               <EmptyHeader>
@@ -172,6 +237,7 @@ export function DraftSyllabusLayoutContent({
               </EmptyHeader>
             </Empty>
           )}
+          </fieldset>
         </form>
       </ScrollArea>
 
@@ -184,6 +250,7 @@ export function DraftSyllabusLayoutContent({
         onNext={onNext}
         onSave={onSave}
         assistantTrigger={assistantTrigger}
+        readOnly={readOnly}
       />
     </main>
   );

@@ -38,3 +38,39 @@ ok: boolean; error?: string }> {
     };
   }
 }
+
+export async function updateSyllabusField(
+  id: string,
+  fieldKey: string,
+  value: unknown,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireUser();
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: (await headers()).get("cookie") ?? "",
+      },
+      body: JSON.stringify({ fieldKey, value }),
+    });
+
+    if (!res.ok) {
+      const txt = await res.text().catch(() => res.statusText);
+      let m = txt;
+      try {
+        const json = JSON.parse(txt);
+        m = json.error || json.message || txt;
+      } catch {}
+      return { ok: false, error: m };
+    }
+
+    return { ok: true };
+  } catch (error) {
+    console.error(error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Unable to save field",
+    };
+  }
+}

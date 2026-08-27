@@ -28,7 +28,7 @@ const getAuth = async () => {
 
 const { prisma } = require("../lib/db");
 
-const PUBLIC_PATHS = ["/api/v1/book-lookup/healthz"];
+const PUBLIC_PATHS = ["/api/v1/book-lookup/healthz", "/api/v1/syllabus/public"];
 
 async function isAuthenticated(req, res, next) {
   try {

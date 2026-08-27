@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Eye, Pencil, Trash2, ArchiveIcon } from "lucide-react";
+import { Eye, Pencil, Trash2, ArchiveIcon, Share2 } from "lucide-react";
 import { type ColumnDef } from "@tanstack/react-table";
+import { toast } from "sonner";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { ActionMenu } from "@/shared/components/ui/action-menu";
@@ -134,6 +135,38 @@ export function useSyllabiColumns({
                 onClick: () =>
                   router.push(`/instructors/syllabi-list/${row.original.id}`),
               },
+              ...(row.original.status === "APPROVED"
+                ? [
+                    {
+                      type: "item" as const,
+                      label: "Copy Public Link",
+                      icon: Share2,
+                      onClick: async () => {
+                        try {
+                          const res = await fetch(
+                            `/api/v1/syllabus/${row.original.id}/public-share`,
+                            {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ isPublic: true }),
+                            },
+                          );
+                          if (res.ok) {
+                            const data = await res.json();
+                            const token = data.resources?.publicShareToken;
+                            if (token) {
+                              const url = `${window.location.origin}/public/syllabus/${token}`;
+                              await navigator.clipboard.writeText(url);
+                              toast.success("Public share link copied to clipboard!");
+                            }
+                          }
+                        } catch {
+                          toast.error("Failed to copy public link");
+                        }
+                      },
+                    },
+                  ]
+                : []),
               { type: "separator" },
               {
                 type: "item",

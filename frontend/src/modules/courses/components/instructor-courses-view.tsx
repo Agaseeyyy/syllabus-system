@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight } from "lucide-react";
+import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight, PlusIcon } from "lucide-react";
 
 import type { InstructorCourse } from "@/modules/courses/types";
+import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
+import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import type { InstructorSyllabus } from "@/shared/types/instructor-syllabus";
 import { Badge } from "@/shared/components/ui/badge";
@@ -20,6 +25,8 @@ const statusVariantMap: Record<string, "Draft" | "Pending Review" | "Revision Ne
 type Props = {
   courses: InstructorCourse[];
   syllabi: InstructorSyllabus[];
+  curricula?: CurriculumOption[];
+  instructors?: InstructorOption[];
   currentAcademicYear: string;
 };
 
@@ -47,21 +54,43 @@ function getAcademicYearLabel(yearLevels: number[]) {
 export function InstructorCoursesView({
   courses,
   syllabi,
+  curricula = [],
+  instructors = [],
   currentAcademicYear,
 }: Props) {
+  const [createOpen, setCreateOpen] = useState(false);
+
   if (courses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10 text-muted-foreground">
-        <div className="rounded-2xl bg-muted/40 p-4 border">
-          <GraduationCap className="size-8 text-muted-foreground/65" />
+      <>
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10 text-muted-foreground">
+          <div className="rounded-2xl bg-muted/40 p-4 border">
+            <GraduationCap className="size-8 text-muted-foreground/65" />
+          </div>
+          <div className="max-w-sm">
+            <p className="text-sm font-semibold text-foreground">No assigned courses</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              You don&apos;t have any assigned courses in this academic year yet.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => setCreateOpen(true)}
+            className="mt-2 gap-1.5"
+          >
+            <PlusIcon className="size-4" />
+            Create Course
+          </Button>
         </div>
-        <div className="max-w-sm">
-          <p className="text-sm font-semibold text-foreground">No assigned courses</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            You don&apos;t have any assigned courses in this academic year yet.
-          </p>
-        </div>
-      </div>
+
+        <CourseFormDrawer
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          mode="create"
+          curricula={curricula}
+          instructors={instructors}
+        />
+      </>
     );
   }
 
@@ -84,7 +113,25 @@ export function InstructorCoursesView({
   });
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Assigned Courses</h2>
+          <p className="text-xs text-muted-foreground">
+            {courseAssignments.length} {courseAssignments.length === 1 ? "course placement" : "course placements"} active for {currentAcademicYear}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          onClick={() => setCreateOpen(true)}
+          className="gap-1.5"
+        >
+          <PlusIcon className="size-4" />
+          Add Course
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {courseAssignments.map(({ course, entry, key }) => {
         if (!entry) {
           return (
@@ -226,6 +273,15 @@ export function InstructorCoursesView({
           </Card>
         );
       })}
+      </div>
+
+      <CourseFormDrawer
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        mode="create"
+        curricula={curricula}
+        instructors={instructors}
+      />
     </div>
   );
 }
