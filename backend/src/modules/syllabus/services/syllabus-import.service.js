@@ -142,13 +142,23 @@ async function mapImportedTextToContents({ rawText, structure }) {
   try {
     const { generateText } = require("ai");
     const model = getVercelModel();
-    const { text } = await generateText({
-      model,
-      temperature: 0.1,
-      maxOutputTokens: 8000,
-      system: systemPrompt,
-      prompt: userPrompt,
-    });
+    let text = "{}";
+    try {
+      const result = await Promise.race([
+        generateText({
+          model,
+          temperature: 0.1,
+          maxOutputTokens: 8000,
+          system: systemPrompt,
+          prompt: userPrompt,
+        }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("LLM timeout")), 15000)),
+      ]);
+      text = result.text || "{}";
+    } catch (e) {
+      console.warn("[import] LLM mapping failed or timed out, fallback to raw:", e.message);
+      text = "{}";
+    }
     const parsed = parseJsonRobust(text);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return sanitizeMapped({}, structure);
     return sanitizeMapped(parsed, structure);
