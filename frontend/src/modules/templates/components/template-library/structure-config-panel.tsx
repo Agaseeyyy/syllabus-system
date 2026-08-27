@@ -23,6 +23,7 @@ export type StructureConfigPanelState = {
 type StructureConfigPanelProps = TemplateConfiguration & {
   className?: string;
   defaultFields?: LockedFieldsState;
+  previousLockedFields?: LockedFieldsState;
   onStateChange?: (state: StructureConfigPanelState) => void;
   /** Sheet-level overrides (e.g. review-screen removals) merged into the emitted structure. */
   structureOverrides?: Partial<TemplateStructure>;
@@ -32,6 +33,7 @@ export function StructureConfigPanel({
   structure: initialStructure,
   lockedFields: initialLockedFields,
   defaultFields: initialDefaultFields,
+  previousLockedFields,
   className,
   onStateChange,
   structureOverrides,
@@ -282,6 +284,7 @@ export function StructureConfigPanel({
           activeTab={activeTab}
           structure={structure}
           lockedFields={lockedFields}
+          previousLockedFields={previousLockedFields}
           loopPages={loopPages}
           setLoopPage={setLoopPage}
           onVariableValueChange={handleFieldValueChange}

@@ -18,6 +18,7 @@ type StructureConfigWorkspaceProps = {
   activeTab: string;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
+  previousLockedFields?: LockedFieldsState;
   loopPages: Record<string, number>;
   setLoopPage: (loopName: string, page: number) => void;
   onVariableValueChange: (variableName: string, value: string) => void;
@@ -37,6 +38,7 @@ type StructureConfigWorkspaceProps = {
 function GlobalVariablesTab({
   variables,
   lockedFields,
+  previousLockedFields,
   onValueChange,
   onToggleLock,
   onToggleAiEnabled,
@@ -44,6 +46,7 @@ function GlobalVariablesTab({
 }: {
   variables: TemplateStructure["variables"];
   lockedFields: LockedFieldsState;
+  previousLockedFields?: LockedFieldsState;
   onValueChange: (variableName: string, value: string) => void;
   onToggleLock: (variableName: string, locked: boolean) => void;
   onToggleAiEnabled?: (variableName: string, enabled: boolean) => void;
@@ -169,12 +172,29 @@ function GlobalVariablesTab({
                             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                               Default Value
                             </label>
-                            <RichTextEditor
-                              value={systemValue}
-                              onChange={(value) => onValueChange(variable.name, value)}
-                              placeholder="Enter default value..."
-                              variant={hasTable ? "default" : "inline"}
-                            />
+                            {(() => {
+                              const prevRaw = previousLockedFields?.[variable.name];
+                              const prevVal = typeof prevRaw === "string" ? prevRaw : "";
+                              const showPrev = prevVal && prevVal !== systemValue;
+                              return (
+                                <>
+                                  {showPrev ? (
+                                    <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2 py-1.5">
+                                      <span className="text-[11px] text-muted-foreground truncate flex-1">Previous: “{prevVal.slice(0, 80)}”</span>
+                                      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px] shrink-0" onClick={() => onValueChange(variable.name, prevVal)}>
+                                        Restore
+                                      </Button>
+                                    </div>
+                                  ) : null}
+                                  <RichTextEditor
+                                    value={systemValue}
+                                    onChange={(value) => onValueChange(variable.name, value)}
+                                    placeholder="Enter default value..."
+                                    variant={hasTable ? "default" : "inline"}
+                                  />
+                                </>
+                              );
+                            })()}
                           </div>
                         )}
                       </div>
@@ -563,13 +583,14 @@ function LoopWorkspaceEditor({
 
 // ─── Workspace Root Container ──────────────────────────────────────────────
 export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
-  const { activeTab, structure, lockedFields } = props;
+  const { activeTab, structure, lockedFields, previousLockedFields } = props;
 
   if (activeTab === "variables") {
     return (
       <GlobalVariablesTab
         variables={structure.variables ?? []}
         lockedFields={lockedFields ?? {}}
+        previousLockedFields={previousLockedFields}
         onValueChange={props.onVariableValueChange}
         onToggleLock={props.onToggleVariableLock}
         onToggleAiEnabled={props.onToggleVariableAiEnabled}
@@ -634,6 +655,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
       <GlobalVariablesTab
         variables={structure.variables ?? []}
         lockedFields={lockedFields ?? {}}
+        previousLockedFields={previousLockedFields}
         onValueChange={props.onVariableValueChange}
         onToggleLock={props.onToggleVariableLock}
       />

@@ -52,7 +52,7 @@ export function TemplateDetailSheet({
   const [loading, setLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
-  const [variant, setVariant] = useState<'compiled' | 'original'>('compiled');
+  const [variant, setVariant] = useState<'template' | 'filled'>('filled');
 
   useEffect(() => {
     if (!open || !template) return;
@@ -150,15 +150,15 @@ export function TemplateDetailSheet({
             variant="outline"
             value={variant}
             onValueChange={(value) => {
-              if (value) setVariant(value as 'compiled' | 'original');
+              if (value) setVariant(value as 'template' | 'filled');
             }}
             aria-label="Preview version"
           >
-            <ToggleGroupItem value="compiled" className="h-7 px-2 text-xs">
-              Compiled
+            <ToggleGroupItem value="template" className="h-7 px-2 text-xs">
+              Template
             </ToggleGroupItem>
-            <ToggleGroupItem value="original" className="h-7 px-2 text-xs">
-              Original
+            <ToggleGroupItem value="filled" className="h-7 px-2 text-xs">
+              Filled
             </ToggleGroupItem>
           </ToggleGroup>
           <span className="ml-auto" />

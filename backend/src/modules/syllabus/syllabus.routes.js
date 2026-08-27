@@ -1,7 +1,20 @@
 const { Router } = require("express");
+const multer = require("multer");
+const path = require("node:path");
 const syllabusController = require("./syllabus.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
+
+const importUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const ok = [".pdf", ".docx"];
+    if (ok.includes(ext)) cb(null, true);
+    else cb(new Error("Only .pdf and .docx files are allowed"), false);
+  },
+});
 
 const router = Router();
 
@@ -17,6 +30,14 @@ router
 router
   .route("/:id/revise")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.reviseSyllabus);
+
+router
+  .route("/import")
+  .post(
+    requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN),
+    importUpload.single("file"),
+    syllabusController.importSyllabus,
+  );
 
 router
   .route("/")

@@ -14,6 +14,7 @@ import { CourseStep } from "./course-step";
 import { ProgramOutcomesStep } from "./program-outcomes-step";
 import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
 import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
+import { ImportSyllabusDialog } from "@/modules/syllabus/components/import-syllabus-dialog";
 import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 
 import type { Course } from "@/modules/syllabus/types/wizard";
@@ -167,12 +168,21 @@ export function CreateSyllabusWizard({
           <div className="text-sm text-muted-foreground">
             Want to start from an approved syllabus? Use the revision flow to pre-fill and generate with the Revise prompt.
           </div>
-          <ReviseFromRepositoryDialog
-            triggerLabel="Revise from Repository"
-            variant="outline"
-            courseId={selectedCourseId ?? undefined}
-            curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
-          />
+          <div className="flex gap-2">
+            <ImportSyllabusDialog
+              triggerLabel="Import from File"
+              variant="secondary"
+              courseId={selectedCourseId ?? undefined}
+              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+              templateId={template || undefined}
+            />
+            <ReviseFromRepositoryDialog
+              triggerLabel="Revise from Repository"
+              variant="outline"
+              courseId={selectedCourseId ?? undefined}
+              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+            />
+          </div>
         </div>
           <Stepper step={step} />
 

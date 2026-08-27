@@ -22,6 +22,7 @@ const {
 } = require("./utils/template-paths");
 const { getDocxDefaultFont } = require("../../shared/utils/docx-font");
 const { buildSampleContents } = require("./utils/build-sample-contents");
+const { buildPlaceholderContents } = require("./utils/build-placeholder-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 
@@ -236,6 +237,34 @@ async function previewSampleTemplate(
   };
 }
 
+// Placeholder variant: renders the compiled structure with
+// "[INSERT YOUR <LABEL> HERE]" markers instead of real or sample values.
+async function previewPlaceholderTemplate(id, { structure: clientStructure } = {}) {
+  const template = await findTemplateById(id);
+  const structure = hasTemplateStructure(clientStructure)
+    ? clientStructure
+    : hasTemplateStructure(template.structure)
+      ? template.structure
+      : null;
+
+  if (!hasTemplateStructure(structure)) {
+    throw new AppError("Template has no structure to preview", 400);
+  }
+
+  const { buffer } = await generateTemplateDocument(
+    id,
+    buildPlaceholderContents(structure),
+    {
+      structure: hasTemplateStructure(clientStructure) ? clientStructure : undefined,
+    },
+  );
+
+  return {
+    buffer: await convertDocxBufferToPdf(buffer),
+    filename: `${template.name.replace(/\s+/g, "_")}-template.pdf`,
+  };
+}
+
 async function previewCompiledTemplate(
   id,
   { structure: clientStructure } = {},
@@ -296,6 +325,7 @@ module.exports = {
   configureStructure,
   updateLockedFields,
   previewSampleTemplate,
+  previewPlaceholderTemplate,
   previewCompiledTemplate,
   analyzeTemplate,
   analyzeTemplateById,

@@ -1,0 +1,326 @@
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { AppError } = require("../../../shared/utils/AppError");
+const { prisma } = require("../../../shared/lib/db");
+const settingsService = require("../../settings/settings.service");
+const { getVercelModel } = require("../../ai/llm/client");
+const {
+  initializeSyllabusContent,
+  prefillSelectedProgramOutcomesInContents,
+  applyCourseMetadataToContents,
+} = require("../../templates/structure");
+
+function decodeEntities(s) {
+  return s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
+
+async function extractDocxText(buffer) {
+  const JSZip = require("jszip");
+  const zip = await JSZip.loadAsync(buffer);
+  const entry = zip.file("word/document.xml");
+  if (!entry) return "";
+  let xml = await entry.async("string");
+  xml = xml.replace(/<w:p[^>]*>/g, "\n");
+  xml = xml.replace(/<[^>]+>/g, " ");
+  xml = decodeEntities(xml);
+  return xml.replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+
+async function extractPdfText(buffer) {
+  let pdfParse = require("pdf-parse");
+  if (pdfParse && pdfParse.default) pdfParse = pdfParse.default;
+  const data = await pdfParse(buffer);
+  return (data.text || "").trim();
+}
+
+function parseJsonRobust(text) {
+  if (!text || typeof text !== "string") return null;
+  let raw = text.trim();
+  const codeMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (codeMatch) raw = codeMatch[1].trim();
+  try {
+    return JSON.parse(raw);
+  } catch (_) {}
+  const first = raw.indexOf("{");
+  const last = raw.lastIndexOf("}");
+  if (first !== -1 && last !== -1 && last > first) {
+    const slice = raw.slice(first, last + 1);
+    try {
+      return JSON.parse(slice);
+    } catch (_) {}
+  }
+  return null;
+}
+
+function sanitizeMapped(parsed, structure) {
+  const out = {};
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    // ensure all keys present as empty
+    for (const v of structure.variables || []) out[v.name] = "";
+    for (const l of structure.loops || []) out[l.name] = [];
+    return out;
+  }
+  const varNames = new Set((structure.variables || []).map((v) => v.name));
+  const loopMap = new Map((structure.loops || []).map((l) => [l.name, l]));
+  for (const vn of varNames) {
+    const v = parsed[vn];
+    out[vn] = typeof v === "string" ? v.slice(0, 4000) : "";
+  }
+  for (const [ln, loop] of loopMap) {
+    const arr = parsed[ln];
+    if (!Array.isArray(arr)) {
+      out[ln] = [];
+      continue;
+    }
+    const fieldNames = new Set((loop.fields || []).map((f) => f.name));
+    const rows = arr
+      .slice(0, 50)
+      .map((r) => {
+        if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+        const row = {};
+        for (const fn of fieldNames) {
+          const val = r[fn];
+          row[fn] = typeof val === "string" ? val.slice(0, 2000) : val != null ? String(val).slice(0, 2000) : "";
+        }
+        // drop unknown keys already (only fieldNames kept)
+        return row;
+      })
+      .filter(Boolean)
+      .filter((r) => Object.values(r).some((v) => v && String(v).trim() !== ""));
+    const editableCount = (loop.fields || []).filter((f) => !f.locked).length;
+    if (editableCount === 0) {
+      out[ln] = [];
+      continue;
+    }
+    out[ln] = rows.length ? rows : [];
+  }
+  return out;
+}
+
+/**
+ * Generic LLM mapper: rawText + structure -> { varName: string, loopName: row[] }
+ * No hardcoded section names - purely driven by structure.
+ */
+async function mapImportedTextToContents({ rawText, structure }) {
+  if (!structure || typeof structure !== "object") return {};
+  const truncated = String(rawText || "").slice(0, 30000);
+  if (!truncated.trim()) {
+    const empty = {};
+    for (const v of structure.variables || []) empty[v.name] = "";
+    for (const l of structure.loops || []) empty[l.name] = [];
+    return empty;
+  }
+
+  const variables = (structure.variables || []).map((v) => ({ name: v.name, label: v.label || v.name }));
+  const loops = (structure.loops || []).map((l) => ({
+    name: l.name,
+    label: l.label || l.name,
+    fields: (l.fields || []).map((f) => ({ name: f.name, label: f.label || f.name })),
+  }));
+
+  const systemPrompt =
+    "You are a syllabus import assistant. Map the extracted syllabus text onto the template structure.\n" +
+    "Return ONLY valid JSON object: { \"<variableName>\": \"string value\", \"<loopName>\": [ { \"<fieldName>\": \"string\" }, ... ] }.\n" +
+    "Keep only names from the structure. For variables, extract relevant section text or leave \"\" if not found.\n" +
+    "For loops, extract rows found in text, map fields; if no rows found leave empty array. Do not add extra keys.\n" +
+    "Keep values concise but complete (preserve paragraphs). Truncate each string to ~2000 chars.";
+
+  const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
+
+  try {
+    const { generateText } = require("ai");
+    const model = getVercelModel();
+    const { text } = await generateText({
+      model,
+      temperature: 0.1,
+      maxOutputTokens: 8000,
+      system: systemPrompt,
+      prompt: userPrompt,
+    });
+    const parsed = parseJsonRobust(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return sanitizeMapped({}, structure);
+    return sanitizeMapped(parsed, structure);
+  } catch (_) {
+    return sanitizeMapped({}, structure);
+  }
+}
+
+function applyStoredDefaultsToContents(contents, structure, lockedFields) {
+  const next = { ...contents };
+  const variableNames = new Set((structure.variables || []).map((v) => v.name));
+  const loopNames = new Set((structure.loops || []).map((l) => l.name));
+  for (const [key, value] of Object.entries(lockedFields || {})) {
+    if (variableNames.has(key) && next[key] === "") next[key] = value;
+    else if (loopNames.has(key) && Array.isArray(value)) next[key] = value;
+  }
+  return next;
+}
+
+async function importSyllabusDraft({ file, body, user }) {
+  if (!file) throw new AppError("File is required (field 'file')", 400);
+  const originalname = file.originalname || "upload";
+  const ext = path.extname(originalname).toLowerCase();
+  if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx allowed", 400);
+  const courseId = body.courseId;
+  const curriculumId = body.curriculumId;
+  let templateId = body.templateId;
+  if (!courseId || !curriculumId) throw new AppError("courseId and curriculumId are required", 400);
+
+  if (!templateId) throw new AppError("templateId is required", 400);
+
+  const template = await prisma.template.findFirst({ where: { id: templateId } });
+  if (!template) throw new AppError("Template not found", 404);
+  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+  const structure = template.structure;
+
+  // --- temp file handling ---
+  let buffer;
+  let tmpPath = null;
+  try {
+    if (file.buffer) {
+      buffer = file.buffer;
+      tmpPath = path.join(os.tmpdir(), `syllabus-import-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+      await fsp.writeFile(tmpPath, buffer);
+    } else if (file.path) {
+      tmpPath = file.path;
+      buffer = await fsp.readFile(tmpPath);
+    } else {
+      throw new AppError("Invalid file upload", 400);
+    }
+
+    // --- extract text ---
+    let extracted = "";
+    if (ext === ".docx") extracted = await extractDocxText(buffer);
+    else extracted = await extractPdfText(buffer);
+    extracted = extracted.trim();
+    if (!extracted) throw new AppError("Could not extract text from file", 400);
+
+    // --- LLM mapping via extracted helper ---
+    const sanitized = await mapImportedTextToContents({ rawText: extracted, structure });
+
+    // --- build contents ---
+    let base = initializeSyllabusContent(structure);
+    for (const [k, v] of Object.entries(sanitized)) base[k] = v;
+    base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
+
+    const course = await prisma.courses.findUnique({ where: { id: courseId }, select: { courseCode: true, title: true, units: true } });
+    if (!course) throw new AppError("Course not found", 404);
+    const curriculumCourse = await prisma.curriculumCourse.findUnique({
+      where: { curriculumId_courseId: { curriculumId, courseId } },
+      select: {
+        semester: true,
+        yearLevel: true,
+        courseDescription: true,
+        prerequisites: true,
+        instructors: { select: { id: true, name: true, email: true, title: true } },
+        curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
+      },
+    });
+
+    const settings = await settingsService.get();
+    const academicYear = body.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
+
+    const existing = await prisma.syllabus.findUnique({ where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } } });
+    if (existing) throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+
+    const semester = body.semester || curriculumCourse?.semester || "1st Semester";
+    const yearLevel = Number(body.yearLevel) || curriculumCourse?.yearLevel?.[0] || 1;
+
+    // instruction passthrough (optional, not stored but available for future AI refinement)
+    // keep body.instruction validated as optional string
+    if (body.instruction && typeof body.instruction !== "string") {
+      // no-op, ignore invalid type
+    }
+
+    let resolvedPOs = body.selectedProgramOutcomes || [];
+    // allow JSON string input
+    if (typeof resolvedPOs === "string") {
+      try {
+        resolvedPOs = JSON.parse(resolvedPOs);
+      } catch (_) {
+        resolvedPOs = [];
+      }
+    }
+    try {
+      const { findProgramOutcomesInLockedFields } = require("../../templates/utils/parse-program-outcomes");
+      const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
+      const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
+      const selectedOrder = (resolvedPOs || []).map((po) => (typeof po === "string" ? po : po?.id)).filter(Boolean);
+      if (selectedOrder.length) resolvedPOs = selectedOrder.map((id) => availableMap.get(id)).filter(Boolean);
+    } catch (_) {}
+
+    let contentsWithPo = base;
+    try {
+      contentsWithPo = prefillSelectedProgramOutcomesInContents(base, structure, resolvedPOs);
+    } catch (_) {}
+
+    let finalContents = contentsWithPo;
+    try {
+      finalContents = applyCourseMetadataToContents(contentsWithPo, structure, {
+        course: { courseCode: course.courseCode, title: course.title, units: course.units + " units" },
+        curriculum: curriculumCourse
+          ? {
+              courseDescription: curriculumCourse.courseDescription,
+              prerequisites: curriculumCourse.prerequisites,
+              instructors: curriculumCourse.instructors,
+              program: curriculumCourse.curriculum?.program,
+            }
+          : null,
+        academicYear,
+        semester,
+        yearLevel,
+      });
+    } catch (_) {
+      finalContents = contentsWithPo;
+    }
+
+    const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
+    const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [user.id];
+
+    const syllabus = await prisma.syllabus.create({
+      data: {
+        courseId,
+        curriculumId,
+        templateId,
+        academicYear,
+        semester,
+        yearLevel,
+        creatorId: user.id,
+        contents: finalContents,
+        selectedProgramOutcomes: resolvedPOs,
+        instructors: { connect: instructorIds.map((id) => ({ id })) },
+      },
+      include: {
+        instructors: { select: { id: true, name: true } },
+        curriculum: { select: { id: true, name: true } },
+        courses: { select: { courseCode: true, title: true } },
+      },
+    });
+
+    return syllabus;
+  } finally {
+    if (tmpPath) {
+      try {
+        if (fs.existsSync(tmpPath) && tmpPath.includes(os.tmpdir())) await fsp.unlink(tmpPath);
+      } catch (_) {}
+      try {
+        if (file && file.path && file.path !== tmpPath && fs.existsSync(file.path) && file.path.includes(os.tmpdir()))
+          await fsp.unlink(file.path);
+      } catch (_) {}
+    }
+  }
+}
+
+module.exports = { importSyllabusDraft, mapImportedTextToContents };

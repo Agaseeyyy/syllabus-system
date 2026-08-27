@@ -28,6 +28,7 @@ import type {
   TemplateSemanticStructure,
   LockedFieldsState,
 } from "@/modules/templates/types/template-classification";
+import { compareStructures, type StructureDiff } from "@/modules/templates/utils/structure-diff";
 import type { TemplateConfiguration, TemplateStructure } from "@/modules/templates/types/template-structure";
 import {
   TemplateSheetBody,
@@ -73,6 +74,8 @@ export function ConfigureStructureSheet({
   const [reanalyzedConfig, setReanalyzedConfig] =
     useState<LoadedTemplateConfiguration | null>(null);
   const [configVersion, setConfigVersion] = useState(() => Date.now());
+  const [diffSummary, setDiffSummary] = useState<StructureDiff | null>(null);
+  const [previousLockedSnapshot, setPreviousLockedSnapshot] = useState<LockedFieldsState | null>(null);
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -88,6 +91,8 @@ export function ConfigureStructureSheet({
       setReanalyzedConfig(null);
       setConfigState(null);
       setIsPreviewOpen(false);
+      setDiffSummary(null);
+      setPreviousLockedSnapshot(null);
     }
   }, [open, template.id]);
 
@@ -126,13 +131,80 @@ export function ConfigureStructureSheet({
     setIsReanalyzing(true);
     setConfigState(null);
     setIsPreviewOpen(false);
+    setDiffSummary(null);
     try {
       const analyzeResult = await analyzeTemplateById(template.id);
       if (analyzeResult.success && analyzeResult.classification) {
-        const newConfig = classificationToStructureWithDefaults(
+        let newConfig = classificationToStructureWithDefaults(
           analyzeResult.classification as TemplateClassification,
           (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
         );
+
+        // — anchored diff + lock retention —
+        const prevStructure = baseConfig?.structure ?? null;
+        const prevLocked = (baseConfig?.lockedFields ?? {}) as LockedFieldsState;
+        if (prevStructure) {
+          const diff = compareStructures(prevStructure, newConfig.structure);
+          setDiffSummary(diff);
+          setPreviousLockedSnapshot(prevLocked);
+
+          // Build lookup for previous variables/loops to carry locked flags
+          const prevVarsByName = new Map((prevStructure.variables ?? []).map((v) => [v.name, v] as const));
+          const prevLoopsByName = new Map((prevStructure.loops ?? []).map((l) => [l.name, l] as const));
+
+          // Carry locked flags into fresh structure for matched anchors
+          const nextVars = (newConfig.structure.variables ?? []).map((v) => {
+            const match = diff.matched.find((m) => m.kind === "variable" && m.nextName === v.name);
+            if (match) {
+              const prevV = prevVarsByName.get(match.prevName);
+              if (prevV?.locked) return { ...v, locked: true };
+            }
+            return v;
+          });
+          const nextLoops = (newConfig.structure.loops ?? []).map((loop) => {
+            const match = diff.matched.find((m) => m.kind === "loop" && m.nextName === loop.name);
+            if (!match) return loop;
+            const prevL = prevLoopsByName.get(match.prevName);
+            if (!prevL) return loop;
+            const prevFieldsByName = new Map((prevL.fields ?? []).map((f) => [f.name, f] as const));
+            const nextFields = (loop.fields ?? []).map((f) => {
+              const pf = prevFieldsByName.get(f.name);
+              if (pf?.locked) return { ...f, locked: true };
+              return f;
+            });
+            return { ...loop, fields: nextFields };
+          });
+          newConfig = {
+            ...newConfig,
+            structure: { ...newConfig.structure, variables: nextVars, loops: nextLoops as typeof nextLoops },
+          };
+
+          // Merge saved lockedFields values for retained anchors when target empty
+          const mergedLocked: LockedFieldsState = { ...newConfig.lockedFields } as LockedFieldsState;
+          const mergedDefaults: LockedFieldsState = { ...(newConfig.defaultFields ?? {}) } as LockedFieldsState;
+          for (const m of diff.matched) {
+            const prevVal = (prevLocked as Record<string, unknown>)[m.prevName];
+            if (prevVal === undefined) continue;
+            const nextVal = (mergedLocked as Record<string, unknown>)[m.nextName];
+            const isNextEmpty =
+              nextVal === undefined ||
+              nextVal === "" ||
+              (Array.isArray(nextVal) && nextVal.length === 0);
+            if (!isNextEmpty) continue;
+            // Keep previous string/array verbatim
+            if (typeof prevVal === "string" || Array.isArray(prevVal)) {
+              (mergedLocked as Record<string, unknown>)[m.nextName] = prevVal as string;
+              if ((mergedDefaults as Record<string, unknown>)[m.nextName] === undefined) {
+                (mergedDefaults as Record<string, unknown>)[m.nextName] = prevVal as string;
+              }
+            }
+          }
+          newConfig = { ...newConfig, lockedFields: mergedLocked, defaultFields: mergedDefaults };
+        } else {
+          setDiffSummary(null);
+          setPreviousLockedSnapshot(null);
+        }
+
         setReanalyzedConfig({
           ...newConfig,
           classification: analyzeResult.classification as TemplateClassification,
@@ -331,6 +403,88 @@ export function ConfigureStructureSheet({
                     </ul>
                   </div>
                 ) : null}
+                {diffSummary ? (
+                  <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-3 shrink-0 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-sky-700 dark:text-sky-300">
+                        Re-analysis diff · retained {diffSummary.matched.length} · added {diffSummary.added.length} · removed {diffSummary.removed.length}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-[11px]"
+                        onClick={() => {
+                          setDiffSummary(null);
+                          setPreviousLockedSnapshot(null);
+                        }}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                    {(diffSummary.added.length > 0 || diffSummary.removed.length > 0) && (
+                      <div className="flex flex-wrap gap-1.5 text-xs">
+                        {diffSummary.added.length > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <span className="font-semibold text-emerald-600">Added:</span>
+                            {diffSummary.added.map((a) => (
+                              <Badge key={`added-${a.kind}-${a.name}`} variant="outline" className="h-5 px-1.5 text-[11px] border-emerald-500/30 text-emerald-700 bg-emerald-500/10">
+                                {a.name}
+                              </Badge>
+                            ))}
+                          </span>
+                        )}
+                        {diffSummary.removed.length > 0 && (
+                          <span className="inline-flex items-center gap-1 flex-wrap">
+                            <span className="font-semibold text-destructive">Removed:</span>
+                            {diffSummary.removed.map((r) => (
+                              <Badge key={`removed-${r.kind}-${r.name}`} variant="outline" className="h-5 px-1.5 text-[11px] border-destructive/30 text-destructive bg-destructive/10">
+                                {r.name}
+                              </Badge>
+                            ))}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {diffSummary.matched.length > 0 && previousLockedSnapshot && (
+                      <div className="flex flex-col gap-1 max-h-32 overflow-y-auto">
+                        {diffSummary.matched
+                          .filter((m) => {
+                            const prev = (previousLockedSnapshot as Record<string, unknown>)[m.prevName];
+                            const curLocked = (config?.lockedFields as Record<string, unknown> | undefined)?.[m.nextName];
+                            const hasPrev = prev !== undefined && prev !== "" && !(Array.isArray(prev) && prev.length === 0);
+                            if (!hasPrev) return false;
+                            // show when value carried over or differs
+                            const prevStr = typeof prev === "string" ? prev : JSON.stringify(prev).slice(0, 120);
+                            const curStr = typeof curLocked === "string" ? curLocked : curLocked !== undefined ? JSON.stringify(curLocked).slice(0, 120) : "";
+                            return prevStr !== curStr || true;
+                          })
+                          .slice(0, 20)
+                          .map((m) => {
+                            const prevVal = (previousLockedSnapshot as Record<string, unknown>)[m.prevName];
+                            const curVal = (config?.lockedFields as Record<string, unknown> | undefined)?.[m.nextName];
+                            const prevSnippet = typeof prevVal === "string" ? prevVal.slice(0, 80) : Array.isArray(prevVal) ? `${prevVal.length} rows` : String(prevVal ?? "").slice(0, 80);
+                            const curSnippet = typeof curVal === "string" ? curVal.slice(0, 80) : Array.isArray(curVal) ? `${curVal.length} rows` : String(curVal ?? "").slice(0, 80);
+                            const isKept = (() => {
+                              const effective = (configState?.lockedFields ?? config?.lockedFields ?? {}) as Record<string, unknown>;
+                              const v = effective[m.nextName];
+                              return v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
+                            })();
+                            return (
+                              <div key={`retained-${m.prevName}-${m.nextName}`} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                <Badge variant="outline" className="h-4 px-1 text-[10px] shrink-0">{m.kind}</Badge>
+                                <span className="font-medium text-foreground truncate">{m.prevName} → {m.nextName}</span>
+                                <span className="truncate hidden sm:inline">prev: “{prevSnippet}”</span>
+                                <span className="truncate hidden sm:inline">now: “{curSnippet}”</span>
+                                <span className={cn("ml-auto text-[10px] shrink-0", isKept ? "text-emerald-600" : "text-muted-foreground")}>{isKept ? "kept" : "discardable"}</span>
+                              </div>
+                            );
+                          })}
+                        <span className="text-[11px] text-muted-foreground">Locked values for retained fields were kept by default (clear the field to discard).</span>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
                 <TemplateFontProvider templateId={template.id}>
                   <StructureConfigPanel
                     key={configVersion}
@@ -338,6 +492,7 @@ export function ConfigureStructureSheet({
                     structureOverrides={{ removeBlocks: [...removedBlocks] }}
                     lockedFields={config.lockedFields}
                     defaultFields={config.defaultFields}
+                    previousLockedFields={previousLockedSnapshot ?? undefined}
                     onStateChange={setConfigState}
                     className={cn(isPreviewOpen ? "hidden" : "flex-1 min-h-0")}
                   />

@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
+import { ImportSyllabusDialog } from "@/modules/syllabus/components/import-syllabus-dialog";
 import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
 import {
@@ -116,6 +117,7 @@ export function SyllabiDataTableToolbar({
               </div>
             )}
             <div className="flex items-center gap-2">
+              <ImportSyllabusDialog triggerLabel="Import from File" variant="outline" />
               <ReviseFromRepositoryDialog triggerLabel="Revise from Repository" variant="outline" />
               <Button asChild>
                 <Link href={`${currentPath}/create-syllabus`}>

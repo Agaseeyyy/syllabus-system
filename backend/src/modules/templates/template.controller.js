@@ -217,7 +217,19 @@ async function previewTemplate(req, res, next) {
     const { variant = "compiled" } = req.query;
     const { structure } = req.body ?? {};
 
-    if (structure && variant === "compiled") {
+    // Placeholder variant: every mapped field renders as an
+    // [INSERT YOUR <LABEL> HERE] marker for faculty clarity.
+    if (variant === "template") {
+      const result = await templateService.previewPlaceholderTemplate(id, {
+        structure,
+      });
+      return res.json({
+        buffer: result.buffer,
+        filename: result.filename,
+      });
+    }
+
+    if (structure && ["compiled", "filled", "sample"].includes(variant)) {
       const result = await templateService.previewCompiledTemplate(id, {
         structure,
       });

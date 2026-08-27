@@ -9,6 +9,7 @@ const {
   TEMPLATE_DEFAULT_MIN_ROWS,
 } = require("./utils/constants");
 const { withStructureRenderingMetadata } = require("./structure/rendering");
+const { compareStructures } = require("./utils/structure-diff");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
@@ -106,6 +107,24 @@ async function analyzeTemplateById(id) {
   // a secondary match for stable names.
   if (template.structure) {
     carryOverAiConfig(result.classification, template.structure);
+    // Carry locked flags + saved lockedFields values for matched anchors so
+    // re-analysis doesn't wipe manually locked content.
+    try {
+      const diff = compareStructures(template.structure, {
+        variables: result.classification.variables ?? [],
+        loops: result.classification.loops ?? [],
+      });
+      console.log("[structure-diff]", JSON.stringify(diff));
+      result.diff = diff;
+      carryOverLocksAndSavedValues(
+        result.classification,
+        template.structure,
+        template.lockedFields,
+      );
+    } catch (e) {
+      // Non-fatal: keep analysis even if diff fails
+      console.warn("[analyzeTemplateById] lock retention diff failed:", e?.message);
+    }
   }
   return result;
 }
@@ -137,6 +156,86 @@ function carryOverAiConfig(fresh, previous) {
         (p) => loopKey(p) === loopKey(l) && p.aiConfig,
       ) ?? prevLoopsByName.get(l.name);
     if (prev?.aiConfig) l.aiConfig = prev.aiConfig;
+  }
+}
+
+function carryOverLocksAndSavedValues(freshClassification, previousStructure, previousLockedFields) {
+  if (!freshClassification || !previousStructure) return;
+  const prevLockedMap =
+    previousLockedFields && typeof previousLockedFields === "object" && !Array.isArray(previousLockedFields)
+      ? previousLockedFields
+      : {};
+
+  const diff = compareStructures(previousStructure, {
+    variables: freshClassification.variables ?? [],
+    loops: freshClassification.loops ?? [],
+  });
+
+  const prevVarByName = new Map((previousStructure.variables ?? []).map((v) => [v.name, v]));
+  const prevLoopByName = new Map((previousStructure.loops ?? []).map((l) => [l.name, l]));
+  const freshVarByName = new Map((freshClassification.variables ?? []).map((v) => [v.name, v]));
+  const freshLoopByName = new Map((freshClassification.loops ?? []).map((l) => [l.name, l]));
+
+  // Ensure lockedFields array exists for mutation
+  if (!Array.isArray(freshClassification.lockedFields)) {
+    freshClassification.lockedFields = [];
+  }
+  const freshLockedByName = new Map(
+    freshClassification.lockedFields.filter((f) => f?.name).map((f) => [f.name, f]),
+  );
+
+  for (const m of diff.matched) {
+    if (m.kind === "variable") {
+      const prevVar = prevVarByName.get(m.prevName);
+      const nextVar = freshVarByName.get(m.nextName);
+      if (prevVar?.locked && nextVar) {
+        nextVar.locked = true;
+        if (nextVar.binding === undefined) nextVar.binding = "locked_value";
+      }
+      // Carry saved lockedFields value: prevName -> nextName
+      const prevValue = prevLockedMap[m.prevName];
+      if (prevValue !== undefined && !freshLockedByName.has(m.nextName)) {
+        const entry = { name: m.nextName, value: prevValue };
+        freshClassification.lockedFields.push(entry);
+        freshLockedByName.set(m.nextName, entry);
+        if (nextVar && nextVar.value === undefined) nextVar.value = prevValue;
+      }
+      // Also carry per-field locked state inside variable value already handled above
+    } else if (m.kind === "loop") {
+      const prevLoop = prevLoopByName.get(m.prevName);
+      const nextLoop = freshLoopByName.get(m.nextName);
+      if (!prevLoop || !nextLoop) continue;
+
+      // Field-level retention: match fields by cellIndex, fallback to name
+      const prevFieldsByCell = new Map(
+        (prevLoop.fields ?? []).filter((f) => f && Number.isInteger(f.cellIndex)).map((f) => [f.cellIndex, f]),
+      );
+      const prevFieldsByName = new Map((prevLoop.fields ?? []).map((f) => [f.name, f]));
+      const usedPrevFieldNames = new Set();
+
+      for (const nf of nextLoop.fields ?? []) {
+        let pf = null;
+        if (Number.isInteger(nf.cellIndex) && prevFieldsByCell.has(nf.cellIndex)) {
+          pf = prevFieldsByCell.get(nf.cellIndex);
+        }
+        if (!pf || usedPrevFieldNames.has(pf.name)) {
+          const byName = prevFieldsByName.get(nf.name);
+          if (byName && !usedPrevFieldNames.has(byName.name)) pf = byName;
+          else if (pf && usedPrevFieldNames.has(pf.name)) pf = null;
+        }
+        if (pf && !usedPrevFieldNames.has(pf.name)) {
+          usedPrevFieldNames.add(pf.name);
+          if (pf.locked) nf.locked = true;
+          const prevFieldValue = prevLockedMap[pf.name];
+          // Loop fields use same flat map fallback when locked value stored per field name
+          if (prevFieldValue !== undefined && !freshLockedByName.has(nf.name)) {
+            const entry = { name: nf.name, value: prevFieldValue };
+            freshClassification.lockedFields.push(entry);
+            freshLockedByName.set(nf.name, entry);
+          }
+        }
+      }
+    }
   }
 }
 

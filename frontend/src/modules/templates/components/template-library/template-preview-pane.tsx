@@ -20,7 +20,7 @@ import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
-type PreviewMode = "document" | "sample";
+type PreviewMode = "template" | "sample";
 
 type TemplatePreviewPaneProps = {
   templateId: string;
@@ -43,9 +43,13 @@ export function TemplatePreviewPane({
 }: TemplatePreviewPaneProps) {
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState<PreviewMode>("sample");
-  const [docBuffer, setDocBuffer] = useState<Uint8Array | undefined>(undefined);
-  const [docError, setDocError] = useState<string | undefined>(undefined);
-  const [docLoading, setDocLoading] = useState(false);
+  const [templateBuffer, setTemplateBuffer] = useState<Uint8Array | undefined>(
+    undefined,
+  );
+  const [templateError, setTemplateError] = useState<string | undefined>(
+    undefined,
+  );
+  const [templateLoading, setTemplateLoading] = useState(false);
   const [sampleBuffer, setSampleBuffer] = useState<Uint8Array | undefined>(
     undefined,
   );
@@ -64,13 +68,13 @@ export function TemplatePreviewPane({
 
     let cancelled = false;
     const timeout = setTimeout(async () => {
-      setDocLoading(true);
-      setDocError(undefined);
+      setTemplateLoading(true);
+      setTemplateError(undefined);
 
       try {
         const payload = structure ? { structure } : undefined;
         const res = await fetch(
-          `/pdf/templates/${templateId}/preview?variant=compiled`,
+          `/pdf/templates/${templateId}/preview?variant=template`,
           {
             method: payload ? "POST" : "GET",
             headers: payload
@@ -85,15 +89,15 @@ export function TemplatePreviewPane({
         }
         const blob = await res.blob();
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setDocBuffer(pdfBuffer);
+        if (!cancelled) setTemplateBuffer(pdfBuffer);
       } catch (err) {
         if (!cancelled) {
-          setDocError(
+          setTemplateError(
             err instanceof Error ? err.message : "Unable to load the preview",
           );
         }
       } finally {
-        if (!cancelled) setDocLoading(false);
+        if (!cancelled) setTemplateLoading(false);
       }
     }, 400);
 
@@ -157,10 +161,10 @@ export function TemplatePreviewPane({
     return () => clearInterval(interval);
   }, []);
 
-  const buffer = mode === "document" ? docBuffer : sampleBuffer;
-  const error = mode === "document" ? docError : sampleError;
+  const buffer = mode === "template" ? templateBuffer : sampleBuffer;
+  const error = mode === "template" ? templateError : sampleError;
   const loading =
-    mode === "document" ? docLoading : sampleLoading && !sampleBuffer;
+    mode === "template" ? templateLoading : sampleLoading && !sampleBuffer;
   const updating = mode === "sample" && sampleLoading && Boolean(sampleBuffer);
 
   const fileUrl = useMemo(
@@ -216,8 +220,8 @@ export function TemplatePreviewPane({
           }}
           aria-label="Preview mode"
         >
-          <ToggleGroupItem value="document" className="h-7 px-2 text-xs">
-            Document
+          <ToggleGroupItem value="template" className="h-7 px-2 text-xs">
+            Template
           </ToggleGroupItem>
           <ToggleGroupItem value="sample" className="h-7 px-2 text-xs">
             Filled Sample

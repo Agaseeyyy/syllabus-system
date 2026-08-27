@@ -1,4 +1,5 @@
 const syllabusService = require("./syllabus.service");
+const syllabusImportService = require("./services/syllabus-import.service");
 const approvalService = require("./services/approval.service");
 const finalizationService = require("./services/finalization.service");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/http");
@@ -263,6 +264,24 @@ async function returnForRevision(req, res, next) {
   }
 }
 
+async function importSyllabusDraft(req, res, next) {
+  try {
+    const syllabus = await syllabusImportService.importSyllabusDraft({
+      file: req.file,
+      body: req.body,
+      user: req.user,
+    });
+    res.json({
+      message: "Syllabus imported successfully",
+      resources: syllabus,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const importSyllabus = importSyllabusDraft;
+
 module.exports = {
   listSyllabus,
   createDraft,
@@ -279,4 +298,6 @@ module.exports = {
   listComments,
   checkSyllabus,
   returnForRevision,
+  importSyllabusDraft,
+  importSyllabus,
 };
