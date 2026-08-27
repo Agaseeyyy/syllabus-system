@@ -1,9 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Copy, Eye } from "lucide-react";
+import { toast } from "sonner";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "@/shared/components/ui/context-menu";
 import { CardTitle } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
@@ -164,6 +172,7 @@ export function AuditLogsView({
   facets: AuditFacets;
   error?: string;
 }) {
+  const router = useRouter();
   const [actionFilter, setActionFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
   const [activityActionFilter, setActivityActionFilter] = useState("");
@@ -251,6 +260,38 @@ export function AuditLogsView({
             emptyLabel="No audit events recorded yet."
             pageSize={12}
             paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} events`}
+            onRowClick={async (row) => {
+              const detail = row.original.metadata
+                ? JSON.stringify(row.original.metadata)
+                : (row.original.entityId ?? row.original.action);
+              await navigator.clipboard.writeText(detail);
+              toast.success("Copied audit detail!");
+            }}
+            renderRowContextMenu={(row) => (
+              <ContextMenuContent className="w-48">
+                <ContextMenuItem
+                  onClick={async () => {
+                    const detail = row.original.metadata
+                      ? JSON.stringify(row.original.metadata)
+                      : (row.original.entityId ?? row.original.action);
+                    await navigator.clipboard.writeText(detail);
+                    toast.success("Audit detail copied!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Detail</span>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(row.original.action);
+                    toast.success("Action copied!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Action</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            )}
           />
         </DataTableCard>
       </TabsContent>
@@ -263,6 +304,38 @@ export function AuditLogsView({
             emptyLabel="No syllabus activity recorded."
             pageSize={12}
             paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} entries`}
+            onRowClick={(row) => {
+              if (row.original.syllabus?.id) {
+                router.push(`/instructors/syllabi-list/${row.original.syllabus.id}`);
+              }
+            }}
+            renderRowContextMenu={(row) => (
+              <ContextMenuContent className="w-48">
+                {row.original.syllabus?.id && (
+                  <ContextMenuItem
+                    onClick={() => {
+                      router.push(
+                        `/instructors/syllabi-list/${row.original.syllabus!.id}`,
+                      );
+                    }}
+                  >
+                    <Eye className="size-3.5" />
+                    <span>View Syllabus</span>
+                  </ContextMenuItem>
+                )}
+                <ContextMenuItem
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(
+                      row.original.syllabus?.title || row.original.action,
+                    );
+                    toast.success("Activity details copied!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Activity</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            )}
           />
         </DataTableCard>
       </TabsContent>

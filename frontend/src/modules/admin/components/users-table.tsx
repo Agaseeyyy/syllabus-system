@@ -14,6 +14,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { Copy, Mail, Shield } from "lucide-react";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from "@/shared/components/ui/context-menu";
 import { toast } from "sonner";
 import { updateUserRole } from "@/modules/admin/actions/update-user-role.action";
 import type { AdminUser } from "@/modules/admin/data/get-users";
@@ -123,6 +132,44 @@ export function UsersTable({
               className="max-w-xs"
             />
           }
+          onRowClick={async (row) => {
+            await navigator.clipboard.writeText(row.original.email);
+            toast.success(`Copied email for ${row.original.name}`);
+          }}
+          renderRowContextMenu={(row) => {
+            const user = row.original;
+            return (
+              <ContextMenuContent className="w-48">
+                <ContextMenuItem
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(user.email);
+                    toast.success("Email copied to clipboard!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Email</span>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(user.name);
+                    toast.success("Name copied to clipboard!");
+                  }}
+                >
+                  <Copy className="size-3.5" />
+                  <span>Copy Name</span>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onClick={() => {
+                    window.location.href = `mailto:${user.email}`;
+                  }}
+                >
+                  <Mail className="size-3.5" />
+                  <span>Send Email</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            );
+          }}
         />
       )}
     </DataTableCard>
