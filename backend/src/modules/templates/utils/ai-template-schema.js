@@ -166,69 +166,46 @@ function loopFieldTextLower(field) {
   return loopFieldText(field).toLowerCase();
 }
 
+// Deprecated structural aliases — no field-name regex, purely locked-state
 function hasOutcomeField(loop) {
-  return (loop?.fields ?? []).some((f) => /outcome|objective/i.test(loopFieldText(f)));
+  return isAnchorBasedLoop(loop);
 }
 
 function hasIndicatorField(loop) {
-  return (loop?.fields ?? []).some((f) => /indicator|evidence/i.test(loopFieldText(f)));
+  return isAnchorBasedLoop(loop);
 }
 
 function hasAssessmentField(loop) {
-  return (loop?.fields ?? []).some((f) => /assessment|evaluation/i.test(loopFieldText(f)));
+  return isAnchorBasedLoop(loop);
 }
 
 // Structural: learning-plan / TLM weekly matrix fingerprint.
-// - 7 fields with desired_learning_outcomes + content_area, OR
-// - generic TLA + outcome + time with >=5 fields
+// Purely structural: 7-column weekly matrix with no locked anchor.
+// Anchor-based loops (locked + unlocked) are excluded; learning plan is non-anchor.
 function isLearningPlanStructuralLoop(loop) {
   const fields = loop?.fields ?? [];
   if (fields.length === 0) return false;
-  const names = fields.map((f) => String(typeof f === "string" ? f : f?.name ?? "").toLowerCase());
-  const hasDesired = names.some((n) => n.includes("desired_learning_outcomes"));
-  const hasContentArea = names.some((n) => n.includes("content_area"));
-  if (hasDesired && hasContentArea) return true;
-  if (fields.length === 7 && hasDesired && hasContentArea) return true;
-  // fallback fingerprint: 7-field learning plan with typical column split
-  if (fields.length === 7) {
-    const hasOutcome = names.some((n) => /outcome|objective/.test(n));
-    const hasTla = names.some((n) => /tla|teaching|activity/.test(n));
-    const hasTime = names.some((n) => /time|week|duration/.test(n));
-    if (hasOutcome && hasTla && hasTime) return true;
-  }
-  const hasTla = names.some((n) => /tla|teaching|activity/.test(n));
-  const hasOutcome = names.some((n) => /outcome|objective/.test(n));
-  const hasTime = names.some((n) => /time|week|duration/.test(n));
-  return hasTla && hasOutcome && hasTime && fields.length >= 5;
+  if (isCurriculumPoCoMatrixLoop(loop)) return false;
+  if (isAnchorBasedLoop(loop)) return false;
+  return fields.length === 7;
 }
 
 // Structural: alignment / constructive alignment matrix fingerprint.
-// Has outcome field AND (indicator OR assessment OR alignment field).
-// Excludes curriculum PO/CO matrix and learning-plan loops.
+// Any anchor-based loop (locked anchor + unlocked target) is alignment-bearing,
+// excluding curriculum matrix and learning-plan loops.
 function isAlignmentStructuralLoop(loop) {
   if (!loop?.fields || loop.fields.length === 0) return false;
   if (isCurriculumPoCoMatrixLoop(loop)) return false;
   if (isLearningPlanStructuralLoop(loop)) return false;
-  const hasOutcome = hasOutcomeField(loop);
-  if (!hasOutcome) return false;
-  const hasIndicator = hasIndicatorField(loop);
-  const hasAssessment = hasAssessmentField(loop);
-  const hasAlignmentField = (loop.fields ?? []).some((f) => /alignment/i.test(loopFieldTextLower(f)));
-  return hasIndicator || hasAssessment || hasAlignmentField;
+  return isAnchorBasedLoop(loop);
 }
 
-// Structural detection: a loop that pairs an outcome/objective field with
-// indicator/evidence/assessment — row-pinned 1:1 to selected POs.
-// Uses field combinations + anchor status, not loop.name regex.
+// Structural detection: a loop that pairs an anchor with generated fields
+// — row-pinned 1:1 to selected POs. Purely locked vs unlocked, no name regex.
 function isOutcomeBearingLoop(loop) {
   if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
   if (isLearningPlanStructuralLoop(loop)) return false;
-  if (isAlignmentStructuralLoop(loop)) return true;
-  // Generic fallback: exactly an outcome/indicator pair (2 fields).
-  const fields = loop.fields ?? [];
-  if (fields.length !== 2) return false;
-  if (!hasOutcomeField(loop)) return false;
-  return hasIndicatorField(loop);
+  return isAnchorBasedLoop(loop);
 }
 
 function editableVariableNames(structure, locked) {

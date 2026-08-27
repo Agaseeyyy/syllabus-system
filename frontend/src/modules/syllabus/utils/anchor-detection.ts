@@ -45,7 +45,8 @@ export function isPoNameFallback(): boolean {
   return false;
 }
 
-export const PO_ANCHOR_VALUE_REGEX = /PO\s*\d+\s*:/i;
-export const PO_LOOP_NAME_REGEX = /program.?outcome/i;
+export const PO_ANCHOR_VALUE_REGEX = /PO\s*\d+\s*:/i; // value-based anchor code (locked cell value)
+export const PO_LOOP_NAME_REGEX = /(?:)/; // deprecated: name-based removed
 const PO_ANCHOR_VALUE_PATTERN = PO_ANCHOR_VALUE_REGEX;
 const PO_LOOP_NAME_PATTERN = PO_LOOP_NAME_REGEX;
+// deprecated field-name pattern removed

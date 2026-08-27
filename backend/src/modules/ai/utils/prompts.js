@@ -257,19 +257,20 @@ function collectPromptHintText(structure, lockedFields) {
   return texts.join(" | ");
 }
 
+function isStructuralAnchorLoop(loop) {
+  const fields = loop?.fields ?? [];
+  const lockedCount = fields.filter((f) => f && f.locked).length;
+  const unlockedCount = fields.filter((f) => f && !f.locked).length;
+  return lockedCount > 0 && unlockedCount > 0;
+}
+
 function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
   const courseTitle = extra.courseTitle ?? extra.title;
   const courseCode = extra.courseCode ?? extra.code;
   const courseDescription = extra.courseDescription ?? extra.description;
   const isCapstone = isCapstoneContext(courseTitle, courseCode, courseDescription, structure, lockedFields);
   const loops = (structure?.loops ?? []);
-  const artifactLoops = loops.filter((loop) => {
-    const fields = loop.fields ?? [];
-    const hasOutcome = fields.some((f) => /outcome|objective/i.test(String(f?.name ?? "")));
-    const unlockedFields = fields.filter((f) => f && !f.locked);
-    const hasIndicator = unlockedFields.some((f) => /indicator|evidence/i.test(String(f?.name ?? "")));
-    return hasOutcome && hasIndicator;
-  });
+  const artifactLoops = loops.filter((loop) => isStructuralAnchorLoop(loop));
   if (artifactLoops.length === 0) return "";
   const hintText = collectPromptHintText(structure, lockedFields);
   const artifactExamples = [];
@@ -296,14 +297,14 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
     : "";
   if (!isCapstone) {
     const perLoop = artifactLoops.map((loop) => {
-      const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
+      const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked);
       const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
       return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., lab exercise, machine problem, programming output, exam %, quiz %). Every indicator MUST contain a quantifier: digit+% or artifact noun like lab/exercise/program/project/output. Do NOT use deliverable terms absent from Course Title/Description or template locked content.`;
     }).join("\n");
     return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., 100% lab exercises passed, machine problem score). Use only terminology present in course data or template.${artifactContext ? "\n- Note:" + artifactContext : ""}\n- Example GOOD: "CI 2: Implements correct binary conversions and Python programs achieving 100% pass on lab exercises." BAD: "CI 2: Produces step-by-step algorithmic solutions without verification."`;
   }
   const perLoop = artifactLoops.map((loop) => {
-    const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked && /indicator|evidence/i.test(String(f?.name ?? "")));
+    const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked);
     const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
     const exampleClause = collectedHints.length > 0
       ? ` (e.g., ${collectedHints.slice(0,2).map((e) => `"${e.replace(/"/g,"'")}"`).join(", ")})`
@@ -314,17 +315,10 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
 }
 
 function isLearningPlanLoop(loop) {
-  const fields = (loop?.fields ?? []).map((f) => String(f?.name ?? ""));
-  const lowerNames = fields.map((n) => n.toLowerCase());
-  // Structural: desired_learning_outcomes + content_area (canonical 7-field learning plan)
-  const hasDesired = lowerNames.some((n) => n.includes("desired_learning_outcomes"));
-  const hasContentArea = lowerNames.some((n) => n.includes("content_area"));
-  if (hasDesired && hasContentArea) return true;
-  if (fields.length === 7 && hasDesired && hasContentArea) return true;
-  const hasTla = fields.some((n) => /tla|teaching|activity/i.test(n));
-  const hasOutcome = fields.some((n) => /outcome|objective/i.test(n));
-  const hasTime = fields.some((n) => /time|week|duration/i.test(n));
-  return hasTla && hasOutcome && hasTime && fields.length >= 5;
+  const fields = loop?.fields ?? [];
+  if (fields.length === 0) return false;
+  if (isStructuralAnchorLoop(loop)) return false;
+  return fields.length === 7;
 }
 
 function buildLearningPlanGuardBlock(structure, lockedFields) {
@@ -520,17 +514,15 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const distinctnessRules = loops
     .map((l) => {
       const allFields = l.fields || [];
-      const unlockedFields = allFields.filter((f) => f && !f.locked);
-      const outcomeField = allFields.find((f) => /outcome|objective/i.test(f.name || ""));
-      const indicatorField = unlockedFields.find((f) =>
-        /indicator|evidence/i.test(f.name || ""),
-      );
-      if (!outcomeField || !indicatorField) return null;
+      const anchorField = allFields.find((f) => f && f.locked);
+      const indicatorField = allFields.find((f) => f && !f.locked);
+      if (!anchorField || !indicatorField) return null;
+      if (!isStructuralAnchorLoop(l)) return null;
       return (
         "- " + (l.label || l.name) + ": the \"" + (indicatorField.label || indicatorField.name) +
         "\" field MUST be a DISTINCT sentence describing observable evidence of the \"" +
-        (outcomeField.label || outcomeField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the outcome text. " +
-        "Prefix every indicator cell with its indicator code derived from the row's outcome code by swapping the trailing 'O' of the code prefix for 'I' (PO1 -> 'PI 1:', CO2 -> 'CI 2:', LO3 -> 'LI 3:', ...); keep the outcome codes themselves as-is."
+        (anchorField.label || anchorField.name) + "\" statement in the same row. It MUST NOT repeat, restate, paraphrase, or abbreviate the anchor text. " +
+        "Prefix every indicator cell with its indicator code derived from the row's anchor code by swapping the trailing 'O' of the code prefix for 'I' (PO1 -> 'PI 1:', CO2 -> 'CI 2:', LO3 -> 'LI 3:', ...); keep the anchor codes themselves as-is."
       );
     })
     .filter(Boolean)
