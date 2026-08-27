@@ -347,12 +347,20 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   const anchoredPOCount = resolveAnchoredPoCount(structure, contents, selectedPOs);
   let pinnedAny = false;
   for (const loop of structure?.loops ?? []) {
+    // Alignment/outcome loops should pin to selected PO count even when not anchor-based
+    const isAlignmentLoop = /alignment|constructive_alignment_matrix|course_alignment_matrix/i.test(loop.name);
+    if (isAlignmentLoop && anchoredPOCount > 0) {
+      expectedLoopRowCounts[loop.name] = anchoredPOCount;
+      pinnedAny = true;
+      continue;
+    }
     if (!isStructuralAnchorBasedLoop(loop)) {
       const rows = Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [];
-      if (rows.length === 0) continue;
-      // Placeholder single empty row (fresh draft with 1 empty week) must NOT pin to 1 —
-      // fall through so getLoopArrayBounds uses template rowSpan/minRows (11, 18, etc.).
-      if (rows.length === 1 && isEmptyRow(rows[0])) continue;
+      // Non-anchor loops (e.g., learning_plan) should be driven by template rowSpan,
+      // not current row count. Only pin when there are multiple rows of actual user content.
+      if (rows.length <= 1) continue;
+      const nonEmptyRows = rows.filter((r) => !isEmptyRow(r));
+      if (nonEmptyRows.length <= 1) continue;
       expectedLoopRowCounts[loop.name] = rows.length;
       pinnedAny = true;
       continue;
