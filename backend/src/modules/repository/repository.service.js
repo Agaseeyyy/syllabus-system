@@ -58,7 +58,11 @@ async function listRepository() {
 async function findRepositoryById(id) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
-    select: REPOSITORY_SELECT,
+    select: {
+      ...REPOSITORY_SELECT,
+      contents: true,
+      yearLevel: true,
+    },
   });
 
   if (!repository) throw new AppError("Syllabus not found in repository", 404);
@@ -68,11 +72,13 @@ async function findRepositoryById(id) {
     semester: repository.semester,
     archived: repository.archived,
     academicYear: repository.academicYear,
+    yearLevel: repository.yearLevel,
     course: repository.courses,
     instructors: repository.instructors,
     programs: repository.curriculum?.program
       ? [repository.curriculum.program]
       : [],
+    contents: repository.contents,
   };
 }
 
