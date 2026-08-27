@@ -212,7 +212,7 @@ export function ImportSyllabusDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="max-w-xl max-h-[85vh] overflow-y-auto"
+        className="max-h-[85vh] overflow-y-auto overflow-x-hidden"
         onPointerDownOutside={(e) => {
           if (isPending) e.preventDefault();
         }}
@@ -272,7 +272,7 @@ export function ImportSyllabusDialog({
             </Select>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
             <Label>File (PDF/DOCX, max 15MB)</Label>
             <FileUploadDropzone5
               accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
