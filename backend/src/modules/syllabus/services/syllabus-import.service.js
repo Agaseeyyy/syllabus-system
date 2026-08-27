@@ -44,7 +44,7 @@ async function extractDocxText(buffer) {
 }
 
 async function extractPdfText(buffer) {
-  let pdfParse = require("pdf-parse");
+  let pdfParse = require("pdf-parse/lib/pdf-parse.js");
   if (pdfParse && pdfParse.default) pdfParse = pdfParse.default;
   const data = await pdfParse(buffer);
   return (data.text || "").trim();
@@ -165,36 +165,37 @@ async function mapImportedTextToContents({ rawText, structure }) {
 
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
 
-  let text = "{}";
   try {
     const { generateText } = require("ai");
-    const model = getVercelModel();
-    const result = await Promise.race([
-      generateText({
-        model,
-        temperature: 0.1,
-        maxOutputTokens: 12000,
-        system: systemPrompt,
-        prompt: userPrompt,
-        abortSignal: AbortSignal.timeout(90000),
-      }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("AI mapping timed out (90s)")), 90000)),
-    ]);
-    text = result.text || "{}";
+    const model = getVercelModel({
+      extraBody: {
+        thinking: { type: "disabled" },
+        reasoning_effort: "low",
+      },
+    });
+    const result = await generateText({
+      model,
+      temperature: 0.1,
+      maxOutputTokens: 6000,
+      system: systemPrompt,
+      prompt: userPrompt,
+      abortSignal: AbortSignal.timeout(60000),
+    });
+    const parsed = parseJsonRobust(result.text || "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new AppError("AI mapping returned an unreadable response. Please retry the import.", 502);
+    }
+    const unmapped = normalizeUnmapped(parsed._unmapped);
+    const cleanParsed = { ...parsed };
+    delete cleanParsed._unmapped;
+    const contents = sanitizeMapped(cleanParsed, structure);
+    return { contents, unmapped };
   } catch (e) {
+    if (e instanceof AppError) throw e;
     const reason = e instanceof Error ? e.message : String(e);
     console.warn("[import] LLM mapping failed:", reason);
     throw new AppError(`AI mapping failed: ${reason}. Please retry the import.`, 502);
   }
-  const parsed = parseJsonRobust(text);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new AppError("AI mapping returned an unreadable response. Please retry the import.", 502);
-  }
-  const unmapped = normalizeUnmapped(parsed._unmapped);
-  const cleanParsed = { ...parsed };
-  delete cleanParsed._unmapped;
-  const contents = sanitizeMapped(cleanParsed, structure);
-  return { contents, unmapped };
 }
 
 /**
@@ -463,6 +464,9 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
   const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [user.id];
 
+  const importMeta = contents._importMeta || null;
+  const storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
+
   const syllabus = await prisma.syllabus.create({
     data: {
       courseId,
@@ -472,7 +476,7 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
       semester,
       yearLevel,
       creatorId: user.id,
-      contents: finalContents,
+      contents: storedContents,
       selectedProgramOutcomes: resolvedPOs,
       instructors: { connect: instructorIds.map((id) => ({ id })) },
     },
@@ -481,6 +485,32 @@ async function createImportedDraftFromContents({ templateId, courseId, curriculu
       curriculum: { select: { id: true, name: true } },
       courses: { select: { courseCode: true, title: true } },
     },
+  });
+
+  return syllabus;
+}
+
+/**
+ * Direct-to-draft import: analyzes uploaded file and immediately creates
+ * the DRAFT syllabus in the database with _importMeta preserved.
+ */
+async function importAndCreateDraft({ file, body, user }) {
+  const analysis = await analyzeImportedFile({ file, body, user });
+
+  const syllabus = await createImportedDraftFromContents({
+    templateId: analysis.templateId,
+    courseId: analysis.courseId,
+    curriculumId: analysis.curriculumId,
+    contents: {
+      ...analysis.contents,
+      _importMeta: {
+        unmapped: analysis.unmapped || [],
+        stats: analysis.stats || null,
+        filename: file?.originalname || "imported-syllabus",
+        importedAt: new Date().toISOString(),
+      },
+    },
+    user,
   });
 
   return syllabus;
@@ -511,6 +541,7 @@ async function previewImportedContentsPdf({ templateId, contents }) {
 module.exports = {
   analyzeImportedFile,
   createImportedDraftFromContents,
+  importAndCreateDraft,
   previewImportedContentsPdf,
   mapImportedTextToContents,
 };

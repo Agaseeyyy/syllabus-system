@@ -266,12 +266,25 @@ async function returnForRevision(req, res, next) {
 
 async function importSyllabusDraft(req, res, next) {
   try {
-    const analysis = await syllabusImportService.analyzeImportedFile({
+    if (req.query.analyzeOnly === "true") {
+      const analysis = await syllabusImportService.analyzeImportedFile({
+        file: req.file,
+        body: req.body,
+        user: req.user,
+      });
+      return res.json({ ok: true, resources: analysis });
+    }
+
+    const syllabus = await syllabusImportService.importAndCreateDraft({
       file: req.file,
       body: req.body,
       user: req.user,
     });
-    res.json({ ok: true, resources: analysis });
+    res.json({
+      ok: true,
+      message: "Syllabus draft created from imported file",
+      resources: syllabus,
+    });
   } catch (err) {
     next(err);
   }

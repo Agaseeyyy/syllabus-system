@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +25,8 @@ import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
+import { ImportUnmappedSheet } from "./import-unmapped-sheet";
+import { Button } from "@/shared/components/ui/button";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import {
@@ -47,6 +51,14 @@ export function DraftSyllabusLayout({
 }) {
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
+
+  const [unmappedOpen, setUnmappedOpen] = useState(false);
+  const [unmappedDismissed, setUnmappedDismissed] = useState(false);
+
+  const importMeta = (watchedContents as Record<string, unknown>)?._importMeta as
+    | { unmapped?: { heading: string; excerpt: string }[]; stats?: unknown; filename?: string }
+    | undefined;
+  const unmappedItems = Array.isArray(importMeta?.unmapped) ? importMeta.unmapped : [];
   const {
     sections,
     activeIndex,
@@ -210,6 +222,43 @@ export function DraftSyllabusLayout({
         hasChanges={form.formState.isDirty}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
+      />
+
+      {unmappedItems.length > 0 && !unmappedDismissed ? (
+        <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+          <div className="flex items-center gap-2 truncate">
+            <span className="font-semibold">Import Notes:</span>
+            <span className="truncate">
+              {unmappedItems.length} section(s) from {importMeta?.filename || "your imported file"} were not mapped to this template.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setUnmappedOpen(true)}
+              className="h-6 px-2 text-xs bg-background/80 hover:bg-background cursor-pointer"
+            >
+              View Notes ({unmappedItems.length})
+            </Button>
+            <button
+              type="button"
+              onClick={() => setUnmappedDismissed(true)}
+              className="text-muted-foreground hover:text-foreground text-xs px-1 cursor-pointer"
+              aria-label="Dismiss banner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <ImportUnmappedSheet
+        open={unmappedOpen}
+        onOpenChange={setUnmappedOpen}
+        items={unmappedItems}
+        filename={importMeta?.filename}
       />
 
       <PdfPreviewDialog

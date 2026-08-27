@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, Loader2 } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
-import { ImportReviewSheet, type ImportReviewMeta } from "./import-review-sheet";
+import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -74,7 +74,6 @@ export function ImportSyllabusDialog({
     () => (templatesProp ? sortByLatest(templatesProp as TemplateOpt[]) : []),
   );
   const [templatesLoading, setTemplatesLoading] = useState(false);
-  const [reviewMeta, setReviewMeta] = useState<ImportReviewMeta | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -155,51 +154,31 @@ export function ImportSyllabusDialog({
         fd.append("templateId", templateId);
         if (cid) fd.append("courseId", cid);
         if (cur) fd.append("curriculumId", cur);
-        const res = await fetch("/api/v1/syllabus/import", { method: "POST", body: fd });
-        if (!res.ok) {
-          const txt = await res.text().catch(() => res.statusText);
-          let m = txt;
-          try {
-            m = JSON.parse(txt)?.error || txt;
-          } catch {}
-          throw new Error(m || "Import failed");
+
+        const result = await importSyllabusAction(fd);
+        if (!result.success) {
+          throw new Error(result.error || "Import failed");
         }
-        const data = await res.json().catch(() => ({}));
+
+        const data = result.data as Record<string, unknown>;
         const r = (data?.resources ?? data) as Record<string, unknown>;
-        // Analyze contract: { templateId, courseId, curriculumId, contents, unmapped, stats }
-        const contents = ((r?.contents as Record<string, unknown> | undefined) ??
-          {}) as Record<string, unknown>;
-        const unmappedRaw = (r?.unmapped ?? data?.unmapped ?? []) as {
-          heading?: unknown;
-          excerpt?: unknown;
-        }[];
-        const statsRaw = (r?.stats ?? null) as Record<string, number> | null;
-        const selected = templates.find((t) => t.id === templateId);
-        setReviewMeta({
-          templateId,
-          templateName: selected?.name,
-          courseId: typeof r?.courseId === "string" ? r.courseId : cid,
-          curriculumId: typeof r?.curriculumId === "string" ? r.curriculumId : cur,
-          unmapped: Array.isArray(unmappedRaw)
-            ? unmappedRaw.map((u) => ({
-                heading: typeof u?.heading === "string" ? u.heading : "",
-                excerpt: typeof u?.excerpt === "string" ? u.excerpt : "",
-              }))
-            : [],
-          stats:
-            statsRaw && typeof statsRaw === "object"
-              ? {
-                  fields: Number(statsRaw.fields) || 0,
-                  matched: Number(statsRaw.matched) || 0,
-                  tables: Number(statsRaw.tables) || 0,
-                  rows: Number(statsRaw.rows) || 0,
-                }
-              : null,
-          editableContents: JSON.parse(
-            JSON.stringify(contents),
-          ) as Record<string, unknown>,
+        const newId = (r?.id as string) || "";
+
+        toast.success("Syllabus draft created!", {
+          description: "Mapped contents directly into your draft syllabus.",
         });
-        toast.success("Parsed — review before creating draft");
+
+        setOpen(false);
+        setFile(null);
+        setError("");
+
+        if (onSuccess && newId) {
+          onSuccess(newId);
+        } else if (newId) {
+          router.push(`/instructors/syllabi-list/${newId}?mode=edit`);
+        } else {
+          router.refresh();
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         setError(msg);
@@ -208,18 +187,15 @@ export function ImportSyllabusDialog({
     });
   };
 
-  const resetPreview = () => {
-    setReviewMeta(null);
-    setFile(null);
-    setError("");
-  };
-
   return (
     <Dialog
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
-        if (!v) resetPreview();
+        if (!v) {
+          setFile(null);
+          setError("");
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -302,25 +278,11 @@ export function ImportSyllabusDialog({
           <p className="text-xs text-muted-foreground">
             PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
           </p>
-          <Button onClick={handleImport} disabled={isPending || !file || !templateId} className="w-full gap-2">
+          <Button onClick={handleImport} disabled={isPending || !file || !templateId} className="w-full gap-2 cursor-pointer">
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-            {isPending ? "Importing..." : "Import & Review"}
+            {isPending ? "Extracting & Creating Draft..." : "Import & Open Draft"}
           </Button>
         </div>
-
-        <ImportReviewSheet
-          open={Boolean(reviewMeta)}
-          onOpenChange={(v) => {
-            if (!v) resetPreview();
-          }}
-          meta={reviewMeta}
-          onCommitted={(nid) => {
-            setOpen(false);
-            resetPreview();
-            if (onSuccess) onSuccess(nid);
-            else router.push(`/instructors/syllabi-list/${nid}`);
-          }}
-        />
       </DialogContent>
     </Dialog>
   );

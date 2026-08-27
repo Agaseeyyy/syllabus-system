@@ -20,7 +20,12 @@ export function InstructorSyllabusView({
 }) {
   const status = syllabi.status;
   const editable = status === "DRAFT" || status === "REVISION";
-  const [mode, setMode] = useState<"view" | "edit">("view");
+  const [mode, setMode] = useState<"view" | "edit">(() => {
+    if (editable && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "edit") {
+      return "edit";
+    }
+    return "view";
+  });
 
   if (editable && mode === "edit") {
     return (
