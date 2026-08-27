@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
@@ -14,18 +15,25 @@ import type { ActivityLog } from "@/shared/types/approval";
 export function InstructorSyllabusView({
   syllabi,
   initialComments,
+  initialMode = "view",
 }: {
   syllabi: SyllabusDraft;
   initialComments: ActivityLog[];
+  initialMode?: "view" | "edit";
 }) {
+  const searchParams = useSearchParams();
+  const queryMode = searchParams.get("mode");
   const status = syllabi.status;
   const editable = status === "DRAFT" || status === "REVISION";
-  const [mode, setMode] = useState<"view" | "edit">(() => {
-    if (editable && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "edit") {
-      return "edit";
+  const [mode, setMode] = useState<"view" | "edit">(
+    editable && (initialMode === "edit" || queryMode === "edit") ? "edit" : "view",
+  );
+
+  useEffect(() => {
+    if (editable && (queryMode === "edit" || initialMode === "edit")) {
+      setMode("edit");
     }
-    return "view";
-  });
+  }, [editable, initialMode, queryMode]);
 
   if (editable && mode === "edit") {
     return (

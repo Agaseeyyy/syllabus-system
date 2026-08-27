@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { InstructorSyllabusView } from "@/modules/syllabus/components/approval/instructor-syllabus-view";
 
@@ -29,16 +30,25 @@ export async function generateMetadata({
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
   const { id } = await params;
+  const { mode } = await searchParams;
   const [syllabi, initialComments] = await Promise.all([
     getSyllabus({ id }),
     getComments(id),
   ]);
 
   return (
-    <InstructorSyllabusView syllabi={syllabi} initialComments={initialComments} />
+    <Suspense fallback={null}>
+      <InstructorSyllabusView
+        syllabi={syllabi}
+        initialComments={initialComments}
+        initialMode={mode === "edit" ? "edit" : "view"}
+      />
+    </Suspense>
   );
 }
