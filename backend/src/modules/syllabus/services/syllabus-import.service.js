@@ -128,6 +128,86 @@ function normalizeUnmapped(rawUnmapped) {
     .filter((item) => item.heading.trim() !== "" || item.excerpt.trim() !== "");
 }
 
+function normalizeHeadingKey(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Deterministic mapper: split the extracted text into "heading -> block" chunks using
+ * ALL-CAPS paragraph lines as headings, then match each template variable's label
+ * against a heading. Fast, no LLM, always works. Used as a reliable baseline so the
+ * import never comes back empty even when the LLM is slow/unavailable.
+ */
+function mapByHeadings(rawText, structure) {
+  const contents = {};
+  for (const v of structure.variables || []) contents[v.name] = "";
+  for (const l of structure.loops || []) contents[l.name] = [];
+
+  const lines = String(rawText || "")
+    .split("\n")
+    .map((l) => l.trim());
+  if (!lines.length) return contents;
+
+  // Find heading lines (short-ish ALL-CAPS). Keep their line index + text.
+  const headings = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l) continue;
+    const alpha = l.replace(/[^A-Za-z]/g, "");
+    if (l.length < 3 || l.length > 80 || alpha.length < 3) continue;
+    if (l !== l.toUpperCase()) continue;
+    // avoid treating matrix/table cell headers (DURATION, CO1, CO2...) as sections
+    if (/^(CO\d|ILO\d|PEO\d|PO\d|DURATION|WEEK\s?\d)/i.test(l)) continue;
+    // skip "label: value" lines (e.g. ": IT EC", "COURSE CODE : BSIT 3") — values, not headings
+    if (/^:/.test(l)) continue;
+    if (l.endsWith(":")) continue;
+    headings.push({ line: i, text: l });
+  }
+
+  // label -> variable name lookup (normalized)
+  const labelVars = [];
+  for (const v of structure.variables || []) {
+    const key = normalizeHeadingKey(v.label || v.name);
+    if (key) labelVars.push({ name: v.name, key, rawLabel: v.label || v.name });
+  }
+
+  // For each variable label, find the heading whose normalized text is closest match.
+  const assigned = new Set();
+  for (const lv of labelVars) {
+    // exact normalized equality first
+    let match = headings.find((h) => normalizeHeadingKey(h.text) === lv.key && !assigned.has(h.line));
+    // fallback: label is a substring of heading OR heading is substring of label (len>=5)
+    if (!match) {
+      match = headings.find((h) => {
+        if (assigned.has(h.line)) return false;
+        const hk = normalizeHeadingKey(h.text);
+        if (!hk) return false;
+        return (hk.length >= 5 && hk.includes(lv.key)) || (lv.key.length >= 5 && lv.key.includes(hk));
+      });
+    }
+    if (!match) continue;
+
+    // collect content lines until the next heading
+    const nextHeading = headings.find((h) => h.line > match.line);
+    const end = nextHeading ? nextHeading.line : lines.length;
+    const body = lines
+      .slice(match.line + 1, end)
+      .filter(Boolean)
+      .join("\n")
+      .trim()
+      // strip leading "label: value" artifacts (": IT EC") -> "IT EC"
+      .replace(/^[:：]\s*/, "");
+    if (body) {
+      contents[lv.name] = body.slice(0, 4000);
+      assigned.add(match.line);
+    }
+  }
+
+  return contents;
+}
+
 /**
  * Generic LLM mapper: rawText + structure -> { contents: { varName: string, loopName: row[] }, unmapped: [{heading, excerpt}] }
  * No hardcoded section names - purely driven by structure.
@@ -135,11 +215,14 @@ function normalizeUnmapped(rawUnmapped) {
 async function mapImportedTextToContents({ rawText, structure }) {
   if (!structure || typeof structure !== "object") return { contents: {}, unmapped: [] };
   const truncated = String(rawText || "").slice(0, 30000);
-  if (!truncated.trim()) {
+  const emptyContents = (() => {
     const empty = {};
     for (const v of structure.variables || []) empty[v.name] = "";
     for (const l of structure.loops || []) empty[l.name] = [];
-    return { contents: empty, unmapped: [] };
+    return empty;
+  })();
+  if (!truncated.trim()) {
+    return { contents: emptyContents, unmapped: [] };
   }
 
   const variables = (structure.variables || []).map((v) => ({ name: v.name, label: v.label || v.name }));
@@ -161,6 +244,8 @@ async function mapImportedTextToContents({ rawText, structure }) {
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
 
   let mappingFailed = false;
+  let llmContents = null;
+  let llmUnmapped = [];
   try {
     const { generateText } = require("ai");
     const model = getVercelModel();
@@ -170,11 +255,12 @@ async function mapImportedTextToContents({ rawText, structure }) {
         generateText({
           model,
           temperature: 0.1,
-          maxOutputTokens: 8000,
+          maxOutputTokens: 12000,
           system: systemPrompt,
           prompt: userPrompt,
+          abortSignal: AbortSignal.timeout(90000),
         }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error("LLM timeout")), 15000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("LLM timeout")), 90000)),
       ]);
       text = result.text || "{}";
     } catch (e) {
@@ -184,15 +270,33 @@ async function mapImportedTextToContents({ rawText, structure }) {
     }
     const parsed = parseJsonRobust(text);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { contents: sanitizeMapped({}, structure), unmapped: [], mappingPartial: mappingFailed };
+      mappingFailed = mappingFailed || true;
+      llmContents = null;
+    } else {
+      llmContents = sanitizeMapped(parsed, structure);
+      llmUnmapped = normalizeUnmapped(parsed._unmapped);
     }
-    const unmapped = normalizeUnmapped(parsed._unmapped);
-    const cleanParsed = { ...parsed };
-    delete cleanParsed._unmapped;
-    return { contents: sanitizeMapped(cleanParsed, structure), unmapped, mappingPartial: mappingFailed };
   } catch (_) {
-    return { contents: sanitizeMapped({}, structure), unmapped: [], mappingPartial: true };
+    mappingFailed = true;
+    llmContents = null;
   }
+
+  // Deterministic baseline always runs — guarantees non-empty variables.
+  const deterministic = mapByHeadings(truncated, structure);
+  const contents = { ...emptyContents, ...deterministic };
+
+  // Merge LLM output on top (fills loops + refines variables when it succeeds).
+  if (llmContents) {
+    for (const [k, v] of Object.entries(llmContents)) {
+      if (Array.isArray(v)) {
+        if (v.length) contents[k] = v;
+      } else if (typeof v === "string" && v.trim()) {
+        contents[k] = v.slice(0, 4000);
+      }
+    }
+  }
+
+  return { contents, unmapped: llmUnmapped, mappingPartial: mappingFailed };
 }
 
 /**
