@@ -182,14 +182,14 @@ export function BookSyncMonitor({
   const [showAllLogs, setShowAllLogs] = useState(true);
   const [logsOpen, setLogsOpen] = useState(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
-    const errorCount = logs.filter((l) => l.level === "error").length;
+    const errorCount = (logs || []).filter((l) => l.level === "error").length;
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Keep streaming even when collapsed so logs accumulate while minimized.
   const refreshLogs = useCallback(async () => {
     const result = await getSyncLogs({ lines: 150, q: showAllLogs ? undefined : "sync" });
     if (result.ok) {
-      setLogs(result.logs);
+      setLogs(result.logs || []);
     }
   }, [showAllLogs]);
 

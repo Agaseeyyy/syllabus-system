@@ -131,11 +131,18 @@ router.get("/book-sync/jobs", async (req, res, next) => {
 router.get("/book-sync/logs", async (req, res) => {
   try {
     const { getLogs } = require("../../shared/lib/log-buffer");
-    const limit = Math.min(500, Number(req.query.limit) || 200);
-    const logs = getLogs(limit);
-    res.json({ ok: true, data: logs });
+    const limit = Math.min(500, Number(req.query.lines) || Number(req.query.limit) || 200);
+    const q = (req.query.q || "").toString().toLowerCase();
+    const level = (req.query.level || "").toString().toLowerCase();
+    let logs = getLogs(limit * 3);
+    // map to frontend SyncLogLine { ts, level: info|warn|error, text }
+    logs = logs.map(l => ({ ts: l.ts, level: l.level === "log" ? "info" : l.level, text: l.msg ?? l.text ?? "" }));
+    if (q) logs = logs.filter(l => l.text.toLowerCase().includes(q));
+    if (level) logs = logs.filter(l => l.level === level);
+    logs = logs.slice(-limit);
+    res.json({ ok: true, logs });
   } catch {
-    res.json({ ok: true, data: [] });
+    res.json({ ok: true, logs: [] });
   }
 });
 router.post("/book-sync/trigger", async (req, res, next) => {
