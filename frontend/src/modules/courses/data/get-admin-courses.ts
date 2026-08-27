@@ -40,13 +40,9 @@ export const getAdminCourses = cache(
         }),
       ]);
 
-      if (!coursesRes.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch courses: ${coursesRes.statusText}`,
-        };
-      }
-      const courses = (await coursesRes.json()) as AdminCourse[];
+      const courses: AdminCourse[] = coursesRes.ok
+        ? ((await coursesRes.json()) as AdminCourse[])
+        : [];
       const curricula: CurriculumOption[] = curriculaRes.ok
         ? ((await curriculaRes.json()) as CurriculumOption[])
         : [];

@@ -16,7 +16,7 @@ router.get("/instructor", getCoursesByInstructor);
 
 router
   .route("/")
-  .get(requireRole(ROLES.STAFF, ROLES.PC), getCourses)
+  .get(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), getCourses)
   .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), createNewCourse);
 
 router
