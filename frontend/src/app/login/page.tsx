@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/modules/auth/components/login-form";
@@ -15,6 +16,11 @@ export default async function LoginPage() {
     redirect(redirectByRole(session.user.role));
   }
 
-  return <LoginForm />;
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
 }
+
 

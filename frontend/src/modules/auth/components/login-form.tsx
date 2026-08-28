@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { cn } from '@/shared/utils/utils';
 import { Button } from '@/shared/components/ui/button';
 import { Chrome } from 'lucide-react';
@@ -9,11 +10,14 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<'div'>) {
+  const searchParams = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/';
+
   async function handleGoogleLogin() {
     await authClient.signIn.social({
       provider: 'google',
-      // Role-aware: guarded role layouts redirect to each role's home.
-      callbackURL: '/instructors/dashboard',
+      // Dynamic: routes to / which automatically dispatches to the correct role dashboard
+      callbackURL: redirectTarget,
     });
   }
 
