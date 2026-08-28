@@ -207,9 +207,27 @@ export function InstructorWorkspaceHeader({
               <PencilIcon className="size-3.5" />
               Edit syllabus
             </Button>
-          ) : null}
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-60">
+                    <PencilIcon className="size-3.5" />
+                    Edit syllabus
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>
+                {status === "PENDING"
+                  ? "Cannot edit while under Program Chair review"
+                  : status === "APPROVED"
+                    ? "Approved syllabi cannot be modified directly"
+                    : "Syllabus is currently read-only"}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
-          {id && status === "APPROVED" ? (
+          {id ? (
             <PublicSharePopover syllabusId={id} status={status} />
           ) : null}
 

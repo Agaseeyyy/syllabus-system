@@ -6,6 +6,7 @@ import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropz
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Input } from "@/shared/components/ui/input";
 import {
   Dialog,
@@ -574,14 +575,36 @@ export function ImportSyllabusDialog({
             <p className="text-xs text-muted-foreground">
               PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
             </p>
-            <Button
-              onClick={handleImport}
-              disabled={!file || !templateId}
-              className="w-full gap-2 cursor-pointer"
-            >
-              <FileUp className="h-4 w-4" />
-              <span>Import & Open Draft</span>
-            </Button>
+            {!file || !templateId ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="w-full inline-flex">
+                    <Button
+                      disabled
+                      className="w-full gap-2 opacity-60"
+                    >
+                      <FileUp className="h-4 w-4" />
+                      <span>Import & Open Draft</span>
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {!file && !templateId
+                    ? "Upload a syllabus file and select a template to continue"
+                    : !file
+                      ? "Upload a syllabus file to continue"
+                      : "Select a target template to continue"}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                onClick={handleImport}
+                className="w-full gap-2 cursor-pointer"
+              >
+                <FileUp className="h-4 w-4" />
+                <span>Import & Open Draft</span>
+              </Button>
+            )}
           </div>
         )}
       </DialogContent>

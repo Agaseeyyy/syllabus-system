@@ -144,11 +144,22 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
           <Pencil className="size-3.5" />
           <span>Edit Course</span>
         </ContextMenuItem>
-        {onAssign && course.curriculum.length > 0 && (
-          <ContextMenuItem onClick={() => onAssign(course)}>
-            <UserPlus className="size-3.5" />
-            <span>Assign Instructors</span>
-          </ContextMenuItem>
+        {onAssign && (
+          course.curriculum.length > 0 ? (
+            <ContextMenuItem onClick={() => onAssign(course)}>
+              <UserPlus className="size-3.5" />
+              <span>Assign Instructors</span>
+            </ContextMenuItem>
+          ) : (
+            <ContextMenuItem
+              disabled
+              title="Add course to a curriculum first to assign instructors"
+              className="opacity-50"
+            >
+              <UserPlus className="size-3.5" />
+              <span>Assign Instructors</span>
+            </ContextMenuItem>
+          )
         )}
       </ContextMenuContent>
     </ContextMenu>

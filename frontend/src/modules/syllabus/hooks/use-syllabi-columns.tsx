@@ -135,43 +135,52 @@ export function useSyllabiColumns({
                 onClick: () =>
                   router.push(`/instructors/syllabi-list/${row.original.id}`),
               },
-              ...(row.original.status === "APPROVED"
-                ? [
-                    {
-                      type: "item" as const,
-                      label: "Copy Public Link",
-                      icon: Share2,
-                      onClick: async () => {
-                        try {
-                          const res = await fetch(
-                            `/api/v1/syllabus/${row.original.id}/public-share`,
-                            {
-                              method: "PATCH",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ isPublic: true }),
-                            },
-                          );
-                          if (res.ok) {
-                            const data = await res.json();
-                            const token = data.resources?.publicShareToken;
-                            if (token) {
-                              const url = `${window.location.origin}/public/syllabus/${token}`;
-                              await navigator.clipboard.writeText(url);
-                              toast.success("Public share link copied to clipboard!");
-                            }
+              row.original.status === "APPROVED"
+                ? {
+                    type: "item" as const,
+                    label: "Copy Public Link",
+                    icon: Share2,
+                    onClick: async () => {
+                      try {
+                        const res = await fetch(
+                          `/api/v1/syllabus/${row.original.id}/public-share`,
+                          {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ isPublic: true }),
+                          },
+                        );
+                        if (res.ok) {
+                          const data = await res.json();
+                          const token = data.resources?.publicShareToken;
+                          if (token) {
+                            const url = `${window.location.origin}/public/syllabus/${token}`;
+                            await navigator.clipboard.writeText(url);
+                            toast.success("Public share link copied to clipboard!");
                           }
-                        } catch {
-                          toast.error("Failed to copy public link");
                         }
-                      },
+                      } catch {
+                        toast.error("Failed to copy public link");
+                      }
                     },
-                  ]
-                : []),
+                  }
+                : {
+                    type: "item" as const,
+                    label: "Copy Public Link",
+                    icon: Share2,
+                    disabled: true,
+                    title: "Public link sharing is available once the syllabus is approved",
+                  },
               { type: "separator" },
               {
                 type: "item",
                 label: "Add to Repository",
                 icon: ArchiveIcon,
+                disabled: row.original.status !== "APPROVED",
+                title:
+                  row.original.status !== "APPROVED"
+                    ? "Only approved syllabi can be added to the repository"
+                    : undefined,
                 onClick: () => onArchiveClick(row.original.id),
               },
               {

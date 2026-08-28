@@ -205,7 +205,8 @@ export function DraftSyllabusLayoutContent({
                       {idx > 0 ? <Separator className="mb-6 opacity-60" /> : null}
 
                       {(() => {
-                        const revisionComments = getSectionRevisionComments(section.id, section.name);
+                        const secLabel = "name" in section && section.name ? String(section.name) : section.label;
+                        const revisionComments = getSectionRevisionComments(section.id, secLabel);
                         if (revisionComments.length === 0) return null;
                         return (
                           <div className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-950 dark:text-rose-200">
@@ -256,7 +257,8 @@ export function DraftSyllabusLayoutContent({
             (() => {
               const isSectionLocked = isFieldLockedByOther?.(activeSection.id) ?? false;
               const lockedBy = getFieldLockedByName?.(activeSection.id) ?? "another instructor";
-              const revisionComments = getSectionRevisionComments(activeSection.id, activeSection.name);
+              const secLabel = "name" in activeSection && activeSection.name ? String(activeSection.name) : activeSection.label;
+              const revisionComments = getSectionRevisionComments(activeSection.id, secLabel);
               return (
                 <div
                   onFocus={() => onSectionFocus?.(activeSection.id)}

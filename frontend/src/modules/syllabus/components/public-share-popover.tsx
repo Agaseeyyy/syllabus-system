@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Globe, Link2, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import {
   Popover,
   PopoverContent,
@@ -11,6 +12,7 @@ import {
 } from "@/shared/components/ui/popover";
 import { Switch } from "@/shared/components/ui/switch";
 import { Input } from "@/shared/components/ui/input";
+import { cn } from "@/shared/utils/utils";
 
 type Props = {
   syllabusId: string;
@@ -35,7 +37,27 @@ export function PublicSharePopover({
   const [copied, setCopied] = useState(false);
 
   if (!isApproved) {
-    return null;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled
+              className={cn("gap-1.5 text-xs font-medium opacity-60", className)}
+              aria-label="Public Share"
+            >
+              <Share2 className="size-3.5" />
+              <span>Share</span>
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent sideOffset={8}>
+          Public sharing is available after syllabus approval
+        </TooltipContent>
+      </Tooltip>
+    );
   }
 
   const handleToggle = async (checked: boolean) => {

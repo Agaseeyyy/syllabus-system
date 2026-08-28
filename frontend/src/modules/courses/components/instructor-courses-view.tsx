@@ -339,7 +339,7 @@ export function InstructorCoursesView({
                     {isDraft ? <Pencil className="size-3.5" /> : <Eye className="size-3.5" />}
                     <span>{isDraft ? "Continue Draft" : "View Syllabus"}</span>
                   </ContextMenuItem>
-                  {syllabus.status === "APPROVED" && (
+                  {syllabus.status === "APPROVED" ? (
                     <ContextMenuItem
                       onClick={async () => {
                         try {
@@ -361,6 +361,15 @@ export function InstructorCoursesView({
                           toast.error("Failed to copy public link");
                         }
                       }}
+                    >
+                      <Share2 className="size-3.5" />
+                      <span>Copy Public Link</span>
+                    </ContextMenuItem>
+                  ) : (
+                    <ContextMenuItem
+                      disabled
+                      title="Public share link is available once the syllabus is approved"
+                      className="opacity-50"
                     >
                       <Share2 className="size-3.5" />
                       <span>Copy Public Link</span>

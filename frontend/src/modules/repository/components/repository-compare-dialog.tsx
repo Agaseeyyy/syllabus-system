@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
 
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -137,9 +138,24 @@ export function RepositoryCompareDialog({
         )}
 
         <DialogFooter>
-          <Button type="button" onClick={handleCompare} disabled={!selectedId}>
-            Continue
-          </Button>
+          {!selectedId ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button type="button" disabled className="opacity-60">
+                    Continue
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6}>
+                Select a syllabus record to compare
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <Button type="button" onClick={handleCompare}>
+              Continue
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

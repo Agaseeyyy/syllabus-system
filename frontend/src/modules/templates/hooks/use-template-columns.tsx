@@ -15,6 +15,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { ActionMenu } from "@/shared/components/ui/action-menu";
 import type { StatusVariant } from "@/shared/components/data-display/status-badge";
@@ -108,6 +109,26 @@ export function createTemplateColumns(
             ? useHref.replace("{id}", row.original.id)
             : null;
           if (!href) return null;
+
+          const isActive = row.original.status === "active";
+          if (!isActive) {
+            return (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button size="sm" variant="outline" disabled className="gap-1.5 opacity-60">
+                      <PencilLine data-icon="inline-start" />
+                      Use this template
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="left" sideOffset={6}>
+                  Only active templates can be used to generate new syllabi
+                </TooltipContent>
+              </Tooltip>
+            );
+          }
+
           return (
             <Button asChild size="sm">
               <Link href={href}>
@@ -140,8 +161,20 @@ export function createTemplateColumns(
                 onClick: () => handlers.onReplace(row.original),
               },
               { type: "separator" },
-              { type: "item", label: "Duplicate", icon: Copy },
-              { type: "item", label: "Export", icon: Download },
+              {
+                type: "item",
+                label: "Duplicate",
+                icon: Copy,
+                disabled: true,
+                title: "Template duplication coming soon",
+              },
+              {
+                type: "item",
+                label: "Export",
+                icon: Download,
+                disabled: true,
+                title: "Export is available in the template preview pane",
+              },
               { type: "separator" },
               {
                 type: "item",

@@ -138,7 +138,9 @@ export function SyllabusStructureSidebarContent({
     const direct = unresolvedCountBySectionId.get(secId) ?? 0;
     if (direct > 0) return direct;
 
-    const secName = section.name ? String(section.name).toLowerCase().trim() : "";
+    const secName = ("name" in section && section.name)
+      ? String(section.name).toLowerCase().trim()
+      : (section.label ? String(section.label).toLowerCase().trim() : "");
     if (secName) {
       const byName = unresolvedCountBySectionId.get(secName) ?? 0;
       if (byName > 0) return byName;
