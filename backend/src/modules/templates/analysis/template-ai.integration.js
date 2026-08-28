@@ -20,10 +20,10 @@ async function analyzeTemplateStructure(semanticStructure) {
       system: SYSTEM_PROMPT,
       prompt: userPrompt,
       temperature: 0.0,
-      topP: 1.0,
-      maxTokens: 4000,
+      topP: 0.9,
+      maxTokens: 8000,
       maxRetries: 2,
-      abortSignal: AbortSignal.timeout(60_000),
+      abortSignal: AbortSignal.timeout(120_000),
     });
 
     const raw = (result.text || "").trim();
