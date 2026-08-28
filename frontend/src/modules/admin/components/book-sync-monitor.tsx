@@ -265,8 +265,8 @@ export function BookSyncMonitor({
   }, []);
 
   useEffect(() => {
-    // Always poll - 5s when running, 15s when idle so Job History + View logs stay fresh without manual Refresh
-    const intervalMs = isRunning ? 5000 : 15000;
+    // Always poll - 30s when running, 60s when idle so Job History + View logs stay fresh without manual Refresh
+    const intervalMs = isRunning ? 30000 : 60000;
     if (pollRef.current) {
       clearInterval(pollRef.current);
       pollRef.current = null;
