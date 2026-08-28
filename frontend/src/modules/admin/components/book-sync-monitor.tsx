@@ -265,27 +265,23 @@ export function BookSyncMonitor({
   }, []);
 
   useEffect(() => {
-    if (!isRunning) {
-      if (pollRef.current) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
-      return;
+    // Always poll - 5s when running, 15s when idle so Job History + View logs stay fresh without manual Refresh
+    const intervalMs = isRunning ? 5000 : 15000;
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
     }
-
-    if (!pollRef.current) {
-      pollRef.current = setInterval(() => {
-        void refresh();
-        if (logsOpen) void refreshLogs();
-      }, 5000);
-    }
+    pollRef.current = setInterval(() => {
+      void refresh();
+      if (logsOpen) void refreshLogs();
+    }, intervalMs);
     return () => {
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
       }
     };
-  }, [isRunning, refresh]);
+  }, [isRunning, logsOpen, refresh, refreshLogs]);
 
   function toggleSource(source: string) {
     setSelectedSources((prev) =>
