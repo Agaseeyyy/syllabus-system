@@ -11,7 +11,9 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext);
+    // sanitize user-supplied stem to prevent disposition/XSS injection
+    const rawName = path.basename(file.originalname, ext);
+    const name = rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60) || "file";
 
     cb(null, `${name}-${uniqueSuffix}${ext}`);
   },

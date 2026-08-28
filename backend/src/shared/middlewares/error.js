@@ -8,11 +8,14 @@ function errorHandler(err, req, res, _next) {
   }
 
   const status = err.status || 500;
-
-  return res.status(status).json({
-    success: false,
-    message: err.message || "Internal Server Error",
-  });
+  if (status >= 500)
+    console.error(
+      `[error] ${req.method} ${req.originalUrl} -> ${status}:`,
+      err.message,
+      err.stack?.split("\n")[0],
+    );
+  const message = status >= 500 ? "Internal Server Error" : err.message || "Internal Server Error";
+  return res.status(status).json({ success: false, message });
 }
 
 module.exports = errorHandler;

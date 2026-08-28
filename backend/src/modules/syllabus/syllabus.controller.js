@@ -1,4 +1,5 @@
 const syllabusService = require("./syllabus.service");
+function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
 const syllabusImportService = require("./services/syllabus-import.service");
 const approvalService = require("./services/approval.service");
 const finalizationService = require("./services/finalization.service");
@@ -249,7 +250,7 @@ async function getPublicSyllabusPdf(req, res, next) {
   try {
     const { buffer, filename } = await publicSyllabusService.getPublicSyllabusPdfBuffer(req.params.token);
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
-    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `inline; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
     res.end(buffer);
   } catch (err) {
     next(err);
@@ -288,7 +289,7 @@ async function previewPdf(req, res, next) {
       );
 
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
-    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `inline; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
     res.end(buffer);
   } catch (err) {
     next(err);
@@ -472,7 +473,7 @@ async function importPreviewPdf(req, res, next) {
       contents: req.body?.contents,
     });
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
-    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `inline; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
     res.end(buffer);
   } catch (err) {
     next(err);

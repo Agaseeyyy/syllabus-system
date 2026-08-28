@@ -1,4 +1,5 @@
 const { AppError } = require("../../shared/utils/AppError");
+function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
 const templateService = require("./template.service");
 const fs = require("fs");
 const os = require("os");
@@ -148,7 +149,7 @@ async function exportSyllabus(req, res, next) {
       CONTENT_TYPE_HEADER,
       DOCX_MIME_TYPE,
     );
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `attachment; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
     res.end(Buffer.from(buffer));
   } catch (err) {
     next(err);
@@ -345,7 +346,7 @@ async function downloadTemplate(req, res, next) {
       CONTENT_TYPE_HEADER,
       DOCX_MIME_TYPE,
     );
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `attachment; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
     res.sendFile(absolutePath);
   } catch (err) {
     next(err);

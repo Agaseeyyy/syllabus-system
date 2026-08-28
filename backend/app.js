@@ -3,6 +3,8 @@ const path = require("path");
 const cookieParser = require("cookie-parser");
 const logger = require("morgan");
 const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const indexRouter = require("./src/routes/index");
 const {
@@ -14,6 +16,12 @@ require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
 
 const app = express();
+
+if (process.env.NODE_ENV === "production" || process.env.TRUST_PROXY) {
+  app.set("trust proxy", 1);
+}
+
+app.use(helmet({ crossOriginEmbedderPolicy: false, contentSecurityPolicy: false }));
 
 // Middleware - allow both localhost and remote (comma-separated FRONTEND_URL)
 const frontendOrigins = (process.env.FRONTEND_URL || "")
@@ -33,11 +41,18 @@ app.use(
     credentials: true,
   }),
 );
-app.all("/api/auth/*splat", betterAuthMiddleware);
-app.use(express.json());
-app.use(logger("dev"));
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests, please try again later." },
+});
+app.all("/api/auth/*splat", authLimiter, betterAuthMiddleware);
+app.use(express.json({ limit: "200kb" })); // file uploads use multer
+app.use(logger(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny", index: false, maxAge: 0 }));
 app.use(isAuthenticated);
 
 // View routes

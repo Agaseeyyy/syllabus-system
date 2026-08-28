@@ -2,7 +2,12 @@ const { Router } = require("express");
 const bookSyncAdmin = require("./book-sync-admin.service");
 const { prisma } = require("../../shared/lib/db");
 
+const requireRole = require("../../shared/middlewares/requireRole");
+const { ROLES } = require("../../shared/constants/roles");
+const { audit } = require("../../shared/lib/audit");
+
 const router = Router();
+router.use(requireRole(ROLES.ADMIN));
 
 // Admin overview - stub that satisfies frontend AdminOverview shape
 router.get("/overview", async (req, res, next) => {
@@ -98,6 +103,8 @@ router.put("/ai-config", async (req, res, next) => {
     const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
     const { _rawApiKey, _row, ...publicData } = data;
     try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
+    // shared audit (fire-and-forget, keys only — no secret values)
+    try { await audit(req, "UPDATE_AI_CONFIG", "ai-config", "global", { keys: Object.keys(req.body || {}) }); } catch {}
     res.json({ ok: true, data: publicData });
   } catch (err) { next(err); }
 });
@@ -164,6 +171,7 @@ router.get("/book-sync/logs", async (req, res) => {
 router.post("/book-sync/trigger", async (req, res, next) => {
   try {
     const result = await bookSyncAdmin.triggerSync({ sourceTypes: req.body?.sourceTypes, skipEnrichment: req.body?.skipEnrichment }, { id: req.user?.id || "system", ip: req.ip });
+    try { await audit(req, "TRIGGER_BOOK_SYNC", "book-sync", "manual", { sourceTypes: req.body?.sourceTypes || null, skipEnrichment: !!req.body?.skipEnrichment }); } catch {}
     res.json({ ok: true, data: result });
   } catch (err) { next(err); }
 });
