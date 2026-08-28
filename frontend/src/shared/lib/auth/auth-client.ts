@@ -1,5 +1,7 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
+import { redirectByRole, hasRole } from "@/shared/utils/role";
+import type { Role } from "@/shared/constants/roles";
 
 export const authClient = createAuthClient({
   baseURL:
@@ -17,3 +19,5 @@ export const authClient = createAuthClient({
 });
 
 export type AuthSession = typeof authClient.$Infer.Session;
+export { redirectByRole, hasRole };
+export type { Role };

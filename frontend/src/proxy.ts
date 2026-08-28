@@ -11,9 +11,12 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  const isAuthPage = pathname.startsWith("/login");
   const isProtectedRoute =
-    pathname.startsWith("/instructors") || pathname.startsWith("/dashboard");
+    pathname.startsWith("/instructors") ||
+    pathname.startsWith("/dean-staff") ||
+    pathname.startsWith("/program-chair") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/dashboard");
 
   // Redirect Logic
   if (isProtectedRoute && !isAuthenticated) {
@@ -25,7 +28,15 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// 3. Match only specific paths
+// Match all protected role routes and login
 export const config = {
-  matcher: ["/instructors/:path*", "/login", "/dashboard/:path*"],
+  matcher: [
+    "/instructors/:path*",
+    "/dean-staff/:path*",
+    "/program-chair/:path*",
+    "/admin/:path*",
+    "/dashboard/:path*",
+    "/login",
+  ],
 };
+

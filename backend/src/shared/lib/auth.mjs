@@ -38,7 +38,7 @@ export const auth = betterAuth({
       role: {
         type: ['INSTRUCTOR', 'STAFF', 'PC', 'ADMIN'],
         required: true,
-        default: 'STAFF',
+        default: 'INSTRUCTOR',
         input: false,
       },
     },

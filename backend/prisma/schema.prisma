@@ -52,7 +52,7 @@ model User {
   email                       String
   emailVerified               Boolean            @default(false)
   image                       String?
-  role                        Role               @default(STAFF)
+  role                        Role               @default(INSTRUCTOR)
   createdAt                   DateTime           @default(now())
   updatedAt                   DateTime           @updatedAt
   sessions                    Session[]
