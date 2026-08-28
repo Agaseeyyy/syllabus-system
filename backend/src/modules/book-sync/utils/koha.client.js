@@ -14,7 +14,7 @@ async function fetchWithRetry(url, opts, retries=6) {
     await new Promise(r => setTimeout(r, 60 + Math.random()*90));
     const dispatcher = getDispatcher();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 40000);
+    const timeout = setTimeout(() => controller.abort(), 100000);
     try {
       const res = await fetch(url, { ...opts, signal: controller.signal, ...(dispatcher ? { dispatcher } : {}) });
       clearTimeout(timeout);
