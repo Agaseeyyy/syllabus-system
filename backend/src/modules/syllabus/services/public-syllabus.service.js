@@ -157,6 +157,14 @@ async function getPublicSyllabus(token) {
 /**
  * Stream public syllabus PDF with disk caching in temp directory.
  */
+const {
+  normalizeCurriculumPoCoContents,
+} = require("../../templates/structure/rendering");
+const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
+const {
+  fillEmptyWithPlaceholders,
+} = require("../../templates/utils/build-placeholder-contents");
+
 async function getPublicSyllabusPdfBuffer(token) {
   if (!token) throw new AppError("Share token is required", 400);
 
@@ -171,6 +179,11 @@ async function getPublicSyllabusPdfBuffer(token) {
       templateId: true,
       contents: true,
       updatedAt: true,
+      template: {
+        select: {
+          structure: true,
+        },
+      },
       courses: { select: { courseCode: true } },
     },
   });
@@ -198,12 +211,18 @@ async function getPublicSyllabusPdfBuffer(token) {
     // Cache miss or expired
   }
 
-  // Generate PDF via template service
-  const pdfBuffer = await templateService.renderPdfBuffer({
-    templateId: syllabus.templateId,
-    contents: syllabus.contents || {},
-    mode: "preview",
-  });
+  // Generate PDF via template and docx converter
+  const effectiveContents = fillEmptyWithPlaceholders(
+    syllabus.contents || {},
+    syllabus.template?.structure,
+  );
+
+  const { buffer: docxBuffer } = await templateService.generateTemplateDocument(
+    syllabus.templateId,
+    normalizeCurriculumPoCoContents(effectiveContents, syllabus.template?.structure),
+  );
+
+  const pdfBuffer = await convertDocxBufferToPdf(docxBuffer);
 
   // Write to cache asynchronously
   fsp.writeFile(cacheFilePath, pdfBuffer).catch((err) => {

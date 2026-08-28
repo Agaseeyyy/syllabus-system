@@ -21,7 +21,7 @@ export const auth = betterAuth({
     ),
   ],
   database: prismaAdapter(prisma, {
-    provider: "sqlite",
+    provider: "pg",
   }),
   emailAndPassword: {
     enabled: true,
@@ -36,9 +36,9 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ['INSTRUCTOR', 'STAFF', 'PC', 'ADMIN'],
-        required: true,
-        default: 'INSTRUCTOR',
+        type: "string",
+        required: false,
+        defaultValue: "INSTRUCTOR",
         input: false,
       },
     },

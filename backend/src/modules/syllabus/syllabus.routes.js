@@ -51,8 +51,8 @@ router
 
 // Publicly shareable syllabus endpoints (no login required, rate limited)
 const { publicRateLimiter } = require("./services/public-syllabus.service");
-router.get("/public/:token", publicRateLimiter, syllabusController.getPublicSyllabus);
 router.get("/public/:token/pdf", publicRateLimiter, syllabusController.getPublicSyllabusPdf);
+router.get("/public/:token", publicRateLimiter, syllabusController.getPublicSyllabus);
 
 router
   .route("/")

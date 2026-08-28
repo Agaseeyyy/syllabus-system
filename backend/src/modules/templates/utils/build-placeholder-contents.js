@@ -112,6 +112,20 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
     const existing = next[loop.name];
     if (isValueEmpty(existing)) {
       next[loop.name] = placeholderLoopRows(loop);
+    } else if (Array.isArray(existing)) {
+      const fields = (loop.fields ?? []).filter(
+        (f) => !String(f.name ?? "").startsWith(CONTROL_FIELD_PREFIX),
+      );
+      next[loop.name] = existing.map((row) => {
+        if (!row || typeof row !== "object") return row;
+        const completeRow = { ...row };
+        for (const field of fields) {
+          if (isValueEmpty(completeRow[field.name])) {
+            completeRow[field.name] = placeholderText(field.name, field.label);
+          }
+        }
+        return completeRow;
+      });
     }
   }
 
