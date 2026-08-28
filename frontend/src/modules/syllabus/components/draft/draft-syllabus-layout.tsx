@@ -339,6 +339,7 @@ export function DraftSyllabusLayout({
           getFieldLockedByName={getFieldLockedByName}
           onSectionFocus={lockField}
           onSectionBlur={flushSave}
+          initialComments={initialComments}
         />
 
         {copilotSidebar}

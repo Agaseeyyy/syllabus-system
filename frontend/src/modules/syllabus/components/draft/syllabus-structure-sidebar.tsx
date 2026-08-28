@@ -107,6 +107,56 @@ export function SyllabusStructureSidebarContent({
     return { groups, loopSections };
   }, [visibleSections]);
 
+  const openRevisionLogs = useMemo(() => {
+    if (!initialComments) return [];
+    return initialComments.filter((log) => {
+      const isResolved =
+        Boolean(log.resolvedById) ||
+        initialComments.some(
+          (other) =>
+            other.action === "REVISION_RESOLVED" && other.resolvedById === log.id,
+        );
+      return !isResolved && Boolean(log.note || log.sectionPath);
+    });
+  }, [initialComments]);
+
+  const unresolvedCountBySectionId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const log of openRevisionLogs) {
+      if (!log.sectionPath) continue;
+      const target = log.sectionPath.toLowerCase().trim();
+      counts.set(target, (counts.get(target) ?? 0) + 1);
+    }
+    return counts;
+  }, [openRevisionLogs]);
+
+  const getSectionRevisionCount = (section: EditableSyllabusSection): number => {
+    if (unresolvedCountBySectionId.size === 0 || !section) return 0;
+    const secId = String(section.id ?? "").toLowerCase().trim();
+    if (!secId) return 0;
+
+    const direct = unresolvedCountBySectionId.get(secId) ?? 0;
+    if (direct > 0) return direct;
+
+    const secName = section.name ? String(section.name).toLowerCase().trim() : "";
+    if (secName) {
+      const byName = unresolvedCountBySectionId.get(secName) ?? 0;
+      if (byName > 0) return byName;
+    }
+
+    for (const [path, count] of unresolvedCountBySectionId.entries()) {
+      if (
+        path === secId ||
+        (secName && path === secName) ||
+        secId.includes(path) ||
+        path.includes(secId)
+      ) {
+        return count;
+      }
+    }
+    return 0;
+  };
+
   const renderSectionItem = (
     section: EditableSyllabusSection,
     index: number,
@@ -115,6 +165,7 @@ export function SyllabusStructureSidebarContent({
     const status = progress?.status ?? "empty";
     const isActive = !activeGroupTitle && section.id === activeId;
     const hasPendingAi = pendingSet.has(section.id);
+    const revisionCount = getSectionRevisionCount(section);
 
     return (
       <SidebarMenuItem key={`${section.id}-${index}`}>
@@ -141,6 +192,19 @@ export function SyllabusStructureSidebarContent({
                 {section.label}
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
+                {revisionCount > 0 ? (
+                  <Badge
+                    variant="destructive"
+                    className="h-4 min-w-4 gap-0.5 px-1 font-mono text-[9px] font-bold tracking-tight bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25"
+                    aria-label={`${revisionCount} revision comment${revisionCount > 1 ? "s" : ""}`}
+                  >
+                    <MessageSquareWarningIcon
+                      className="size-2.5"
+                      aria-hidden
+                    />
+                    <span>{revisionCount}</span>
+                  </Badge>
+                ) : null}
                 {hasPendingAi ? (
                   <Badge
                     variant="secondary"
@@ -177,7 +241,13 @@ export function SyllabusStructureSidebarContent({
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={8} className="max-w-xs z-50">
             <p className="font-medium">{section.label}</p>
-            <p className="text-xs opacity-70">{completionLabel(status)}</p>
+            {revisionCount > 0 ? (
+              <p className="text-xs text-rose-500 font-semibold">
+                {revisionCount} revision note{revisionCount > 1 ? "s" : ""} from Program Chair
+              </p>
+            ) : (
+              <p className="text-xs opacity-70">{completionLabel(status)}</p>
+            )}
           </TooltipContent>
         </Tooltip>
       </SidebarMenuItem>
@@ -241,10 +311,14 @@ export function SyllabusStructureSidebarContent({
               ).length;
               const isComplete = doneCount === group.sections.length;
               const hasPendingGroup = group.sections.some((s) => pendingSet.has(s.id));
+              const groupRevisionCount = group.sections.reduce(
+                (acc, s) => acc + getSectionRevisionCount(s),
+                0,
+              );
               return (
                 <Collapsible
                   key={group.title}
-                  defaultOpen={isActiveGroup || containsActive || idx === 0}
+                  defaultOpen={isActiveGroup || containsActive || groupRevisionCount > 0 || idx === 0}
                   className="group/collapsible"
                 >
                   <SidebarGroup className="p-0">
@@ -276,6 +350,15 @@ export function SyllabusStructureSidebarContent({
                         title={group.title}
                       >
                         <span className="truncate">{group.title}</span>
+                        {groupRevisionCount > 0 ? (
+                          <Badge
+                            variant="destructive"
+                            className="h-4 gap-0.5 px-1 font-mono text-[9px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 shrink-0"
+                          >
+                            <MessageSquareWarningIcon className="size-2.5" />
+                            <span>{groupRevisionCount}</span>
+                          </Badge>
+                        ) : null}
                         {hasPendingGroup ? (
                           <span className="inline-flex size-2 rounded-full bg-amber-500 shrink-0" aria-label="Pending AI in group" />
                         ) : null}
@@ -318,11 +401,21 @@ export function SyllabusStructureSidebarContent({
         </SidebarGroup>
 
         {syllabusId ? (
-          <Collapsible>
-            <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>svg]:rotate-90">
-              <ChevronRightIcon className="size-3 shrink-0 transition-transform" />
-              <MessageSquareWarningIcon className="size-3.5 shrink-0" />
-              <span>Revision Comments</span>
+          <Collapsible defaultOpen={openRevisionLogs.length > 0}>
+            <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]>div>svg.chevron]:rotate-90">
+              <div className="flex items-center gap-2">
+                <ChevronRightIcon className="chevron size-3 shrink-0 transition-transform" />
+                <MessageSquareWarningIcon className="size-3.5 shrink-0 text-rose-500" />
+                <span>Revision Comments</span>
+              </div>
+              {openRevisionLogs.length > 0 ? (
+                <Badge
+                  variant="destructive"
+                  className="h-4 px-1 font-mono text-[9px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                >
+                  {openRevisionLogs.length}
+                </Badge>
+              ) : null}
             </CollapsibleTrigger>
             <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-down data-[state=open]:animate-collapsible-up">
               <div className="max-h-48 overflow-y-auto rounded-md border border-sidebar-border bg-sidebar-accent/50 p-2 mt-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
 
 import { DraftNavigationFooter } from "./draft-navigation-footer";
@@ -14,12 +15,13 @@ import {
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Separator } from "@/shared/components/ui/separator";
-import { Lock } from "lucide-react";
+import { Lock, MessageSquareWarningIcon } from "lucide-react";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+import type { ActivityLog } from "@/shared/types/approval";
 
 export function DraftSyllabusLayoutContent({
   activeSection,
@@ -46,6 +48,7 @@ export function DraftSyllabusLayoutContent({
   getFieldLockedByName,
   onSectionFocus,
   onSectionBlur,
+  initialComments,
 }: {
   activeSection: EditableSyllabusSection | undefined;
   activeGroupTitle?: string | null;
@@ -71,8 +74,33 @@ export function DraftSyllabusLayoutContent({
   getFieldLockedByName?: (fieldKey: string) => string;
   onSectionFocus?: (fieldKey: string) => void;
   onSectionBlur?: (fieldKey: string) => void;
+  initialComments?: ActivityLog[];
 }) {
   const isGroupView = !!activeGroupTitle && !!activeGroupSections && activeGroupSections.length > 0;
+
+  const openRevisionLogs = useMemo(() => {
+    if (!initialComments) return [];
+    return initialComments.filter((log) => {
+      const isResolved =
+        Boolean(log.resolvedById) ||
+        initialComments.some(
+          (other) =>
+            other.action === "REVISION_RESOLVED" && other.resolvedById === log.id,
+        );
+      return !isResolved && Boolean(log.note || log.sectionPath);
+    });
+  }, [initialComments]);
+
+  const getSectionRevisionComments = (sectionId?: string, sectionName?: string) => {
+    if (!sectionId || openRevisionLogs.length === 0) return [];
+    const sId = String(sectionId).toLowerCase().trim();
+    const sName = sectionName ? String(sectionName).toLowerCase().trim() : "";
+    return openRevisionLogs.filter((log) => {
+      if (!log.sectionPath) return false;
+      const target = String(log.sectionPath).toLowerCase().trim();
+      return target === sId || target === sName || sId.includes(target) || target.includes(sId);
+    });
+  };
 
   const getSectionAi = (section: EditableSyllabusSection): SectionAiBindings | undefined => {
     if (!pendingAiByKey || !currentContents || poCount === undefined) return undefined;
@@ -168,6 +196,31 @@ export function DraftSyllabusLayoutContent({
                     >
                       {idx > 0 ? <Separator className="mb-6 opacity-60" /> : null}
 
+                      {(() => {
+                        const revisionComments = getSectionRevisionComments(section.id, section.name);
+                        if (revisionComments.length === 0) return null;
+                        return (
+                          <div className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-950 dark:text-rose-200">
+                            <div className="flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
+                              <MessageSquareWarningIcon className="size-3.5 shrink-0" />
+                              <span>Program Chair Revision Remarks ({revisionComments.length})</span>
+                            </div>
+                            <div className="mt-1.5 flex flex-col gap-1.5">
+                              {revisionComments.map((c) => (
+                                <div key={c.id} className="rounded border border-rose-500/20 bg-rose-500/5 px-2.5 py-1.5">
+                                  <p className="text-[13px] text-foreground leading-relaxed">{c.note}</p>
+                                  {c.actor?.name && (
+                                    <span className="mt-1 block text-[10px] text-muted-foreground">
+                                      — {c.actor.name}
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {isSectionLocked && (
                         <div className="mb-3 flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
                           <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -195,6 +248,7 @@ export function DraftSyllabusLayoutContent({
             (() => {
               const isSectionLocked = isFieldLockedByOther?.(activeSection.id) ?? false;
               const lockedBy = getFieldLockedByName?.(activeSection.id) ?? "another instructor";
+              const revisionComments = getSectionRevisionComments(activeSection.id, activeSection.name);
               return (
                 <div
                   onFocus={() => onSectionFocus?.(activeSection.id)}
@@ -206,6 +260,27 @@ export function DraftSyllabusLayoutContent({
                   }}
                   className="flex flex-col gap-3"
                 >
+                  {revisionComments.length > 0 && (
+                    <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-950 dark:text-rose-200">
+                      <div className="flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
+                        <MessageSquareWarningIcon className="size-3.5 shrink-0" />
+                        <span>Program Chair Revision Remarks ({revisionComments.length})</span>
+                      </div>
+                      <div className="mt-1.5 flex flex-col gap-1.5">
+                        {revisionComments.map((c) => (
+                          <div key={c.id} className="rounded border border-rose-500/20 bg-rose-500/5 px-2.5 py-1.5">
+                            <p className="text-[13px] text-foreground leading-relaxed">{c.note}</p>
+                            {c.actor?.name && (
+                              <span className="mt-1 block text-[10px] text-muted-foreground">
+                                — {c.actor.name}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {isSectionLocked && (
                     <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
                       <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
