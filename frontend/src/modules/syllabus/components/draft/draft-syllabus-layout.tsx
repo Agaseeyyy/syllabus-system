@@ -13,7 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 
-import { Lock } from "lucide-react";
 import { DraftHeader } from "./draft-header";
 import { PdfPreviewDialog } from "./pdf-preview-dialog";
 import {
@@ -265,17 +264,6 @@ export function DraftSyllabusLayout({
         isSubmitting={isSubmitting}
         readOnly={effectiveReadOnly}
       />
-
-      {isCurrentSectionLocked && (
-        <div className="flex items-center justify-between border-b bg-amber-500/15 border-amber-500/30 px-4 py-2 text-xs text-amber-950 dark:text-amber-200 shrink-0">
-          <div className="flex items-center gap-2">
-            <Lock className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>
-              <strong>Section Locked:</strong> <em>{activeSection?.label}</em> is currently being edited by <em>{getFieldLockedByName(activeSection?.id ?? "")}</em>. Other sections remain open for editing. Changes will auto-sync when saved.
-            </span>
-          </div>
-        </div>
-      )}
 
       {unmappedItems.length > 0 && !unmappedDismissed ? (
         <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
