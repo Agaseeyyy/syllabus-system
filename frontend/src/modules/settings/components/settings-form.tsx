@@ -6,7 +6,7 @@ import {
   Calendar,
   Clock,
   Layers,
-  Sparkles,
+  Cpu,
   ShieldCheck,
   Save,
   RotateCcw,
@@ -600,7 +600,7 @@ export function SettingsForm({
               <Card className="border-border shadow-xs">
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Sparkles className="size-4 text-primary" />
+                    <Cpu className="size-4 text-primary" />
                     <CardTitle className="text-base font-semibold">Active AI Generation Engine</CardTitle>
                   </div>
                   <CardDescription>
@@ -610,11 +610,15 @@ export function SettingsForm({
                 <CardContent className="flex flex-col gap-4 text-sm">
                   <div className="flex items-center justify-between py-2 border-b border-border">
                     <span className="text-muted-foreground">Active Provider</span>
-                    <span className="font-medium text-foreground capitalize">{aiConfig?.provider || "DeepSeek"}</span>
+                    <span className="font-medium text-foreground capitalize">
+                      {aiConfig?.provider || "Default Provider"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-border">
                     <span className="text-muted-foreground">Model Architecture</span>
-                    <span className="font-mono text-xs text-foreground font-medium">{aiConfig?.model || "deepseek-chat"}</span>
+                    <span className="font-mono text-xs text-foreground font-medium">
+                      {aiConfig?.model || "Configured in Environment"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-border">
                     <span className="text-muted-foreground">Operational Status</span>
@@ -641,7 +645,7 @@ export function SettingsForm({
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
                   <p>
-                    AI assistance in the CSPC Syllabus System serves as an accelerator for faculty, generating drafted Intended Learning Outcomes (ILOs), care week suggestions, and teaching methodologies aligned with CMO 25, s. 2015.
+                    AI assistance in the CSPC Syllabus System serves as an accelerator for faculty, generating initial course descriptions, syllabus section drafts, and instructional suggestions.
                   </p>
                   <p>
                     Faculty members and Program Chairs retain authoritative editorial oversight to approve, revise, or override any generated section before final review and print approval.
