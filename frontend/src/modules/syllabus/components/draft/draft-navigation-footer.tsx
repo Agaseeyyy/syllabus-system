@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
-import { ChevronLeftIcon, ChevronRightIcon, SaveIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, SaveIcon, SendIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
+import { Spinner } from "@/shared/components/ui/spinner";
 
 type DraftNavigationFooterProps = {
   canGoPrevious: boolean;
@@ -14,6 +16,10 @@ type DraftNavigationFooterProps = {
   onSave: () => void;
   assistantTrigger?: ReactNode;
   readOnly?: boolean;
+  onSubmit?: () => void;
+  isSubmitting?: boolean;
+  overallProgress?: number;
+  status?: string;
 };
 
 export function DraftNavigationFooter({
@@ -26,6 +32,10 @@ export function DraftNavigationFooter({
   onSave,
   assistantTrigger,
   readOnly = false,
+  onSubmit,
+  isSubmitting = false,
+  overallProgress = 0,
+  status,
 }: DraftNavigationFooterProps) {
   return (
     <div className="border-t bg-background px-4 py-3">
@@ -52,7 +62,8 @@ export function DraftNavigationFooter({
             Next
             <ChevronRightIcon data-icon="inline-end" />
           </Button>
-          <Button type="button" onClick={onSave} disabled={isSaving || readOnly}>
+
+          <Button type="button" variant="outline" onClick={onSave} disabled={isSaving || readOnly}>
             <SaveIcon data-icon="inline-start" />
             {isSaving
               ? "Saving..."
@@ -60,6 +71,34 @@ export function DraftNavigationFooter({
                 ? "Save Changes"
                 : "Save Draft"}
           </Button>
+
+          {!readOnly && onSubmit && status !== "PENDING" && status !== "APPROVED" ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={overallProgress !== 100 ? 0 : undefined} className="inline-flex">
+                  <Button
+                    type="button"
+                    variant={overallProgress === 100 ? "default" : "outline"}
+                    onClick={onSubmit}
+                    disabled={overallProgress !== 100 || isSubmitting || isSaving}
+                    className="gap-1.5 font-medium"
+                  >
+                    {isSubmitting ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <SendIcon className="size-3.5" />
+                    )}
+                    <span>Submit for Review</span>
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8}>
+                {overallProgress === 100
+                  ? "Submit syllabus to Program Chair for review"
+                  : `Complete all sections before submitting (${overallProgress}% completed)`}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
         </div>
       </div>
     </div>

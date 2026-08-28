@@ -340,6 +340,10 @@ export function DraftSyllabusLayout({
           onSectionFocus={lockField}
           onSectionBlur={flushSave}
           initialComments={initialComments}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+          overallProgress={overallProgress}
+          status={syllabi.status}
         />
 
         {copilotSidebar}

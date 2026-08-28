@@ -49,6 +49,10 @@ export function DraftSyllabusLayoutContent({
   onSectionFocus,
   onSectionBlur,
   initialComments,
+  onSubmit,
+  isSubmitting,
+  overallProgress,
+  status,
 }: {
   activeSection: EditableSyllabusSection | undefined;
   activeGroupTitle?: string | null;
@@ -75,6 +79,10 @@ export function DraftSyllabusLayoutContent({
   onSectionFocus?: (fieldKey: string) => void;
   onSectionBlur?: (fieldKey: string) => void;
   initialComments?: ActivityLog[];
+  onSubmit?: () => void;
+  isSubmitting?: boolean;
+  overallProgress?: number;
+  status?: string;
 }) {
   const isGroupView = !!activeGroupTitle && !!activeGroupSections && activeGroupSections.length > 0;
 
@@ -326,6 +334,10 @@ export function DraftSyllabusLayoutContent({
         onSave={onSave}
         assistantTrigger={assistantTrigger}
         readOnly={readOnly}
+        onSubmit={onSubmit}
+        isSubmitting={isSubmitting}
+        overallProgress={overallProgress}
+        status={status}
       />
     </main>
   );

@@ -4,6 +4,7 @@ import { Pencil, UserPlus } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
@@ -93,16 +94,36 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
               <Pencil className="size-3.5" />
               <span className="text-xs font-semibold">Edit</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={course.curriculum.length === 0}
-              className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
-              onClick={() => onAssign?.(course)}
-            >
-              <UserPlus className="size-3.5" />
-              <span className="text-xs font-semibold">Assign</span>
-            </Button>
+            {course.curriculum.length === 0 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex-1 inline-flex">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled
+                      className="w-full hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+                    >
+                      <UserPlus className="size-3.5" />
+                      <span className="text-xs font-semibold">Assign</span>
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent sideOffset={6}>
+                  Add course to a curriculum first to assign instructors
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+                onClick={() => onAssign?.(course)}
+              >
+                <UserPlus className="size-3.5" />
+                <span className="text-xs font-semibold">Assign</span>
+              </Button>
+            )}
           </CardFooter>
         )}
       </Card>

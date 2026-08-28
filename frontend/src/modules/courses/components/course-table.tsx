@@ -10,6 +10,7 @@ import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { SortableHeader } from "@/shared/components/data-display/sortable-header";
@@ -125,26 +126,39 @@ export function CourseTable({
               >
                 <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={course.curriculum.length === 0}
-                title={
-                  course.curriculum.length === 0
-                    ? "No curricula mapped"
-                    : "Assign Instructors"
-                }
-                aria-label={
-                  course.curriculum.length === 0
-                    ? "No curricula mapped"
-                    : "Assign Instructors"
-                }
-                onClick={() => onAssign?.(course)}
-                className="size-7 p-0 rounded-md hover:bg-muted"
-              >
-                <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
-              </Button>
+              {course.curriculum.length === 0 ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled
+                        aria-label="Add course to a curriculum first to assign instructors"
+                        className="size-7 p-0 rounded-md opacity-50"
+                      >
+                        <UserPlus className="size-3.5 text-muted-foreground" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="left" sideOffset={6}>
+                    Add course to a curriculum first to assign instructors
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  title="Assign Instructors"
+                  aria-label="Assign Instructors"
+                  onClick={() => onAssign?.(course)}
+                  className="size-7 p-0 rounded-md hover:bg-muted"
+                >
+                  <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
+                </Button>
+              )}
             </div>
           );
         },
