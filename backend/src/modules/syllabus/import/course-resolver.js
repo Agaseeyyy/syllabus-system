@@ -217,6 +217,25 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
     } catch (_) {}
   }
 
+  // If the course exists in the database but is not assigned to any curriculum yet,
+  // we prompt the user to configure its placement so curriculumId is never null.
+  if (detectedCourseId && !detectedCurriculumId) {
+    const existingCourse = await prisma.courses.findUnique({
+      where: { id: detectedCourseId },
+      select: { courseCode: true, title: true, units: true },
+    });
+    return {
+      courseId: detectedCourseId,
+      curriculumId: null,
+      courseNotFound: true,
+      detectedCourse: {
+        courseCode: existingCourse?.courseCode || "",
+        title: existingCourse?.title || "",
+        units: existingCourse?.units || 3,
+      },
+    };
+  }
+
   return {
     courseId: detectedCourseId,
     curriculumId: detectedCurriculumId,

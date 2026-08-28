@@ -159,23 +159,60 @@ async function analyzeImportedFile({ file, body, user }) {
 async function createImportedDraftFromContents(payload) {
   let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
 
-  if (!courseId && newCourse) {
+  if (newCourse) {
     const courseService = require("../../courses/courses.service");
-    const createdCourse = await courseService.createCourse({
-      courseCode: newCourse.courseCode,
-      title: newCourse.title,
-      units: newCourse.units || 3,
-      curriculumEntries: [
-        {
-          curriculumId: newCourse.curriculumId,
-          yearLevel: newCourse.yearLevel || [1],
-          semester: newCourse.semester || "1st Semester",
-          instructorIds: user?.id ? [user.id] : [],
-        },
-      ],
-    });
-    courseId = createdCourse.id;
-    curriculumId = newCourse.curriculumId;
+    let existingCourse = null;
+    if (courseId) {
+      existingCourse = await prisma.courses.findUnique({ where: { id: courseId } });
+    } else if (newCourse.courseCode) {
+      existingCourse = await prisma.courses.findFirst({
+        where: { courseCode: { equals: newCourse.courseCode.trim(), mode: "insensitive" } },
+      });
+    }
+
+    if (existingCourse) {
+      courseId = existingCourse.id;
+      curriculumId = newCourse.curriculumId || curriculumId;
+
+      if (curriculumId) {
+        const existingCc = await prisma.curriculumCourse.findUnique({
+          where: {
+            curriculumId_courseId: {
+              curriculumId,
+              courseId: existingCourse.id,
+            },
+          },
+        });
+
+        if (!existingCc) {
+          await prisma.curriculumCourse.create({
+            data: {
+              curriculumId,
+              courseId: existingCourse.id,
+              yearLevel: newCourse.yearLevel || [1],
+              semester: newCourse.semester || "1st Semester",
+              instructors: user?.id ? { connect: [{ id: user.id }] } : undefined,
+            },
+          });
+        }
+      }
+    } else {
+      const createdCourse = await courseService.createCourse({
+        courseCode: newCourse.courseCode,
+        title: newCourse.title,
+        units: newCourse.units || 3,
+        curriculumEntries: [
+          {
+            curriculumId: newCourse.curriculumId,
+            yearLevel: newCourse.yearLevel || [1],
+            semester: newCourse.semester || "1st Semester",
+            instructorIds: user?.id ? [user.id] : [],
+          },
+        ],
+      });
+      courseId = createdCourse.id;
+      curriculumId = newCourse.curriculumId;
+    }
   }
 
   if (!templateId || !courseId) throw new AppError("templateId and courseId are required", 400);
@@ -183,6 +220,33 @@ async function createImportedDraftFromContents(payload) {
   templateId = (templateId || "").toString().trim() || null;
   courseId = (courseId || "").toString().trim() || null;
   curriculumId = (curriculumId || "").toString().trim() || null;
+
+  if (courseId && !curriculumId) {
+    const cc = await prisma.curriculumCourse.findFirst({
+      where: { courseId },
+      select: { curriculumId: true },
+    });
+    if (cc) {
+      curriculumId = cc.curriculumId;
+    } else {
+      const firstCurriculum = await prisma.curriculum.findFirst({
+        select: { id: true },
+        orderBy: { createdAt: "desc" },
+      });
+      if (firstCurriculum) {
+        curriculumId = firstCurriculum.id;
+        await prisma.curriculumCourse.create({
+          data: {
+            curriculumId,
+            courseId,
+            yearLevel: [1],
+            semester: "1st Semester",
+            instructors: user?.id ? { connect: [{ id: user.id }] } : undefined,
+          },
+        }).catch(() => {});
+      }
+    }
+  }
 
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("contents object is required", 400);
 
@@ -207,9 +271,16 @@ async function createImportedDraftFromContents(payload) {
   const semester = latestMeta.semester;
   const yearLevel = latestMeta.yearLevel;
 
-  const existing = await prisma.syllabus.findUnique({
-    where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } },
-  });
+  let existing = null;
+  if (curriculumId) {
+    existing = await prisma.syllabus.findUnique({
+      where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } },
+    });
+  } else {
+    existing = await prisma.syllabus.findFirst({
+      where: { courseId, academicYear },
+    });
+  }
   if (existing) {
     throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
   }
