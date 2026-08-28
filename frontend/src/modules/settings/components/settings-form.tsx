@@ -703,11 +703,11 @@ export function SettingsForm({
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Database Engine</span>
-                  <span className="font-medium text-foreground">PostgreSQL 16 (Prisma)</span>
+                  <span className="font-medium text-foreground">PostgreSQL 18</span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Authentication Protocol</span>
-                  <span className="font-medium text-foreground">Better Auth (Session Cookie)</span>
+                  <span className="font-medium text-foreground">CSPC Email (Google OAuth)</span>
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <span className="text-muted-foreground">Server Timezone</span>
