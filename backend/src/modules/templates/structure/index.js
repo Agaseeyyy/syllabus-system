@@ -16,6 +16,7 @@ const {
 } = require("./locked-fields");
 const {
   prefillSelectedProgramOutcomesInContents,
+  reconcileImportedProgramOutcomes,
 } = require("./program-outcomes");
 const {
   validateTemplateData,
@@ -30,6 +31,7 @@ module.exports = {
   isCourseMetadataVariable,
   isTemplateControlField,
   prefillSelectedProgramOutcomesInContents,
+  reconcileImportedProgramOutcomes,
   reconcileExtractedStructureWithLockedFields,
   validateTemplateData,
 };

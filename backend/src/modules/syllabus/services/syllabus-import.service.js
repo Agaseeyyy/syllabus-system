@@ -12,6 +12,7 @@ const { convertDocxBufferToPdf } = require("../../../shared/lib/document-convert
 const {
   initializeSyllabusContent,
   prefillSelectedProgramOutcomesInContents,
+  reconcileImportedProgramOutcomes,
   applyCourseMetadataToContents,
 } = require("../../templates/structure");
 const {
@@ -105,6 +106,16 @@ async function analyzeImportedFile({ file, body, user }) {
     for (const [k, v] of Object.entries(sanitized)) base[k] = v;
     delete base._unmapped;
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
+
+    // Reconcile and sequentially renumber imported POs against template choices
+    try {
+      const reconciled = reconcileImportedProgramOutcomes({
+        contents: base,
+        templateLockedFields: template.lockedFields,
+        templateStructure: structure,
+      });
+      base = reconciled.contents;
+    } catch (_) {}
 
     if (courseId) {
       const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
@@ -203,19 +214,22 @@ async function createImportedDraftFromContents(payload) {
     throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
   }
 
-  // Program outcomes: parse-program-outcomes has no error contract (throws on
-  // malformed lockedFields), so every call is wrapped — a PO parsing failure
-  // must not block draft creation; the syllabus just ships without prefilled POs.
+  // Program outcomes reconciliation:
+  // Strips unmatched POs not in the template's choices, preserves matched ones,
+  // renumbers them sequentially (PO1, PO2...) matching wizard behavior, and aligns matrix loops.
   let resolvedPOs = [];
-  try {
-    const { findProgramOutcomesInLockedFields } = require("../../templates/utils/parse-program-outcomes");
-    findProgramOutcomesInLockedFields(template.lockedFields);
-  } catch (_) {}
-
   let contentsWithPo = base;
   try {
-    contentsWithPo = prefillSelectedProgramOutcomesInContents(base, structure, resolvedPOs);
-  } catch (_) {}
+    const reconciled = reconcileImportedProgramOutcomes({
+      contents: base,
+      templateLockedFields: template.lockedFields,
+      templateStructure: structure,
+    });
+    resolvedPOs = reconciled.resolvedPOs;
+    contentsWithPo = reconciled.contents;
+  } catch (err) {
+    console.warn("[import] PO reconciliation error, fallback to base:", err);
+  }
 
   let finalContents;
   try {
