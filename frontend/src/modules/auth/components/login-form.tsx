@@ -1,24 +1,64 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { cn } from '@/shared/utils/utils';
 import { Button } from '@/shared/components/ui/button';
-import { Chrome } from 'lucide-react';
+import { Chrome, Loader2 } from 'lucide-react';
 import { authClient } from '@/shared/lib/auth/auth-client';
+import { toast } from 'sonner';
+
+const DEV_TEST_ACCOUNTS = [
+  { role: 'INSTRUCTOR', label: 'Instructor', email: 'qa-instructor@cspc.edu.ph' },
+  { role: 'PC', label: 'Program Chair', email: 'qa-pc@cspc.edu.ph' },
+  { role: 'STAFF', label: 'Dean Staff', email: 'qa-staff@cspc.edu.ph' },
+  { role: 'ADMIN', label: 'Admin', email: 'qa-admin@cspc.edu.ph' },
+];
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<'div'>) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const redirectTarget = searchParams.get('redirect') || '/';
+  const [loadingRole, setLoadingRole] = useState<string | null>(null);
+
+  const isDevLoginEnabled =
+    process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === 'true' ||
+    process.env.NODE_ENV === 'development';
 
   async function handleGoogleLogin() {
-    await authClient.signIn.social({
-      provider: 'google',
-      // Dynamic: routes to / which automatically dispatches to the correct role dashboard
-      callbackURL: redirectTarget,
-    });
+    setLoadingRole('google');
+    try {
+      await authClient.signIn.social({
+        provider: 'google',
+        // Dynamic: routes to / which automatically dispatches to the correct role dashboard
+        callbackURL: redirectTarget,
+      });
+    } catch {
+      setLoadingRole(null);
+    }
+  }
+
+  async function handleQuickDevLogin(email: string, role: string) {
+    setLoadingRole(role);
+    try {
+      const res = await authClient.signIn.email({
+        email,
+        password: 'QAPassword123!',
+      });
+      if (res.error) {
+        toast.error(res.error.message || 'Login failed');
+        setLoadingRole(null);
+        return;
+      }
+      router.push(redirectTarget);
+      router.refresh();
+    } catch {
+      toast.error('Quick login failed');
+      setLoadingRole(null);
+    }
   }
 
   return (
@@ -60,14 +100,47 @@ export function LoginForm({
           </div>
         </div>
 
-        <Button
-          size="lg"
-          onClick={handleGoogleLogin}
-          className="w-full bg-white text-gray-900 shadow-lg hover:bg-white/90"
-        >
-          <Chrome className="mr-2 size-5" />
-          Continue with Google
-        </Button>
+        <div className="flex w-full flex-col gap-3">
+          <Button
+            size="lg"
+            disabled={loadingRole !== null}
+            onClick={handleGoogleLogin}
+            className="w-full bg-white text-gray-900 shadow-lg hover:bg-white/90"
+          >
+            {loadingRole === 'google' ? (
+              <Loader2 className="mr-2 size-5 animate-spin" />
+            ) : (
+              <Chrome className="mr-2 size-5" />
+            )}
+            Continue with Google
+          </Button>
+
+          {isDevLoginEnabled && (
+            <div className="mt-2 flex flex-col gap-2">
+              <div className="text-center text-[11px] font-medium uppercase tracking-wider text-white/40">
+                Quick Dev Login
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {DEV_TEST_ACCOUNTS.map((acct) => (
+                  <Button
+                    key={acct.role}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={loadingRole !== null}
+                    onClick={() => handleQuickDevLogin(acct.email, acct.role)}
+                    className="border-white/20 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                  >
+                    {loadingRole === acct.role ? (
+                      <Loader2 className="mr-1.5 size-3 animate-spin" />
+                    ) : null}
+                    {acct.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <p className="text-center text-xs leading-relaxed text-white/40">
           By continuing, you agree to our{' '}
