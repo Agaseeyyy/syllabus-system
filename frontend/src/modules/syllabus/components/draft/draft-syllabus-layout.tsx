@@ -262,7 +262,7 @@ export function DraftSyllabusLayout({
         hasChanges={form.formState.isDirty}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
-        readOnly={effectiveReadOnly}
+        readOnly={readOnly}
       />
 
       {unmappedItems.length > 0 && !unmappedDismissed ? (

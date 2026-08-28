@@ -165,20 +165,32 @@ export function DraftHeader({
             </Tooltip>
           ) : null}
 
-          {!readOnly && onSubmit && overallProgress === 100 && status !== "PENDING" && status !== "APPROVED" ? (
+          {!readOnly && onSubmit && status !== "PENDING" && status !== "APPROVED" ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="default"
-                  size="icon"
-                  onClick={onSubmit}
-                  disabled={isSubmitting || isSaving}
-                  aria-label="Submit for Review"
-                >
-                  {isSubmitting ? <Spinner data-icon="inline-start" /> : <SendIcon />}
-                </Button>
+                <span tabIndex={overallProgress !== 100 ? 0 : undefined} className="inline-flex">
+                  <Button
+                    variant={overallProgress === 100 ? "default" : "outline"}
+                    size="sm"
+                    onClick={onSubmit}
+                    disabled={overallProgress !== 100 || isSubmitting || isSaving}
+                    aria-label="Submit for Review"
+                    className="gap-1.5 h-8 text-xs font-medium"
+                  >
+                    {isSubmitting ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <SendIcon className="size-3.5" />
+                    )}
+                    <span>Submit for Review</span>
+                  </Button>
+                </span>
               </TooltipTrigger>
-              <TooltipContent sideOffset={8}>Submit for Review</TooltipContent>
+              <TooltipContent sideOffset={8}>
+                {overallProgress === 100
+                  ? "Submit syllabus to Program Chair for review"
+                  : `Complete all sections before submitting (${overallProgress}% completed)`}
+              </TooltipContent>
             </Tooltip>
           ) : null}
         </div>
