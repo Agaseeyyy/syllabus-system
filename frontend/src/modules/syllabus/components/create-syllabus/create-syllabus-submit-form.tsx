@@ -1,6 +1,7 @@
 import { SquarePen } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import type { ProgramOutcome } from "@/shared/types/template";
 
 type CreateSyllabusSubmitFormProps = {
@@ -30,10 +31,26 @@ export function CreateSyllabusSubmitForm({
         name="selectedProgramOutcomes"
         value={JSON.stringify(selectedProgramOutcomes)}
       />
-      <Button type="submit" disabled={disabled}>
-        <SquarePen data-icon="inline-start" className="size-4" />
-        Create Draft
-      </Button>
+      {disabled ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              <Button type="submit" disabled className="gap-1.5 opacity-60">
+                <SquarePen data-icon="inline-start" className="size-4" />
+                Create Draft
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>
+            Select at least one program outcome to create draft
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <Button type="submit">
+          <SquarePen data-icon="inline-start" className="size-4" />
+          Create Draft
+        </Button>
+      )}
     </form>
   );
 }

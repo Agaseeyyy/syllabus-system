@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import type { Easing } from "motion/react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -230,10 +231,30 @@ export function CreateSyllabusWizard({
           </Button>
 
           {step < 2 ? (
-            <Button disabled={!canNext} onClick={handleNext}>
-              {nextLabel}
-              <ArrowRight data-icon="inline-end" className="size-4" />
-            </Button>
+            !canNext ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button disabled className="gap-1.5 opacity-60">
+                      {nextLabel}
+                      <ArrowRight data-icon="inline-end" className="size-4" />
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {!selectedCourseId && !template
+                    ? "Select a course and template to continue"
+                    : !selectedCourseId
+                      ? "Select a course to continue"
+                      : "Select a template to continue"}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button onClick={handleNext}>
+                {nextLabel}
+                <ArrowRight data-icon="inline-end" className="size-4" />
+              </Button>
+            )
           ) : (
             <CreateSyllabusSubmitForm
               action={action}
