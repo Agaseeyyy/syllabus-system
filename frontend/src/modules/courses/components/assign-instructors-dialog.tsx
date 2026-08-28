@@ -1,15 +1,17 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { Search, Users } from "lucide-react";
 
 import {
   assignInstructors,
 } from "@/modules/courses/actions/assign-instructors.action";
-import type { AdminCourse, InstructorOption } from "@/modules/courses/types/curriculum";
+import type { InstructorOption } from "@/modules/courses/types/curriculum";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
+import { Input } from "@/shared/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -27,34 +29,82 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
 
+export type AssignableCourse = {
+  id: string;
+  courseCode: string;
+  title: string;
+  units: number;
+  curriculum: {
+    id?: string;
+    curriculumId: string;
+    yearLevel: number[];
+    semester: string;
+    curriculum?: { id?: string; name: string } | null;
+    instructors?: { id: string; name: string; email?: string }[];
+  }[];
+};
+
 type AssignInstructorsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The course to assign instructors for. */
-  course: AdminCourse;
+  course: AssignableCourse;
   /** All available instructors (from `getInstructors`). */
   instructors: InstructorOption[];
+  /** Optional pre-selected curriculum ID. */
+  defaultCurriculumId?: string;
   /** Called after a successful assignment. */
   onSuccess?: () => void;
 };
 
 /**
- * Dialog for Dean Staff / Program Chair to assign instructors to a specific
- * course+curriculum.
+ * Dialog for Faculty / Program Chair / Dean Staff to assign themselves
+ * and co-instructors to a specific course+curriculum placement.
  */
 export function AssignInstructorsDialog({
   open,
   onOpenChange,
   course,
   instructors,
+  defaultCurriculumId,
   onSuccess,
 }: AssignInstructorsDialogProps) {
   const router = useRouter();
-  // Default curriculumId to the first entry when the course has multiple
-  const defaultCurriculumId =
-    course.curriculum.length > 0
-      ? course.curriculum[0].curriculumId
-      : "";
+
+  const fallbackCurriculumId =
+    defaultCurriculumId &&
+    course.curriculum.some((c) => c.curriculumId === defaultCurriculumId)
+      ? defaultCurriculumId
+      : course.curriculum.length > 0
+        ? course.curriculum[0].curriculumId
+        : "";
+
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState(fallbackCurriculumId);
+  const [selectedInstructorIds, setSelectedInstructorIds] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+
+  // Sync initial instructor assignments when curriculum changes or dialog opens
+  useEffect(() => {
+    if (!open) return;
+    const curId =
+      defaultCurriculumId &&
+      course.curriculum.some((c) => c.curriculumId === defaultCurriculumId)
+        ? defaultCurriculumId
+        : fallbackCurriculumId;
+
+    setSelectedCurriculumId(curId);
+    const entry = course.curriculum.find((c) => c.curriculumId === curId);
+    const initialIds = entry?.instructors?.map((i) => i.id) ?? [];
+    setSelectedInstructorIds(initialIds);
+    setSearch("");
+  }, [open, course, defaultCurriculumId, fallbackCurriculumId]);
+
+  const handleCurriculumChange = (curId: string) => {
+    setSelectedCurriculumId(curId);
+    const entry = course.curriculum.find((c) => c.curriculumId === curId);
+    const initialIds = entry?.instructors?.map((i) => i.id) ?? [];
+    setSelectedInstructorIds(initialIds);
+  };
 
   const [assignState, assignAction] = useActionState(
     async (_prev: unknown, formData: FormData) => {
@@ -89,33 +139,56 @@ export function AssignInstructorsDialog({
 
   const hasMultipleCurricula = course.curriculum.length > 1;
 
+  const filteredInstructors = useMemo(() => {
+    if (!search.trim()) return instructors;
+    const q = search.toLowerCase();
+    return instructors.filter(
+      (i) => i.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q)
+    );
+  }, [instructors, search]);
+
+  const toggleInstructor = (id: string) => {
+    setSelectedInstructorIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            Assign instructors to{" "}
-            <span className="font-mono font-normal">{course.courseCode}</span>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="size-4 text-primary" />
+            <span>
+              Assign Instructors to{" "}
+              <span className="font-mono font-semibold">{course.courseCode}</span>
+            </span>
           </DialogTitle>
           <DialogDescription>
-            {course.title} — {course.units} units
+            {course.title} — {course.units} {course.units === 1 ? "unit" : "units"}
           </DialogDescription>
         </DialogHeader>
 
         <form action={assignAction} className="flex flex-col gap-4">
           {hasMultipleCurricula ? (
-            <fieldset className="flex flex-col gap-2">
-              <Label htmlFor="curriculum-select">Curriculum</Label>
+            <fieldset className="flex flex-col gap-1.5">
+              <Label htmlFor="curriculum-select" className="text-xs font-semibold">
+                Curriculum Placement
+              </Label>
               <Select
                 name="curriculumId"
-                defaultValue={defaultCurriculumId}
+                value={selectedCurriculumId}
+                onValueChange={handleCurriculumChange}
               >
                 <SelectTrigger id="curriculum-select" className="w-full">
                   <SelectValue placeholder="Select curriculum" />
                 </SelectTrigger>
                 <SelectContent>
                   {course.curriculum.map((entry) => (
-                    <SelectItem key={entry.id} value={entry.curriculumId}>
+                    <SelectItem
+                      key={entry.id ?? entry.curriculumId}
+                      value={entry.curriculumId}
+                    >
                       {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
                       {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
                       {entry.semester}
@@ -128,38 +201,70 @@ export function AssignInstructorsDialog({
             <input
               type="hidden"
               name="curriculumId"
-              value={defaultCurriculumId}
+              value={selectedCurriculumId || fallbackCurriculumId}
             />
           )}
 
           {/* Instructor checklist */}
           <fieldset className="flex flex-col gap-2">
-            <Label>Instructors</Label>
-            <div className="max-h-56 overflow-y-auto rounded-md border p-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-semibold">
+                Faculty / Instructors ({selectedInstructorIds.length} selected)
+              </Label>
+              {instructors.length > 3 && (
+                <div className="relative w-44">
+                  <Search className="absolute left-2 top-2 size-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Filter faculty..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="h-7 pl-7 text-xs"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="max-h-60 overflow-y-auto rounded-lg border bg-card p-2 space-y-1">
               {instructors.length === 0 ? (
-                <p className="text-muted-foreground py-4 text-center text-sm">
+                <p className="text-muted-foreground py-6 text-center text-xs">
                   No instructors found.
                 </p>
+              ) : filteredInstructors.length === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-xs">
+                  No faculty matching &ldquo;{search}&rdquo;.
+                </p>
               ) : (
-                <div className="flex flex-col gap-1.5">
-                  {instructors.map((instructor) => (
+                filteredInstructors.map((instructor) => {
+                  const isChecked = selectedInstructorIds.includes(instructor.id);
+                  return (
                     <label
                       key={instructor.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/50"
+                      className="flex cursor-pointer items-center justify-between gap-2.5 rounded-md px-2.5 py-2 text-xs hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50"
                     >
-                      <Checkbox
-                        name="instructorIds"
-                        value={instructor.id}
-                      />
-                      <div className="flex flex-col">
-                        <span className="font-medium">{instructor.name}</span>
-                        <span className="text-muted-foreground text-xs">
-                          {instructor.email}
-                        </span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Checkbox
+                          name="instructorIds"
+                          value={instructor.id}
+                          checked={isChecked}
+                          onCheckedChange={() => toggleInstructor(instructor.id)}
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium text-foreground truncate">
+                            {instructor.name}
+                          </span>
+                          <span className="text-muted-foreground text-[11px] truncate">
+                            {instructor.email}
+                          </span>
+                        </div>
                       </div>
+                      {isChecked && (
+                        <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
+                          Assigned
+                        </span>
+                      )}
                     </label>
-                  ))}
-                </div>
+                  );
+                })
               )}
             </div>
           </fieldset>
@@ -169,16 +274,21 @@ export function AssignInstructorsDialog({
             <p className="text-destructive text-xs">{assignState.errors}</p>
           ) : null}
 
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={instructors.length === 0}>
-              Assign
+            <Button
+              type="submit"
+              size="sm"
+              disabled={instructors.length === 0 || selectedInstructorIds.length === 0}
+            >
+              Save Assignments
             </Button>
           </DialogFooter>
         </form>

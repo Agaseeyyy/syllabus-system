@@ -1,14 +1,23 @@
-"use client";
-
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FilePlus2, Pencil, Eye, GraduationCap, ArrowRight, PlusIcon, Share2 } from "lucide-react";
+import {
+  FilePlus2,
+  Pencil,
+  Eye,
+  GraduationCap,
+  ArrowRight,
+  PlusIcon,
+  Share2,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import type { InstructorCourse } from "@/modules/courses/types";
 import type { CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
+import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import type { InstructorSyllabus } from "@/shared/types/instructor-syllabus";
 import { Badge } from "@/shared/components/ui/badge";
@@ -69,6 +78,10 @@ export function InstructorCoursesView({
 }: Props) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<{
+    course: InstructorCourse;
+    defaultCurriculumId?: string;
+  } | null>(null);
 
   if (courses.length === 0) {
     return (
@@ -205,12 +218,29 @@ export function InstructorCoursesView({
             }}
           >
             <CardContent className="p-5 flex flex-col gap-4 justify-between h-full">
-              {/* Monospace Code Tag & Units Badge */}
+              {/* Monospace Code Tag & Units Badge + Quick Assign */}
               <div className="flex items-center justify-between">
                 <CourseCodeBadge code={course.courseCode} color="secondary" />
-                <span className="text-xs text-muted-foreground font-mono font-medium">
-                  {course.units} {course.units === 1 ? "unit" : "units"}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-1.5 text-[11px] gap-1 text-muted-foreground hover:text-foreground rounded"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAssignTarget({ course, defaultCurriculumId: entry.curriculumId });
+                    }}
+                    title="Assign Instructors"
+                    data-prevent-card-click
+                  >
+                    <UserPlus className="size-3" />
+                    <span>Assign</span>
+                  </Button>
+                  <span className="text-xs text-muted-foreground font-mono font-medium">
+                    {course.units} {course.units === 1 ? "unit" : "units"}
+                  </span>
+                </div>
               </div>
 
               {/* Title & Curriculum Details */}
@@ -230,6 +260,14 @@ export function InstructorCoursesView({
                       {normalizeSemesterValue(entry.semester)}
                     </Badge>
                   </div>
+                  {entry.instructors && entry.instructors.length > 0 && (
+                    <div className="flex items-center gap-1.5 mt-2 text-[11px] text-muted-foreground">
+                      <Users className="size-3 text-primary shrink-0" />
+                      <span className="truncate">
+                        {entry.instructors.map((i) => i.name).join(", ")}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -338,6 +376,18 @@ export function InstructorCoursesView({
                   <span>Create Syllabus</span>
                 </ContextMenuItem>
               )}
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onClick={() =>
+                  setAssignTarget({
+                    course,
+                    defaultCurriculumId: entry.curriculumId,
+                  })
+                }
+              >
+                <UserPlus className="size-3.5" />
+                <span>Assign Instructors</span>
+              </ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu>
         );
@@ -351,6 +401,16 @@ export function InstructorCoursesView({
         curricula={curricula}
         instructors={instructors}
       />
+
+      {assignTarget && (
+        <AssignInstructorsDialog
+          open={!!assignTarget}
+          onOpenChange={(open) => !open && setAssignTarget(null)}
+          course={assignTarget.course}
+          instructors={instructors}
+          defaultCurriculumId={assignTarget.defaultCurriculumId}
+        />
+      )}
     </div>
   );
 }
