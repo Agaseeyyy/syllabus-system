@@ -27,6 +27,76 @@ function uniqueFieldName(existingNames, baseName) {
   return name;
 }
 
+// Words kept lowercase in Title Case. Only meaningful mid-label ("for", "&");
+// the first word is always capitalized regardless.
+const TITLE_CASE_CONNECTORS = new Set([
+  "a", "an", "and", "as", "at", "but", "by", "for", "in", "nor", "of",
+  "on", "or", "so", "the", "to", "up", "yet",
+]);
+
+// Fallback acronym set for reconstructing labels the LLM emitted fully
+// ALL-CAPS (no casing signal to trust). Acronyms the LLM emits correctly in a
+// mixed-case label are preserved regardless of this list (see toTitleCaseLabel).
+const TITLE_CASE_ACRONYMS = new Set(["sdg", "tla", "po", "co", "pi", "ci", "it", "cs", "ai"]);
+
+// Roman-numeral prefixes ("IX.") are section markers, not words — preserve them.
+const ROMAN_TOKEN = /^(M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))$/i;
+
+/**
+ * Deterministic Title Case for field labels.
+ *
+ * Why this exists: labels flow from the LLM, which copies the template's raw
+ * cell text (ALL-CAPS "COURSE DESCRIPTION", mixed "contact Hours for lec & lab").
+ * A deterministic pass here guarantees consistent casing regardless of the LLM
+ * or template, so the Global Fields UI and every downstream consumer render the
+ * same label.
+ *
+ * Acronym handling is trust-based: in a label that is NOT fully ALL-CAPS, any
+ * all-uppercase token (2+ chars) was deliberately emitted by the LLM as an
+ * acronym (the prompt requires Title Case with preserved acronyms), so it is
+ * kept verbatim — no acronym allowlist. The allowlist is only the fallback for
+ * fully ALL-CAPS labels, where there is no casing signal to trust.
+ *
+ * @param {string|null|undefined} value - Raw label.
+ * @returns {string|null|undefined} Title-cased label (unchanged when null/empty).
+ * @example
+ *   toTitleCaseLabel("PRE/CO-REQUISITE/S") // "Pre/Co-Requisite/s"
+ *   toTitleCaseLabel("INSTRUCTOR'S EMAIL ADDRESS") // "Instructor's Email Address"
+ *   toTitleCaseLabel("MST Provision") // "MST Provision" (LLM-emitted acronym kept)
+ *   toTitleCaseLabel("SDG/S FOCUS") // "SDG/s Focus"
+ * Edge cases: possessive "s" and plural markers ("/s", "(s)") are always
+ * lowercase; a trailing connector word is capitalized ("Prepared By").
+ */
+function toTitleCaseLabel(value) {
+  if (value == null) return value;
+  const s = String(value).trim();
+  if (!s) return s;
+  const labelIsAllCaps = s === s.toUpperCase();
+  // Normalize possessive apostrophe so the following word ("s") lowercases.
+  const withoutPossessive = s.replace(/([A-Za-z]+)(['’])/g, (m, w, ap) => `${w.toLowerCase()}${ap}`);
+  return withoutPossessive
+    .replace(/[A-Za-z]+/g, (word, offset, whole) => {
+      const lower = word.toLowerCase();
+      const prev = whole[offset - 1] || "";
+      const next = whole[offset + word.length] || "";
+      const isLastWord = /^\s*$/.test(whole.slice(offset + word.length));
+      // Possessive "s" and plural markers ("/S", "(S)") are not acronyms.
+      const isPossessiveS = prev === "'" || prev === "’";
+      const isPluralMarker = prev === "(" || prev === "/";
+      if (isPossessiveS && lower === "s") return "s";
+      if (isPluralMarker && lower === "s") return "s";
+      if (ROMAN_TOKEN.test(word)) return word.toUpperCase();
+      if (isLastWord && TITLE_CASE_CONNECTORS.has(lower)) return word.charAt(0).toUpperCase() + lower.slice(1);
+      if (!labelIsAllCaps && /^[A-Z]{2,}$/.test(word)) return word;
+      // Standalone acronym: bounded by whitespace/paren/edge, not joined by "-" or "/".
+      const standalone = !/[A-Za-z-]/.test(prev) && !/[A-Za-z-]/.test(next);
+      if (standalone && TITLE_CASE_ACRONYMS.has(lower)) return lower.toUpperCase();
+      if (TITLE_CASE_CONNECTORS.has(lower)) return lower;
+      return word.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .trim();
+}
+
 function cleanupLockedText(value) {
   return String(value ?? "")
     .replace(/\{[#/]?[\w]+\}/g, "")
@@ -82,7 +152,7 @@ function enrichClassification(result, semanticStructure) {
   result.variables = (result.variables ?? []).map((v) => ({
     ...v,
     name: normalizeName(v.name),
-    label: v.label || v.name,
+    label: toTitleCaseLabel(v.label || v.name),
     locked: Boolean(v.locked),
     aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), v.name, false),
     // The prompt emits sectionTitle as a top-level key; the UI reads it from
@@ -93,44 +163,23 @@ function enrichClassification(result, semanticStructure) {
     },
   }));
 
-  // 1b. Deterministic grouping fallback: when the LLM omitted sectionTitle,
-  // use the nearest preceding heading-style paragraph (short ALL-CAPS line)
-  // from the semantic map. Presentational only — never affects classification.
-  {
-    const sections = semanticStructure?.sections ?? [];
-    const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
-    const headings = [];
-    for (let i = 0; i < sections.length; i += 1) {
-      const s = sections[i];
-      if (s?.type !== "paragraph") continue;
-      const txt = String(s.fullText ?? s.text ?? "").trim();
-      if (txt.length < 3 || txt.length > 90 || txt !== txt.toUpperCase() || !/[A-Z]/.test(txt)) continue;
-      headings.push({ i, title: txt.slice(0, 60) });
-    }
-    for (const v of result.variables) {
-      if (v.source?.sectionTitle) continue;
-      const vi = orderIndex.get(v.source?.blockId);
-      if (vi == null) continue;
-      let best = null;
-      for (const h of headings) {
-        if (h.i <= vi) best = h;
-        else break;
-      }
-      if (best) v.source.sectionTitle = best.title;
-    }
-  }
-  propagateSectionTitlesWithinBlocks(result);
-
+  // Loops: the prompt emits the containing heading under the top-level `section`
+  // key; surface it as source.sectionTitle so the UI can group loops by section.
   result.loops = (result.loops ?? []).map((loop) => ({
     ...loop,
     name: normalizeName(loop.name),
-    label: loop.label || loop.name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    label: toTitleCaseLabel(loop.label || loop.name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())),
     fields: (loop.fields ?? []).map((f) => ({
       ...f,
       name: normalizeName(f.name),
+      label: toTitleCaseLabel(f.label || f.name),
       locked: Boolean(f.locked),
     })),
     aiConfig: normalizeAiConfig(loop.aiConfig, false, loop.name, true),
+    source: {
+      ...(loop.source ?? {}),
+      ...(loop.section ? { sectionTitle: loop.section } : {}),
+    },
   }));
 
   // 2. Prune duplicates
@@ -156,13 +205,112 @@ function enrichClassification(result, semanticStructure) {
   markUnmappedRubricTablesForRemoval(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);
   classifyAssessmentRubricRegion(result, semanticStructure);
+  attachCanonicalSectionTitles(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
   propagateSectionTitlesWithinBlocks(result);
   mergeRegionVariablesByAnchor(result, semanticStructure);
+  normalizeLabelCase(result);
   deriveSectionOrderAndSections(result, semanticStructure);
 
   return result;
+}
+
+/**
+ * Applies toTitleCaseLabel to every variable, loop, and loop-field label.
+ * Runs near the end of enrichment because earlier steps (missed table/paragraph
+ * vars, signatures, discovered sections, regions) keep appending variables, and
+ * each of those needs the same deterministic casing.
+ */
+function normalizeLabelCase(result) {
+  for (const v of result.variables ?? []) {
+    v.label = toTitleCaseLabel(v.label || v.name);
+  }
+  for (const l of result.loops ?? []) {
+    l.label = toTitleCaseLabel(l.label || l.name.replace(/_/g, " "));
+    for (const f of l.fields ?? []) {
+      f.label = toTitleCaseLabel(f.label || f.name);
+    }
+  }
+}
+
+/**
+ * Detects a NUMBERED outline heading — roman-numeral ("IX. COURSE ASSESSMENT...")
+ * or Arabic ("1. Course information", "2) Grading") — so sections can carry
+ * their template numbering. Body-prose numbered list items are excluded both by
+ * length (a heading is short) and by trailing period (a sentence ends in ".").
+ * Generic prefix detection only; it never matches specific section text, so it
+ * survives template revisions that add/remove/rename sections.
+ *
+ * @param {string|null|undefined} text
+ * @returns {boolean}
+ */
+function isNumberedOutlineHeading(text) {
+  if (!text) return false;
+  const t = text.trim();
+  let rest = null;
+
+  const roman = t.match(/^((?:M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))[\.\)\s]+)(.+)$/i);
+  if (roman && /^[IVXLCDM]+[\.\)]/i.test(roman[1].trim())) {
+    rest = roman[2];
+  } else {
+    const arabic = t.match(/^([0-9]+)[\.\)]\s+(.+)$/);
+    if (arabic) rest = arabic[2];
+  }
+
+  if (rest == null || !rest.trim()) return false;
+  if (rest.length > 80) return false;
+  if (/[.]$/.test(rest.trim())) return false;
+  return true;
+}
+
+/**
+ * Labels every variable/loop with the VERBATIM text of its containing NUMBERED
+ * section heading (e.g. "III. REFERENCES"). The LLM strips numbering from its
+ * sectionTitle, so this overrides it — the group then both carries the
+ * template's own numbering and reflects the template's structure. Un-numbered
+ * groups (Course Information, Title Page, Signatures) keep their LLM labels.
+ */
+function attachCanonicalSectionTitles(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+  const posOf = (source) => {
+    const ids = [source?.blockId, source?.endBlockId, source?.tableBlockId];
+    let best = Number.MAX_SAFE_INTEGER;
+    for (const id of ids) {
+      if (id == null) continue;
+      const i = orderIndex.get(id);
+      if (i != null && i < best) best = i;
+    }
+    return best;
+  };
+
+  const headings = [];
+  for (let i = 0; i < sections.length; i += 1) {
+    const s = sections[i];
+    if (s?.type !== "paragraph") continue;
+    const txt = String(s.fullText ?? s.text ?? "").trim();
+    if (isNumberedOutlineHeading(txt)) headings.push({ i, text: txt });
+  }
+
+  const headingAt = (pos) => {
+    let best = null;
+    for (const h of headings) {
+      if (h.i <= pos) best = h;
+      else break;
+    }
+    return best;
+  };
+
+  const apply = (item) => {
+    const pos = posOf(item.source);
+    if (pos === Number.MAX_SAFE_INTEGER) return;
+    const h = headingAt(pos);
+    if (h) item.source = { ...(item.source ?? {}), sectionTitle: h.text };
+  };
+
+  for (const v of result.variables ?? []) apply(v);
+  for (const l of result.loops ?? []) apply(l);
 }
 
 /**
@@ -170,6 +318,10 @@ function enrichClassification(result, semanticStructure) {
  * - sectionOrder: variable/loop names sorted by their anchor block position
  * - sections: one entry per sectionTitle group + per loop (derived FROM the
  *   classification — single source of truth, never hand-maintained)
+ * Also re-sorts the actual `result.variables` / `result.loops` arrays by
+ * document position, because the Global Fields UI groups by `sectionTitle` in
+ * array insertion order — reordering the arrays makes the rendered group order
+ * follow the template instead of the LLM's emission order.
  */
 function deriveSectionOrderAndSections(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
@@ -184,6 +336,10 @@ function deriveSectionOrderAndSections(result, semanticStructure) {
     }
     return best;
   };
+  const byPos = (a, b) => posOf(a.source) - posOf(b.source);
+  result.variables = [...(result.variables ?? [])].sort(byPos);
+  result.loops = [...(result.loops ?? [])].sort(byPos);
+
   const entries = [
     ...(result.variables ?? []).map((v) => ({ kind: "variable", name: v.name, label: v.label, pos: posOf(v.source), sectionTitle: v.source?.sectionTitle, aiConfig: v.aiConfig })),
     ...(result.loops ?? []).map((l) => ({ kind: "loop", name: l.name, label: l.label, pos: posOf(l.source), sectionTitle: l.source?.sectionTitle ?? l.label, aiConfig: l.aiConfig })),
@@ -690,6 +846,7 @@ function discoverUnclassifiedSections(result, semanticStructure) {
           source: {
             blockId: startBlockId,
             ...(endBlockId !== startBlockId ? { endBlockId } : {}),
+            sectionTitle: h.text,
           },
           reason: `Dynamically detected unclassified section "${label}".`,
         });

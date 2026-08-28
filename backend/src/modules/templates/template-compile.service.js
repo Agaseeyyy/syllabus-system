@@ -52,6 +52,11 @@ function generateTaggedStructure(classification) {
         })),
       })),
     removeBlocks: classification.removeBlocks ?? [],
+    // Document-order grouping metadata (derived in enrichClassification). The
+    // Global Fields UI and syllabus AI generation both consume sectionOrder to
+    // render/emit sections in template order rather than LLM emission order.
+    sectionOrder: classification.sectionOrder ?? [],
+    sections: classification.sections ?? [],
     // Drop stale "unmapped-table" flags for blocks that ended up mapped
     // (signature variables attach after the flag is raised during enrichment).
     needsReview: (classification.needsReview ?? []).filter((item) => {

@@ -55,7 +55,8 @@ function parseHtmlToRuns(html) {
 }
 
 /**
- * Parses HTML block structures (paragraphs, lists) into an array of paragraph run lists.
+ * Parses HTML block structures (paragraphs, lists, tables) into an array of
+ * paragraph run lists.
  */
 function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [[{ text: String(html ?? "") }]];
@@ -63,10 +64,21 @@ function parseHtmlToParagraphs(html) {
   const blocks = [];
   // Split by block tags while preserving order
   const blockRegex = /<(p|h[1-6]|li|div|blockquote|pre|tr|table)[^>]*>([\s\S]*?)<\/\1>/gi;
-  let lastIndex = 0;
   let m;
-  let listStack = [];
   let olCounters = [];
+
+  // Plain-text input (AI-generated values) has no block tags — split on newlines
+  // so a blank line becomes an empty paragraph instead of being folded away.
+  const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table)\b/i.test(clean);
+  if (!hasBlockTags) {
+    return clean.split(/\r?\n/).map((line) => parseHtmlToRuns(line));
+  }
+
+  const isBlankBlock = (inner) => {
+    const textOnly = inner.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, " ").trim();
+    return !textOnly;
+  };
+
   while ((m = blockRegex.exec(clean)) !== null) {
     const tag = m[1].toLowerCase();
     const inner = m[2];
@@ -98,12 +110,25 @@ function parseHtmlToParagraphs(html) {
       blocks.push(runs);
       continue;
     }
-    if (tag === 'ul') { listStack.push('ul'); olCounters.push(0); continue; }
-    if (tag === 'ol') { listStack.push('ol'); olCounters.push(0); continue; }
+    if (tag === 'ul') { olCounters.push(0); continue; }
+    if (tag === 'ol') { olCounters.push(0); continue; }
     // p, h1-6, div, etc.
+    if (isBlankBlock(inner)) {
+      blocks.push([{ text: "" }]);
+      continue;
+    }
+    // <br> within a paragraph creates a forced soft break → split into new paragraphs
+    if (/<br\s*\/?>/i.test(inner)) {
+      const subLines = inner.split(/<br\s*\/?>/i).map((s) => s.replace(/<[^>]+>/g, ""));
+      for (const sub of subLines) {
+        const subRuns = parseHtmlToRuns(sub);
+        blocks.push(subRuns.length ? subRuns : [{ text: "" }]);
+      }
+      continue;
+    }
     const runs = parseHtmlToRuns(inner);
     if (/^h[1-6]$/.test(tag)) for (const r of runs) r.bold = true;
-    if (runs.length && runs.some(r => r.text && r.text.trim())) blocks.push(runs);
+    blocks.push(runs.length ? runs : [{ text: "" }]);
   }
   // Fallback: if no blocks found, treat as plain text
   if (blocks.length === 0) {
@@ -212,6 +237,19 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     prefixRun.AddText(prefixText);
     if (newP.AddElement) newP.AddElement(prefixRun);
   }
+  // A blank block (user Enter/empty line) has no non-empty text. AddText("") writes a
+  // zero-width run that x2t collapses into nothing; a single space renders the blank line.
+  var isBlank = !pData || pData.length === 0;
+  if (!isBlank) {
+    isBlank = !pData.some(function(r) { return r && r.text && r.text.trim().length > 0; });
+  }
+  if (isBlank) {
+    var blankRun = Api.CreateRun();
+    if (defaultFontFamily) blankRun.SetFontFamily(defaultFontFamily);
+    blankRun.AddText(" ");
+    if (newP && newP.AddElement) newP.AddElement(blankRun);
+    return newP;
+  }
   for (var rIdx = 0; rIdx < pData.length; rIdx++) {
     var rData = pData[rIdx];
     var run = Api.CreateRun();
@@ -226,6 +264,20 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   return newP;
 }
 
+/**
+ * A paragraph with no visible content — an empty run list or runs whose text is
+ * whitespace only. Callers translate this to a single-space run: x2t drops
+ * truly-empty paragraphs, so a blank line (user Enter in the editor) would
+ * silently disappear from the built document.
+ *
+ * @param {Array<{text?: string}>} paragraphData - Run list from parseHtmlToParagraphs.
+ * @returns {boolean}
+ */
+function isBlankRuns(paragraphData) {
+  return !paragraphData || paragraphData.length === 0 ||
+    !paragraphData.some(function(r) { return r && r.text && r.text.trim().length > 0; });
+}
+
 function setParagraphContent(p, paragraphsData, defaultFontFamily) {
   if (!p || !paragraphsData) return;
   var originalText = p.GetText ? p.GetText() : "";
@@ -237,11 +289,6 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
   // x2t PDF converter, and clearing jc entirely lets centered table styles bleed
   // through — so rewritten body text always gets an explicit alignment.
   if (!jcValue || jcValue === "both") jcValue = "left";
-
-  // Replace the original paragraph entirely: its pPr may hold Word list
-  // numbering, which documented API calls cannot clear. Replacements are
-  // inserted after it and the original is deleted so element positions stay
-  // stable for later variable writes.
   if (p.InsertParagraph) {
     var anchor = p;
     for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
@@ -297,6 +344,15 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       }
       if (ins2) targetP = ins2;
       lastPara = targetP;
+    }
+    // AddText("") writes a zero-width run that x2t collapses, which would turn an
+    // intentional blank line into nothing. Emitting a single space keeps the line.
+    if (isBlankRuns(pd)) {
+      var blankRn = Api.CreateRun();
+      if (defaultFontFamily) blankRn.SetFontFamily(defaultFontFamily);
+      blankRn.AddText(" ");
+      if (targetP && targetP.AddElement) targetP.AddElement(blankRn);
+      continue;
     }
     for (var rr = 0; rr < pd.length; rr++) {
       var rd = pd[rr];
@@ -391,16 +447,25 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     // which otherwise duplicates bullets/numbers like "1. 1." or continues across rows)
     var fresh = Api.CreateParagraph();
     try { if (jcValue && fresh.SetJc) fresh.SetJc(jcValue); } catch(eJ2) {}
-    for (var rIdx = 0; rIdx < pData.length; rIdx++) {
-      var rData = pData[rIdx];
-      var run = Api.CreateRun();
-      if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
-      if (rData.bold) run.SetBold(true);
-      if (rData.italic) run.SetItalic(true);
-      if (rData.underline) run.SetUnderline(true);
-      if (rData.strikeout) run.SetStrikeout(true);
-      run.AddText(rData.text || "");
-      try { fresh.AddElement(run); } catch(e5) {}
+    // Same x2t zero-width-run collapse as setParagraphContent: a blank cell block
+    // needs one space to stay visible.
+    if (isBlankRuns(pData)) {
+      var blankRun2 = Api.CreateRun();
+      if (defaultFontFamily) blankRun2.SetFontFamily(defaultFontFamily);
+      blankRun2.AddText(" ");
+      try { fresh.AddElement(blankRun2); } catch(eB2) {}
+    } else {
+      for (var rIdx = 0; rIdx < pData.length; rIdx++) {
+        var rData = pData[rIdx];
+        var run = Api.CreateRun();
+        if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
+        if (rData.bold) run.SetBold(true);
+        if (rData.italic) run.SetItalic(true);
+        if (rData.underline) run.SetUnderline(true);
+        if (rData.strikeout) run.SetStrikeout(true);
+        run.AddText(rData.text || "");
+        try { fresh.AddElement(run); } catch(e5) {}
+      }
     }
     var swapped = false;
     try { content.AddElement(pIdx, fresh); swapped = true; } catch(eSw) {}
@@ -412,6 +477,14 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       try { targetP.RemoveAllElements(); } catch(e3) {}
       try { if (targetP.SetNumbering) targetP.SetNumbering(null); } catch(eNum) {}
       try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
+      // In-place fallback needs the same space-run guard so blank lines survive.
+      if (isBlankRuns(pData)) {
+        var blankRun3 = Api.CreateRun();
+        if (defaultFontFamily) blankRun3.SetFontFamily(defaultFontFamily);
+        blankRun3.AddText(" ");
+        try { targetP.AddElement(blankRun3); } catch(eB3) {}
+        continue;
+      }
       for (var rIdx2 = 0; rIdx2 < pData.length; rIdx2++) {
         var rData2 = pData[rIdx2];
         var run2 = Api.CreateRun();
