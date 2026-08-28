@@ -253,7 +253,21 @@ export function getEditableSections(
       ];
     }) ?? [];
 
-  return [...variableSections, ...loopSections];
+  const allSections = [...variableSections, ...loopSections];
+  // Prefer the backend's document-order sequence so the editor renders sections
+  // in template order (loops interleave with variables) rather than variables
+  // first + loops last.
+  if (Array.isArray(structure.sectionOrder) && structure.sectionOrder.length > 0) {
+    const orderMap = new Map(
+      structure.sectionOrder.map((id: string, index: number) => [id, index]),
+    );
+    allSections.sort((a, b) => {
+      const ia = orderMap.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const ib = orderMap.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+      return ia - ib;
+    });
+  }
+  return allSections;
 }
 
 export function getSectionProgress(

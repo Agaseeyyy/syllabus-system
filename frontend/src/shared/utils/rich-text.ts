@@ -10,7 +10,13 @@ export function plainTextToHtml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .split(/\n/)
-    .filter((line) => line.trim().length > 0)
+    // Empty lines must survive round-trip: the backend's parser treats each
+    // <p></p> as a blank paragraph, which preserves the user's Enter breaks.
     .map((line) => `<p>${line}</p>`)
-    .join("");
+    .join("")
+    // Tiptap quirk: it strips leading/trailing empty paragraphs on load, so a
+    // text that genuinely starts/ends with an Enter would lose one blank line
+    // on every save→reload cycle. Trim exactly one here so round-trip is stable.
+    .replace(/^(<p><\/p>)+/, "")
+    .replace(/(<p><\/p>)+$/, "");
 }

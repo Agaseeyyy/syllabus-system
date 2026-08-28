@@ -189,7 +189,19 @@ export function StructureConfigPanel({
 
             {(() => {
               const deriveTableGroupLabel = (loops: typeof structure.loops): string => {
+                const sectionTitle = (loops[0]?.source as { sectionTitle?: string } | undefined)?.sectionTitle;
+                if (sectionTitle) return sectionTitle;
                 return loops[0]?.label || toHeaderCase(loops[0]?.name || "Table Section");
+              };
+
+              // sectionTitle carries the roman-numeral prefix the template intends
+              // ("III. COURSE OUTLINE AND TIMEFRAME"); a single-loop table never
+              // hits deriveTableGroupLabel (that only runs on a 2nd-loop merge),
+              // so the FIRST loop of every group must read sectionTitle itself.
+              const labelForLoop = (loop: NonNullable<typeof structure.loops>[number]): string => {
+                const sectionTitle = (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle;
+                if (sectionTitle) return sectionTitle;
+                return loop.label || toHeaderCase(loop.name || "Table Section");
               };
 
               const tabGroups: Array<{
@@ -215,7 +227,7 @@ export function StructureConfigPanel({
                     continue;
                   }
                   const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                  const label = loop.label || toHeaderCase(loop.name);
+                  const label = labelForLoop(loop);
                   seenTables.set(tableBlockId, tabGroups.length);
                   tabGroups.push({
                     key: loop.name,
@@ -229,7 +241,7 @@ export function StructureConfigPanel({
                   tabGroups.push({
                     key: loop.name,
                     primaryName: loop.name,
-                    label: loop.label || toHeaderCase(loop.name),
+                    label: labelForLoop(loop),
                     loops: [loop],
                     lockedCount,
                   });

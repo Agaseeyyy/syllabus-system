@@ -37,6 +37,7 @@ export type TemplateStructure = {
   variables?: TemplateField[];
   loops?: TemplateLoop[];
   sections?: Array<{ id: string; label?: string; aiConfig?: AiConfig }>;
+  sectionOrder?: string[];
 };
 
 export type SyllabusLoopRow = {

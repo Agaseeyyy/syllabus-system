@@ -35,8 +35,27 @@ type StructureConfigWorkspaceProps = {
 };
 
 // ─── Workspace Global Variables List Tab ───────────────────────────────────
+/**
+ * Orders variables to match the backend's document-order `sectionOrder` so
+ * groups render in template order. Anything not in the sequence (e.g. a field
+ * the user added) is pinned to the end, preserving insertion order among them.
+ */
+function orderBySectionOrder<T extends { name: string }>(
+  items: T[],
+  sectionOrder?: string[],
+): T[] {
+  if (!sectionOrder || sectionOrder.length === 0) return items;
+  const rank = new Map(sectionOrder.map((id, i) => [id, i]));
+  return [...items].sort((a, b) => {
+    const ra = rank.get(a.name) ?? Number.MAX_SAFE_INTEGER;
+    const rb = rank.get(b.name) ?? Number.MAX_SAFE_INTEGER;
+    return ra - rb;
+  });
+}
+
 function GlobalVariablesTab({
   variables,
+  sectionOrder,
   lockedFields,
   previousLockedFields,
   onValueChange,
@@ -45,6 +64,7 @@ function GlobalVariablesTab({
   onAiPromptHintChange,
 }: {
   variables: TemplateStructure["variables"];
+  sectionOrder?: string[];
   lockedFields: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
   onValueChange: (variableName: string, value: string) => void;
@@ -55,9 +75,12 @@ function GlobalVariablesTab({
   const uniqueVariables = Array.from(
     new Map((variables ?? []).map((v) => [v.name, v])).values(),
   );
+  // The backend's sectionOrder is authoritative; without it the map below would
+  // group by the LLM's emission order, which does not match the template.
+  const orderedVariables = orderBySectionOrder(uniqueVariables, sectionOrder);
 
   const sectionMap = new Map<string, typeof uniqueVariables>();
-  for (const variable of uniqueVariables) {
+  for (const variable of orderedVariables) {
     const sectionTitle =
       (variable.source as { sectionTitle?: string })?.sectionTitle ||
       "General Fields";
@@ -589,6 +612,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
     return (
       <GlobalVariablesTab
         variables={structure.variables ?? []}
+        sectionOrder={structure.sectionOrder}
         lockedFields={lockedFields ?? {}}
         previousLockedFields={previousLockedFields}
         onValueChange={props.onVariableValueChange}

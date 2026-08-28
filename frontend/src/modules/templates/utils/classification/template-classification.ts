@@ -78,6 +78,8 @@ export function classificationToStructureWithDefaults(
       })),
     })),
     removeBlocks: classification?.removeBlocks,
+    sectionOrder: classification?.sectionOrder,
+    sections: classification?.sections,
   };
 
   const lockedFields: LockedFieldsState = {};

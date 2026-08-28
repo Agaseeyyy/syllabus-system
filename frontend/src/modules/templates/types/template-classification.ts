@@ -60,6 +60,13 @@ export type TemplateClassification = {
   }>;
   removeBlocks?: string[];
   needsReview?: TemplateNeedsReviewItem[];
+  sectionOrder?: string[];
+  sections?: Array<{
+    id: string;
+    label?: string;
+    kind?: string;
+    aiConfig?: { enabled?: boolean; promptHint?: string; dependsOn?: string[] };
+  }>;
 };
 
 export type TemplateSemanticStructure = {
