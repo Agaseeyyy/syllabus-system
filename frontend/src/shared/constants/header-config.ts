@@ -112,6 +112,14 @@ export const headerConfig: Record<
     title: "Repository",
     description: "Browse and retrieve past syllabi records for accreditation and review.",
   },
+  "/dean-staff/settings": {
+    title: "Settings",
+    description: "Configure system-wide academic settings.",
+  },
+  "/program-chair/settings": {
+    title: "Settings",
+    description: "Configure system-wide academic settings.",
+  },
 
   // ─── Admin routes ──────────────────────────────────────────────────────────
   "/admin/dashboard": {

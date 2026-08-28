@@ -55,7 +55,6 @@ import {
   AlertDialogTrigger,
 } from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
-import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
 import { Separator } from "@/shared/components/ui/separator";
 import { updateSettings } from "@/modules/settings/actions/update-settings.action";
 import type { Settings } from "@/modules/settings/types/settings";
@@ -151,20 +150,12 @@ export function SettingsForm({
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
-      {/* Top Header & Context Ribbon */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Settings
-            </h1>
-            <Badge variant="outline" className="text-xs font-mono font-normal">
-              {isAdmin ? "Admin Governance" : "Academic Management"}
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Configure system-wide academic calendar parameters, syllabus drafting rules, and institutional profiles.
-          </p>
+      {/* Top Academic Context Ribbon */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-xs font-mono font-normal">
+            {isAdmin ? "Admin Governance" : "Dean Staff Console"}
+          </Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -182,11 +173,6 @@ export function SettingsForm({
             <Layers className="size-3.5 text-primary" />
             <span className="font-medium text-foreground">{termWeeks} Weeks</span>
           </div>
-
-          <Status variant="success" className="px-2 py-1">
-            <StatusIndicator />
-            <StatusLabel>Online</StatusLabel>
-          </Status>
         </div>
       </div>
 
