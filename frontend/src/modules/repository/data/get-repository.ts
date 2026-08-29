@@ -22,7 +22,7 @@ export const getRepository = cache(
 
     try {
       const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
       });
       if (!response.ok) {

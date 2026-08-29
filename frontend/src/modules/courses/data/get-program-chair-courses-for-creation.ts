@@ -31,7 +31,7 @@ export const getProgramChairCoursesForCreation = cache(
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/courses`, {
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
       });
 

@@ -43,7 +43,7 @@ export const getAiConfig = cache(async (): Promise<GetAiConfigResult> => {
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config`, {
-      headers: await headers(),
+      headers: { Cookie: (await headers()).get("cookie") ?? "" },
       cache: "no-store",
     });
 

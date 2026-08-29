@@ -6,9 +6,14 @@ import { authClient } from "@/shared/lib/auth/auth-client";
 import { redirectByRole } from "@/shared/utils/role";
 
 export default async function LoginPage() {
+  const headerList = await headers();
+  const cookie = headerList.get("cookie") ?? "";
+
   const { data: session } = await authClient.getSession({
     fetchOptions: {
-      headers: await headers(),
+      headers: {
+        cookie,
+      },
     },
   });
 

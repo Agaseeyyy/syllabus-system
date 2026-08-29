@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Brain } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -10,12 +10,18 @@ import {
   StructureConfigPanel,
   type StructureConfigPanelState,
 } from "./structure-config-panel";
+import {
+  TemplateReviewWarnings,
+  filterActionableReviewItems,
+} from "./template-review-warnings";
+import { MapTableLoopDialog } from "./template-map-table-dialog";
 import { TemplatePreviewPane } from "./template-preview-pane";
 import type {
   LockedFieldsState,
   TemplateClassification,
+  TemplateNeedsReviewItem,
 } from "@/modules/templates/types/template-classification";
-import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import type { TemplateLoop, TemplateStructure } from "@/modules/templates/types/template-structure";
 
 export type UploadTemplateStructureReviewStepProps = {
   formAction: (formData: FormData) => void;
@@ -46,8 +52,106 @@ export function UploadTemplateStructureReviewStep({
 }: UploadTemplateStructureReviewStepProps) {
   const [configState, setConfigState] =
     useState<StructureConfigPanelState | null>(null);
+  const [mapDialogItem, setMapDialogItem] =
+    useState<TemplateNeedsReviewItem | null>(null);
+  const [isMapDialogOpen, setIsMapDialogOpen] = useState(false);
 
   const previewState = configState ?? initialStructure;
+
+  // Live structure —— the state the panel mutates (not the frozen initial value).
+  const liveStructure: TemplateStructure =
+    configState?.structure ?? initialStructure.structure ?? {
+      variables: [],
+      loops: [],
+    };
+  const removedBlocks = useMemo(
+    () => new Set(liveStructure.removeBlocks ?? []),
+    [liveStructure],
+  );
+
+  // Hide stale "unmapped-table" flags whose block ended up mapped (signature
+  // variables attach after the flag is raised during enrichment).
+  const reviewItems = useMemo(() => {
+    const items = classification?.needsReview ?? [];
+    return filterActionableReviewItems(items, liveStructure);
+  }, [classification, liveStructure]);
+
+  const toggleRemovedBlock = useCallback(
+    (blockId: string) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ?? initialStructure.structure ?? {
+          variables: [],
+          loops: [],
+        };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? initialStructure.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? initialStructure.defaultFields ?? {}) as LockedFieldsState;
+      const next = new Set(currentStructure.removeBlocks ?? []);
+      if (next.has(blockId)) {
+        next.delete(blockId);
+      } else {
+        next.add(blockId);
+      }
+      setConfigState({
+        structure: { ...currentStructure, removeBlocks: [...next] },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+    },
+    [configState, initialStructure],
+  );
+
+  const handleMapLoop = useCallback((item: TemplateNeedsReviewItem) => {
+    setMapDialogItem(item);
+    setIsMapDialogOpen(true);
+  }, []);
+
+  const handleConfirmMap = useCallback(
+    (loop: TemplateLoop) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ?? initialStructure.structure ?? {
+          variables: [],
+          loops: [],
+        };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? initialStructure.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? initialStructure.defaultFields ?? {}) as LockedFieldsState;
+      // Mapping a table as a loop must ALSO clear every other claim on it:
+      // removeBlocks (deletion) and variables' regionTables (region variables
+      // delete their owned tables when rendering, which would silently kill
+      // the loop). User intent wins.
+      const mappedBlockId = (loop.source as { tableBlockId?: string } | undefined)?.tableBlockId;
+      const nextRemoveBlocks = (currentStructure.removeBlocks ?? []).filter(
+        (b) => b !== mappedBlockId,
+      );
+      const nextVariables = (currentStructure.variables ?? []).map((v) => {
+        const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+        if (!mappedBlockId || !Array.isArray(rt) || rt.length === 0) return v;
+        const next = rt.filter((t) => t !== mappedBlockId);
+        return next.length === rt.length
+          ? v
+          : { ...v, source: { ...(v.source as Record<string, unknown>), regionTables: next } };
+      });
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: nextVariables,
+          removeBlocks: nextRemoveBlocks,
+          loops: [
+            ...(currentStructure.loops ?? []),
+            loop as TemplateStructure["loops"][number],
+          ],
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      setIsMapDialogOpen(false);
+      setMapDialogItem(null);
+    },
+    [configState, initialStructure],
+  );
 
   return (
     <form
@@ -84,9 +188,20 @@ export function UploadTemplateStructureReviewStep({
           </div>
         ) : null}
 
+        <TemplateReviewWarnings
+          items={reviewItems}
+          isRemoved={(id) => removedBlocks.has(id)}
+          onToggleRemoveBlock={toggleRemovedBlock}
+          onMapLoop={handleMapLoop}
+        />
+
         <StructureConfigPanel
           key={createdTemplateId || "pending"}
           structure={initialStructure.structure}
+          structureOverrides={{
+            removeBlocks: [...removedBlocks],
+            loops: configState?.structure?.loops ?? initialStructure.structure.loops ?? [],
+          }}
           lockedFields={initialStructure.lockedFields}
           defaultFields={initialStructure.defaultFields}
           onStateChange={setConfigState}
@@ -113,6 +228,13 @@ export function UploadTemplateStructureReviewStep({
         </Button>
         <Button type="submit">Save Configuration</Button>
       </DialogFooter>
+
+      <MapTableLoopDialog
+        open={isMapDialogOpen}
+        item={mapDialogItem}
+        onOpenChange={setIsMapDialogOpen}
+        onCreateLoop={handleConfirmMap}
+      />
     </form>
   );
 }

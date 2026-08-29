@@ -11,9 +11,14 @@ import { Badge } from "@/shared/components/ui/badge";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
-import { Eye, Loader2, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
+import { Eye, Loader2, Maximize2, Minimize2 } from "lucide-react";
 import { toast } from "sonner";
 import { StructureConfigPanel, type StructureConfigPanelState } from "./structure-config-panel";
+import {
+  TemplateReviewWarnings,
+  filterActionableReviewItems,
+} from "./template-review-warnings";
+import { MapTableLoopDialog } from "./template-map-table-dialog";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import { TemplatePreviewPane } from "./template-preview-pane";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
@@ -28,9 +33,14 @@ import type {
   TemplateClassification,
   TemplateSemanticStructure,
   LockedFieldsState,
+  TemplateNeedsReviewItem,
 } from "@/modules/templates/types/template-classification";
 import { compareStructures, type StructureDiff } from "@/modules/templates/utils/structure-diff";
-import type { TemplateConfiguration, TemplateStructure } from "@/modules/templates/types/template-structure";
+import type {
+  TemplateConfiguration,
+  TemplateLoop,
+  TemplateStructure,
+} from "@/modules/templates/types/template-structure";
 import {
   TemplateSheetBody,
   TemplateSheetEmptyState,
@@ -79,6 +89,8 @@ export function ConfigureStructureSheet({
   const [configVersion, setConfigVersion] = useState(() => Date.now());
   const [diffSummary, setDiffSummary] = useState<StructureDiff | null>(null);
   const [previousLockedSnapshot, setPreviousLockedSnapshot] = useState<LockedFieldsState | null>(null);
+  const [mapDialogItem, setMapDialogItem] = useState<TemplateNeedsReviewItem | null>(null);
+  const [isMapDialogOpen, setIsMapDialogOpen] = useState(false);
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -270,17 +282,7 @@ export function ConfigureStructureSheet({
   // variables attach after the flag is raised during enrichment).
   const reviewItems = useMemo(() => {
     const items = config?.classification?.needsReview ?? [];
-    const mapped = new Set<string>([
-      ...(effectiveStructure.variables ?? []).map(
-        (v) => ((v.source as { blockId?: string } | null | undefined)?.blockId ?? "")
-      ),
-      ...(effectiveStructure.loops ?? []).map(
-        (l) => ((l.source as { tableBlockId?: string } | null | undefined)?.tableBlockId ?? "")
-      ),
-    ].filter(Boolean));
-    return items.filter(
-      (item) => item.kind !== "unmapped-table" || !item.blockId || !mapped.has(item.blockId)
-    );
+    return filterActionableReviewItems(items, effectiveStructure);
   }, [config, effectiveStructure]);
   const toggleRemovedBlock = useCallback(
     (blockId: string) => {
@@ -306,6 +308,59 @@ export function ConfigureStructureSheet({
     [configState, config],
   );
 
+  const handleMapLoop = useCallback((item: TemplateNeedsReviewItem) => {
+    setMapDialogItem(item);
+    setIsMapDialogOpen(true);
+  }, []);
+
+  const handleConfirmMap = useCallback(
+    (loop: TemplateLoop) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ??
+        config?.structure ?? { variables: [], loops: [] };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      // Mapping a table as a loop must ALSO clear every other claim on it:
+      // 1) removeBlocks — removal runs first in the document builder, so a
+      //    table left there is deleted and the loop never renders.
+      // 2) variables' source.regionTables — a rich-text region variable
+      //    DELETES its owned tables when it renders (replacing them with
+      //    AI-generated HTML). The AI flags such tables "unmapped" in review
+      //    even though the region owns them, so the user maps them as a loop —
+      //    and the region silently deletes the table. User intent wins.
+      const mappedBlockId = (loop.source as { tableBlockId?: string } | undefined)?.tableBlockId;
+      const nextRemoveBlocks = (currentStructure.removeBlocks ?? []).filter(
+        (b) => b !== mappedBlockId,
+      );
+      const nextVariables = (currentStructure.variables ?? []).map((v) => {
+        const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+        if (!mappedBlockId || !Array.isArray(rt) || rt.length === 0) return v;
+        const next = rt.filter((t) => t !== mappedBlockId);
+        return next.length === rt.length
+          ? v
+          : { ...v, source: { ...(v.source as Record<string, unknown>), regionTables: next } };
+      });
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: nextVariables,
+          removeBlocks: nextRemoveBlocks,
+          loops: [
+            ...(currentStructure.loops ?? []),
+            loop as TemplateStructure["loops"][number],
+          ],
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      setIsMapDialogOpen(false);
+      setMapDialogItem(null);
+    },
+    [configState, config],
+  );
+
   useActionFeedback({
     state,
     successMessage: "Template configuration saved!",
@@ -317,7 +372,8 @@ export function ConfigureStructureSheet({
   });
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         className={cn(
           "flex flex-col h-full p-0 gap-0 transition-all duration-300",
@@ -400,61 +456,12 @@ export function ConfigureStructureSheet({
                     className="shrink-0"
                   />
                 ) : null}
-                {reviewItems.length ? (
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 shrink-0">
-                    <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
-                      <TriangleAlert className="size-4 shrink-0" />
-                      Review detected mapping issues
-                    </div>
-                    <ul className="mt-1.5 space-y-1.5 max-h-36 overflow-y-auto">
-                      {reviewItems.map((item, idx) => {
-                        const canRemove =
-                          item.kind === "unmapped-table" && Boolean(item.blockId);
-                        const isRemoved = canRemove
-                          ? removedBlocks.has(item.blockId as string)
-                          : false;
-                        return (
-                          <li
-                            key={`${item.kind}-${item.blockId ?? "x"}-${idx}`}
-                            className="flex items-start gap-2 text-xs text-muted-foreground"
-                          >
-                            <Badge
-                              variant="outline"
-                              className="h-4 px-1 text-[10px] uppercase tracking-wide shrink-0 mt-px"
-                            >
-                              {item.kind.replace(/-/g, " ")}
-                            </Badge>
-                            <span className="min-w-0 flex-1">{item.message}</span>
-                            {canRemove ? (
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                {isRemoved ? (
-                                  <Badge className="h-4 px-1 text-[10px] bg-destructive/15 text-destructive border-destructive/30">
-                                    removed
-                                  </Badge>
-                                ) : null}
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  className={cn(
-                                    "h-6 px-2 text-[11px]",
-                                    isRemoved &&
-                                      "border-destructive/40 text-destructive hover:bg-destructive/10",
-                                  )}
-                                  onClick={() =>
-                                    toggleRemovedBlock(item.blockId as string)
-                                  }
-                                >
-                                  {isRemoved ? "Undo removal" : "Remove block"}
-                                </Button>
-                              </div>
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ) : null}
+                <TemplateReviewWarnings
+                  items={reviewItems}
+                  isRemoved={(id) => removedBlocks.has(id)}
+                  onToggleRemoveBlock={toggleRemovedBlock}
+                  onMapLoop={handleMapLoop}
+                />
                 {diffSummary ? (
                   <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-3 shrink-0 flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
@@ -549,7 +556,10 @@ export function ConfigureStructureSheet({
                       <StructureConfigPanel
                         key={configVersion}
                         structure={config.structure}
-                        structureOverrides={{ removeBlocks: [...removedBlocks] }}
+                        structureOverrides={{
+                          removeBlocks: [...removedBlocks],
+                          loops: configState?.structure?.loops ?? config?.structure?.loops ?? [],
+                        }}
                         lockedFields={config.lockedFields}
                         defaultFields={config.defaultFields}
                         previousLockedFields={previousLockedSnapshot ?? undefined}
@@ -627,5 +637,12 @@ export function ConfigureStructureSheet({
         </form>
       </SheetContent>
     </Sheet>
+      <MapTableLoopDialog
+        open={isMapDialogOpen}
+        onOpenChange={setIsMapDialogOpen}
+        item={mapDialogItem}
+        onCreateLoop={handleConfirmMap}
+      />
+    </>
   );
 }

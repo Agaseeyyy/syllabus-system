@@ -51,7 +51,7 @@ async function fetchAuditLogs(args: GetAuditLogsArgs): Promise<GetAuditLogsResul
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/audit-logs?${params}`, {
-      headers: await headers(),
+      headers: { Cookie: (await headers()).get("cookie") ?? "" },
       cache: "no-store",
     });
 

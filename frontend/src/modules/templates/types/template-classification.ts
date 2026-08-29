@@ -3,6 +3,9 @@ export type TemplateNeedsReviewItem = {
   blockId?: string;
   variable?: string;
   message: string;
+  headerTexts?: string[];
+  rows?: number;
+  cols?: number;
 };
 
 export type TemplateClassification = {

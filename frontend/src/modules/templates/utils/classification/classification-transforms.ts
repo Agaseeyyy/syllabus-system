@@ -72,6 +72,7 @@ interface ClassificationLoop {
   maxRows?: number;
   defaultOnly?: boolean;
   rendering?: unknown;
+  aiConfig?: unknown;
 }
 
 interface ClassificationField {
@@ -127,9 +128,33 @@ export function mergeEditedStructureIntoClassification(
     variables: (structure.variables ?? [])
       .map(mergeVariable)
       .filter((variable): variable is NonNullable<typeof variable> => variable !== null),
-    loops: (structure.loops ?? []).flatMap((loop) => {
+    loops: (structure.loops ?? []).flatMap((loop): ClassificationLoop[] => {
       const original = originalLoops.get(loop.name);
-      if (!original?.source) return [];
+      if (!original?.source) {
+        if (!loop.source) return [];
+        return [
+          {
+            name: loop.name,
+            label: (loop as unknown as { label?: string }).label,
+            source: loop.source as
+              | { tableBlockId?: string; templateRowIndex?: number }
+              | undefined,
+            minRows: loop.minRows ?? 1,
+            maxRows: loop.maxRows ?? 40,
+            defaultOnly: loop.defaultOnly,
+            rendering: (loop as unknown as { rendering?: unknown }).rendering,
+            fields: (loop.fields ?? []).map((f) => ({
+              name: f.name,
+              label: (f as unknown as { label?: string }).label,
+              cellIndex: (f as unknown as { cellIndex?: number }).cellIndex,
+              locked: Boolean((f as unknown as { locked?: boolean }).locked),
+              binding: (f as unknown as { binding?: string }).binding,
+              richText: (f as unknown as { richText?: boolean }).richText,
+            })),
+            aiConfig: (loop as unknown as { aiConfig?: unknown }).aiConfig,
+          },
+        ];
+      }
 
       const originalFields = new Map<string, ClassificationField>(
         (original.fields ?? []).map((field) => [field.name, field]),

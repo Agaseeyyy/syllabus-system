@@ -21,7 +21,7 @@ export const getTemplateById = cache(
 
     try {
       const response = await fetch(`${API_BASE_URL}/v1/templates/${id}`, {
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
       });
 

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "nub server.js",
-    "dev": "nub watch server.js",
+    "dev": "node --watch-path=src --watch-path=server.js --watch server.js",
     "lint": "eslint"
   },
   "dependencies": {

@@ -14,7 +14,7 @@ export async function deleteRepository(
   try {
     const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
       method: "DELETE",
-      headers: await headers(),
+      headers: { Cookie: (await headers()).get("cookie") ?? "" },
     });
 
     if (!response.ok) {

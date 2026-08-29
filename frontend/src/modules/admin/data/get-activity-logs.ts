@@ -45,7 +45,7 @@ async function fetchActivityLogs(args: GetActivityLogsArgs): Promise<GetActivity
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/activity-logs?${params}`, {
-      headers: await headers(),
+      headers: { Cookie: (await headers()).get("cookie") ?? "" },
       cache: "no-store",
     });
 

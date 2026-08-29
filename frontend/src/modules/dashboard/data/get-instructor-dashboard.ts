@@ -36,7 +36,7 @@ export const getInstructorDashboard = cache(
     try {
       const res = await fetch(`${API_BASE_URL}/v1/dashboard`, {
         cache: "no-store",
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
       });
 
       if (!res.ok) {

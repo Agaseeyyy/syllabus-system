@@ -23,7 +23,7 @@ export const getAuditFacets = cache(async (): Promise<GetAuditFacetsResult> => {
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/audit-facets`, {
-      headers: await headers(),
+      headers: { Cookie: (await headers()).get("cookie") ?? "" },
       cache: "no-store",
     });
 

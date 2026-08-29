@@ -13,9 +13,14 @@ import type { Role } from "@/shared/constants/roles";
  * to their respective role's dashboard.
  */
 export const requireUser = cache(async (allowedRoles?: Role[]): Promise<AuthSession> => {
+  const headerList = await headers();
+  const cookie = headerList.get("cookie") ?? "";
+
   const { data: session } = await authClient.getSession({
     fetchOptions: {
-      headers: await headers(),
+      headers: {
+        cookie,
+      },
     },
   });
 

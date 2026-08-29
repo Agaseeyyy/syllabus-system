@@ -70,8 +70,24 @@ export function StructureConfigPanel({
     onStateChangeRef.current = onStateChange;
   });
 
+  // Sheet-level overrides (review-screen removals, manual map-as-loop loops)
+  // live OUTSIDE the panel's internal structure. The hidden form input merges
+  // them, but onStateChange emitted only the panel structure — so any manual
+  // action written to configState was later overwritten by a panel emission
+  // (and the accordion never showed a just-mapped loop). Keep the latest
+  // overrides in a ref and merge them into every emission so configState stays
+  // the single source of truth.
+  const structureOverridesRef = useRef(structureOverrides);
   useEffect(() => {
-    onStateChangeRef.current?.({ structure, lockedFields, defaultFields });
+    structureOverridesRef.current = structureOverrides;
+  });
+
+  useEffect(() => {
+    onStateChangeRef.current?.({
+      structure: { ...structure, ...structureOverridesRef.current },
+      lockedFields,
+      defaultFields,
+    });
   }, [structure, lockedFields, defaultFields]);
 
   // ScrollArea Root ref tracking and indicators

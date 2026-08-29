@@ -47,7 +47,7 @@ export const getInstructorCourses = cache(
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/courses/instructor`, {
-        headers: await headers(),
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
       });
 
