@@ -1497,7 +1497,17 @@ function hydrateLoopDefaults(result, semanticStructure) {
       ? loop.source.templateRowIndex
       : 0;
 
-    const rows = table.fullRows.slice(startIndex, startIndex + 3).map((row) => {
+    // Hydrate the loop's full span — the LLM reports rowSpan for merged
+    // label groups (e.g. 12-row PO/PI matrix halves); clamp it against
+    // the actual table so a bad LLM value can never overflow. Without
+    // rowSpan, hydrate the rest of the table (subheader/total rows are
+    // filtered below; blank rows by the cellIndex text check).
+    const span =
+      Number.isInteger(loop.source.rowSpan) && loop.source.rowSpan > 0
+        ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
+        : table.fullRows.length - startIndex;
+
+    const rows = table.fullRows.slice(startIndex, startIndex + span).map((row) => {
       const item = {};
       for (const field of loop.fields ?? []) {
         if (field?.name && Number.isInteger(field.cellIndex)) {
