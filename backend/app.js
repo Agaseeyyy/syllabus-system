@@ -41,9 +41,16 @@ app.use(
     credentials: true,
   }),
 );
+const isDev = process.env.NODE_ENV !== "production";
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: isDev ? 10000 : 100,
+  skip: (req) => {
+    if (isDev) return true;
+    const p = req.path || req.originalUrl || "";
+    // Only rate-limit write auth operations, never session reads or GET requests
+    return req.method === "GET" || p.includes("get-session") || p.includes("session");
+  },
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },

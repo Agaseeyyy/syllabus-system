@@ -23,6 +23,11 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "pg",
   }),
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    window: 60,
+    max: 1000,
+  },
   emailAndPassword: {
     enabled: true,
   },
