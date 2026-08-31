@@ -26,18 +26,8 @@ function findPoAnchorField(loop) {
   return findAnchorField(loop);
 }
 
-// Value-based anchor pattern (locked cell value, not field name)
 const PO_ANCHOR_VALUE_PATTERN = /PO\s*\d+\s*:/i;
-// Deprecated name-based patterns — kept for import compat, not used in logic
-const PO_LOOP_NAME_PATTERN = /(?:)/;
-const OUTCOME_ANCHOR_FIELD_PATTERN = /(?:)/;
 
-function hasMatrixMetadata() {
-  return false;
-}
-function snapshotLooksLikePo() {
-  return false;
-}
 function getLockedUnlockedCounts(loop) {
   const fields = loop?.fields ?? [];
   return {
@@ -45,18 +35,10 @@ function getLockedUnlockedCounts(loop) {
     unlockedCount: fields.filter((f) => f && !f.locked && !isTemplateControlField(f.name)).length,
   };
 }
-function isPoNameFallback() {
-  return false;
-}
 
 module.exports = {
   PO_ANCHOR_VALUE_PATTERN,
-  PO_LOOP_NAME_PATTERN,
-  OUTCOME_ANCHOR_FIELD_PATTERN,
-  hasMatrixMetadata,
-  snapshotLooksLikePo,
   getLockedUnlockedCounts,
-  isPoNameFallback,
   isAnchorBasedLoop,
   isPoAnchoredLoop,
   findAnchorField,

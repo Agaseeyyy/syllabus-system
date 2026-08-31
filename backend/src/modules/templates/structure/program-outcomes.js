@@ -1,11 +1,6 @@
 const { getEditableContentFields } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField } = require("./anchor-detection");
 
-// Kept for backward compat (unused in simplified logic)
-const PO_ANCHOR_VALUE_PATTERN = /PO\s*\d+\s*:/i;
-const PO_LOOP_NAME_PATTERN = /program.?outcome/i;
-const OUTCOME_ANCHOR_FIELD_PATTERN = /^outcome|program.?outcome/i;
-const PO_CONTENT_PATTERN = /<strong>\s*PO\s*\d+/i;
 
 function formatProgramOutcomesMultiline(selectedProgramOutcomes) {
   if (!Array.isArray(selectedProgramOutcomes) || selectedProgramOutcomes.length === 0) {
