@@ -1034,11 +1034,6 @@ export function ConfigureStructureSheet({
                       <StructureConfigPanel
                         key={configVersion}
                         structure={effectiveStructure}
-                        structureOverrides={{
-                          variables: effectiveStructure.variables ?? [],
-                          removeBlocks: [...removedBlocks],
-                          loops: effectiveStructure.loops ?? [],
-                        }}
                         lockedFields={(configState?.lockedFields ?? config.lockedFields) as LockedFieldsState}
                         defaultFields={(configState?.defaultFields ?? config.defaultFields) as LockedFieldsState}
                         previousLockedFields={previousLockedSnapshot ?? undefined}

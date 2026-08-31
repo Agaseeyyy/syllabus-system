@@ -682,11 +682,6 @@ export function UploadTemplateStructureReviewStep({
         <StructureConfigPanel
           key={createdTemplateId || "pending"}
           structure={liveStructure}
-          structureOverrides={{
-            variables: liveStructure.variables ?? [],
-            removeBlocks: [...removedBlocks],
-            loops: liveStructure.loops ?? [],
-          }}
           lockedFields={(configState?.lockedFields ?? initialStructure.lockedFields) as LockedFieldsState}
           defaultFields={(configState?.defaultFields ?? initialStructure.defaultFields) as LockedFieldsState}
           onStateChange={setConfigState}

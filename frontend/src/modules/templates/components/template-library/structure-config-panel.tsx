@@ -25,8 +25,6 @@ type StructureConfigPanelProps = TemplateConfiguration & {
   defaultFields?: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
   onStateChange?: (state: StructureConfigPanelState) => void;
-  /** Sheet-level overrides (e.g. review-screen removals) merged into the emitted structure. */
-  structureOverrides?: Partial<TemplateStructure>;
   onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
   onReclassifyVariableToStatic?: (variableName: string) => void;
   onReclassifyVariableToRemove?: (variableName: string) => void;
@@ -46,7 +44,6 @@ export function StructureConfigPanel({
   previousLockedFields,
   className,
   onStateChange,
-  structureOverrides,
   onReclassifyVariableToLoop,
   onReclassifyVariableToStatic,
   onReclassifyVariableToRemove,
@@ -58,17 +55,6 @@ export function StructureConfigPanel({
   onSpotClassifyLoop,
   spotClassifyingBlockId,
 }: StructureConfigPanelProps) {
-  const effectiveInputStructure = useMemo<TemplateStructure>(() => {
-    const base = (initialStructure as TemplateStructure | undefined) ?? { variables: [], loops: [] };
-    if (!structureOverrides) return base;
-    return {
-      ...base,
-      variables: structureOverrides.variables ?? base.variables ?? [],
-      loops: structureOverrides.loops ?? base.loops ?? [],
-      removeBlocks: structureOverrides.removeBlocks ?? base.removeBlocks ?? [],
-    };
-  }, [initialStructure, structureOverrides]);
-
   const {
     structure,
     lockedFields,
@@ -89,7 +75,7 @@ export function StructureConfigPanel({
     toggleLoopAiEnabled,
     updateLoopAiPromptHint,
   } = useStructureConfigPanel({
-    initialStructure: effectiveInputStructure,
+    initialStructure: initialStructure as TemplateStructure | undefined,
     initialLockedFields: initialLockedFields as LockedFieldsState | undefined,
     initialDefaultFields,
   });
@@ -101,22 +87,10 @@ export function StructureConfigPanel({
     onStateChangeRef.current = onStateChange;
   });
 
-  // Sheet-level overrides (review-screen removals, manual map-as-loop loops)
-  // live OUTSIDE the panel's internal structure. The hidden form input merges
-  // them, but onStateChange emitted only the panel structure — so any manual
-  // action written to configState was later overwritten by a panel emission
-  // (and the accordion never showed a just-mapped loop). Keep the latest
-  // overrides in a ref and merge them into every emission so configState stays
-  // the single source of truth.
-  const structureOverridesRef = useRef(structureOverrides);
-  useEffect(() => {
-    structureOverridesRef.current = structureOverrides;
-  });
-
   const lastEmittedRef = useRef<string>("");
   useEffect(() => {
     const payload = {
-      structure: { ...structure, ...structureOverridesRef.current },
+      structure,
       lockedFields,
       defaultFields,
     };
@@ -187,7 +161,7 @@ export function StructureConfigPanel({
       <input
         type="hidden"
         name="structure"
-        value={JSON.stringify({ ...structure, ...structureOverrides })}
+        value={JSON.stringify(structure)}
       />
       <input
         type="hidden"
