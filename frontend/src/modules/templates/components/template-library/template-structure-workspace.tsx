@@ -31,6 +31,7 @@ import { TemplateStructureCanvas } from "./template-structure-canvas";
 import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
+import { spotClassifyBlockAction } from "@/modules/templates/actions/spot-classify-block.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
 import { classificationToStructureWithDefaults } from "@/modules/templates/utils/classification/template-classification";
@@ -88,6 +89,8 @@ export function TemplateStructureWorkspace({
   const [diffSummary, setDiffSummary] = useState<StructureDiff | null>(null);
   const [previousLockedSnapshot, setPreviousLockedSnapshot] =
     useState<LockedFieldsState | null>(null);
+  const [spotClassifyingBlockId, setSpotClassifyingBlockId] =
+    useState<string | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string>("");
 
   const hasInitialStructure = Boolean(
@@ -288,6 +291,76 @@ export function TemplateStructureWorkspace({
       setIsReanalyzing(false);
     }
   };
+
+  const handleSpotClassifyVariable = useCallback(
+    async (variableName: string) => {
+      const variable = (structure.variables ?? []).find((v) => v.name === variableName);
+      if (!variable) return;
+      const blockId = (variable.source as { blockId?: string })?.blockId || variable.name;
+      setSpotClassifyingBlockId(blockId);
+      try {
+        const res = await spotClassifyBlockAction({
+          templateId: template.id,
+          blockId,
+        });
+        if (res.success && res.data) {
+          const { mode, reason } = res.data;
+          if (mode === "static") {
+            reclassifyVariableToStatic(variableName);
+            toast.info(`AI detected as Static Boilerplate: ${reason}`);
+          } else if (mode === "variable") {
+            toast.info(`AI confirmed as Document Field: ${reason}`);
+          } else if (mode === "loop") {
+            reclassifyVariableToLoop(variableName);
+            toast.info(`AI suggests Dynamic Table: ${reason}`);
+          }
+        } else {
+          toast.error(res.errors?.api?.[0] || "Failed to analyze field with AI");
+        }
+      } catch (err) {
+        console.error("Spot classify variable error:", err);
+        toast.error("An error occurred while analyzing field with AI");
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [structure.variables, template.id, reclassifyVariableToStatic, reclassifyVariableToLoop],
+  );
+
+  const handleSpotClassifyLoop = useCallback(
+    async (loopName: string) => {
+      const loop = (structure.loops ?? []).find((l) => l.name === loopName);
+      if (!loop) return;
+      const blockId = (loop.source as { tableBlockId?: string })?.tableBlockId || loop.name;
+      setSpotClassifyingBlockId(blockId);
+      try {
+        const res = await spotClassifyBlockAction({
+          templateId: template.id,
+          blockId,
+        });
+        if (res.success && res.data) {
+          const { mode, reason } = res.data;
+          if (mode === "static") {
+            reclassifyLoopToStatic(loopName);
+            toast.info(`AI detected as Static Table: ${reason}`);
+          } else if (mode === "variable") {
+            reclassifyLoopToVariable(loopName);
+            toast.info(`AI detected as Document Field: ${reason}`);
+          } else if (mode === "loop") {
+            toast.info(`AI confirmed as Dynamic Table: ${reason}`);
+          }
+        } else {
+          toast.error(res.errors?.api?.[0] || "Failed to analyze table with AI");
+        }
+      } catch (err) {
+        console.error("Spot classify loop error:", err);
+        toast.error("An error occurred while analyzing table with AI");
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [structure.loops, template.id, reclassifyLoopToStatic, reclassifyLoopToVariable],
+  );
 
   useActionFeedback({
     state,
@@ -555,6 +628,9 @@ export function TemplateStructureWorkspace({
                       onReclassifyLoopToVariable={reclassifyLoopToVariable}
                       onReclassifyVariableToStatic={reclassifyVariableToStatic}
                       onReclassifyLoopToStatic={reclassifyLoopToStatic}
+                      onSpotClassifyVariable={handleSpotClassifyVariable}
+                      onSpotClassifyLoop={handleSpotClassifyLoop}
+                      spotClassifyingBlockId={spotClassifyingBlockId}
                     />
                   </TemplateFontProvider>
                 </div>

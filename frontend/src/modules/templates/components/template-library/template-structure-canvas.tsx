@@ -60,6 +60,9 @@ interface TemplateStructureCanvasProps {
   onReclassifyLoopToVariable?: (loopName: string) => void;
   onReclassifyVariableToStatic?: (variableName: string) => void;
   onReclassifyLoopToStatic?: (loopName: string) => void;
+  onSpotClassifyVariable?: (variableName: string) => void;
+  onSpotClassifyLoop?: (loopName: string) => void;
+  spotClassifyingBlockId?: string | null;
   className?: string;
 }
 
@@ -83,6 +86,9 @@ export function TemplateStructureCanvas({
   onReclassifyLoopToVariable,
   onReclassifyVariableToStatic,
   onReclassifyLoopToStatic,
+  onSpotClassifyVariable,
+  onSpotClassifyLoop,
+  spotClassifyingBlockId,
   className,
 }: TemplateStructureCanvasProps) {
   const isAllSectionLocked =
@@ -280,7 +286,7 @@ export function TemplateStructureCanvas({
                         )}
 
                         {/* More Actions / Reclassify / Delete Menu */}
-                        {(onReclassifyVariableToLoop || onReclassifyVariableToStatic || onRemoveVariable) && (
+                        {(onReclassifyVariableToLoop || onReclassifyVariableToStatic || onSpotClassifyVariable || onRemoveVariable) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -295,6 +301,16 @@ export function TemplateStructureCanvas({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-52 text-xs">
                               <DropdownMenuLabel className="text-[11px]">Field Settings</DropdownMenuLabel>
+                              {onSpotClassifyVariable && (
+                                <DropdownMenuItem
+                                  onClick={() => onSpotClassifyVariable(variable.name)}
+                                  disabled={Boolean(spotClassifyingBlockId)}
+                                  className="gap-2 cursor-pointer"
+                                >
+                                  <Bot className="size-3.5 text-primary" />
+                                  <span>Auto-Classify with AI</span>
+                                </DropdownMenuItem>
+                              )}
                               {onReclassifyVariableToLoop && (
                                 <DropdownMenuItem
                                   onClick={() => onReclassifyVariableToLoop(variable.name)}
@@ -465,7 +481,7 @@ export function TemplateStructureCanvas({
                         )}
 
                         {/* More Actions / Reclassify / Delete Menu for Table */}
-                        {(onReclassifyLoopToVariable || onReclassifyLoopToStatic || onRemoveLoop) && (
+                        {(onReclassifyLoopToVariable || onReclassifyLoopToStatic || onSpotClassifyLoop || onRemoveLoop) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -480,6 +496,16 @@ export function TemplateStructureCanvas({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-52 text-xs">
                               <DropdownMenuLabel className="text-[11px]">Table Settings</DropdownMenuLabel>
+                              {onSpotClassifyLoop && (
+                                <DropdownMenuItem
+                                  onClick={() => onSpotClassifyLoop(loop.name)}
+                                  disabled={Boolean(spotClassifyingBlockId)}
+                                  className="gap-2 cursor-pointer"
+                                >
+                                  <Bot className="size-3.5 text-primary" />
+                                  <span>Auto-Classify with AI</span>
+                                </DropdownMenuItem>
+                              )}
                               {onReclassifyLoopToVariable && (
                                 <DropdownMenuItem
                                   onClick={() => onReclassifyLoopToVariable(loop.name)}
