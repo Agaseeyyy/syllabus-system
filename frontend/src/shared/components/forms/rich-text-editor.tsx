@@ -17,11 +17,14 @@ import {
   Outdent,
   RemoveFormatting,
   Strikethrough,
+  Subscript as SubscriptIcon,
+  Superscript as SuperscriptIcon,
   Table2,
   Trash2,
   UnderlineIcon,
 } from "lucide-react";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 
 import { Button } from "@/shared/components/ui/button";
@@ -95,6 +98,8 @@ export function RichTextEditor({
       TableRow,
       TableHeader,
       TableCell,
+      Superscript,
+      Subscript,
       Placeholder.configure({
         placeholder,
       }),
@@ -147,6 +152,8 @@ export function RichTextEditor({
     editor.isActive("italic") ? "italic" : null,
     editor.isActive("underline") ? "underline" : null,
     editor.isActive("strike") ? "strike" : null,
+    editor.isActive("superscript") ? "superscript" : null,
+    editor.isActive("subscript") ? "subscript" : null,
     editor.isActive("bulletList") ? "bulletList" : null,
     editor.isActive("orderedList") ? "orderedList" : null,
   ].filter(Boolean) as string[];
@@ -159,6 +166,7 @@ export function RichTextEditor({
 
   return (
     <div
+      style={resolvedFont ? { fontFamily: resolvedFont } : undefined}
       className={cn(
         "group overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all",
         disabled && "opacity-50",
@@ -200,6 +208,22 @@ export function RichTextEditor({
             onClick={() => editor.chain().focus().toggleStrike().run()}
           >
             <Strikethrough data-icon="inline-start" />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="superscript"
+            aria-label="Superscript (Ctrl+.)"
+            title="Superscript (Ctrl+.)"
+            onClick={() => editor.chain().focus().toggleSuperscript().run()}
+          >
+            <SuperscriptIcon data-icon="inline-start" />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="subscript"
+            aria-label="Subscript (Ctrl+,)"
+            title="Subscript (Ctrl+,)"
+            onClick={() => editor.chain().focus().toggleSubscript().run()}
+          >
+            <SubscriptIcon data-icon="inline-start" />
           </ToggleGroupItem>
         </ToggleGroup>
 

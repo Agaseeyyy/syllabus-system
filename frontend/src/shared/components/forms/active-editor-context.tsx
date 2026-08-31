@@ -7,6 +7,8 @@ import {
   Italic,
   Underline as UnderlineIcon,
   Strikethrough,
+  Subscript as SubscriptIcon,
+  Superscript as SuperscriptIcon,
   List,
   ListOrdered,
   Indent,
@@ -15,10 +17,13 @@ import {
   Table2,
   Trash2,
   Edit3,
+  Type,
 } from "lucide-react";
+import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/utils/utils";
 
 type ActiveEditorContextType = {
@@ -73,6 +78,8 @@ export function WordRibbonToolbar({
   const editor = context?.activeEditor;
   const fieldLabel = context?.activeFieldLabel;
 
+  const templateFont = useTemplateFont();
+
   // Force re-render on editor selection or transaction updates
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -91,6 +98,8 @@ export function WordRibbonToolbar({
     editor?.isActive("italic") ? "italic" : null,
     editor?.isActive("underline") ? "underline" : null,
     editor?.isActive("strike") ? "strike" : null,
+    editor?.isActive("superscript") ? "superscript" : null,
+    editor?.isActive("subscript") ? "subscript" : null,
     editor?.isActive("bulletList") ? "bulletList" : null,
     editor?.isActive("orderedList") ? "orderedList" : null,
   ].filter(Boolean) as string[];
@@ -108,6 +117,17 @@ export function WordRibbonToolbar({
     >
       {/* Left Group: MS Word Style Formatting Tools */}
       <div className="flex flex-wrap items-center gap-1.5">
+        {/* Font Family Indicator */}
+        {templateFont && (
+          <>
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-muted/60 border text-xs text-muted-foreground font-mono">
+              <Type className="size-3 text-primary" />
+              <span className="truncate max-w-[120px]">{templateFont}</span>
+            </div>
+            <Separator orientation="vertical" className="h-5 mx-1" />
+          </>
+        )}
+
         {/* Character Formatting */}
         <ToggleGroup
           type="multiple"
@@ -169,6 +189,34 @@ export function WordRibbonToolbar({
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
             <Strikethrough className="size-3.5" />
+          </ToggleGroupItem>
+
+          <ToggleGroupItem
+            value="superscript"
+            aria-label="Superscript (Ctrl+.)"
+            title="Superscript (Ctrl+.)"
+            disabled={isDisabled}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              editor?.chain().focus().toggleSuperscript().run();
+            }}
+            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+          >
+            <SuperscriptIcon className="size-3.5" />
+          </ToggleGroupItem>
+
+          <ToggleGroupItem
+            value="subscript"
+            aria-label="Subscript (Ctrl+,)"
+            title="Subscript (Ctrl+,)"
+            disabled={isDisabled}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              editor?.chain().focus().toggleSubscript().run();
+            }}
+            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+          >
+            <SubscriptIcon className="size-3.5" />
           </ToggleGroupItem>
         </ToggleGroup>
 

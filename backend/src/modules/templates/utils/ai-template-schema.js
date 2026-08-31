@@ -254,7 +254,7 @@ function buildJsonShapeGuide(structure, options) {
     const variable = (structure.variables ?? []).find((v) => v.name === name);
     const aiHint = variable?.aiConfig?.promptHint ? ` — ${variable.aiConfig.promptHint}` : "";
     const htmlHint = richText.has(name)
-      ? ' (string, HTML — use <table><tr><th>/<td> for rubric or assessment tables)'
+      ? " (string, formatted HTML — use semantic HTML: <p>, <strong>, <em>, <u>, <sup>, <sub>, <ul>/<ol>/<li>, <table><tr><th>/<td> where structured text, lists, formulas, or rubrics apply)"
       : " (string)";
     lines.push(`- "${name}"${htmlHint}${aiHint}`);
   }

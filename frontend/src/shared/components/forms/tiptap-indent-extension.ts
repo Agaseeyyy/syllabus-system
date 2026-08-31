@@ -59,7 +59,12 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
       ...this.parent?.(),
       indent:
         () =>
-        ({ state, dispatch }) => {
+        ({ state, dispatch, commands }) => {
+          // If cursor is inside a list item, sink/nest the list item
+          if (commands.sinkListItem && commands.sinkListItem("listItem")) {
+            return true;
+          }
+
           const { selection } = state;
           const { maxIndent } = this.options;
           const tr = state.tr;
@@ -96,7 +101,12 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
         },
       outdent:
         () =>
-        ({ state, dispatch }) => {
+        ({ state, dispatch, commands }) => {
+          // If cursor is inside a nested list item, lift/outdent the list item
+          if (commands.liftListItem && commands.liftListItem("listItem")) {
+            return true;
+          }
+
           const { selection } = state;
           const { minIndent } = this.options;
           const tr = state.tr;

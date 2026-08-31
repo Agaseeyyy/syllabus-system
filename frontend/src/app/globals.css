@@ -320,20 +320,58 @@
 
 /* Rich text editor lists */
 .tiptap ul, .ProseMirror ul {
-  list-style: disc !important;
-  padding-left: 1.25rem;
+  list-style-type: disc !important;
+  padding-left: 1.5rem !important;
+  margin: 0.25rem 0 !important;
 }
 .tiptap ol, .ProseMirror ol {
-  list-style: decimal !important;
-  padding-left: 1.25rem;
+  list-style-type: decimal !important;
+  padding-left: 1.5rem !important;
+  margin: 0.25rem 0 !important;
 }
 .tiptap ul ul, .ProseMirror ul ul {
-  list-style: circle !important;
+  list-style-type: circle !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
+}
+.tiptap ul ul ul, .ProseMirror ul ul ul {
+  list-style-type: square !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
 }
 .tiptap ol ol, .ProseMirror ol ol {
-  list-style: lower-alpha !important;
+  list-style-type: lower-alpha !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
 }
-.tiptap ul ol, .ProseMirror ul ol,
+.tiptap ol ol ol, .ProseMirror ol ol ol {
+  list-style-type: lower-roman !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
+}
+.tiptap ul ol, .ProseMirror ul ol {
+  list-style-type: decimal !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
+}
 .tiptap ol ul, .ProseMirror ol ul {
-  list-style: circle !important;
+  list-style-type: disc !important;
+  padding-left: 1.25rem !important;
+  margin: 0.125rem 0 !important;
 }
+.tiptap li, .ProseMirror li {
+  margin: 0.15rem 0 !important;
+}
+
+/* Rich text sub and sup */
+.tiptap sup, .ProseMirror sup {
+  vertical-align: super;
+  font-size: 0.75em;
+  line-height: 0;
+}
+.tiptap sub, .ProseMirror sub {
+  vertical-align: sub;
+  font-size: 0.75em;
+  line-height: 0;
+}
+

@@ -360,7 +360,13 @@ CRITICAL OUTPUT RULES:
 - Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
 - ANTI-REPETITION: Do NOT repeat sentences, phrases, or objectives. Keep learning objectives, course content, and activities short, distinct, and progressive across weeks. Do not copy-paste lines.
 - CONCISENESS: Keep all text fields (especially references and grading system descriptions) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line. Note: this rule does NOT apply to Course Requirement descriptions — they must follow the length rule below.
-- RICH TEXT FIELDS: Fields marked as "HTML" in the OUTPUT JSON SHAPE may contain HTML. For assessment/rubric sections, generate a proper HTML table: <table><tr><th>...</th></tr><tr><td>...</td></tr></table> with real criteria rows and point/rating columns. Keep cells short.
+- RICH TEXT & FORMATTED HTML: Fields marked as "formatted HTML" or multi-paragraph rich-text sections can and SHOULD use clean, semantic HTML formatting:
+  * Paragraphs: <p>...</p>
+  * Emphasis & Bold: <strong>...</strong>, <em>...</em>, <u>...</u>
+  * Super/Subscripts: <sup>...</sup>, <sub>...</sub> (for academic units, math formulas, chemical symbols, footnotes)
+  * Lists & Nested Lists: <ul><li>...</li></ul>, <ol><li>...</li></ol> with nested lists for hierarchical outlines or subtopics
+  * Tables: <table><tr><th>...</th></tr><tr><td>...</td></tr></table> with clear headers and criteria for rubrics, policies, or matrices
+  * Always emit valid, well-formed HTML tags. Never use markdown asterisks inside HTML string fields.
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.

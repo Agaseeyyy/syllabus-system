@@ -26,6 +26,8 @@ function parseHtmlToRuns(html) {
   let italic = false;
   let underline = false;
   let strikeout = false;
+  let superscript = false;
+  let subscript = false;
 
   while ((match = tagRegex.exec(html)) !== null) {
     const [, isClose, tagName, text] = match;
@@ -38,7 +40,7 @@ function parseHtmlToRuns(html) {
         .replace(/&#39;/g, "'")
         .replace(/&nbsp;/g, " ");
       if (decodedText) {
-        runs.push({ text: decodedText, bold, italic, underline, strikeout });
+        runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript });
       }
     } else if (tagName) {
       const tag = tagName.toLowerCase();
@@ -47,6 +49,8 @@ function parseHtmlToRuns(html) {
       else if (tag === "i" || tag === "em") italic = !closing;
       else if (tag === "u") underline = !closing;
       else if (tag === "s" || tag === "strike") strikeout = !closing;
+      else if (tag === "sup") { superscript = !closing; if (superscript) subscript = false; }
+      else if (tag === "sub") { subscript = !closing; if (subscript) superscript = false; }
       else if (tag === "br") runs.push({ text: "\n" });
     }
   }
@@ -99,14 +103,43 @@ function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [[{ text: "" }]];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
   const blocks = [];
-  // Split by block tags while preserving order
-  const blockRegex = /<(p|h[1-6]|li|div|blockquote|pre|tr|table)[^>]*>([\s\S]*?)<\/\1>/gi;
-  let m;
-  let olCounters = [];
+  const listStack = [];
+
+  function getOrderedPrefix(num, depth) {
+    if (depth % 3 === 1) {
+      const char = String.fromCharCode(96 + ((num - 1) % 26 + 1));
+      return `${char}. `;
+    }
+    if (depth % 3 === 2) {
+      const romans = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+      const roman = romans[(num - 1) % romans.length] || `${num}`;
+      return `${roman}. `;
+    }
+    return `${num}. `;
+  }
+
+  function getUnorderedPrefix(depth) {
+    if (depth % 3 === 1) return "◦ ";
+    if (depth % 3 === 2) return "▪ ";
+    return "• ";
+  }
+
+  function parseStyleIndent(attrStr) {
+    if (!attrStr) return 0;
+    const m = String(attrStr).match(/padding-left:\s*(\d+(?:\.\d+)?)px/i) || String(attrStr).match(/margin-left:\s*(\d+(?:\.\d+)?)px/i);
+    if (m) {
+      const px = parseFloat(m[1]);
+      return Math.min(8, Math.max(0, Math.round(px / 20)));
+    }
+    return 0;
+  }
+
+  // Split by block tags while preserving nested list hierarchy
+  const tokenRegex = /<(\/)?(ul|ol)\b[^>]*>|<(p|h[1-6]|li|div|blockquote|pre|tr|table)(\s+[^>]*)?>([\s\S]*?)<\/\3>/gi;
+  let match;
 
   // Plain-text input (AI-generated values) has no block tags — split on newlines
-  // so a blank line becomes an empty paragraph instead of being folded away.
-  const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table)\b/i.test(clean);
+  const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table|ul|ol)\b/i.test(clean);
   if (!hasBlockTags) {
     return clean.split(/\r?\n/).map((line) => parseHtmlToRuns(line));
   }
@@ -116,10 +149,22 @@ function parseHtmlToParagraphs(html) {
     return !textOnly;
   };
 
-  while ((m = blockRegex.exec(clean)) !== null) {
-    const tag = m[1].toLowerCase();
-    const inner = m[2];
-    if (tag === 'table') {
+  while ((match = tokenRegex.exec(clean)) !== null) {
+    const [, listClose, listTag, blockTag, blockAttrs, blockInner] = match;
+
+    if (listTag) {
+      if (listClose) {
+        listStack.pop();
+      } else {
+        listStack.push({ isOrdered: listTag.toLowerCase() === "ol", counter: 0 });
+      }
+      continue;
+    }
+
+    const tag = (blockTag || "").toLowerCase();
+    const inner = blockInner || "";
+
+    if (tag === "table") {
       // Extract table as a structured block so setCellContent can build a real nested table
       const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
       let trM;
@@ -134,26 +179,38 @@ function parseHtmlToParagraphs(html) {
         }
         if (cells.length) rows.push(cells);
       }
-      if (rows.length) blocks.push({ type: 'table', rows });
+      if (rows.length) blocks.push({ type: "table", rows });
       continue;
     }
-    if (tag === 'tr') continue;
-    if (tag === 'li') {
-      const isOrdered = /<ol/i.test(clean.slice(Math.max(0, m.index - 200), m.index));
-      const prefix = isOrdered ? (olCounters[olCounters.length-1] ? ++olCounters[olCounters.length-1] + '. ' : '1. ') : '• ';
+
+    if (tag === "tr") continue;
+
+    if (tag === "li") {
+      const depth = Math.max(0, listStack.length - 1);
+      const currentList = listStack[listStack.length - 1] || {
+        isOrdered: /<ol/i.test(clean.slice(Math.max(0, match.index - 200), match.index)),
+        counter: 0,
+      };
+      currentList.counter = (currentList.counter || 0) + 1;
+
+      const prefix = currentList.isOrdered
+        ? getOrderedPrefix(currentList.counter, depth)
+        : getUnorderedPrefix(depth);
+      const indentStr = depth > 0 ? "\t".repeat(depth) : "";
+
       const runs = parseHtmlToRuns(inner);
-      if (runs.length) runs[0].text = prefix + (runs[0].text || '');
-      else runs.push({ text: prefix });
+      if (runs.length) runs[0].text = indentStr + prefix + (runs[0].text || "");
+      else runs.push({ text: indentStr + prefix });
       blocks.push(runs);
       continue;
     }
-    if (tag === 'ul') { olCounters.push(0); continue; }
-    if (tag === 'ol') { olCounters.push(0); continue; }
+
     // p, h1-6, div, etc.
     if (isBlankBlock(inner)) {
       blocks.push([{ text: "" }]);
       continue;
     }
+
     // <br> within a paragraph creates a forced soft break → split into new paragraphs
     if (/<br\s*\/?>/i.test(inner)) {
       const subLines = inner.split(/<br\s*\/?>/i).map((s) => s.replace(/<[^>]+>/g, ""));
@@ -163,10 +220,20 @@ function parseHtmlToParagraphs(html) {
       }
       continue;
     }
+
+    const pIndentLevel = parseStyleIndent(blockAttrs);
+    const pIndentStr = pIndentLevel > 0 ? "\t".repeat(pIndentLevel) : "";
+
     const runs = parseHtmlToRuns(inner);
-    if (/^h[1-6]$/.test(tag)) for (const r of runs) r.bold = true;
+    if (pIndentStr && runs.length) {
+      runs[0].text = pIndentStr + (runs[0].text || "");
+    }
+    if (/^h[1-6]$/.test(tag)) {
+      for (const r of runs) r.bold = true;
+    }
     blocks.push(runs.length ? runs : [{ text: "" }]);
   }
+
   // Fallback: if no blocks found, treat as plain text
   if (blocks.length === 0) {
     const runs = parseHtmlToRuns(clean);
@@ -363,6 +430,14 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     if (rData.italic) run.SetItalic(true);
     if (rData.underline) run.SetUnderline(true);
     if (rData.strikeout) run.SetStrikeout(true);
+    if (rData.superscript) {
+      try { if (run.SetVertAlign) run.SetVertAlign("superscript"); } catch(e) {}
+      try { if (run.SetSuperscript) run.SetSuperscript(true); } catch(e) {}
+    }
+    if (rData.subscript) {
+      try { if (run.SetVertAlign) run.SetVertAlign("subscript"); } catch(e) {}
+      try { if (run.SetSubscript) run.SetSubscript(true); } catch(e) {}
+    }
     run.AddText(rData.text || "");
     if (newP && newP.AddElement) newP.AddElement(run);
   }
@@ -467,6 +542,14 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       if (rd.italic) rn.SetItalic(true);
       if (rd.underline) rn.SetUnderline(true);
       if (rd.strikeout) rn.SetStrikeout(true);
+      if (rd.superscript) {
+        try { if (rn.SetVertAlign) rn.SetVertAlign("superscript"); } catch(e) {}
+        try { if (rn.SetSuperscript) rn.SetSuperscript(true); } catch(e) {}
+      }
+      if (rd.subscript) {
+        try { if (rn.SetVertAlign) rn.SetVertAlign("subscript"); } catch(e) {}
+        try { if (rn.SetSubscript) rn.SetSubscript(true); } catch(e) {}
+      }
       rn.AddText(rd.text || "");
       if (targetP && targetP.AddElement) targetP.AddElement(rn);
     }
