@@ -108,8 +108,7 @@ export function TemplateDataTable({
             setDetailOpen(true);
           },
           onConfigure: (template) => {
-            selectTemplate(template);
-            setConfigOpen(true);
+            router.push(`/dean-staff/template-library/${template.id}/configure`);
           },
           onReplace: (template) => {
             setTemplateForReplace(template);
@@ -233,8 +232,9 @@ export function TemplateDataTable({
                 </ContextMenuItem>
                 <ContextMenuItem
                   onClick={() => {
-                    selectTemplate(row.original);
-                    setConfigOpen(true);
+                    router.push(
+                      `/dean-staff/template-library/${row.original.id}/configure`,
+                    );
                   }}
                 >
                   <Sliders className="size-3.5" />
@@ -273,8 +273,9 @@ export function TemplateDataTable({
           template={selectedTemplate}
           onConfigureClick={() => {
             setDetailOpen(false);
-            // Small delay so drawer animation works smoothly
-            setTimeout(() => setConfigOpen(true), 300);
+            router.push(
+              `/dean-staff/template-library/${selectedTemplate.id}/configure`,
+            );
           }}
         />
       ) : null}

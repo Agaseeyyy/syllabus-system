@@ -29,6 +29,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml } from "@/shared/utils/rich-text";
+import { useActiveEditorOptional } from "./active-editor-context";
 
 type RichTextEditorProps = {
   value: string;
@@ -37,6 +38,8 @@ type RichTextEditorProps = {
   disabled?: boolean;
   className?: string;
   variant?: "default" | "inline";
+  showToolbar?: "always" | "focus" | "never" | "external";
+  fieldLabel?: string;
   fontFamily?: string;
 };
 
@@ -49,11 +52,14 @@ export function RichTextEditor({
   disabled = false,
   className,
   variant = "default",
+  showToolbar = "always",
+  fieldLabel,
   fontFamily,
 }: RichTextEditorProps) {
   const lastEmitted = useRef(value);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resolvedFont = fontFamily ?? useTemplateFont();
+  const activeEditorCtx = useActiveEditorOptional();
 
   const scheduleEmit = useCallback(
     (html: string) => {
@@ -112,6 +118,9 @@ export function RichTextEditor({
       lastEmitted.current = html;
       scheduleEmit(html);
     },
+    onFocus({ editor }) {
+      activeEditorCtx?.setActiveEditor(editor, fieldLabel);
+    },
   });
 
   useEffect(() => {
@@ -143,21 +152,26 @@ export function RichTextEditor({
   ].filter(Boolean) as string[];
 
   const hasTable = Boolean(value?.includes("<table") || editor.isActive("table"));
+  const shouldRenderToolbar =
+    showToolbar !== "never" &&
+    showToolbar !== "external" &&
+    (showToolbar === "always" || hasTable || variant === "default");
 
   return (
     <div
       className={cn(
-        "group overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
+        "group overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all",
         disabled && "opacity-50",
         className,
       )}
     >
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-1 border-b bg-muted/30 p-1",
-          variant === "inline" && !hasTable && "hidden group-focus-within:flex"
-        )}
-      >
+      {shouldRenderToolbar && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1 border-b bg-muted/20 px-2 py-1 select-none",
+            showToolbar === "focus" && !hasTable && "hidden group-focus-within:flex"
+          )}
+        >
         <ToggleGroup type="multiple" value={activeMarks} size="sm">
           <ToggleGroupItem
             value="bold"
@@ -294,6 +308,7 @@ export function RichTextEditor({
           Clear
         </Button>
       </div>
+      )}
 
       <EditorContent editor={editor} />
     </div>

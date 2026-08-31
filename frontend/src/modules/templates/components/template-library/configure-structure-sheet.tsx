@@ -1058,17 +1058,6 @@ export function ConfigureStructureSheet({
                         value={JSON.stringify(config.classification)}
                       />
                     ) : null}
-                    {!isPreviewOpen ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsPreviewOpen(true)}
-                        className="mt-3 w-full shrink-0 gap-2 cursor-pointer"
-                      >
-                        <Eye className="size-4" />
-                        <span>Show Preview</span>
-                      </Button>
-                    ) : null}
                   </div>
 
                   {/* Right Column: Side-by-Side Interactive Live Preview */}
@@ -1104,19 +1093,37 @@ export function ConfigureStructureSheet({
             )}
           </div>
 
-          <SheetFooter className="m-0! shrink-0 border-t bg-muted/50 p-4 flex sm:flex-row sm:justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <FormSubmitButton
-              idleText="Save Configuration"
-              pendingText="Saving..."
-              disabled={loading || !config}
-            />
+          <SheetFooter className="m-0! shrink-0 border-t bg-muted/30 p-4 flex sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant={isPreviewOpen ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => setIsPreviewOpen((prev) => !prev)}
+                className="gap-2 text-xs h-9 cursor-pointer"
+              >
+                <Eye className="size-3.5" />
+                <span>{isPreviewOpen ? "Hide Preview" : "Show Document Preview"}</span>
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                className="h-9 text-xs"
+              >
+                Cancel
+              </Button>
+              <FormSubmitButton
+                idleText="Save Configuration"
+                pendingText="Saving..."
+                disabled={loading || !config}
+                className="h-9 text-xs"
+              />
+            </div>
           </SheetFooter>
         </form>
       </SheetContent>

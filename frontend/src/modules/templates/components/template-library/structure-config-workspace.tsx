@@ -1,12 +1,33 @@
 "use client";
 
-import { Braces, Code, Plus, Trash2, Lock, Sparkles, MoreHorizontal, Settings2, Table, FileText } from "lucide-react";
+import { useState, useMemo } from "react";
+import {
+  Braces,
+  Code,
+  Plus,
+  Trash2,
+  Lock,
+  Sparkles,
+  MoreHorizontal,
+  Settings2,
+  Table,
+  FileText,
+  PenTool,
+  Search,
+  Info,
+  RotateCcw,
+} from "lucide-react";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
-import type { LockedFieldsState, LockedLoopItem } from "@/modules/templates/types/template-classification";
+import type {
+  LockedFieldsState,
+  LockedLoopItem,
+} from "@/modules/templates/types/template-classification";
 import { Switch } from "@/shared/components/ui/switch";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Badge } from "@/shared/components/ui/badge";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
@@ -31,8 +52,17 @@ type StructureConfigWorkspaceProps = {
   setLoopPage: (loopName: string, page: number) => void;
   onVariableValueChange: (variableName: string, value: string) => void;
   onToggleVariableLock: (variableName: string, locked: boolean) => void;
-  onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
-  onLoopItemValueChange: (loopName: string, itemPath: number[], fieldName: string, value: string) => void;
+  onToggleLoopFieldLock: (
+    loopName: string,
+    fieldName: string,
+    locked: boolean,
+  ) => void;
+  onLoopItemValueChange: (
+    loopName: string,
+    itemPath: number[],
+    fieldName: string,
+    value: string,
+  ) => void;
   onAddItem: (loopName: string) => void;
   onAddChild: (loopName: string, itemPath: number[]) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
@@ -295,8 +325,11 @@ function GlobalVariablesTab({
                                   <RichTextEditor
                                     value={systemValue}
                                     onChange={(value) => onValueChange(variable.name, value)}
-                                    placeholder="Enter default value..."
-                                    variant={hasTable ? "default" : "inline"}
+                                    placeholder="Enter standard fixed content for this field..."
+                                    variant="default"
+                                    showToolbar="external"
+                                    fieldLabel={variable.label || toSafeHeaderCase(variable.name)}
+                                    className="min-h-[100px]"
                                   />
                                 </>
                               );
@@ -353,7 +386,10 @@ function LockedFieldColumns({
               value={val}
               onChange={(v) => onValueChange(field.name, v)}
               placeholder={placeholder ?? `Enter value for ${field.name}...`}
-              variant={hasTable ? "default" : "inline"}
+              variant="default"
+              showToolbar="external"
+              fieldLabel={toSafeHeaderCase(field.name)}
+              className="min-h-[90px]"
             />
           </Field>
         );
@@ -769,7 +805,11 @@ function LoopWorkspaceEditor({
                             onChange={(val) =>
                               onItemValueChange(loop.name, [safeIndex], field.name, val)
                             }
-                            placeholder={`Enter default ${field.label || field.name}...`}
+                            placeholder={`Enter fixed value for ${field.label || field.name}...`}
+                            variant="default"
+                            showToolbar="external"
+                            fieldLabel={field.label || toSafeHeaderCase(field.name)}
+                            className="min-h-[90px]"
                           />
                         ) : (
                           <input

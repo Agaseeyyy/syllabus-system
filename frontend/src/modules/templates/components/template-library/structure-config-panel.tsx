@@ -11,8 +11,12 @@ import type {
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { StructureConfigWorkspace } from "./structure-config-workspace";
 import { Button } from "@/shared/components/ui/button";
-import { Braces, Code, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Braces, Code, Table, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import {
+  ActiveEditorProvider,
+  WordRibbonToolbar,
+} from "@/shared/components/forms/active-editor-context";
 
 export type StructureConfigPanelState = {
   structure: TemplateStructure;
@@ -152,203 +156,214 @@ export function StructureConfigPanel({
   };
 
   return (
-    <div
-      className={cn(
-        "flex flex-col flex-1 border rounded-xl bg-card/30 overflow-hidden divide-y min-h-0",
-        className,
-      )}
-    >
-      <input
-        type="hidden"
-        name="structure"
-        value={JSON.stringify(structure)}
-      />
-      <input
-        type="hidden"
-        name="lockedFields"
-        value={JSON.stringify(lockedFields)}
-      />
-      <input
-        type="hidden"
-        name="defaultFields"
-        value={JSON.stringify(defaultFields)}
-      />
-
-      {/* Horizontal Top Navigation Tabs Wrapper */}
-      <div className="relative bg-muted/15 shrink-0 border-b w-full flex items-center group/tabs">
-        {/* Left Indicator Arrow */}
-        {showLeftArrow && (
-          <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-background via-background/95 to-transparent pr-4 pl-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              onClick={() => handleScrollClick("left")}
-              className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
-            >
-              <ChevronLeftIcon className="size-3.5" />
-            </Button>
-          </div>
+    <ActiveEditorProvider>
+      <div
+        className={cn(
+          "flex flex-col flex-1 border rounded-xl bg-card/30 overflow-hidden divide-y min-h-0",
+          className,
         )}
-
-        {/* ScrollArea tabs container */}
-        <ScrollArea
-          ref={scrollAreaRef}
-          className="w-full"
-          orientation="horizontal"
-        >
-          <div className="flex-1 flex items-center gap-2 px-4 py-2 select-none">
-            <Button
-              type="button"
-              variant={activeTab === "variables" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setActiveTab("variables")}
-              className="gap-2 shrink-0 select-none"
-            >
-              <Braces className="size-4" />
-              <span>Global Fields</span>
-              {variablesLockedCount > 0 && (
-                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
-                  {variablesLockedCount}
-                </span>
-              )}
-            </Button>
-
-            {(() => {
-              const deriveTableGroupLabel = (loops: typeof structure.loops): string => {
-                const sectionTitle = (loops[0]?.source as { sectionTitle?: string } | undefined)?.sectionTitle;
-                if (sectionTitle) return sectionTitle;
-                return loops[0]?.label || toHeaderCase(loops[0]?.name || "Table Section");
-              };
-
-              // sectionTitle carries the roman-numeral prefix the template intends
-              // ("III. COURSE OUTLINE AND TIMEFRAME"); a single-loop table never
-              // hits deriveTableGroupLabel (that only runs on a 2nd-loop merge),
-              // so the FIRST loop of every group must read sectionTitle itself.
-              const labelForLoop = (loop: NonNullable<typeof structure.loops>[number]): string => {
-                const sectionTitle = (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle;
-                if (sectionTitle) return sectionTitle;
-                return loop.label || toHeaderCase(loop.name || "Table Section");
-              };
-
-              const tabGroups: Array<{
-                key: string;
-                primaryName: string;
-                label: string;
-                loops: typeof structure.loops;
-                lockedCount: number;
-              }> = [];
-
-              const seenTables = new Map<string, number>();
-
-              for (const loop of structure.loops ?? []) {
-                const loopFields = loop.fields ?? [];
-                const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
-                if (tableBlockId && tableBlockId.startsWith("tbl_")) {
-                  const existingIdx = seenTables.get(tableBlockId);
-                  if (existingIdx !== undefined) {
-                    const group = tabGroups[existingIdx];
-                    group.loops.push(loop);
-                    group.lockedCount += loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                    group.label = deriveTableGroupLabel(group.loops);
-                    continue;
-                  }
-                  const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                  const label = labelForLoop(loop);
-                  seenTables.set(tableBlockId, tabGroups.length);
-                  tabGroups.push({
-                    key: loop.name,
-                    primaryName: loop.name,
-                    label,
-                    loops: [loop],
-                    lockedCount,
-                  });
-                } else {
-                  const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
-                  tabGroups.push({
-                    key: loop.name,
-                    primaryName: loop.name,
-                    label: labelForLoop(loop),
-                    loops: [loop],
-                    lockedCount,
-                  });
-                }
-              }
-
-              return tabGroups.map((group) => {
-                const isTabActive = group.loops.some((l) => l.name === activeTab);
-
-                return (
-                  <Button
-                    key={group.key}
-                    type="button"
-                    variant={isTabActive ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setActiveTab(group.primaryName)}
-                    className="gap-2 shrink-0 select-none"
-                  >
-                    <Code className="size-4" />
-                    <span>{group.label}</span>
-                    {group.lockedCount > 0 && (
-                      <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
-                        {group.lockedCount}
-                      </span>
-                    )}
-                  </Button>
-                );
-              });
-            })()}
-          </div>
-        </ScrollArea>
-
-        {/* Right Indicator Arrow */}
-        {showRightArrow && (
-          <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-l from-background via-background/95 to-transparent pl-4 pr-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              onClick={() => handleScrollClick("right")}
-              className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
-            >
-              <ChevronRightIcon className="size-3.5" />
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Active Tab Workspace Panel */}
-      <div className="flex-1 min-h-0 bg-background/50 flex flex-col">
-        <StructureConfigWorkspace
-          activeTab={activeTab}
-          structure={structure}
-          lockedFields={lockedFields}
-          previousLockedFields={previousLockedFields}
-          loopPages={loopPages}
-          setLoopPage={setLoopPage}
-          onVariableValueChange={handleFieldValueChange}
-          onToggleVariableLock={toggleVariableLock}
-          onToggleLoopFieldLock={toggleLoopFieldLock}
-          onLoopItemValueChange={handleLoopItemValueChange}
-          onAddItem={addLoopItem}
-          onAddChild={addLoopChild}
-          onRemoveItem={removeLoopItem}
-          onToggleVariableAiEnabled={toggleVariableAiEnabled}
-          onVariableAiPromptHintChange={updateVariableAiPromptHint}
-          onToggleLoopAiEnabled={toggleLoopAiEnabled}
-          onLoopAiPromptHintChange={updateLoopAiPromptHint}
-          onReclassifyVariableToLoop={onReclassifyVariableToLoop}
-          onReclassifyVariableToStatic={onReclassifyVariableToStatic}
-          onReclassifyVariableToRemove={onReclassifyVariableToRemove}
-          onSpotClassifyVariable={onSpotClassifyVariable}
-          onReclassifyLoopToField={onReclassifyLoopToField}
-          onReclassifyLoopToStatic={onReclassifyLoopToStatic}
-          onReclassifyLoopToRemove={onReclassifyLoopToRemove}
-          onEditLoop={onEditLoop}
-          onSpotClassifyLoop={onSpotClassifyLoop}
-          spotClassifyingBlockId={spotClassifyingBlockId}
+      >
+        <input
+          type="hidden"
+          name="structure"
+          value={JSON.stringify(structure)}
         />
+        <input
+          type="hidden"
+          name="lockedFields"
+          value={JSON.stringify(lockedFields)}
+        />
+        <input
+          type="hidden"
+          name="defaultFields"
+          value={JSON.stringify(defaultFields)}
+        />
+
+        {/* Horizontal Top Navigation Tabs Wrapper */}
+        <div className="relative bg-muted/15 shrink-0 border-b w-full flex items-center group/tabs">
+          {/* Left Indicator Arrow */}
+          {showLeftArrow && (
+            <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-background via-background/95 to-transparent pr-4 pl-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                onClick={() => handleScrollClick("left")}
+                className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
+              >
+                <ChevronLeftIcon className="size-3.5" />
+              </Button>
+            </div>
+          )}
+
+          {/* ScrollArea tabs container */}
+          <ScrollArea
+            ref={scrollAreaRef}
+            className="w-full"
+            orientation="horizontal"
+          >
+            <div className="flex-1 flex items-center gap-2 px-4 py-2 select-none">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setActiveTab("variables")}
+                className={cn(
+                  "gap-2 shrink-0 select-none rounded-lg px-3 py-1.5 text-xs md:text-sm font-medium transition-all",
+                  activeTab === "variables"
+                    ? "bg-background text-foreground shadow-xs font-semibold border border-border"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                )}
+              >
+                <Braces className={cn("size-4", activeTab === "variables" ? "text-primary" : "text-muted-foreground")} />
+                <span>Global Fields</span>
+                {variablesLockedCount > 0 && (
+                  <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                    {variablesLockedCount}
+                  </span>
+                )}
+              </Button>
+
+              {(() => {
+                const deriveTableGroupLabel = (loops: typeof structure.loops): string => {
+                  const sectionTitle = (loops[0]?.source as { sectionTitle?: string } | undefined)?.sectionTitle;
+                  if (sectionTitle) return sectionTitle;
+                  return loops[0]?.label || toHeaderCase(loops[0]?.name || "Table Section");
+                };
+
+                const labelForLoop = (loop: NonNullable<typeof structure.loops>[number]): string => {
+                  const sectionTitle = (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle;
+                  if (sectionTitle) return sectionTitle;
+                  return loop.label || toHeaderCase(loop.name || "Table Section");
+                };
+
+                const tabGroups: Array<{
+                  key: string;
+                  primaryName: string;
+                  label: string;
+                  loops: typeof structure.loops;
+                  lockedCount: number;
+                }> = [];
+
+                const seenTables = new Map<string, number>();
+
+                for (const loop of structure.loops ?? []) {
+                  const loopFields = loop.fields ?? [];
+                  const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+                  if (tableBlockId && tableBlockId.startsWith("tbl_")) {
+                    const existingIdx = seenTables.get(tableBlockId);
+                    if (existingIdx !== undefined) {
+                      const group = tabGroups[existingIdx];
+                      group.loops.push(loop);
+                      group.lockedCount += loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                      group.label = deriveTableGroupLabel(group.loops);
+                      continue;
+                    }
+                    const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                    const label = labelForLoop(loop);
+                    seenTables.set(tableBlockId, tabGroups.length);
+                    tabGroups.push({
+                      key: loop.name,
+                      primaryName: loop.name,
+                      label,
+                      loops: [loop],
+                      lockedCount,
+                    });
+                  } else {
+                    const lockedCount = loopFields.filter((f) => f.locked && !f.name.startsWith("show_")).length;
+                    tabGroups.push({
+                      key: loop.name,
+                      primaryName: loop.name,
+                      label: labelForLoop(loop),
+                      loops: [loop],
+                      lockedCount,
+                    });
+                  }
+                }
+
+                return tabGroups.map((group) => {
+                  const isTabActive = group.loops.some((l) => l.name === activeTab);
+
+                  return (
+                    <Button
+                      key={group.key}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveTab(group.primaryName)}
+                      className={cn(
+                        "gap-2 shrink-0 select-none rounded-lg px-3 py-1.5 text-xs md:text-sm font-medium transition-all",
+                        isTabActive
+                          ? "bg-background text-foreground shadow-xs font-semibold border border-border"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                      )}
+                    >
+                      <Table className={cn("size-4", isTabActive ? "text-primary" : "text-muted-foreground")} />
+                      <span>{group.label}</span>
+                      {group.lockedCount > 0 && (
+                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                          {group.lockedCount}
+                        </span>
+                      )}
+                    </Button>
+                  );
+                });
+              })()}
+            </div>
+          </ScrollArea>
+
+          {/* Right Indicator Arrow */}
+          {showRightArrow && (
+            <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-l from-background via-background/95 to-transparent pl-4 pr-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                onClick={() => handleScrollClick("right")}
+                className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
+              >
+                <ChevronRightIcon className="size-3.5" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Global Word-Style Formatting Ribbon */}
+        <WordRibbonToolbar />
+
+        {/* Active Tab Workspace Panel */}
+        <div className="flex-1 min-h-0 bg-background/50 flex flex-col">
+          <StructureConfigWorkspace
+            activeTab={activeTab}
+            structure={structure}
+            lockedFields={lockedFields}
+            previousLockedFields={previousLockedFields}
+            loopPages={loopPages}
+            setLoopPage={setLoopPage}
+            onVariableValueChange={handleFieldValueChange}
+            onToggleVariableLock={toggleVariableLock}
+            onToggleLoopFieldLock={toggleLoopFieldLock}
+            onLoopItemValueChange={handleLoopItemValueChange}
+            onAddItem={addLoopItem}
+            onAddChild={addLoopChild}
+            onRemoveItem={removeLoopItem}
+            onToggleVariableAiEnabled={toggleVariableAiEnabled}
+            onVariableAiPromptHintChange={updateVariableAiPromptHint}
+            onToggleLoopAiEnabled={toggleLoopAiEnabled}
+            onLoopAiPromptHintChange={updateLoopAiPromptHint}
+            onReclassifyVariableToLoop={onReclassifyVariableToLoop}
+            onReclassifyVariableToStatic={onReclassifyVariableToStatic}
+            onReclassifyVariableToRemove={onReclassifyVariableToRemove}
+            onSpotClassifyVariable={onSpotClassifyVariable}
+            onReclassifyLoopToField={onReclassifyLoopToField}
+            onReclassifyLoopToStatic={onReclassifyLoopToStatic}
+            onReclassifyLoopToRemove={onReclassifyLoopToRemove}
+            onEditLoop={onEditLoop}
+            onSpotClassifyLoop={onSpotClassifyLoop}
+            spotClassifyingBlockId={spotClassifyingBlockId}
+          />
+        </div>
       </div>
-    </div>
+    </ActiveEditorProvider>
   );
 }
