@@ -2,17 +2,23 @@ const { getEditableContentFields } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
 
 
+function cleanPoText(po) {
+  const rawText =
+    typeof po === "string"
+      ? po.trim()
+      : String(po?.text ?? po?.description ?? po?.label ?? "").trim();
+  return rawText.replace(/^PO\s*\d+\s*:\s*/i, "").trim();
+}
+
 function formatProgramOutcomesMultiline(selectedProgramOutcomes) {
   if (!Array.isArray(selectedProgramOutcomes) || selectedProgramOutcomes.length === 0) {
     return "";
   }
   return selectedProgramOutcomes
     .map((po, index) => {
-      if (typeof po === "string") return `PO${index + 1}: ${po.trim()}`;
-      if (!po || typeof po !== "object") return "";
-      const text = po.text ?? po.description ?? po.label ?? "";
+      const text = cleanPoText(po);
       if (!text) return "";
-      return `PO${index + 1}: ${text.trim()}`;
+      return `PO${index + 1}: ${text}`;
     })
     .filter(Boolean)
     .join("\n");
@@ -24,18 +30,16 @@ function formatProgramOutcomesHtml(selectedProgramOutcomes) {
   }
   return selectedProgramOutcomes
     .map((po, index) => {
-      if (typeof po === "string") return `<p>PO${index + 1}: ${po.trim()}</p>`;
-      if (!po || typeof po !== "object") return "";
-      const text = po.text ?? po.description ?? po.label ?? "";
+      const text = cleanPoText(po);
       if (!text) return "";
-      return `<p><strong>PO${index + 1}:</strong> ${text.trim()}</p>`;
+      return `<p><strong>PO${index + 1}:</strong> ${text}</p>`;
     })
     .filter(Boolean)
     .join("");
 }
 
 function poAnchorText(po, index) {
-  const text = typeof po === "string" ? po.trim() : String(po?.text ?? po?.description ?? po?.label ?? "").trim();
+  const text = cleanPoText(po);
   const code = `PO${index + 1}`;
   return text ? `${code}: ${text}` : code;
 }
@@ -64,15 +68,15 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
     for (const name of fieldNames) row[name] = "";
     row[anchorField.name] = poAnchorText(po, index);
 
-    // Preserve non-anchor field values from existing row matching this PO if present
+    // Preserve non-anchor field values (e.g. program_indicator) from existing row matching this position or PO
     const existingMatch = Array.isArray(existingRows)
-      ? existingRows.find((r) => {
+      ? (existingRows[index] ?? existingRows.find((r) => {
           if (!r || typeof r !== "object") return false;
           const text = String(r[anchorField.name] || "");
           const poText = typeof po === "string" ? po : po?.text || "";
           const poId = typeof po === "object" ? po?.id : `PO${index + 1}`;
           return (poId && text.includes(poId)) || (poText && poText.length > 5 && text.toLowerCase().includes(poText.slice(0, 20).toLowerCase()));
-        })
+        }))
       : null;
 
     if (existingMatch) {

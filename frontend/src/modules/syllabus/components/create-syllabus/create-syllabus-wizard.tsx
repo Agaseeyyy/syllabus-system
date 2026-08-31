@@ -68,9 +68,12 @@ export function CreateSyllabusWizard({
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
   const selectedTemplate = templates.find((t) => t.id === template);
   const availableOutcomes = selectedTemplate?.programOutcomes ?? [];
-  const selectedProgramOutcomes = availableOutcomes.filter((outcome) =>
-    selectedOutcomeIds.includes(outcome.id),
-  );
+  const selectedProgramOutcomes = availableOutcomes
+    .filter((outcome) => selectedOutcomeIds.includes(outcome.id))
+    .map((outcome, index) => ({
+      id: `PO${index + 1}`,
+      text: outcome.text.replace(/^PO\s*\d+\s*:\s*/i, "").trim(),
+    }));
   const sortedTemplates = [...templates].sort((a, b) => {
     if (a.status === "active" && b.status !== "active") return -1;
     if (b.status === "active" && a.status !== "active") return 1;

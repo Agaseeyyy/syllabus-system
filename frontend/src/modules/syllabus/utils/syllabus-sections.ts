@@ -228,10 +228,15 @@ export function getEditableSections(
 
   const loopSections =
     structure.loops?.flatMap((loop) => {
-      const fields = getEditableLoopFields(loop);
-      if (fields.length === 0) return [];
+      const allFields =
+        loop.fields?.filter(
+          (field) => !isTemplateControlField(field.name),
+        ) ?? [];
+      if (allFields.length === 0) return [];
+      const hasEditableField = allFields.some((field) => !field.locked);
+      if (!hasEditableField) return [];
 
-      const fieldNames = fields.map((field) => field.name);
+      const fieldNames = allFields.map((field) => field.name);
       // WHY: creation-aware anchoring so matrix matches selected POs
       const isAnchored = isAnchorBasedLoop(loop as unknown as TemplateLoop);
       const rowSpan = (loop.source as { rowSpan?: number } | undefined)?.rowSpan;
@@ -241,7 +246,7 @@ export function getEditableSections(
           id: loop.name,
           label: loop.label || toSafeHeaderCase(loop.name),
           kind: "loop" as const,
-          fields,
+          fields: allFields,
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],

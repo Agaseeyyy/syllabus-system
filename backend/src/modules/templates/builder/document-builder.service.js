@@ -683,41 +683,32 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
   }
 
   // 2. Table Loops Population
-  // Loops can share one table (split CAM halves). Row removal must use the
-  // table-wide end so the first half doesn't delete the second half's rows.
-  const tableRowBudget = new Map();
+  // Group table loops by tableIndex so split matrix tables (PO + CO) are processed sequentially in-place
+  const tableLoopsByIndex = new Map();
   for (const loop of tableLoops) {
-    const end = loop.startRowIndex + loop.rows.length;
-    tableRowBudget.set(loop.tableIndex, Math.max(tableRowBudget.get(loop.tableIndex) ?? 0, end));
+    if (!tableLoopsByIndex.has(loop.tableIndex)) {
+      tableLoopsByIndex.set(loop.tableIndex, []);
+    }
+    tableLoopsByIndex.get(loop.tableIndex).push(loop);
   }
-  for (const loop of tableLoops) {
-    loop.tableExcessStart = tableRowBudget.get(loop.tableIndex) ?? loop.startRowIndex + loop.rows.length;
-  }
-  for (const loop of tableLoops) {
-    const { tableIndex, startRowIndex = 0, rows = [], protectedColIndices = [], labelRegions = [] } = loop;
-    const protectedColsJson = JSON.stringify(protectedColIndices);
-    const labelRegionsJson = JSON.stringify(labelRegions);
+
+  for (const [tblIdx, loopsOnTable] of tableLoopsByIndex.entries()) {
+    loopsOnTable.sort((a, b) => (a.startRowIndex || 0) - (b.startRowIndex || 0));
+    const segmentsJson = JSON.stringify(
+      loopsOnTable.map((l) => ({
+        origStart: l.startRowIndex,
+        origSpan: l.rowSpan || 0,
+        rows: l.rows,
+        protectedCols: l.protectedColIndices || [],
+        labelRegions: l.labelRegions || [],
+      })),
+    );
+
     lines.push(`
 (function() {
-  var tbl = findTableByIndex(oDocument, ${tableIndex});
+  var tbl = findTableByIndex(oDocument, ${tblIdx});
   if (!tbl) return;
 
-  var currentRows = tbl.GetRowsCount();
-  var rowPayloads = ${JSON.stringify(rows)};
-  // Protected columns that should NOT be overwritten (e.g. label/header columns in CAM)
-  var protectedCols = ${protectedColsJson};
-  // Vertical label regions from template geometry: {col,rowStart,rowEnd,text}
-  var labelRegions = ${labelRegionsJson};
-
-  function isMergedContinuation(r, c) {
-    for (var i = 0; i < labelRegions.length; i++) {
-      var g = labelRegions[i];
-      if (c === g.col && r > g.rowStart && r <= g.rowEnd) return true;
-    }
-    return false;
-  }
-
-  // Verified API: ApiTableCell.RemoveRow() removes the row containing the cell.
   function removeRowAt(r) {
     var row = tbl.GetRow(r);
     if (!row) return;
@@ -726,60 +717,71 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     try { cell.RemoveRow(); } catch (e) {}
   }
 
-  if (rowPayloads.length === 0) {
-    for (var r = currentRows - 1; r >= ${startRowIndex}; r--) {
-      removeRowAt(r);
-    }
-    return;
-  }
+  var segments = ${segmentsJson};
+  var writeCursor = segments.length > 0 ? segments[0].origStart : 0;
 
-  // Trim surplus template data rows from the tail (payloads are written in
-  // place first so native vertical merges survive untouched).
-  // Table-wide row budget: loops sharing one table (split CAM halves) must not
-  // delete each other's rows, so excess removal starts after the LAST loop's range.
-  var excessStart = ${loop.tableExcessStart ?? `${startRowIndex} + rowPayloads.length`};
-  for (var r = currentRows - 1; r >= excessStart; r--) {
-    removeRowAt(r);
-  }
+  for (var s = 0; s < segments.length; s++) {
+    var seg = segments[s];
+    var rowPayloads = seg.rows || [];
+    var protectedCols = seg.protectedCols || [];
+    var labelRegions = seg.labelRegions || [];
 
-  var protoRow = tbl.GetRow(${startRowIndex});
-
-  for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
-    var rowInfo = rowPayloads[rIdx];
-    var absRow = ${startRowIndex} + rIdx;
-    var targetRow = tbl.GetRow(absRow);
-    if (!targetRow) {
-      // Overflow payloads append at the end, copying the prototype row's format.
-      // Anchor on protoRow (NOT the last table row): the last row may be a
-      // centered banner/summary row whose alignment would bleed into payload rows.
-      var anchorCell = protoRow && protoRow.GetCell ? protoRow.GetCell(0) : undefined;
-      if (!anchorCell) {
-        var lastIdx = tbl.GetRowsCount() - 1;
-        var lastRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
-        anchorCell = lastRow ? lastRow.GetCell(0) : undefined;
+    function isMergedContinuation(r, c) {
+      for (var i = 0; i < labelRegions.length; i++) {
+        var g = labelRegions[i];
+        if (c === g.col && r > g.rowStart && r <= g.rowEnd) return true;
       }
-      targetRow = tbl.AddRow(anchorCell, false);
-      if (!targetRow) break;
+      return false;
     }
 
-    if (rowInfo && rowInfo.cells) {
-      for (var c = 0; c < rowInfo.cells.length; c++) {
-        var cellData = rowInfo.cells[c];
-        // Skip protected columns (e.g. Col 0 = "Program Outcomes", Col 2 = "Program Indicators" in CAM)
-        var isProtected = false;
-        for (var pc = 0; pc < protectedCols.length; pc++) {
-          if (protectedCols[pc] === cellData.colIdx) { isProtected = true; break; }
+    var protoRow = tbl.GetRow(writeCursor);
+    var startForThisSeg = writeCursor;
+    var origSpan = seg.origSpan > 0 ? seg.origSpan : rowPayloads.length;
+
+    // 1. Write payload rows in-place into [startForThisSeg, startForThisSeg + rowPayloads.length)
+    for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
+      var rowInfo = rowPayloads[rIdx];
+      var absRow = startForThisSeg + rIdx;
+      var targetRow = tbl.GetRow(absRow);
+      if (!targetRow) {
+        var anchorCell = protoRow && protoRow.GetCell ? protoRow.GetCell(0) : undefined;
+        if (!anchorCell) {
+          var lastIdx = tbl.GetRowsCount() - 1;
+          var lastRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
+          anchorCell = lastRow ? lastRow.GetCell(0) : undefined;
         }
-        if (isProtected) continue;
-        // Never write into a vertically merged continuation cell: content would
-        // be appended into the master cell above it.
-        if (isMergedContinuation(absRow, cellData.colIdx)) continue;
-        var cell = targetRow.GetCell(cellData.colIdx);
-        if (cell && cellData.paragraphs) {
-          setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)}, { forceLeftAlignment: true });
+        targetRow = tbl.AddRow(anchorCell, false);
+        if (!targetRow) break;
+      }
+
+      if (rowInfo && rowInfo.cells) {
+        for (var c = 0; c < rowInfo.cells.length; c++) {
+          var cellData = rowInfo.cells[c];
+          var isProtected = false;
+          for (var pc = 0; pc < protectedCols.length; pc++) {
+            if (protectedCols[pc] === cellData.colIdx) { isProtected = true; break; }
+          }
+          if (isProtected) continue;
+          if (isMergedContinuation(absRow, cellData.colIdx)) continue;
+          var cell = targetRow.GetCell(cellData.colIdx);
+          if (cell && cellData.paragraphs) {
+            setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)}, { forceLeftAlignment: true });
+          }
         }
       }
     }
+
+    // 2. If payload has fewer rows than original template span, delete the excess rows in this segment!
+    if (origSpan > rowPayloads.length) {
+      var excessCount = origSpan - rowPayloads.length;
+      var delStart = startForThisSeg + rowPayloads.length;
+      for (var d = 0; d < excessCount; d++) {
+        removeRowAt(delStart);
+      }
+    }
+
+    // 3. Advance writeCursor for the next segment
+    writeCursor = startForThisSeg + rowPayloads.length;
   }
 })();
 `);
@@ -1194,6 +1196,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       tableLoops.push({
         tableIndex,
         startRowIndex,
+        rowSpan: Number(loop.source?.rowSpan) || 0,
         rows: formattedRows,
         removable: Boolean(loop.removable),
         // 4-col label/data matrices (exactly two fields on cols 1 & 3) must protect

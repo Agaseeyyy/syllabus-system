@@ -191,9 +191,19 @@ async function createDraft(data, options = {}) {
   const selectedOrder = (parsedData.data.selectedProgramOutcomes ?? [])
     .map((po) => (typeof po === "string" ? po : po?.id))
     .filter(Boolean);
-  const resolvedPOs = selectedIds.size > 0
+  const rawResolvedPOs = selectedIds.size > 0
     ? selectedOrder.map((id) => availableMap.get(id)).filter(Boolean)
     : parsedData.data.selectedProgramOutcomes ?? [];
+
+  const resolvedPOs = rawResolvedPOs.map((po, index) => {
+    const rawText =
+      typeof po === "string" ? po : String(po?.text ?? po?.description ?? po?.label ?? "");
+    const cleanText = rawText.replace(/^PO\s*\d+\s*:\s*/i, "").trim();
+    return {
+      id: `PO${index + 1}`,
+      text: cleanText,
+    };
+  });
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     buildContent,
@@ -295,6 +305,13 @@ async function updateDraft(id, data, options = {}) {
   }
 
   if (parsedData.data.contents) {
+    if (existing.selectedProgramOutcomes) {
+      parsedData.data.contents = prefillSelectedProgramOutcomesInContents(
+        parsedData.data.contents,
+        existing.template.structure,
+        existing.selectedProgramOutcomes,
+      );
+    }
     parsedData.data.contents = normalizeCurriculumPoCoContents(
       parsedData.data.contents,
       existing.template.structure,
@@ -425,6 +442,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
       creatorId: true,
       instructors: { select: { id: true } },
       templateId: true,
+      selectedProgramOutcomes: true,
       template: {
         select: {
           structure: true,
@@ -443,8 +461,17 @@ async function generateSyllabusPdfPreview(id, contents, user) {
     throw new AppError("Not authorized to view this syllabus", 403);
   }
 
-  const effectiveContents = fillEmptyWithPlaceholders(
-    contents,
+  let effectiveContents = contents;
+  if (syllabus.selectedProgramOutcomes) {
+    effectiveContents = prefillSelectedProgramOutcomesInContents(
+      effectiveContents,
+      syllabus.template.structure,
+      syllabus.selectedProgramOutcomes,
+    );
+  }
+
+  effectiveContents = fillEmptyWithPlaceholders(
+    effectiveContents,
     syllabus.template.structure,
   );
 
