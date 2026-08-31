@@ -41,6 +41,9 @@ Rules:
   - same "protectedColIndices" for every group loop of that table
   Group boundaries must come from the document's own label text, never from assumed
   row counts.
+- FORM TABLES (e.g. Course Information): For form-like tables containing course metadata (Course Code, Course Title, Prerequisite, Credit Units, Semester, Academic Year, etc.), emit a separate variable for every data/value cell in the table. Set "source": {"blockId": "<tableBlockId>", "rowIndex": <row>, "cellIndex": <valueCol>}. Never turn non-repeating form tables into loops.
+- SIGNATURES & SIGN-OFF BLOCKS: If the document ends with a signature table or sign-off paragraphs (e.g. "Prepared By", "Reviewed By", "Approved By", "Dean", "Department Chair"), emit a variable for each sign-off field. For signature tables, set "source": {"blockId": "<tableBlockId>", "rowIndex": <dataRow>, "cellIndex": <colIndex>, "sectionTitle": "Signatures"}. For signature paragraphs, set "source": {"blockId": "<paragraphBlockId>", "sectionTitle": "Signatures"}.
+- MULTI-PARAGRAPH CONTENT SECTIONS: For any major section consisting of text paragraphs or bulleted/numbered lists (such as Suggested Additional References, Continuous Quality Improvement Measures, Course Resources, Classroom Policies, Grading Policies, etc.), emit a variable with "source": {"blockId": "<firstParagraphBlockId>", "endBlockId": "<lastParagraphBlockIdInThisSection>"} spanning the entire section body up to the next heading or table.
 - Standard structured syllabus tables — such as Teaching-Learning Matrix, Course Outline/Timeframe, Course Requirements, and Grading System (Criteria, Percentage, Grade Source) — MUST be emitted as LOOPS in the "loops" array with their prototype data rows.
 - REPLACEABLE REGIONS: When a section contains complex custom scoring rubrics (e.g. detailed analytic rubrics with 4-level performance descriptor grids, thesis defense criteria) that instructors rewrite per course as freeform tables, group them into "replaceableRegions":
   {"variableName": "snake_case_name_derived_from_heading",
@@ -50,7 +53,6 @@ Rules:
    "paragraphBlockIds": [<paragraph blockIds between heading and next section, if any>],
    "reason": "<why instance-specific>"}
   The region becomes one editable rich text field. Do not group standard single Grading System tables or Course Requirements tables into replaceableRegions.
-- Ensure these sections become variables (not static): Suggested Additional References, Continuous Quality Improvement Measures, Course Resources, Classroom Policies, and any other major Roman-numeral sections that contain paragraph lists without tables. They must have blockId/endBlockId.
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 - Do not invent fields that are not supported by the document map.
 - Do not duplicate the same field as both a standalone variable and a loop field unless the document truly contains both separately.
@@ -65,10 +67,10 @@ Return JSON only matching the schema shown in the system prompt.
 
 Important:
 1. Use the provided blockId/tableBlockId/rowIndex/cellIndex values exactly.
-2. Use names derived from the document text, not from a fixed backend schema.
-3. For tables, include all meaningful data columns. If a table has subheader rows, account for the visible subheaders in field names.
-4. For multi-paragraph sections (lists, references, policies), provide both "blockId" (first paragraph) and "endBlockId" (last paragraph in section).
-5. Preserve static formatted institutional text as-is unless it is clearly a replaceable value.`;
+2. For form tables (Course Info), emit a variable for each value cell with {blockId, rowIndex, cellIndex}.
+3. For multi-paragraph sections (lists, references, policies), provide both "blockId" (first paragraph) and "endBlockId" (last paragraph in section).
+4. For trailing signature tables/paragraphs, emit variables under sectionTitle "Signatures".
+5. For repeating data tables, emit loops. For multi-group matrix tables, emit one loop per group with rowSpan and templateRowIndex.`;
 }
 
 function compactForPrompt(semanticStructure) {
@@ -94,22 +96,30 @@ function compactForPrompt(semanticStructure) {
           if (Array.isArray(section.headerTexts) && section.headerTexts.length > 0) {
             compacted.headerTexts = section.headerTexts;
           }
-          // Include cellPreview for LLM to see structure, and fullRows sample to detect vMerge
-          if (Array.isArray(section.cellPreview) && section.cellPreview.length > 0) {
-            compacted.cellPreview = section.cellPreview;
-          }
           if (Array.isArray(section.fullRows) && section.fullRows.length > 0) {
-            // Provide truncated fullRows (first 2 and row 12 if exists to show vMerge restart)
-            const sampleRows = [];
-            for (let i = 0; i < Math.min(2, section.fullRows.length); i++) sampleRows.push(section.fullRows[i].map(c => String(c).slice(0,80)));
-            if (section.fullRows.length > 12) sampleRows.push(section.fullRows[12].map(c => String(c).slice(0,80)));
-            compacted.fullRowsSample = sampleRows;
-            compacted.fullRowsLength = section.fullRows.length;
+            // For form tables (<= 15 rows) or signature tables, provide all rows truncated so LLM sees all cells
+            if (section.fullRows.length <= 15) {
+              compacted.rowsData = section.fullRows.map((r) =>
+                r.map((c) => {
+                  const s = String(c ?? "").trim();
+                  return s.length > 60 ? `${s.slice(0, 60)}...` : s;
+                })
+              );
+            } else {
+              // For large repeating tables, provide sample rows + restart row
+              const sampleRows = [];
+              for (let i = 0; i < Math.min(3, section.fullRows.length); i++) {
+                sampleRows.push(section.fullRows[i].map((c) => String(c ?? "").slice(0, 60)));
+              }
+              if (section.fullRows.length > 12) {
+                sampleRows.push(section.fullRows[12].map((c) => String(c ?? "").slice(0, 60)));
+              }
+              compacted.fullRowsSample = sampleRows;
+            }
           }
-          // Hint about vMerge if col0 has empty strings after row0 (indicating vertical merge)
           if (section.fullRows && section.fullRows.length > 2) {
-            const col0HasEmpty = section.fullRows.slice(1, Math.min(5, section.fullRows.length)).some(r => !String(r[0]||"").trim());
-            if (col0HasEmpty) compacted.vMergeHint = "Column 0 appears vertically merged (empty cells after row 0 indicate spanned header). Data likely in adjacent column.";
+            const col0HasEmpty = section.fullRows.slice(1, Math.min(5, section.fullRows.length)).some((r) => !String(r[0] || "").trim());
+            if (col0HasEmpty) compacted.vMergeHint = "Column 0 appears vertically merged. Data in adjacent columns.";
           }
         }
 
