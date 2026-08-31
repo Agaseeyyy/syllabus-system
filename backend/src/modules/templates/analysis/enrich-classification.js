@@ -203,7 +203,6 @@ function enrichClassification(result, semanticStructure) {
   validateLoopFieldCells(result, semanticStructure);
   splitOutcomeMatrixHalves(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);
-  classifyAssessmentRubricRegion(result, semanticStructure);
   attachCanonicalSectionTitles(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
@@ -1068,73 +1067,7 @@ function applyReplaceableRegions(result) {
 /**
  * Heuristic fallback used only when the LLM produced no replaceableRegions:
  * detects a "Course Assessment Measures"-style heading via text patterns.
- */
-function classifyAssessmentRubricRegion(result, semanticStructure) {
-  if (result._llmRegionsApplied) return;
-  const sections = semanticStructure?.sections ?? [];
-  let startIdx = -1;
-  let endIdx = sections.length;
-  for (let i = 0; i < sections.length; i += 1) {
-    const s = sections[i];
-    if (s?.type !== "paragraph") continue;
-    const text = String(s.fullText ?? s.text ?? "");
-    if (startIdx < 0) {
-      if (/assessment\s+measures/i.test(text)) startIdx = i;
-      continue;
-    }
-    if (/continuous\s+quality\s+improvement/i.test(text)) {
-      endIdx = i;
-      break;
-    }
-  }
-  if (startIdx < 0) return;
 
-  const regionSections = sections.slice(startIdx + 1, endIdx);
-  const regionTables = regionSections.filter((s) => s.type === "table");
-  const regionParas = regionSections.filter((s) => s.type === "paragraph");
-  if (regionTables.length === 0 && regionParas.length === 0) return;
-
-  // Course-specific rubric tables are removed from generated documents
-  result.removeBlocks = result.removeBlocks || [];
-  for (const t of regionTables) {
-    if (!result.removeBlocks.includes(t.blockId)) result.removeBlocks.push(t.blockId);
-  }
-
-  // Paragraphs already claimed by other variables/loops stay untouched
-  const usedBlockIds = new Set();
-  for (const v of result.variables ?? []) {
-    if (v.source?.blockId) usedBlockIds.add(v.source.blockId);
-    if (v.source?.endBlockId) usedBlockIds.add(v.source.endBlockId);
-  }
-  const replacedParagraphs = regionParas
-    .filter((p) => !usedBlockIds.has(p.blockId))
-    .map((p) => p.blockId);
-
-  // Anchor = the heading paragraph itself; builder inserts content after it
-  const variable = {
-    name: "course_assessment_measures",
-    label: "Course Assessment Measures",
-    locked: false,
-    binding: "user_input",
-    richText: true,
-    aiConfig: {
-      enabled: true,
-      promptHint: "Draft this section's content as HTML. Include any rubric/assessment tables as <table> elements aligned with the course's assessment tasks and grading system.",
-    },
-    source: {
-      blockId: sections[startIdx].blockId,
-      endBlockId: regionParas.at(-1)?.blockId ?? sections[startIdx].blockId,
-      regionTables: regionTables.map((t) => t.blockId),
-      replacedParagraphs,
-      sectionTitle: "Assessment & Rubrics",
-    },
-  };
-  const existingIdx = (result.variables ?? []).findIndex(
-    (v) => v.name === variable.name,
-  );
-  if (existingIdx >= 0) result.variables[existingIdx] = variable;
-  else (result.variables = result.variables ?? []).push(variable);
-}
 
 /**
  * LLM field cellIndexes occasionally exceed the table's real column count
@@ -1214,13 +1147,11 @@ function splitOutcomeMatrixHalves(result, semanticStructure) {
     if (loop.source?.rowSpan) continue; // already split
 
     const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
-    if (!table || !Array.isArray(table.fullRows)) continue;
-
     let coStart = -1;
     for (let r = 1; r < table.fullRows.length; r += 1) {
-      const c0 = String(table.fullRows[r]?.[0] ?? "");
-      const c2 = String(table.fullRows[r]?.[2] ?? "");
-      if (/course\s+outcome/i.test(c0) || /course\s+indicator/i.test(c2)) {
+      const c0 = String(table.fullRows[r]?.[0] ?? "").trim();
+      const c2 = String(table.fullRows[r]?.[2] ?? "").trim();
+      if (c0.length > 0 || c2.length > 0) {
         coStart = r;
         break;
       }
@@ -1231,15 +1162,19 @@ function splitOutcomeMatrixHalves(result, semanticStructure) {
     loop.source.rowSpan = coStart;
     loop.source.outcomePrefix = "PO";
     loop.source.indicatorPrefix = "PI";
-    loop.label = "Program Outcomes & Indicators (PO/PI)";
+    loop.label = loop.label || "Program Outcomes & Indicators (PO/PI)";
     loop.fields = (loop.fields ?? []).map((f, i) => ({
       ...f,
-      label: i === 0 ? "Program Outcome (PO)" : "Program Indicator (PI)",
+      label: f.label || (i === 0 ? "Program Outcome (PO)" : "Program Indicator (PI)"),
     }));
+
+    const nextC0 = String(table.fullRows[coStart]?.[0] ?? "").trim();
+    const nextC2 = String(table.fullRows[coStart]?.[2] ?? "").trim();
+    const nextLabel = nextC0 || nextC2 || "Course Outcomes & Indicators (CO/CI)";
 
     loops.splice(li + 1, 0, {
       name: "course_alignment_matrix",
-      label: "Course Outcomes & Indicators (CO/CI)",
+      label: nextLabel.length > 40 ? "Course Outcomes & Indicators (CO/CI)" : toTitleCaseLabel(nextLabel),
       binding: "user_input",
       source: {
         tableBlockId: loop.source.tableBlockId,
@@ -1362,66 +1297,35 @@ function addSignatureVariables(result, semanticStructure) {
   const tableSections = semanticStructure.sections.filter(s => s.type === 'table');
   if (tableSections.length === 0) return;
 
-  // Find candidate signature table: prefer last table with 2-4 cols and 1-3 rows at document end
+  // Find candidate signature table: last table with 2-4 cols and 1-3 rows at document end
   let sigTable = null;
-  // Check from last to first for signature-like text or position near end
   for (let i = tableSections.length - 1; i >= 0; i--) {
     const t = tableSections[i];
-    const flat = ((t.fullRows || t.rows || []).flat().join(' ') + ' ' + (t.headerTexts || []).join(' ')).toLowerCase();
-    if (/prepared|reviewed|approved|signature|chair|dean|program/.test(flat)) {
-      sigTable = t;
-      break;
-    }
-    // Fallback: last table with 1 row 3 cols or 2 rows 3 cols near end is likely signatures
-    if (i === tableSections.length - 1 && t.cols >= 2 && t.cols <= 4 && (t.rows === 1 || t.rows === 2 || t.rows === 3)) {
-      // Heuristic: if last table and not already a loop, treat as signature
+    if (t.cols >= 2 && t.cols <= 4 && t.rows >= 1 && t.rows <= 3) {
       const isLoop = (result.loops ?? []).some(l => l.source?.tableBlockId === t.blockId);
-      if (!isLoop) sigTable = t;
+      if (!isLoop) {
+        sigTable = t;
+        break;
+      }
     }
-  }
-  if (!sigTable) {
-    // As final fallback, use last table if it has 1 row 3 cols and is at end (blockId highest)
-    const last = tableSections[tableSections.length - 1];
-    if (last.cols >= 3 && last.rows <= 2) sigTable = last;
   }
   if (!sigTable) return;
 
   const rows = sigTable.fullRows || sigTable.rows || [];
   if (!rows.length) return;
-  // Determine which row holds signature data: if 1 row, use 0; if 2 rows, use 1 (second row often has names, first row has titles or vice versa)
-  // Check if first row looks like titles (Prepared, Reviewed, Approved)
-  let targetRowIndex = rows.length - 1;
-  if (rows.length === 2) {
-    const firstRowText = rows[0].join(' ').toLowerCase();
-    if (/prepared|reviewed|approved/.test(firstRowText)) {
-      targetRowIndex = 1;
-    } else {
-      // If second row looks like titles, use first row
-      const secondRowText = rows[1].join(' ').toLowerCase();
-      if (/prepared|reviewed|approved|instructor|chair|dean/.test(secondRowText)) {
-        targetRowIndex = 0;
-      } else {
-        targetRowIndex = 0; // default to first row for 2-row tables where first row has names
-      }
-    }
-  } else if (rows.length === 1) {
-    targetRowIndex = 0;
-  } else if (rows.length === 3) {
-    // Often 3 rows: names, titles, signature line? Use first row for names
-    targetRowIndex = 0;
-  }
-
+  const targetRowIndex = rows.length > 1 ? 1 : 0;
   const targetRow = rows[targetRowIndex];
   if (!targetRow || targetRow.length < 2) return;
   const colCount = targetRow.length;
-  const sigNames = ['prepared_by', 'reviewed_by', 'approved_by', 'noted_by', 'checked_by'];
-  const sigLabels = ['Prepared By', 'Reviewed By', 'Approved By', 'Noted By', 'Checked By'];
+
   for (let c = 0; c < colCount; c++) {
-    const varName = sigNames[c] || `signature_${c + 1}`;
+    const headerCellText = rows.length > 1 ? String(rows[0]?.[c] ?? "").trim() : "";
+    const rawLabel = headerCellText || `Signature ${c + 1}`;
+    const varLabel = toTitleCaseLabel(cleanFormLabel(rawLabel));
+    const varName = normalizeName(varLabel) || `signature_${c + 1}`;
     const key = `${sigTable.blockId}:${targetRowIndex}:${c}`;
     if (existingKeys.has(key)) continue;
-    // Claim pre-existing signature variables (LLM or earlier runs may have
-    // created them without a section) so they group under Signatures.
+
     if (existingNames.has(varName)) {
       const existing = result.variables.find((v) => v.name === varName);
       if (existing) existing.source = { ...(existing.source ?? {}), sectionTitle: "Signatures" };
@@ -1429,13 +1333,12 @@ function addSignatureVariables(result, semanticStructure) {
       continue;
     }
     const cellText = String(targetRow[c] ?? '').trim();
-    // Skip if cell already covered by another variable with same block/row/col?
     result.variables.push({
       name: varName,
-      label: sigLabels[c] || `Signature ${c + 1}`,
+      label: varLabel,
       type: 'text',
       required: false,
-      defaultValue: cellText || sigLabels[c] || `Signature ${c + 1}`,
+      defaultValue: cellText || varLabel,
       source: { blockId: sigTable.blockId, rowIndex: targetRowIndex, cellIndex: c, sectionTitle: "Signatures" },
       reason: `Signature block detected at ${sigTable.blockId} row ${targetRowIndex}`,
     });
@@ -1443,7 +1346,7 @@ function addSignatureVariables(result, semanticStructure) {
     existingKeys.add(key);
   }
 
-  // Also handle paragraph-based signatures after last table (e.g., "Prepared by:" paragraphs)
+  // Also handle trailing label-colon signature paragraphs (e.g. "Prepared By: John Doe")
   const sections = semanticStructure.sections;
   const sigTableIdx = sections.findIndex(s => s.blockId === sigTable.blockId);
   if (sigTableIdx !== -1) {
@@ -1451,14 +1354,11 @@ function addSignatureVariables(result, semanticStructure) {
       const s = sections[i];
       if (s.type === 'paragraph' && s.fullText) {
         const txt = String(s.fullText).trim();
-        const lower = txt.toLowerCase();
-        let varName = null;
-        let varLabel = null;
-        if (/^prepared\s*by/i.test(txt) || /^prepared\s*:/i.test(txt)) { varName = 'prepared_by'; varLabel = 'Prepared By'; }
-        else if (/^reviewed\s*by/i.test(txt) || /^reviewed\s*:/i.test(txt)) { varName = 'reviewed_by'; varLabel = 'Reviewed By'; }
-        else if (/^approved\s*by/i.test(txt) || /^approved\s*:/i.test(txt)) { varName = 'approved_by'; varLabel = 'Approved By'; }
-        if (varName) {
-          // Check if already a variable for this block
+        const colonMatch = txt.match(/^([^:\n]{3,35})\s*:\s*(.*)$/);
+        if (colonMatch) {
+          const varLabel = toTitleCaseLabel(cleanFormLabel(colonMatch[1]));
+          const varName = normalizeName(varLabel);
+          if (!varName) continue;
           const existsForBlock = (result.variables ?? []).some(v => v.source?.blockId === s.blockId);
           if (existsForBlock) {
             existingNames.add(varName);
@@ -1468,13 +1368,12 @@ function addSignatureVariables(result, semanticStructure) {
               label: varLabel,
               type: 'text',
               required: false,
-              defaultValue: txt,
+              defaultValue: colonMatch[2] || txt,
               source: { blockId: s.blockId, sectionTitle: "Signatures" },
               reason: `Signature paragraph detected at ${s.blockId}`,
             });
             existingNames.add(varName);
           } else {
-            // Claim pre-existing signature variable under the Signatures section
             const existing = result.variables.find(v => v.name === varName);
             if (existing) existing.source = { ...(existing.source ?? {}), sectionTitle: "Signatures" };
           }
