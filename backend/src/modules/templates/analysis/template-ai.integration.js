@@ -1,41 +1,78 @@
 const { AppError } = require('../../../shared/utils/AppError');
 const { generateText } = require('ai');
 const { getVercelModel } = require('../../../shared/lib/llm-client');
-const { SYSTEM_PROMPT, buildTemplateAnalysisPrompt } = require('./prompt');
+const {
+  SYSTEM_PROMPT,
+  FORM_METADATA_SYSTEM_PROMPT,
+  buildTemplateAnalysisPrompt,
+  buildFormMetadataPrompt,
+  extractFormAndSignatureSections,
+} = require('./prompt');
 const { enrichClassification } = require('./enrich-classification');
 const { withStructureRenderingMetadata } = require('../structure/rendering');
+
+function parseJsonFromLlm(text) {
+  const raw = String(text || "").trim();
+  const firstBrace = raw.indexOf("{");
+  const lastBrace = raw.lastIndexOf("}");
+  if (firstBrace === -1 || lastBrace === -1) {
+    throw new AppError("AI returned no JSON object", 502);
+  }
+  return JSON.parse(raw.substring(firstBrace, lastBrace + 1));
+}
 
 async function analyzeTemplateStructure(semanticStructure) {
   if (!semanticStructure?.sections?.length) {
     throw new AppError('No sections found in document', 400);
   }
 
-  const userPrompt = buildTemplateAnalysisPrompt(semanticStructure);
+  const formSections = extractFormAndSignatureSections(semanticStructure);
+  const macroPrompt = buildTemplateAnalysisPrompt(semanticStructure);
 
-  let parsed;
+  const modelOptions = {
+    model: getVercelModel({ extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" } }),
+    temperature: 0.0,
+    topP: 0.9,
+    maxTokens: 8000,
+    maxRetries: 2,
+    abortSignal: AbortSignal.timeout(120_000),
+  };
+
   try {
-    const result = await generateText({
-      model: getVercelModel({ extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" } }),
+    const macroPromise = generateText({
+      ...modelOptions,
       system: SYSTEM_PROMPT,
-      prompt: userPrompt,
-      temperature: 0.0,
-      topP: 0.9,
-      maxTokens: 8000,
-      maxRetries: 2,
-      abortSignal: AbortSignal.timeout(120_000),
+      prompt: macroPrompt,
     });
 
-    const raw = (result.text || "").trim();
-    const firstBrace = raw.indexOf("{");
-    const lastBrace = raw.lastIndexOf("}");
-    if (firstBrace === -1 || lastBrace === -1) {
-      throw new AppError("AI returned no JSON object", 502);
-    }
-    parsed = JSON.parse(raw.substring(firstBrace, lastBrace + 1));
+    const formPromise = formSections.length > 0
+      ? generateText({
+          ...modelOptions,
+          system: FORM_METADATA_SYSTEM_PROMPT,
+          prompt: buildFormMetadataPrompt(formSections),
+        })
+      : Promise.resolve(null);
 
-    if (!parsed || (!parsed.variables?.length && !parsed.loops?.length && !parsed.lockedFields?.length)) {
+    const [macroResult, formResult] = await Promise.all([macroPromise, formPromise]);
+
+    const parsedMacro = parseJsonFromLlm(macroResult.text);
+    const parsedForm = formResult ? parseJsonFromLlm(formResult.text) : { variables: [] };
+
+    // Combine macro structure and form variables
+    const combined = {
+      variables: [...(parsedMacro.variables ?? []), ...(parsedForm.variables ?? [])],
+      loops: parsedMacro.loops ?? [],
+      lockedFields: parsedMacro.lockedFields ?? [],
+      replaceableRegions: parsedMacro.replaceableRegions ?? [],
+    };
+
+    if (!combined.variables?.length && !combined.loops?.length && !combined.lockedFields?.length) {
       throw new AppError('AI returned empty or trivial classification', 502);
     }
+
+    return withStructureRenderingMetadata(
+      enrichClassification(combined, semanticStructure)
+    );
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (err instanceof SyntaxError) {
@@ -47,10 +84,6 @@ async function analyzeTemplateStructure(semanticStructure) {
       502
     );
   }
-
-  return withStructureRenderingMetadata(
-    enrichClassification(parsed, semanticStructure)
-  );
 }
 
 module.exports = {
