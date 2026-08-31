@@ -712,9 +712,12 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
   function removeRowAt(r) {
     var row = tbl.GetRow(r);
     if (!row) return;
-    var cell = row.GetCell(0);
-    if (!cell) return;
-    try { cell.RemoveRow(); } catch (e) {}
+    for (var c = 0; c < row.GetCellsCount(); c++) {
+      var cell = row.GetCell(c);
+      if (cell && cell.RemoveRow) {
+        try { cell.RemoveRow(); return; } catch (e) {}
+      }
+    }
   }
 
   var segments = ${segmentsJson};
@@ -780,12 +783,10 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       }
     }
 
-    // 2. If payload has fewer rows than original template span, delete the excess rows in this segment!
+    // 2. If payload has fewer rows than original template span, delete the excess rows in this segment backwards from the bottom
     if (origSpan > rowPayloads.length) {
-      var excessCount = origSpan - rowPayloads.length;
-      var delStart = startForThisSeg + rowPayloads.length;
-      for (var d = 0; d < excessCount; d++) {
-        removeRowAt(delStart);
+      for (var r = startForThisSeg + origSpan - 1; r >= startForThisSeg + rowPayloads.length; r--) {
+        removeRowAt(r);
       }
     }
 
