@@ -27,8 +27,7 @@ Rules:
   also set rowIndex and cellIndex. Do not use tableBlockId for variables.
 - For multi-paragraph text sections (such as References, Resources, Policies, CQI, reading lists, classroom policies, course resources),
   set "source": {"blockId": "p_start", "endBlockId": "p_end"} spanning the full range of paragraphs in that section. Always use endBlockId for lists.
-- For every table loop, include the table block ID ("tbl_3") and one prototype row index.
-- If a table has title/header rows before its data rows, choose the first data row as templateRowIndex.
+- If a table has column header rows, choose the first data row (usually 1) as templateRowIndex. If a table starts immediately with data rows without a column header row, choose 0 as templateRowIndex.
 - MERGED-LABEL MATRIX TABLES: Some tables have vertically merged label columns
   (a tall label cell spans several rows while adjacent columns hold per-row data).
   Map loop fields to the DATA columns only; never the merged label columns, and set

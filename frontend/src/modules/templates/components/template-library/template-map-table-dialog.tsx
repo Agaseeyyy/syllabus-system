@@ -61,6 +61,7 @@ export function MapTableLoopDialog({
   const [label, setLabel] = useState(initialTitle);
   const [name, setName] = useState(toSnakeCase(initialTitle, "dynamic_table"));
   const [fields, setFields] = useState<FieldDraft[]>([]);
+  const [hasHeaderRow, setHasHeaderRow] = useState(true);
   const [minRows, setMinRows] = useState(1);
   const [maxRows, setMaxRows] = useState(Math.max((item?.rows ?? 2) - 1, 5));
   const [labelError, setLabelError] = useState("");
@@ -72,6 +73,7 @@ export function MapTableLoopDialog({
     const derivedTitle = cleanFormLabel(headers[0], "Dynamic Table");
     setLabel(derivedTitle);
     setName(toSnakeCase(derivedTitle, "dynamic_table"));
+    setHasHeaderRow(item.templateRowIndex !== 0);
     setFields(
       headers.map((h, i) => {
         const cleanH = cleanFormLabel(h, `Column ${i + 1}`);
@@ -95,7 +97,7 @@ export function MapTableLoopDialog({
     }
     const finalName = name.trim() || toSnakeCase(trimmedLabel, "dynamic_table");
     const headerRowIndex = item?.headerRowIndex ?? 0;
-    const templateRowIndex = headerRowIndex + 1;
+    const templateRowIndex = hasHeaderRow ? headerRowIndex + 1 : 0;
 
     const loop: TemplateLoop = {
       name: finalName,
@@ -158,6 +160,27 @@ export function MapTableLoopDialog({
                 Display name shown in syllabus forms and configuration panels.
               </span>
             )}
+          </div>
+
+          {/* Table Header Row Option */}
+          <div className="flex items-start space-x-2.5 rounded-lg border bg-muted/20 p-3">
+            <Checkbox
+              id="map-has-header-row"
+              checked={hasHeaderRow}
+              onCheckedChange={(checked) => setHasHeaderRow(Boolean(checked))}
+              className="mt-0.5"
+            />
+            <div className="space-y-0.5">
+              <Label
+                htmlFor="map-has-header-row"
+                className="text-xs font-medium text-foreground cursor-pointer select-none"
+              >
+                Table has a column header row
+              </Label>
+              <p className="text-[11px] text-muted-foreground">
+                When checked, Row 1 is preserved as the column header and data starts on Row 2. When unchecked, data starts immediately on Row 1.
+              </p>
+            </div>
           </div>
 
           {/* Columns Section */}

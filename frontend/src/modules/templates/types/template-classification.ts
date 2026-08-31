@@ -5,6 +5,7 @@ export type TemplateNeedsReviewItem = {
   message: string;
   headerTexts?: string[];
   headerRowIndex?: number;
+  templateRowIndex?: number;
   rows?: number;
   cols?: number;
 };

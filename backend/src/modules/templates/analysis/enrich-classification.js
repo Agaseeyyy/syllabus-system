@@ -507,35 +507,20 @@ function correctTemplateRowIndices(result, semanticStructure) {
     const tableBlockId = loop.source?.tableBlockId;
     if (!tableBlockId || !Number.isInteger(loop.source?.templateRowIndex)) continue;
 
+    // Matrix tables with protected label columns (e.g. CAM with vertical Col 0 & Col 2)
+    // have data starting at Row 0 (or their split row start); do not force +1 header offset.
+    if (Array.isArray(loop.protectedColIndices) && loop.protectedColIndices.length > 0) {
+      continue;
+    }
+
     const table = sections.find((s) => s.blockId === tableBlockId);
     if (!table) continue;
 
     const rows = table.fullRows ?? table.cellPreview ?? [];
     if (rows.length === 0) continue;
 
-    const minDataRowIdx = (table.headerRowIndex ?? 0) + 1;
-    let idx = Math.max(loop.source.templateRowIndex, minDataRowIdx);
-
-    while (idx < rows.length - 1) {
-      const row = rows[idx];
-      if (!Array.isArray(row)) break;
-
-      const nonEmpty = row.filter((c) => String(c ?? "").trim().length > 0);
-      const isTitleBanner =
-        nonEmpty.length <= 1 &&
-        Math.max(0, ...nonEmpty.map((c) => String(c ?? "").trim().length)) > 20;
-      const isHeader = isTrueColumnHeaderRow(row);
-
-      if (isTitleBanner || isHeader) {
-        idx++;
-        continue;
-      }
-      break;
-    }
-
-    if (idx !== loop.source.templateRowIndex) {
-      loop.source.templateRowIndex = idx;
-    }
+    // Clamp templateRowIndex to valid table row bounds
+    loop.source.templateRowIndex = Math.max(0, Math.min(loop.source.templateRowIndex, rows.length - 1));
   }
 }
 
