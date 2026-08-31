@@ -736,7 +736,16 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
 
     var protoRow = tbl.GetRow(writeCursor);
     var startForThisSeg = writeCursor;
-    var origSpan = seg.origSpan > 0 ? seg.origSpan : rowPayloads.length;
+    var origSpan;
+    if (seg.origSpan > 0) {
+      origSpan = (s === segments.length - 1)
+        ? Math.max(seg.origSpan, tbl.GetRowsCount() - startForThisSeg)
+        : seg.origSpan;
+    } else if (s < segments.length - 1) {
+      origSpan = Math.max(0, segments[s + 1].origStart - seg.origStart);
+    } else {
+      origSpan = Math.max(0, tbl.GetRowsCount() - startForThisSeg);
+    }
 
     // 1. Write payload rows in-place into [startForThisSeg, startForThisSeg + rowPayloads.length)
     for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
