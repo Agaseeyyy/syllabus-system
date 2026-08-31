@@ -261,7 +261,4 @@ module.exports = {
   findPoAnchorField,
   isPartiallyLockedLoop,
   findOutcomeAnchorField,
-  PO_LOOP_NAME_PATTERN,
-  OUTCOME_ANCHOR_FIELD_PATTERN,
-  PO_ANCHOR_VALUE_PATTERN,
 };
