@@ -29,8 +29,12 @@ Rules:
    "paragraphBlockIds": [<paragraph blockIds between heading and next section, if any>],
    "reason": "<why instance-specific>"}
   The region becomes one editable rich text field. Do not group standard single Grading System tables or Course Requirements tables into replaceableRegions.
-- If a table has column header rows, choose the first data row (usually 1) as templateRowIndex. If a table starts immediately with data rows without a column header row, choose 0 as templateRowIndex.
-- MERGED-LABEL MATRIX TABLES: Some tables have vertically merged label columns (a tall label cell spans several rows while adjacent columns hold per-row data). Map loop fields to the DATA columns only; never the merged label columns, and set "protectedColIndices" to the merged label column indexes.
+- If a table has column header rows, choose the first data row (usually 1) as templateRowIndex. If a table starts immediately with data rows without a column header row, choose 0 as templateRowIndex. If a table has a top title banner row spanning all columns (e.g. "INTENDED LEARNING OUTCOMES") followed by column headers in row 1, data starts at row 2 (templateRowIndex: 2).
+- MERGED-LABEL MATRIX TABLES: In 4-column outcome matrices (e.g. Program Outcomes on Col 0, Program Indicators on Col 2), row 0 is the FIRST data row (PO1/PI 1), NOT a header row.
+  - The Program Outcomes group MUST have templateRowIndex: 0, rowSpan: <rows in PO group>
+  - The Course Outcomes group starts at templateRowIndex: <start row of CO group, e.g. 12>
+  - protectedColIndices must be [0, 2]
+  - Loop fields target cellIndex: 1 (Outcome) and cellIndex: 3 (Indicator)
 - MULTI-GROUP MATRICES: When a merged-label table contains MULTIPLE row groups (each group = one tall label cell in a label column), emit ONE LOOP PER GROUP:
   - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
   - field names and labels derived from each group's own label text
@@ -52,7 +56,7 @@ Respond in JSON only matching this shape:
       "locked": false,
       "binding": "",
       "confidence": 0.99,
-      "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <number_if_table>, "cellIndex": <number_if_table> },
+      "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex> },
       "reason": "why this is a form field"
     }
   ]
@@ -60,9 +64,11 @@ Respond in JSON only matching this shape:
 
 Rules:
 1. Extract EVERY key-value metadata row in the table (Degree Program, Course Code, Course Title/Name, Credit Units, SDG Focus, Contact Hours for Lec/Lab, Prerequisites, Consultation Hours, Instructor Email, Course Description, etc.). Do not skip any row.
-2. For tables where columns have "Lec: <val>" and "Lab: <val>", emit separate variables for Lec and Lab targeting their respective value columns.
-3. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures".
-4. Use clean snake_case names and consistent Title Case labels (preserve acronyms like SDG, BSIT, IT, LEC, LAB verbatim).
+2. For Course Description: If the label "J. COURSE DESCRIPTION :" is on one row (e.g. rowIndex 11) and the actual course description text is in the subsequent row (e.g. rowIndex 12), target the row containing the text (rowIndex: 12, cellIndex: 0) so the description text is replaced.
+3. For Contact Hours: emit separate variables for Lec and Lab targeting their respective value cells.
+4. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures".
+5. Use the EXACT 0-indexed rowIndex and cellIndex provided in the table rowsData.
+6. Use clean snake_case names and consistent Title Case labels (preserve acronyms like SDG, BSIT, IT, LEC, LAB verbatim).
 `;
 
 function buildTemplateAnalysisPrompt(semanticStructure) {
@@ -112,18 +118,21 @@ function compactForMacroPrompt(semanticStructure) {
             if (rows.length > 0) compacted.preview = rows.slice(0, 2).map((r) => r.map((c) => String(c ?? "").slice(0, 40)));
           } else {
             compacted.tableRole = "data_table";
-            if (Array.isArray(section.headerTexts) && section.headerTexts.length > 0) {
-              compacted.headerTexts = section.headerTexts;
-            }
             if (rows.length > 0) {
               const sampleRows = [];
-              for (let i = 0; i < Math.min(2, rows.length); i++) {
-                sampleRows.push(rows[i].map((c) => String(c ?? "").slice(0, 60)));
+              for (let i = 0; i < Math.min(3, rows.length); i++) {
+                sampleRows.push({
+                  rowIndex: i,
+                  cells: rows[i].map((c) => String(c ?? "").slice(0, 60)),
+                });
               }
               if (rows.length > 12) {
-                sampleRows.push(rows[12].map((c) => String(c ?? "").slice(0, 60)));
+                sampleRows.push({
+                  rowIndex: 12,
+                  cells: rows[12].map((c) => String(c ?? "").slice(0, 60)),
+                });
               }
-              compacted.fullRowsSample = sampleRows;
+              compacted.sampleRows = sampleRows;
             }
             if (rows.length > 2) {
               const col0HasEmpty = rows.slice(1, Math.min(5, rows.length)).some((r) => !String(r[0] || "").trim());
@@ -156,9 +165,15 @@ function extractFormAndSignatureSections(semanticStructure) {
           role: isFormTable ? "form_table" : "signature_table",
           rows: s.rows,
           cols: s.cols,
-          rowsData: rows.map((r) => r.map((c) => {
-            const str = String(c ?? "").trim();
-            return str.length > 100 ? `${str.slice(0, 100)}...` : str;
+          rowsData: rows.map((r, rIdx) => ({
+            rowIndex: rIdx,
+            cells: r.map((c, cIdx) => {
+              const str = String(c ?? "").trim();
+              return {
+                cellIndex: cIdx,
+                text: str.length > 120 ? `${str.slice(0, 120)}...` : str,
+              };
+            }),
           })),
         });
       }

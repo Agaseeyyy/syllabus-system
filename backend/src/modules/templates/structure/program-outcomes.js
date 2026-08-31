@@ -1,5 +1,5 @@
 const { getEditableContentFields } = require("./field-helpers");
-const { isAnchorBasedLoop, findAnchorField } = require("./anchor-detection");
+const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
 
 
 function formatProgramOutcomesMultiline(selectedProgramOutcomes) {
@@ -116,7 +116,7 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
       const updated = { ...row };
       for (const field of fields) {
         const val = updated[field.name];
-        if (typeof val === "string" && PO_CONTENT_PATTERN.test(val) && html) updated[field.name] = html;
+        if (typeof val === "string" && PO_ANCHOR_VALUE_PATTERN.test(val) && html) updated[field.name] = html;
       }
       return updated;
     });
