@@ -23,6 +23,7 @@ import { TemplateFontProvider } from "@/modules/syllabus/components/editor/templ
 import { TemplatePreviewPane } from "./template-preview-pane";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
+import { spotClassifyBlockAction } from "@/modules/templates/actions/spot-classify-block.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
 import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
@@ -61,6 +62,7 @@ type ConfigureStructureSheetProps = {
 type LoadedTemplateConfiguration = TemplateConfiguration & {
   defaultFields: LockedFieldsState;
   classification: TemplateClassification | null;
+  semanticStructure?: TemplateSemanticStructure | null;
 };
 
 export function ConfigureStructureSheet({
@@ -91,6 +93,8 @@ export function ConfigureStructureSheet({
   const [previousLockedSnapshot, setPreviousLockedSnapshot] = useState<LockedFieldsState | null>(null);
   const [mapDialogItem, setMapDialogItem] = useState<TemplateNeedsReviewItem | null>(null);
   const [isMapDialogOpen, setIsMapDialogOpen] = useState(false);
+  const [spotClassifyingBlockId, setSpotClassifyingBlockId] = useState<string | null>(null);
+  const [staticBlocks, setStaticBlocks] = useState<Set<string>>(new Set());
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -110,6 +114,8 @@ export function ConfigureStructureSheet({
       setIsAiAnalyzingInitial(false);
       setDiffSummary(null);
       setPreviousLockedSnapshot(null);
+      setSpotClassifyingBlockId(null);
+      setStaticBlocks(new Set());
     }
   }, [open, template.id]);
 
@@ -143,6 +149,7 @@ export function ConfigureStructureSheet({
       return {
         ...config,
         classification: analyzeResult.classification as TemplateClassification,
+        semanticStructure: (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
       };
     } finally {
       setIsAiAnalyzingInitial(false);
@@ -230,6 +237,7 @@ export function ConfigureStructureSheet({
         setReanalyzedConfig({
           ...newConfig,
           classification: analyzeResult.classification as TemplateClassification,
+          semanticStructure: (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
         });
         setConfigVersion(Date.now());
         toast.success("Template structure re-analyzed with AI!");
@@ -278,12 +286,14 @@ export function ConfigureStructureSheet({
     [effectiveStructure],
   );
 
-  // Hide stale "unmapped-table" flags whose block ended up mapped (signature
-  // variables attach after the flag is raised during enrichment).
+  // Hide stale "unmapped-table" flags whose block ended up mapped or marked static.
   const reviewItems = useMemo(() => {
-    const items = config?.classification?.needsReview ?? [];
+    const items = (config?.classification?.needsReview ?? []).filter(
+      (item) => !item.blockId || !staticBlocks.has(item.blockId),
+    );
     return filterActionableReviewItems(items, effectiveStructure);
-  }, [config, effectiveStructure]);
+  }, [config, effectiveStructure, staticBlocks]);
+
   const toggleRemovedBlock = useCallback(
     (blockId: string) => {
       const currentStructure: TemplateStructure =
@@ -308,6 +318,102 @@ export function ConfigureStructureSheet({
     [configState, config],
   );
 
+  const handleKeepStatic = useCallback(
+    (blockId: string) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ??
+        config?.structure ?? { variables: [], loops: [] };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+
+      const nextRemoveBlocks = (currentStructure.removeBlocks ?? []).filter((b) => b !== blockId);
+      const nextLoops = (currentStructure.loops ?? []).filter(
+        (l) => (l.source as { tableBlockId?: string } | undefined)?.tableBlockId !== blockId,
+      );
+      const nextVariables = (currentStructure.variables ?? []).map((v) => {
+        const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+        if (!Array.isArray(rt) || rt.length === 0) return v;
+        const next = rt.filter((t) => t !== blockId);
+        return next.length === rt.length
+          ? v
+          : { ...v, source: { ...(v.source as Record<string, unknown>), regionTables: next } };
+      });
+
+      setStaticBlocks((prev) => new Set([...prev, blockId]));
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: nextVariables,
+          removeBlocks: nextRemoveBlocks,
+          loops: nextLoops,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success("Table marked as Static (untouched in document)");
+    },
+    [configState, config],
+  );
+
+  const handleMakeVariable = useCallback(
+    (blockId: string, customInfo?: { name?: string; label?: string; sectionTitle?: string }) => {
+      const currentStructure: TemplateStructure =
+        configState?.structure ??
+        config?.structure ?? { variables: [], loops: [] };
+      const currentLocked: LockedFieldsState =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults: LockedFieldsState =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+
+      const baseLabel = customInfo?.label || "Section Content";
+      const slug =
+        customInfo?.name ||
+        baseLabel
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "") ||
+        "section_content";
+
+      const nextRemoveBlocks = (currentStructure.removeBlocks ?? []).filter((b) => b !== blockId);
+      const nextLoops = (currentStructure.loops ?? []).filter(
+        (l) => (l.source as { tableBlockId?: string } | undefined)?.tableBlockId !== blockId,
+      );
+
+      const newVar: TemplateStructure["variables"][number] = {
+        name: slug,
+        label: baseLabel,
+        locked: false,
+        binding: "user_input",
+        richText: true,
+        aiConfig: {
+          enabled: true,
+          promptHint: "Draft this section's content as text or HTML tables.",
+        },
+        source: {
+          blockId: blockId,
+          regionTables: [blockId],
+          sectionTitle: customInfo?.sectionTitle || "General Fields",
+        },
+      };
+
+      setStaticBlocks((prev) => new Set([...prev, blockId]));
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: [...(currentStructure.variables ?? []).filter((v) => v.name !== slug), newVar],
+          removeBlocks: nextRemoveBlocks,
+          loops: nextLoops,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Converted table to Field "${baseLabel}"`);
+    },
+    [configState, config],
+  );
+
   const handleMapLoop = useCallback((item: TemplateNeedsReviewItem) => {
     setMapDialogItem(item);
     setIsMapDialogOpen(true);
@@ -322,43 +428,421 @@ export function ConfigureStructureSheet({
         (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
       const currentDefaults: LockedFieldsState =
         (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
-      // Mapping a table as a loop must ALSO clear every other claim on it:
-      // 1) removeBlocks — removal runs first in the document builder, so a
-      //    table left there is deleted and the loop never renders.
-      // 2) variables' source.regionTables — a rich-text region variable
-      //    DELETES its owned tables when it renders (replacing them with
-      //    AI-generated HTML). The AI flags such tables "unmapped" in review
-      //    even though the region owns them, so the user maps them as a loop —
-      //    and the region silently deletes the table. User intent wins.
       const mappedBlockId = (loop.source as { tableBlockId?: string } | undefined)?.tableBlockId;
       const nextRemoveBlocks = (currentStructure.removeBlocks ?? []).filter(
         (b) => b !== mappedBlockId,
       );
-      const nextVariables = (currentStructure.variables ?? []).map((v) => {
-        const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
-        if (!mappedBlockId || !Array.isArray(rt) || rt.length === 0) return v;
-        const next = rt.filter((t) => t !== mappedBlockId);
-        return next.length === rt.length
-          ? v
-          : { ...v, source: { ...(v.source as Record<string, unknown>), regionTables: next } };
-      });
+      const nextVariables = (currentStructure.variables ?? [])
+        .filter((v) => {
+          if (v.name === loop.name) return false;
+          const bid = (v.source as { blockId?: string } | undefined)?.blockId;
+          if (bid && bid === mappedBlockId) return false;
+          const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+          if (Array.isArray(rt) && rt.length === 1 && rt[0] === mappedBlockId) return false;
+          return true;
+        })
+        .map((v) => {
+          const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+          if (!mappedBlockId || !Array.isArray(rt) || rt.length === 0) return v;
+          const next = rt.filter((t) => t !== mappedBlockId);
+          return next.length === rt.length
+            ? v
+            : { ...v, source: { ...(v.source as Record<string, unknown>), regionTables: next } };
+        });
+      const originalVar = (currentStructure.variables ?? []).find(
+        (v) => v.name === loop.name || (v.source as { blockId?: string })?.blockId === mappedBlockId,
+      );
+      const originalEndBlockId = (originalVar?.source as { endBlockId?: string } | undefined)?.endBlockId;
+
+      const enrichedLoop: TemplateStructure["loops"][number] = {
+        ...(loop as TemplateStructure["loops"][number]),
+        source: {
+          ...((loop.source as Record<string, unknown>) ?? {}),
+          tableBlockId: mappedBlockId,
+          endBlockId: originalEndBlockId || (loop.source as { endBlockId?: string })?.endBlockId,
+        },
+      };
+
+      const nextLoops = [
+        ...(currentStructure.loops ?? []).filter((l) => l.name !== loop.name),
+        enrichedLoop,
+      ];
+      if (mappedBlockId) {
+        setStaticBlocks((prev) => new Set([...prev, mappedBlockId]));
+      }
       setConfigState({
         structure: {
           ...currentStructure,
           variables: nextVariables,
           removeBlocks: nextRemoveBlocks,
-          loops: [
-            ...(currentStructure.loops ?? []),
-            loop as TemplateStructure["loops"][number],
-          ],
+          loops: nextLoops,
         },
         lockedFields: currentLocked,
         defaultFields: currentDefaults,
       });
       setIsMapDialogOpen(false);
       setMapDialogItem(null);
+      toast.success(`Configured Dynamic Table "${loop.label || loop.name}"`);
     },
     [configState, config],
+  );
+
+  const handleSpotClassify = useCallback(
+    async (item: TemplateNeedsReviewItem) => {
+      if (!item.blockId) return;
+      setSpotClassifyingBlockId(item.blockId);
+      try {
+        const res = await spotClassifyBlockAction({
+          templateId: template.id,
+          blockId: item.blockId,
+        });
+        if (res.success && res.data) {
+          const { mode, label, name, sectionTitle, fields, reason, templateRowIndex: resTemplateRowIndex } = res.data;
+          if (mode === "static") {
+            handleKeepStatic(item.blockId);
+            toast.info(`AI detected as Static Table: ${reason}`);
+          } else if (mode === "variable") {
+            handleMakeVariable(item.blockId, { name, label, sectionTitle });
+            toast.info(`AI detected as Field: ${reason}`);
+          } else if (mode === "loop") {
+            const templateRowIndex = Number.isInteger(resTemplateRowIndex)
+              ? resTemplateRowIndex!
+              : ((item.headerRowIndex ?? 0) + 1);
+            handleConfirmMap({
+              name: name || "table_loop",
+              label: label || "Dynamic Table",
+              source: { tableBlockId: item.blockId, templateRowIndex },
+              fields:
+                fields.length > 0
+                  ? fields
+                  : (item.headerTexts ?? []).map((h, i) => ({
+                      name: h.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `col_${i + 1}`,
+                      label: h,
+                      cellIndex: i,
+                    })),
+              rendering: { rowMode: "repeat" },
+            });
+            toast.info(`AI mapped as Dynamic Table: ${reason}`);
+          }
+        } else {
+          toast.error(res.errors?.api?.[0] || "Failed to analyze table");
+        }
+      } catch (err) {
+        console.error("Spot classify error:", err);
+        toast.error("An error occurred while analyzing table");
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [template.id, handleKeepStatic, handleMakeVariable, handleConfirmMap],
+  );
+
+  const handleReclassifyVariableToLoop = useCallback(
+    (v: TemplateStructure["variables"][number]) => {
+      const targetTableId =
+        (v.source as { regionTables?: string[] } | undefined)?.regionTables?.[0] ||
+        ((v.source as { blockId?: string } | undefined)?.blockId?.startsWith("tbl_")
+          ? (v.source as { blockId?: string } | undefined)?.blockId
+          : undefined);
+
+      const semantic =
+        reanalyzedConfig?.semanticStructure ||
+        config?.semanticStructure ||
+        loadedConfig?.semanticStructure;
+
+      const tableSec =
+        targetTableId && semantic?.sections
+          ? semantic.sections.find((s) => s.blockId === targetTableId && s.type === "table")
+          : null;
+
+      const blockId = targetTableId || (v.source as { blockId?: string })?.blockId || v.name;
+      const rawHeaders =
+        tableSec?.headerTexts && tableSec.headerTexts.length > 0
+          ? tableSec.headerTexts
+          : [v.label || v.name];
+
+      const headerRowIndex = tableSec?.headerRowIndex ?? 0;
+      const rows = tableSec?.rows ?? 3;
+      const cols = tableSec?.cols ?? rawHeaders.length;
+
+      setMapDialogItem({
+        kind: "reclassify-to-table",
+        blockId,
+        headerTexts: rawHeaders,
+        headerRowIndex,
+        rows,
+        cols,
+        message: `Configure "${v.label || v.name}" as a Dynamic Table`,
+      });
+      setIsMapDialogOpen(true);
+    },
+    [reanalyzedConfig, config, loadedConfig],
+  );
+
+  const handleReclassifyVariableToStatic = useCallback(
+    (variableName: string) => {
+      const currentStructure =
+        configState?.structure ?? config?.structure ?? { variables: [], loops: [] };
+      const currentLocked =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const v = (currentStructure.variables ?? []).find((item) => item.name === variableName);
+      const targetBlockId = (v?.source as { blockId?: string })?.blockId;
+      const nextVars = (currentStructure.variables ?? []).filter((item) => item.name !== variableName);
+      const nextRemove = (currentStructure.removeBlocks ?? []).filter((b) => b !== targetBlockId);
+
+      if (targetBlockId) setStaticBlocks((prev) => new Set([...prev, targetBlockId]));
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: nextVars,
+          removeBlocks: nextRemove,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Set "${v?.label || variableName}" as Static Text`);
+    },
+    [configState, config],
+  );
+
+  const handleReclassifyVariableToRemove = useCallback(
+    (variableName: string) => {
+      const currentStructure =
+        configState?.structure ?? config?.structure ?? { variables: [], loops: [] };
+      const currentLocked =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const v = (currentStructure.variables ?? []).find((item) => item.name === variableName);
+      const targetBlockId = (v?.source as { blockId?: string })?.blockId;
+      const endBlockId = (v?.source as { endBlockId?: string })?.endBlockId;
+      const regionTables = (v?.source as { regionTables?: string[] })?.regionTables ?? [];
+      const nextVars = (currentStructure.variables ?? []).filter((item) => item.name !== variableName);
+      const blocksToAdd: string[] = [];
+      if (targetBlockId) blocksToAdd.push(targetBlockId);
+      if (regionTables.length > 0) blocksToAdd.push(...regionTables);
+
+      if (targetBlockId?.startsWith("p_") && endBlockId?.startsWith("p_")) {
+        const startNum = parseInt(targetBlockId.replace(/\D/g, ""), 10);
+        const endNum = parseInt(endBlockId.replace(/\D/g, ""), 10);
+        if (Number.isInteger(startNum) && Number.isInteger(endNum) && endNum >= startNum) {
+          for (let i = startNum; i <= endNum; i++) {
+            blocksToAdd.push(`p_${i}`);
+          }
+        }
+      }
+
+      const nextRemove = Array.from(
+        new Set([...(currentStructure.removeBlocks ?? []), ...blocksToAdd]),
+      );
+
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          variables: nextVars,
+          removeBlocks: nextRemove,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Marked "${v?.label || variableName}" for removal`);
+    },
+    [configState, config],
+  );
+
+  const handleSpotClassifyVariable = useCallback(
+    async (variable: TemplateStructure["variables"][number]) => {
+      const blockId = (variable.source as { blockId?: string })?.blockId || variable.name;
+      setSpotClassifyingBlockId(blockId);
+      try {
+        const res = await spotClassifyBlockAction({
+          templateId: template.id,
+          blockId,
+        });
+        if (res.success && res.data) {
+          const { mode, label, name, sectionTitle, fields, reason, templateRowIndex: resTemplateRowIndex } = res.data;
+          if (mode === "static") {
+            handleReclassifyVariableToStatic(variable.name);
+            toast.info(`AI detected as Static: ${reason}`);
+          } else if (mode === "variable") {
+            toast.info(`AI confirmed as Document Field: ${reason}`);
+          } else if (mode === "loop") {
+            handleReclassifyVariableToLoop(variable);
+            toast.info(`AI suggests Dynamic Table: ${reason}`);
+          }
+        } else {
+          toast.error(res.errors?.api?.[0] || "Failed to analyze field");
+        }
+      } catch (err) {
+        console.error("Spot classify variable error:", err);
+        toast.error("An error occurred while analyzing field");
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [template.id, handleReclassifyVariableToStatic, handleReclassifyVariableToLoop],
+  );
+
+  const handleReclassifyLoopToField = useCallback(
+    (loop: TemplateStructure["loops"][number]) => {
+      const currentStructure =
+        configState?.structure ?? config?.structure ?? { variables: [], loops: [] };
+      const currentLocked =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+      const originalVar = (config?.structure?.variables ?? []).find((v) => v.name === loop.name);
+      const originalEndBlockId = (originalVar?.source as { endBlockId?: string } | undefined)?.endBlockId;
+      const originalStartBlockId = (originalVar?.source as { blockId?: string } | undefined)?.blockId;
+      const isTableBlock = tableBlockId && String(tableBlockId).startsWith("tbl_");
+
+      const nextLoops = (currentStructure.loops ?? []).filter((l) => l.name !== loop.name);
+      const newVar: TemplateStructure["variables"][number] = {
+        name: loop.name,
+        label: loop.label || loop.name,
+        locked: false,
+        binding: "user_input",
+        richText: true,
+        aiConfig: {
+          enabled: true,
+          promptHint: "Draft content for this section.",
+        },
+        source: {
+          blockId: originalStartBlockId || tableBlockId,
+          endBlockId: originalEndBlockId,
+          regionTables: isTableBlock ? [tableBlockId] : undefined,
+          sectionTitle: loop.label || loop.name,
+        },
+      };
+
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          loops: nextLoops,
+          variables: [...(currentStructure.variables ?? []).filter((v) => v.name !== loop.name), newVar],
+          removeBlocks: (currentStructure.removeBlocks ?? []).filter((b) => b !== tableBlockId),
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Converted table "${loop.label || loop.name}" to Document Field`);
+    },
+    [configState, config],
+  );
+
+  const handleReclassifyLoopToStatic = useCallback(
+    (loop: TemplateStructure["loops"][number]) => {
+      const currentStructure =
+        configState?.structure ?? config?.structure ?? { variables: [], loops: [] };
+      const currentLocked =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+      const nextLoops = (currentStructure.loops ?? []).filter((l) => l.name !== loop.name);
+      const nextRemove = (currentStructure.removeBlocks ?? []).filter((b) => b !== tableBlockId);
+      const nextVars = (currentStructure.variables ?? []).filter((v) => {
+        if (v.name === loop.name) return false;
+        const bid = (v.source as { blockId?: string } | undefined)?.blockId;
+        if (bid === tableBlockId) return false;
+        const rt = (v.source as { regionTables?: string[] } | undefined)?.regionTables;
+        if (Array.isArray(rt) && tableBlockId && rt.includes(tableBlockId)) return false;
+        return true;
+      });
+
+      if (tableBlockId) setStaticBlocks((prev) => new Set([...prev, tableBlockId]));
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          loops: nextLoops,
+          variables: nextVars,
+          removeBlocks: nextRemove,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Set table "${loop.label || loop.name}" as Static Boilerplate`);
+    },
+    [configState, config],
+  );
+
+  const handleReclassifyLoopToRemove = useCallback(
+    (loop: TemplateStructure["loops"][number]) => {
+      const currentStructure =
+        configState?.structure ?? config?.structure ?? { variables: [], loops: [] };
+      const currentLocked =
+        (configState?.lockedFields ?? config?.lockedFields ?? {}) as LockedFieldsState;
+      const currentDefaults =
+        (configState?.defaultFields ?? config?.defaultFields ?? {}) as LockedFieldsState;
+      const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+      const nextLoops = (currentStructure.loops ?? []).filter((l) => l.name !== loop.name);
+      const nextRemove = Array.from(
+        new Set([...(currentStructure.removeBlocks ?? []), tableBlockId].filter(Boolean)),
+      ) as string[];
+
+      setConfigState({
+        structure: {
+          ...currentStructure,
+          loops: nextLoops,
+          removeBlocks: nextRemove,
+        },
+        lockedFields: currentLocked,
+        defaultFields: currentDefaults,
+      });
+      toast.success(`Marked table "${loop.label || loop.name}" for removal`);
+    },
+    [configState, config],
+  );
+
+  const handleEditLoop = useCallback((loop: TemplateStructure["loops"][number]) => {
+    const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+    const templateRowIndex = (loop.source as { templateRowIndex?: number })?.templateRowIndex ?? 1;
+    setMapDialogItem({
+      kind: "edit-loop",
+      blockId: tableBlockId,
+      headerTexts: loop.fields.map((f) => f.label || f.name),
+      headerRowIndex: Math.max(0, templateRowIndex - 1),
+      rows: loop.maxRows ?? 5,
+      cols: loop.fields.length,
+      message: `Configuring "${loop.label || loop.name}"`,
+    });
+    setIsMapDialogOpen(true);
+  }, []);
+
+  const handleSpotClassifyLoop = useCallback(
+    async (loop: TemplateStructure["loops"][number]) => {
+      const blockId = (loop.source as { tableBlockId?: string })?.tableBlockId || loop.name;
+      setSpotClassifyingBlockId(blockId);
+      try {
+        const res = await spotClassifyBlockAction({
+          templateId: template.id,
+          blockId,
+        });
+        if (res.success && res.data) {
+          const { mode, reason } = res.data;
+          if (mode === "static") {
+            handleReclassifyLoopToStatic(loop);
+            toast.info(`AI detected as Static Table: ${reason}`);
+          } else if (mode === "variable") {
+            handleReclassifyLoopToField(loop);
+            toast.info(`AI detected as Field: ${reason}`);
+          } else if (mode === "loop") {
+            toast.info(`AI confirmed as Dynamic Table: ${reason}`);
+          }
+        } else {
+          toast.error(res.errors?.api?.[0] || "Failed to analyze table");
+        }
+      } catch (err) {
+        console.error("Spot classify loop error:", err);
+        toast.error("An error occurred while analyzing table");
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [template.id, handleReclassifyLoopToStatic, handleReclassifyLoopToField],
   );
 
   useActionFeedback({
@@ -456,12 +940,6 @@ export function ConfigureStructureSheet({
                     className="shrink-0"
                   />
                 ) : null}
-                <TemplateReviewWarnings
-                  items={reviewItems}
-                  isRemoved={(id) => removedBlocks.has(id)}
-                  onToggleRemoveBlock={toggleRemovedBlock}
-                  onMapLoop={handleMapLoop}
-                />
                 {diffSummary ? (
                   <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-3 shrink-0 flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
@@ -555,15 +1033,26 @@ export function ConfigureStructureSheet({
                     <TemplateFontProvider templateId={template.id}>
                       <StructureConfigPanel
                         key={configVersion}
-                        structure={config.structure}
+                        structure={effectiveStructure}
                         structureOverrides={{
+                          variables: effectiveStructure.variables ?? [],
                           removeBlocks: [...removedBlocks],
-                          loops: configState?.structure?.loops ?? config?.structure?.loops ?? [],
+                          loops: effectiveStructure.loops ?? [],
                         }}
-                        lockedFields={config.lockedFields}
-                        defaultFields={config.defaultFields}
+                        lockedFields={(configState?.lockedFields ?? config.lockedFields) as LockedFieldsState}
+                        defaultFields={(configState?.defaultFields ?? config.defaultFields) as LockedFieldsState}
                         previousLockedFields={previousLockedSnapshot ?? undefined}
                         onStateChange={setConfigState}
+                        onReclassifyVariableToLoop={handleReclassifyVariableToLoop}
+                        onReclassifyVariableToStatic={handleReclassifyVariableToStatic}
+                        onReclassifyVariableToRemove={handleReclassifyVariableToRemove}
+                        onSpotClassifyVariable={handleSpotClassifyVariable}
+                        onReclassifyLoopToField={handleReclassifyLoopToField}
+                        onReclassifyLoopToStatic={handleReclassifyLoopToStatic}
+                        onReclassifyLoopToRemove={handleReclassifyLoopToRemove}
+                        onEditLoop={handleEditLoop}
+                        onSpotClassifyLoop={handleSpotClassifyLoop}
+                        spotClassifyingBlockId={spotClassifyingBlockId}
                         className="flex-1 min-h-0"
                       />
                     </TemplateFontProvider>

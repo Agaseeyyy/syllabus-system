@@ -3,12 +3,18 @@ const path = require("path");
 
 function resolveTemplateFilePath(p) {
   if (!p) return null;
+  if (path.isAbsolute(p) && fs.existsSync(p)) return p;
+
   const candidates = [
     path.resolve(p),
     path.resolve(process.cwd(), p),
     path.resolve(process.cwd(), "backend", p),
     path.resolve(__dirname, "../../..", p),
+    path.resolve(__dirname, "../../..", "backend", p),
     path.resolve(__dirname, "../../../..", p),
+    path.resolve(__dirname, "../../../..", "backend", p),
+    path.resolve(__dirname, "../..", p),
+    path.resolve(__dirname, "../..", "backend", p),
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;

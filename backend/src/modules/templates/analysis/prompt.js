@@ -42,22 +42,15 @@ Rules:
   - same "protectedColIndices" for every group loop of that table
   Group boundaries must come from the document's own label text, never from assumed
   row counts.
-- REPLACEABLE REGIONS: When a section contains one or more tables whose content is
-  instance-specific evaluation material (criteria/score/rating grids, rubrics,
-  per-course assessment tables) that instructors would rewrite per course or per
-  subject, group that section into ONE "replaceableRegions" entry:
+- Standard structured syllabus tables — such as Teaching-Learning Matrix, Course Outline/Timeframe, Course Requirements, and Grading System (Criteria, Percentage, Grade Source) — MUST be emitted as LOOPS in the "loops" array with their prototype data rows.
+- REPLACEABLE REGIONS: When a section contains complex custom scoring rubrics (e.g. detailed analytic rubrics with 4-level performance descriptor grids, thesis defense criteria) that instructors rewrite per course as freeform tables, group them into "replaceableRegions":
   {"variableName": "snake_case_name_derived_from_heading",
    "variableLabel": "<the section heading>",
    "anchorBlockId": "<paragraph blockId of the section heading>",
-   "tableBlockIds": [<every instance-specific table blockId in the section>],
+   "tableBlockIds": [<every instance-specific rubric table blockId in the section>],
    "paragraphBlockIds": [<paragraph blockIds between heading and next section, if any>],
    "reason": "<why instance-specific>"}
-  The region becomes one editable rich text field: its tables are removed from
-  generated documents and the field content (any mix of paragraphs and tables) is
-  inserted right after the anchor heading. Judge "instance-specific" semantically:
-  content that changes per course or subject. Institutional static content
-  (vision, mission, policies) is never a replaceable region. Do not create loops
-  for these tables.
+  The region becomes one editable rich text field. Do not group standard single Grading System tables or Course Requirements tables into replaceableRegions.
 - Ensure these sections become variables (not static): Suggested Additional References, Continuous Quality Improvement Measures, Course Resources, Classroom Policies, and any other major Roman-numeral sections that contain paragraph lists without tables. They must have blockId/endBlockId.
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 - Do not invent fields that are not supported by the document map.

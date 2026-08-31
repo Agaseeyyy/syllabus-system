@@ -2,6 +2,7 @@ const fs = require("fs");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const { analyzeTemplateStructure } = require("./analysis/template-ai.integration");
+const { spotClassifyBlock } = require("./analysis/spot-classify");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { getTemplateSourcePath } = require("./utils/template-paths");
 const {
@@ -45,6 +46,7 @@ function generateTaggedStructure(classification) {
         geometry: loop.geometry ?? null,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
+          label: field.label || field.name,
           locked: Boolean(field.locked),
           cellIndex: field.cellIndex,
           binding: field.binding,
@@ -324,10 +326,23 @@ function isTemplatePlaceholder(value) {
   return /^\{[#/]?[\w]+\}$/.test(String(value ?? "").trim());
 }
 
+async function spotClassifyTemplateBlock(id, { blockId, tableData, semanticStructure: clientStructure } = {}) {
+  let semanticStructure = clientStructure || null;
+  if (!semanticStructure && id) {
+    const template = await findTemplateById(id);
+    const sourcePath = getTemplateSourcePath(template);
+    if (sourcePath) {
+      semanticStructure = await extractSemanticStructure(sourcePath, { includeFullText: true });
+    }
+  }
+  return spotClassifyBlock({ blockId, tableData, semanticStructure });
+}
+
 module.exports = {
   analyzeTemplate,
   analyzeTemplateById,
   compileTemplate,
   applyClassificationToTemplate,
   generateTaggedStructure,
+  spotClassifyTemplateBlock,
 };

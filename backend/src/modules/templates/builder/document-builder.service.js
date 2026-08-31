@@ -59,7 +59,44 @@ function parseHtmlToRuns(html) {
  * paragraph run lists.
  */
 function parseHtmlToParagraphs(html) {
-  if (!html || typeof html !== "string") return [[{ text: String(html ?? "") }]];
+  if (Array.isArray(html)) {
+    if (html.length === 0) return [[{ text: "" }]];
+    // Extract column keys from row objects and build a visual table
+    const allKeys = Array.from(
+      new Set(
+        html.flatMap((row) =>
+          row && typeof row === "object"
+            ? Object.keys(row).filter((k) => !k.startsWith("show_") && k !== "row_type" && k !== "id")
+            : []
+        )
+      )
+    );
+    if (allKeys.length > 0) {
+      const formatHeader = (k) =>
+        k
+          .replace(/([a-z])([A-Z])/g, "$1 $2")
+          .replace(/[_\-]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      let tableHtml = "<table><thead><tr>";
+      for (const k of allKeys) {
+        tableHtml += `<th><strong>${formatHeader(k)}</strong></th>`;
+      }
+      tableHtml += "</tr></thead><tbody>";
+      for (const row of html) {
+        tableHtml += "<tr>";
+        for (const k of allKeys) {
+          const cellVal = row && typeof row === "object" ? String(row[k] ?? "") : "";
+          tableHtml += `<td>${cellVal || "&nbsp;"}</td>`;
+        }
+        tableHtml += "</tr>";
+      }
+      tableHtml += "</tbody></table>";
+      return parseHtmlToParagraphs(tableHtml);
+    }
+    const runs = html.map((item) => [{ text: String(item ?? "") }]);
+    return runs.length > 0 ? runs : [[{ text: "" }]];
+  }
+  if (!html || typeof html !== "string") return [[{ text: "" }]];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
   const blocks = [];
   // Split by block tags while preserving order
@@ -189,6 +226,7 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     tableCellVariables = [],
     tableLoops = [],
     removeTableIndices = [],
+    removeParagraphIndices = [],
     regionVariables = [],
     defaultFontFamily = "Arial",
   } = options;
@@ -207,13 +245,25 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
 
   // Global helper functions
   lines.push(`
-// Table snapshot: capture table OBJECTS once, before any insertion shifts
+// Table snapshot: capture table OBJECTS and their preceding paragraph once, before any insertion shifts
 // element positions. Index-based lookups after paragraph-variable table
 // inserts resolve to the WRONG tables (signatures landed in rubrics).
 var __docTables = [];
+var __docTablePrecedingP = [];
 for (var __ti = 0; __ti < oDocument.GetElementsCount(); __ti++) {
   var __tel = oDocument.GetElement(__ti);
-  if (__tel.GetClassType && __tel.GetClassType() === "table") __docTables.push(__tel);
+  if (__tel.GetClassType && __tel.GetClassType() === "table") {
+    __docTables.push(__tel);
+    var prevP = null;
+    for (var __pj = __ti - 1; __pj >= 0; __pj--) {
+      var pCandidate = oDocument.GetElement(__pj);
+      if (pCandidate && pCandidate.GetClassType && pCandidate.GetClassType() === "paragraph") {
+        prevP = pCandidate;
+        break;
+      }
+    }
+    __docTablePrecedingP.push(prevP);
+  }
 }
 function findTableByIndex(doc, targetIdx) {
   return targetIdx >= 0 && targetIdx < __docTables.length ? __docTables[targetIdx] : null;
@@ -224,6 +274,61 @@ function findParagraphByIndex(doc, targetIdx) {
     return allDocParagraphs[targetIdx];
   }
   return null;
+}
+function findParagraphBeforeTable(doc, targetTableIdx) {
+  return targetTableIdx >= 0 && targetTableIdx < __docTablePrecedingP.length ? __docTablePrecedingP[targetTableIdx] : null;
+}
+
+function findAbsIndexOfParagraphByText(doc, txt) {
+  var cnt = doc.GetElementsCount ? doc.GetElementsCount() : 0;
+  for (var k = 0; k < cnt; k++) {
+    var el = doc.GetElement(k);
+    if (el && el.GetClassType && el.GetClassType() === "paragraph") {
+      var t = el.GetText ? el.GetText() : "";
+      if (t.indexOf(txt) >= 0) return k;
+    }
+  }
+  return -1;
+}
+
+function buildRichTable(rows, defaultFontFamily) {
+  if (!rows || !rows.length) return null;
+  var nRows = rows.length;
+  var nCols = 1;
+  for (var i = 0; i < nRows; i++) {
+    if (rows[i] && rows[i].length > nCols) nCols = rows[i].length;
+  }
+  var tbl = Api.CreateTable(nCols, nRows);
+  try { tbl.SetWidth("percent", 100); } catch(eW) {}
+  ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
+    try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
+  });
+  for (var r = 0; r < nRows; r++) {
+    var rowData = rows[r] || [];
+    var isHeader = r === 0;
+    for (var c = 0; c < nCols; c++) {
+      var cellVal = rowData[c] || [{ text: "" }];
+      var rowEl = tbl.GetRow(r);
+      if (!rowEl) continue;
+      var cellEl = rowEl.GetCell(c);
+      if (!cellEl) continue;
+      var content = cellEl.GetContent ? cellEl.GetContent() : null;
+      if (!content) continue;
+      var p0 = content.GetElement(0);
+      if (p0 && p0.RemoveAllElements) p0.RemoveAllElements();
+      var cellRuns = Object.prototype.toString.call(cellVal) === "[object Array]" ? cellVal : [{ text: String(cellVal) }];
+      for (var cr = 0; cr < cellRuns.length; cr++) {
+        var cv = cellRuns[cr] || {};
+        var run = Api.CreateRun();
+        if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
+        if (cv.bold || isHeader) run.SetBold(true);
+        if (cv.italic) run.SetItalic(true);
+        run.AddText(cv.text || "");
+        if (p0 && p0.AddElement) p0.AddElement(run);
+      }
+    }
+  }
+  return tbl;
 }
 // Builds a paragraph with a clean pPr: no inherited numbering or list styles.
 function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
@@ -704,6 +809,20 @@ if (_removeIndices.length > 0) {
     }
   }
 }
+var _removePIndices = ${JSON.stringify(removeParagraphIndices)};
+if (_removePIndices.length > 0) {
+  var sortedPRemove = _removePIndices.slice().sort(function(a,b){return b-a;});
+  for (var pi = 0; pi < sortedPRemove.length; pi++) {
+    var pIdxToRem = sortedPRemove[pi];
+    var pToRem = findParagraphByIndex(oDocument, pIdxToRem);
+    if (pToRem) {
+      try {
+        if (pToRem.Delete) pToRem.Delete();
+        else if (pToRem.RemoveAllElements) pToRem.RemoveAllElements();
+      } catch(ePDel) {}
+    }
+  }
+}
 `);
 
     // 3. Region replacement (e.g. course_assessment_measures): delete the
@@ -787,7 +906,16 @@ function buildRichTable(rowsData, fontFamily) {
       lines.push(`
 (function() {
   var cfg = ${cfg};
-  var anchorP = findParagraphByIndex(oDocument, cfg.anchorIdx);
+  var anchorP = null;
+  if (typeof cfg.anchorIdx === "number" && cfg.anchorIdx >= 0) {
+    anchorP = findParagraphByIndex(oDocument, cfg.anchorIdx);
+  }
+  if (!anchorP && cfg.tableIdx && cfg.tableIdx.length > 0) {
+    anchorP = findParagraphBeforeTable(oDocument, cfg.tableIdx[0]);
+  }
+  if (!anchorP && allDocParagraphs.length > 0) {
+    anchorP = allDocParagraphs[0];
+  }
   if (!anchorP) return;
   for (var di = 0; di < cfg.deleteIdx.length; di++) {
     if (cfg.deleteIdx[di] === cfg.anchorIdx) continue;
@@ -1005,6 +1133,21 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       });
       if (!hasContent) continue;
 
+      const sourceTableId = loop?.source?.tableBlockId ?? loop?.source?.tableIndex;
+      const isNativeTable = sourceTableId && String(sourceTableId).startsWith("tbl_");
+
+      if (!isNativeTable && sourceTableId && String(sourceTableId).startsWith("p_")) {
+        const pIdx = paragraphBlockIndex(sourceTableId);
+        const endPId = loop?.source?.endBlockId;
+        const endPIdx = endPId && String(endPId).startsWith("p_") ? paragraphBlockIndex(endPId) : undefined;
+        paragraphVariables.push({
+          paragraphIndex: pIdx,
+          endParagraphIndex: endPIdx,
+          paragraphs: parseHtmlToParagraphs(rowsData),
+        });
+        continue;
+      }
+
       const tableIndex = tableBlockIndex(loop?.source?.tableBlockId ?? loop?.source?.tableIndex ?? 0);
       const startRowIndex = Math.max(
         0,
@@ -1082,8 +1225,9 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     for (const v of structure.variables || []) {
       const src = v.source || {};
       if (!Array.isArray(src.regionTables) || src.regionTables.length === 0) continue;
-      if (!src.blockId || !String(src.blockId).startsWith("p_")) continue;
-      const anchorIdx = paragraphBlockIndex(src.blockId);
+      const anchorIdx = src.blockId && String(src.blockId).startsWith("p_")
+        ? paragraphBlockIndex(src.blockId)
+        : null;
       const userValue = data[v.name] ?? v.defaultValue ?? "";
       for (const tid of src.regionTables) regionOwnedTables.add(tableBlockIndex(tid));
       regionVariables.push({
@@ -1096,10 +1240,13 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
         blocks: parseHtmlToParagraphs(userValue),
       });
     }
+    const removeParagraphIndices = [];
     for (const blockId of structure.removeBlocks || []) {
       if (String(blockId).startsWith("tbl_")) {
         const idx = tableBlockIndex(blockId);
         if (!regionOwnedTables.has(idx)) removeTableIndices.push(idx);
+      } else if (String(blockId).startsWith("p_")) {
+        removeParagraphIndices.push(paragraphBlockIndex(blockId));
       }
     }
 
@@ -1125,6 +1272,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       tableCellVariables,
       tableLoops,
       removeTableIndices,
+      removeParagraphIndices,
       regionVariables,
       defaultFontFamily,
     });

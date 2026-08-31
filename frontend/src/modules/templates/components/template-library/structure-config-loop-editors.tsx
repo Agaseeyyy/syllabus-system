@@ -1,6 +1,6 @@
 "use client";
 
-import { Code, Plus, Trash2 } from "lucide-react";
+import { Code, Plus, Trash2, Table, FileText, Lock, Sparkles, MoreHorizontal, Settings2 } from "lucide-react";
 import { toHeaderCase } from "js-convert-case";
 
 import {
@@ -22,6 +22,14 @@ import type {
   LoopItemEditorProps,
   LoopSectionProps,
 } from "@/modules/templates/types/structure-config-loop";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 
 function isTemplateControlField(name: string) {
   return String(name ?? "").startsWith("show_");
@@ -138,6 +146,12 @@ export function LoopSection({
   onRemoveItem,
   onAddChildItem,
   onToggleRichText,
+  onEditLoop,
+  onReclassifyToField,
+  onReclassifyToStatic,
+  onReclassifyToRemove,
+  onSpotClassify,
+  isSpotClassifying,
 }: LoopSectionProps) {
   const visibleFields = loop.fields.filter(
     (field) => !isTemplateControlField(field.name),
@@ -150,22 +164,85 @@ export function LoopSection({
       value={loop.name}
       className="overflow-hidden rounded-xl border bg-card"
     >
-      <AccordionTrigger className="px-4 py-3 hover:bg-muted/30 hover:no-underline">
-        <div className="flex items-center gap-3">
-          <div className="rounded-md bg-muted p-1.5 text-muted-foreground">
-            <Code className="size-4" />
+      <div className="flex items-center justify-between px-4 py-3 hover:bg-muted/30">
+        <AccordionTrigger className="p-0 hover:no-underline flex-1">
+          <div className="flex items-center gap-3">
+            <div className="rounded-md bg-muted p-1.5 text-muted-foreground">
+              <Table className="size-4" />
+            </div>
+            <span className="text-sm font-semibold uppercase">
+              {loop.label || toHeaderCase(loop.name)}
+            </span>
+            <Badge
+              variant="secondary"
+              className="h-5 bg-muted-foreground/10 px-1.5 font-mono text-xs"
+            >
+              {visibleFields.length} {visibleFields.length === 1 ? "column" : "columns"}
+            </Badge>
           </div>
-          <span className="text-sm font-semibold uppercase">
-            {toHeaderCase(loop.name)}
-          </span>
-          <Badge
-            variant="secondary"
-            className="h-5 bg-muted-foreground/10 px-1.5 font-mono text-xs"
-          >
-            {visibleFields.length}
-          </Badge>
+        </AccordionTrigger>
+
+        <div className="flex items-center gap-2 pl-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                title="Table options & reclassification"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              <DropdownMenuLabel>Table Configuration</DropdownMenuLabel>
+              {onSpotClassify && (
+                <DropdownMenuItem
+                  onClick={() => onSpotClassify(loop)}
+                  disabled={isSpotClassifying}
+                  className="gap-2 text-primary"
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>Auto-Detect with AI</span>
+                </DropdownMenuItem>
+              )}
+              {onEditLoop && (
+                <DropdownMenuItem onClick={() => onEditLoop(loop)} className="gap-2">
+                  <Settings2 className="size-3.5" />
+                  <span>Configure Columns & Rows</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
+              {onReclassifyToField && (
+                <DropdownMenuItem onClick={() => onReclassifyToField(loop)} className="gap-2">
+                  <FileText className="size-3.5" />
+                  <span>Convert to Document Field</span>
+                </DropdownMenuItem>
+              )}
+              {onReclassifyToStatic && (
+                <DropdownMenuItem onClick={() => onReclassifyToStatic(loop)} className="gap-2">
+                  <Lock className="size-3.5" />
+                  <span>Keep as Static Table</span>
+                </DropdownMenuItem>
+              )}
+              {onReclassifyToRemove && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => onReclassifyToRemove(loop)}
+                    className="gap-2 text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Remove from Document</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </AccordionTrigger>
+      </div>
 
       <AccordionContent className="h-auto border-t border-border/50 bg-muted/5 pb-0">
         <div className="divide-y">

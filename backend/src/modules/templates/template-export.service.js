@@ -6,24 +6,9 @@ const {
   normalizeCurriculumPoCoContents,
 } = require("./structure/rendering");
 const { validateTemplateData } = require("./structure/validator");
-const { getTemplateActivePath } = require("./utils/template-paths");
+const { getTemplateActivePath, resolveTemplateFilePath } = require("./utils/template-paths");
 const { buildDocumentWithDocbuilder } = require("./builder/document-builder.service");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
-
-function resolveTemplateFilePath(p) {
-  if (!p) return null;
-  const candidates = [
-    path.resolve(p),
-    path.resolve(process.cwd(), p),
-    path.resolve(process.cwd(), "backend", p),
-    path.resolve(__dirname, "../../../", p),
-    path.resolve(__dirname, "../../../../", p),
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return path.resolve(p);
-}
 
 async function generateTemplateDocument(id, data, options = {}) {
   const template = await prisma.template.findUnique({ where: { id } });

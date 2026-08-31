@@ -4,6 +4,7 @@ export type TemplateNeedsReviewItem = {
   variable?: string;
   message: string;
   headerTexts?: string[];
+  headerRowIndex?: number;
   rows?: number;
   cols?: number;
 };
@@ -81,6 +82,10 @@ export type TemplateSemanticStructure = {
     fullRows?: string[][];
     cellPreview?: string[][];
     position?: number;
+    headerTexts?: string[];
+    headerRowIndex?: number;
+    rows?: number;
+    cols?: number;
   }>;
 };
 

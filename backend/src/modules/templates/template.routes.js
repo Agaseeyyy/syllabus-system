@@ -31,6 +31,12 @@ router
   .route("/:id/analyze")
   .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.analyze);
 router
+  .route("/spot-classify")
+  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.spotClassify);
+router
+  .route("/:id/spot-classify")
+  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.spotClassify);
+router
   .route("/:id/compile")
   .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.compile);
 

@@ -202,12 +202,12 @@ function enrichClassification(result, semanticStructure) {
   dedupeOverlappingLoops(result);
   validateLoopFieldCells(result, semanticStructure);
   splitOutcomeMatrixHalves(result, semanticStructure);
-  markUnmappedRubricTablesForRemoval(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);
   classifyAssessmentRubricRegion(result, semanticStructure);
   attachCanonicalSectionTitles(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   addSignatureVariables(result, semanticStructure);
+  autoMapUnmappedTables(result, semanticStructure);
   propagateSectionTitlesWithinBlocks(result);
   mergeRegionVariablesByAnchor(result, semanticStructure);
   normalizeLabelCase(result);
@@ -511,39 +511,26 @@ function correctTemplateRowIndices(result, semanticStructure) {
     if (!table) continue;
 
     const rows = table.fullRows ?? table.cellPreview ?? [];
+    if (rows.length === 0) continue;
 
-    let idx = loop.source.templateRowIndex;
+    const minDataRowIdx = (table.headerRowIndex ?? 0) + 1;
+    let idx = Math.max(loop.source.templateRowIndex, minDataRowIdx);
 
-    const isHeader0 = isTrueColumnHeaderRow(rows[0]);
-    if (!isHeader0 && idx > 0) {
-      while (idx > 0) {
-        const prevRow = rows[idx - 1];
-        if (!Array.isArray(prevRow)) break;
-        const nonLabelFields = (loop.fields ?? []).filter((f) => Number.isInteger(f.cellIndex));
-        const hasFieldData = nonLabelFields.some((f) => {
-          const text = String(prevRow[f.cellIndex] ?? "").trim();
-          return text.length > 0;
-        });
-        if (hasFieldData) idx--;
-        else break;
+    while (idx < rows.length - 1) {
+      const row = rows[idx];
+      if (!Array.isArray(row)) break;
+
+      const nonEmpty = row.filter((c) => String(c ?? "").trim().length > 0);
+      const isTitleBanner =
+        nonEmpty.length <= 1 &&
+        Math.max(0, ...nonEmpty.map((c) => String(c ?? "").trim().length)) > 20;
+      const isHeader = isTrueColumnHeaderRow(row);
+
+      if (isTitleBanner || isHeader) {
+        idx++;
+        continue;
       }
-    } else {
-      while (idx < rows.length - 1) {
-        const row = rows[idx];
-        if (!Array.isArray(row)) break;
-
-        const nonEmpty = row.filter((c) => String(c ?? "").trim().length > 0);
-        const isTitleBanner =
-          nonEmpty.length <= 1 &&
-          Math.max(0, ...nonEmpty.map((c) => String(c ?? "").trim().length)) > 20;
-        const isHeader = isTrueColumnHeaderRow(row);
-
-        if (isTitleBanner || isHeader) {
-          idx++;
-          continue;
-        }
-        break;
-      }
+      break;
     }
 
     if (idx !== loop.source.templateRowIndex) {
@@ -972,36 +959,66 @@ function normalizeTableRangeVariables(result, semanticStructure) {
   }
 }
 
-function markUnmappedRubricTablesForRemoval(result, semanticStructure) {
+function autoMapUnmappedTables(result, semanticStructure) {
   const mappedTables = new Set([
-    ...(result.loops ?? []).map(l => l.source?.tableBlockId),
-    ...(result.variables ?? []).filter(v => v.source?.blockId?.startsWith("tbl_")).map(v => v.source.blockId),
-    ...(result.variables ?? []).filter(v => v.source?.endBlockId?.startsWith("tbl_")).map(v => v.source.endBlockId),
-    ...(result.removeBlocks ?? [])
+    ...(result.loops ?? []).map((l) => l.source?.tableBlockId),
+    ...(result.variables ?? []).filter((v) => v.source?.blockId?.startsWith("tbl_")).map((v) => v.source.blockId),
+    ...(result.variables ?? []).filter((v) => v.source?.endBlockId?.startsWith("tbl_")).map((v) => v.source.endBlockId),
+    ...(result.variables ?? []).flatMap((v) => v.source?.regionTables ?? []),
+    ...(result.removeBlocks ?? []),
   ].filter(Boolean));
+
   for (const sec of semanticStructure.sections ?? []) {
     if (sec.type !== "table") continue;
     if (mappedTables.has(sec.blockId)) continue;
-    // Structured matrices (vertical label regions) are never auto-removed.
     if (Array.isArray(sec.geometry?.labelRegions) && sec.geometry.labelRegions.length > 0) continue;
-    // Match only against the header row; full-preview matching produced false
-    // positives (e.g. "manuscript" appearing in unrelated body cells).
-    const header = [
-      ...(sec.headerTexts ?? []),
-      ...((sec.fullRows ?? [])[0] ?? [])
-    ].join(" ").toLowerCase();
-    const isRubric = /rubric/.test(header) || (/rating|score|criteria/.test(header) && sec.rows > 5);
-    if (isRubric) {
-      result.removeBlocks = result.removeBlocks || [];
-      if (!result.removeBlocks.includes(sec.blockId)) result.removeBlocks.push(sec.blockId);
-    } else {
-      result.needsReview = result.needsReview || [];
-      result.needsReview.push({
-        kind: "unmapped-table",
-        blockId: sec.blockId,
-        message: `Table "${String((sec.headerTexts ?? [])[0] ?? sec.blockId).slice(0, 50)}" (${sec.rows}x${sec.cols}) was not classified and was kept. Map it or mark it for removal in the review screen.`
-      });
+    const hasVariableInBlock = (result.variables ?? []).some((v) => v.source?.blockId === sec.blockId);
+    if (hasVariableInBlock) continue;
+
+    // Find nearest preceding paragraph heading for title
+    const secIdx = (semanticStructure.sections || []).findIndex((s) => s.blockId === sec.blockId);
+    let headingTitle = "";
+    for (let i = secIdx - 1; i >= 0; i--) {
+      const s = semanticStructure.sections[i];
+      if (s.type === "paragraph" && String(s.fullText || "").trim().length > 0) {
+        const txt = String(s.fullText).trim();
+        if (/^[IVXLCDM0-9]+[\.\)]/i.test(txt) || txt.length < 60) {
+          headingTitle = txt;
+          break;
+        }
+      }
     }
+
+    const rawHeaders = Array.isArray(sec.headerTexts) && sec.headerTexts.length > 0
+      ? sec.headerTexts
+      : Array.from({ length: sec.cols || 2 }, (_, i) => `Column ${i + 1}`);
+
+    const baseName = headingTitle
+      ? headingTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
+      : `table_${sec.blockId}`;
+    const baseLabel = headingTitle || `Table (${sec.blockId})`;
+    const defaultRowIndex = (sec.headerRowIndex ?? 0) + 1;
+
+    result.loops = result.loops || [];
+    result.loops.push({
+      name: normalizeName(baseName) || `table_${sec.blockId}`,
+      label: toTitleCaseLabel(baseLabel),
+      source: {
+        tableBlockId: sec.blockId,
+        templateRowIndex: defaultRowIndex,
+        sectionTitle: toTitleCaseLabel(baseLabel),
+      },
+      fields: rawHeaders.map((h, i) => ({
+        name: normalizeName(h) || `col_${i + 1}`,
+        label: toTitleCaseLabel(h) || `Column ${i + 1}`,
+        cellIndex: i,
+        locked: false,
+      })),
+      rendering: { rowMode: "repeat" },
+      minRows: 1,
+      maxRows: 10,
+    });
+    mappedTables.add(sec.blockId);
   }
 }
 

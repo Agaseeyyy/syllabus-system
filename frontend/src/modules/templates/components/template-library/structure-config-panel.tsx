@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { cn } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
@@ -27,6 +27,16 @@ type StructureConfigPanelProps = TemplateConfiguration & {
   onStateChange?: (state: StructureConfigPanelState) => void;
   /** Sheet-level overrides (e.g. review-screen removals) merged into the emitted structure. */
   structureOverrides?: Partial<TemplateStructure>;
+  onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyVariableToStatic?: (variableName: string) => void;
+  onReclassifyVariableToRemove?: (variableName: string) => void;
+  onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyLoopToField?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToStatic?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToRemove?: (loop: TemplateStructure["loops"][number]) => void;
+  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  spotClassifyingBlockId?: string | null;
 };
 
 export function StructureConfigPanel({
@@ -37,7 +47,28 @@ export function StructureConfigPanel({
   className,
   onStateChange,
   structureOverrides,
+  onReclassifyVariableToLoop,
+  onReclassifyVariableToStatic,
+  onReclassifyVariableToRemove,
+  onSpotClassifyVariable,
+  onReclassifyLoopToField,
+  onReclassifyLoopToStatic,
+  onReclassifyLoopToRemove,
+  onEditLoop,
+  onSpotClassifyLoop,
+  spotClassifyingBlockId,
 }: StructureConfigPanelProps) {
+  const effectiveInputStructure = useMemo<TemplateStructure>(() => {
+    const base = (initialStructure as TemplateStructure | undefined) ?? { variables: [], loops: [] };
+    if (!structureOverrides) return base;
+    return {
+      ...base,
+      variables: structureOverrides.variables ?? base.variables ?? [],
+      loops: structureOverrides.loops ?? base.loops ?? [],
+      removeBlocks: structureOverrides.removeBlocks ?? base.removeBlocks ?? [],
+    };
+  }, [initialStructure, structureOverrides]);
+
   const {
     structure,
     lockedFields,
@@ -58,7 +89,7 @@ export function StructureConfigPanel({
     toggleLoopAiEnabled,
     updateLoopAiPromptHint,
   } = useStructureConfigPanel({
-    initialStructure: initialStructure as TemplateStructure | undefined,
+    initialStructure: effectiveInputStructure,
     initialLockedFields: initialLockedFields as LockedFieldsState | undefined,
     initialDefaultFields,
   });
@@ -82,12 +113,18 @@ export function StructureConfigPanel({
     structureOverridesRef.current = structureOverrides;
   });
 
+  const lastEmittedRef = useRef<string>("");
   useEffect(() => {
-    onStateChangeRef.current?.({
+    const payload = {
       structure: { ...structure, ...structureOverridesRef.current },
       lockedFields,
       defaultFields,
-    });
+    };
+    const payloadJson = JSON.stringify(payload);
+    if (lastEmittedRef.current !== payloadJson) {
+      lastEmittedRef.current = payloadJson;
+      onStateChangeRef.current?.(payload);
+    }
   }, [structure, lockedFields, defaultFields]);
 
   // ScrollArea Root ref tracking and indicators
@@ -326,6 +363,16 @@ export function StructureConfigPanel({
           onVariableAiPromptHintChange={updateVariableAiPromptHint}
           onToggleLoopAiEnabled={toggleLoopAiEnabled}
           onLoopAiPromptHintChange={updateLoopAiPromptHint}
+          onReclassifyVariableToLoop={onReclassifyVariableToLoop}
+          onReclassifyVariableToStatic={onReclassifyVariableToStatic}
+          onReclassifyVariableToRemove={onReclassifyVariableToRemove}
+          onSpotClassifyVariable={onSpotClassifyVariable}
+          onReclassifyLoopToField={onReclassifyLoopToField}
+          onReclassifyLoopToStatic={onReclassifyLoopToStatic}
+          onReclassifyLoopToRemove={onReclassifyLoopToRemove}
+          onEditLoop={onEditLoop}
+          onSpotClassifyLoop={onSpotClassifyLoop}
+          spotClassifyingBlockId={spotClassifyingBlockId}
         />
       </div>
     </div>

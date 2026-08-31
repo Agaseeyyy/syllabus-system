@@ -41,4 +41,10 @@ export type LoopSectionProps = {
     fieldName: string,
     richText: boolean,
   ) => void;
+  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyToField?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyToStatic?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyToRemove?: (loop: TemplateStructure["loops"][number]) => void;
+  onSpotClassify?: (loop: TemplateStructure["loops"][number]) => void;
+  isSpotClassifying?: boolean;
 };

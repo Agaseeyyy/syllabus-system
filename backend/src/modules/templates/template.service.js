@@ -13,6 +13,7 @@ const {
   compileTemplate,
   applyClassificationToTemplate,
   generateTaggedStructure,
+  spotClassifyTemplateBlock,
 } = require("./template-compile.service");
 const { generateTemplateDocument } = require("./template-export.service");
 const {
@@ -212,6 +213,17 @@ async function previewSampleTemplate(
       : null;
 
   if (!hasTemplateStructure(structure)) {
+    const rawPath = template.originalPath || template.path;
+    if (rawPath) {
+      const sourcePath = resolveTemplateFilePath(rawPath);
+      if (fs.existsSync(sourcePath)) {
+        const rawBuffer = fs.readFileSync(sourcePath);
+        return {
+          buffer: await convertDocxBufferToPdf(rawBuffer),
+          filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
+        };
+      }
+    }
     throw new AppError("Template has no structure to preview", 400);
   }
 
@@ -248,6 +260,17 @@ async function previewPlaceholderTemplate(id, { structure: clientStructure } = {
       : null;
 
   if (!hasTemplateStructure(structure)) {
+    const rawPath = template.originalPath || template.path;
+    if (rawPath) {
+      const sourcePath = resolveTemplateFilePath(rawPath);
+      if (fs.existsSync(sourcePath)) {
+        const rawBuffer = fs.readFileSync(sourcePath);
+        return {
+          buffer: await convertDocxBufferToPdf(rawBuffer),
+          filename: `${template.name.replace(/\s+/g, "_")}-template.pdf`,
+        };
+      }
+    }
     throw new AppError("Template has no structure to preview", 400);
   }
 
@@ -332,6 +355,7 @@ module.exports = {
   compileTemplate,
   applyClassificationToTemplate,
   getTemplateDefaultFont,
+  spotClassifyTemplateBlock,
 };
 
 async function getTemplateDefaultFont(id) {

@@ -86,12 +86,18 @@ for (var i = 0; i < count; i++) {
       fullRows.push(rowTexts);
     }
     var headerRow = fullRows.length > 0 ? fullRows[0] : [];
+    var headerRowIndex = 0;
+    if (fullRows.length > 1 && headerRow.length === 1 && maxCols > 1 && fullRows[1].length > 1) {
+      headerRow = fullRows[1];
+      headerRowIndex = 1;
+    }
     sections.push({
       id: tblId,
       blockId: tblId,
       type: "table",
       rows: rCount,
       cols: maxCols,
+      headerRowIndex: headerRowIndex,
       headerTexts: headerRow.map(function(t) { return t.slice(0, 60); }),
       cellPreview: fullRows.slice(0, 5).map(function(row) { return row.map(function(t) { return t.slice(0, 60); }); }),
       fullRows: fullRows,

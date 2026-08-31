@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import type {
   LockedFieldsState,
@@ -77,6 +77,33 @@ export function useStructureConfigPanel({
     initialDefaultFields ?? {},
   );
 
+  const prevStructureJsonRef = useRef<string>(JSON.stringify(initialStructure));
+  useEffect(() => {
+    const nextJson = JSON.stringify(initialStructure);
+    if (initialStructure && prevStructureJsonRef.current !== nextJson) {
+      prevStructureJsonRef.current = nextJson;
+      setStructure(initialStructure);
+    }
+  }, [initialStructure]);
+
+  const prevLockedJsonRef = useRef<string>(JSON.stringify(initialLockedFields));
+  useEffect(() => {
+    const nextJson = JSON.stringify(initialLockedFields);
+    if (initialLockedFields && prevLockedJsonRef.current !== nextJson) {
+      prevLockedJsonRef.current = nextJson;
+      setLockedFields(initialLockedFields);
+    }
+  }, [initialLockedFields]);
+
+  const prevDefaultJsonRef = useRef<string>(JSON.stringify(initialDefaultFields));
+  useEffect(() => {
+    const nextJson = JSON.stringify(initialDefaultFields);
+    if (initialDefaultFields && prevDefaultJsonRef.current !== nextJson) {
+      prevDefaultJsonRef.current = nextJson;
+      setDefaultFields(initialDefaultFields);
+    }
+  }, [initialDefaultFields]);
+
   const defaultTab =
     (initialStructure?.variables?.length ?? 0) > 0
       ? "variables"
@@ -84,6 +111,12 @@ export function useStructureConfigPanel({
 
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [loopPages, setLoopPages] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (activeTab !== "variables" && !structure.loops.some((l) => l.name === activeTab)) {
+      setActiveTab("variables");
+    }
+  }, [structure.loops, activeTab]);
 
   function setLoopPage(loopName: string, page: number) {
     setLoopPages((current) => ({ ...current, [loopName]: page }));

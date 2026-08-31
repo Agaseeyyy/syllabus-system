@@ -6,6 +6,7 @@ const os = require("os");
 const path = require("path");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { CONTENT_TYPE_HEADER, DOCX_MIME_TYPE } = require("../../shared/constants/http");
+const { resolveTemplateFilePath } = require("./utils/template-paths");
 
 async function list(req, res, next) {
   try {
@@ -212,6 +213,20 @@ async function compile(req, res, next) {
   }
 }
 
+async function spotClassify(req, res, next) {
+  try {
+    const { blockId, tableData, semanticStructure } = req.body;
+    const result = await templateService.spotClassifyTemplateBlock(req.params.id, {
+      blockId,
+      tableData,
+      semanticStructure,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
@@ -245,21 +260,6 @@ async function previewTemplate(req, res, next) {
       variant === "original"
         ? template.originalPath || template.path
         : template.path || template.originalPath;
-
-    function resolveTemplateFilePath(p) {
-      if (!p) return null;
-      const candidates = [
-        path.resolve(p),
-        path.resolve(process.cwd(), p),
-        path.resolve(process.cwd(), "backend", p),
-        path.resolve(__dirname, "../../..", p),
-        path.resolve(__dirname, "../../../..", p),
-      ];
-      for (const c of candidates) {
-        if (fs.existsSync(c)) return c;
-      }
-      return path.resolve(p);
-    }
 
     const absolutePath = resolveTemplateFilePath(filePath);
 
@@ -366,6 +366,7 @@ module.exports = {
   exportSyllabus,
   analyze,
   compile,
+  spotClassify,
   previewTemplate,
   previewSample,
   downloadTemplate,

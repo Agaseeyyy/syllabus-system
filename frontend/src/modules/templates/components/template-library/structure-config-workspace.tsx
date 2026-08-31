@@ -1,6 +1,6 @@
 "use client";
 
-import { Braces, Code, Plus, Trash2, Lock } from "lucide-react";
+import { Braces, Code, Plus, Trash2, Lock, Sparkles, MoreHorizontal, Settings2, Table, FileText } from "lucide-react";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
@@ -13,6 +13,14 @@ import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-h
 import { buildPageIndices } from "@/shared/utils/section-pagination";
 import { LoopPagination } from "@/shared/components/pagination/loop-pagination";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 
 type StructureConfigWorkspaceProps = {
   activeTab: string;
@@ -32,6 +40,16 @@ type StructureConfigWorkspaceProps = {
   onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
   onToggleLoopAiEnabled?: (loopName: string, enabled: boolean) => void;
   onLoopAiPromptHintChange?: (loopName: string, promptHint: string) => void;
+  onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyVariableToStatic?: (variableName: string) => void;
+  onReclassifyVariableToRemove?: (variableName: string) => void;
+  onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyLoopToField?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToStatic?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToRemove?: (loop: TemplateStructure["loops"][number]) => void;
+  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  spotClassifyingBlockId?: string | null;
 };
 
 // ─── Workspace Global Variables List Tab ───────────────────────────────────
@@ -62,6 +80,11 @@ function GlobalVariablesTab({
   onToggleLock,
   onToggleAiEnabled,
   onAiPromptHintChange,
+  onReclassifyVariableToLoop,
+  onReclassifyVariableToStatic,
+  onReclassifyVariableToRemove,
+  onSpotClassifyVariable,
+  spotClassifyingBlockId,
 }: {
   variables: TemplateStructure["variables"];
   sectionOrder?: string[];
@@ -71,6 +94,11 @@ function GlobalVariablesTab({
   onToggleLock: (variableName: string, locked: boolean) => void;
   onToggleAiEnabled?: (variableName: string, enabled: boolean) => void;
   onAiPromptHintChange?: (variableName: string, promptHint: string) => void;
+  onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyVariableToStatic?: (variableName: string) => void;
+  onReclassifyVariableToRemove?: (variableName: string) => void;
+  onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
+  spotClassifyingBlockId?: string | null;
 }) {
   const uniqueVariables = Array.from(
     new Map((variables ?? []).map((v) => [v.name, v])).values(),
@@ -125,6 +153,7 @@ function GlobalVariablesTab({
                     const rawValue = lockedFields[variable.name];
                     const systemValue = typeof rawValue === "string" ? rawValue : "";
                     const hasTable = isLocked && systemValue.includes("<table");
+                    const blockId = (variable.source as { blockId?: string })?.blockId;
 
                     return (
                       <div
@@ -157,11 +186,65 @@ function GlobalVariablesTab({
                               </span>
                             </div>
                           </div>
-                          <Switch
-                            checked={isLocked}
-                            onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
-                            className="scale-90"
-                          />
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Switch
+                              checked={isLocked}
+                              onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
+                              className="scale-90"
+                            />
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  className="size-7 text-muted-foreground hover:text-foreground"
+                                  title="Field options & reclassification"
+                                >
+                                  <MoreHorizontal className="size-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-52 text-xs">
+                                <DropdownMenuLabel>Field Options</DropdownMenuLabel>
+                                {onSpotClassifyVariable && (
+                                  <DropdownMenuItem
+                                    onClick={() => onSpotClassifyVariable(variable)}
+                                    disabled={spotClassifyingBlockId === blockId}
+                                    className="gap-2 text-primary"
+                                  >
+                                    <Sparkles className="size-3.5" />
+                                    <span>Auto-Detect with AI</span>
+                                  </DropdownMenuItem>
+                                )}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
+                                {!Number.isInteger((variable.source as { cellIndex?: number })?.cellIndex) && onReclassifyVariableToLoop && (
+                                  <DropdownMenuItem onClick={() => onReclassifyVariableToLoop(variable)} className="gap-2">
+                                    <Table className="size-3.5" />
+                                    <span>Convert to Dynamic Table</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {onReclassifyVariableToStatic && (
+                                  <DropdownMenuItem onClick={() => onReclassifyVariableToStatic(variable.name)} className="gap-2">
+                                    <Lock className="size-3.5" />
+                                    <span>Keep as Static Text</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {onReclassifyVariableToRemove && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() => onReclassifyVariableToRemove(variable.name)}
+                                      className="gap-2 text-destructive focus:text-destructive"
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                      <span>Remove from Document</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         </div>
                         {onToggleAiEnabled ? (
                           <div className="flex flex-col gap-2 border-t pt-3">
@@ -374,6 +457,12 @@ function LoopWorkspaceEditor({
   onRemoveItem,
   onToggleAiEnabled,
   onAiPromptHintChange,
+  onEditLoop,
+  onReclassifyLoopToField,
+  onReclassifyLoopToStatic,
+  onReclassifyLoopToRemove,
+  onSpotClassifyLoop,
+  spotClassifyingBlockId,
 }: {
   loop: TemplateStructure["loops"][number];
   hideHeader?: boolean;
@@ -388,6 +477,12 @@ function LoopWorkspaceEditor({
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
   onToggleAiEnabled?: (loopName: string, enabled: boolean) => void;
   onAiPromptHintChange?: (loopName: string, promptHint: string) => void;
+  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToField?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToStatic?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToRemove?: (loop: TemplateStructure["loops"][number]) => void;
+  onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  spotClassifyingBlockId?: string | null;
 }) {
   const visibleFields = loop.fields.filter(
     (field) => !isTemplateControlField(field.name),
@@ -400,18 +495,81 @@ function LoopWorkspaceEditor({
 
   const activeItem = items[safeIndex] as LockedLoopItem | undefined;
   const children = activeItem ? (Array.isArray(activeItem.children) ? activeItem.children : []) : [];
+  const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
 
   return (
     <div className="flex flex-col min-h-0">
       {/* Header */}
       {!hideHeader && (
-        <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            {loop.label || toHeaderCase(loop.name)}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Configure template structure, fields locks, and default values for repeating rows.
-          </p>
+        <div className="flex items-center justify-between border-b p-6 bg-card/10 shrink-0">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Table className="size-5 text-primary" />
+              <span>{loop.label || toHeaderCase(loop.name)}</span>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Configure template structure, field locks, and default values for repeating rows.
+            </p>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+              >
+                <MoreHorizontal className="size-4" />
+                <span>Table Options</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              <DropdownMenuLabel>Table Configuration</DropdownMenuLabel>
+              {onSpotClassifyLoop && (
+                <DropdownMenuItem
+                  onClick={() => onSpotClassifyLoop(loop)}
+                  disabled={spotClassifyingBlockId === tableBlockId}
+                  className="gap-2 text-primary"
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>Auto-Detect with AI</span>
+                </DropdownMenuItem>
+              )}
+              {onEditLoop && (
+                <DropdownMenuItem onClick={() => onEditLoop(loop)} className="gap-2">
+                  <Settings2 className="size-3.5" />
+                  <span>Configure Columns & Rows</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
+              {onReclassifyLoopToField && (
+                <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)} className="gap-2">
+                  <FileText className="size-3.5" />
+                  <span>Convert to Document Field</span>
+                </DropdownMenuItem>
+              )}
+              {onReclassifyLoopToStatic && (
+                <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)} className="gap-2">
+                  <Lock className="size-3.5" />
+                  <span>Keep as Static Table</span>
+                </DropdownMenuItem>
+              )}
+              {onReclassifyLoopToRemove && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => onReclassifyLoopToRemove(loop)}
+                    className="gap-2 text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Remove from Document</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
       {onToggleAiEnabled ? (
@@ -439,167 +597,226 @@ function LoopWorkspaceEditor({
         </div>
       ) : null}
 
-      <div className="p-6 flex flex-col gap-6 max-w-full">
+      <div className="flex flex-col gap-6 p-6">
         {showSubSectionTitle && (
-          <div className="border-b pb-2">
+          <div className="flex items-center justify-between border-b pb-2">
             <h3 className="text-base font-semibold text-foreground">
               {loop.label || toHeaderCase(loop.name)}
             </h3>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  title="Table options"
+                >
+                  <MoreHorizontal className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 text-xs">
+                <DropdownMenuLabel>Table Configuration</DropdownMenuLabel>
+                {onSpotClassifyLoop && (
+                  <DropdownMenuItem
+                    onClick={() => onSpotClassifyLoop(loop)}
+                    disabled={spotClassifyingBlockId === tableBlockId}
+                    className="gap-2 text-primary"
+                  >
+                    <Sparkles className="size-3.5" />
+                    <span>Auto-Detect with AI</span>
+                  </DropdownMenuItem>
+                )}
+                {onEditLoop && (
+                  <DropdownMenuItem onClick={() => onEditLoop(loop)} className="gap-2">
+                    <Settings2 className="size-3.5" />
+                    <span>Configure Columns & Rows</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
+                {onReclassifyLoopToField && (
+                  <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)} className="gap-2">
+                    <FileText className="size-3.5" />
+                    <span>Convert to Document Field</span>
+                  </DropdownMenuItem>
+                )}
+                {onReclassifyLoopToStatic && (
+                  <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)} className="gap-2">
+                    <Lock className="size-3.5" />
+                    <span>Keep as Static Table</span>
+                  </DropdownMenuItem>
+                )}
+                {onReclassifyLoopToRemove && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => onReclassifyLoopToRemove(loop)}
+                      className="gap-2 text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                      <span>Remove from Document</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
-          {/* Fields Lock Schema Editor */}
-          <div className="flex flex-col gap-3">
-            <span className="text-sm font-semibold text-foreground">Schema Configuration</span>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {visibleFields.map((field) => {
-                const isLocked = field.locked;
-                return (
-                  <div
-                    key={field.name}
-                    className={cn(
-                      "flex items-center justify-between gap-4 rounded-xl border p-4 shadow-sm transition-colors",
-                      isLocked ? "bg-primary/5 border-primary/20" : "bg-card"
-                    )}
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-sm font-semibold">{toSafeHeaderCase(field.name)}</span>
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {isLocked ? "System Controlled" : "User Editable"}
-                      </span>
+
+        <div className="flex flex-col gap-4">
+          <FieldLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+            Template Table Columns
+          </FieldLabel>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {visibleFields.map((field) => {
+              const isLocked = field.locked;
+              return (
+                <div
+                  key={`${loop.name}-${field.name}`}
+                  className={cn(
+                    "flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-colors",
+                    isLocked ? "bg-primary/5 border-primary/20" : "bg-card",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={cn(
+                          "rounded-lg p-2 transition-colors shrink-0",
+                          isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        <Code className="size-4" />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span
+                          className="text-sm font-semibold text-foreground truncate"
+                          title={field.label || toSafeHeaderCase(field.name)}
+                        >
+                          {field.label || toSafeHeaderCase(field.name)}
+                        </span>
+                        <span className="text-xs text-muted-foreground truncate">
+                          {isLocked ? "Locked Column" : "Editable Column"}
+                        </span>
+                      </div>
                     </div>
                     <Switch
                       checked={isLocked}
-                      onCheckedChange={(checked) => onToggleFieldLock(loop.name, field.name, checked)}
+                      onCheckedChange={(checked) =>
+                        onToggleFieldLock(loop.name, field.name, checked)
+                      }
                       className="scale-90"
                     />
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
-
-          {/* Default Loop Items Workspace */}
-          {lockedLoopFields.length > 0 ? (
-            <div className="flex flex-col gap-4 mt-2">
-              <div className="flex items-center justify-between border-b pb-2">
-                <span className="text-sm font-semibold text-foreground">Default Row Entries</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => onAddItem(loop.name)}>
-                  <Plus className="size-4" /> Add Primary Row
-                </Button>
-              </div>
-
-              {items.length > 0 && activeItem ? (
-                <div className="flex flex-col gap-6 border rounded-xl bg-card p-6">
-                  <div className="flex items-center justify-between border-b pb-3">
-                    <div className="flex flex-col">
-                      <span className="text-sm font-semibold">Row Entry {safeIndex + 1}</span>
-                      <span className="text-xs text-muted-foreground">
-                        Configure default content for row {safeIndex + 1}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onAddChild(loop.name, [safeIndex])}
-                      >
-                        <Plus className="size-4" /> Add Child Item
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          onRemoveItem(loop.name, [safeIndex]);
-                          if (safeIndex > 0) setLoopPage(loop.name, safeIndex - 1);
-                        }}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="size-4" /> Delete Row
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Primary Row Locked Fields Inputs */}
-                  <LockedFieldColumns
-                    fields={lockedLoopFields}
-                    itemKey={`${loop.name}-${safeIndex}`}
-                    getValue={(fieldName) => {
-                      const raw = activeItem[fieldName];
-                      return typeof raw === "string" ? raw : "";
-                    }}
-                    onValueChange={(fieldName, v) =>
-                      onItemValueChange(loop.name, [safeIndex], fieldName, v)
-                    }
-                    placeholder="Enter default value..."
-                  />
-
-                  {/* Nested Loop Item Children Workspace */}
-                  {children.length > 0 && (
-                    <div className="flex flex-col gap-1 border-t pt-4">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Nested Sub-hierarchy
-                      </span>
-                      <div className="flex flex-col gap-2">
-                        {children.map((child, idx) => (
-                          <LoopItemWorkspaceChild
-                            key={`${loop.name}-${safeIndex}-child-${idx}`}
-                            loopName={loop.name}
-                            item={child}
-                            itemPath={[safeIndex, idx]}
-                            lockedFields={lockedLoopFields}
-                            onValueChange={onItemValueChange}
-                            onAddChild={onAddChild}
-                            onRemove={onRemoveItem}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
-                  <Code className="size-8 text-muted-foreground mb-3" />
-                  <p className="text-sm font-medium text-foreground">No row entries configured</p>
-                  <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                    Add row entries to configure default/system content for locked repeating fields.
-                  </p>
-                  <Button type="button" variant="outline" size="sm" onClick={() => onAddItem(loop.name)} className="mt-4">
-                    Add First Row
-                  </Button>
-                </div>
-              )}
-
-              {/* Pagination Controls */}
-              {items.length > 1 && (
-                <div className="border-t pt-4 shrink-0 flex items-center justify-between">
-                  <LoopPagination
-                    sectionId={loop.name}
-                    safeIndex={safeIndex}
-                    rowCount={items.length}
-                    pageItems={pageItems}
-                    onPageChange={(page) => {
-                      const next = typeof page === "function" ? page(safeIndex) : page;
-                      setLoopPage(loop.name, next);
-                    }}
-                  />
-                  <span className="text-xs text-muted-foreground font-medium">
-                    Entry {safeIndex + 1} of {items.length}
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
-              <Lock className="size-8 text-muted-foreground mb-3" />
-              <p className="text-sm font-medium text-foreground">No repeating fields are locked</p>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                Toggle the switch on loop fields above to lock them and set default content.
-              </p>
-            </div>
-          )}
         </div>
+
+        {/* Dynamic Items Editor */}
+        {lockedLoopFields.length > 0 ? (
+          <div className="flex flex-col gap-4 border-t pt-6">
+            <div className="flex items-center justify-between">
+              <FieldLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+                Configured Default Rows ({items.length})
+              </FieldLabel>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onAddItem(loop.name)}
+                className="gap-2 text-xs"
+              >
+                <Plus className="size-3.5" />
+                Add Row
+              </Button>
+            </div>
+
+            {activeItem ? (
+              <div className="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+                <div className="flex items-center justify-between border-b pb-4">
+                  <span className="text-sm font-semibold text-foreground">
+                    Row {safeIndex + 1}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onRemoveItem(loop.name, [safeIndex])}
+                      className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                      Remove Row
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4">
+                  {lockedLoopFields.map((field) => {
+                    const value = activeItem[field.name];
+                    const strValue = typeof value === "string" ? value : "";
+                    return (
+                      <Field key={`${loop.name}-${safeIndex}-${field.name}`}>
+                        <FieldLabel className="text-xs font-semibold">
+                          {field.label || toSafeHeaderCase(field.name)}
+                        </FieldLabel>
+                        {field.richText ? (
+                          <RichTextEditor
+                            value={strValue}
+                            onChange={(val) =>
+                              onItemValueChange(loop.name, [safeIndex], field.name, val)
+                            }
+                            placeholder={`Enter default ${field.label || field.name}...`}
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={strValue}
+                            onChange={(e) =>
+                              onItemValueChange(loop.name, [safeIndex], field.name, e.target.value)
+                            }
+                            placeholder={`Enter default ${field.label || field.name}...`}
+                            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                          />
+                        )}
+                      </Field>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {items.length > 1 && (
+              <div className="flex items-center justify-between border-t pt-4">
+                <LoopPagination
+                  sectionId={loop.name}
+                  safeIndex={safeIndex}
+                  rowCount={items.length}
+                  pageItems={pageItems}
+                  onPageChange={(page) => {
+                    const next = typeof page === "function" ? page(safeIndex) : page;
+                    setLoopPage(loop.name, next);
+                  }}
+                />
+                <span className="text-xs text-muted-foreground font-medium">
+                  Entry {safeIndex + 1} of {items.length}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center border border-dashed rounded-xl p-8 bg-muted/10 text-center">
+            <Lock className="size-8 text-muted-foreground mb-3" />
+            <p className="text-sm font-medium text-foreground">No repeating columns are locked</p>
+            <p className="text-xs text-muted-foreground max-w-sm mt-1">
+              Toggle the switch on table columns above to lock them and set fixed default content.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -619,6 +836,11 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
         onToggleLock={props.onToggleVariableLock}
         onToggleAiEnabled={props.onToggleVariableAiEnabled}
         onAiPromptHintChange={props.onVariableAiPromptHintChange}
+        onReclassifyVariableToLoop={props.onReclassifyVariableToLoop}
+        onReclassifyVariableToStatic={props.onReclassifyVariableToStatic}
+        onReclassifyVariableToRemove={props.onReclassifyVariableToRemove}
+        onSpotClassifyVariable={props.onSpotClassifyVariable}
+        spotClassifyingBlockId={props.spotClassifyingBlockId}
       />
     );
   }
@@ -640,13 +862,75 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
     return (
       <div className="flex-1 min-h-0 bg-background/50 flex flex-col overflow-y-auto">
         {/* Single Main Header Banner for the entire tab */}
-        <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            {mainTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Configure template structure, field locks, and default values for repeating rows.
-          </p>
+        <div className="flex items-center justify-between border-b p-6 bg-card/10 shrink-0">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Table className="size-5 text-primary" />
+              <span>{mainTitle}</span>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Configure template structure, field locks, and default values for repeating rows.
+            </p>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+              >
+                <MoreHorizontal className="size-4" />
+                <span>Table Options</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              <DropdownMenuLabel>Table Configuration</DropdownMenuLabel>
+              {props.onSpotClassifyLoop && (
+                <DropdownMenuItem
+                  onClick={() => props.onSpotClassifyLoop?.(targetLoop)}
+                  disabled={props.spotClassifyingBlockId === tableBlockId}
+                  className="gap-2 text-primary"
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>Auto-Detect with AI</span>
+                </DropdownMenuItem>
+              )}
+              {props.onEditLoop && (
+                <DropdownMenuItem onClick={() => props.onEditLoop?.(targetLoop)} className="gap-2">
+                  <Settings2 className="size-3.5" />
+                  <span>Configure Columns & Rows</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
+              {props.onReclassifyLoopToField && (
+                <DropdownMenuItem onClick={() => props.onReclassifyLoopToField?.(targetLoop)} className="gap-2">
+                  <FileText className="size-3.5" />
+                  <span>Convert to Document Field</span>
+                </DropdownMenuItem>
+              )}
+              {props.onReclassifyLoopToStatic && (
+                <DropdownMenuItem onClick={() => props.onReclassifyLoopToStatic?.(targetLoop)} className="gap-2">
+                  <Lock className="size-3.5" />
+                  <span>Keep as Static Table</span>
+                </DropdownMenuItem>
+              )}
+              {props.onReclassifyLoopToRemove && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => props.onReclassifyLoopToRemove?.(targetLoop)}
+                    className="gap-2 text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Remove from Document</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <div className="flex-1 min-h-0 divide-y">
@@ -666,6 +950,12 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
               onAddItem={props.onAddItem}
               onAddChild={props.onAddChild}
               onRemoveItem={props.onRemoveItem}
+              onEditLoop={props.onEditLoop}
+              onReclassifyLoopToField={props.onReclassifyLoopToField}
+              onReclassifyLoopToStatic={props.onReclassifyLoopToStatic}
+              onReclassifyLoopToRemove={props.onReclassifyLoopToRemove}
+              onSpotClassifyLoop={props.onSpotClassifyLoop}
+              spotClassifyingBlockId={props.spotClassifyingBlockId}
             />
           ))}
         </div>
@@ -682,6 +972,11 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
         previousLockedFields={previousLockedFields}
         onValueChange={props.onVariableValueChange}
         onToggleLock={props.onToggleVariableLock}
+        onReclassifyVariableToLoop={props.onReclassifyVariableToLoop}
+        onReclassifyVariableToStatic={props.onReclassifyVariableToStatic}
+        onReclassifyVariableToRemove={props.onReclassifyVariableToRemove}
+        onSpotClassifyVariable={props.onSpotClassifyVariable}
+        spotClassifyingBlockId={props.spotClassifyingBlockId}
       />
     );
   }
@@ -710,6 +1005,12 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
             onAddItem={props.onAddItem}
             onAddChild={props.onAddChild}
             onRemoveItem={props.onRemoveItem}
+            onEditLoop={props.onEditLoop}
+            onReclassifyLoopToField={props.onReclassifyLoopToField}
+            onReclassifyLoopToStatic={props.onReclassifyLoopToStatic}
+            onReclassifyLoopToRemove={props.onReclassifyLoopToRemove}
+            onSpotClassifyLoop={props.onSpotClassifyLoop}
+            spotClassifyingBlockId={props.spotClassifyingBlockId}
           />
         </div>
       </div>

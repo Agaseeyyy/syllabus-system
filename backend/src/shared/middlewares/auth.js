@@ -42,8 +42,9 @@ async function isAuthenticated(req, res, next) {
     }
 
     const auth = await getAuth();
+    const { fromNodeHeaders } = await import("better-auth/node");
     const session = await auth.api.getSession({
-      headers: req.headers,
+      headers: fromNodeHeaders(req.headers),
     });
 
     if (!session || !session.user) {
