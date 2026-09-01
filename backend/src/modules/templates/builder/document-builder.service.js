@@ -64,7 +64,7 @@ function parseHtmlToRuns(html) {
  */
 function parseHtmlToParagraphs(html) {
   if (Array.isArray(html)) {
-    if (html.length === 0) return [[{ text: "" }]];
+    if (html.length === 0) return [{ runs: [{ text: "" }], indentLeft: 0 }];
     // Extract column keys from row objects and build a visual table
     const allKeys = Array.from(
       new Set(
@@ -97,13 +97,30 @@ function parseHtmlToParagraphs(html) {
       tableHtml += "</tbody></table>";
       return parseHtmlToParagraphs(tableHtml);
     }
-    const runs = html.map((item) => [{ text: String(item ?? "") }]);
-    return runs.length > 0 ? runs : [[{ text: "" }]];
+    const runs = html.map((item) => ({ runs: [{ text: String(item ?? "") }], indentLeft: 0 }));
+    return runs.length > 0 ? runs : [{ runs: [{ text: "" }], indentLeft: 0 }];
   }
-  if (!html || typeof html !== "string") return [[{ text: "" }]];
+  if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+
+  const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table|ul|ol)\b/i.test(clean);
+  if (!hasBlockTags) {
+    return clean.split(/\r?\n/).map((line) => ({ runs: parseHtmlToRuns(line), indentLeft: 0 }));
+  }
+
   const blocks = [];
   const listStack = [];
+  let currentBlock = null;
+  let liPendingPrefix = null;
+  let liPendingIndent = 0;
+  let activeHeading = false;
+
+  let bold = false;
+  let italic = false;
+  let underline = false;
+  let strikeout = false;
+  let superscript = false;
+  let subscript = false;
 
   function getOrderedPrefix(depth, style) {
     if (style === "decimal") {
@@ -113,14 +130,12 @@ function parseHtmlToParagraphs(html) {
     if (style === "alpha-lower") {
       const top = listStack[depth] || listStack[listStack.length - 1];
       const num = top ? top.counter : 1;
-      const char = String.fromCharCode(96 + ((num - 1) % 26 + 1));
-      return `${char}. `;
+      return `${String.fromCharCode(96 + ((num - 1) % 26 + 1))}. `;
     }
     if (style === "alpha-upper") {
       const top = listStack[depth] || listStack[listStack.length - 1];
       const num = top ? top.counter : 1;
-      const char = String.fromCharCode(64 + ((num - 1) % 26 + 1));
-      return `${char}. `;
+      return `${String.fromCharCode(64 + ((num - 1) % 26 + 1))}. `;
     }
     if (style === "roman-lower") {
       const top = listStack[depth] || listStack[listStack.length - 1];
@@ -171,119 +186,169 @@ function parseHtmlToParagraphs(html) {
     return undefined;
   }
 
-  // Split by block tags while preserving nested list hierarchy
-  const tokenRegex = /<(\/)?(ul|ol)(\s+[^>]*)?>|<(p|h[1-6]|li|div|blockquote|pre|tr|table)(\s+[^>]*)?>([\s\S]*?)<\/\4>/gi;
-  let match;
-
-  // Plain-text input (AI-generated values) has no block tags — split on newlines
-  const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table|ul|ol)\b/i.test(clean);
-  if (!hasBlockTags) {
-    return clean.split(/\r?\n/).map((line) => parseHtmlToRuns(line));
+  function flushBlock() {
+    if (currentBlock) {
+      if (liPendingPrefix) {
+        if (currentBlock.runs.length > 0) {
+          currentBlock.runs[0].text = liPendingPrefix + (currentBlock.runs[0].text || "");
+        } else {
+          currentBlock.runs.push({ text: liPendingPrefix.trimEnd(), bold, italic, underline, strikeout, superscript, subscript });
+        }
+        currentBlock.indentLeft = liPendingIndent;
+        liPendingPrefix = null;
+      }
+      if (activeHeading) {
+        for (const r of currentBlock.runs) r.bold = true;
+      }
+      if (currentBlock.runs.length > 0) {
+        blocks.push(currentBlock);
+      } else {
+        blocks.push({ runs: [{ text: "" }], indentLeft: currentBlock.indentLeft || 0 });
+      }
+      currentBlock = null;
+    } else if (liPendingPrefix) {
+      blocks.push({
+        runs: [{ text: liPendingPrefix.trimEnd(), bold, italic, underline, strikeout, superscript, subscript }],
+        indentLeft: liPendingIndent,
+      });
+      liPendingPrefix = null;
+    }
   }
 
-  const isBlankBlock = (inner) => {
-    const textOnly = inner.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, " ").trim();
-    return !textOnly;
-  };
+  // Pre-extract tables into blocks
+  const tablePlaceholders = [];
+  const tableProcessed = clean.replace(/<table[\s\S]*?<\/table>/gi, (tblHtml) => {
+    const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+    let trM;
+    const rows = [];
+    while ((trM = trRegex.exec(tblHtml)) !== null) {
+      const tdRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+      let tdM;
+      const cells = [];
+      while ((tdM = tdRegex.exec(trM[1])) !== null) {
+        const cellRuns = parseHtmlToRuns(tdM[1]).filter((r) => (r.text || "") !== "");
+        cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
+      }
+      if (cells.length) rows.push(cells);
+    }
+    const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
+    tablePlaceholders.push({ type: "table", rows });
+    return `<p>${placeholder}</p>`;
+  });
 
-  while ((match = tokenRegex.exec(clean)) !== null) {
-    const [, listClose, listTag, listAttrs, blockTag, blockAttrs, blockInner] = match;
+  const tokenRegex = /<(\/)?([a-zA-Z0-9]+)(\s+[^>]*)?>|([^<]+)/g;
+  let match;
 
-    if (listTag) {
-      if (listClose) {
+  while ((match = tokenRegex.exec(tableProcessed)) !== null) {
+    const [, isClose, tagName, attrs, text] = match;
+
+    if (text) {
+      const decodedText = text
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, "\"")
+        .replace(/&#39;/g, "'")
+        .replace(/&nbsp;/g, " ");
+
+      if (!decodedText) continue;
+
+      const tblMatch = decodedText.match(/__TBL_PH_(\d+)__/);
+      if (tblMatch) {
+        flushBlock();
+        const tblObj = tablePlaceholders[parseInt(tblMatch[1], 10)];
+        if (tblObj) blocks.push(tblObj);
+        continue;
+      }
+
+      if (!currentBlock) {
+        currentBlock = {
+          runs: [],
+          indentLeft: liPendingPrefix ? liPendingIndent : (listStack.length > 0 ? listStack.length * 360 : 0),
+        };
+      }
+
+      if (liPendingPrefix) {
+        currentBlock.runs.push({
+          text: liPendingPrefix + decodedText,
+          bold, italic, underline, strikeout, superscript, subscript,
+        });
+        currentBlock.indentLeft = liPendingIndent;
+        liPendingPrefix = null;
+      } else {
+        currentBlock.runs.push({
+          text: decodedText,
+          bold, italic, underline, strikeout, superscript, subscript,
+        });
+      }
+      continue;
+    }
+
+    if (!tagName) continue;
+    const tag = tagName.toLowerCase();
+    const closing = Boolean(isClose);
+
+    if (tag === "ul" || tag === "ol") {
+      flushBlock();
+      if (closing) {
         listStack.pop();
       } else {
-        const isOrdered = listTag.toLowerCase() === "ol";
-        const style = parseListStyle(listAttrs) || (isOrdered ? "outline" : "disc");
+        const isOrdered = tag === "ol";
+        const style = parseListStyle(attrs) || (isOrdered ? "outline" : "disc");
         listStack.push({ isOrdered, style, counter: 0 });
       }
       continue;
     }
 
-    const tag = (blockTag || "").toLowerCase();
-    const inner = blockInner || "";
-
-    if (tag === "table") {
-      // Extract table as a structured block so setCellContent can build a real nested table
-      const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-      let trM;
-      const rows = [];
-      while ((trM = trRegex.exec(inner)) !== null) {
-        const tdRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
-        let tdM;
-        const cells = [];
-        while ((tdM = tdRegex.exec(trM[1])) !== null) {
-          const cellRuns = parseHtmlToRuns(tdM[1]).filter((r) => (r.text || "") !== "");
-          cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
-        }
-        if (cells.length) rows.push(cells);
-      }
-      if (rows.length) blocks.push({ type: "table", rows });
-      continue;
-    }
-
-    if (tag === "tr") continue;
-
     if (tag === "li") {
-      const depth = Math.max(0, listStack.length - 1);
-      const currentList = listStack[listStack.length - 1] || {
-        isOrdered: /<ol/i.test(clean.slice(Math.max(0, match.index - 200), match.index)),
-        style: "outline",
-        counter: 0,
-      };
-      currentList.counter = (currentList.counter || 0) + 1;
-
-      const prefix = currentList.isOrdered
-        ? getOrderedPrefix(depth, currentList.style)
-        : getUnorderedPrefix(depth, currentList.style);
-
-      // MS Word standard list indentation: Level 0 = 360 dxa (0.25in), Level 1 = 720 dxa (0.5in), etc.
-      const indentLeft = (depth + 1) * 360;
-
-      const runs = parseHtmlToRuns(inner);
-      if (runs.length) runs[0].text = prefix + (runs[0].text || "");
-      else runs.push({ text: prefix });
-
-      runs.indentLeft = indentLeft;
-      blocks.push(runs);
-      continue;
-    }
-
-    // p, h1-6, div, etc.
-    if (isBlankBlock(inner)) {
-      blocks.push([{ text: "" }]);
-      continue;
-    }
-
-    // <br> within a paragraph creates a forced soft break → split into new paragraphs
-    if (/<br\s*\/?>/i.test(inner)) {
-      const subLines = inner.split(/<br\s*\/?>/i).map((s) => s.replace(/<[^>]+>/g, ""));
-      for (const sub of subLines) {
-        const subRuns = parseHtmlToRuns(sub);
-        blocks.push(subRuns.length ? subRuns : [{ text: "" }]);
+      flushBlock();
+      if (!closing && listStack.length > 0) {
+        const depth = listStack.length - 1;
+        const currentList = listStack[depth];
+        currentList.counter = (currentList.counter || 0) + 1;
+        liPendingPrefix = currentList.isOrdered
+          ? getOrderedPrefix(depth, currentList.style)
+          : getUnorderedPrefix(depth, currentList.style);
+        liPendingIndent = (depth + 1) * 360;
       }
       continue;
     }
 
-    const pIndentLevel = parseStyleIndent(blockAttrs);
-    const pIndentLeft = pIndentLevel * 360;
+    if (tag === "p" || tag === "div" || /^h[1-6]$/.test(tag) || tag === "blockquote" || tag === "pre") {
+      if (closing) {
+        flushBlock();
+        activeHeading = false;
+      } else {
+        if (!liPendingPrefix) {
+          flushBlock();
+        }
+        activeHeading = /^h[1-6]$/.test(tag);
+        const pIndentLevel = parseStyleIndent(attrs);
+        const pIndent = pIndentLevel > 0
+          ? pIndentLevel * 360
+          : (liPendingPrefix ? liPendingIndent : (listStack.length > 0 ? listStack.length * 360 : 0));
+        currentBlock = { runs: [], indentLeft: pIndent };
+      }
+      continue;
+    }
 
-    const runs = parseHtmlToRuns(inner);
-    if (pIndentLeft > 0) {
-      runs.indentLeft = pIndentLeft;
+    if (tag === "br") {
+      flushBlock();
+      currentBlock = { runs: [], indentLeft: listStack.length > 0 ? listStack.length * 360 : 0 };
+      continue;
     }
-    if (/^h[1-6]$/.test(tag)) {
-      for (const r of runs) r.bold = true;
-    }
-    blocks.push(runs);
+
+    // Inline marks
+    if (tag === "b" || tag === "strong") bold = !closing;
+    else if (tag === "i" || tag === "em") italic = !closing;
+    else if (tag === "u") underline = !closing;
+    else if (tag === "s" || tag === "strike") strikeout = !closing;
+    else if (tag === "sup") { superscript = !closing; if (superscript) subscript = false; }
+    else if (tag === "sub") { subscript = !closing; if (subscript) superscript = false; }
   }
 
-  // Fallback: if no blocks found, treat as plain text
-  if (blocks.length === 0) {
-    const runs = parseHtmlToRuns(clean);
-    if (runs.length) blocks.push(runs);
-  }
-  return blocks.length ? blocks : [[{ text: "" }]];
+  flushBlock();
+  return blocks.length ? blocks : [{ runs: [{ text: "" }], indentLeft: 0 }];
 }
 
 function parseHtmlTableRows(html) {
@@ -457,11 +522,10 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     prefixRun.AddText(prefixText);
     if (newP.AddElement) newP.AddElement(prefixRun);
   }
-  // A blank block (user Enter/empty line) has no non-empty text. AddText("") writes a
-  // zero-width run that x2t collapses into nothing; a single space renders the blank line.
-  var isBlank = !pData || pData.length === 0;
+  var runs = Array.isArray(pData) ? pData : (pData && pData.runs ? pData.runs : []);
+  var isBlank = !runs || runs.length === 0;
   if (!isBlank) {
-    isBlank = !pData.some(function(r) { return r && r.text && r.text.trim().length > 0; });
+    isBlank = !runs.some(function(r) { return r && r.text && r.text.trim().length > 0; });
   }
   if (isBlank) {
     var blankRun = Api.CreateRun();
@@ -470,8 +534,8 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     if (newP && newP.AddElement) newP.AddElement(blankRun);
     return newP;
   }
-  for (var rIdx = 0; rIdx < pData.length; rIdx++) {
-    var rData = pData[rIdx];
+  for (var rIdx = 0; rIdx < runs.length; rIdx++) {
+    var rData = runs[rIdx];
     var run = Api.CreateRun();
     if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
     if (rData.bold) run.SetBold(true);
@@ -498,12 +562,13 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
  * truly-empty paragraphs, so a blank line (user Enter in the editor) would
  * silently disappear from the built document.
  *
- * @param {Array<{text?: string}>} paragraphData - Run list from parseHtmlToParagraphs.
+ * @param {Array<{text?: string}> | {runs?: Array<{text?: string}>}} paragraphData - Run list or block from parseHtmlToParagraphs.
  * @returns {boolean}
  */
 function isBlankRuns(paragraphData) {
-  return !paragraphData || paragraphData.length === 0 ||
-    !paragraphData.some(function(r) { return r && r.text && r.text.trim().length > 0; });
+  var runs = Array.isArray(paragraphData) ? paragraphData : (paragraphData && paragraphData.runs ? paragraphData.runs : []);
+  return !runs || runs.length === 0 ||
+    !runs.some(function(r) { return r && r.text && r.text.trim().length > 0; });
 }
 
 function setParagraphContent(p, paragraphsData, defaultFontFamily) {
@@ -586,8 +651,9 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       if (targetP && targetP.AddElement) targetP.AddElement(blankRn);
       continue;
     }
-    for (var rr = 0; rr < pd.length; rr++) {
-      var rd = pd[rr];
+    var runs = Array.isArray(pd) ? pd : (pd && pd.runs ? pd.runs : []);
+    for (var rr = 0; rr < runs.length; rr++) {
+      var rd = runs[rr];
       var rn = Api.CreateRun();
       if (defaultFontFamily) rn.SetFontFamily(defaultFontFamily);
       if (rd.bold) rn.SetBold(true);
@@ -605,7 +671,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       rn.AddText(rd.text || "");
       if (targetP && targetP.AddElement) targetP.AddElement(rn);
     }
-    try { if (targetP.GetJc && targetP.GetJc() === "both" && pd.length === 1 && pd[0].text && /^\d+\.|^\u2022/.test(pd[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
+    try { if (targetP.GetJc && targetP.GetJc() === "both" && runs.length === 1 && runs[0].text && /^\d+\.|^\u2022/.test(runs[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
   }
 }
 
@@ -691,6 +757,7 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     if (indentLeft > 0) {
       try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
     }
+    var cellParaRuns = Array.isArray(pData) ? pData : (pData && pData.runs ? pData.runs : []);
     // Same x2t zero-width-run collapse as setParagraphContent: a blank cell block
     // needs one space to stay visible.
     if (isBlankRuns(pData)) {
@@ -699,8 +766,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       blankRun2.AddText(" ");
       try { fresh.AddElement(blankRun2); } catch(eB2) {}
     } else {
-      for (var rIdx = 0; rIdx < pData.length; rIdx++) {
-        var rData = pData[rIdx];
+      for (var rIdx = 0; rIdx < cellParaRuns.length; rIdx++) {
+        var rData = cellParaRuns[rIdx];
         var run = Api.CreateRun();
         if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
         if (rData.bold) run.SetBold(true);
@@ -740,8 +807,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
         try { targetP.AddElement(blankRun3); } catch(eB3) {}
         continue;
       }
-      for (var rIdx2 = 0; rIdx2 < pData.length; rIdx2++) {
-        var rData2 = pData[rIdx2];
+      for (var rIdx2 = 0; rIdx2 < cellParaRuns.length; rIdx2++) {
+        var rData2 = cellParaRuns[rIdx2];
         var run2 = Api.CreateRun();
         if (defaultFontFamily) run2.SetFontFamily(defaultFontFamily);
         if (rData2.bold) run2.SetBold(true);
