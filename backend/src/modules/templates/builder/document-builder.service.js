@@ -231,8 +231,40 @@ function parseHtmlToParagraphs(html) {
       }
       if (cells.length) rows.push(cells);
     }
+
+    // Extract column width definitions if available (from <col> or <td/th colwidth>)
+    const colWidths = [];
+    const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
+    if (colgroupMatch) {
+      const colRegex = /<col[^>]*style=["'][^"']*width:\s*([0-9.]+)(px|%|pt)?/gi;
+      let colM;
+      while ((colM = colRegex.exec(colgroupMatch[1])) !== null) {
+        colWidths.push(parseFloat(colM[1]));
+      }
+    }
+    if (!colWidths.length) {
+      const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
+      if (firstTrMatch) {
+        const cellRegex = /<t[dh][^>]*?(?:colwidth=["']([0-9,]+)["']|style=["'][^"']*width:\s*([0-9.]+)(px|%|pt)?)[^>]*>/gi;
+        let cellM;
+        while ((cellM = cellRegex.exec(firstTrMatch[1])) !== null) {
+          if (cellM[1]) {
+            const w = parseFloat(cellM[1].split(",")[0]);
+            if (!isNaN(w)) colWidths.push(w);
+          } else if (cellM[2]) {
+            const w = parseFloat(cellM[2]);
+            if (!isNaN(w)) colWidths.push(w);
+          }
+        }
+      }
+    }
+    const totalW = colWidths.reduce((sum, w) => sum + w, 0);
+    const colPercentages = (colWidths.length > 0 && totalW > 0)
+      ? colWidths.map((w) => Math.round((w / totalW) * 100))
+      : null;
+
     const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
-    tablePlaceholders.push({ type: "table", rows });
+    tablePlaceholders.push({ type: "table", rows, colPercentages });
     return `<p>${placeholder}</p>`;
   });
 
@@ -467,7 +499,7 @@ function findAbsIndexOfParagraphByText(doc, txt) {
   return -1;
 }
 
-function buildRichTable(rows, defaultFontFamily) {
+function buildRichTable(rows, defaultFontFamily, colPercentages) {
   if (!rows || !rows.length) return null;
   var nRows = rows.length;
   var nCols = 1;
@@ -479,6 +511,17 @@ function buildRichTable(rows, defaultFontFamily) {
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
   });
+
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colWidths = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colWidths = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
+
   for (var r = 0; r < nRows; r++) {
     var rowData = rows[r] || [];
     var isHeader = r === 0;
@@ -488,6 +531,7 @@ function buildRichTable(rows, defaultFontFamily) {
       if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c);
       if (!cellEl) continue;
+      try { cellEl.SetWidth("percent", colWidths[c] || defaultColPercent); } catch(eW) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
       if (!content) continue;
       var p0 = content.GetElement(0);
@@ -535,22 +579,27 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     return newP;
   }
   for (var rIdx = 0; rIdx < runs.length; rIdx++) {
-    var rData = runs[rIdx];
+    var r = runs[rIdx];
     var run = Api.CreateRun();
     if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
-    if (rData.bold) run.SetBold(true);
-    if (rData.italic) run.SetItalic(true);
-    if (rData.underline) run.SetUnderline(true);
-    if (rData.strikeout) run.SetStrikeout(true);
-    if (rData.superscript) {
+    if (r.bold) run.SetBold(true);
+    if (r.italic) run.SetItalic(true);
+    if (r.underline) run.SetUnderline(true);
+    if (r.strikeout) run.SetStrikeout(true);
+    if (r.superscript) {
       try { if (run.SetVertAlign) run.SetVertAlign("superscript"); } catch(e) {}
-      try { if (run.SetSuperscript) run.SetSuperscript(true); } catch(e) {}
     }
-    if (rData.subscript) {
+    if (r.subscript) {
       try { if (run.SetVertAlign) run.SetVertAlign("subscript"); } catch(e) {}
-      try { if (run.SetSubscript) run.SetSubscript(true); } catch(e) {}
     }
-    run.AddText(rData.text || "");
+    var text = r.text || "";
+    if (text) {
+      var lines = text.split("\\n");
+      for (var lIdx = 0; lIdx < lines.length; lIdx++) {
+        if (lIdx > 0 && run.AddLineBreak) run.AddLineBreak();
+        run.AddText(lines[lIdx]);
+      }
+    }
     if (newP && newP.AddElement) newP.AddElement(run);
   }
   return newP;
@@ -571,22 +620,15 @@ function isBlankRuns(paragraphData) {
     !runs.some(function(r) { return r && r.text && r.text.trim().length > 0; });
 }
 
-function setParagraphContent(p, paragraphsData, defaultFontFamily) {
-  if (!p || !paragraphsData) return;
-  var originalText = p.GetText ? p.GetText() : "";
-  var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\t ]+?:[ \t]*)/);
-  var prefix = colonMatch ? colonMatch[1] : "";
-  var jcValue = null;
-  try { jcValue = p.GetJc ? p.GetJc() : null; } catch(e) {}
-  // Justified ("both") replacement text renders with stretched last lines in the
-  // x2t PDF converter, and clearing jc entirely lets centered table styles bleed
-  // through — so rewritten body text always gets an explicit alignment.
-  if (!jcValue || jcValue === "both") jcValue = "left";
-  if (p.InsertParagraph) {
+function setParagraphContent(p, paragraphsData, defaultFontFamily, jcValue, prefix) {
+  if (!paragraphsData || !paragraphsData.length) return;
+  // Multi-paragraph insert after: use marker paragraph so we can locate the absolute
+  // index in the document body. OnlyOffice DocBuilder allows adding tables via Document.AddElement(index, tbl).
+  if (p && p.InsertParagraph && typeof oDocument !== "undefined" && oDocument && oDocument.GetElementsCount) {
     var anchor = p;
     for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
       var pData = paragraphsData[pIdx];
-      // Rich <table> blocks become real tables after the current anchor
+      // Structured richtext table block -> build a real table after the current anchor
       if (pData && pData.type === "table" && pData.rows && pData.rows.length) {
         var markerText = "__PVT_" + pIdx + "__";
         var markerP = Api.CreateParagraph();
@@ -598,7 +640,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
         if (!mIns) continue;
         var mAbs = findAbsIndexOfParagraphByText(oDocument, markerText);
         if (mAbs >= 0) {
-          var newTbl = buildRichTable(pData.rows, defaultFontFamily);
+          var newTbl = buildRichTable(pData.rows, defaultFontFamily, pData.colPercentages);
           if (newTbl) {
             try { oDocument.RemoveElement(mAbs); } catch(eM2) {}
             try { oDocument.AddElement(mAbs, newTbl); } catch(eM3) {}
@@ -718,12 +760,22 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
           ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
             try { inner["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
           });
+          var defaultColPercent = Math.floor(100 / nCols);
+          var colWidths = [];
+          if (pData.colPercentages && pData.colPercentages.length === nCols) {
+            colWidths = pData.colPercentages;
+          } else {
+            for (var cw = 0; cw < nCols; cw++) {
+              colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+            }
+          }
           for (var ir = 0; ir < nRows; ir++) {
             for (var ic = 0; ic < nCols; ic++) {
               var iRow = inner.GetRow(ir);
               if (!iRow) continue;
               var iCell = iRow.GetCell(ic);
               if (!iCell) continue;
+              try { iCell.SetWidth("percent", colWidths[ic] || defaultColPercent); } catch(eW) {}
               var iP = iCell.GetContent().GetElement(0);
               if (!iP) continue;
               try { iP.RemoveAllElements(); } catch(ipe) {}
@@ -1073,7 +1125,7 @@ function findAbsIndexOfParagraphByText(doc, markerText) {
   return -1;
 }
 
-function buildRichTable(rowsData, fontFamily) {
+function buildRichTable(rowsData, fontFamily, colPercentages) {
   var nRows = rowsData.length;
   var nCols = 0;
   for (var r0 = 0; r0 < nRows; r0++) { if (rowsData[r0].length > nCols) nCols = rowsData[r0].length; }
@@ -1083,10 +1135,20 @@ function buildRichTable(rowsData, fontFamily) {
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB1) {}
   });
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colWidths = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colWidths = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
   for (var r1 = 0; r1 < nRows; r1++) {
     for (var c1 = 0; c1 < nCols; c1++) {
       var rowEl = tbl.GetRow(r1); if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
+      try { cellEl.SetWidth("percent", colWidths[c1] || defaultColPercent); } catch(eW1) {}
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
       var cellVal2 = (rowsData[r1] && rowsData[r1][c1]) || "";
@@ -1165,7 +1227,7 @@ function buildRichTable(rowsData, fontFamily) {
       if (!insOk) break;
       var abs = findAbsIndexOfParagraphByText(oDocument, markerText);
       if (abs >= 0) {
-        var newTbl = buildRichTable(blk.rows, ${JSON.stringify(defaultFontFamily)});
+        var newTbl = buildRichTable(blk.rows, ${JSON.stringify(defaultFontFamily)}, blk.colPercentages);
         if (newTbl) {
           try { oDocument.RemoveElement(abs); } catch(eI2) {}
           try { oDocument.AddElement(abs, newTbl); } catch(eI3) {}
