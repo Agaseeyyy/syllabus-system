@@ -232,28 +232,31 @@ function parseHtmlToParagraphs(html) {
       if (cells.length) rows.push(cells);
     }
 
-    // Extract column width definitions if available (from <col> or <td/th colwidth>)
+    // Extract column width definitions if available (from <col>, data-colwidth, or style widths)
     const colWidths = [];
     const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
     if (colgroupMatch) {
-      const colRegex = /<col[^>]*style=["'][^"']*width:\s*([0-9.]+)(px|%|pt)?/gi;
+      const colRegex = /<col[^>]*?(?:style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?|width=["']([0-9.]+)(px|%|pt)?["'])[^>]*>/gi;
       let colM;
       while ((colM = colRegex.exec(colgroupMatch[1])) !== null) {
-        colWidths.push(parseFloat(colM[1]));
+        const val = parseFloat(colM[1] || colM[3]);
+        if (!isNaN(val) && val > 0) colWidths.push(val);
       }
     }
     if (!colWidths.length) {
       const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
       if (firstTrMatch) {
-        const cellRegex = /<t[dh][^>]*?(?:colwidth=["']([0-9,]+)["']|style=["'][^"']*width:\s*([0-9.]+)(px|%|pt)?)[^>]*>/gi;
+        const cellRegex = /<t[dh][^>]*?(?:data-colwidth=["']([0-9, \[\].]+)["']|colwidth=["']([0-9, \[\].]+)["']|style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?)[^>]*>/gi;
         let cellM;
         while ((cellM = cellRegex.exec(firstTrMatch[1])) !== null) {
-          if (cellM[1]) {
-            const w = parseFloat(cellM[1].split(",")[0]);
-            if (!isNaN(w)) colWidths.push(w);
-          } else if (cellM[2]) {
-            const w = parseFloat(cellM[2]);
-            if (!isNaN(w)) colWidths.push(w);
+          const rawColwidth = cellM[1] || cellM[2];
+          if (rawColwidth) {
+            const cleanNum = rawColwidth.replace(/[\[\]]/g, "").split(",")[0].trim();
+            const parsed = parseFloat(cleanNum);
+            if (!isNaN(parsed) && parsed > 0) colWidths.push(parsed);
+          } else if (cellM[3]) {
+            const parsed = parseFloat(cellM[3]);
+            if (!isNaN(parsed) && parsed > 0) colWidths.push(parsed);
           }
         }
       }
@@ -507,6 +510,9 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
     if (rows[i] && rows[i].length > nCols) nCols = rows[i].length;
   }
   var tbl = Api.CreateTable(nCols, nRows);
+  var totalTableTwips = 9600;
+  try { tbl.SetTableLayout("fixed"); } catch(eFix) {}
+  try { tbl.SetWidth("twips", totalTableTwips); } catch(eW0) {}
   try { tbl.SetWidth("percent", 100); } catch(eW) {}
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
@@ -531,7 +537,11 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
       if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c);
       if (!cellEl) continue;
-      try { cellEl.SetWidth("percent", colWidths[c] || defaultColPercent); } catch(eW) {}
+      var pct = colWidths[c] || defaultColPercent;
+      var cellTwips = Math.round((pct / 100) * totalTableTwips);
+      try { cellEl.SetWidth("twips", cellTwips); } catch(eTw) {}
+      try { cellEl.SetWidth("percent", pct * 50); } catch(ePct) {}
+      try { cellEl.SetWidth("percent", pct); } catch(ePct2) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
       if (!content) continue;
       var p0 = content.GetElement(0);
@@ -769,13 +779,20 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
               colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
             }
           }
+          var totalTableTwips = 8000;
+          try { inner.SetTableLayout("fixed"); } catch(eFix) {}
+          try { inner.SetWidth("twips", totalTableTwips); } catch(eTw0) {}
           for (var ir = 0; ir < nRows; ir++) {
             for (var ic = 0; ic < nCols; ic++) {
               var iRow = inner.GetRow(ir);
               if (!iRow) continue;
               var iCell = iRow.GetCell(ic);
               if (!iCell) continue;
-              try { iCell.SetWidth("percent", colWidths[ic] || defaultColPercent); } catch(eW) {}
+              var pct = colWidths[ic] || defaultColPercent;
+              var cellTwips = Math.round((pct / 100) * totalTableTwips);
+              try { iCell.SetWidth("twips", cellTwips); } catch(eTw) {}
+              try { iCell.SetWidth("percent", pct * 50); } catch(ePct) {}
+              try { iCell.SetWidth("percent", pct); } catch(ePct2) {}
               var iP = iCell.GetContent().GetElement(0);
               if (!iP) continue;
               try { iP.RemoveAllElements(); } catch(ipe) {}
@@ -1131,6 +1148,9 @@ function buildRichTable(rowsData, fontFamily, colPercentages) {
   for (var r0 = 0; r0 < nRows; r0++) { if (rowsData[r0].length > nCols) nCols = rowsData[r0].length; }
   if (nRows <= 0 || nCols <= 0) return null;
   var tbl = Api.CreateTable(nCols, nRows); /* docbuilder 8.2: (cols, rows) */
+  var totalTableTwips = 9600;
+  try { tbl.SetTableLayout("fixed"); } catch(eFix) {}
+  try { tbl.SetWidth("twips", totalTableTwips); } catch(eW0) {}
   try { tbl.SetWidth("percent", 100); } catch(eW1) {}
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB1) {}
@@ -1148,7 +1168,11 @@ function buildRichTable(rowsData, fontFamily, colPercentages) {
     for (var c1 = 0; c1 < nCols; c1++) {
       var rowEl = tbl.GetRow(r1); if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
-      try { cellEl.SetWidth("percent", colWidths[c1] || defaultColPercent); } catch(eW1) {}
+      var pct = colWidths[c1] || defaultColPercent;
+      var cellTwips = Math.round((pct / 100) * totalTableTwips);
+      try { cellEl.SetWidth("twips", cellTwips); } catch(eTw) {}
+      try { cellEl.SetWidth("percent", pct * 50); } catch(ePct) {}
+      try { cellEl.SetWidth("percent", pct); } catch(ePct2) {}
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
       var cellVal2 = (rowsData[r1] && rowsData[r1][c1]) || "";
@@ -1514,13 +1538,14 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     // Region-replacement variables own their tables; the generic removal pass
     // must not touch them or its live-recounted indices would shift.
     const regionOwnedTables = new Set();
-    for (const v of structure.variables || []) {
+    const allRegionCandidates = [...(structure.variables || []), ...(structure.lockedFields || [])];
+    for (const v of allRegionCandidates) {
       const src = v.source || {};
       if (!Array.isArray(src.regionTables) || src.regionTables.length === 0) continue;
       const anchorIdx = src.blockId && String(src.blockId).startsWith("p_")
         ? paragraphBlockIndex(src.blockId)
         : null;
-      const userValue = data[v.name] ?? v.defaultValue ?? "";
+      const userValue = data[v.name] ?? data.lockedFields?.[v.name] ?? structure.lockedFields?.[v.name] ?? v.defaultValue ?? v.value ?? "";
       for (const tid of src.regionTables) regionOwnedTables.add(tableBlockIndex(tid));
       regionVariables.push({
         name: v.name,
