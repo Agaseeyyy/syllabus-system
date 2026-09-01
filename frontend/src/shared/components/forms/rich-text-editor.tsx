@@ -52,6 +52,7 @@ import { useActiveEditorOptional } from "./active-editor-context";
 type RichTextEditorProps = {
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -59,6 +60,7 @@ type RichTextEditorProps = {
   showToolbar?: "always" | "focus" | "never" | "external";
   fieldLabel?: string;
   fontFamily?: string;
+  autofocus?: boolean | "start" | "end" | "all";
 };
 
 const EMPTY_HTML = "<p></p>";
@@ -66,6 +68,7 @@ const EMPTY_HTML = "<p></p>";
 export function RichTextEditor({
   value,
   onChange,
+  onBlur,
   placeholder,
   disabled = false,
   className,
@@ -73,6 +76,7 @@ export function RichTextEditor({
   showToolbar = "always",
   fieldLabel,
   fontFamily,
+  autofocus,
 }: RichTextEditorProps) {
   const lastEmitted = useRef(value);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,6 +130,7 @@ export function RichTextEditor({
     content: plainTextToHtml(value) || EMPTY_HTML,
     editable: !disabled,
     immediatelyRender: false,
+    autofocus: autofocus ?? false,
     editorProps: {
       attributes: {
         class: cn(
@@ -144,6 +149,9 @@ export function RichTextEditor({
     },
     onFocus({ editor }) {
       activeEditorCtx?.setActiveEditor(editor, fieldLabel);
+    },
+    onBlur({ editor }) {
+      onBlur?.();
     },
   });
 

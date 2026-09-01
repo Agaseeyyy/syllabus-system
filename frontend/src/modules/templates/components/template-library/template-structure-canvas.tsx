@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   FileText,
   Table as TableIcon,
@@ -11,6 +11,7 @@ import {
   Bot,
   MoreHorizontal,
   ArrowLeftRight,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
@@ -91,6 +92,8 @@ export function TemplateStructureCanvas({
   spotClassifyingBlockId,
   className,
 }: TemplateStructureCanvasProps) {
+  const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
+
   const isAllSectionLocked =
     Boolean(section && section.lockedCount === section.totalCount && section.totalCount > 0);
 
@@ -606,32 +609,71 @@ export function TemplateStructureCanvas({
                             {lockedColumns.length > 0 ? (
                               <>
                                 {items.map((rowItem, rowIndex) => (
-                                  <tr key={`row-${rowIndex}`} className="hover:bg-muted/20">
-                                    <td className="px-2.5 py-2 text-center font-medium text-muted-foreground align-middle">
+                                  <tr key={`row-${rowIndex}`} className="group/row hover:bg-muted/25 transition-colors">
+                                    <td className="w-10 px-2.5 py-2 text-center font-mono text-[11px] text-muted-foreground/60 align-top pt-2.5">
                                       {rowIndex + 1}
                                     </td>
                                     {nonSpecialCols.map((col) => {
                                       const isColLocked = Boolean(col.locked);
                                       const val = (rowItem[col.name] as string) || "";
+                                      const cellKey = `${loop.name}-${rowIndex}-${col.name}`;
+                                      const isEditing = activeCellKey === cellKey;
+
                                       return (
-                                        <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-middle">
+                                        <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
                                           {isColLocked ? (
-                                            <RichTextEditor
-                                              value={val}
-                                              onChange={(v) =>
-                                                onLoopItemValueChange(
-                                                  loop.name,
-                                                  [rowIndex],
-                                                  col.name,
-                                                  v,
-                                                )
-                                              }
-                                              placeholder={`Enter ${col.label || col.name}...`}
-                                              variant="inline"
-                                              showToolbar="external"
-                                              fieldLabel={`${col.label || toHeaderCase(col.name)} (Row ${rowIndex + 1})`}
-                                              className="min-h-8 bg-background"
-                                            />
+                                            isEditing ? (
+                                              <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
+                                                <RichTextEditor
+                                                  value={val}
+                                                  onChange={(v) =>
+                                                    onLoopItemValueChange(
+                                                      loop.name,
+                                                      [rowIndex],
+                                                      col.name,
+                                                      v,
+                                                    )
+                                                  }
+                                                  onBlur={() => setActiveCellKey(null)}
+                                                  placeholder={`Enter ${col.label || col.name}...`}
+                                                  variant="inline"
+                                                  showToolbar="external"
+                                                  fieldLabel={`${col.label || toHeaderCase(col.name)} (Row ${rowIndex + 1})`}
+                                                  autofocus="end"
+                                                  className="min-h-8 bg-background border-0"
+                                                />
+                                              </div>
+                                            ) : (
+                                              <div
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() => setActiveCellKey(cellKey)}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === "Enter" || e.key === " ") {
+                                                    e.preventDefault();
+                                                    setActiveCellKey(cellKey);
+                                                  }
+                                                }}
+                                                className={cn(
+                                                  "group/cell min-h-8 px-2.5 py-1.5 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-transparent hover:border-border/60 hover:bg-muted/40",
+                                                  !val && "text-muted-foreground/60 italic text-[11px]"
+                                                )}
+                                                title="Click to edit"
+                                              >
+                                                {val ? (
+                                                  <div
+                                                    className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground [&>p]:m-0 [&>p]:leading-relaxed"
+                                                    dangerouslySetInnerHTML={{ __html: val }}
+                                                  />
+                                                ) : (
+                                                  <span className="flex items-center gap-1.5 opacity-70">
+                                                    <Pencil className="size-3 shrink-0" />
+                                                    <span>Click to enter {col.label || col.name}...</span>
+                                                  </span>
+                                                )}
+                                                <Pencil className="size-3 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
+                                              </div>
+                                            )
                                           ) : (
                                             <div className="px-2.5 py-1.5 rounded bg-muted/30 border border-dashed border-border/60 text-[11px] text-muted-foreground italic">
                                               Faculty editable
@@ -640,13 +682,13 @@ export function TemplateStructureCanvas({
                                         </td>
                                       );
                                     })}
-                                    <td className="px-2 py-1.5 text-center align-middle">
+                                    <td className="px-2 py-1.5 text-center align-top pt-2">
                                       <Button
                                         type="button"
                                         variant="ghost"
                                         size="icon-xs"
                                         onClick={() => onRemoveItem(loop.name, [rowIndex])}
-                                        className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                                        className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
                                         title="Remove Row"
                                         aria-label={`Remove row ${rowIndex + 1}`}
                                       >
