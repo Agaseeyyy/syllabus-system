@@ -601,14 +601,16 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
   });
 
   var defaultColPercent = Math.floor(100 / nCols);
-  var colWidths = [];
+  var colPcts = [];
   if (colPercentages && colPercentages.length === nCols) {
-    colWidths = colPercentages;
+    colPcts = colPercentages;
   } else {
     for (var cw = 0; cw < nCols; cw++) {
-      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+      colPcts.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
     }
   }
+  var totalTableTwips = 9360;
+  var colWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalTableTwips * (pct / 100))); });
 
   for (var r = 0; r < nRows; r++) {
     var rowData = rows[r] || [];
@@ -619,7 +621,7 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
       if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c);
       if (!cellEl) continue;
-      try { cellEl.SetWidth("percent", colWidths[c] || defaultColPercent); } catch(eW2) {}
+      try { cellEl.SetWidth("twips", colWidthsTwips[c]); } catch(eW2) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
       if (!content) continue;
       var p0 = content.GetElement(0);
@@ -881,7 +883,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       }
     }
   } catch(e) {}
-  // Loop payload cells must not inherit positional template alignment: force LEFT.
+  // Table cells (Course Info, Signatures, Matrix) must always default to explicit left
+  // to prevent container table center styles from bleeding through into cell paragraphs
+  if (!jcValue || jcValue === "both") jcValue = "left";
   if (opts && opts.forceLeftAlignment) jcValue = "left";
 
   var count = content && content.GetElementsCount ? content.GetElementsCount() : 0;
@@ -909,21 +913,23 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
             try { inner["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
           });
           var defaultColPercent = Math.floor(100 / nCols);
-          var colWidths = [];
+          var colPcts = [];
           if (pData.colPercentages && pData.colPercentages.length === nCols) {
-            colWidths = pData.colPercentages;
+            colPcts = pData.colPercentages;
           } else {
             for (var cw = 0; cw < nCols; cw++) {
-              colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+              colPcts.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
             }
           }
+          var totalNestedTwips = 8000;
+          var nestedWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalNestedTwips * (pct / 100))); });
           for (var ir = 0; ir < nRows; ir++) {
             for (var ic = 0; ic < nCols; ic++) {
               var iRow = inner.GetRow(ir);
               if (!iRow) continue;
               var iCell = iRow.GetCell(ic);
               if (!iCell) continue;
-              try { iCell.SetWidth("percent", colWidths[ic] || defaultColPercent); } catch(eW2) {}
+              try { iCell.SetWidth("twips", nestedWidthsTwips[ic]); } catch(eW2) {}
               var iP = iCell.GetContent().GetElement(0);
               if (!iP) continue;
               try { iP.RemoveAllElements(); } catch(ipe) {}
@@ -952,10 +958,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     // Rebuild strategy: write runs into a FRESH paragraph (carries no template list numbering,
     // which otherwise duplicates bullets/numbers like "1. 1." or continues across rows)
     var fresh = Api.CreateParagraph();
-    var cellJcToSet = (pData && pData.jc) || jcValue;
-    if (cellJcToSet && cellJcToSet !== "both") {
-      try { fresh.SetJc(cellJcToSet); } catch(eJ2) {}
-    }
+    var cellJcToSet = (pData && pData.jc) || jcValue || "left";
+    try { fresh.SetJc(cellJcToSet); } catch(eJ2) {}
     var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
     if (indentLeft > 0) {
       try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
@@ -1287,19 +1291,21 @@ function buildRichTable(rowsData, fontFamily, colPercentages) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB1) {}
   });
   var defaultColPercent = Math.floor(100 / nCols);
-  var colWidths = [];
+  var colPcts = [];
   if (colPercentages && colPercentages.length === nCols) {
-    colWidths = colPercentages;
+    colPcts = colPercentages;
   } else {
     for (var cw = 0; cw < nCols; cw++) {
-      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+      colPcts.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
     }
   }
+  var totalTableTwips = 9360;
+  var colWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalTableTwips * (pct / 100))); });
   for (var r1 = 0; r1 < nRows; r1++) {
     for (var c1 = 0; c1 < nCols; c1++) {
       var rowEl = tbl.GetRow(r1); if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
-      try { cellEl.SetWidth("percent", colWidths[c1] || defaultColPercent); } catch(eW2) {}
+      try { cellEl.SetWidth("twips", colWidthsTwips[c1]); } catch(eW2) {}
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
       var cellVal2 = (rowsData[r1] && rowsData[r1][c1]) || "";
