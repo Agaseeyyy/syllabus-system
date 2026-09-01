@@ -256,33 +256,41 @@ function parseHtmlToParagraphs(html) {
       if (r.length > nCols) nCols = r.length;
     }
 
-    // Extract column width definitions if available (from <col> or <td/th colwidth>)
-    const colWidths = new Array(nCols).fill(0);
-    let hasExplicitWidth = false;
-
-    // 1. Try <colgroup><col ...>
     const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
+    const explicitWidths = new Array(nCols).fill(null);
+    let explicitCount = 0;
+    let totalExplicit = 0;
+
     if (colgroupMatch) {
       const colRegex = /<col\b([^>]*)>/gi;
       let colM;
       let colIdx = 0;
       while ((colM = colRegex.exec(colgroupMatch[1])) !== null && colIdx < nCols) {
         const attrs = colM[1];
-        const styleM = attrs.match(/width:\s*([0-9.]+)(px|%|pt)?/i);
-        const widthAttr = attrs.match(/width=["']([0-9.]+)(px|%|pt)?["']/i);
-        if (styleM) {
-          colWidths[colIdx] = parseFloat(styleM[1]);
-          hasExplicitWidth = true;
-        } else if (widthAttr) {
-          colWidths[colIdx] = parseFloat(widthAttr[1]);
-          hasExplicitWidth = true;
+        const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
+        const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
+        const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
+        if (!hasOnlyMinWidth && styleWidthM) {
+          const w = parseFloat(styleWidthM[1]);
+          if (!isNaN(w) && w > 0) {
+            explicitWidths[colIdx] = w;
+            explicitCount++;
+            totalExplicit += w;
+          }
+        } else if (widthAttrM) {
+          const w = parseFloat(widthAttrM[1]);
+          if (!isNaN(w) && w > 0) {
+            explicitWidths[colIdx] = w;
+            explicitCount++;
+            totalExplicit += w;
+          }
         }
         colIdx++;
       }
     }
 
-    // 2. Try first row <td> / <th> attributes (colwidth, width, style)
-    if (!hasExplicitWidth) {
+    // Also check first row td/th if no colgroup
+    if (explicitCount === 0) {
       const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
       if (firstTrMatch) {
         const tdAttrRegex = /<t[dh]\b([^>]*)>/gi;
@@ -291,25 +299,29 @@ function parseHtmlToParagraphs(html) {
         while ((tdM = tdAttrRegex.exec(firstTrMatch[1])) !== null && cIdx < nCols) {
           const attrs = tdM[1];
           const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
-          const styleM = attrs.match(/width:\s*([0-9.]+)(px|%|pt)?/i);
-          const widthAttr = attrs.match(/width=["']([0-9.]+)(px|%|pt)?["']/i);
+          const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
+          const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
+          const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
           if (colwidthM) {
             const w = parseFloat(colwidthM[1].split(",")[0]);
             if (!isNaN(w) && w > 0) {
-              colWidths[cIdx] = w;
-              hasExplicitWidth = true;
+              explicitWidths[cIdx] = w;
+              explicitCount++;
+              totalExplicit += w;
             }
-          } else if (styleM) {
-            const w = parseFloat(styleM[1]);
+          } else if (!hasOnlyMinWidth && styleWidthM) {
+            const w = parseFloat(styleWidthM[1]);
             if (!isNaN(w) && w > 0) {
-              colWidths[cIdx] = w;
-              hasExplicitWidth = true;
+              explicitWidths[cIdx] = w;
+              explicitCount++;
+              totalExplicit += w;
             }
-          } else if (widthAttr) {
-            const w = parseFloat(widthAttr[1]);
+          } else if (widthAttrM) {
+            const w = parseFloat(widthAttrM[1]);
             if (!isNaN(w) && w > 0) {
-              colWidths[cIdx] = w;
-              hasExplicitWidth = true;
+              explicitWidths[cIdx] = w;
+              explicitCount++;
+              totalExplicit += w;
             }
           }
           cIdx++;
@@ -317,29 +329,33 @@ function parseHtmlToParagraphs(html) {
       }
     }
 
-    let colPercentages = null;
+    let colPercentages = [];
     if (nCols > 0) {
-      if (hasExplicitWidth) {
-        // Average positive width for unresized columns
-        const knownWidths = colWidths.filter((w) => w > 0);
-        const avgWidth = knownWidths.length
-          ? knownWidths.reduce((a, b) => a + b, 0) / knownWidths.length
-          : 100;
-        const finalWidths = colWidths.map((w) => (w > 0 ? w : avgWidth));
-        const totalW = finalWidths.reduce((sum, w) => sum + w, 0);
-        if (totalW > 0) {
-          colPercentages = finalWidths.map((w) => Math.round((w / totalW) * 100));
-          const sumPct = colPercentages.reduce((a, b) => a + b, 0);
-          if (sumPct !== 100 && colPercentages.length > 0) {
-            colPercentages[colPercentages.length - 1] += 100 - sumPct;
-          }
-        }
-      } else {
-        // Equal column widths for uniform layout (prevents empty cell collapse in DocBuilder)
+      if (explicitCount === 0) {
         const equalPct = Math.floor(100 / nCols);
-        colPercentages = [];
         for (let c = 0; c < nCols; c++) {
           colPercentages.push(c === nCols - 1 ? 100 - equalPct * (nCols - 1) : equalPct);
+        }
+      } else if (explicitCount === nCols) {
+        colPercentages = explicitWidths.map((w) => Math.round((w / totalExplicit) * 100));
+        const sumPct = colPercentages.reduce((a, b) => a + b, 0);
+        if (sumPct !== 100 && colPercentages.length > 0) {
+          colPercentages[colPercentages.length - 1] += 100 - sumPct;
+        }
+      } else {
+        // Partially resized table in TipTap:
+        // When a user resizes some columns in TipTap, unconstrained columns receive
+        // the remaining flex width across the ~700px editor container.
+        const unconstrainedCount = nCols - explicitCount;
+        const baseEditorWidth = Math.max(700, totalExplicit + unconstrainedCount * 150);
+        const remainingWidth = Math.max(unconstrainedCount * 80, baseEditorWidth - totalExplicit);
+        const flexColWidth = remainingWidth / unconstrainedCount;
+        const finalWidths = explicitWidths.map((w) => (w !== null ? w : flexColWidth));
+        const totalW = finalWidths.reduce((sum, w) => sum + w, 0);
+        colPercentages = finalWidths.map((w) => Math.round((w / totalW) * 100));
+        const sumPct = colPercentages.reduce((a, b) => a + b, 0);
+        if (sumPct !== 100 && colPercentages.length > 0) {
+          colPercentages[colPercentages.length - 1] += 100 - sumPct;
         }
       }
     }
