@@ -1,13 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { Agent, setGlobalDispatcher } from "undici";
 import { requireUser } from "@/shared/lib/auth/require-user";
-
-// Allow generous timeout for AI extraction and mapping operations
-try {
-  setGlobalDispatcher(new Agent({ headersTimeout: 1800000, bodyTimeout: 1800000 }));
-} catch (_) {}
 
 export async function importSyllabusAction(formData: FormData) {
   await requireUser();
@@ -30,6 +24,7 @@ export async function importSyllabusAction(formData: FormData) {
         Cookie: cookieHeader,
       },
       body: formData,
+      signal: AbortSignal.timeout(1800000),
     });
 
     if (!response.ok) {

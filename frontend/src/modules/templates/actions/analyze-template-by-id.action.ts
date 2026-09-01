@@ -1,12 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { Agent, setGlobalDispatcher } from "undici";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
-
-// Configure global undici dispatcher to allow up to 30-minute timeouts for local LLM processing
-setGlobalDispatcher(new Agent({ headersTimeout: 1800000, bodyTimeout: 1800000 }));
 
 export async function analyzeTemplateById(templateId: string) {
   await requireUser();
@@ -24,6 +20,7 @@ export async function analyzeTemplateById(templateId: string) {
         method: "POST",
         headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
+        signal: AbortSignal.timeout(1800000),
       },
     );
 
