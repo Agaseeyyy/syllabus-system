@@ -470,41 +470,90 @@ export function WordRibbonToolbar({
           <span className="hidden sm:inline">Clear</span>
         </Button>
 
-        {/* Table tools (shown when cursor is inside a table) */}
-        {hasTable && (
-          <>
-            <Separator orientation="vertical" className="h-5 mx-1" />
-            <div className="flex items-center gap-1 bg-muted/40 rounded-md px-1.5 py-0.5 border">
-              <Table2 className="size-3.5 text-primary" />
+        <Separator orientation="vertical" className="h-5 mx-1" />
+
+        {/* Table Tools: Insert Table & Table Actions */}
+        <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            disabled={isDisabled}
+            aria-label="Insert Table"
+            title="Insert Table (3x3)"
+            data-state={hasTable ? "on" : "off"}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              editor
+                ?.chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run();
+            }}
+            className="size-7 p-0 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
+          >
+            <Table2 className="size-3.5" />
+          </Button>
+
+          {hasTable && (
+            <div className="flex items-center gap-0.5 border-l border-border/60 pl-1 animate-in fade-in duration-150">
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1.5 text-[11px]"
+                className="h-6 px-1.5 text-[10px] font-semibold hover:bg-muted cursor-pointer"
+                title="Add Row Below"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   editor?.chain().focus().addRowAfter().run();
                 }}
               >
-                + Row
+                +Row
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1.5 text-[11px] text-destructive hover:bg-destructive/10"
+                className="h-6 px-1.5 text-[10px] font-semibold hover:bg-muted cursor-pointer"
+                title="Add Column Right"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  editor?.chain().focus().addColumnAfter().run();
+                }}
+              >
+                +Col
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="h-6 px-1 text-[10px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                title="Delete Row"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   editor?.chain().focus().deleteRow().run();
                 }}
               >
-                Delete Row
+                -Row
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="h-6 px-1 text-[10px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                title="Delete Column"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  editor?.chain().focus().deleteColumn().run();
+                }}
+              >
+                -Col
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="size-6 text-destructive hover:bg-destructive/10"
+                className="size-6 text-destructive hover:bg-destructive/10 cursor-pointer"
                 title="Delete Table"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -514,8 +563,8 @@ export function WordRibbonToolbar({
                 <Trash2 className="size-3" />
               </Button>
             </div>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Right Group: Active Field Status & Extra Actions */}
