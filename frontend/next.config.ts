@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  allowedDevOrigins: ["agatech.indevs.in"],
+  allowedDevOrigins: ["agatech.indevs.in", "cspc-sam.agatech.dev"],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

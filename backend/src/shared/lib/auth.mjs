@@ -4,7 +4,7 @@ import { prisma } from "./db/index.js";
 
 export const auth = betterAuth({
   baseURL: {
-    allowedHosts: ["agatech.indevs.in", "localhost:3000", "localhost:5000"],
+    allowedHosts: ["cspc-sam.agatech.dev", "agatech.indevs.in", "localhost:3000", "localhost:5000"],
     fallback: process.env.BETTER_AUTH_URL || "http://localhost:3000",
   },
   basePath: "/api/auth",
@@ -15,6 +15,8 @@ export const auth = betterAuth({
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
+        "https://cspc-sam.agatech.dev",
+        "http://cspc-sam.agatech.dev",
         "https://agatech.indevs.in",
         "http://localhost:3000",
       ].filter(Boolean),
