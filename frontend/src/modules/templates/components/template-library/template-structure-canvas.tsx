@@ -162,8 +162,8 @@ export function TemplateStructureCanvas({
                 {section.lockedCount} locked · {section.totalCount - section.lockedCount} editable
               </Badge>
 
-              {/* Batch Actions for Sections with Multiple Items */}
-              {section.totalCount > 1 && (
+              {/* Batch Actions for Sections with Multiple Form Variables */}
+              {section.variables.length > 1 && (
                 <>
                   <Button
                     type="button"
@@ -579,138 +579,155 @@ export function TemplateStructureCanvas({
                       </div>
                     )}
 
-                    {/* Column Permission Rules Bar */}
-                    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/70 bg-muted/25 px-3 py-2 text-xs">
-                      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
-                        Column Permissions:
-                      </span>
-                      <div className="flex flex-wrap items-center gap-2 flex-1">
-                        {nonSpecialCols.map((col) => {
-                          const isLocked = Boolean(col.locked);
-                          return (
-                            <div
-                              key={col.name}
-                              className="inline-flex items-center rounded-md border border-input bg-background p-0.5 shadow-2xs text-xs select-none"
-                            >
-                              <span className="px-2 py-0.5 text-foreground font-medium text-[11px]">
-                                {col.label || toHeaderCase(col.name)}
-                              </span>
-                              <div className="flex items-center gap-0.5 border-l border-border/60 pl-1">
-                                <button
-                                  type="button"
-                                  onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
-                                  className={cn(
-                                    "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
-                                    isLocked
-                                      ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                                  )}
-                                  title="Lock column as fixed institutional content"
-                                >
-                                  <Lock className="size-2.5" />
-                                  <span>Fixed</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
-                                  className={cn(
-                                    "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
-                                    !isLocked
-                                      ? "bg-muted text-foreground font-semibold border border-border/50"
-                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                                  )}
-                                  title="Make column editable by faculty during syllabus creation"
-                                >
-                                  <Unlock className="size-2.5" />
-                                  <span>Editable</span>
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Table Grid for Fixed Rows or Placeholder */}
-                    {lockedColumns.length > 0 ? (
-                      <div className="flex flex-col gap-2.5 pt-1">
-                        <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-2xs">
-                          <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                              <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
-                                <th className="w-10 px-2.5 py-2.5 text-center">#</th>
-                                {lockedColumns.map((col) => (
-                                  <th key={col.name} className="px-3 py-2.5">
+                    {/* Table Grid with Integrated Column Header Permission Switches */}
+                    <div className="flex flex-col gap-2.5 pt-1">
+                      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-2xs">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
+                              <th className="w-10 px-2.5 py-2.5 text-center">#</th>
+                              {nonSpecialCols.map((col) => {
+                                const isColLocked = Boolean(col.locked);
+                                return (
+                                  <th key={col.name} className="px-3 py-2.5 min-w-[200px]">
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="text-foreground font-semibold">{col.label || toHeaderCase(col.name)}</span>
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 cursor-default">
-                                        <Lock className="size-2.5" />
-                                        <span>Fixed</span>
+                                      <span className="text-foreground font-semibold">
+                                        {col.label || toHeaderCase(col.name)}
                                       </span>
+                                      <div
+                                        role="radiogroup"
+                                        aria-label={`${col.label || col.name} lock status`}
+                                        className="inline-flex items-center rounded-md border border-input bg-background p-0.5 shadow-2xs text-xs font-normal select-none shrink-0"
+                                      >
+                                        <button
+                                          type="button"
+                                          role="radio"
+                                          aria-checked={isColLocked}
+                                          onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
+                                          className={cn(
+                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                            isColLocked
+                                              ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                          )}
+                                          title="Lock column as fixed institutional content"
+                                        >
+                                          <Lock className="size-2.5" />
+                                          <span>Fixed</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          role="radio"
+                                          aria-checked={!isColLocked}
+                                          onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
+                                          className={cn(
+                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                            !isColLocked
+                                              ? "bg-muted text-foreground font-semibold border border-border/50"
+                                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                          )}
+                                          title="Make column editable by faculty during syllabus creation"
+                                        >
+                                          <Unlock className="size-2.5" />
+                                          <span>Editable</span>
+                                        </button>
+                                      </div>
                                     </div>
                                   </th>
-                                ))}
+                                );
+                              })}
+                              {lockedColumns.length > 0 && (
                                 <th className="w-16 px-2 py-2.5 text-center">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/60">
-                              {items.map((rowItem, rowIndex) => (
-                                <tr key={`row-${rowIndex}`} className="hover:bg-muted/20">
-                                  <td className="px-2.5 py-2 text-center font-medium text-muted-foreground align-middle">
-                                    {rowIndex + 1}
-                                  </td>
-                                  {lockedColumns.map((col) => {
-                                    const val = (rowItem[col.name] as string) || "";
-                                    return (
-                                      <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-middle">
-                                        <RichTextEditor
-                                          value={val}
-                                          onChange={(v) =>
-                                            onLoopItemValueChange(
-                                              loop.name,
-                                              [rowIndex],
-                                              col.name,
-                                              v,
-                                            )
-                                          }
-                                          placeholder={`Enter ${col.label || col.name}...`}
-                                          variant="inline"
-                                          showToolbar="external"
-                                          fieldLabel={`${col.label || toHeaderCase(col.name)} (Row ${rowIndex + 1})`}
-                                          className="min-h-8 bg-background"
-                                        />
-                                      </td>
-                                    );
-                                  })}
-                                  <td className="px-2 py-1.5 text-center align-middle">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon-xs"
-                                      onClick={() => onRemoveItem(loop.name, [rowIndex])}
-                                      className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                                      title="Remove Row"
-                                      aria-label={`Remove row ${rowIndex + 1}`}
-                                    >
-                                      <Trash2 className="size-3.5" />
-                                    </Button>
-                                  </td>
-                                </tr>
-                              ))}
-                              {items.length === 0 && (
-                                <tr>
-                                  <td
-                                    colSpan={lockedColumns.length + 2}
-                                    className="p-4 text-center text-xs text-muted-foreground"
-                                  >
-                                    No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template entries.
-                                  </td>
-                                </tr>
                               )}
-                            </tbody>
-                          </table>
-                        </div>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/60">
+                            {lockedColumns.length > 0 ? (
+                              <>
+                                {items.map((rowItem, rowIndex) => (
+                                  <tr key={`row-${rowIndex}`} className="hover:bg-muted/20">
+                                    <td className="px-2.5 py-2 text-center font-medium text-muted-foreground align-middle">
+                                      {rowIndex + 1}
+                                    </td>
+                                    {nonSpecialCols.map((col) => {
+                                      const isColLocked = Boolean(col.locked);
+                                      const val = (rowItem[col.name] as string) || "";
+                                      return (
+                                        <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-middle">
+                                          {isColLocked ? (
+                                            <RichTextEditor
+                                              value={val}
+                                              onChange={(v) =>
+                                                onLoopItemValueChange(
+                                                  loop.name,
+                                                  [rowIndex],
+                                                  col.name,
+                                                  v,
+                                                )
+                                              }
+                                              placeholder={`Enter ${col.label || col.name}...`}
+                                              variant="inline"
+                                              showToolbar="external"
+                                              fieldLabel={`${col.label || toHeaderCase(col.name)} (Row ${rowIndex + 1})`}
+                                              className="min-h-8 bg-background"
+                                            />
+                                          ) : (
+                                            <div className="px-2.5 py-1.5 rounded bg-muted/30 border border-dashed border-border/60 text-[11px] text-muted-foreground italic">
+                                              Faculty editable
+                                            </div>
+                                          )}
+                                        </td>
+                                      );
+                                    })}
+                                    <td className="px-2 py-1.5 text-center align-middle">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        onClick={() => onRemoveItem(loop.name, [rowIndex])}
+                                        className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                                        title="Remove Row"
+                                        aria-label={`Remove row ${rowIndex + 1}`}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    </td>
+                                  </tr>
+                                ))}
+                                {items.length === 0 && (
+                                  <tr>
+                                    <td
+                                      colSpan={nonSpecialCols.length + 2}
+                                      className="p-4 text-center text-xs text-muted-foreground"
+                                    >
+                                      No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template entries.
+                                    </td>
+                                  </tr>
+                                )}
+                              </>
+                            ) : (
+                              <tr>
+                                <td
+                                  colSpan={nonSpecialCols.length + 1}
+                                  className="p-6 text-center text-xs text-muted-foreground"
+                                >
+                                  <div className="flex flex-col items-center justify-center gap-1.5 py-2">
+                                    <TableIcon className="size-5 text-muted-foreground/60" />
+                                    <p className="font-semibold text-foreground">
+                                      Dynamic Table (Populated by Faculty)
+                                    </p>
+                                    <p className="text-muted-foreground text-[11px] max-w-md">
+                                      All columns are editable. Instructors will author table entries during syllabus drafting. Switch any column to <strong>Fixed</strong> above to configure institutional template rows.
+                                    </p>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
 
+                      {lockedColumns.length > 0 && (
                         <div className="flex items-center justify-between">
                           <Button
                             type="button"
@@ -723,32 +740,8 @@ export function TemplateStructureCanvas({
                             <span>Add Fixed Row</span>
                           </Button>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-2.5">
-                          <TableIcon className="size-5 text-muted-foreground/60 shrink-0" />
-                          <div className="flex flex-col gap-0.5">
-                            <p className="font-semibold text-foreground">
-                              Dynamic Table (Populated by Faculty)
-                            </p>
-                            <p className="text-muted-foreground text-[11px]">
-                              All columns in this table are editable. Instructors will author table entries during syllabus creation.
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleLoopLockAll(true)}
-                          className="h-7 px-2.5 text-xs font-medium gap-1.5 shrink-0 cursor-pointer"
-                        >
-                          <Lock className="size-3 text-primary" />
-                          <span>Preset Institutional Rows</span>
-                        </Button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })}
