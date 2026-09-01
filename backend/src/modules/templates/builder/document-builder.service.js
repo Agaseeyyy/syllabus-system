@@ -167,6 +167,25 @@ function parseHtmlToParagraphs(html) {
     return "• ";
   }
 
+  function parseStyleTextAlign(attrStr) {
+    if (!attrStr) return undefined;
+    const m = String(attrStr).match(/text-align:\s*([a-z]+)/i);
+    if (m) {
+      const v = m[1].toLowerCase();
+      if (["center", "right", "left", "justify"].includes(v)) {
+        return v === "justify" ? "both" : v;
+      }
+    }
+    const mAlign = String(attrStr).match(/\balign=["']([a-z]+)["']/i);
+    if (mAlign) {
+      const v = mAlign[1].toLowerCase();
+      if (["center", "right", "left", "justify"].includes(v)) {
+        return v === "justify" ? "both" : v;
+      }
+    }
+    return undefined;
+  }
+
   function parseStyleIndent(attrStr) {
     if (!attrStr) return 0;
     const m = String(attrStr).match(/padding-left:\s*(\d+(?:\.\d+)?)px/i) || String(attrStr).match(/margin-left:\s*(\d+(?:\.\d+)?)px/i);
@@ -203,7 +222,7 @@ function parseHtmlToParagraphs(html) {
       if (currentBlock.runs.length > 0) {
         blocks.push(currentBlock);
       } else {
-        blocks.push({ runs: [{ text: "" }], indentLeft: currentBlock.indentLeft || 0 });
+        blocks.push({ runs: [{ text: "" }], indentLeft: currentBlock.indentLeft || 0, ...(currentBlock.jc ? { jc: currentBlock.jc } : {}) });
       }
       currentBlock = null;
     } else if (liPendingPrefix) {
@@ -314,6 +333,12 @@ function parseHtmlToParagraphs(html) {
       continue;
     }
 
+    if (tag === "center") {
+      flushBlock();
+      currentBlock = { runs: [], indentLeft: 0, jc: "center" };
+      continue;
+    }
+
     if (tag === "p" || tag === "div" || /^h[1-6]$/.test(tag) || tag === "blockquote" || tag === "pre") {
       if (closing) {
         flushBlock();
@@ -327,7 +352,8 @@ function parseHtmlToParagraphs(html) {
         const pIndent = pIndentLevel > 0
           ? pIndentLevel * 360
           : (liPendingPrefix ? liPendingIndent : (listStack.length > 0 ? listStack.length * 360 : 0));
-        currentBlock = { runs: [], indentLeft: pIndent };
+        const pJc = parseStyleTextAlign(attrs);
+        currentBlock = { runs: [], indentLeft: pIndent, ...(pJc ? { jc: pJc } : {}) };
       }
       continue;
     }
@@ -509,8 +535,10 @@ function buildRichTable(rows, defaultFontFamily) {
 // Builds a paragraph with a clean pPr: no inherited numbering or list styles.
 function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   var newP = Api.CreateParagraph();
-  // Explicit alignment: empty jc would inherit centered table styles
-  try { newP.SetJc(jcValue || "left"); } catch(e) {}
+  var jcToSet = (pData && pData.jc) || jcValue;
+  if (jcToSet && jcToSet !== "both") {
+    try { newP.SetJc(jcToSet); } catch(e) {}
+  }
   try { if (newP.SetContextualSpacing) newP.SetContextualSpacing(false); } catch(e) {}
   var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
   if (indentLeft > 0) {
@@ -544,13 +572,18 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
     if (rData.strikeout) run.SetStrikeout(true);
     if (rData.superscript) {
       try { if (run.SetVertAlign) run.SetVertAlign("superscript"); } catch(e) {}
-      try { if (run.SetSuperscript) run.SetSuperscript(true); } catch(e) {}
     }
     if (rData.subscript) {
       try { if (run.SetVertAlign) run.SetVertAlign("subscript"); } catch(e) {}
-      try { if (run.SetSubscript) run.SetSubscript(true); } catch(e) {}
     }
-    run.AddText(rData.text || "");
+    var text = rData.text || "";
+    if (text) {
+      var lines = text.split("\\n");
+      for (var lIdx = 0; lIdx < lines.length; lIdx++) {
+        if (lIdx > 0 && run.AddLineBreak) run.AddLineBreak();
+        run.AddText(lines[lIdx]);
+      }
+    }
     if (newP && newP.AddElement) newP.AddElement(run);
   }
   return newP;
@@ -572,16 +605,18 @@ function isBlankRuns(paragraphData) {
 }
 
 function setParagraphContent(p, paragraphsData, defaultFontFamily) {
-  if (!p || !paragraphsData) return;
+  if (!p || !paragraphsData || !paragraphsData.length) return;
   var originalText = p.GetText ? p.GetText() : "";
   var colonMatch = originalText.match(/^([A-Z0-9IVXLCDM\t ]+?:[ \t]*)/);
   var prefix = colonMatch ? colonMatch[1] : "";
   var jcValue = null;
-  try { jcValue = p.GetJc ? p.GetJc() : null; } catch(e) {}
-  // Justified ("both") replacement text renders with stretched last lines in the
-  // x2t PDF converter, and clearing jc entirely lets centered table styles bleed
-  // through — so rewritten body text always gets an explicit alignment.
-  if (!jcValue || jcValue === "both") jcValue = "left";
+  try {
+    if (p.GetJc) {
+      var raw = p.GetJc();
+      if (raw && raw !== "both") jcValue = raw;
+    }
+  } catch(e) {}
+
   if (p.InsertParagraph) {
     var anchor = p;
     for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
@@ -598,7 +633,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
         if (!mIns) continue;
         var mAbs = findAbsIndexOfParagraphByText(oDocument, markerText);
         if (mAbs >= 0) {
-          var newTbl = buildRichTable(pData.rows, defaultFontFamily);
+          var newTbl = buildRichTable(pData.rows, defaultFontFamily, pData.colPercentages);
           if (newTbl) {
             try { oDocument.RemoveElement(mAbs); } catch(eM2) {}
             try { oDocument.AddElement(mAbs, newTbl); } catch(eM3) {}
@@ -611,17 +646,67 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
         anchor = mIns;
         continue;
       }
-      var fresh = buildFreshParagraph(pData, defaultFontFamily, jcValue, pIdx === 0 ? prefix : null);
-      var inserted = null;
-      try { inserted = anchor.InsertParagraph(fresh, "after", true); } catch(e) {}
-      if (inserted) anchor = inserted;
-      else break;
+
+      if (pIdx === 0) {
+        // First paragraph: modify 'p' in place so all original template properties (e.g. centering, styles) are preserved
+        if (p.RemoveAllElements) p.RemoveAllElements();
+        var targetJc = (pData && pData.jc) || jcValue;
+        if (targetJc && targetJc !== "both") {
+          try { if (p.SetJc) p.SetJc(targetJc); } catch(eJ0) {}
+        }
+        var indentLeft0 = pData && pData.indentLeft ? pData.indentLeft : 0;
+        if (indentLeft0 > 0) {
+          try { if (p.SetIndLeft) p.SetIndLeft(indentLeft0); } catch(eIL0) {}
+        }
+        if (prefix) {
+          var prefixRun0 = Api.CreateRun();
+          if (defaultFontFamily) prefixRun0.SetFontFamily(defaultFontFamily);
+          prefixRun0.AddText(prefix);
+          if (p.AddElement) p.AddElement(prefixRun0);
+        }
+        if (isBlankRuns(pData)) {
+          var blankRun0 = Api.CreateRun();
+          if (defaultFontFamily) blankRun0.SetFontFamily(defaultFontFamily);
+          blankRun0.AddText(" ");
+          if (p.AddElement) p.AddElement(blankRun0);
+        } else {
+          var runs0 = Array.isArray(pData) ? pData : (pData && pData.runs ? pData.runs : []);
+          for (var rIdx0 = 0; rIdx0 < runs0.length; rIdx0++) {
+            var r0 = runs0[rIdx0];
+            var run0 = Api.CreateRun();
+            if (defaultFontFamily) run0.SetFontFamily(defaultFontFamily);
+            if (r0.bold) run0.SetBold(true);
+            if (r0.italic) run0.SetItalic(true);
+            if (r0.underline) run0.SetUnderline(true);
+            if (r0.strikeout) run0.SetStrikeout(true);
+            if (r0.superscript) {
+              try { if (run0.SetVertAlign) run0.SetVertAlign("superscript"); } catch(e) {}
+            }
+            if (r0.subscript) {
+              try { if (run0.SetVertAlign) run0.SetVertAlign("subscript"); } catch(e) {}
+            }
+            var text0 = r0.text || "";
+            if (text0) {
+              var lines0 = text0.split("\\n");
+              for (var lIdx0 = 0; lIdx0 < lines0.length; lIdx0++) {
+                if (lIdx0 > 0 && run0.AddLineBreak) run0.AddLineBreak();
+                run0.AddText(lines0[lIdx0]);
+              }
+            }
+            if (p.AddElement) p.AddElement(run0);
+          }
+        }
+        anchor = p;
+      } else {
+        // Subsequent paragraphs: insert fresh paragraphs after anchor
+        var fresh = buildFreshParagraph(pData, defaultFontFamily, jcValue, null);
+        var inserted = null;
+        try { inserted = anchor.InsertParagraph(fresh, "after", true); } catch(e) {}
+        if (inserted) anchor = inserted;
+        else break;
+      }
     }
-    if (anchor !== p) {
-      try { if (p.Delete) { p.Delete(); return; } } catch(e) {}
-      try { if (p.RemoveAllElements) p.RemoveAllElements(); } catch(e) {}
-      return;
-    }
+    return;
   }
 
   // Fallback path without InsertParagraph: write into the original paragraph.
@@ -684,14 +769,13 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
   try {
     if (content && content.GetElementsCount && content.GetElementsCount() > 0) {
       var op0 = content.GetElement(0);
-      if (op0 && op0.GetJc) jcValue = op0.GetJc();
+      if (op0 && op0.GetJc) {
+        var rawCellJc = op0.GetJc();
+        if (rawCellJc && rawCellJc !== "both") jcValue = rawCellJc;
+      }
     }
   } catch(e) {}
-  // Same x2t quirk as setParagraphContent: never carry justify onto new content,
-  // and always write an explicit alignment so centered table styles don't bleed through
-  if (!jcValue || jcValue === "both") jcValue = "left";
-  // Loop payload cells must not inherit positional template alignment (e.g. a
-  // centered CARE-WEEK banner row the draft happened to land on): force LEFT.
+  // Loop payload cells must not inherit positional template alignment: force LEFT.
   if (opts && opts.forceLeftAlignment) jcValue = "left";
 
   var count = content && content.GetElementsCount ? content.GetElementsCount() : 0;
@@ -752,7 +836,10 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     // Rebuild strategy: write runs into a FRESH paragraph (carries no template list numbering,
     // which otherwise duplicates bullets/numbers like "1. 1." or continues across rows)
     var fresh = Api.CreateParagraph();
-    try { if (jcValue && fresh.SetJc) fresh.SetJc(jcValue); } catch(eJ2) {}
+    var cellJcToSet = (pData && pData.jc) || jcValue;
+    if (cellJcToSet && cellJcToSet !== "both") {
+      try { fresh.SetJc(cellJcToSet); } catch(eJ2) {}
+    }
     var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
     if (indentLeft > 0) {
       try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
