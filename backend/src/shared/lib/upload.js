@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const multer = require('multer');
 const path = require('node:path');
 const { DOCX_MIME_TYPE } = require('../constants/http');
@@ -5,8 +6,13 @@ const { DOCX_MIME_TYPE } = require('../constants/http');
 // Configure storage for uploaded files
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadPath = 'uploads/templates';
-    cb(null, uploadPath);
+    const uploadPath = path.resolve(process.cwd(), 'uploads/templates');
+    try {
+      fs.mkdirSync(uploadPath, { recursive: true });
+      cb(null, uploadPath);
+    } catch (err) {
+      cb(err);
+    }
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
