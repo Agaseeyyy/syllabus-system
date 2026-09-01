@@ -105,20 +105,48 @@ function parseHtmlToParagraphs(html) {
   const blocks = [];
   const listStack = [];
 
-  function getOrderedPrefix(num, depth) {
-    if (depth % 3 === 1) {
+  function getOrderedPrefix(depth, style) {
+    if (style === "decimal") {
+      const top = listStack[depth] || listStack[listStack.length - 1];
+      return `${top ? top.counter : 1}. `;
+    }
+    if (style === "alpha-lower") {
+      const top = listStack[depth] || listStack[listStack.length - 1];
+      const num = top ? top.counter : 1;
       const char = String.fromCharCode(96 + ((num - 1) % 26 + 1));
       return `${char}. `;
     }
-    if (depth % 3 === 2) {
-      const romans = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
-      const roman = romans[(num - 1) % romans.length] || `${num}`;
-      return `${roman}. `;
+    if (style === "alpha-upper") {
+      const top = listStack[depth] || listStack[listStack.length - 1];
+      const num = top ? top.counter : 1;
+      const char = String.fromCharCode(64 + ((num - 1) % 26 + 1));
+      return `${char}. `;
     }
-    return `${num}. `;
+    if (style === "roman-lower") {
+      const top = listStack[depth] || listStack[listStack.length - 1];
+      const num = top ? top.counter : 1;
+      const romans = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+      return `${romans[(num - 1) % romans.length] || num}. `;
+    }
+    if (style === "roman-upper") {
+      const top = listStack[depth] || listStack[listStack.length - 1];
+      const num = top ? top.counter : 1;
+      const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+      return `${romans[(num - 1) % romans.length] || num}. `;
+    }
+    // Default: Outline hierarchical numbering (1., 1.1, 1.1.1)
+    const nums = [];
+    for (let i = 0; i <= depth && i < listStack.length; i++) {
+      nums.push(listStack[i].counter || 1);
+    }
+    return `${nums.join(".")}. `;
   }
 
-  function getUnorderedPrefix(depth) {
+  function getUnorderedPrefix(depth, style) {
+    if (style === "circle") return "◦ ";
+    if (style === "square") return "▪ ";
+    if (style === "dash") return "– ";
+    if (style === "check") return "✓ ";
     if (depth % 3 === 1) return "◦ ";
     if (depth % 3 === 2) return "▪ ";
     return "• ";
@@ -134,8 +162,17 @@ function parseHtmlToParagraphs(html) {
     return 0;
   }
 
+  function parseListStyle(attrStr) {
+    if (!attrStr) return undefined;
+    const mAttr = String(attrStr).match(/data-list-style=["']([^"']+)["']/i);
+    if (mAttr) return mAttr[1];
+    const mClass = String(attrStr).match(/list-style-([a-z0-9-]+)/i);
+    if (mClass) return mClass[1];
+    return undefined;
+  }
+
   // Split by block tags while preserving nested list hierarchy
-  const tokenRegex = /<(\/)?(ul|ol)\b[^>]*>|<(p|h[1-6]|li|div|blockquote|pre|tr|table)(\s+[^>]*)?>([\s\S]*?)<\/\3>/gi;
+  const tokenRegex = /<(\/)?(ul|ol)(\s+[^>]*)?>|<(p|h[1-6]|li|div|blockquote|pre|tr|table)(\s+[^>]*)?>([\s\S]*?)<\/\4>/gi;
   let match;
 
   // Plain-text input (AI-generated values) has no block tags — split on newlines
@@ -150,13 +187,15 @@ function parseHtmlToParagraphs(html) {
   };
 
   while ((match = tokenRegex.exec(clean)) !== null) {
-    const [, listClose, listTag, blockTag, blockAttrs, blockInner] = match;
+    const [, listClose, listTag, listAttrs, blockTag, blockAttrs, blockInner] = match;
 
     if (listTag) {
       if (listClose) {
         listStack.pop();
       } else {
-        listStack.push({ isOrdered: listTag.toLowerCase() === "ol", counter: 0 });
+        const isOrdered = listTag.toLowerCase() === "ol";
+        const style = parseListStyle(listAttrs) || (isOrdered ? "outline" : "disc");
+        listStack.push({ isOrdered, style, counter: 0 });
       }
       continue;
     }
@@ -189,18 +228,23 @@ function parseHtmlToParagraphs(html) {
       const depth = Math.max(0, listStack.length - 1);
       const currentList = listStack[listStack.length - 1] || {
         isOrdered: /<ol/i.test(clean.slice(Math.max(0, match.index - 200), match.index)),
+        style: "outline",
         counter: 0,
       };
       currentList.counter = (currentList.counter || 0) + 1;
 
       const prefix = currentList.isOrdered
-        ? getOrderedPrefix(currentList.counter, depth)
-        : getUnorderedPrefix(depth);
-      const indentStr = depth > 0 ? "\t".repeat(depth) : "";
+        ? getOrderedPrefix(depth, currentList.style)
+        : getUnorderedPrefix(depth, currentList.style);
+
+      // MS Word standard list indentation: Level 0 = 360 dxa (0.25in), Level 1 = 720 dxa (0.5in), etc.
+      const indentLeft = (depth + 1) * 360;
 
       const runs = parseHtmlToRuns(inner);
-      if (runs.length) runs[0].text = indentStr + prefix + (runs[0].text || "");
-      else runs.push({ text: indentStr + prefix });
+      if (runs.length) runs[0].text = prefix + (runs[0].text || "");
+      else runs.push({ text: prefix });
+
+      runs.indentLeft = indentLeft;
       blocks.push(runs);
       continue;
     }
@@ -222,16 +266,16 @@ function parseHtmlToParagraphs(html) {
     }
 
     const pIndentLevel = parseStyleIndent(blockAttrs);
-    const pIndentStr = pIndentLevel > 0 ? "\t".repeat(pIndentLevel) : "";
+    const pIndentLeft = pIndentLevel * 360;
 
     const runs = parseHtmlToRuns(inner);
-    if (pIndentStr && runs.length) {
-      runs[0].text = pIndentStr + (runs[0].text || "");
+    if (pIndentLeft > 0) {
+      runs.indentLeft = pIndentLeft;
     }
     if (/^h[1-6]$/.test(tag)) {
       for (const r of runs) r.bold = true;
     }
-    blocks.push(runs.length ? runs : [{ text: "" }]);
+    blocks.push(runs);
   }
 
   // Fallback: if no blocks found, treat as plain text
@@ -403,6 +447,10 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   // Explicit alignment: empty jc would inherit centered table styles
   try { newP.SetJc(jcValue || "left"); } catch(e) {}
   try { if (newP.SetContextualSpacing) newP.SetContextualSpacing(false); } catch(e) {}
+  var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
+  if (indentLeft > 0) {
+    try { if (newP.SetIndLeft) newP.SetIndLeft(indentLeft); } catch(e) {}
+  }
   if (prefixText) {
     var prefixRun = Api.CreateRun();
     if (defaultFontFamily) prefixRun.SetFontFamily(defaultFontFamily);
@@ -525,6 +573,10 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       if (ins2) targetP = ins2;
       lastPara = targetP;
     }
+    var pIndentLeft = pd && pd.indentLeft ? pd.indentLeft : 0;
+    if (pIndentLeft > 0) {
+      try { if (targetP.SetIndLeft) targetP.SetIndLeft(pIndentLeft); } catch(eIL) {}
+    }
     // AddText("") writes a zero-width run that x2t collapses, which would turn an
     // intentional blank line into nothing. Emitting a single space keeps the line.
     if (isBlankRuns(pd)) {
@@ -635,6 +687,10 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     // which otherwise duplicates bullets/numbers like "1. 1." or continues across rows)
     var fresh = Api.CreateParagraph();
     try { if (jcValue && fresh.SetJc) fresh.SetJc(jcValue); } catch(eJ2) {}
+    var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
+    if (indentLeft > 0) {
+      try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
+    }
     // Same x2t zero-width-run collapse as setParagraphContent: a blank cell block
     // needs one space to stay visible.
     if (isBlankRuns(pData)) {
@@ -651,6 +707,14 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
         if (rData.italic) run.SetItalic(true);
         if (rData.underline) run.SetUnderline(true);
         if (rData.strikeout) run.SetStrikeout(true);
+        if (rData.superscript) {
+          try { if (run.SetVertAlign) run.SetVertAlign("superscript"); } catch(e) {}
+          try { if (run.SetSuperscript) run.SetSuperscript(true); } catch(e) {}
+        }
+        if (rData.subscript) {
+          try { if (run.SetVertAlign) run.SetVertAlign("subscript"); } catch(e) {}
+          try { if (run.SetSubscript) run.SetSubscript(true); } catch(e) {}
+        }
         run.AddText(rData.text || "");
         try { fresh.AddElement(run); } catch(e5) {}
       }
@@ -665,6 +729,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       try { targetP.RemoveAllElements(); } catch(e3) {}
       try { if (targetP.SetNumbering) targetP.SetNumbering(null); } catch(eNum) {}
       try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
+      if (indentLeft > 0) {
+        try { if (targetP.SetIndLeft) targetP.SetIndLeft(indentLeft); } catch(eIL2) {}
+      }
       // In-place fallback needs the same space-run guard so blank lines survive.
       if (isBlankRuns(pData)) {
         var blankRun3 = Api.CreateRun();
