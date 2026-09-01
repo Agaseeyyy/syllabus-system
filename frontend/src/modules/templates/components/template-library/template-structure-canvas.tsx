@@ -373,15 +373,51 @@ export function TemplateStructureCanvas({
                     {/* Field Content Body */}
                     {isLocked ? (
                       <div className="flex flex-col gap-1.5 pt-0.5">
-                        <RichTextEditor
-                          value={systemValue}
-                          onChange={(val) => onVariableValueChange(variable.name, val)}
-                          placeholder={`Enter institutional default for ${variable.label || variable.name}...`}
-                          variant="default"
-                          showToolbar="external"
-                          fieldLabel={variable.label || toHeaderCase(variable.name)}
-                          className="min-h-16 bg-background"
-                        />
+                        {activeCellKey === `var-${variable.name}` ? (
+                          <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
+                            <RichTextEditor
+                              value={systemValue}
+                              onChange={(val) => onVariableValueChange(variable.name, val)}
+                              onBlur={() => setActiveCellKey(null)}
+                              placeholder={`Enter institutional default for ${variable.label || variable.name}...`}
+                              variant="inline"
+                              showToolbar="external"
+                              fieldLabel={variable.label || toHeaderCase(variable.name)}
+                              autofocus="end"
+                              className="min-h-16 bg-background border-0"
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setActiveCellKey(`var-${variable.name}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setActiveCellKey(`var-${variable.name}`);
+                              }
+                            }}
+                            className={cn(
+                              "group/cell min-h-16 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
+                              !systemValue && "text-muted-foreground/60 italic text-xs"
+                            )}
+                            title="Click to edit"
+                          >
+                            {systemValue ? (
+                              <div
+                                className="prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm text-foreground [&>p]:m-0 [&>p]:leading-relaxed flex-1 min-w-0"
+                                dangerouslySetInnerHTML={{ __html: systemValue }}
+                              />
+                            ) : (
+                              <span className="flex items-center gap-1.5 opacity-70 text-xs">
+                                <Pencil className="size-3.5 shrink-0" />
+                                <span>Click to enter institutional default for {variable.label || toHeaderCase(variable.name)}...</span>
+                              </span>
+                            )}
+                            <Pencil className="size-3.5 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
+                          </div>
+                        )}
                         {showPrev && (
                           <div className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-950 dark:text-amber-200">
                             <span className="font-semibold shrink-0">Previous:</span>
