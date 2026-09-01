@@ -448,8 +448,7 @@ export function TemplateStructureCanvas({
                 );
                 const lockedColumns = nonSpecialCols.filter((f) => f.locked);
                 const editableColumns = nonSpecialCols.filter((f) => !f.locked);
-                const viewMode =
-                  loopViewModes[loop.name] ?? (nonSpecialCols.length >= 4 ? "stepper" : "grid");
+                const viewMode = loopViewModes[loop.name] ?? "stepper";
                 const activeRowIndex = Math.min(
                   Math.max(0, loopActiveIndex[loop.name] ?? 0),
                   Math.max(0, items.length - 1)
@@ -470,24 +469,8 @@ export function TemplateStructureCanvas({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {/* View Switcher: Grid vs Focus Stepper */}
+                        {/* View Switcher: Focus Stepper vs Grid */}
                         <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLoopViewModes((prev) => ({ ...prev, [loop.name]: "grid" }))
-                            }
-                            className={cn(
-                              "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
-                              viewMode === "grid"
-                                ? "bg-background text-foreground shadow-2xs font-semibold"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                            title="Table Grid View"
-                          >
-                            <LayoutGrid className="size-3" />
-                            <span>Grid</span>
-                          </button>
                           <button
                             type="button"
                             onClick={() =>
@@ -503,6 +486,22 @@ export function TemplateStructureCanvas({
                           >
                             <Layers className="size-3" />
                             <span>Focus Card</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLoopViewModes((prev) => ({ ...prev, [loop.name]: "grid" }))
+                            }
+                            className={cn(
+                              "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                              viewMode === "grid"
+                                ? "bg-background text-foreground shadow-2xs font-semibold"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                            title="Table Grid View"
+                          >
+                            <LayoutGrid className="size-3" />
+                            <span>Grid</span>
                           </button>
                         </div>
 
