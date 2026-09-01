@@ -240,7 +240,7 @@ export function TemplateStructureCanvas({
                   <div
                     key={variable.name}
                     className={cn(
-                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1",
+                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                       hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
                       isLocked && "border-primary/25 bg-card",
                     )}
@@ -706,7 +706,7 @@ export function TemplateStructureCanvas({
                                 <div
                                   key={col.name}
                                   className={cn(
-                                    "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1",
+                                    "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                                     hasTable && "col-span-full md:col-span-2 lg:col-span-3",
                                     isColLocked && "border-primary/20 bg-card"
                                   )}

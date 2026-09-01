@@ -195,7 +195,7 @@ export function RichTextEditor({
     <div
       style={resolvedFont ? { fontFamily: resolvedFont } : undefined}
       className={cn(
-        "group overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all",
+        "group min-w-0 max-w-full overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all",
         disabled && "opacity-50",
         className,
       )}
@@ -523,7 +523,9 @@ export function RichTextEditor({
       </div>
       )}
 
-      <EditorContent editor={editor} />
+      <div className="min-w-0 max-w-full overflow-x-auto">
+        <EditorContent editor={editor} className="min-w-0 max-w-full" />
+      </div>
     </div>
   );
 }

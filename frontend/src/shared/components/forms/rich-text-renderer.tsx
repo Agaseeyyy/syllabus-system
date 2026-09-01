@@ -65,5 +65,9 @@ export function RichTextRenderer({
   });
 
   if (!editor) return null;
-  return <EditorContent editor={editor} />;
+  return (
+    <div className="min-w-0 max-w-full overflow-x-auto">
+      <EditorContent editor={editor} className="min-w-0 max-w-full" />
+    </div>
+  );
 }

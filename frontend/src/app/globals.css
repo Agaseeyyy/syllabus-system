@@ -268,8 +268,9 @@
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
+  max-width: 100%;
+  min-width: 100%;
   margin: 0.5rem 0;
-  overflow: hidden;
 }
 .tiptap th,
 .tiptap td,
@@ -279,8 +280,10 @@
   box-sizing: border-box;
   padding: 0.35rem 0.6rem;
   vertical-align: top;
-  min-width: 3rem;
+  min-width: 2.5rem;
   position: relative;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 .tiptap th,
 .ProseMirror th {
@@ -315,7 +318,10 @@
 .tiptap .tableWrapper,
 .ProseMirror .tableWrapper {
   overflow-x: auto;
+  max-width: 100%;
   margin: 0.5rem 0;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Rich text editor lists */
