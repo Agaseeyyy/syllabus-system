@@ -159,11 +159,11 @@ export function TemplateStructureCanvas({
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 cursor-default">
-                {section.lockedCount} locked · {section.totalCount - section.lockedCount} editable
+                {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
               </Badge>
 
-              {/* Batch Actions for Sections with Multiple Form Variables */}
-              {section.variables.length > 1 && (
+              {/* Batch Actions for Multi-Item Sections */}
+              {section.totalCount > 1 && (
                 <>
                   <Button
                     type="button"
@@ -453,55 +453,16 @@ export function TemplateStructureCanvas({
                     key={loop.name}
                     className="flex flex-col gap-3.5 rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs"
                   >
-                    {/* Table Title & Actions Toolbar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+                    {/* Table Title & Options */}
+                    <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
                       <div className="flex items-center gap-2.5">
                         <TableIcon className="size-4 text-primary shrink-0" />
                         <h3 className="text-base font-bold text-foreground">
                           {loop.label || toHeaderCase(loop.name)}
                         </h3>
-                        <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5 cursor-default">
-                          {lockedColumns.length} fixed · {editableColumns.length} editable
-                        </Badge>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* Lock / Unlock All Columns in this table */}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleLoopLockAll(!isAllLoopLocked)}
-                          className={cn(
-                            "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                            isAllLoopLocked
-                              ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                              : "hover:bg-muted"
-                          )}
-                        >
-                          {isAllLoopLocked ? <Unlock className="size-3 text-muted-foreground" /> : <Lock className="size-3 text-primary" />}
-                          <span>{isAllLoopLocked ? "Unlock All Columns" : "Lock All Columns"}</span>
-                        </Button>
-
-                        {onToggleLoopAiEnabled && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onToggleLoopAiEnabled(loop.name, !isAiEnabled)}
-                            className={cn(
-                              "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                              isAiEnabled
-                                ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                                : "hover:bg-muted text-muted-foreground"
-                            )}
-                            title={isAiEnabled ? "Table AI Generation Enabled" : "Table AI Generation Disabled"}
-                          >
-                            <Bot className="size-3.5 text-primary" />
-                            <span>AI Copilot</span>
-                          </Button>
-                        )}
-
+                      <div className="flex items-center gap-1">
                         {/* More Actions / Reclassify / Delete Menu for Table */}
                         {(onReclassifyLoopToVariable || onReclassifyLoopToStatic || onSpotClassifyLoop || onRemoveLoop) && (
                           <DropdownMenu>
