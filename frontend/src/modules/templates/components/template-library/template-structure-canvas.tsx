@@ -381,7 +381,7 @@ export function TemplateStructureCanvas({
                             variant="inline"
                             showToolbar="external"
                             fieldLabel={variable.label || toHeaderCase(variable.name)}
-                            className="min-h-20 bg-background border-0"
+                            className="min-h-9 bg-background border-0"
                           />
                         </div>
                         {showPrev && (
