@@ -2,26 +2,34 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db/index.js";
 
+const authUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const authHost = (() => {
+  try {
+    return new URL(authUrl).host;
+  } catch {
+    return "localhost:3000";
+  }
+})();
+
 export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
+      authHost,
       ...(process.env.BETTER_AUTH_ALLOWED_HOSTS || "")
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
-      ...(process.env.BETTER_AUTH_URL
-        ? [new URL(process.env.BETTER_AUTH_URL).host]
-        : []),
       "localhost:3000",
       "localhost:5000",
     ],
-    fallback: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    fallback: authUrl,
   },
   basePath: "/api/auth",
   trustedOrigins: [
     ...new Set(
       [
-        ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS || process.env.BETTER_AUTH_URL || "")
+        authUrl,
+        ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS || "")
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
