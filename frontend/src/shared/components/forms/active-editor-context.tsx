@@ -520,14 +520,15 @@ export function WordRibbonToolbar({
 
       {/* Right Group: Active Field Status & Extra Actions */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        {editor ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary animate-in fade-in duration-200">
-            <Edit3 className="size-3 shrink-0" />
-            <span className="font-medium text-[11px] truncate max-w-[160px]">
-              {fieldLabel || "Active Field"}
+        {editor && (
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/40 border border-border/70 text-xs text-muted-foreground select-none shrink-0 animate-in fade-in duration-200">
+            <span className="size-1.5 rounded-full bg-primary animate-pulse shrink-0" />
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Editing:</span>
+            <span className="font-medium text-foreground text-[11px] truncate max-w-[170px]">
+              {fieldLabel || "Rich Text Field"}
             </span>
           </div>
-        ) : null}
+        )}
 
         {(rightSlot || children) && (
           <>

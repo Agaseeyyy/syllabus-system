@@ -143,10 +143,10 @@ export function TemplateStructureCanvas({
       {/* Top MS Word-Style Formatting Ribbon with Integrated Section Group Controls */}
       <WordRibbonToolbar
         rightSlot={
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-muted-foreground font-medium mr-1 hidden lg:inline">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-[11px] font-medium border-border/80 text-muted-foreground hidden lg:inline-flex">
               {section.lockedCount}/{section.totalCount} locked
-            </span>
+            </Badge>
 
             {/* Lock / Unlock All in this Section */}
             <Button
@@ -154,7 +154,12 @@ export function TemplateStructureCanvas({
               variant="outline"
               size="sm"
               onClick={() => handleSectionLockAll(!isAllSectionLocked)}
-              className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+              className={cn(
+                "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
+                isAllSectionLocked
+                  ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                  : "hover:bg-muted"
+              )}
               title={isAllSectionLocked ? "Unlock all fields in this section" : "Lock all fields in this section as institutional defaults"}
             >
               {isAllSectionLocked ? (
@@ -177,10 +182,15 @@ export function TemplateStructureCanvas({
                 variant="outline"
                 size="sm"
                 onClick={() => handleSectionAiAll(!isAllSectionAiEnabled)}
-                className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+                className={cn(
+                  "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
+                  isAllSectionAiEnabled
+                    ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                    : "hover:bg-muted"
+                )}
                 title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Copilot for all editable fields in this section"}
               >
-                <Bot className="size-3 text-primary" />
+                <Bot className="size-3.5 text-primary" />
                 <span className="hidden sm:inline">{isAllSectionAiEnabled ? "Disable AI All" : "Enable AI All"}</span>
                 <span className="sm:hidden">AI</span>
               </Button>
@@ -202,7 +212,7 @@ export function TemplateStructureCanvas({
                 Configure standard institutional content for this section.
               </p>
             </div>
-            <Badge variant="outline" className="text-xs font-medium px-2.5 py-0.5 shrink-0">
+            <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 shrink-0 cursor-default">
               {section.lockedCount} locked · {section.totalCount - section.lockedCount} editable
             </Badge>
           </div>
@@ -232,56 +242,71 @@ export function TemplateStructureCanvas({
                   <div
                     key={variable.name}
                     className={cn(
-                      "flex flex-col gap-1.5 rounded-lg border border-border/70 p-3 bg-card/40 transition-colors",
+                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs",
                       isWideField ? "col-span-full sm:col-span-2 lg:col-span-3" : "col-span-1",
-                      isLocked && "border-primary/20 bg-card",
+                      isLocked && "border-primary/25 bg-card",
                     )}
                   >
-                    {/* Field Header with Direct Interactive Toggle & Settings Menu */}
-                    <div className="flex items-center justify-between gap-2">
+                    {/* Field Header with Direct Interactive Segmented Switch & Settings Menu */}
+                    <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
                       <label className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
                         {variable.label || toHeaderCase(variable.name)}
                       </label>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        {/* Direct Clickable Lock Toggle Button */}
-                        <button
-                          type="button"
-                          onClick={() => onToggleVariableLock(variable.name, !isLocked)}
-                          className={cn(
-                            "flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border",
-                            isLocked
-                              ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
-                              : "bg-muted/40 text-muted-foreground border-border/80 hover:bg-muted hover:text-foreground",
-                          )}
-                          title={isLocked ? "Click to make editable by faculty" : "Click to lock as fixed institutional value"}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Clear 2-State Segmented Control for Field Lock */}
+                        <div
+                          role="radiogroup"
+                          aria-label="Field lock status"
+                          className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none"
                         >
-                          {isLocked ? (
-                            <>
-                              <Lock className="size-2.5 text-primary" />
-                              <span>Fixed</span>
-                            </>
-                          ) : (
-                            <>
-                              <Unlock className="size-2.5" />
-                              <span>Editable</span>
-                            </>
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={isLocked}
+                            onClick={() => onToggleVariableLock(variable.name, true)}
+                            className={cn(
+                              "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                              isLocked
+                                ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                            )}
+                            title="Lock as fixed institutional content"
+                          >
+                            <Lock className="size-2.5" />
+                            <span>Fixed</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={!isLocked}
+                            onClick={() => onToggleVariableLock(variable.name, false)}
+                            className={cn(
+                              "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                              !isLocked
+                                ? "bg-background text-foreground shadow-xs font-semibold border border-border/60"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                            )}
+                            title="Make editable by faculty during syllabus authoring"
+                          >
+                            <Unlock className="size-2.5" />
+                            <span>Editable</span>
+                          </button>
+                        </div>
 
                         {!isLocked && onToggleVariableAiEnabled && (
                           <button
                             type="button"
                             onClick={() => onToggleVariableAiEnabled(variable.name, !isAiEnabled)}
                             className={cn(
-                              "size-6 rounded flex items-center justify-center transition-colors border cursor-pointer",
+                              "size-7 rounded-md flex items-center justify-center transition-colors border cursor-pointer",
                               isAiEnabled
-                                ? "text-primary bg-primary/10 border-primary/25"
+                                ? "text-primary bg-primary/10 border-primary/30"
                                 : "text-muted-foreground hover:bg-muted border-border/70",
                             )}
                             title={isAiEnabled ? "AI Drafting Enabled (Click to disable)" : "AI Drafting Disabled (Click to enable)"}
                           >
-                            <Bot className="size-3" />
+                            <Bot className="size-3.5" />
                           </button>
                         )}
 
@@ -293,7 +318,7 @@ export function TemplateStructureCanvas({
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
-                                className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
+                                className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
                                 aria-label="Field Options"
                               >
                                 <MoreHorizontal className="size-3.5" />
@@ -350,31 +375,21 @@ export function TemplateStructureCanvas({
                     {/* Field Content Body */}
                     {isLocked ? (
                       <div className="flex flex-col gap-1.5 pt-0.5">
-                        {showPrev && (
-                          <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2.5 py-1 text-[11px]">
-                            <span className="text-muted-foreground truncate flex-1">
-                              Previous saved: “{prevVal.slice(0, 60)}”
-                            </span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-5 px-1.5 text-[11px] shrink-0"
-                              onClick={() => onVariableValueChange(variable.name, prevVal)}
-                            >
-                              Restore
-                            </Button>
-                          </div>
-                        )}
                         <RichTextEditor
                           value={systemValue}
-                          onChange={(value) => onVariableValueChange(variable.name, value)}
-                          placeholder="Type default value..."
-                          variant={isWideField ? "default" : "inline"}
+                          onChange={(val) => onVariableValueChange(variable.name, val)}
+                          placeholder={`Enter institutional default for ${variable.label || variable.name}...`}
+                          variant="default"
                           showToolbar="external"
                           fieldLabel={variable.label || toHeaderCase(variable.name)}
-                          className={cn("bg-background", isWideField ? "min-h-[90px]" : "min-h-9")}
+                          className="min-h-16 bg-background"
                         />
+                        {showPrev && (
+                          <div className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-950 dark:text-amber-200">
+                            <span className="font-semibold shrink-0">Previous:</span>
+                            <span className="line-clamp-2 text-[11px] opacity-90">{prevVal}</span>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="flex flex-col gap-1.5 pt-0.5">
@@ -439,45 +454,55 @@ export function TemplateStructureCanvas({
                 return (
                   <div
                     key={loop.name}
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-3.5 rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs"
                   >
-                    {/* Table Title & Summary */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2">
-                      <div className="flex items-center gap-2">
-                        <TableIcon className="size-4 text-primary" />
+                    {/* Table Title & Actions Toolbar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <TableIcon className="size-4 text-primary shrink-0" />
                         <h3 className="text-base font-bold text-foreground">
                           {loop.label || toHeaderCase(loop.name)}
                         </h3>
+                        <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5 cursor-default">
+                          {lockedColumns.length} fixed · {editableColumns.length} editable
+                        </Badge>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         {/* Lock / Unlock All Columns in this table */}
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleLoopLockAll(!isAllLoopLocked)}
-                          className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer gap-1"
+                          className={cn(
+                            "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
+                            isAllLoopLocked
+                              ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                              : "hover:bg-muted"
+                          )}
                         >
-                          {isAllLoopLocked ? <Unlock className="size-2.5" /> : <Lock className="size-2.5" />}
+                          {isAllLoopLocked ? <Unlock className="size-3 text-muted-foreground" /> : <Lock className="size-3 text-primary" />}
                           <span>{isAllLoopLocked ? "Unlock All Columns" : "Lock All Columns"}</span>
                         </Button>
 
                         {onToggleLoopAiEnabled && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => onToggleLoopAiEnabled(loop.name, !isAiEnabled)}
                             className={cn(
-                              "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-colors border cursor-pointer",
+                              "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
                               isAiEnabled
-                                ? "text-primary bg-primary/10 border-primary/25"
-                                : "text-muted-foreground hover:bg-muted border-border/70",
+                                ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                                : "hover:bg-muted text-muted-foreground"
                             )}
                             title={isAiEnabled ? "Table AI Generation Enabled" : "Table AI Generation Disabled"}
                           >
-                            <Bot className="size-3" />
+                            <Bot className="size-3.5 text-primary" />
                             <span>AI Copilot</span>
-                          </button>
+                          </Button>
                         )}
 
                         {/* More Actions / Reclassify / Delete Menu for Table */}
@@ -539,10 +564,6 @@ export function TemplateStructureCanvas({
                             </DropdownMenuContent>
                           </DropdownMenu>
                         )}
-
-                        <span className="text-xs text-muted-foreground">
-                          {lockedColumns.length} fixed · {editableColumns.length} editable
-                        </span>
                       </div>
                     </div>
 
@@ -561,48 +582,78 @@ export function TemplateStructureCanvas({
                       </div>
                     )}
 
-                    {/* Column Permission Toggle Badges */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {nonSpecialCols.map((col) => {
-                        const isLocked = Boolean(col.locked);
-                        return (
-                          <button
-                            key={col.name}
-                            type="button"
-                            onClick={() => onToggleLoopFieldLock(loop.name, col.name, !isLocked)}
-                            className={cn(
-                              "flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border",
-                              isLocked
-                                ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
-                                : "bg-muted/40 text-muted-foreground border-border/80 hover:bg-muted hover:text-foreground",
-                            )}
-                            title={isLocked ? "Fixed Column (Click to make editable)" : "Editable Column (Click to fix)"}
-                          >
-                            {isLocked ? (
-                              <Lock className="size-2.5 text-primary" />
-                            ) : (
-                              <Unlock className="size-2.5" />
-                            )}
-                            <span>{col.label || toHeaderCase(col.name)}</span>
-                          </button>
-                        );
-                      })}
+                    {/* Column Permission Rules Bar */}
+                    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/70 bg-muted/25 px-3 py-2 text-xs">
+                      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
+                        Column Permissions:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2 flex-1">
+                        {nonSpecialCols.map((col) => {
+                          const isLocked = Boolean(col.locked);
+                          return (
+                            <div
+                              key={col.name}
+                              className="inline-flex items-center rounded-md border border-input bg-background p-0.5 shadow-2xs text-xs select-none"
+                            >
+                              <span className="px-2 py-0.5 text-foreground font-medium text-[11px]">
+                                {col.label || toHeaderCase(col.name)}
+                              </span>
+                              <div className="flex items-center gap-0.5 border-l border-border/60 pl-1">
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
+                                  className={cn(
+                                    "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                    isLocked
+                                      ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                  )}
+                                  title="Lock column as fixed institutional content"
+                                >
+                                  <Lock className="size-2.5" />
+                                  <span>Fixed</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
+                                  className={cn(
+                                    "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                    !isLocked
+                                      ? "bg-muted text-foreground font-semibold border border-border/50"
+                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                  )}
+                                  title="Make column editable by faculty during syllabus creation"
+                                >
+                                  <Unlock className="size-2.5" />
+                                  <span>Editable</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {/* Clean Table Grid for Fixed Rows */}
+                    {/* Table Grid for Fixed Rows or Placeholder */}
                     {lockedColumns.length > 0 ? (
                       <div className="flex flex-col gap-2.5 pt-1">
-                        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                        <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-2xs">
                           <table className="w-full text-left text-xs border-collapse">
                             <thead>
                               <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
-                                <th className="w-10 px-2.5 py-2 text-center">#</th>
+                                <th className="w-10 px-2.5 py-2.5 text-center">#</th>
                                 {lockedColumns.map((col) => (
-                                  <th key={col.name} className="px-3 py-2">
-                                    {col.label || toHeaderCase(col.name)}
+                                  <th key={col.name} className="px-3 py-2.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-foreground font-semibold">{col.label || toHeaderCase(col.name)}</span>
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 cursor-default">
+                                        <Lock className="size-2.5" />
+                                        <span>Fixed</span>
+                                      </span>
+                                    </div>
                                   </th>
                                 ))}
-                                <th className="w-14 px-2 py-2 text-center">Action</th>
+                                <th className="w-16 px-2 py-2.5 text-center">Action</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
@@ -655,7 +706,7 @@ export function TemplateStructureCanvas({
                                     colSpan={lockedColumns.length + 2}
                                     className="p-4 text-center text-xs text-muted-foreground"
                                   >
-                                    No standard rows configured yet.
+                                    No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template entries.
                                   </td>
                                 </tr>
                               )}
@@ -663,22 +714,42 @@ export function TemplateStructureCanvas({
                           </table>
                         </div>
 
-                        <div className="flex justify-end">
+                        <div className="flex items-center justify-between">
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => onAddItem(loop.name)}
-                            className="h-7 gap-1 text-xs font-medium cursor-pointer"
+                            className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
                           >
-                            <Plus className="size-3" />
-                            Add Row
+                            <Plus className="size-3.5 text-primary" />
+                            <span>Add Fixed Row</span>
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <div className="rounded border border-dashed border-border/70 bg-muted/20 p-3 text-xs text-muted-foreground">
-                        All columns in this table are editable. Faculty will add and populate table rows during syllabus authoring.
+                      <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2.5">
+                          <TableIcon className="size-5 text-muted-foreground/60 shrink-0" />
+                          <div className="flex flex-col gap-0.5">
+                            <p className="font-semibold text-foreground">
+                              Dynamic Table (Populated by Faculty)
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                              All columns in this table are editable. Instructors will author table entries during syllabus creation.
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleLoopLockAll(true)}
+                          className="h-7 px-2.5 text-xs font-medium gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <Lock className="size-3 text-primary" />
+                          <span>Preset Institutional Rows</span>
+                        </Button>
                       </div>
                     )}
                   </div>
