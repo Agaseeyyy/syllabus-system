@@ -234,22 +234,14 @@ export function TemplateStructureCanvas({
                 const prevRaw = previousLockedFields?.[variable.name];
                 const prevVal = typeof prevRaw === "string" ? prevRaw : "";
                 const showPrev = isLocked && prevVal && prevVal !== systemValue;
-                const isWideField =
-                  isLocked &&
-                  (variable.name.includes("description") ||
-                    variable.name.includes("policy") ||
-                    variable.name.includes("overview") ||
-                    variable.name.includes("rationale") ||
-                    variable.name.includes("vision") ||
-                    variable.name.includes("mission") ||
-                    systemValue.length > 120);
+                const hasTable = systemValue.includes("<table");
 
                 return (
                   <div
                     key={variable.name}
                     className={cn(
-                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs",
-                      isWideField ? "col-span-full sm:col-span-2 lg:col-span-3" : "col-span-1",
+                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1",
+                      hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
                       isLocked && "border-primary/25 bg-card",
                     )}
                   >
@@ -708,19 +700,14 @@ export function TemplateStructureCanvas({
                               const val = (currentRow[col.name] as string) || "";
                               const cellKey = `${loop.name}-${activeRowIndex}-${col.name}`;
                               const isEditing = activeCellKey === cellKey;
-                              const isWide =
-                                nonSpecialCols.length <= 2 ||
-                                col.name.includes("outcome") ||
-                                col.name.includes("description") ||
-                                col.name.includes("activity") ||
-                                col.name.includes("content");
+                              const hasTable = val.includes("<table");
 
                               return (
                                 <div
                                   key={col.name}
                                   className={cn(
-                                    "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs",
-                                    isWide ? "col-span-1 md:col-span-2" : "col-span-1",
+                                    "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1",
+                                    hasTable && "col-span-full md:col-span-2 lg:col-span-3",
                                     isColLocked && "border-primary/20 bg-card"
                                   )}
                                 >
