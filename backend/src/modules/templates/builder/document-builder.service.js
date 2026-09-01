@@ -250,8 +250,102 @@ function parseHtmlToParagraphs(html) {
       }
       if (cells.length) rows.push(cells);
     }
+
+    let nCols = 0;
+    for (const r of rows) {
+      if (r.length > nCols) nCols = r.length;
+    }
+
+    // Extract column width definitions if available (from <col> or <td/th colwidth>)
+    const colWidths = new Array(nCols).fill(0);
+    let hasExplicitWidth = false;
+
+    // 1. Try <colgroup><col ...>
+    const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
+    if (colgroupMatch) {
+      const colRegex = /<col\b([^>]*)>/gi;
+      let colM;
+      let colIdx = 0;
+      while ((colM = colRegex.exec(colgroupMatch[1])) !== null && colIdx < nCols) {
+        const attrs = colM[1];
+        const styleM = attrs.match(/width:\s*([0-9.]+)(px|%|pt)?/i);
+        const widthAttr = attrs.match(/width=["']([0-9.]+)(px|%|pt)?["']/i);
+        if (styleM) {
+          colWidths[colIdx] = parseFloat(styleM[1]);
+          hasExplicitWidth = true;
+        } else if (widthAttr) {
+          colWidths[colIdx] = parseFloat(widthAttr[1]);
+          hasExplicitWidth = true;
+        }
+        colIdx++;
+      }
+    }
+
+    // 2. Try first row <td> / <th> attributes (colwidth, width, style)
+    if (!hasExplicitWidth) {
+      const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
+      if (firstTrMatch) {
+        const tdAttrRegex = /<t[dh]\b([^>]*)>/gi;
+        let tdM;
+        let cIdx = 0;
+        while ((tdM = tdAttrRegex.exec(firstTrMatch[1])) !== null && cIdx < nCols) {
+          const attrs = tdM[1];
+          const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
+          const styleM = attrs.match(/width:\s*([0-9.]+)(px|%|pt)?/i);
+          const widthAttr = attrs.match(/width=["']([0-9.]+)(px|%|pt)?["']/i);
+          if (colwidthM) {
+            const w = parseFloat(colwidthM[1].split(",")[0]);
+            if (!isNaN(w) && w > 0) {
+              colWidths[cIdx] = w;
+              hasExplicitWidth = true;
+            }
+          } else if (styleM) {
+            const w = parseFloat(styleM[1]);
+            if (!isNaN(w) && w > 0) {
+              colWidths[cIdx] = w;
+              hasExplicitWidth = true;
+            }
+          } else if (widthAttr) {
+            const w = parseFloat(widthAttr[1]);
+            if (!isNaN(w) && w > 0) {
+              colWidths[cIdx] = w;
+              hasExplicitWidth = true;
+            }
+          }
+          cIdx++;
+        }
+      }
+    }
+
+    let colPercentages = null;
+    if (nCols > 0) {
+      if (hasExplicitWidth) {
+        // Average positive width for unresized columns
+        const knownWidths = colWidths.filter((w) => w > 0);
+        const avgWidth = knownWidths.length
+          ? knownWidths.reduce((a, b) => a + b, 0) / knownWidths.length
+          : 100;
+        const finalWidths = colWidths.map((w) => (w > 0 ? w : avgWidth));
+        const totalW = finalWidths.reduce((sum, w) => sum + w, 0);
+        if (totalW > 0) {
+          colPercentages = finalWidths.map((w) => Math.round((w / totalW) * 100));
+          const sumPct = colPercentages.reduce((a, b) => a + b, 0);
+          if (sumPct !== 100 && colPercentages.length > 0) {
+            colPercentages[colPercentages.length - 1] += 100 - sumPct;
+          }
+        }
+      } else {
+        // Equal column widths for uniform layout (prevents empty cell collapse in DocBuilder)
+        const equalPct = Math.floor(100 / nCols);
+        colPercentages = [];
+        for (let c = 0; c < nCols; c++) {
+          colPercentages.push(c === nCols - 1 ? 100 - equalPct * (nCols - 1) : equalPct);
+        }
+      }
+    }
+
     const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
-    tablePlaceholders.push({ type: "table", rows });
+    tablePlaceholders.push({ type: "table", rows, colPercentages });
     return `<p>${placeholder}</p>`;
   });
 
@@ -493,7 +587,7 @@ function findAbsIndexOfParagraphByText(doc, txt) {
   return -1;
 }
 
-function buildRichTable(rows, defaultFontFamily) {
+function buildRichTable(rows, defaultFontFamily, colPercentages) {
   if (!rows || !rows.length) return null;
   var nRows = rows.length;
   var nCols = 1;
@@ -505,6 +599,17 @@ function buildRichTable(rows, defaultFontFamily) {
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
   });
+
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colWidths = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colWidths = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
+
   for (var r = 0; r < nRows; r++) {
     var rowData = rows[r] || [];
     var isHeader = r === 0;
@@ -514,6 +619,7 @@ function buildRichTable(rows, defaultFontFamily) {
       if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c);
       if (!cellEl) continue;
+      try { cellEl.SetWidth("percent", colWidths[c] || defaultColPercent); } catch(eW2) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
       if (!content) continue;
       var p0 = content.GetElement(0);
@@ -802,12 +908,22 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
           ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
             try { inner["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
           });
+          var defaultColPercent = Math.floor(100 / nCols);
+          var colWidths = [];
+          if (pData.colPercentages && pData.colPercentages.length === nCols) {
+            colWidths = pData.colPercentages;
+          } else {
+            for (var cw = 0; cw < nCols; cw++) {
+              colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+            }
+          }
           for (var ir = 0; ir < nRows; ir++) {
             for (var ic = 0; ic < nCols; ic++) {
               var iRow = inner.GetRow(ir);
               if (!iRow) continue;
               var iCell = iRow.GetCell(ic);
               if (!iCell) continue;
+              try { iCell.SetWidth("percent", colWidths[ic] || defaultColPercent); } catch(eW2) {}
               var iP = iCell.GetContent().GetElement(0);
               if (!iP) continue;
               try { iP.RemoveAllElements(); } catch(ipe) {}
@@ -1160,7 +1276,7 @@ function findAbsIndexOfParagraphByText(doc, markerText) {
   return -1;
 }
 
-function buildRichTable(rowsData, fontFamily) {
+function buildRichTable(rowsData, fontFamily, colPercentages) {
   var nRows = rowsData.length;
   var nCols = 0;
   for (var r0 = 0; r0 < nRows; r0++) { if (rowsData[r0].length > nCols) nCols = rowsData[r0].length; }
@@ -1170,10 +1286,20 @@ function buildRichTable(rowsData, fontFamily) {
   ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
     try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB1) {}
   });
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colWidths = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colWidths = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colWidths.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
   for (var r1 = 0; r1 < nRows; r1++) {
     for (var c1 = 0; c1 < nCols; c1++) {
       var rowEl = tbl.GetRow(r1); if (!rowEl) continue;
       var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
+      try { cellEl.SetWidth("percent", colWidths[c1] || defaultColPercent); } catch(eW2) {}
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
       var cellVal2 = (rowsData[r1] && rowsData[r1][c1]) || "";
@@ -1252,7 +1378,7 @@ function buildRichTable(rowsData, fontFamily) {
       if (!insOk) break;
       var abs = findAbsIndexOfParagraphByText(oDocument, markerText);
       if (abs >= 0) {
-        var newTbl = buildRichTable(blk.rows, ${JSON.stringify(defaultFontFamily)});
+        var newTbl = buildRichTable(blk.rows, ${JSON.stringify(defaultFontFamily)}, blk.colPercentages);
         if (newTbl) {
           try { oDocument.RemoveElement(abs); } catch(eI2) {}
           try { oDocument.AddElement(abs, newTbl); } catch(eI3) {}
