@@ -41,8 +41,7 @@ export function useSuggestedBooks(
   }, []);
 
   const addBookToReferences = useCallback(
-    (book: BookSearchResult) => {
-      const refStr = formatBookReference(book);
+    (book: BookSearchResult, style: import("@/modules/syllabus/utils/book-references").CitationStyle = "apa") => {
       const current = form.getValues("contents");
       const refs = current.references;
 
@@ -53,6 +52,13 @@ export function useSuggestedBooks(
         return;
       }
 
+      let index: number | undefined;
+      if (typeof refs === "string" && (style === "acm" || style === "ieee")) {
+        const matches = refs.match(/\[(\d+)\]/g);
+        index = matches ? matches.length + 1 : 1;
+      }
+
+      const refStr = formatBookReference(book, style, index);
       const updatedRef = refs ? `${refs}\n${refStr}` : refStr;
       const updated = { ...current, references: updatedRef };
       form.setValue("contents", updated, {
@@ -60,7 +66,7 @@ export function useSuggestedBooks(
         shouldTouch: true,
         shouldValidate: true,
       });
-      toast.success(`Added "${book.title}" to references`);
+      toast.success(`Added "${book.title}" to references (${style.toUpperCase()})`);
     },
     [form],
   );

@@ -32,7 +32,10 @@ export type AICopilotPanelProps = {
   bookQuery?: string;
   onBookQueryChange?: (q: string) => void;
   onSearchBooks?: () => void;
-  onAddBookToReferences?: (book: BookSearchResult) => void;
+  onAddBookToReferences?: (
+    book: BookSearchResult,
+    style?: import("@/modules/syllabus/utils/book-references").CitationStyle,
+  ) => void;
 };
 
 export type SyllabusAiSuggestion = {
