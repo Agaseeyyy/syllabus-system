@@ -213,15 +213,29 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
 
 function buildSampleContents(structure, lockedFields = {}, defaultFields = {}) {
   const contents = {};
-  for (const variable of structure?.variables ?? []) {
-    const lockedVal = lockedFields?.[variable.name];
-    const defaultVal = defaultFields?.[variable.name];
+  const allVars = [
+    ...(structure?.variables ?? []),
+    ...(Array.isArray(structure?.lockedFields) ? structure.lockedFields : []),
+  ];
+  for (const variable of allVars) {
+    if (!variable?.name) continue;
+    const lockedVal =
+      typeof lockedFields === "object" && lockedFields !== null
+        ? lockedFields[variable.name]
+        : undefined;
+    const defaultVal =
+      typeof defaultFields === "object" && defaultFields !== null
+        ? defaultFields[variable.name]
+        : undefined;
+    const directVal = variable.value ?? variable.defaultValue;
     const value =
       typeof lockedVal === "string" && lockedVal.trim() !== ""
         ? lockedVal
         : typeof defaultVal === "string" && defaultVal.trim() !== ""
           ? defaultVal
-          : null;
+          : typeof directVal === "string" && directVal.trim() !== ""
+            ? directVal
+            : null;
 
     contents[variable.name] =
       value !== null

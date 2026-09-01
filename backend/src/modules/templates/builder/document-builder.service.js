@@ -233,38 +233,60 @@ function parseHtmlToParagraphs(html) {
     }
 
     // Extract column width definitions if available (from <col>, data-colwidth, or style widths)
-    const colWidths = [];
-    const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
-    if (colgroupMatch) {
-      const colRegex = /<col[^>]*?(?:style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?|width=["']([0-9.]+)(px|%|pt)?["'])[^>]*>/gi;
-      let colM;
-      while ((colM = colRegex.exec(colgroupMatch[1])) !== null) {
-        const val = parseFloat(colM[1] || colM[3]);
-        if (!isNaN(val) && val > 0) colWidths.push(val);
+    let colPercentages = null;
+    const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
+    if (firstTrMatch) {
+      const cellRegex = /<t[dh]([^>]*)>([\s\S]*?)<\/t[dh]>/gi;
+      let cellM;
+      const cellWidths = [];
+      while ((cellM = cellRegex.exec(firstTrMatch[1])) !== null) {
+        const attrs = cellM[1] || "";
+        const cwM = attrs.match(/(?:data-colwidth|colwidth)=["']([0-9, \[\].]+)["']/i);
+        const styleM = attrs.match(/style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?/i);
+        if (cwM) {
+          const cleanNum = cwM[1].replace(/[\[\]]/g, "").split(",")[0].trim();
+          const parsed = parseFloat(cleanNum);
+          cellWidths.push(!isNaN(parsed) && parsed > 0 ? parsed : null);
+        } else if (styleM) {
+          const parsed = parseFloat(styleM[1]);
+          cellWidths.push(!isNaN(parsed) && parsed > 0 ? parsed : null);
+        } else {
+          cellWidths.push(null);
+        }
       }
-    }
-    if (!colWidths.length) {
-      const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
-      if (firstTrMatch) {
-        const cellRegex = /<t[dh][^>]*?(?:data-colwidth=["']([0-9, \[\].]+)["']|colwidth=["']([0-9, \[\].]+)["']|style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?)[^>]*>/gi;
-        let cellM;
-        while ((cellM = cellRegex.exec(firstTrMatch[1])) !== null) {
-          const rawColwidth = cellM[1] || cellM[2];
-          if (rawColwidth) {
-            const cleanNum = rawColwidth.replace(/[\[\]]/g, "").split(",")[0].trim();
-            const parsed = parseFloat(cleanNum);
-            if (!isNaN(parsed) && parsed > 0) colWidths.push(parsed);
-          } else if (cellM[3]) {
-            const parsed = parseFloat(cellM[3]);
-            if (!isNaN(parsed) && parsed > 0) colWidths.push(parsed);
+
+      if (cellWidths.length > 0) {
+        const knownWidths = cellWidths.filter((w) => w !== null);
+        if (knownWidths.length > 0) {
+          const sumKnown = knownWidths.reduce((a, b) => a + b, 0);
+          const nullCount = cellWidths.filter((w) => w === null).length;
+          const assumedTotal = Math.max(650, sumKnown + nullCount * 120);
+          const flexColWidth = nullCount > 0 ? Math.max(60, (assumedTotal - sumKnown) / nullCount) : 0;
+          const resolvedWidths = cellWidths.map((w) => (w !== null ? w : flexColWidth));
+          const totalResolved = resolvedWidths.reduce((a, b) => a + b, 0);
+          if (totalResolved > 0) {
+            colPercentages = resolvedWidths.map((w) => Math.round((w / totalResolved) * 100));
           }
         }
       }
     }
-    const totalW = colWidths.reduce((sum, w) => sum + w, 0);
-    const colPercentages = (colWidths.length > 0 && totalW > 0)
-      ? colWidths.map((w) => Math.round((w / totalW) * 100))
-      : null;
+
+    if (!colPercentages) {
+      const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
+      if (colgroupMatch) {
+        const colRegex = /<col[^>]*?(?:style=["'][^"']*?width:\s*([0-9.]+)(px|%|pt)?|width=["']([0-9.]+)(px|%|pt)?["'])[^>]*>/gi;
+        let colM;
+        const colWidths = [];
+        while ((colM = colRegex.exec(colgroupMatch[1])) !== null) {
+          const val = parseFloat(colM[1] || colM[3]);
+          if (!isNaN(val) && val > 0) colWidths.push(val);
+        }
+        const totalW = colWidths.reduce((sum, w) => sum + w, 0);
+        if (colWidths.length > 0 && totalW > 0) {
+          colPercentages = colWidths.map((w) => Math.round((w / totalW) * 100));
+        }
+      }
+    }
 
     const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
     tablePlaceholders.push({ type: "table", rows, colPercentages });
