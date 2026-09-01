@@ -114,6 +114,9 @@ importers:
       abort-controller:
         specifier: ^3.0.0
         version: 3.0.0
+      adm-zip:
+        specifier: ^0.5.16
+        version: 0.5.17
       ai:
         specifier: ^7.0.31
         version: 7.0.45(zod@4.4.3)
