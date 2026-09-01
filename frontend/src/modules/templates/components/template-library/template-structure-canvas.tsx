@@ -140,70 +140,14 @@ export function TemplateStructureCanvas({
 
   return (
     <div className={cn("flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
-      {/* Top MS Word-Style Formatting Ribbon with Integrated Section Group Controls */}
-      <WordRibbonToolbar
-        rightSlot={
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[11px] font-medium border-border/80 text-muted-foreground hidden lg:inline-flex">
-              {section.lockedCount}/{section.totalCount} locked
-            </Badge>
-
-            {/* Lock / Unlock All in this Section */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleSectionLockAll(!isAllSectionLocked)}
-              className={cn(
-                "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                isAllSectionLocked
-                  ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                  : "hover:bg-muted"
-              )}
-              title={isAllSectionLocked ? "Unlock all fields in this section" : "Lock all fields in this section as institutional defaults"}
-            >
-              {isAllSectionLocked ? (
-                <>
-                  <Unlock className="size-3 text-muted-foreground" />
-                  <span>Unlock All</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="size-3 text-primary" />
-                  <span>Lock All</span>
-                </>
-              )}
-            </Button>
-
-            {/* Enable / Disable AI for All in this Section */}
-            {onToggleVariableAiEnabled && hasEditableVars && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleSectionAiAll(!isAllSectionAiEnabled)}
-                className={cn(
-                  "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                  isAllSectionAiEnabled
-                    ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                    : "hover:bg-muted"
-                )}
-                title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Copilot for all editable fields in this section"}
-              >
-                <Bot className="size-3.5 text-primary" />
-                <span className="hidden sm:inline">{isAllSectionAiEnabled ? "Disable AI All" : "Enable AI All"}</span>
-                <span className="sm:hidden">AI</span>
-              </Button>
-            )}
-          </div>
-        }
-      />
+      {/* Top MS Word-Style Formatting Ribbon (Dedicated purely to text formatting & editing cursor context) */}
+      <WordRibbonToolbar />
 
       {/* Main Document Canvas */}
       <ScrollArea className="flex-1 min-h-0">
         <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
-          {/* Section Heading */}
-          <div className="flex items-start justify-between gap-4 border-b pb-3">
+          {/* Section Heading with Integrated Batch Actions */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
             <div className="flex flex-col gap-0.5 min-w-0">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
                 {section.title}
@@ -212,9 +156,62 @@ export function TemplateStructureCanvas({
                 Configure standard institutional content for this section.
               </p>
             </div>
-            <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 shrink-0 cursor-default">
-              {section.lockedCount} locked · {section.totalCount - section.lockedCount} editable
-            </Badge>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 cursor-default">
+                {section.lockedCount} locked · {section.totalCount - section.lockedCount} editable
+              </Badge>
+
+              {/* Batch Actions for Sections with Multiple Items */}
+              {section.totalCount > 1 && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSectionLockAll(!isAllSectionLocked)}
+                    className={cn(
+                      "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
+                      isAllSectionLocked
+                        ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                        : "hover:bg-muted"
+                    )}
+                    title={isAllSectionLocked ? "Unlock all fields in this section" : "Lock all fields in this section as institutional defaults"}
+                  >
+                    {isAllSectionLocked ? (
+                      <>
+                        <Unlock className="size-3 text-muted-foreground" />
+                        <span>Unlock All</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="size-3 text-primary" />
+                        <span>Lock All</span>
+                      </>
+                    )}
+                  </Button>
+
+                  {onToggleVariableAiEnabled && hasEditableVars && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSectionAiAll(!isAllSectionAiEnabled)}
+                      className={cn(
+                        "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
+                        isAllSectionAiEnabled
+                          ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
+                          : "hover:bg-muted"
+                      )}
+                      title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Copilot for all editable fields in this section"}
+                    >
+                      <Bot className="size-3.5 text-primary" />
+                      <span>{isAllSectionAiEnabled ? "Disable AI All" : "Enable AI All"}</span>
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* 1. Form Variables in this Section - Auto-Adjusting 3-Column Grid */}
