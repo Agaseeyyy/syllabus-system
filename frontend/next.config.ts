@@ -32,6 +32,12 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
+      allowedOrigins: [
+        ...(process.env.ALLOWED_ORIGINS || process.env.ALLOWED_DEV_ORIGINS || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ],
     },
   },
 };
