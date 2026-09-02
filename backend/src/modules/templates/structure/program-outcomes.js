@@ -98,9 +98,18 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
   const lines = formatProgramOutcomesMultiline(selectedProgramOutcomes);
   const html = formatProgramOutcomesHtml(selectedProgramOutcomes);
   const next = { ...contents };
-  if (lines) next.program_outcomes = lines;
 
-  for (const loop of structure.loops ?? []) {
+  // Resolve target variable key dynamically from binding or name
+  const poVar = (structure?.variables ?? []).find(
+    (v) =>
+      v &&
+      (v.binding === "program_outcomes" ||
+        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
+  );
+  const poKey = poVar?.name || "program_outcomes";
+  if (lines) next[poKey] = lines;
+
+  for (const loop of structure?.loops ?? []) {
     const fields = loop.fields ?? [];
     if (!fields.length) continue;
 
@@ -147,8 +156,15 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     };
   }
 
-  // Extract raw PO texts from imported contents
-  const rawPoContent = contents?.program_outcomes || "";
+  // Extract raw PO texts from imported contents (dynamic key)
+  const poVar = (templateStructure?.variables ?? []).find(
+    (v) =>
+      v &&
+      (v.binding === "program_outcomes" ||
+        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
+  );
+  const poKey = poVar?.name || "program_outcomes";
+  const rawPoContent = contents?.[poKey] || contents?.program_outcomes || "";
   const importedPoCandidates = parseProgramOutcomes(rawPoContent);
 
   // Also extract text from any outcome/matrix loop rows if program_outcomes was empty or sparse

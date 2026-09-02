@@ -41,6 +41,7 @@ Rules:
   - same "protectedColIndices" for every group loop of that table
 - SEMANTIC BINDINGS: When a variable or loop clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""):
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
+  - "program_outcomes": for program outcomes, student outcomes, program educational objectives
   - "course_description": for course description, course overview, course rationale
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for weekly topic schedules, course timeframe outline

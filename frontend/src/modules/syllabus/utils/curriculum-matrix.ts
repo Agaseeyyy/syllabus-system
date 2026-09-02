@@ -4,17 +4,56 @@ import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/sylla
 function normalizeTemplateFieldKey(name: string) {
   return String(name ?? "")
     .toLowerCase()
-    .replace(/_/g, "");
+    .replace(/[^a-z0-9]/g, "");
+}
+
+export function isPoField(name: string) {
+  const norm = normalizeTemplateFieldKey(name);
+  return (
+    norm === "po" ||
+    norm === "programoutcome" ||
+    norm === "programoutcomes" ||
+    norm.startsWith("programoutcome") ||
+    norm.startsWith("intendedpo")
+  );
+}
+
+export function isCoField(name: string) {
+  const norm = normalizeTemplateFieldKey(name);
+  return (
+    norm === "co" ||
+    norm === "courseoutcome" ||
+    norm === "courseoutcomes" ||
+    norm.startsWith("courseoutcome") ||
+    norm.startsWith("intendedco") ||
+    norm === "ilo" ||
+    norm === "ilos"
+  );
 }
 
 /** Curriculum map loops use one logical row (multiline PO / CO cells). */
 export function isCurriculumPoCoMatrixLoop(
   loopName: string,
   fieldNames: string[],
+  loopBinding?: string,
 ): boolean {
-  if (!normalizeTemplateFieldKey(loopName).includes("curriculum")) return false;
-  const keys = new Set(fieldNames.map((n) => normalizeTemplateFieldKey(n)));
-  return keys.has("po") && keys.has("co");
+  if (
+    loopBinding === "constructive_alignment" ||
+    loopBinding === "curriculum_matrix"
+  ) {
+    return true;
+  }
+  const normLoop = normalizeTemplateFieldKey(loopName);
+  const isMatrixName =
+    normLoop.includes("curriculum") ||
+    normLoop.includes("matrix") ||
+    normLoop.includes("alignment") ||
+    normLoop.includes("framework");
+  if (!isMatrixName) return false;
+
+  const hasPo = fieldNames.some((n) => isPoField(n));
+  const hasCo = fieldNames.some((n) => isCoField(n));
+  return hasPo && hasCo;
 }
 
 /**
@@ -26,13 +65,14 @@ export function collapseCurriculumPoCoLoopRows(
   loopName: string,
   rows: SyllabusLoopRow[],
   fieldNames: string[],
+  loopBinding?: string,
 ): SyllabusLoopRow[] {
   if (rows.length <= 1) return rows;
 
-  if (!isCurriculumPoCoMatrixLoop(loopName, fieldNames)) return rows;
+  if (!isCurriculumPoCoMatrixLoop(loopName, fieldNames, loopBinding)) return rows;
 
-  const poKey = fieldNames.find((n) => normalizeTemplateFieldKey(n) === "po");
-  const coKey = fieldNames.find((n) => normalizeTemplateFieldKey(n) === "co");
+  const poKey = fieldNames.find((n) => isPoField(n));
+  const coKey = fieldNames.find((n) => isCoField(n));
   if (!poKey || !coKey) return rows;
 
   const poParts = rows
@@ -48,3 +88,4 @@ export function collapseCurriculumPoCoLoopRows(
 
   return [merged];
 }
+

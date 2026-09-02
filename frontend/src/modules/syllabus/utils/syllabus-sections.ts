@@ -252,7 +252,7 @@ export function getEditableSections(
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
           minLength: isAnchored ? (MIN_LOOP_LENGTHS[loop.name] ?? 1) : (rowSpan ?? MIN_LOOP_LENGTHS[loop.name]),
           maxLength: isAnchored ? (MAX_LOOP_LENGTHS[loop.name] ?? 12) : (rowSpan ?? MAX_LOOP_LENGTHS[loop.name]),
-          hideAddRow: isAnchored ? false : isCurriculumPoCoMatrixLoop(loop.name, fieldNames) || rowSpan !== undefined,
+          hideAddRow: isAnchored ? false : isCurriculumPoCoMatrixLoop(loop.name, fieldNames, loop.binding) || rowSpan !== undefined,
           aiConfig: loop.aiConfig,
         },
       ];
