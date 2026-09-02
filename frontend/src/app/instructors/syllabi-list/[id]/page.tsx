@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { InstructorSyllabusView } from "@/modules/syllabus/components/approval/instructor-syllabus-view";
+import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
 
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getComments } from "@/modules/syllabus/data/get-comments";
@@ -33,21 +34,35 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; section?: string }>;
 }) {
   const { id } = await params;
-  const { mode } = await searchParams;
+  const { mode, section } = await searchParams;
   const [syllabi, initialComments] = await Promise.all([
     getSyllabus({ id }),
     getComments(id),
   ]);
+
+  const editable = syllabi.status === "DRAFT" || syllabi.status === "REVISION";
+  const isEditMode = editable && mode === "edit";
+
+  if (isEditMode) {
+    return (
+      <Suspense fallback={null}>
+        <DraftSyllabusLayout
+          syllabi={syllabi}
+          initialComments={initialComments}
+          initialSectionId={section}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense fallback={null}>
       <InstructorSyllabusView
         syllabi={syllabi}
         initialComments={initialComments}
-        initialMode={mode === "edit" ? "edit" : "view"}
       />
     </Suspense>
   );

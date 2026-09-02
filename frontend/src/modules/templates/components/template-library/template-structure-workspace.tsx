@@ -56,6 +56,7 @@ import type { Template } from "@/modules/templates/types/template";
 type TemplateStructureWorkspaceProps = {
   template: Template;
   initialConfiguration?: TemplateConfigurationInitial | null;
+  initialSectionId?: string;
   backHref?: string;
 };
 
@@ -68,6 +69,7 @@ type LoadedTemplateConfiguration = TemplateConfiguration & {
 export function TemplateStructureWorkspace({
   template,
   initialConfiguration,
+  initialSectionId,
   backHref = "/dean-staff/template-library",
 }: TemplateStructureWorkspaceProps) {
   const configureStructureActionWithId = configureStructure.bind(
@@ -91,7 +93,7 @@ export function TemplateStructureWorkspace({
     useState<LockedFieldsState | null>(null);
   const [spotClassifyingBlockId, setSpotClassifyingBlockId] =
     useState<string | null>(null);
-  const [activeSectionId, setActiveSectionId] = useState<string>("");
+  const [activeSectionId, setActiveSectionId] = useState<string>(initialSectionId ?? "");
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -196,10 +198,30 @@ export function TemplateStructureWorkspace({
 
   // Set default active section
   useEffect(() => {
-    if (sections.length > 0 && !activeSectionId) {
-      setActiveSectionId(sections[0].id);
+    if (sections.length > 0) {
+      setActiveSectionId((current) => {
+        // 1. If currently active section is still valid, retain it
+        if (current && sections.some((s) => s.id === current)) {
+          return current;
+        }
+        // 2. If initialSectionId from URL/server is valid, use it for initial load
+        if (initialSectionId && sections.some((s) => s.id === initialSectionId)) {
+          return initialSectionId;
+        }
+        // 3. Fallback to the first section
+        return sections[0].id;
+      });
     }
-  }, [sections, activeSectionId]);
+  }, [sections, initialSectionId]);
+
+  const handleSelectSection = useCallback((sectionId: string) => {
+    setActiveSectionId(sectionId);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("section", sectionId);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
 
   const activeSection = useMemo(() => {
     return (
@@ -531,7 +553,7 @@ export function TemplateStructureWorkspace({
                   <TemplateStructureSidebar
                     sections={sections}
                     activeSectionId={activeSection?.id ?? ""}
-                    onSelectSection={setActiveSectionId}
+                    onSelectSection={handleSelectSection}
                   />
                 )}
 

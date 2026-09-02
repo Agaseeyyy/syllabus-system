@@ -20,3 +20,11 @@ export function plainTextToHtml(text: string): string {
     .replace(/^(<p><\/p>)+/, "")
     .replace(/(<p><\/p>)+$/, "");
 }
+
+export function cleanHtmlForDisplay(value: string): string {
+  if (!value) return "";
+  const html = plainTextToHtml(value);
+  // Strip trailing empty paragraphs or breaks so bottom spacing matches active editor
+  return html.replace(/(<p[^>]*>(\s*|<br\s*\/?>|&nbsp;|\u00a0)*<\/p>\s*)+$/gi, "").trim();
+}
+

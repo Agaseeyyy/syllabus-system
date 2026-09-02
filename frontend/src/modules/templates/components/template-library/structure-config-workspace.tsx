@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
   Lock,
-  Sparkles,
+  Bot,
   MoreHorizontal,
   Settings2,
   Table,
@@ -242,7 +242,7 @@ function GlobalVariablesTab({
                                     disabled={spotClassifyingBlockId === blockId}
                                     className="gap-2 text-primary"
                                   >
-                                    <Sparkles className="size-3.5" />
+                                    <Bot className="size-3.5" />
                                     <span>Auto-Detect with AI</span>
                                   </DropdownMenuItem>
                                 )}
@@ -568,7 +568,7 @@ function LoopWorkspaceEditor({
                   disabled={spotClassifyingBlockId === tableBlockId}
                   className="gap-2 text-primary"
                 >
-                  <Sparkles className="size-3.5" />
+                  <Bot className="size-3.5" />
                   <span>Auto-Detect with AI</span>
                 </DropdownMenuItem>
               )}
@@ -659,7 +659,7 @@ function LoopWorkspaceEditor({
                     disabled={spotClassifyingBlockId === tableBlockId}
                     className="gap-2 text-primary"
                   >
-                    <Sparkles className="size-3.5" />
+                    <Bot className="size-3.5" />
                     <span>Auto-Detect with AI</span>
                   </DropdownMenuItem>
                 )}
@@ -933,7 +933,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
                   disabled={props.spotClassifyingBlockId === tableBlockId}
                   className="gap-2 text-primary"
                 >
-                  <Sparkles className="size-3.5" />
+                  <Bot className="size-3.5" />
                   <span>Auto-Detect with AI</span>
                 </DropdownMenuItem>
               )}

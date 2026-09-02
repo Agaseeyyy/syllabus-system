@@ -35,7 +35,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { cn } from "@/shared/utils/utils";
+import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
+import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
+import {
+  cn,
+  isSingleTableSection as checkIsSingleTableSection,
+  isTableLabelRedundant,
+} from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type {
   TemplateStructure,
@@ -102,6 +108,7 @@ export function TemplateStructureCanvas({
   className,
 }: TemplateStructureCanvasProps) {
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
+  const fontFamily = useTemplateFont();
   const [loopViewModes, setLoopViewModes] = useState<Record<string, "grid" | "stepper">>({});
   const [loopActiveIndex, setLoopActiveIndex] = useState<Record<string, number>>({});
 
@@ -152,8 +159,7 @@ export function TemplateStructureCanvas({
     );
   }
 
-  const isSingleTableSection =
-    section.variables.length === 0 && section.loops.length === 1;
+  const isSingleTableSection = checkIsSingleTableSection(section);
   const singleLoop = isSingleTableSection ? section.loops[0] : null;
   const singleLoopViewMode = singleLoop
     ? (loopViewModes[singleLoop.name] ?? "stepper")
@@ -165,7 +171,7 @@ export function TemplateStructureCanvas({
       <WordRibbonToolbar />
 
       {/* Main Document Canvas */}
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0 overflow-hidden">
         <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
           {/* Section Heading with Integrated Batch Actions & View Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
@@ -524,8 +530,9 @@ export function TemplateStructureCanvas({
                           >
                             {systemValue ? (
                               <div
-                                className="prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm text-foreground [&>p]:m-0 [&>p]:leading-relaxed flex-1 min-w-0"
-                                dangerouslySetInnerHTML={{ __html: systemValue }}
+                                className="text-xs sm:text-sm text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0"
+                                style={fontFamily ? { fontFamily } : undefined}
+                                dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(systemValue) }}
                               />
                             ) : (
                               <span className="flex items-center gap-1.5 opacity-70 text-xs">
@@ -600,17 +607,24 @@ export function TemplateStructureCanvas({
                   Math.max(0, items.length - 1)
                 );
 
+                const isRedundant = isTableLabelRedundant(
+                  section.title,
+                  loop.label || toHeaderCase(loop.name),
+                  loop.name,
+                  isSingleTableSection
+                );
+
                 return (
                   <div
                     key={loop.name}
                     className={cn(
                       "flex flex-col gap-3.5",
-                      !isSingleTableSection &&
+                      !isRedundant &&
                         "rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs"
                     )}
                   >
-                    {/* Table Title, View Switcher & Options (Only rendered when section has multiple items) */}
-                    {!isSingleTableSection && (
+                    {/* Table Title, View Switcher & Options (Only rendered when not redundant) */}
+                    {!isRedundant && (
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
                         <div className="flex items-center gap-2.5">
                           <TableIcon className="size-4 text-primary shrink-0" />
@@ -980,8 +994,9 @@ export function TemplateStructureCanvas({
                                         >
                                           {val ? (
                                             <div
-                                              className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground [&>p]:m-0 [&>p]:leading-relaxed"
-                                              dangerouslySetInnerHTML={{ __html: val }}
+                                              className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
+                                              style={fontFamily ? { fontFamily } : undefined}
+                                              dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(val) }}
                                             />
                                           ) : (
                                             <span className="flex items-center gap-1.5 opacity-70">
@@ -1230,8 +1245,9 @@ export function TemplateStructureCanvas({
                                                 >
                                                   {val ? (
                                                     <div
-                                                      className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground [&>p]:m-0 [&>p]:leading-relaxed"
-                                                      dangerouslySetInnerHTML={{ __html: val }}
+                                                      className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
+                                                      style={fontFamily ? { fontFamily } : undefined}
+                                                      dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(val) }}
                                                     />
                                                   ) : (
                                                     <span className="flex items-center gap-1.5 opacity-70">

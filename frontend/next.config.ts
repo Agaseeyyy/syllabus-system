@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     ];
   },
   allowedDevOrigins: [
-    ...(process.env.ALLOWED_DEV_ORIGINS || "")
+    ...(process.env.ALLOWED_DEV_ORIGINS || "agatech.indevs.in")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
       allowedOrigins: [
-        ...(process.env.ALLOWED_ORIGINS || process.env.ALLOWED_DEV_ORIGINS || "")
+        ...(process.env.ALLOWED_ORIGINS || process.env.ALLOWED_DEV_ORIGINS || "agatech.indevs.in")
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),

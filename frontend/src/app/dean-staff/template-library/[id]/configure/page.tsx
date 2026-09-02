@@ -14,8 +14,10 @@ export const metadata: Metadata = {
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ section?: string }>;
 }) {
   const session = await requireUser();
   if (!isRoleGuardDisabled() && session.user.role !== ROLES.STAFF && session.user.role !== ROLES.ADMIN) {
@@ -23,6 +25,7 @@ export default async function Page({
   }
 
   const { id } = await params;
+  const { section } = await searchParams;
 
   const [templateResult, configuration] = await Promise.all([
     getTemplateById(id),
@@ -37,6 +40,7 @@ export default async function Page({
     <TemplateStructureWorkspace
       template={templateResult.data.template}
       initialConfiguration={configuration?.success ? configuration : null}
+      initialSectionId={section}
       backHref="/dean-staff/template-library"
     />
   );

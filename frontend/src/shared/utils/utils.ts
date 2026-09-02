@@ -73,3 +73,68 @@ export function toSafeHeaderCase(str: string): string {
   if (hasConsecutiveUppercase || hasSlash) return str;
   return toHeaderCase(str);
 }
+
+/**
+ * Determines whether a document section consists solely of a single table.
+ */
+export function isSingleTableSection(section: {
+  variables: unknown[];
+  loops: unknown[];
+}): boolean {
+  return section.variables.length === 0 && section.loops.length === 1;
+}
+
+/**
+ * Strips common Roman numerals, numbers, and section prefixes from titles
+ * (e.g., "IV. ", "Section 2: ", "Part I - ").
+ */
+export function stripSectionPrefix(title: string): string {
+  return title
+    .replace(/^(?:part|section|module|table)?\s*(?:[ivxlcdm]+|\d+)[\.\:\-\s]*/i, "")
+    .trim();
+}
+
+/**
+ * Checks if a table/loop label is redundant with the enclosing section title.
+ * Also returns true if the section has only a single table (as the section title already serves as the table heading).
+ */
+export function isTableLabelRedundant(
+  sectionTitle: string,
+  loopLabel: string,
+  loopName: string,
+  isSingleTable?: boolean
+): boolean {
+  if (isSingleTable) return true;
+
+  const clean = (str: string) =>
+    stripSectionPrefix(str)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+  const cleanHeader = clean(sectionTitle);
+  const cleanLabel = clean(loopLabel);
+  const cleanName = clean(loopName);
+
+  if (!cleanHeader) return false;
+
+  // Exact match
+  if (cleanHeader === cleanLabel || cleanHeader === cleanName) return true;
+
+  // Substring overlap
+  if (cleanHeader.length >= 4) {
+    if (
+      cleanLabel.length >= 4 &&
+      (cleanHeader.includes(cleanLabel) || cleanLabel.includes(cleanHeader))
+    ) {
+      return true;
+    }
+    if (
+      cleanName.length >= 4 &&
+      (cleanHeader.includes(cleanName) || cleanName.includes(cleanHeader))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}

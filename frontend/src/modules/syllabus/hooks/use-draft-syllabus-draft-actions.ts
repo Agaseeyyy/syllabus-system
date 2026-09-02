@@ -30,7 +30,6 @@ export function useDraftSyllabusDraftActions({
   normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
   readOnly?: boolean;
 }) {
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -57,7 +56,6 @@ export function useDraftSyllabusDraftActions({
 
   const handlePreview = useCallback(async () => {
     if (readOnly) return;
-    setPreviewOpen(true);
     setIsPreviewing(true);
     setPreviewError(null);
     try {
@@ -102,8 +100,6 @@ export function useDraftSyllabusDraftActions({
   );
 
   return {
-    previewOpen,
-    setPreviewOpen,
     previewUrl,
     previewError,
     isPreviewing,

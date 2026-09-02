@@ -54,16 +54,6 @@ export function useAutoSave(
     previousFieldKeyRef.current = activeFieldKey ?? null;
   }, [activeFieldKey, flushSave, form.formState.isDirty]);
 
-  // Fallback idle timer while actively typing within the same field
-  useEffect(() => {
-    if (disabled || !form.formState.isDirty) return;
-
-    const timer = setTimeout(() => {
-      flushSave(activeFieldKey);
-    }, delayMs);
-
-    return () => clearTimeout(timer);
-  }, [form.formState.isDirty, disabled, delayMs, activeFieldKey, flushSave]);
 
   // Save on tab close / reload via keepalive fetch
   useEffect(() => {

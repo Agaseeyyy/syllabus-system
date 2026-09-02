@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Loader2, Bot } from "lucide-react";
 import { cn } from "@/shared/utils/utils";
 import { Progress } from "@/shared/components/ui/progress";
 
@@ -100,7 +100,7 @@ export function ProcessingStepProgress({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Sparkles className="size-3.5 text-primary animate-pulse" />
+              <Bot className="size-3.5 text-primary animate-pulse" />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-semibold text-foreground truncate">{title}</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 
 import {
   AlertDialog,
@@ -13,12 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 
-import { DraftHeader } from "./draft-header";
-import { PdfPreviewDialog } from "./pdf-preview-dialog";
-import {
-  SyllabusStructureSidebar,
-  SyllabusStructureSidebarContent,
-} from "./syllabus-structure-sidebar";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
@@ -34,9 +28,16 @@ import {
   DraftSyllabusLayoutSidebar,
   DraftSyllabusMobileAssistantTrigger,
 } from "./draft-syllabus-layout-sidebar";
-import { DraftSyllabusLayoutToolbar } from "./draft-syllabus-layout-toolbar";
 import { isAiCopilotEligibleSection, isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
+import { buildTemplateDocumentSections, type TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
+import { DraftPreviewPane } from "./draft-preview-pane";
+import { DownloadMenu } from "@/shared/components/download/download-menu";
+import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
+import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
+import { BotIcon } from "lucide-react";
+import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
@@ -45,16 +46,25 @@ export function DraftSyllabusLayout({
   syllabi,
   readOnly = false,
   initialComments = [],
+  initialSectionId,
 }: {
   syllabi: SyllabusDraft;
   readOnly?: boolean;
   initialComments?: ActivityLog[];
+  initialSectionId?: string;
 }) {
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
 
   const [unmappedOpen, setUnmappedOpen] = useState(false);
   const [unmappedDismissed, setUnmappedDismissed] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSplitPreviewOpen, setIsSplitPreviewOpen] = useState(false);
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
+
+  const openRevisionLogs = (initialComments || []).filter(
+    (log) => log.action === "REQUESTED_CHANGES" || log.action === "REVISED",
+  );
 
   const importMeta = (watchedContents as Record<string, unknown>)?._importMeta as
     | { unmapped?: { heading: string; excerpt: string }[]; stats?: unknown; filename?: string }
@@ -116,8 +126,6 @@ export function DraftSyllabusLayout({
   const effectiveReadOnly = readOnly || isCurrentSectionLocked;
 
   const {
-    previewOpen,
-    setPreviewOpen,
     previewUrl,
     previewError,
     isPreviewing,
@@ -142,18 +150,6 @@ export function DraftSyllabusLayout({
     activeSection?.id,
   );
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(form, syllabi.id, normalizeContentsForTemplate);
-
-  const structureSidebarNav = {
-    sections,
-    activeId: activeSection?.id ?? "",
-    activeGroupTitle,
-    progressBySection,
-    pendingSuggestionSectionIds: ai.pendingSuggestionSectionIds,
-    syllabusId: syllabi.id,
-    initialComments,
-    onNavigate: navigateToSection,
-    onNavigateGroup: navigateToGroup,
-  };
 
   const copilotProps = {
     activeSection,
@@ -215,140 +211,292 @@ export function DraftSyllabusLayout({
     <DraftSyllabusMobileAssistantTrigger {...copilotProps} />
   );
 
+  const docSections = useMemo(() => {
+    const rawStructure = syllabi.template.structure ?? { variables: [], loops: [] };
+    const safeStructure = {
+      variables: (rawStructure.variables ?? []).map((v) => ({
+        ...v,
+        locked: Boolean(v.locked),
+      })),
+      loops: (rawStructure.loops ?? []).map((l) => ({
+        ...l,
+        fields: (l.fields ?? []).map((f) => ({
+          ...f,
+          locked: Boolean(f.locked),
+        })),
+      })),
+      sectionOrder: rawStructure.sectionOrder ?? [],
+    };
+    return buildTemplateDocumentSections(
+      safeStructure as any,
+      (syllabi.template.lockedFields ?? {}) as any
+    );
+  }, [syllabi.template.structure, syllabi.template.lockedFields]);
+
+  const [activeDocSectionId, setActiveDocSectionId] = useState<string>(initialSectionId ?? "");
+
+  useEffect(() => {
+    if (docSections.length > 0) {
+      setActiveDocSectionId((current) => {
+        // 1. If currently active section is still valid, retain it
+        if (current && docSections.some((s) => s.id === current)) {
+          return current;
+        }
+        // 2. If initialSectionId from URL/server is valid, use it for initial load
+        if (initialSectionId && docSections.some((s) => s.id === initialSectionId)) {
+          return initialSectionId;
+        }
+        // 3. Fallback to the first section
+        return docSections[0].id;
+      });
+    }
+  }, [docSections, initialSectionId]);
+
+  const handleSelectDocSection = useCallback((sectionId: string) => {
+    setActiveDocSectionId(sectionId);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("section", sectionId);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
+  const activeDocSection = useMemo(() => {
+    return docSections.find((s) => s.id === activeDocSectionId) ?? docSections[0];
+  }, [docSections, activeDocSectionId]);
+
+  const sidebarSections = useMemo<WorkspaceSectionItem[]>(() => {
+    return docSections.map((ds) => {
+      const varNames = ds.variables.map((v) => v.name);
+      const loopNames = ds.loops.map((l) => l.name);
+      const allKeys = [...varNames, ...loopNames];
+      const isLocked = allKeys.some((k) => isFieldLockedByOther(k));
+      const lockedBy = allKeys.map((k) => getFieldLockedByName(k)).find(Boolean);
+      const revisionCount = openRevisionLogs.filter((log) =>
+        allKeys.some((k) => log.sectionPath === k || String(log.sectionPath).toLowerCase().includes(k.toLowerCase())) ||
+        (log.sectionPath && String(log.sectionPath).toLowerCase().includes(ds.title.toLowerCase()))
+      ).length;
+      const hasPending = allKeys.some((k) => ai.pendingAiByKey[k] !== undefined);
+
+      return {
+        id: ds.id,
+        title: ds.title,
+        variableCount: ds.variables.length,
+        loopCount: ds.loops.length,
+        lockedCount: ds.lockedCount,
+        isLockedByOther: isLocked,
+        lockedByName: lockedBy,
+        revisionCommentsCount: revisionCount,
+        hasPendingAi: hasPending,
+      };
+    });
+  }, [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey]);
+
+  const activeDocIndex = docSections.findIndex((s) => s.id === activeDocSection?.id);
+  const canGoPrevious = activeDocIndex > 0;
+  const canGoNext = activeDocIndex >= 0 && activeDocIndex < docSections.length - 1;
+  const handlePreviousDocSection = () => {
+    if (activeDocIndex > 0) handleSelectDocSection(docSections[activeDocIndex - 1].id);
+  };
+  const handleNextDocSection = () => {
+    if (activeDocIndex >= 0 && activeDocIndex < docSections.length - 1) {
+      handleSelectDocSection(docSections[activeDocIndex + 1].id);
+    }
+  };
+
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-background">
-      <AlertDialog
-        open={ai.replaceConfirm !== null}
-        onOpenChange={(open) => {
-          if (!open) ai.setReplaceConfirm(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{ai.replaceConfirm?.title ?? ""}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {ai.replaceConfirm?.description ?? ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              type="button"
-              onClick={() => {
-                ai.replaceConfirm?.onConfirm();
-                ai.setReplaceConfirm(null);
-              }}
-            >
-              Replace
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <DraftHeader
-        sidebarContent={<SyllabusStructureSidebarContent {...structureSidebarNav} />}
-        course={syllabi.course}
-        academicYear={syllabi.academicYear}
-        semester={syllabi.semester}
-        yearLevel={syllabi.yearLevel}
-        status={syllabi.status}
-        overallProgress={overallProgress}
-        onPreview={handlePreview}
-        isPreviewing={isPreviewing}
-        onDownload={handleDownload}
-        downloadingFormat={downloadingFormat}
-        onSave={form.handleSubmit(handleSave)}
-        isSaving={form.formState.isSubmitting}
-        hasChanges={form.formState.isDirty}
-        onSubmit={handleSubmit}
-        isSubmitting={isSubmitting}
-        readOnly={readOnly}
-      />
-
-      {unmappedItems.length > 0 && !unmappedDismissed ? (
-        <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
-          <div className="flex items-center gap-2 truncate">
-            <span className="font-semibold">Import Notes:</span>
-            <span className="truncate">
-              {unmappedItems.length} section(s) from {importMeta?.filename || "your imported file"} were not mapped to this template.
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setUnmappedOpen(true)}
-              className="h-6 px-2 text-xs bg-background/80 hover:bg-background cursor-pointer"
-            >
-              View Notes ({unmappedItems.length})
-            </Button>
-            <button
-              type="button"
-              onClick={() => setUnmappedDismissed(true)}
-              className="text-muted-foreground hover:text-foreground text-xs px-1 cursor-pointer"
-              aria-label="Dismiss banner"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <ImportUnmappedSheet
-        open={unmappedOpen}
-        onOpenChange={setUnmappedOpen}
-        items={unmappedItems}
-        filename={importMeta?.filename}
-      />
-
-      <PdfPreviewDialog
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        fileUrl={previewUrl}
-        isLoading={isPreviewing}
-        error={previewError}
-      />
-
+    <ActiveEditorProvider>
       <TemplateFontProvider templateId={syllabi.template.id}>
-        <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/40">
-        <SyllabusStructureSidebar {...structureSidebarNav} />
+        <div className="flex h-svh flex-col overflow-hidden bg-background">
+          <AlertDialog
+            open={ai.replaceConfirm !== null}
+            onOpenChange={(open) => {
+              if (!open) ai.setReplaceConfirm(null);
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{ai.replaceConfirm?.title ?? ""}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {ai.replaceConfirm?.description ?? ""}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  type="button"
+                  onClick={() => {
+                    ai.replaceConfirm?.onConfirm();
+                    ai.setReplaceConfirm(null);
+                  }}
+                >
+                  Replace
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
-        <DraftSyllabusLayoutContent
-          activeSection={activeSection}
-          activeGroupTitle={activeGroupTitle}
-          activeGroupSections={activeGroupSections}
-          form={form}
-          sectionAi={sectionAi}
-          pendingAiByKey={ai.pendingAiByKey}
-          currentContents={currentContents}
-          poCount={poCount}
-          onAcceptPendingKey={ai.acceptPendingKey}
-          onRejectPendingKey={ai.rejectPendingKey}
-          onNavigateToSection={navigateToSection}
-          assistantTrigger={mobileAssistantTrigger}
-          canGoPrevious={activeGroupTitle ? true : activeIndex > 0 && sections.length > 0}
-          canGoNext={activeGroupTitle ? true : sections.length > 0 && activeIndex < sections.length - 1}
-          onPrevious={goToPreviousSection}
-          onNext={goToNextSection}
-          onSave={form.handleSubmit(handleSave)}
-          isSaving={form.formState.isSubmitting}
-          hasChanges={form.formState.isDirty}
-          readOnly={effectiveReadOnly}
-          isFieldLockedByOther={isFieldLockedByOther}
-          getFieldLockedByName={getFieldLockedByName}
-          onSectionFocus={lockField}
-          onSectionBlur={flushSave}
-          initialComments={initialComments}
-          onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-          overallProgress={overallProgress}
-          status={syllabi.status}
-        />
+          <WorkspaceHeader
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
+            entityType="SYLLABUS"
+            entityCode={syllabi.course?.courseCode}
+            breadcrumbHref="/instructors/syllabi-list"
+            breadcrumbLabel="Syllabi List"
+            title={syllabi.course?.title || "Draft Syllabus"}
+            status={syllabi.status}
+            metadata={
+              <span className="hidden lg:inline-flex text-xs text-muted-foreground font-medium">
+                {syllabi.academicYear} · {syllabi.semester} Sem · {getOrdinalSuffix(syllabi.yearLevel)} Year
+              </span>
+            }
+            isPreviewOpen={isSplitPreviewOpen}
+            onTogglePreview={() => {
+              setIsSplitPreviewOpen((v) => !v);
+              if (!isSplitPreviewOpen && !previewUrl) {
+                handlePreview();
+              }
+            }}
+            isAiOpen={isAiPanelOpen}
+            onToggleAi={() => setIsAiPanelOpen((v) => !v)}
+            isAiGenerating={ai.isGenerating}
+            hasPendingAi={ai.pendingSectionCount > 0}
+            downloadMenu={
+              <DownloadMenu
+                onDownload={handleDownload}
+                downloadingFormat={downloadingFormat}
+                variant="icon"
+              />
+            }
+            saveState={{
+              isSaving: form.formState.isSubmitting,
+              hasChanges: form.formState.isDirty,
+              onSave: form.handleSubmit(handleSave),
+            }}
+            submitAction={{
+              isSubmitting,
+              onSubmit: handleSubmit,
+              label: "Submit for Review",
+              disabled: readOnly,
+            }}
+            readOnly={readOnly}
+          />
 
-        {copilotSidebar}
+          {unmappedItems.length > 0 && !unmappedDismissed ? (
+            <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+              <div className="flex items-center gap-2 truncate">
+                <span className="font-semibold">Import Notes:</span>
+                <span className="truncate">
+                  {unmappedItems.length} section(s) from {importMeta?.filename || "your imported file"} were not mapped to this template.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setUnmappedOpen(true)}
+                  className="h-6 px-2 text-xs bg-background/80 hover:bg-background cursor-pointer"
+                >
+                  View Notes ({unmappedItems.length})
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setUnmappedDismissed(true)}
+                  className="text-muted-foreground hover:text-foreground text-xs px-1 cursor-pointer"
+                  aria-label="Dismiss banner"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <ImportUnmappedSheet
+            open={unmappedOpen}
+            onOpenChange={setUnmappedOpen}
+            items={unmappedItems}
+            filename={importMeta?.filename}
+          />
+
+          <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
+            {isSidebarOpen && (
+              <WorkspaceSidebar
+                sections={sidebarSections}
+                activeSectionId={activeDocSection?.id ?? ""}
+                onSelectSection={handleSelectDocSection}
+                title="Document Sections"
+                statsText={`${Math.round(overallProgress)}% complete`}
+              />
+            )}
+
+            <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", isSplitPreviewOpen && "lg:w-1/2")}>
+              <DraftSyllabusLayoutContent
+                documentSection={activeDocSection}
+                allSections={sections}
+                form={form}
+                pendingAiByKey={ai.pendingAiByKey}
+                currentContents={currentContents}
+                poCount={poCount}
+                onAcceptPendingKey={ai.acceptPendingKey}
+                onRejectPendingKey={ai.rejectPendingKey}
+                assistantTrigger={mobileAssistantTrigger}
+                canGoPrevious={canGoPrevious}
+                canGoNext={canGoNext}
+                onPrevious={handlePreviousDocSection}
+                onNext={handleNextDocSection}
+                onSave={form.handleSubmit(handleSave)}
+                isSaving={form.formState.isSubmitting}
+                hasChanges={form.formState.isDirty}
+                readOnly={effectiveReadOnly}
+                isFieldLockedByOther={isFieldLockedByOther}
+                getFieldLockedByName={getFieldLockedByName}
+                onSectionFocus={lockField}
+                onSectionBlur={flushSave}
+                initialComments={initialComments}
+                onSubmit={handleSubmit}
+                isSubmitting={isSubmitting}
+                overallProgress={overallProgress}
+                status={syllabi.status}
+              />
+            </div>
+
+            {isSplitPreviewOpen && (
+              <DraftPreviewPane
+                previewUrl={previewUrl}
+                isPreviewing={isPreviewing}
+                error={previewError}
+                onRefresh={handlePreview}
+                onClose={() => setIsSplitPreviewOpen(false)}
+                className="lg:w-1/2"
+              />
+            )}
+
+            {isAiPanelOpen && (
+              <aside className="h-full w-80 lg:w-96 shrink-0 border-l bg-card flex flex-col z-10">
+                <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
+                  <div className="flex items-center gap-2">
+                    <BotIcon className="size-3.5 text-primary" />
+                    <span className="text-xs font-semibold text-foreground">AI Copilot</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsAiPanelOpen(false)}
+                    className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    <span className="text-xs">✕</span>
+                  </Button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-hidden">
+                  <AICopilotPanel {...copilotProps} />
+                </div>
+              </aside>
+            )}
+          </div>
         </div>
       </TemplateFontProvider>
-    </div>
+    </ActiveEditorProvider>
   );
 }

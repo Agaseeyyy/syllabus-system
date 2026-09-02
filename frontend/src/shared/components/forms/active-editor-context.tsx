@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Bold,
@@ -54,8 +54,13 @@ export function ActiveEditorProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
+  const value = useMemo(
+    () => ({ activeEditor, activeFieldLabel, setActiveEditor }),
+    [activeEditor, activeFieldLabel, setActiveEditor]
+  );
+
   return (
-    <ActiveEditorContext.Provider value={{ activeEditor, activeFieldLabel, setActiveEditor }}>
+    <ActiveEditorContext.Provider value={value}>
       {children}
     </ActiveEditorContext.Provider>
   );
@@ -89,32 +94,48 @@ export function WordRibbonToolbar({
 
   const templateFont = useTemplateFont();
 
+  const isEditorActive = Boolean(editor && !editor.isDestroyed && editor.isEditable);
+  const isDisabled = !isEditorActive;
+  const hasTable = Boolean(isEditorActive && editor?.isActive("table"));
+
   // Force re-render on editor selection or transaction updates
   const [, setTick] = useState(0);
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const handleUpdate = () => setTick((t) => t + 1);
     editor.on("selectionUpdate", handleUpdate);
     editor.on("transaction", handleUpdate);
     return () => {
-      editor.off("selectionUpdate", handleUpdate);
-      editor.off("transaction", handleUpdate);
+      if (!editor.isDestroyed) {
+        editor.off("selectionUpdate", handleUpdate);
+        editor.off("transaction", handleUpdate);
+      }
     };
   }, [editor]);
 
-  const activeMarks = [
-    editor?.isActive("bold") ? "bold" : null,
-    editor?.isActive("italic") ? "italic" : null,
-    editor?.isActive("underline") ? "underline" : null,
-    editor?.isActive("strike") ? "strike" : null,
-    editor?.isActive("superscript") ? "superscript" : null,
-    editor?.isActive("subscript") ? "subscript" : null,
-    editor?.isActive("bulletList") ? "bulletList" : null,
-    editor?.isActive("orderedList") ? "orderedList" : null,
-  ].filter(Boolean) as string[];
+  const activeMarks =
+    editor && !editor.isDestroyed && editor.isEditable
+      ? ([
+          editor.isActive("bold") ? "bold" : null,
+          editor.isActive("italic") ? "italic" : null,
+          editor.isActive("underline") ? "underline" : null,
+          editor.isActive("strike") ? "strike" : null,
+          editor.isActive("superscript") ? "superscript" : null,
+          editor.isActive("subscript") ? "subscript" : null,
+          editor.isActive("bulletList") ? "bulletList" : null,
+          editor.isActive("orderedList") ? "orderedList" : null,
+        ].filter(Boolean) as string[])
+      : [];
 
-  const hasTable = Boolean(editor?.isActive("table"));
-  const isDisabled = !editor;
+  const runEditorCommand = useCallback(
+    (callback: (ed: Editor) => void) => {
+      if (isDisabled || !editor || editor.isDestroyed) return;
+      try {
+        callback(editor);
+      } catch (_) {}
+    },
+    [isDisabled, editor],
+  );
 
   return (
     <div
@@ -125,7 +146,12 @@ export function WordRibbonToolbar({
       )}
     >
       {/* Left Group: MS Word Style Formatting Tools */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-1.5 transition-opacity",
+          isDisabled && "opacity-40 pointer-events-none"
+        )}
+      >
         {/* Font Family Indicator */}
         {templateFont && (
           <>
@@ -142,6 +168,7 @@ export function WordRibbonToolbar({
           type="multiple"
           value={activeMarks}
           size="sm"
+          disabled={isDisabled}
           className="gap-0.5"
         >
           <ToggleGroupItem
@@ -151,7 +178,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleBold().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleBold().run());
             }}
             className="size-8 p-0 text-xs font-bold data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -165,7 +192,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleItalic().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleItalic().run());
             }}
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -179,7 +206,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleUnderline().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleUnderline().run());
             }}
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -193,7 +220,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleStrike().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleStrike().run());
             }}
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -207,7 +234,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleSuperscript().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleSuperscript().run());
             }}
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -221,7 +248,7 @@ export function WordRibbonToolbar({
             disabled={isDisabled}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleSubscript().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleSubscript().run());
             }}
             className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
           >
@@ -243,7 +270,7 @@ export function WordRibbonToolbar({
             data-state={editor?.isActive("bulletList") ? "on" : "off"}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleBulletList().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleBulletList().run());
             }}
             className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
           >
@@ -266,8 +293,10 @@ export function WordRibbonToolbar({
               <DropdownMenuLabel className="text-[11px]">Bullet Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("bulletList")) editor?.chain().focus().toggleBulletList().run();
-                  editor?.chain().focus().setBulletListStyle("disc").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle("disc").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -276,8 +305,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("bulletList")) editor?.chain().focus().toggleBulletList().run();
-                  editor?.chain().focus().setBulletListStyle("circle").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle("circle").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -286,8 +317,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("bulletList")) editor?.chain().focus().toggleBulletList().run();
-                  editor?.chain().focus().setBulletListStyle("square").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle("square").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -296,8 +329,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("bulletList")) editor?.chain().focus().toggleBulletList().run();
-                  editor?.chain().focus().setBulletListStyle("dash").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle("dash").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -306,8 +341,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("bulletList")) editor?.chain().focus().toggleBulletList().run();
-                  editor?.chain().focus().setBulletListStyle("check").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle("check").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -330,7 +367,7 @@ export function WordRibbonToolbar({
             data-state={editor?.isActive("orderedList") ? "on" : "off"}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().toggleOrderedList().run();
+              runEditorCommand((ed) => ed.chain().focus().toggleOrderedList().run());
             }}
             className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
           >
@@ -353,8 +390,10 @@ export function WordRibbonToolbar({
               <DropdownMenuLabel className="text-[11px]">Numbering & Outline Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("outline").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("outline").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer font-medium text-primary"
               >
@@ -364,8 +403,10 @@ export function WordRibbonToolbar({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("decimal").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("decimal").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -374,8 +415,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("alpha-lower").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("alpha-lower").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -384,8 +427,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("alpha-upper").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("alpha-upper").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -394,8 +439,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("roman-lower").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("roman-lower").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -404,8 +451,10 @@ export function WordRibbonToolbar({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  if (!editor?.isActive("orderedList")) editor?.chain().focus().toggleOrderedList().run();
-                  editor?.chain().focus().setOrderedListStyle("roman-upper").run();
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                    ed.chain().focus().setOrderedListStyle("roman-upper").run();
+                  });
                 }}
                 className="gap-2 cursor-pointer"
               >
@@ -428,7 +477,7 @@ export function WordRibbonToolbar({
             title="Decrease Indent"
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().outdent().run();
+              runEditorCommand((ed) => ed.chain().focus().outdent().run());
             }}
             className="size-8"
           >
@@ -443,7 +492,7 @@ export function WordRibbonToolbar({
             title="Increase Indent"
             onMouseDown={(e) => {
               e.preventDefault();
-              editor?.chain().focus().indent().run();
+              runEditorCommand((ed) => ed.chain().focus().indent().run());
             }}
             className="size-8"
           >
@@ -462,7 +511,7 @@ export function WordRibbonToolbar({
           title="Clear formatting"
           onMouseDown={(e) => {
             e.preventDefault();
-            editor?.chain().focus().unsetAllMarks().clearNodes().run();
+            runEditorCommand((ed) => ed.chain().focus().unsetAllMarks().clearNodes().run());
           }}
           className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
         >
@@ -484,11 +533,9 @@ export function WordRibbonToolbar({
             data-state={hasTable ? "on" : "off"}
             onMouseDown={(e) => {
               e.preventDefault();
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                .run();
+              runEditorCommand((ed) =>
+                ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+              );
             }}
             className="size-7 p-0 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
           >
@@ -505,7 +552,7 @@ export function WordRibbonToolbar({
                 title="Add Row Below"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  editor?.chain().focus().addRowAfter().run();
+                  runEditorCommand((ed) => ed.chain().focus().addRowAfter().run());
                 }}
               >
                 +Row
@@ -518,7 +565,7 @@ export function WordRibbonToolbar({
                 title="Add Column Right"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  editor?.chain().focus().addColumnAfter().run();
+                  runEditorCommand((ed) => ed.chain().focus().addColumnAfter().run());
                 }}
               >
                 +Col
@@ -531,7 +578,7 @@ export function WordRibbonToolbar({
                 title="Delete Row"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  editor?.chain().focus().deleteRow().run();
+                  runEditorCommand((ed) => ed.chain().focus().deleteRow().run());
                 }}
               >
                 -Row
@@ -544,7 +591,7 @@ export function WordRibbonToolbar({
                 title="Delete Column"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  editor?.chain().focus().deleteColumn().run();
+                  runEditorCommand((ed) => ed.chain().focus().deleteColumn().run());
                 }}
               >
                 -Col
@@ -557,7 +604,7 @@ export function WordRibbonToolbar({
                 title="Delete Table"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  editor?.chain().focus().deleteTable().run();
+                  runEditorCommand((ed) => ed.chain().focus().deleteTable().run());
                 }}
               >
                 <Trash2 className="size-3" />
@@ -569,12 +616,19 @@ export function WordRibbonToolbar({
 
       {/* Right Group: Active Field Status & Extra Actions */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        {editor && (
+        {isEditorActive ? (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/40 border border-border/70 text-xs text-muted-foreground select-none shrink-0 animate-in fade-in duration-200">
             <span className="size-1.5 rounded-full bg-primary animate-pulse shrink-0" />
             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Editing:</span>
             <span className="font-medium text-foreground text-[11px] truncate max-w-[170px]">
               {fieldLabel || "Rich Text Field"}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground select-none shrink-0">
+            <span className="size-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
+            <span className="text-[11px] text-muted-foreground italic">
+              Click any field to format text
             </span>
           </div>
         )}

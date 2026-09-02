@@ -1,6 +1,6 @@
 "use client";
 
-import { Code, Plus, Trash2, Table, FileText, Lock, Sparkles, MoreHorizontal, Settings2 } from "lucide-react";
+import { Code, Plus, Trash2, Table, FileText, Lock, Bot, MoreHorizontal, Settings2 } from "lucide-react";
 import { toHeaderCase } from "js-convert-case";
 
 import {
@@ -203,7 +203,7 @@ export function LoopSection({
                   disabled={isSpotClassifying}
                   className="gap-2 text-primary"
                 >
-                  <Sparkles className="size-3.5" />
+                  <Bot className="size-3.5" />
                   <span>Auto-Detect with AI</span>
                 </DropdownMenuItem>
               )}

@@ -132,6 +132,18 @@ export function RichTextEditor({
     immediatelyRender: false,
     autofocus: autofocus ?? false,
     editorProps: {
+      handleDOMEvents: {
+        keydown: (_view, event) => {
+          if (
+            (event.key === "b" || event.key === "B") &&
+            (event.ctrlKey || event.metaKey)
+          ) {
+            // Stop propagation so global window listeners (like Sidebar toggle) do not intercept Ctrl+B
+            event.stopPropagation();
+          }
+          return false;
+        },
+      },
       attributes: {
         class: cn(
           "px-3 py-2 text-sm outline-none text-left",
@@ -148,17 +160,40 @@ export function RichTextEditor({
       scheduleEmit(html);
     },
     onFocus({ editor }) {
-      activeEditorCtx?.setActiveEditor(editor, fieldLabel);
+      activeEditorCtxRef.current?.setActiveEditor(editor, fieldLabel);
     },
     onBlur({ editor }) {
       onBlur?.();
     },
   });
 
+  const activeEditorCtxRef = useRef(activeEditorCtx);
+  activeEditorCtxRef.current = activeEditorCtx;
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+
+  // If autofocus activated on mount, register as active editor
+  useEffect(() => {
+    if (editor && editor.isFocused) {
+      activeEditorCtxRef.current?.setActiveEditor(editor, fieldLabel);
+    }
+  }, [editor, fieldLabel]);
+
   useEffect(() => {
     if (!editor) return;
     editor.setEditable(!disabled);
   }, [disabled, editor]);
+
+  // Clear active editor ONLY when this editor instance unmounts
+  useEffect(() => {
+    return () => {
+      const ctx = activeEditorCtxRef.current;
+      const ed = editorRef.current;
+      if (ctx?.activeEditor === ed) {
+        ctx.setActiveEditor(null, null);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!editor) return;
