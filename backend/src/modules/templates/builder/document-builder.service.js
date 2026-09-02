@@ -1196,11 +1196,12 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       var absRow = startForThisSeg + rIdx;
       var targetRow = tbl.GetRow(absRow);
       if (!targetRow) {
-        var anchorCell = protoRow && protoRow.GetCell ? protoRow.GetCell(0) : undefined;
+        var prevRow = absRow > 0 ? tbl.GetRow(absRow - 1) : null;
+        var anchorCell = prevRow && prevRow.GetCell ? prevRow.GetCell(0) : undefined;
         if (!anchorCell) {
           var lastIdx = tbl.GetRowsCount() - 1;
           var lastRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
-          anchorCell = lastRow ? lastRow.GetCell(0) : undefined;
+          anchorCell = lastRow && lastRow.GetCell ? lastRow.GetCell(0) : undefined;
         }
         targetRow = tbl.AddRow(anchorCell, false);
         if (!targetRow) break;
