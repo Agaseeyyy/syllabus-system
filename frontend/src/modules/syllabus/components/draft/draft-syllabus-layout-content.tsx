@@ -251,25 +251,16 @@ export function DraftSyllabusLayoutContent({
                     const lockedBy = getFieldLockedByName?.(v.name) ?? "another instructor";
 
                     return (
-                      <div
+                      <VariableSectionEditor
                         key={v.name}
-                        id={`field-box-${v.name}`}
+                        section={varSec}
+                        control={form.control}
+                        sectionAi={bindings}
+                        isLockedByOther={isLocked}
+                        lockedByName={lockedBy}
                         onFocus={() => onSectionFocus?.(v.name)}
-                        onClick={() => onSectionFocus?.(v.name)}
-                        onBlur={(e) => {
-                          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                            onSectionBlur?.(v.name);
-                          }
-                        }}
-                      >
-                        <VariableSectionEditor
-                          section={varSec}
-                          control={form.control}
-                          sectionAi={bindings}
-                          isLockedByOther={isLocked}
-                          lockedByName={lockedBy}
-                        />
-                      </div>
+                        onBlur={() => onSectionBlur?.(v.name)}
+                      />
                     );
                   })}
                 </div>

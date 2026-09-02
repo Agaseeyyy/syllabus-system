@@ -21,6 +21,8 @@ type VariableSectionEditorProps = {
   hideDescription?: boolean;
   isLockedByOther?: boolean;
   lockedByName?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
 export function VariableSectionEditor({
@@ -30,6 +32,8 @@ export function VariableSectionEditor({
   hideDescription,
   isLockedByOther = false,
   lockedByName,
+  onFocus,
+  onBlur,
 }: VariableSectionEditorProps) {
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
   const fieldName = `contents.${section.id}` as SyllabusPath;
@@ -99,6 +103,8 @@ export function VariableSectionEditor({
               onRejectAi={sectionAi.onRejectSectionPending}
               isGeneratingAi={sectionAi.isGeneratingThisSection}
               extraHeaderActions={citationToolbar}
+              onFocus={onFocus}
+              onBlur={onBlur}
             >
               <SectionAiDiff
                 section={section}
@@ -126,6 +132,8 @@ export function VariableSectionEditor({
             lockedByName={lockedByName}
             extraHeaderActions={citationToolbar}
             readOnly={section.readOnly || isLockedByOther}
+            onFocus={onFocus}
+            onBlur={onBlur}
           />
         );
       }}

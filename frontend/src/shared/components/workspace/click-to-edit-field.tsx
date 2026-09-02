@@ -65,6 +65,13 @@ export function ClickToEditField({
   return (
     <div
       id={fieldId ? `field-${fieldId}` : undefined}
+      onFocus={onFocus}
+      onClick={onFocus}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          onBlur?.();
+        }
+      }}
       className={cn(
         "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
         (hasTable || isLongField) && "col-span-full sm:col-span-2 lg:col-span-3",
