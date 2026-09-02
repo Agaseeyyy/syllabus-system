@@ -4,8 +4,6 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { LayoutGrid } from "lucide-react";
 import {
   Eye,
-  Copy,
-  Download,
   Trash2,
   Settings2,
   Upload,
@@ -99,21 +97,6 @@ export function getTemplateActionItems(
       label: "Replace File",
       icon: Upload,
       onClick: () => handlers.onReplace(template),
-    },
-    { type: "separator" },
-    {
-      type: "item",
-      label: "Duplicate",
-      icon: Copy,
-      disabled: true,
-      title: "Template duplication coming soon",
-    },
-    {
-      type: "item",
-      label: "Export",
-      icon: Download,
-      disabled: true,
-      title: "Export is available in the template preview pane",
     },
     { type: "separator" },
     {
