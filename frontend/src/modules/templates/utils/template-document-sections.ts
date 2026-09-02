@@ -80,33 +80,6 @@ function getSectionOutlineIndex(title: string): number | null {
 }
 
 /**
- * Extracts a numeric document position from block metadata (e.g. `p_12` -> 12, `tbl_3` -> 3, or `position`).
- */
-function extractDocPosition(source: unknown, fallbackIndex: number): number {
-  if (!source || typeof source !== "object") return fallbackIndex * 100;
-  const src = source as {
-    position?: number;
-    blockId?: string;
-    tableBlockId?: string;
-    order?: number;
-  };
-
-  if (typeof src.position === "number") return src.position;
-  if (typeof src.order === "number") return src.order;
-
-  const id = src.blockId || src.tableBlockId;
-  if (typeof id === "string") {
-    const match = id.match(/(?:p|tbl)_(\d+)/i);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (!isNaN(num)) return num * 10;
-    }
-  }
-
-  return fallbackIndex * 100;
-}
-
-/**
  * Normalizes and groups all variables and loops into true document sections
  * in natural template document order.
  */
@@ -116,6 +89,25 @@ export function buildTemplateDocumentSections(
 ): TemplateDocumentSection[] {
   const sections: TemplateDocumentSection[] = [];
   const sectionMap = new Map<string, TemplateDocumentSection>();
+
+  // Build true global document sequence map from sectionOrder or declared order
+  const globalItemOrder = new Map<string, number>();
+  if (
+    Array.isArray(structure.sectionOrder) &&
+    structure.sectionOrder.length > 0
+  ) {
+    structure.sectionOrder.forEach((name, index) => {
+      globalItemOrder.set(name, index);
+    });
+  } else {
+    let seq = 0;
+    (structure.variables ?? []).forEach((v) => {
+      globalItemOrder.set(v.name, seq++);
+    });
+    (structure.loops ?? []).forEach((l) => {
+      globalItemOrder.set(l.name, seq++);
+    });
+  }
 
   const getOrCreateSection = (
     title: string,
@@ -152,7 +144,9 @@ export function buildTemplateDocumentSections(
     const sectionTitle =
       (variable.source as { sectionTitle?: string })?.sectionTitle ||
       "Course Information";
-    const docPos = extractDocPosition(variable.source, idx);
+    const docPos = globalItemOrder.has(variable.name)
+      ? globalItemOrder.get(variable.name)!
+      : idx;
     const section = getOrCreateSection(sectionTitle, "sec-vars", docPos);
     section.variables.push(variable);
     section.totalCount += 1;
@@ -172,7 +166,9 @@ export function buildTemplateDocumentSections(
 
     const tableBlockId = (loop.source as { tableBlockId?: string })
       ?.tableBlockId;
-    const docPos = extractDocPosition(loop.source, idx + 100);
+    const docPos = globalItemOrder.has(loop.name)
+      ? globalItemOrder.get(loop.name)!
+      : (structure.variables?.length ?? 0) + idx;
     let section: TemplateDocumentSection;
 
     if (
@@ -211,16 +207,7 @@ export function buildTemplateDocumentSections(
       return a.minDocPosition - b.minDocPosition;
     }
 
-    // B. If one has an outline index and one doesn't
-    if (a.outlineIndex !== null && b.outlineIndex === null) {
-      // If b appears earlier in the document than a (e.g. Title Page), b comes first
-      return a.minDocPosition < b.minDocPosition ? -1 : 1;
-    }
-    if (a.outlineIndex === null && b.outlineIndex !== null) {
-      return a.minDocPosition < b.minDocPosition ? -1 : 1;
-    }
-
-    // C. Natural document position fallback
+    // B. Natural document position fallback (handles unnumbered title page, preamble, sections, signatures)
     return a.minDocPosition - b.minDocPosition;
   });
 
