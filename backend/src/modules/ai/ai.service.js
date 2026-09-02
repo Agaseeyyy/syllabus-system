@@ -64,76 +64,49 @@ const CHUNK_ORDER = [
 ];
 
 function classifyKeysToChunks(keys, structure) {
-  // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
-  const allKeys = keys && keys.length ? keys : Object.keys(structure || {});
-  const order = Array.isArray(structure?.sectionOrder) ? structure.sectionOrder : [];
-  const sectionLabels = new Map(
-    (Array.isArray(structure?.sections) ? structure.sections : []).map((s) => [s.id, s.label || s.id]),
-  );
+  const fallbackKeys = [
+    ...(structure?.variables || []).map((v) => v.name),
+    ...(structure?.loops || []).map((l) => l.name),
+  ];
+  const allKeys =
+    keys && keys.length
+      ? keys
+      : Array.isArray(structure?.sectionOrder) && structure.sectionOrder.length > 0
+        ? structure.sectionOrder
+        : fallbackKeys;
 
-  if (order.length > 0) {
-    const active = order.filter((name) => allKeys.includes(name));
-    const groupMap = new Map();
-    for (const name of active) {
-      const group = sectionLabels.get(name) || "content";
-      if (!groupMap.has(group)) groupMap.set(group, []);
-      groupMap.get(group).push(name);
-    }
-    let chunks = [...groupMap.entries()].map(([name, chunkKeys]) => ({ name, keys: chunkKeys }));
-
-    // dependsOn-aware ordering: if a member of chunk A depends on a member of
-    // chunk B, B must generate first (stable topological pass).
-    const dependsOnMap = new Map();
-    for (const s of Array.isArray(structure?.sections) ? structure.sections : []) {
-      for (const dep of s.aiConfig?.dependsOn ?? []) dependsOnMap.set(s.id, dep);
-    }
-    const posIn = new Map(active.map((name, i) => [name, i]));
-    const chunkPos = (chunk) => Math.min(...chunk.keys.map((k) => posIn.get(k) ?? Number.MAX_SAFE_INTEGER));
-    for (let pass = 0; pass < chunks.length; pass++) {
-      let moved = false;
-      for (const chunk of chunks) {
-        for (const key of chunk.keys) {
-          const dep = dependsOnMap.get(key);
-          if (!dep) continue;
-          const depChunkIdx = chunks.findIndex((ch) => ch.keys.includes(dep));
-          const ownIdx = chunks.indexOf(chunk);
-          if (depChunkIdx > ownIdx) {
-            const [depChunk] = chunks.splice(depChunkIdx, 1);
-            chunks.splice(ownIdx, 0, depChunk);
-            moved = true;
-          }
-        }
-      }
-      if (!moved) break;
-    }
-    chunks.sort((a, b) => chunkPos(a) - chunkPos(b));
-    return chunks.filter((ch) => ch.keys.length);
-  }
+  const varNames = new Set((structure?.variables || []).map((v) => v.name));
 
   const chunks = [];
-  const chunkMap = {
-    header: ["header", "title", "courseTitle", "courseCode"],
-    courseInfo: ["courseInfo", "courseDescription", "prerequisites"],
-    outcomes: ["outcomes", "courseOutcomes", "programOutcomes", "objectives"],
-    outline: ["outline", "weeklySchedule", "curriculum", "topics"],
-    content: ["content", "learningContent", "modules"],
-    alignment: ["alignment", "alignmentMatrix", "poMapping"],
-    assessment: ["assessment", "grading", "evaluation", "requirements"],
-    resources: ["resources", "references", "books", "materials"],
-    policies: ["policies", "rules", "guidelines"],
-  };
-  for (const chunkName of CHUNK_ORDER) {
-    const keywords = chunkMap[chunkName] || [chunkName];
-    const matched = allKeys.filter((k) => keywords.some((kw) => k.toLowerCase().includes(kw.toLowerCase()) || kw.toLowerCase().includes(k.toLowerCase())));
-    if (matched.length) chunks.push({ name: chunkName, keys: matched });
+
+  // 1. Metadata & Course Info (All scalar variables)
+  const metaVars = allKeys.filter(
+    (k) => varNames.has(k) && !/ix_course_assessment_measures|grading_system|course_requirements|cqi/i.test(k),
+  );
+  if (metaVars.length > 0) {
+    chunks.push({ name: "metadata", keys: metaVars });
   }
-  const covered = new Set(chunks.flatMap((c) => c.keys));
-  const remaining = allKeys.filter((k) => !covered.has(k));
-  if (remaining.length) {
-    if (chunks.length) chunks.push({ name: "remaining", keys: remaining });
-    else chunks.push({ name: "default", keys: remaining });
+
+  // 2. Outcomes & Alignment (defines canonical CO1..COn)
+  const outcomeKeys = allKeys.filter((k) => /outcome|objective/i.test(k));
+  if (outcomeKeys.length > 0) {
+    chunks.push({ name: "outcomes", keys: outcomeKeys });
   }
-  return chunks.filter((c) => c.keys.length);
+
+  // 3. Learning Plan & Weekly Schedule
+  const planKeys = allKeys.filter((k) => /outline|learning_plan|schedule|week/i.test(k));
+  if (planKeys.length > 0) {
+    chunks.push({ name: "learning_plan", keys: planKeys });
+  }
+
+  // 4. Assessment, Tasks & Grading System
+  const covered = new Set([...metaVars, ...outcomeKeys, ...planKeys]);
+  const assessmentKeys = allKeys.filter((k) => !covered.has(k));
+  if (assessmentKeys.length > 0) {
+    chunks.push({ name: "assessment", keys: assessmentKeys });
+  }
+
+  return chunks.filter((c) => c.keys.length > 0);
 }
 
 function estimateTokensForChunk(keys, structure) {
@@ -191,11 +164,15 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
 
 async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections, lockedFields }) {
   // sectionOrder holds the real content keys (variable/loop names) when the
-  // template is classification-enriched; Object.keys(structure) would only
-  // return the container arrays ("variables"/"loops"/...).
-  const allKeys = Array.isArray(structure?.sectionOrder)
-    ? structure.sectionOrder
-    : Object.keys(structure || {});
+  // template is classification-enriched; fallback to variables and loops.
+  const fallbackKeys = [
+    ...(structure?.variables || []).map((v) => v.name),
+    ...(structure?.loops || []).map((l) => l.name),
+  ];
+  const allKeys =
+    Array.isArray(structure?.sectionOrder) && structure.sectionOrder.length > 0
+      ? structure.sectionOrder
+      : fallbackKeys;
   const chunks = classifyKeysToChunks(allKeys, structure);
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
@@ -650,8 +627,9 @@ async function runSyllabusSuggestion({
   const llmModel = getVercelModel();
 
   
-  const enabledCount = Object.keys(structure || {}).length;
-  if (mode === "full" && enabledCount > 6) {
+  const enabledCount =
+    (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
+  if (mode === "full" && enabledCount > 3) {
     const basePromptArgs = {
       mock_curriculum,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
@@ -873,6 +851,14 @@ function logBadPayload(rawText, status = "unknown") {
 
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   let cleanText = (rawText || "").trim();
+  cleanText = cleanText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+
+  if ((cleanText.startsWith("\"{\"") || cleanText.startsWith("\"{[")) && cleanText.endsWith("}\"")) {
+    try {
+      cleanText = JSON.parse(cleanText);
+    } catch (_) {}
+  }
+
   const firstBrace = cleanText.indexOf("{");
   const lastBrace = cleanText.lastIndexOf("}");
   if (firstBrace !== -1 && lastBrace !== -1) {
@@ -883,10 +869,20 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   try {
     parsed = JSON.parse(cleanText);
   } catch (parseError) {
-    logBadPayload(rawText);
-    const err = new AppError("AI returned invalid JSON", 502);
-    err.status = "AI_INVALID_JSON";
-    throw err;
+    try {
+      const sanitized = cleanText.replace(/[\u0000-\u001F]+/g, (match) => {
+        if (match === "\n") return "\\n";
+        if (match === "\r") return "\\r";
+        if (match === "\t") return "\\t";
+        return "";
+      });
+      parsed = JSON.parse(sanitized);
+    } catch (retryParseErr) {
+      logBadPayload(rawText);
+      const err = new AppError("AI returned invalid JSON", 502);
+      err.status = "AI_INVALID_JSON";
+      throw err;
+    }
   }
 
   try {
