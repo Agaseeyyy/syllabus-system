@@ -21,11 +21,101 @@ type UseSyllabiColumnsParams = {
   onArchiveClick: (id: string) => void;
 };
 
+export async function copySyllabusPublicShareLink(syllabusId: string) {
+  try {
+    const res = await fetch(`/api/v1/syllabus/${syllabusId}/public-share`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPublic: true }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const token = data.resources?.publicShareToken;
+      if (token) {
+        const url = `${window.location.origin}/public/syllabus/${token}`;
+        await navigator.clipboard.writeText(url);
+        toast.success("Public share link copied to clipboard!");
+      }
+    }
+  } catch {
+    toast.error("Failed to copy public link");
+  }
+}
+
+export type SyllabusActionHandlers = {
+  onEditOrView: (syllabus: InstructorSyllabus) => void;
+  onSharePublic: (syllabus: InstructorSyllabus) => Promise<void>;
+  onArchiveClick: (id: string) => void;
+  onDeleteClick: (id: string) => void;
+};
+
+export function getSyllabusActionItems(
+  item: InstructorSyllabus,
+  handlers: SyllabusActionHandlers,
+): import("@/shared/components/ui/action-menu").ActionMenuItem[] {
+  const uiStatus = toUiSyllabusStatus(item.status);
+  const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
+  const primaryLabel =
+    uiStatus === "Draft"
+      ? "Edit"
+      : uiStatus === "Revision Needed"
+        ? "Revise"
+        : "View";
+  const isApproved = item.status === "APPROVED";
+
+  return [
+    {
+      type: "item",
+      label: primaryLabel,
+      icon: editable ? Pencil : Eye,
+      onClick: () => handlers.onEditOrView(item),
+    },
+    {
+      type: "item",
+      label: "Copy Public Link",
+      icon: Share2,
+      disabled: !isApproved,
+      title: !isApproved
+        ? "Public link sharing is available once the syllabus is approved"
+        : undefined,
+      onClick: () => {
+        handlers.onSharePublic(item);
+      },
+    },
+    { type: "separator" },
+    {
+      type: "item",
+      label: "Add to Repository",
+      icon: ArchiveIcon,
+      disabled: !isApproved,
+      title: !isApproved
+        ? "Only approved syllabi can be added to the repository"
+        : undefined,
+      onClick: () => handlers.onArchiveClick(item.id),
+    },
+    {
+      type: "item",
+      label: "Delete",
+      icon: Trash2,
+      variant: "destructive",
+      onClick: () => handlers.onDeleteClick(item.id),
+    },
+  ];
+}
+
 export function useSyllabiColumns({
   onDeleteClick,
   onArchiveClick,
 }: UseSyllabiColumnsParams): ColumnDef<InstructorSyllabus>[] {
   const router = useRouter();
+
+  const handlers: SyllabusActionHandlers = {
+    onEditOrView: (syllabus) =>
+      router.push(`/instructors/syllabi-list/${syllabus.id}`),
+    onSharePublic: (syllabus) => copySyllabusPublicShareLink(syllabus.id),
+    onArchiveClick,
+    onDeleteClick,
+  };
 
   return [
     {
@@ -115,85 +205,9 @@ export function useSyllabiColumns({
     {
       id: "actions",
       header: "ACTIONS",
-      cell: ({ row }) => {
-        const uiStatus = toUiSyllabusStatus(row.original.status);
-        const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
-        const primaryLabel =
-          uiStatus === "Draft"
-            ? "Edit"
-            : uiStatus === "Revision Needed"
-              ? "Revise"
-              : "View";
-
-        return (
-          <ActionMenu
-            items={[
-              {
-                type: "item",
-                label: primaryLabel,
-                icon: editable ? Pencil : Eye,
-                onClick: () =>
-                  router.push(`/instructors/syllabi-list/${row.original.id}`),
-              },
-              row.original.status === "APPROVED"
-                ? {
-                    type: "item" as const,
-                    label: "Copy Public Link",
-                    icon: Share2,
-                    onClick: async () => {
-                      try {
-                        const res = await fetch(
-                          `/api/v1/syllabus/${row.original.id}/public-share`,
-                          {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ isPublic: true }),
-                          },
-                        );
-                        if (res.ok) {
-                          const data = await res.json();
-                          const token = data.resources?.publicShareToken;
-                          if (token) {
-                            const url = `${window.location.origin}/public/syllabus/${token}`;
-                            await navigator.clipboard.writeText(url);
-                            toast.success("Public share link copied to clipboard!");
-                          }
-                        }
-                      } catch {
-                        toast.error("Failed to copy public link");
-                      }
-                    },
-                  }
-                : {
-                    type: "item" as const,
-                    label: "Copy Public Link",
-                    icon: Share2,
-                    disabled: true,
-                    title: "Public link sharing is available once the syllabus is approved",
-                  },
-              { type: "separator" },
-              {
-                type: "item",
-                label: "Add to Repository",
-                icon: ArchiveIcon,
-                disabled: row.original.status !== "APPROVED",
-                title:
-                  row.original.status !== "APPROVED"
-                    ? "Only approved syllabi can be added to the repository"
-                    : undefined,
-                onClick: () => onArchiveClick(row.original.id),
-              },
-              {
-                type: "item",
-                label: "Delete",
-                icon: Trash2,
-                variant: "destructive",
-                onClick: () => onDeleteClick(row.original.id),
-              },
-            ]}
-          />
-        );
-      },
+      cell: ({ row }) => (
+        <ActionMenu items={getSyllabusActionItems(row.original, handlers)} />
+      ),
       enableSorting: false,
       enableHiding: false,
     },

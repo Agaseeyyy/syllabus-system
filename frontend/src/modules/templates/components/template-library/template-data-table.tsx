@@ -13,13 +13,12 @@ import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { Template } from "@/modules/templates/types/template";
 import {
   createTemplateColumns,
+  getTemplateActionItems,
   type TemplateColumnMode,
 } from "@/modules/templates/hooks/use-template-columns";
-import { FileText, Eye, Sliders, Upload, Trash2 } from "lucide-react";
 import {
   ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
+  ContextMenuItems,
 } from "@/shared/components/ui/context-menu";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
 import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
@@ -97,32 +96,33 @@ export function TemplateDataTable({
     },
   });
 
+  const templateHandlers = useMemo(
+    () => ({
+      onView: (template: Template) => {
+        selectTemplate(template);
+        setDetailOpen(true);
+      },
+      onConfigure: (template: Template) => {
+        setDetailOpen(false);
+        router.push(`/dean-staff/template-library/${template.id}/configure`);
+      },
+      onReplace: (template: Template) => {
+        setDetailOpen(false);
+        setTemplateForReplace(template);
+        setReplaceOpen(true);
+      },
+      onDelete: (template: Template) => {
+        setDetailOpen(false);
+        setSelectedTemplate(template);
+        setDeleteOpen(true);
+      },
+    }),
+    [selectTemplate, router],
+  );
+
   const templateColumns = useMemo(
-    () =>
-      createTemplateColumns(
-        {
-          onView: (template) => {
-            selectTemplate(template);
-            setDetailOpen(true);
-          },
-          onConfigure: (template) => {
-            setDetailOpen(false);
-            router.push(`/dean-staff/template-library/${template.id}/configure`);
-          },
-          onReplace: (template) => {
-            setDetailOpen(false);
-            setTemplateForReplace(template);
-            setReplaceOpen(true);
-          },
-          onDelete: (template) => {
-            setDetailOpen(false);
-            setSelectedTemplate(template);
-            setDeleteOpen(true);
-          },
-        },
-        { mode, useHref },
-      ),
-    [mode, useHref, selectTemplate, router],
+    () => createTemplateColumns(templateHandlers, { mode, useHref }),
+    [templateHandlers, mode, useHref],
   );
 
   const filteredData = useMemo(() => {
@@ -194,67 +194,16 @@ export function TemplateDataTable({
               setDetailOpen(true);
             }
           }}
-          renderRowContextMenu={(row) => {
-            if (mode === "use") {
-              return (
-                <ContextMenuContent className="w-44">
-                  <ContextMenuItem
-                    onClick={() => {
-                      if (useHref) {
-                        router.push(useHref.replace("{id}", row.original.id));
-                      }
-                    }}
-                  >
-                    <FileText className="size-3.5" />
-                    <span>Use Template</span>
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              );
-            }
-            return (
-              <ContextMenuContent className="w-44">
-                <ContextMenuItem
-                  onClick={() => {
-                    selectTemplate(row.original);
-                    setDetailOpen(true);
-                  }}
-                >
-                  <Eye className="size-3.5" />
-                  <span>View Details</span>
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onClick={() => {
-                    router.push(
-                      `/dean-staff/template-library/${row.original.id}/configure`,
-                    );
-                  }}
-                >
-                  <Sliders className="size-3.5" />
-                  <span>Configure</span>
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onClick={() => {
-                    setTemplateForReplace(row.original);
-                    setReplaceOpen(true);
-                  }}
-                >
-                  <Upload className="size-3.5" />
-                  <span>Replace</span>
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  variant="destructive"
-                  onClick={() => {
-                    setSelectedTemplate(row.original);
-                    setDeleteOpen(true);
-                  }}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>Delete</span>
-                </ContextMenuItem>
-              </ContextMenuContent>
-            );
-          }}
+          renderRowContextMenu={(row) => (
+            <ContextMenuContent className="w-48">
+              <ContextMenuItems
+                items={getTemplateActionItems(row.original, templateHandlers, {
+                  mode,
+                  useHref,
+                })}
+              />
+            </ContextMenuContent>
+          )}
         />
       </DataTableCard>
 

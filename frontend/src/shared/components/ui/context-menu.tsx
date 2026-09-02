@@ -244,11 +244,54 @@ function ContextMenuShortcut({
   )
 }
 
+function ContextMenuItems({
+  items,
+}: {
+  items: import("@/shared/components/ui/action-menu").ActionMenuItem[];
+}) {
+  return (
+    <>
+      {items.map((item, index) => {
+        if (item.type === "separator") {
+          return <ContextMenuSeparator key={`sep-${index}`} />;
+        }
+        const Icon = item.icon;
+        const isDestructive = item.variant === "destructive";
+
+        return (
+          <ContextMenuItem
+            key={`${item.label}-${index}`}
+            disabled={item.disabled}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!item.disabled) {
+                item.onClick?.();
+              }
+            }}
+            className={cn(
+              "gap-2 cursor-pointer",
+              isDestructive &&
+                "text-destructive focus:text-destructive focus:bg-destructive/10",
+              item.disabled === true &&
+                "opacity-50 cursor-not-allowed pointer-events-auto!",
+            )}
+            title={item.title}
+          >
+            {Icon && <Icon className="size-4 shrink-0" />}
+            <span>{item.label}</span>
+          </ContextMenuItem>
+        );
+      })}
+    </>
+  );
+}
+
 export {
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuItems,
   ContextMenuCheckboxItem,
   ContextMenuRadioItem,
   ContextMenuLabel,
@@ -261,3 +304,4 @@ export {
   ContextMenuSubTrigger,
   ContextMenuRadioGroup,
 }
+

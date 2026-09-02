@@ -52,6 +52,80 @@ export type CreateTemplateColumnsOptions = {
   useHref?: string;
 };
 
+export function getTemplateActionItems(
+  template: Template,
+  handlers: TemplateColumnHandlers,
+  options: CreateTemplateColumnsOptions = {},
+): import("@/shared/components/ui/action-menu").ActionMenuItem[] {
+  const { mode = "manage", useHref } = options;
+
+  if (mode === "use") {
+    const href = useHref ? useHref.replace("{id}", template.id) : null;
+    const isActive = template.status === "active";
+
+    return [
+      {
+        type: "item",
+        label: "Use this template",
+        icon: PencilLine,
+        disabled: !isActive || !href,
+        title: !isActive
+          ? "Only active templates can be used to generate new syllabi"
+          : undefined,
+        onClick: () => {
+          if (href && isActive) {
+            window.location.href = href;
+          }
+        },
+      },
+    ];
+  }
+
+  return [
+    {
+      type: "item",
+      label: "View Template",
+      icon: Eye,
+      onClick: () => handlers.onView(template),
+    },
+    {
+      type: "item",
+      label: "Configure Structure",
+      icon: Settings2,
+      onClick: () => handlers.onConfigure(template),
+    },
+    {
+      type: "item",
+      label: "Replace File",
+      icon: Upload,
+      onClick: () => handlers.onReplace(template),
+    },
+    { type: "separator" },
+    {
+      type: "item",
+      label: "Duplicate",
+      icon: Copy,
+      disabled: true,
+      title: "Template duplication coming soon",
+    },
+    {
+      type: "item",
+      label: "Export",
+      icon: Download,
+      disabled: true,
+      title: "Export is available in the template preview pane",
+    },
+    { type: "separator" },
+    {
+      type: "item",
+      label: "Delete",
+      icon: Trash2,
+      variant: "destructive",
+      onClick: () => handlers.onDelete(template),
+    },
+  ];
+}
+
 export function createTemplateColumns(
   handlers: TemplateColumnHandlers,
   options: CreateTemplateColumnsOptions = {},
@@ -147,49 +221,7 @@ export function createTemplateColumns(
             className="flex items-center justify-end"
           >
             <ActionMenu
-              items={[
-                {
-                  type: "item",
-                  label: "View Template",
-                  icon: Eye,
-                  onClick: () => handlers.onView(row.original),
-                },
-                {
-                  type: "item",
-                  label: "Configure Structure",
-                  icon: Settings2,
-                  onClick: () => handlers.onConfigure(row.original),
-                },
-                {
-                  type: "item",
-                  label: "Replace file",
-                  icon: Upload,
-                  onClick: () => handlers.onReplace(row.original),
-                },
-                { type: "separator" },
-                {
-                  type: "item",
-                  label: "Duplicate",
-                  icon: Copy,
-                  disabled: true,
-                  title: "Template duplication coming soon",
-                },
-                {
-                  type: "item",
-                  label: "Export",
-                  icon: Download,
-                  disabled: true,
-                  title: "Export is available in the template preview pane",
-                },
-                { type: "separator" },
-                {
-                  type: "item",
-                  label: "Delete",
-                  icon: Trash2,
-                  variant: "destructive",
-                  onClick: () => handlers.onDelete(row.original),
-                },
-              ]}
+              items={getTemplateActionItems(row.original, handlers, options)}
             />
           </div>
         );
