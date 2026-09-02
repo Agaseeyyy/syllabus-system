@@ -1502,8 +1502,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     // Collect paragraph variables (skip region-replacement variables: they are
     // handled by their own pass below and must keep their anchor alive)
     for (const v of structure.variables || []) {
-      const userValue = data[v.name] ?? v.defaultValue;
-      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+      const userValue = data[v.name] ?? v.defaultValue ?? "";
+      if (userValue !== undefined && userValue !== null) {
         const sourceBlockId = v.source?.blockId;
         const sourceEndBlockId = v.source?.endBlockId;
         if (
@@ -1541,8 +1541,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
 
     // Collect table cell variables (Course Information, Signatures, etc.)
     for (const v of structure.variables || []) {
-      const userValue = data[v.name] ?? v.defaultValue;
-      if (userValue !== undefined && userValue !== null && String(userValue).trim() !== "") {
+      const userValue = data[v.name] ?? v.defaultValue ?? "";
+      if (userValue !== undefined && userValue !== null) {
         const sourceBlockId = v.source?.blockId || v.source?.tableBlockId;
         if (
           sourceBlockId &&
