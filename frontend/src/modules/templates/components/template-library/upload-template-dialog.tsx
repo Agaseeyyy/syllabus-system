@@ -79,7 +79,7 @@ export function UploadTemplateDialog({
           </DialogTitle>
           <DialogDescription>
             {existingTemplate?.id
-              ? "Upload a new .docx to replace the stored file, then configure structure in the sheet."
+              ? "Upload a new .docx to replace the stored file, then configure its structure in the editor."
               : "Upload a .docx file and provide basic details."}
           </DialogDescription>
         </DialogHeader>

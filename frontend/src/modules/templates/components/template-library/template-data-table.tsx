@@ -7,7 +7,6 @@ import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { UploadTemplateDialog } from "./upload-template-dialog";
 import { TemplateDetailSheet } from "./template-detail-sheet";
-import { ConfigureStructureSheet } from "./configure-structure-sheet";
 import { deleteTemplate } from "@/modules/templates/actions/delete-template.action";
 import { useActionState } from "react";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
@@ -65,7 +64,6 @@ export function TemplateDataTable({
     () => initialData.find((item) => item.id === selectedTemplateId) ?? null,
   );
   const [detailOpen, setDetailOpen] = useState(!!selectedTemplateId);
-  const [configOpen, setConfigOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [templateForReplace, setTemplateForReplace] =
@@ -160,16 +158,7 @@ export function TemplateDataTable({
 
   const handleUploadSuccess = useCallback(
     (uploadedTemplate: { id: string; name: string }) => {
-      setSelectedTemplate({
-        id: uploadedTemplate.id,
-        name: uploadedTemplate.name,
-        description: null,
-        status: "active",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as Template);
-      setConfigOpen(true);
-      router.refresh();
+      router.push(`/dean-staff/template-library/${uploadedTemplate.id}/configure`);
     },
     [router],
   );
@@ -289,32 +278,6 @@ export function TemplateDataTable({
               `/dean-staff/template-library/${selectedTemplate.id}/configure`,
             );
           }}
-        />
-      ) : null}
-
-      {canManage && selectedTemplate ? (
-        <ConfigureStructureSheet
-          open={configOpen}
-          onOpenChange={(open) => {
-            setConfigOpen(open);
-            if (!open) {
-              setSelectedTemplate(null);
-              if (selectedTemplateId) {
-                router.replace(pathname, { scroll: false });
-              }
-            }
-          }}
-          onSaved={() => router.refresh()}
-          template={{
-            name: selectedTemplate.name,
-            id: selectedTemplate.id,
-            updatedAt: selectedTemplate.updatedAt,
-          }}
-          initialConfiguration={
-            selectedTemplate.id === selectedTemplateId
-              ? initialConfiguration
-              : null
-          }
         />
       ) : null}
 
