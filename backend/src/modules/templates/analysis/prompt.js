@@ -39,6 +39,15 @@ Rules:
   - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
   - field names and labels derived from each group's own label text
   - same "protectedColIndices" for every group loop of that table
+- SEMANTIC BINDINGS: When a variable or loop clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""):
+  - "references": for book lists, reading materials, suggested references, bibliographies, course resources
+  - "course_description": for course description, course overview, course rationale
+  - "cqi_measures": for continuous quality improvement measures, CQI
+  - "course_outline": for weekly topic schedules, course timeframe outline
+  - "constructive_alignment": for constructive alignment matrix, curriculum mapping
+  - "course_outcomes": for intended learning outcomes, course outcomes
+  - "course_requirements": for course requirements, major deliverables
+  - "grading_system": for grading criteria, grade percentage weights
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 `;
 
@@ -54,7 +63,7 @@ Respond in JSON only matching this shape:
       "label": "Title Case Label",
       "sectionTitle": "Section Heading (or 'Signatures' for sign-offs)",
       "locked": false,
-      "binding": "",
+      "binding": "course_title | course_code | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | (or empty string)",
       "confidence": 0.99,
       "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex> },
       "reason": "why this is a form field"
@@ -64,11 +73,12 @@ Respond in JSON only matching this shape:
 
 Rules:
 1. Extract EVERY key-value metadata row in the table (Degree Program, Course Code, Course Title/Name, Credit Units, SDG Focus, Contact Hours for Lec/Lab, Prerequisites, Consultation Hours, Instructor Email, Course Description, etc.). Do not skip any row.
-2. For Course Description: If the label "J. COURSE DESCRIPTION :" is on one row (e.g. rowIndex 11) and the actual course description text is in the subsequent row (e.g. rowIndex 12), target the row containing the text (rowIndex: 12, cellIndex: 0) so the description text is replaced.
+2. For Course Description: If the label "J. COURSE DESCRIPTION :" is on one row (e.g. rowIndex 11) and the actual course description text is in the subsequent row (e.g. rowIndex 12), target the row containing the text (rowIndex: 12, cellIndex: 0) so the description text is replaced and set "binding": "course_description".
 3. For Contact Hours: emit separate variables for Lec and Lab targeting their respective value cells.
-4. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures".
+4. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures" and "binding": "sign_off".
 5. Use the EXACT 0-indexed rowIndex and cellIndex provided in the table rowsData.
 6. Use clean snake_case names and consistent Title Case labels (preserve acronyms like SDG, BSIT, IT, LEC, LAB verbatim).
+7. Assign the appropriate canonical "binding" string if matching one of the known metadata types.
 `;
 
 function buildTemplateAnalysisPrompt(semanticStructure) {

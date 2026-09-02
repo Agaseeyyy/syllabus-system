@@ -59,7 +59,7 @@ export function useDraftSyllabusAi({
     suggestBooks,
     addBookToReferences,
     setSuggestedBooks,
-  } = useSuggestedBooks(form);
+  } = useSuggestedBooks(form, sections);
 
   const pendingAiByKey = useMemo(
     () => filterSuggestionToAiCopilotEligibleSections(pendingByKey, sections),

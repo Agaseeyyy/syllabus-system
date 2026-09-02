@@ -5,16 +5,22 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { searchBooks } from "@/modules/syllabus/data/search-books";
-import { formatBookReference } from "@/modules/syllabus/utils/book-references";
+import {
+  formatBookReference,
+  resolveReferenceFieldKey,
+  type CitationStyle,
+} from "@/modules/syllabus/utils/book-references";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
 /**
  * Suggested-books state for the AI copilot: query, search results, and adding
- * a selected book to the draft's references field.
+ * a selected book to the draft's references field dynamically.
  */
 export function useSuggestedBooks(
   form: UseFormReturn<SyllabusDraftFormValues>,
+  sections?: EditableSyllabusSection[],
 ) {
   const [suggestedBooks, setSuggestedBooks] = useState<BookSearchResult[]>([]);
   const [isSuggestingBooks, setIsSuggestingBooks] = useState(false);
@@ -41,9 +47,14 @@ export function useSuggestedBooks(
   }, []);
 
   const addBookToReferences = useCallback(
-    (book: BookSearchResult, style: import("@/modules/syllabus/utils/book-references").CitationStyle = "apa") => {
-      const current = form.getValues("contents");
-      const refs = current.references;
+    (
+      book: BookSearchResult,
+      style: CitationStyle = "apa",
+      activeSectionId?: string,
+    ) => {
+      const current = (form.getValues("contents") || {}) as Record<string, unknown>;
+      const targetKey = resolveReferenceFieldKey(current, sections, activeSectionId);
+      const refs = current[targetKey];
 
       if (Array.isArray(refs)) {
         toast.error(
@@ -59,16 +70,24 @@ export function useSuggestedBooks(
       }
 
       const refStr = formatBookReference(book, style, index);
-      const updatedRef = refs ? `${refs}\n${refStr}` : refStr;
-      const updated = { ...current, references: updatedRef };
-      form.setValue("contents", updated, {
+      const updatedRef =
+        typeof refs === "string" && refs.trim()
+          ? `${refs}\n${refStr}`
+          : refStr;
+      const updated = { ...current, [targetKey]: updatedRef };
+      form.setValue("contents" as any, updated as any, {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,
       });
-      toast.success(`Added "${book.title}" to references (${style.toUpperCase()})`);
+
+      const targetLabel =
+        sections?.find((s) => s.id === targetKey)?.label || "references";
+      toast.success(
+        `Added "${book.title}" to ${targetLabel} (${style.toUpperCase()})`,
+      );
     },
-    [form],
+    [form, sections],
   );
 
   return {

@@ -24,6 +24,7 @@ import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/
 import {
   type CitationStyle,
   CITATION_STYLE_LABELS,
+  isReferenceSection as isReferenceSectionHelper,
   reformatReferenceLines,
 } from "@/modules/syllabus/utils/book-references";
 import { SectionAiDiff } from "./section-ai-diff";
@@ -46,9 +47,7 @@ export function VariableSectionEditor({
   const hasPending =
     typeof sectionAi?.pendingForSection === "string" &&
     sectionAi.pendingForSection.trim().length > 0;
-  const isReferenceSection = /reference|resource|reading|textbook/i.test(
-    `${section.id} ${section.label}`,
-  );
+  const isReferenceSection = isReferenceSectionHelper(section);
 
   return (
     <Card>

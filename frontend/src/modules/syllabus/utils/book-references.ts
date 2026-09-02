@@ -181,3 +181,53 @@ export function reformatReferenceLines(
 
   return converted.join("\n");
 }
+
+/**
+ * Checks if a section or field has semantic binding or keyword match for references.
+ */
+export function isReferenceSection(section: {
+  id?: string;
+  name?: string;
+  label?: string;
+  binding?: string;
+}): boolean {
+  if (section.binding === "references") return true;
+  const combined = `${section.binding ?? ""} ${section.id ?? ""} ${section.name ?? ""} ${section.label ?? ""}`;
+  return /reference|resource|reading|textbook|bibliography/i.test(combined);
+}
+
+/**
+ * Dynamically resolves the target reference field name in syllabus contents.
+ */
+export function resolveReferenceFieldKey(
+  contents: Record<string, unknown>,
+  sections?: Array<{ id: string; label?: string; binding?: string }>,
+  activeSectionId?: string,
+): string {
+  // 1. If active section is explicitly a reference section, target it
+  if (activeSectionId) {
+    const activeSec = sections?.find((s) => s.id === activeSectionId);
+    if (activeSec && isReferenceSection(activeSec)) {
+      return activeSec.id;
+    }
+  }
+
+  // 2. Look for any section with binding === "references"
+  const boundSection = sections?.find((s) => s.binding === "references");
+  if (boundSection) return boundSection.id;
+
+  // 3. Look for any section matching reference semantics
+  const semanticSection = sections?.find((s) => isReferenceSection(s));
+  if (semanticSection) return semanticSection.id;
+
+  // 4. Look in existing contents keys
+  const contentKeys = Object.keys(contents);
+  const matchingContentKey = contentKeys.find((k) =>
+    /reference|resource|reading|textbook|bibliography/i.test(k),
+  );
+  if (matchingContentKey) return matchingContentKey;
+
+  // 5. Default fallback
+  return "references";
+}
+
