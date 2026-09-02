@@ -97,27 +97,55 @@ function isRowEmpty(row) {
 }
 
 /**
- * Merges contents with placeholder text for any unauthored or empty fields.
- * Preserves user-authored values and populates empty ones with "[INSERT YOUR <LABEL> HERE]".
+ * Merges contents with placeholder text for previewing syllabi.
+ * Only displays placeholder text when the ENTIRE table or grouped field section is empty,
+ * so instructors can easily recognize which whole sections are unauthored without
+ * injecting noisy placeholder text into partially filled tables/sections.
  */
 function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
   const next = { ...(contents || {}) };
 
-  // Variables
+  // 1. Group variables by sectionTitle / table block
+  const varGroups = new Map();
   for (const variable of structure?.variables ?? []) {
     if (!variable?.name) continue;
-    if (isValueEmpty(next[variable.name])) {
-      next[variable.name] = placeholderText(variable.name, variable.label);
+    const groupKey =
+      variable.source?.sectionTitle ||
+      variable.source?.blockId ||
+      variable.name;
+    if (!varGroups.has(groupKey)) {
+      varGroups.set(groupKey, []);
+    }
+    varGroups.get(groupKey).push(variable);
+  }
+
+  // 2. Process each variable group
+  for (const [, vars] of varGroups.entries()) {
+    const isWholeGroupEmpty = vars.every((v) => isValueEmpty(next[v.name]));
+    if (isWholeGroupEmpty) {
+      // Entire grouped section is empty -> display placeholders for the whole group
+      for (const v of vars) {
+        next[v.name] = placeholderText(v.name, v.label);
+      }
+    } else {
+      // Partial content exists in this group -> do not inject placeholder text into remaining empty fields
+      for (const v of vars) {
+        if (isValueEmpty(next[v.name])) {
+          next[v.name] = "";
+        }
+      }
     }
   }
 
-  // Loops
+  // 3. Process loops (tables)
   for (const loop of structure?.loops ?? []) {
     if (!loop?.name) continue;
     const existing = next[loop.name];
     if (isValueEmpty(existing)) {
+      // Entire table is empty -> display placeholder rows for the whole table
       next[loop.name] = placeholderLoopRows(loop);
     } else if (Array.isArray(existing)) {
+      // User authored rows in this table -> preserve user's rows without injecting noisy cell placeholders
       const fields = (loop.fields ?? []).filter(
         (f) => !String(f.name ?? "").startsWith(CONTROL_FIELD_PREFIX),
       );
@@ -125,8 +153,8 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
         if (!row || typeof row !== "object") return row;
         const completeRow = { ...row };
         for (const field of fields) {
-          if (isValueEmpty(completeRow[field.name])) {
-            completeRow[field.name] = placeholderText(field.name, field.label);
+          if (completeRow[field.name] === undefined || completeRow[field.name] === null) {
+            completeRow[field.name] = "";
           }
         }
         return completeRow;
@@ -143,3 +171,4 @@ module.exports = {
   placeholderText,
   placeholderLabel,
 };
+
