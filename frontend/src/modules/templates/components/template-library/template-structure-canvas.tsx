@@ -615,279 +615,344 @@ export function TemplateStructureCanvas({
                     {/* VIEW MODE 1: FOCUS STEPPER CARD (Apple HIG / Typeform Style) */}
                     {viewMode === "stepper" ? (
                       <div className="flex flex-col gap-3.5 pt-1">
-                        {/* Stepper Navigation Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/25 px-4 py-2 text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-foreground text-xs">
-                              {items.length > 0 ? `Entry ${activeRowIndex + 1} of ${items.length}` : "No entries"}
-                            </span>
-                            {items.length > 0 && (
+                        {/* 1. Column Schema & Lock Controls Bar */}
+                        <div className="flex flex-col gap-2 rounded-lg border border-border/70 bg-card/60 p-3 shadow-2xs">
+                          <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-semibold text-foreground">Table Columns</span>
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                                 {lockedColumns.length} fixed · {editableColumns.length} editable
                               </Badge>
-                            )}
+                            </div>
+                            <span className="text-[10px] text-muted-foreground hidden sm:inline">
+                              Set columns as fixed institutional defaults or editable by faculty
+                            </span>
                           </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={activeRowIndex <= 0}
-                              onClick={() =>
-                                setLoopActiveIndex((prev) => ({
-                                  ...prev,
-                                  [loop.name]: Math.max(0, activeRowIndex - 1),
-                                }))
-                              }
-                              className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-                            >
-                              <ChevronLeft className="size-3.5" />
-                              <span className="hidden sm:inline">Prev</span>
-                            </Button>
-
-                            {/* Jump Pills (<= 8 items) or Dropdown (> 8 items) */}
-                            {items.length > 0 && items.length <= 8 ? (
-                              <div className="flex items-center gap-1">
-                                {items.map((_, dotIdx) => (
-                                  <button
-                                    key={dotIdx}
-                                    type="button"
-                                    onClick={() =>
-                                      setLoopActiveIndex((prev) => ({
-                                        ...prev,
-                                        [loop.name]: dotIdx,
-                                      }))
-                                    }
-                                    className={cn(
-                                      "size-6 rounded text-[11px] font-medium transition-all cursor-pointer",
-                                      dotIdx === activeRowIndex
-                                        ? "bg-primary text-primary-foreground shadow-2xs font-bold"
-                                        : "text-muted-foreground hover:bg-muted"
-                                    )}
-                                  >
-                                    {dotIdx + 1}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : items.length > 8 ? (
-                              <select
-                                value={activeRowIndex}
-                                onChange={(e) =>
-                                  setLoopActiveIndex((prev) => ({
-                                    ...prev,
-                                    [loop.name]: Number(e.target.value),
-                                  }))
-                                }
-                                className="h-7 rounded border border-input bg-background px-2 text-xs text-foreground cursor-pointer font-medium"
-                              >
-                                {items.map((_, optIdx) => (
-                                  <option key={optIdx} value={optIdx}>
-                                    Entry {optIdx + 1} of {items.length}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : null}
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={activeRowIndex >= items.length - 1}
-                              onClick={() =>
-                                setLoopActiveIndex((prev) => ({
-                                  ...prev,
-                                  [loop.name]: Math.min(items.length - 1, activeRowIndex + 1),
-                                }))
-                              }
-                              className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-                            >
-                              <span className="hidden sm:inline">Next</span>
-                              <ChevronRight className="size-3.5" />
-                            </Button>
-
-                            {items.length > 0 && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                onClick={() => {
-                                  onRemoveItem(loop.name, [activeRowIndex]);
-                                  if (activeRowIndex >= items.length - 1) {
-                                    setLoopActiveIndex((prev) => ({
-                                      ...prev,
-                                      [loop.name]: Math.max(0, items.length - 2),
-                                    }));
-                                  }
-                                }}
-                                className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer ml-1"
-                                title="Delete this entry"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Active Row Fields - Responsive 2/3-Column Bento Grid */}
-                        {items.length > 0 ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-0.5">
                             {nonSpecialCols.map((col) => {
                               const isColLocked = Boolean(col.locked);
-                              const currentRow = items[activeRowIndex] || {};
-                              const val = (currentRow[col.name] as string) || "";
-                              const cellKey = `${loop.name}-${activeRowIndex}-${col.name}`;
-                              const isEditing = activeCellKey === cellKey;
-                              const hasTable = val.includes("<table");
-
                               return (
                                 <div
                                   key={col.name}
-                                  className={cn(
-                                    "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
-                                    hasTable && "col-span-full md:col-span-2 lg:col-span-3",
-                                    isColLocked && "border-primary/20 bg-card"
-                                  )}
+                                  className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-background px-2.5 py-1.5 text-xs"
                                 >
-                                  {/* Field Header inside the Card */}
-                                  <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
-                                    <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
-                                      {col.label || toHeaderCase(col.name)}
-                                    </label>
-
-                                    {/* Segmented Lock Switch */}
-                                    <div
-                                      role="radiogroup"
-                                      aria-label={`${col.label || col.name} lock status`}
-                                      className="inline-flex items-center rounded-md border border-input bg-background p-0.5 shadow-2xs text-xs font-normal select-none shrink-0"
+                                  <span
+                                    className="truncate font-medium text-foreground text-xs"
+                                    title={col.label || col.name}
+                                  >
+                                    {col.label || toHeaderCase(col.name)}
+                                  </span>
+                                  <div
+                                    role="radiogroup"
+                                    aria-label={`${col.label || col.name} lock status`}
+                                    className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 shadow-2xs text-xs font-normal select-none shrink-0"
+                                  >
+                                    <button
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={isColLocked}
+                                      onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
+                                      className={cn(
+                                        "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                        isColLocked
+                                          ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                      )}
+                                      title="Lock column as fixed institutional content"
                                     >
-                                      <button
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={isColLocked}
-                                        onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
-                                        className={cn(
-                                          "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
-                                          isColLocked
-                                            ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                                            : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                                        )}
-                                        title="Lock column as fixed institutional content"
-                                      >
-                                        <Lock className="size-2.5" />
-                                        <span>Fixed</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={!isColLocked}
-                                        onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
-                                        className={cn(
-                                          "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
-                                          !isColLocked
-                                            ? "bg-muted text-foreground font-semibold border border-border/50"
-                                            : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                                        )}
-                                        title="Make column editable by faculty during syllabus creation"
-                                      >
-                                        <Unlock className="size-2.5" />
-                                        <span>Editable</span>
-                                      </button>
-                                    </div>
+                                      <Lock className="size-2.5" />
+                                      <span>Fixed</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={!isColLocked}
+                                      onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
+                                      className={cn(
+                                        "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                        !isColLocked
+                                          ? "bg-background text-foreground font-semibold shadow-xs"
+                                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                      )}
+                                      title="Make column editable by faculty during syllabus creation"
+                                    >
+                                      <Unlock className="size-2.5" />
+                                      <span>Editable</span>
+                                    </button>
                                   </div>
-
-                                  {/* Field Value with Click-to-Edit */}
-                                  {isColLocked ? (
-                                    hasTable || isEditing ? (
-                                      <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
-                                        <RichTextEditor
-                                          value={val}
-                                          onChange={(v) =>
-                                            onLoopItemValueChange(
-                                              loop.name,
-                                              [activeRowIndex],
-                                              col.name,
-                                              v,
-                                            )
-                                          }
-                                          onBlur={() => {
-                                            if (!hasTable) setActiveCellKey(null);
-                                          }}
-                                          placeholder={`Enter institutional ${col.label || col.name}...`}
-                                          variant="inline"
-                                          showToolbar="external"
-                                          fieldLabel={`${col.label || toHeaderCase(col.name)} (Entry ${activeRowIndex + 1})`}
-                                          autofocus={!hasTable ? "end" : false}
-                                          className="min-h-14 bg-background border-0"
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => setActiveCellKey(cellKey)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter" || e.key === " ") {
-                                            e.preventDefault();
-                                            setActiveCellKey(cellKey);
-                                          }
-                                        }}
-                                        className={cn(
-                                          "group/cell min-h-14 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
-                                          !val && "text-muted-foreground/60 italic text-[11px]"
-                                        )}
-                                        title="Click to edit"
-                                      >
-                                        {val ? (
-                                          <div
-                                            className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground [&>p]:m-0 [&>p]:leading-relaxed"
-                                            dangerouslySetInnerHTML={{ __html: val }}
-                                          />
-                                        ) : (
-                                          <span className="flex items-center gap-1.5 opacity-70">
-                                            <Pencil className="size-3 shrink-0" />
-                                            <span>Click to enter {col.label || col.name}...</span>
-                                          </span>
-                                        )}
-                                        <Pencil className="size-3 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
-                                      </div>
-                                    )
-                                  ) : (
-                                    <div className="p-3 rounded-md bg-muted/20 border border-dashed border-border/60 text-xs text-muted-foreground italic flex items-center justify-between">
-                                      <span>Faculty will author this field during syllabus creation.</span>
-                                      <span className="text-[10px] text-muted-foreground/80 not-italic font-medium">Editable</span>
-                                    </div>
-                                  )}
                                 </div>
                               );
                             })}
                           </div>
+                        </div>
+
+                        {/* 2. Stepper Content */}
+                        {lockedColumns.length > 0 ? (
+                          <>
+                            {/* Stepper Navigation Bar (when entries exist) */}
+                            {items.length > 0 && (
+                              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/25 px-4 py-2 text-xs">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-foreground text-xs">
+                                    Entry {activeRowIndex + 1} of {items.length}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={activeRowIndex <= 0}
+                                    onClick={() =>
+                                      setLoopActiveIndex((prev) => ({
+                                        ...prev,
+                                        [loop.name]: Math.max(0, activeRowIndex - 1),
+                                      }))
+                                    }
+                                    className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+                                  >
+                                    <ChevronLeft className="size-3.5" />
+                                    <span className="hidden sm:inline">Prev</span>
+                                  </Button>
+
+                                  {/* Jump Pills (<= 8 items) or Dropdown (> 8 items) */}
+                                  {items.length <= 8 ? (
+                                    <div className="flex items-center gap-1">
+                                      {items.map((_, dotIdx) => (
+                                        <button
+                                          key={dotIdx}
+                                          type="button"
+                                          onClick={() =>
+                                            setLoopActiveIndex((prev) => ({
+                                              ...prev,
+                                              [loop.name]: dotIdx,
+                                            }))
+                                          }
+                                          className={cn(
+                                            "size-6 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                            dotIdx === activeRowIndex
+                                              ? "bg-primary text-primary-foreground shadow-2xs font-bold"
+                                              : "text-muted-foreground hover:bg-muted"
+                                          )}
+                                        >
+                                          {dotIdx + 1}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <select
+                                      value={activeRowIndex}
+                                      onChange={(e) =>
+                                        setLoopActiveIndex((prev) => ({
+                                          ...prev,
+                                          [loop.name]: Number(e.target.value),
+                                        }))
+                                      }
+                                      className="h-7 rounded border border-input bg-background px-2 text-xs text-foreground cursor-pointer font-medium"
+                                    >
+                                      {items.map((_, optIdx) => (
+                                        <option key={optIdx} value={optIdx}>
+                                          Entry {optIdx + 1} of {items.length}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={activeRowIndex >= items.length - 1}
+                                    onClick={() =>
+                                      setLoopActiveIndex((prev) => ({
+                                        ...prev,
+                                        [loop.name]: Math.min(items.length - 1, activeRowIndex + 1),
+                                      }))
+                                    }
+                                    className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+                                  >
+                                    <span className="hidden sm:inline">Next</span>
+                                    <ChevronRight className="size-3.5" />
+                                  </Button>
+
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => {
+                                      onRemoveItem(loop.name, [activeRowIndex]);
+                                      if (activeRowIndex >= items.length - 1) {
+                                        setLoopActiveIndex((prev) => ({
+                                          ...prev,
+                                          [loop.name]: Math.max(0, items.length - 2),
+                                        }));
+                                      }
+                                    }}
+                                    className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer ml-1"
+                                    title="Delete this entry"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Active Row Fields - Responsive 2/3-Column Bento Grid */}
+                            {items.length > 0 ? (
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                                {nonSpecialCols.map((col) => {
+                                  const isColLocked = Boolean(col.locked);
+                                  const currentRow = items[activeRowIndex] || {};
+                                  const val = (currentRow[col.name] as string) || "";
+                                  const cellKey = `${loop.name}-${activeRowIndex}-${col.name}`;
+                                  const isEditing = activeCellKey === cellKey;
+                                  const hasTable = val.includes("<table");
+
+                                  return (
+                                    <div
+                                      key={col.name}
+                                      className={cn(
+                                        "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
+                                        hasTable && "col-span-full md:col-span-2 lg:col-span-3",
+                                        isColLocked && "border-primary/20 bg-card"
+                                      )}
+                                    >
+                                      {/* Field Header inside the Card */}
+                                      <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+                                        <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
+                                          {col.label || toHeaderCase(col.name)}
+                                        </label>
+
+                                        {/* Badge showing lock status */}
+                                        <Badge
+                                          variant="outline"
+                                          className={cn(
+                                            "text-[10px] px-1.5 py-0 font-medium gap-1",
+                                            isColLocked
+                                              ? "border-primary/30 text-primary bg-primary/10"
+                                              : "text-muted-foreground bg-muted/40"
+                                          )}
+                                        >
+                                          {isColLocked ? (
+                                            <>
+                                              <Lock className="size-2.5" />
+                                              <span>Fixed</span>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Unlock className="size-2.5" />
+                                              <span>Editable</span>
+                                            </>
+                                          )}
+                                        </Badge>
+                                      </div>
+
+                                      {/* Field Value with Click-to-Edit */}
+                                      {isColLocked ? (
+                                        hasTable || isEditing ? (
+                                          <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
+                                            <RichTextEditor
+                                              value={val}
+                                              onChange={(v) =>
+                                                onLoopItemValueChange(
+                                                  loop.name,
+                                                  [activeRowIndex],
+                                                  col.name,
+                                                  v,
+                                                )
+                                              }
+                                              onBlur={() => {
+                                                if (!hasTable) setActiveCellKey(null);
+                                              }}
+                                              placeholder={`Enter institutional ${col.label || col.name}...`}
+                                              variant="inline"
+                                              showToolbar="external"
+                                              fieldLabel={`${col.label || toHeaderCase(col.name)} (Entry ${activeRowIndex + 1})`}
+                                              autofocus={!hasTable ? "end" : false}
+                                              className="min-h-14 bg-background border-0"
+                                            />
+                                          </div>
+                                        ) : (
+                                          <div
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => setActiveCellKey(cellKey)}
+                                            onKeyDown={(e) => {
+                                              if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
+                                                setActiveCellKey(cellKey);
+                                              }
+                                            }}
+                                            className={cn(
+                                              "group/cell min-h-14 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
+                                              !val && "text-muted-foreground/60 italic text-[11px]"
+                                            )}
+                                            title="Click to edit"
+                                          >
+                                            {val ? (
+                                              <div
+                                                className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground [&>p]:m-0 [&>p]:leading-relaxed"
+                                                dangerouslySetInnerHTML={{ __html: val }}
+                                              />
+                                            ) : (
+                                              <span className="flex items-center gap-1.5 opacity-70">
+                                                <Pencil className="size-3 shrink-0" />
+                                                <span>Click to enter {col.label || col.name}...</span>
+                                              </span>
+                                            )}
+                                            <Pencil className="size-3 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
+                                          </div>
+                                        )
+                                      ) : (
+                                        <div className="p-3 rounded-md bg-muted/20 border border-dashed border-border/60 text-xs text-muted-foreground italic flex items-center justify-between">
+                                          <span>Faculty will author this field during syllabus creation.</span>
+                                          <span className="text-[10px] text-muted-foreground/80 not-italic font-medium">Editable</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-8 flex flex-col items-center justify-center text-center gap-2">
+                                <TableIcon className="size-6 text-muted-foreground/60" />
+                                <p className="font-semibold text-foreground text-xs">No fixed entries configured</p>
+                                <p className="text-muted-foreground text-[11px] max-w-md">
+                                  Click &quot;Add Fixed Entry&quot; below to define institutional template entries for this table.
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Stepper Footer Action */}
+                            <div className="flex items-center justify-between pt-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  onAddItem(loop.name);
+                                  setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
+                                }}
+                                className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
+                              >
+                                <Plus className="size-3.5 text-primary" />
+                                <span>Add Fixed Entry</span>
+                              </Button>
+                            </div>
+                          </>
                         ) : (
-                          <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-8 flex flex-col items-center justify-center text-center gap-2">
-                            <TableIcon className="size-6 text-muted-foreground/60" />
-                            <p className="font-semibold text-foreground text-xs">No entries configured</p>
+                          /* Dynamic Table: When ALL columns are editable */
+                          <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-6 flex flex-col items-center justify-center text-center gap-2">
+                            <TableIcon className="size-5 text-muted-foreground/60" />
+                            <p className="font-semibold text-foreground text-xs">
+                              Dynamic Table (Populated by Faculty)
+                            </p>
                             <p className="text-muted-foreground text-[11px] max-w-md">
-                              Click &quot;Add New Entry&quot; below to define institutional template entries for this table.
+                              All columns in this table are editable. Instructors will author table entries during syllabus drafting. Switch any column to <strong>Fixed</strong> in the Table Columns bar above to define default institutional entries.
                             </p>
                           </div>
                         )}
-
-                        {/* Stepper Footer Action */}
-                        <div className="flex items-center justify-between pt-1">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              onAddItem(loop.name);
-                              setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
-                            }}
-                            className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
-                          >
-                            <Plus className="size-3.5 text-primary" />
-                            <span>Add New Entry</span>
-                          </Button>
-                        </div>
                       </div>
                     ) : (
                       /* VIEW MODE 2: TABLE GRID WITH HORIZONTAL CANVAS */
