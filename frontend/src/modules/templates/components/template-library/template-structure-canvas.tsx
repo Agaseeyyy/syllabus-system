@@ -152,6 +152,13 @@ export function TemplateStructureCanvas({
     );
   }
 
+  const isSingleTableSection =
+    section.variables.length === 0 && section.loops.length === 1;
+  const singleLoop = isSingleTableSection ? section.loops[0] : null;
+  const singleLoopViewMode = singleLoop
+    ? (loopViewModes[singleLoop.name] ?? "stepper")
+    : "stepper";
+
   return (
     <div className={cn("flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
       {/* Top MS Word-Style Formatting Ribbon (Dedicated purely to text formatting & editing cursor context) */}
@@ -160,7 +167,7 @@ export function TemplateStructureCanvas({
       {/* Main Document Canvas */}
       <ScrollArea className="flex-1 min-h-0">
         <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
-          {/* Section Heading with Integrated Batch Actions */}
+          {/* Section Heading with Integrated Batch Actions & View Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
             <div className="flex flex-col gap-0.5 min-w-0">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
@@ -172,11 +179,55 @@ export function TemplateStructureCanvas({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {/* Single Table View Switcher (Focus Card vs Grid) */}
+              {isSingleTableSection && singleLoop && (
+                <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none mr-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLoopViewModes((prev) => ({
+                        ...prev,
+                        [singleLoop.name]: "stepper",
+                      }))
+                    }
+                    className={cn(
+                      "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                      singleLoopViewMode === "stepper"
+                        ? "bg-background text-foreground shadow-2xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    title="Focus Stepper Card View"
+                  >
+                    <Layers className="size-3" />
+                    <span>Focus Card</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLoopViewModes((prev) => ({
+                        ...prev,
+                        [singleLoop.name]: "grid",
+                      }))
+                    }
+                    className={cn(
+                      "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                      singleLoopViewMode === "grid"
+                        ? "bg-background text-foreground shadow-2xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    title="Table Grid View"
+                  >
+                    <LayoutGrid className="size-3" />
+                    <span>Grid</span>
+                  </button>
+                </div>
+              )}
+
               <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 cursor-default">
                 {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
               </Badge>
 
-              {/* Batch Actions for Multi-Item Sections */}
+              {/* Batch Actions for Multi-Item Sections (or tables with columns) */}
               {section.totalCount > 1 && (
                 <>
                   <Button
@@ -224,6 +275,66 @@ export function TemplateStructureCanvas({
                     </Button>
                   )}
                 </>
+              )}
+
+              {/* Table Options Menu for Single Table Sections */}
+              {isSingleTableSection && singleLoop && (onReclassifyLoopToVariable || onReclassifyLoopToStatic || onSpotClassifyLoop || onRemoveLoop) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                      aria-label="Table Options"
+                    >
+                      <MoreHorizontal className="size-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52 text-xs">
+                    <DropdownMenuLabel className="text-[11px]">Table Settings</DropdownMenuLabel>
+                    {onSpotClassifyLoop && (
+                      <DropdownMenuItem
+                        onClick={() => onSpotClassifyLoop(singleLoop.name)}
+                        disabled={Boolean(spotClassifyingBlockId)}
+                        className="gap-2 cursor-pointer"
+                      >
+                        <Bot className="size-3.5 text-primary" />
+                        <span>Auto-Classify with AI</span>
+                      </DropdownMenuItem>
+                    )}
+                    {onReclassifyLoopToVariable && (
+                      <DropdownMenuItem
+                        onClick={() => onReclassifyLoopToVariable(singleLoop.name)}
+                        className="gap-2 cursor-pointer"
+                      >
+                        <FileText className="size-3.5 text-primary" />
+                        <span>Convert to Document Field</span>
+                      </DropdownMenuItem>
+                    )}
+                    {onReclassifyLoopToStatic && (
+                      <DropdownMenuItem
+                        onClick={() => onReclassifyLoopToStatic(singleLoop.name)}
+                        className="gap-2 cursor-pointer"
+                      >
+                        <TableIcon className="size-3.5 text-muted-foreground" />
+                        <span>Set as Static Boilerplate</span>
+                      </DropdownMenuItem>
+                    )}
+                    {onRemoveLoop && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => onRemoveLoop(singleLoop.name)}
+                          className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+                        >
+                          <Trash2 className="size-3.5" />
+                          <span>Remove Table</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           </div>
@@ -492,115 +603,141 @@ export function TemplateStructureCanvas({
                 return (
                   <div
                     key={loop.name}
-                    className="flex flex-col gap-3.5 rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs"
+                    className={cn(
+                      "flex flex-col gap-3.5",
+                      !isSingleTableSection &&
+                        "rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs"
+                    )}
                   >
-                    {/* Table Title, View Switcher & Options */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
-                      <div className="flex items-center gap-2.5">
-                        <TableIcon className="size-4 text-primary shrink-0" />
-                        <h3 className="text-base font-bold text-foreground">
-                          {loop.label || toHeaderCase(loop.name)}
-                        </h3>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {/* View Switcher: Focus Stepper vs Grid */}
-                        <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLoopViewModes((prev) => ({ ...prev, [loop.name]: "stepper" }))
-                            }
-                            className={cn(
-                              "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
-                              viewMode === "stepper"
-                                ? "bg-background text-foreground shadow-2xs font-semibold"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                            title="Focus Stepper Card View"
-                          >
-                            <Layers className="size-3" />
-                            <span>Focus Card</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLoopViewModes((prev) => ({ ...prev, [loop.name]: "grid" }))
-                            }
-                            className={cn(
-                              "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
-                              viewMode === "grid"
-                                ? "bg-background text-foreground shadow-2xs font-semibold"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                            title="Table Grid View"
-                          >
-                            <LayoutGrid className="size-3" />
-                            <span>Grid</span>
-                          </button>
+                    {/* Table Title, View Switcher & Options (Only rendered when section has multiple items) */}
+                    {!isSingleTableSection && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <TableIcon className="size-4 text-primary shrink-0" />
+                          <h3 className="text-base font-bold text-foreground">
+                            {loop.label || toHeaderCase(loop.name)}
+                          </h3>
                         </div>
 
-                        {/* More Actions / Reclassify / Delete Menu for Table */}
-                        {(onReclassifyLoopToVariable || onReclassifyLoopToStatic || onSpotClassifyLoop || onRemoveLoop) && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
-                                aria-label="Table Options"
+                        <div className="flex items-center gap-2">
+                          {/* View Switcher: Focus Stepper vs Grid */}
+                          <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLoopViewModes((prev) => ({
+                                  ...prev,
+                                  [loop.name]: "stepper",
+                                }))
+                              }
+                              className={cn(
+                                "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                viewMode === "stepper"
+                                  ? "bg-background text-foreground shadow-2xs font-semibold"
+                                  : "text-muted-foreground hover:text-foreground",
+                              )}
+                              title="Focus Stepper Card View"
+                            >
+                              <Layers className="size-3" />
+                              <span>Focus Card</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLoopViewModes((prev) => ({
+                                  ...prev,
+                                  [loop.name]: "grid",
+                                }))
+                              }
+                              className={cn(
+                                "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                viewMode === "grid"
+                                  ? "bg-background text-foreground shadow-2xs font-semibold"
+                                  : "text-muted-foreground hover:text-foreground",
+                              )}
+                              title="Table Grid View"
+                            >
+                              <LayoutGrid className="size-3" />
+                              <span>Grid</span>
+                            </button>
+                          </div>
+
+                          {/* More Actions / Reclassify / Delete Menu for Table */}
+                          {(onReclassifyLoopToVariable ||
+                            onReclassifyLoopToStatic ||
+                            onSpotClassifyLoop ||
+                            onRemoveLoop) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                                  aria-label="Table Options"
+                                >
+                                  <MoreHorizontal className="size-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                className="w-52 text-xs"
                               >
-                                <MoreHorizontal className="size-3.5" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-52 text-xs">
-                              <DropdownMenuLabel className="text-[11px]">Table Settings</DropdownMenuLabel>
-                              {onSpotClassifyLoop && (
-                                <DropdownMenuItem
-                                  onClick={() => onSpotClassifyLoop(loop.name)}
-                                  disabled={Boolean(spotClassifyingBlockId)}
-                                  className="gap-2 cursor-pointer"
-                                >
-                                  <Bot className="size-3.5 text-primary" />
-                                  <span>Auto-Classify with AI</span>
-                                </DropdownMenuItem>
-                              )}
-                              {onReclassifyLoopToVariable && (
-                                <DropdownMenuItem
-                                  onClick={() => onReclassifyLoopToVariable(loop.name)}
-                                  className="gap-2 cursor-pointer"
-                                >
-                                  <FileText className="size-3.5 text-primary" />
-                                  <span>Convert to Document Field</span>
-                                </DropdownMenuItem>
-                              )}
-                              {onReclassifyLoopToStatic && (
-                                <DropdownMenuItem
-                                  onClick={() => onReclassifyLoopToStatic(loop.name)}
-                                  className="gap-2 cursor-pointer"
-                                >
-                                  <TableIcon className="size-3.5 text-muted-foreground" />
-                                  <span>Set as Static Boilerplate</span>
-                                </DropdownMenuItem>
-                              )}
-                              {onRemoveLoop && (
-                                <>
-                                  <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="text-[11px]">
+                                  Table Settings
+                                </DropdownMenuLabel>
+                                {onSpotClassifyLoop && (
                                   <DropdownMenuItem
-                                    onClick={() => onRemoveLoop(loop.name)}
-                                    className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+                                    onClick={() =>
+                                      onSpotClassifyLoop(loop.name)
+                                    }
+                                    disabled={Boolean(spotClassifyingBlockId)}
+                                    className="gap-2 cursor-pointer"
                                   >
-                                    <Trash2 className="size-3.5" />
-                                    <span>Remove Table</span>
+                                    <Bot className="size-3.5 text-primary" />
+                                    <span>Auto-Classify with AI</span>
                                   </DropdownMenuItem>
-                                </>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                                )}
+                                {onReclassifyLoopToVariable && (
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      onReclassifyLoopToVariable(loop.name)
+                                    }
+                                    className="gap-2 cursor-pointer"
+                                  >
+                                    <FileText className="size-3.5 text-primary" />
+                                    <span>Convert to Document Field</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {onReclassifyLoopToStatic && (
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      onReclassifyLoopToStatic(loop.name)
+                                    }
+                                    className="gap-2 cursor-pointer"
+                                  >
+                                    <TableIcon className="size-3.5 text-muted-foreground" />
+                                    <span>Set as Static Boilerplate</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {onRemoveLoop && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() => onRemoveLoop(loop.name)}
+                                      className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                      <span>Remove Table</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     {/* Table AI Prompt Hint Bar (when enabled) */}
                     {isAiEnabled && onLoopAiPromptHintChange && (
