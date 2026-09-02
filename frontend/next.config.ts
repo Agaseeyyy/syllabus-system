@@ -23,21 +23,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  allowedDevOrigins: [
-    ...(process.env.ALLOWED_DEV_ORIGINS || "agatech.indevs.in")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-  ],
+  allowedDevOrigins: ["localhost:3000", "agatech.indevs.in"],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
-      allowedOrigins: [
-        ...(process.env.ALLOWED_ORIGINS || process.env.ALLOWED_DEV_ORIGINS || "agatech.indevs.in")
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      ],
+      allowedOrigins: ["localhost:3000", "agatech.indevs.in"],
     },
   },
 };

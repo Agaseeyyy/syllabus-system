@@ -3,42 +3,22 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db/index.js";
 
 const authUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
-const authHost = (() => {
-  try {
-    return new URL(authUrl).host;
-  } catch {
-    return "localhost:3000";
-  }
-})();
 
 export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
-      authHost,
-      ...(process.env.BETTER_AUTH_ALLOWED_HOSTS || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
       "localhost:3000",
       "localhost:5000",
-      "agatech.indevs.in"
+      "agatech.indevs.in",
     ],
     fallback: authUrl,
   },
   basePath: "/api/auth",
   trustedOrigins: [
-    ...new Set(
-      [
-        authUrl,
-        ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS || "")
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        "http://localhost:3000",
-        "http://localhost:5000",
-        "agatech.indevs.in",
-      ].filter(Boolean),
-    ),
+    "http://localhost:3000",
+    "http://localhost:5000",
+    "https://agatech.indevs.in",
+    "http://agatech.indevs.in",
   ],
   database: prismaAdapter(prisma, {
     provider: "pg",
