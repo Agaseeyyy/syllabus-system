@@ -21,6 +21,7 @@ export const auth = betterAuth({
         .filter(Boolean),
       "localhost:3000",
       "localhost:5000",
+      "agatech.indevs.in"
     ],
     fallback: authUrl,
   },
@@ -34,6 +35,8 @@ export const auth = betterAuth({
           .map((s) => s.trim())
           .filter(Boolean),
         "http://localhost:3000",
+        "http://localhost:5000",
+        "agatech.indevs.in",
       ].filter(Boolean),
     ),
   ],
