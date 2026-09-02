@@ -501,8 +501,8 @@ function getAcademicQualityBlock(structure, extra = {}) {
     );
   const outcomeStatementBlock = hasOutcomeSignal
     ? ("\nOUTCOME STATEMENTS (STRICT):\n" +
-        "- Every course_outcome/outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Explain ...\"), measurable, phrased with a Bloom's-taxonomy verb.\n" +
-        "- NEVER emit a bare outcome code (\"CO1\", \"CO 2.\") in place of the statement \u2014 the code may prefix the sentence but the full statement MUST follow it.\n")
+        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Explain ...\"), measurable, phrased with a Bloom's-taxonomy verb.\n" +
+        "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
     : "";
 
   // WHY: 15-30w mirrors human benchmark rubrics (20-30w behavioral sentences) — prompt is sole enforcer now.
@@ -583,6 +583,76 @@ function getAcademicQualityBlock(structure, extra = {}) {
   );
 }
 
+function extractKnownCourseOutcomes(contextSections, currentContents) {
+  const sources = [contextSections, currentContents];
+  const outcomes = [];
+
+  for (const src of sources) {
+    if (!src || typeof src !== "object") continue;
+    for (const [key, val] of Object.entries(src)) {
+      if (Array.isArray(val) && val.length > 0) {
+        const isCoLoop =
+          /course_outcome|course_alignment|alignment_matrix|outcome/i.test(key);
+        if (isCoLoop) {
+          for (const row of val) {
+            if (!row) continue;
+            if (typeof row === "string" && row.trim().length > 5) {
+              outcomes.push(row.trim());
+            } else if (typeof row === "object") {
+              const text =
+                row.course_outcome ||
+                row.outcome ||
+                row.course_outcomes ||
+                row.co ||
+                row.statement ||
+                "";
+              if (typeof text === "string" && text.trim().length > 5) {
+                outcomes.push(text.trim());
+              }
+            }
+          }
+        }
+      } else if (
+        typeof val === "string" &&
+        /course_outcome/i.test(key) &&
+        val.trim().length > 10
+      ) {
+        const lines = val
+          .replace(/<[^>]+>/g, "\n")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => /^CO\d+[\:\.]/i.test(l));
+        for (const line of lines) outcomes.push(line);
+      }
+      if (outcomes.length > 0) break;
+    }
+    if (outcomes.length > 0) break;
+  }
+  return Array.from(new Set(outcomes));
+}
+
+function buildCourseOutcomeAlignmentBlock({
+  contextSections,
+  currentContents,
+}) {
+  const knownCOs = extractKnownCourseOutcomes(contextSections, currentContents);
+  if (knownCOs.length === 0) return "";
+
+  const coLines = knownCOs.map((co) => `  * ${co}`).join("\n");
+  const maxCoNum = knownCOs.length;
+
+  return (
+    `\nCOURSE OUTCOME ALIGNMENT & ASSESSMENT RULES (STRICT):\n` +
+    `The canonical Course Outcomes established for this syllabus are:\n` +
+    `${coLines}\n\n` +
+    `When generating alignment tables (such as "assessment_tasks", "alignment_course_outcomes_assessment", or any table containing fields like "course_objective", "course_outcome", or "desired_learning_outcomes"):\n` +
+    `- VERBATIM STATEMENTS FOR FORMATIVE TASKS: For task-specific rows (such as Quizzes, Lab Exercises, Problem Sets, and Individual Assignments), the objective/outcome cell MUST copy the EXACT, VERBATIM statement of the corresponding Course Outcome listed above (e.g., "${knownCOs[0]}"). Do NOT invent new objective statements, do NOT rephrase or shorten them, and do NOT alter the words.\n` +
+    `- GROUPED CO CODES FOR MILESTONE TASKS: For comprehensive exams or major milestone projects that assess multiple outcomes collectively (e.g., Midterm Examination, Midterm Project, Final Examination, Final Project), list ONLY the aligned outcome codes (e.g., "CO1, CO2, CO3" or "CO4, CO5, CO6, CO7").\n` +
+    `- NO PHANTOM OUTCOMES: Only reference outcomes that exist in the canonical list above (CO1 through CO${maxCoNum}). NEVER invent non-existent outcome codes (such as CO${maxCoNum + 1}).\n` +
+    `- FULL COVERAGE: Ensure every defined Course Outcome (CO1 through CO${maxCoNum}) is aligned with at least one assessment task.\n`
+  );
+}
+
 function getSyllabusPrompt({
   mock_curriculum,
   courseTitle,
@@ -604,6 +674,10 @@ function getSyllabusPrompt({
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
+  const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
+    contextSections,
+    currentContents,
+  });
   const draftContext = currentContents
     ? `\n\nEXISTING SYLLABUS (use as style reference — follow its CO structure, assessment labels, TLA format, and overall tone):\n${JSON.stringify(currentContents)}`
     : "";
@@ -635,7 +709,7 @@ Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContex
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${syllabusCourseGuard}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}${coAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
@@ -669,6 +743,10 @@ function getRevisionPrompt({
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
+  const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
+    contextSections,
+    currentContents,
+  });
   const oldSyllabusText = oldSyllabusContents
     ? `\n\nOLD APPROVED SYLLABUS TO REVISE (use as BASE — keep overall structure, CO numbering style, assessment labels, TLA format, and tone; update for new term, improve where needed; do NOT regenerate from scratch):\n${JSON.stringify(oldSyllabusContents, null, 2)}`
     : "";
@@ -703,7 +781,7 @@ Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContex
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${revisionCourseGuard}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}${coAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
