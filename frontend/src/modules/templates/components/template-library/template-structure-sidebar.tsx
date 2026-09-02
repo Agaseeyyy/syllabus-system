@@ -68,17 +68,17 @@ export function TemplateStructureSidebar({
   return (
     <aside
       className={cn(
-        "flex w-72 md:w-80 shrink-0 flex-col border-r bg-card/40 overflow-hidden",
+        "flex w-72 lg:w-80 shrink-0 flex-col border-r bg-card/40 overflow-hidden",
         className,
       )}
     >
       {/* Top Sidebar Header & Stats */}
-      <div className="flex flex-col gap-3 p-4 border-b bg-card shrink-0">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-foreground">
+      <div className="flex flex-col gap-3 p-3.5 border-b bg-card shrink-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <h3 className="text-xs font-semibold text-foreground truncate">
             Document Sections
           </h3>
-          <span className="text-xs text-muted-foreground font-medium">
+          <span className="text-[11px] text-muted-foreground font-medium shrink-0">
             {totalLocked} locked · {totalFields - totalLocked} editable
           </span>
         </div>
@@ -97,8 +97,8 @@ export function TemplateStructureSidebar({
       </div>
 
       {/* Sections List */}
-      <ScrollArea className="flex-1 min-h-0">
-        <div className="flex flex-col gap-1 p-2">
+      <ScrollArea className="flex-1 min-h-0 w-full">
+        <div className="flex flex-col gap-1 p-2 w-full min-w-0">
           {filteredSections.map((section) => {
             const isActive = section.id === activeSection?.id;
             const hasTable = section.loops.length > 0;
@@ -109,20 +109,21 @@ export function TemplateStructureSidebar({
                 key={section.id}
                 type="button"
                 onClick={() => onSelectSection(section.id)}
+                title={section.title}
                 className={cn(
-                  "flex items-center justify-between gap-2.5 rounded-lg p-2.5 text-left text-xs transition-colors cursor-pointer w-full",
+                  "group flex items-center justify-between gap-2 rounded-lg p-2.5 text-left text-xs transition-colors cursor-pointer w-full min-w-0",
                   isActive
                     ? "bg-primary/10 text-primary font-semibold border border-primary/30"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground border border-transparent",
                 )}
               >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
                   <div
                     className={cn(
                       "size-6 rounded-md flex items-center justify-center shrink-0 transition-colors",
                       isActive
                         ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
+                        : "bg-muted text-muted-foreground group-hover:text-foreground",
                     )}
                   >
                     {hasTable && !hasVars ? (
@@ -132,11 +133,11 @@ export function TemplateStructureSidebar({
                     )}
                   </div>
 
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span className="truncate text-xs font-medium text-foreground">
+                  <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
+                    <span className="truncate text-xs font-medium text-foreground leading-tight">
                       {section.title}
                     </span>
-                    <span className="text-[11px] text-muted-foreground truncate">
+                    <span className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
                       {section.variables.length > 0
                         ? `${section.variables.length} field${section.variables.length > 1 ? "s" : ""}`
                         : ""}
@@ -148,7 +149,7 @@ export function TemplateStructureSidebar({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0 pl-1">
                   {section.lockedCount > 0 && (
                     <Badge
                       variant="outline"
@@ -160,8 +161,8 @@ export function TemplateStructureSidebar({
                   )}
                   <ChevronRight
                     className={cn(
-                      "size-3.5 transition-transform",
-                      isActive ? "text-primary translate-x-0.5" : "text-muted-foreground/40",
+                      "size-3.5 transition-transform shrink-0",
+                      isActive ? "text-primary translate-x-0.5" : "text-muted-foreground/40 group-hover:text-foreground/70",
                     )}
                   />
                 </div>
