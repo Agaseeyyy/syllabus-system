@@ -20,6 +20,11 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { WordRibbonToolbar } from "@/shared/components/forms/active-editor-context";
 import {
@@ -863,19 +868,41 @@ export function TemplateStructureCanvas({
 
                             {/* Stepper Footer Action */}
                             <div className="flex items-center justify-between pt-1">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  onAddItem(loop.name);
-                                  setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
-                                }}
-                                className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
-                              >
-                                <Plus className="size-3.5 text-primary" />
-                                <span>Add Fixed Entry</span>
-                              </Button>
+                              {lockedColumns.length === 0 ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="inline-block cursor-not-allowed">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled
+                                        className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
+                                      >
+                                        <Plus className="size-3.5 text-primary" />
+                                        <span>Add Fixed Entry</span>
+                                      </Button>
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top">
+                                    <p>Set at least one column to Fixed before adding institutional entries.</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    onAddItem(loop.name);
+                                    setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
+                                  }}
+                                  className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
+                                >
+                                  <Plus className="size-3.5 text-primary" />
+                                  <span>Add Fixed Entry</span>
+                                </Button>
+                              )}
                             </div>
                           </>
                         ) : lockedColumns.length > 0 ? (
@@ -1134,8 +1161,28 @@ export function TemplateStructureCanvas({
                           </table>
                         </div>
 
-                        {lockedColumns.length > 0 && (
-                          <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between">
+                          {lockedColumns.length === 0 ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-block cursor-not-allowed">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled
+                                    className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
+                                  >
+                                    <Plus className="size-3.5 text-primary" />
+                                    <span>Add Fixed Row</span>
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                <p>Set at least one column to Fixed above to add institutional rows.</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
                             <Button
                               type="button"
                               variant="outline"
@@ -1146,8 +1193,8 @@ export function TemplateStructureCanvas({
                               <Plus className="size-3.5 text-primary" />
                               <span>Add Fixed Row</span>
                             </Button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
