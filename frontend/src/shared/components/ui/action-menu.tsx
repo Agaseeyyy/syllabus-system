@@ -47,10 +47,15 @@ export function ActionMenu({
 }: ActionMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger
+        asChild
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <Button
           variant="ghost"
           size="touch"
+          data-prevent-row-click
           className={cn(
             "text-muted-foreground hover:text-foreground data-[state=open]:bg-accent",
             triggerClassName,
@@ -73,7 +78,14 @@ export function ActionMenu({
           return (
             <DropdownMenuItem
               key={`${item.label}-${index}`}
-              onClick={item.onClick}
+              onSelect={() => {
+                if (!item.disabled) {
+                  item.onClick?.();
+                }
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
               title={item.title ? item.title : undefined}
               className={cn(
                 "gap-2 cursor-pointer",

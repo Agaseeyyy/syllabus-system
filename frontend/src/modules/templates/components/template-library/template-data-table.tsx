@@ -108,20 +108,23 @@ export function TemplateDataTable({
             setDetailOpen(true);
           },
           onConfigure: (template) => {
+            setDetailOpen(false);
             router.push(`/dean-staff/template-library/${template.id}/configure`);
           },
           onReplace: (template) => {
+            setDetailOpen(false);
             setTemplateForReplace(template);
             setReplaceOpen(true);
           },
           onDelete: (template) => {
+            setDetailOpen(false);
             setSelectedTemplate(template);
             setDeleteOpen(true);
           },
         },
         { mode, useHref },
       ),
-    [mode, useHref, selectTemplate],
+    [mode, useHref, selectTemplate, router],
   );
 
   const filteredData = useMemo(() => {
@@ -269,10 +272,19 @@ export function TemplateDataTable({
       {selectedTemplate ? (
         <TemplateDetailSheet
           open={detailOpen}
-          onOpenChange={setDetailOpen}
+          onOpenChange={(open) => {
+            setDetailOpen(open);
+            if (!open) {
+              setSelectedTemplate(null);
+              if (selectedTemplateId) {
+                router.replace(pathname, { scroll: false });
+              }
+            }
+          }}
           template={selectedTemplate}
           onConfigureClick={() => {
             setDetailOpen(false);
+            setSelectedTemplate(null);
             router.push(
               `/dean-staff/template-library/${selectedTemplate.id}/configure`,
             );

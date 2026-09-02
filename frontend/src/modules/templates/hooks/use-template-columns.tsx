@@ -140,51 +140,58 @@ export function createTemplateColumns(
         }
 
         return (
-          <ActionMenu
-            items={[
-              {
-                type: "item",
-                label: "View Template",
-                icon: Eye,
-                onClick: () => handlers.onView(row.original),
-              },
-              {
-                type: "item",
-                label: "Configure Structure",
-                icon: Settings2,
-                onClick: () => handlers.onConfigure(row.original),
-              },
-              {
-                type: "item",
-                label: "Replace file",
-                icon: Upload,
-                onClick: () => handlers.onReplace(row.original),
-              },
-              { type: "separator" },
-              {
-                type: "item",
-                label: "Duplicate",
-                icon: Copy,
-                disabled: true,
-                title: "Template duplication coming soon",
-              },
-              {
-                type: "item",
-                label: "Export",
-                icon: Download,
-                disabled: true,
-                title: "Export is available in the template preview pane",
-              },
-              { type: "separator" },
-              {
-                type: "item",
-                label: "Delete",
-                icon: Trash2,
-                variant: "destructive",
-                onClick: () => handlers.onDelete(row.original),
-              },
-            ]}
-          />
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            data-prevent-row-click
+            className="flex items-center justify-end"
+          >
+            <ActionMenu
+              items={[
+                {
+                  type: "item",
+                  label: "View Template",
+                  icon: Eye,
+                  onClick: () => handlers.onView(row.original),
+                },
+                {
+                  type: "item",
+                  label: "Configure Structure",
+                  icon: Settings2,
+                  onClick: () => handlers.onConfigure(row.original),
+                },
+                {
+                  type: "item",
+                  label: "Replace file",
+                  icon: Upload,
+                  onClick: () => handlers.onReplace(row.original),
+                },
+                { type: "separator" },
+                {
+                  type: "item",
+                  label: "Duplicate",
+                  icon: Copy,
+                  disabled: true,
+                  title: "Template duplication coming soon",
+                },
+                {
+                  type: "item",
+                  label: "Export",
+                  icon: Download,
+                  disabled: true,
+                  title: "Export is available in the template preview pane",
+                },
+                { type: "separator" },
+                {
+                  type: "item",
+                  label: "Delete",
+                  icon: Trash2,
+                  variant: "destructive",
+                  onClick: () => handlers.onDelete(row.original),
+                },
+              ]}
+            />
+          </div>
         );
       },
       enableSorting: false,
