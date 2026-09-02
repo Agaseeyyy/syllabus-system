@@ -54,26 +54,20 @@ function supportsCareWeekRows(loop) {
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
-  if (Number.isInteger(expectedCount) && expectedCount > 0) {
-    // WHY: creation-aware anchoring so matrix matches selected POs
-    if (editableLoopFields(loop).length > 0 || isAnchorBasedLoop(loop)) {
+  const isAnchored = isAnchorBasedLoop(loop);
+
+  if (isAnchored) {
+    if (Number.isInteger(expectedCount) && expectedCount > 0) {
       return { minItems: expectedCount, maxItems: expectedCount };
     }
-  }
-  const rowSpan = Number(loop?.source?.rowSpan);
-  if (Number.isInteger(rowSpan) && rowSpan > 0) {
-    if (isAnchorBasedLoop(loop) && Number.isInteger(expectedCount) && expectedCount > 0) {
-      return { minItems: expectedCount, maxItems: expectedCount };
+    const rowSpan = Number(loop?.source?.rowSpan);
+    if (Number.isInteger(rowSpan) && rowSpan > 0) {
+      return { minItems: rowSpan, maxItems: rowSpan };
     }
-    return { minItems: rowSpan, maxItems: rowSpan };
+    return { minItems: 1, maxItems: 12 };
   }
+
   if (isCurriculumPoCoMatrixLoop(loop)) {
-    // New-style matrix (protectedColIndices set) → 24 explicit rows (12 PO + 12 CO)
-    const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
-    if (protectedCols.length > 0) {
-      return { minItems: 24, maxItems: 24 };
-    }
-    // Old-style curriculum loop → collapsed to 1 merged row
     return { minItems: 1, maxItems: 1 };
   }
 
@@ -84,6 +78,16 @@ function getLoopArrayBounds(loop, options = {}) {
   const fixed = FIXED_LOOP_LENGTHS[loopName];
   if (typeof fixed === "number") {
     return { minItems: fixed, maxItems: fixed };
+  }
+
+  // Course outcomes typically range between 2 to 8 outcomes per syllabus
+  const isCoLoop =
+    (typeof loopName === "string" &&
+      (loopName.includes("course_outcome") ||
+        loopName.includes("course_alignment"))) ||
+    loop?.binding === "course_outcomes";
+  if (isCoLoop) {
+    return { minItems: 2, maxItems: 8 };
   }
 
   const minConfigured = MIN_LOOP_LENGTHS[loopName];

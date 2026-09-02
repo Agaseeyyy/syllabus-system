@@ -238,8 +238,11 @@ export function getEditableSections(
 
       const fieldNames = allFields.map((field) => field.name);
       // WHY: creation-aware anchoring so matrix matches selected POs
-      const isAnchored = isAnchorBasedLoop(loop as unknown as TemplateLoop);
-      const rowSpan = (loop.source as { rowSpan?: number } | undefined)?.rowSpan;
+      const isSingleRowMatrix = isCurriculumPoCoMatrixLoop(
+        loop.name,
+        fieldNames,
+        loop.binding,
+      );
 
       return [
         {
@@ -250,9 +253,9 @@ export function getEditableSections(
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
           fixedLength: FIXED_LOOP_LENGTHS[loop.name],
-          minLength: isAnchored ? (MIN_LOOP_LENGTHS[loop.name] ?? 1) : (rowSpan ?? MIN_LOOP_LENGTHS[loop.name]),
-          maxLength: isAnchored ? (MAX_LOOP_LENGTHS[loop.name] ?? 12) : (rowSpan ?? MAX_LOOP_LENGTHS[loop.name]),
-          hideAddRow: isAnchored ? false : isCurriculumPoCoMatrixLoop(loop.name, fieldNames, loop.binding) || rowSpan !== undefined,
+          minLength: MIN_LOOP_LENGTHS[loop.name] ?? 1,
+          maxLength: MAX_LOOP_LENGTHS[loop.name],
+          hideAddRow: isSingleRowMatrix,
           aiConfig: loop.aiConfig,
         },
       ];

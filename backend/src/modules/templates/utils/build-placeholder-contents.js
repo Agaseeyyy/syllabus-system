@@ -28,10 +28,15 @@ function placeholderLoopRows(loop) {
 
   const isSingleRow = loop.rendering?.rowMode === "single";
   const minRows = Math.max(Number(loop.minRows) || 1, 1);
+  const isAnchored = (loop.fields ?? []).some((f) => f && f.locked);
   const rowSpan = Number(loop.source?.rowSpan) || 0;
   const maxRows = Number.isFinite(Number(loop.maxRows)) ? Number(loop.maxRows) : Infinity;
 
-  let count = isSingleRow ? 1 : Math.max(minRows, rowSpan || minRows);
+  let count = isSingleRow
+    ? 1
+    : isAnchored && rowSpan > 0
+      ? Math.max(minRows, rowSpan)
+      : Math.min(Math.max(minRows, 4), 6);
   count = Math.min(Math.max(count, 1), Number.isFinite(maxRows) ? maxRows : count);
 
   const rows = [];
