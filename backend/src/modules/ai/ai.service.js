@@ -390,6 +390,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           }
         }),
       );
+      // Parallel attempts are done: restore the solo deadline before any
+      // sequential reruns below (degraded chunks deserve the full 120s).
+      setTtfbTimeoutOverride(null);
       const okPairs = [];
       const failedChunks = [];
       for (const [chunk, res] of pairs) {
