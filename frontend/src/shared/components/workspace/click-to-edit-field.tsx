@@ -51,9 +51,6 @@ export function ClickToEditField({
   const [isEditing, setIsEditing] = useState(false);
   const strVal = String(value ?? "");
   const hasTable = strVal.includes("<table");
-  const isLongField =
-    label.toLowerCase().includes("description") ||
-    strVal.length > 250;
   const isNonEditable = isFixed || isLockedByOther || readOnly;
 
   const fontFamily = useTemplateFont();
@@ -73,8 +70,8 @@ export function ClickToEditField({
         }
       }}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
-        (hasTable || isLongField) && "col-span-full sm:col-span-2 lg:col-span-3",
+        "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
+        hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
         isFixed && "border-border/60 bg-muted/20",
         isLockedByOther && "border-amber-500/30 bg-amber-500/5",
         isEditing && "ring-2 ring-primary/40 border-primary/50",
@@ -83,7 +80,7 @@ export function ClickToEditField({
     >
       {/* Field Header */}
       <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
-        <label className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
+        <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
           {label}
         </label>
 
@@ -144,10 +141,10 @@ export function ClickToEditField({
       {/* Field Content Body */}
       <div className="flex flex-col gap-1.5 pt-0.5">
         {isNonEditable ? (
-          <div className="min-h-10 px-3 py-2 rounded-md border border-border/40 bg-muted/20 text-xs sm:text-sm text-foreground/80">
+          <div className="min-h-12 px-3 py-2 rounded-md border border-border/40 bg-muted/20 text-xs text-foreground/80">
             {displayHtml ? (
               <div
-                className="text-xs sm:text-sm text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
+                className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
                 style={fontFamily ? { fontFamily } : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
@@ -171,7 +168,7 @@ export function ClickToEditField({
               showToolbar="external"
               fieldLabel={label}
               autofocus={!hasTable ? "end" : false}
-              className="min-h-10 bg-background border-0"
+              className="min-h-12 bg-background border-0"
             />
           </div>
         ) : (
@@ -190,24 +187,24 @@ export function ClickToEditField({
               }
             }}
             className={cn(
-              "group/cell min-h-10 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
+              "group/cell min-h-12 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
               !displayHtml && "text-muted-foreground/60 italic text-xs"
             )}
             title="Click to edit"
           >
             {displayHtml ? (
               <div
-                className="text-xs sm:text-sm text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0"
+                className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0"
                 style={fontFamily ? { fontFamily } : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
             ) : (
               <span className="flex items-center gap-1.5 opacity-70 text-xs text-muted-foreground">
-                <Pencil className="size-3.5 shrink-0" />
+                <Pencil className="size-3 shrink-0" />
                 <span>Click to enter {label.toLowerCase()}...</span>
               </span>
             )}
-            <Pencil className="size-3.5 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
+            <Pencil className="size-3 text-muted-foreground opacity-0 group-hover/cell:opacity-100 shrink-0 transition-opacity mt-0.5" />
           </div>
         )}
       </div>

@@ -19,7 +19,7 @@ export function LoopRowFields({
     : section.fields;
 
   return (
-    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
       {visibleFields.map((templateField) => {
         const label = templateField.label || toSafeHeaderCase(templateField.name);
         const name =

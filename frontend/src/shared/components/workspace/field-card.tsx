@@ -53,7 +53,7 @@ export function FieldCard({
         }
       }}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border/80 bg-card/60 p-3.5 shadow-2xs transition-colors col-span-1 min-w-0 max-w-full overflow-hidden",
+        "flex flex-col gap-2 rounded-lg border border-border/70 bg-card/60 p-3.5 shadow-2xs transition-colors col-span-1 min-w-0 max-w-full overflow-hidden",
         hasAiDiff && "col-span-full sm:col-span-2 lg:col-span-3",
         isLockedByOther && "border-amber-500/30 bg-amber-500/5",
         isFixed && "border-border/60 bg-muted/20",
@@ -63,7 +63,7 @@ export function FieldCard({
       {/* Field Card Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <label className="text-xs sm:text-sm font-semibold text-foreground truncate">
+          <label className="text-xs font-semibold text-foreground truncate">
             {label}
           </label>
 
