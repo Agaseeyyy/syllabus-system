@@ -1,10 +1,8 @@
 const { prisma } = require("../../shared/lib/db");
 const {
   runBookSync,
-  backfillDescriptions,
-  rechunkBooksWithShortContent,
-  backfillEmbeddings,
-  ingestContentForBooks,
+  runBackfillPhases,
+  BACKFILL_PHASES,
 } = require("../book-sync/book-sync.service");
 const { SOURCE_TYPES } = require("../book-sync/utils/constants");
 const { getSyncConfig, updateSyncConfig } = require("../book-sync/sync-config.service");
@@ -110,31 +108,6 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
     })),
     pagination: { page: safePage, pageSize: safeSize, total, totalPages: Math.ceil(total / safeSize) },
   };
-}
-
-// Backfill-only phases (no external fetching). Batch sizes mirror runBookSync.
-const BACKFILL_PHASES = ["descriptions", "rechunk", "embeddings", "content"];
-
-async function runBackfillPhases(phases, allowedTags, onPhase) {
-  const results = {};
-  if (phases.includes("descriptions")) {
-    if (onPhase) await onPhase("descriptions");
-    results.descriptions = await backfillDescriptions({ batchSize: 50, allowedTags });
-  }
-  if (phases.includes("rechunk")) {
-    if (onPhase) await onPhase("rechunk");
-    results.rechunk = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags });
-  }
-  if (phases.includes("embeddings")) {
-    if (onPhase) await onPhase("embeddings");
-    results.embeddings = await backfillEmbeddings({ batchSize: 50, allowedTags });
-  }
-  if (phases.includes("content")) {
-    if (onPhase) await onPhase("content-ingestion");
-    results.content = await ingestContentForBooks({ batchSize: 10, allowedTags });
-  }
-  if (onPhase) await onPhase(null);
-  return results;
 }
 
 /**

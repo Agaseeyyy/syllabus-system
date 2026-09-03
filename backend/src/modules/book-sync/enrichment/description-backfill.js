@@ -1,5 +1,6 @@
 const { prisma } = require("../../../shared/lib/db");
 const { fetchWithTimeout, extractDescriptionFromHtml } = require("../../book-lookup");
+const { runBatched } = require("../utils/batch");
 
 async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTags = null } = {}) {
   let totalUpdated = 0;
@@ -25,11 +26,10 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTa
     if (books.length === 0) break;
 
     let updated = 0;
-    let idx = 0;
 
-    async function processNext() {
-      while (idx < books.length) {
-        const book = books[idx++];
+    await runBatched(
+      books,
+      async (book) => {
         const urls = (book.sourceUrls || []).filter((u) => !u.includes("handle.net"));
 
         for (const url of urls) {
@@ -65,11 +65,9 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTa
             }
           } catch (_) {}
         }
-      }
-    }
-
-    const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
-    await Promise.all(workers);
+      },
+      { concurrency },
+    );
     if (updated === 0) {
       idleRounds += 1;
       if (idleRounds >= 3) {

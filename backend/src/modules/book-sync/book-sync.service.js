@@ -10,6 +10,31 @@ const { backfillDescriptions } = require("./enrichment/description-backfill");
 const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/content-ingestion");
 const { backfillEmbeddings } = require("./enrichment/embedding-backfill");
 
+// Backfill-only phases (no external fetching). Batch sizes mirror runBookSync.
+const BACKFILL_PHASES = ["descriptions", "rechunk", "embeddings", "content"];
+
+async function runBackfillPhases(phases, allowedTags, onPhase) {
+  const results = {};
+  if (phases.includes("descriptions")) {
+    if (onPhase) await onPhase("descriptions");
+    results.descriptions = await backfillDescriptions({ batchSize: 50, allowedTags });
+  }
+  if (phases.includes("rechunk")) {
+    if (onPhase) await onPhase("rechunk");
+    results.rechunk = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags });
+  }
+  if (phases.includes("embeddings")) {
+    if (onPhase) await onPhase("embeddings");
+    results.embeddings = await backfillEmbeddings({ batchSize: 50, allowedTags });
+  }
+  if (phases.includes("content")) {
+    if (onPhase) await onPhase("content-ingestion");
+    results.content = await ingestContentForBooks({ batchSize: 10, allowedTags });
+  }
+  if (onPhase) await onPhase(null);
+  return results;
+}
+
 async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {}, onPhase } = {}) {
   await purgeStaleBooks();
 
@@ -96,6 +121,8 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
 
 module.exports = {
   runBookSync,
+  runBackfillPhases,
+  BACKFILL_PHASES,
   backfillEmbeddings,
   backfillDescriptions,
   purgeStaleBooks,

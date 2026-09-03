@@ -1,5 +1,6 @@
 const { prisma } = require("../../../shared/lib/db");
 const { ingestBookContent } = require("../../book-lookup");
+const { runBatched } = require("../utils/batch");
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {
   let totalIngested = 0;
@@ -32,11 +33,10 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
     if (books.length === 0) break;
 
     let ingested = 0;
-    let idx = 0;
 
-    async function processNext() {
-      while (idx < books.length) {
-        const book = books[idx++];
+    await runBatched(
+      books,
+      async (book) => {
         try {
           const result = await ingestBookContent(
             book.id,
@@ -50,11 +50,9 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
         } catch (err) {
           console.warn(`[bookSync] Content ingestion failed for "${book.title}":`, err.message);
         }
-      }
-    }
-
-    const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
-    await Promise.all(workers);
+      },
+      { concurrency },
+    );
     if (ingested === 0) {
       idleRounds += 1;
       if (idleRounds >= 3) {
