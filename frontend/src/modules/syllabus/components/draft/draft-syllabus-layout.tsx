@@ -278,6 +278,24 @@ export function DraftSyllabusLayout({
       ).length;
       const hasPending = allKeys.some((k) => ai.pendingAiByKey[k] !== undefined);
 
+      let completedCount = 0;
+      let totalCount = 0;
+
+      for (const key of allKeys) {
+        const prog = progressBySection[key];
+        if (prog) {
+          completedCount += prog.completed;
+          totalCount += prog.total;
+        }
+      }
+
+      const status: "empty" | "active" | "done" =
+        totalCount === 0 || completedCount >= totalCount
+          ? "done"
+          : completedCount === 0
+            ? "empty"
+            : "active";
+
       return {
         id: ds.id,
         title: ds.title,
@@ -288,9 +306,14 @@ export function DraftSyllabusLayout({
         lockedByName: lockedBy,
         revisionCommentsCount: revisionCount,
         hasPendingAi: hasPending,
+        progress: {
+          completed: completedCount,
+          total: totalCount,
+          status,
+        },
       };
     });
-  }, [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey]);
+  }, [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey, progressBySection]);
 
   const activeDocIndex = docSections.findIndex((s) => s.id === activeDocSection?.id);
   const canGoPrevious = activeDocIndex > 0;

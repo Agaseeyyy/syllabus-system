@@ -10,6 +10,8 @@ import {
   Users,
   MessageSquareWarning,
   Bot,
+  Check,
+  Circle,
 } from "lucide-react";
 import { Input } from "@/shared/components/ui/input";
 import { Badge } from "@/shared/components/ui/badge";
@@ -32,6 +34,11 @@ export interface WorkspaceSectionItem {
   lockedByName?: string;
   revisionCommentsCount?: number;
   hasPendingAi?: boolean;
+  progress?: {
+    completed: number;
+    total: number;
+    status: "empty" | "active" | "done";
+  };
 }
 
 export interface WorkspaceSidebarProps {
@@ -180,16 +187,61 @@ export function WorkspaceSidebar({
                     {/* AI Pending Suggestion */}
                     {section.hasPendingAi && (
                       <Badge
-                        variant="outline"
-                        className="text-[10px] px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"
+                        variant="secondary"
+                        className="h-4 gap-0.5 px-1 font-mono text-[9px] font-bold uppercase tracking-tight bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 shrink-0"
                       >
                         <Bot className="size-2.5" />
                         AI
                       </Badge>
                     )}
 
-                    {/* Template Locked Count */}
-                    {section.lockedCount > 0 && !section.isLockedByOther && (
+                    {/* Syllabus Field Completion Counter */}
+                    {section.progress ? (
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 text-[10px] font-mono font-medium shrink-0",
+                          section.progress.status === "done"
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                            : section.progress.status === "active"
+                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                              : "bg-muted/60 text-muted-foreground border border-border/50"
+                        )}
+                      >
+                        {section.progress.completed}/{section.progress.total}
+                      </span>
+                    ) : null}
+
+                    {/* Syllabus Section Completion Status Glyph */}
+                    {section.progress ? (
+                      <span
+                        className={cn(
+                          "flex size-5 items-center justify-center rounded-full border text-[10px] transition-colors shrink-0",
+                          section.progress.status === "done"
+                            ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : section.progress.status === "active"
+                              ? "border-amber-500/20 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                              : "border-border/60 bg-muted/30 text-muted-foreground/45"
+                        )}
+                        title={
+                          section.progress.status === "done"
+                            ? "Section Completed"
+                            : section.progress.status === "active"
+                              ? "In Progress"
+                              : "Incomplete"
+                        }
+                      >
+                        {section.progress.status === "done" ? (
+                          <Check className="size-3 stroke-[2.5]" aria-hidden />
+                        ) : section.progress.status === "active" ? (
+                          <span className="size-1.5 rounded-full bg-current" aria-hidden />
+                        ) : (
+                          <Circle className="size-3" aria-hidden />
+                        )}
+                      </span>
+                    ) : null}
+
+                    {/* Template Locked Count (Only when not in syllabus progress mode) */}
+                    {!section.progress && typeof section.lockedCount === "number" && section.lockedCount > 0 && !section.isLockedByOther && (
                       <Badge
                         variant="outline"
                         className="text-[10px] px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"

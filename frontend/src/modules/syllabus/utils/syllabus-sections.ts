@@ -320,7 +320,9 @@ function getVisibleFields(
 }
 
 function isFilled(value: unknown) {
-  return typeof value === "string" && value.trim().length > 0;
+  if (typeof value !== "string") return Boolean(value);
+  const text = value.replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, " ").trim();
+  return text.length > 0;
 }
 
 function toProgress(completed: number, total: number): SectionProgress {
