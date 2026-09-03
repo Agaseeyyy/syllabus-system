@@ -8,7 +8,7 @@ const { createOpenAI } = require("@ai-sdk/openai");
 // the call into the existing retry budget instead of hanging unbounded.
 const STALL_TIMEOUT_MS = Number(process.env.AI_STALL_TIMEOUT_MS) || 90000;
 
-function withStallWatchdog(res) {
+function withStallWatchdog(res, reqTs = Date.now()) {
   const body = res?.body;
   if (!body || typeof body.getReader !== "function") return res;
   const reader = body.getReader();
@@ -34,8 +34,15 @@ function withStallWatchdog(res) {
     async start(controller) {
       arm(controller);
       try {
+        let firstByte = true;
         for (;;) {
           const { done, value } = await reader.read();
+          if (firstByte) {
+            firstByte = false;
+            // Time-to-first-byte per request: separates prefill-bound
+            // (big inputs, slow proxy start) from stream-bound (long outputs).
+            console.warn(`[llm-client] ttfb=${Date.now() - reqTs}ms`);
+          }
           if (done) {
             clearTimeout(timer);
             controller.close();
@@ -95,7 +102,8 @@ function createInjectFetch(extraBody, jsonMode) {
     } catch (_) {}
     // Watchdog every chat call (not just body-injected ones): the observed
     // stall hit a plain single-shot chunk with no extraBody/jsonMode.
-    return withStallWatchdog(await fetch(url, init));
+    const reqTs = Date.now();
+    return withStallWatchdog(await fetch(url, init), reqTs);
   };
 }
 
