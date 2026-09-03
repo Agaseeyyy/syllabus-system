@@ -199,31 +199,43 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   let mergedResult = {};
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
   const toolTexts = [];
-  let warnedNoFormulaHost = false;
+  const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((c) => c.name);
-  const doneNames = [];
-  const emitProgress = (current) => {
+  const doneSet = new Set();
+  const emitProgress = () => {
     try {
-      onProgress?.({ steps: stepNames, done: [...doneNames], current, total: chunks.length });
+      const current = stepNames.find((n) => !doneSet.has(n)) ?? null;
+      onProgress?.({ steps: stepNames, done: stepNames.filter((n) => doneSet.has(n)), current, total: chunks.length });
     } catch (_) {}
   };
-  for (const chunk of chunks) {
+  const chunkEntryByName = new Map(
+    [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((e) => [e?.name, e]),
+  );
+  const chunkNeedsToolsFor = (chunk) =>
+    Object.keys(tools ?? {}).length > 0 &&
+    chunk.keys.some((k) => /reference|resource/i.test(`${k} ${chunkEntryByName.get(k)?.label ?? ""}`));
+
+  // One chunk end-to-end: prompts → generate → quality review → strip.
+  // Reads only its tier snapshot (tierContext) plus append-only shared state
+  // (toolTexts pushes, warnState flag); merging happens in the caller so
+  // parallel tiers stay race-free. Chunk key sets are disjoint by
+  // construction, so post-hoc merges are order-independent.
+  const runChunk = async (chunk, tierContext) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     const toolCountBefore = toolTexts.length;
     const chunkUsage = [];
     if (lookupBudget) lookupBudget.count = 0;
-    emitProgress(chunk.name);
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
-    if (!formulaHostKey && !warnedNoFormulaHost) {
-      warnedNoFormulaHost = true;
+    if (!formulaHostKey && !warnState.warnedNoFormulaHost) {
+      warnState.warnedNoFormulaHost = true;
       if (hasFormulaSignalKeys(structure)) {
         console.warn("[ai.service] grade formula: no unlocked host key in scope for any chunk \u2014 skipping formula placement");
       }
     }
-    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: accumulatedContext, structure, formulaHostKey, lockedFields };
+    const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: tierContext, structure, formulaHostKey, lockedFields };
     const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
       return extraFeedback ? base + extraFeedback : base;
@@ -236,12 +248,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // keys. The shared system prompt otherwise orders "multiple subtopic
     // searches" on every chunk, and a slow provider burns minutes in the tool
     // loop (up to 15 steps) before emitting JSON — or emits chatter instead.
-    const chunkEntryByName = new Map(
-      [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((e) => [e?.name, e]),
-    );
-    const chunkNeedsTools =
-      Object.keys(tools ?? {}).length > 0 &&
-      chunk.keys.some((k) => /reference|resource/i.test(`${k} ${chunkEntryByName.get(k)?.label ?? ""}`));
+    const chunkNeedsTools = chunkNeedsToolsFor(chunk);
     const chunkSystemPrompt = getSystemPrompt({
       mock_curriculum: basePromptArgs.mock_curriculum,
       currentYear: new Date().getFullYear(),
@@ -322,14 +329,45 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
 
     // WHY: prompt-only — rubric prose (15-30w) enforced via prompt fence, not regex retry.
 
-    // Merge and accumulate
-    mergedResult = { ...mergedResult, ...result };
-    accumulatedContext = { ...accumulatedContext, ...result };
-    doneNames.push(chunk.name);
-    emitProgress(chunks[doneNames.length]?.name ?? null);
     console.warn(
       `[ai.service] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${Math.min(Math.max(chunkTokens, 4000), 16000)}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${toolTexts.length - toolCountBefore}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
     );
+    return result;
+  };
+
+  const mergeChunk = (chunk, result) => {
+    mergedResult = { ...mergedResult, ...result };
+    accumulatedContext = { ...accumulatedContext, ...result };
+    doneSet.add(chunk.name);
+    emitProgress();
+  };
+
+  // Two-tier DAG: metadata/outcomes stay sequential (later chunks cite CO
+  // numbers and course facts); learning_plan + assessment run in parallel.
+  // Both tier-2 chunks need outcomes + metadata, but not each other: weeks,
+  // midterm and care-week facts are deterministic term settings present in
+  // every chunk system prompt, and CO references come from tier 1.
+  const tier2Start = chunks.findIndex((c) => c.name === "learning_plan" || c.name === "assessment");
+  const tier1 = tier2Start === -1 ? chunks : chunks.slice(0, tier2Start);
+  const tier2 = tier2Start === -1 ? [] : chunks.slice(tier2Start);
+  emitProgress();
+  for (const chunk of tier1) {
+    mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+  }
+  if (tier2.length > 0) {
+    const tierContext = { ...accumulatedContext };
+    // Two tool-carrying chunks in one parallel tier would race the shared
+    // lookup budget — unreachable in practice (reference vars classify into
+    // tier 1, reference loops into assessment), but stay sequential if so,
+    // with live accumulation exactly like the old linear chain.
+    if (tier2.filter((c) => chunkNeedsToolsFor(c)).length > 1) {
+      for (const chunk of tier2) {
+        mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+      }
+    } else {
+      const results = await Promise.all(tier2.map((chunk) => runChunk(chunk, tierContext)));
+      tier2.forEach((chunk, i) => mergeChunk(chunk, results[i]));
+    }
   }
   return mergedResult;
 }
