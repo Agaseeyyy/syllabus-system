@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { generateSyllabusAiSuggestion } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import { startSyllabusGeneration, getSyllabusGenerationJob } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import type { GenerationProgress } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
   mergeAiSuggestion,
@@ -14,7 +15,7 @@ import {
   filterSuggestionToAiCopilotEligibleSections,
   pickEditableSuggestionKeys,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
-import type { ReplaceContentConfirm } from "@/modules/syllabus/types/ai";
+import type { ReplaceContentConfirm, SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SyllabusContents,
@@ -45,6 +46,7 @@ export function useDraftSyllabusAi({
   );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
@@ -111,7 +113,8 @@ export function useDraftSyllabusAi({
         ? Object.fromEntries(Object.entries(rawContents).filter(([k]) => !scoped.includes(k)))
         : undefined;
     setIsGenerating(true);
-    const result = await generateSyllabusAiSuggestion({
+    setGenerationProgress(null);
+    const started = await startSyllabusGeneration({
       syllabusId: syllabi.id,
       mode,
       includeKeys: mode === "segment" ? scoped : undefined,
@@ -120,12 +123,35 @@ export function useDraftSyllabusAi({
       instruction: fullDraftInstruction.trim() || undefined,
       withBookLookup: true,
     });
-    setIsGenerating(false);
-    if (!result.ok) {
-      toast.error(result.error);
+    if (!started.ok) {
+      setIsGenerating(false);
+      toast.error(started.error);
       return false;
     }
-    const picked = pickEditableSuggestionKeys(result.data.suggestion, editableSectionIds);
+    // Poll client-side so chunk progress streams into the UI. 12 min cap:
+    // full mode runs 4 sequential LLM chunks on a slow provider.
+    const deadline = Date.now() + 1000 * 60 * 12;
+    let data: SyllabusAiSuggestion | null = null;
+    let failed: string | null = null;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const polled = await getSyllabusGenerationJob(started.jobId);
+      if (!polled.ok) {
+        failed = polled.error;
+        break;
+      }
+      if (polled.status === "done") {
+        data = polled.result;
+        break;
+      }
+      if (polled.progress) setGenerationProgress(polled.progress);
+    }
+    setIsGenerating(false);
+    if (!data) {
+      toast.error(failed ?? "Generation is taking too long. Please try again.");
+      return false;
+    }
+    const picked = pickEditableSuggestionKeys(data.suggestion, editableSectionIds);
     const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
     const count = Object.keys(aiScoped).length;
     if (count === 0) {
@@ -133,8 +159,8 @@ export function useDraftSyllabusAi({
       return false;
     }
     // If the response includes books, store them for the suggested-books panel
-    if (Array.isArray(result.data.books)) {
-      setSuggestedBooks(result.data.books);
+    if (Array.isArray(data.books)) {
+      setSuggestedBooks(data.books);
     }
     setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
     return true;
@@ -228,6 +254,7 @@ export function useDraftSyllabusAi({
     pendingSectionCount: Object.keys(pendingAiByKey).length,
     pendingSuggestionSectionIds,
     isGenerating,
+    generationProgress,
     fullDraftInstruction,
     setFullDraftInstruction,
     selectedSectionIds,

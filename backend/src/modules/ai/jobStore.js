@@ -28,6 +28,9 @@ function createJob(params) {
     error: null,
     retryable: false,
     resetAt: null,
+    // Chunk-level progress for full-mode runs, e.g.
+    // { steps: ["metadata","outcomes",...], done: ["metadata"], current: "outcomes", total: 4 }
+    progress: null,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -77,6 +80,7 @@ function publicView(job) {
     id: job.id,
     status: job.status,
     result: job.status === "done" ? job.result : undefined,
+    progress: job.progress ?? undefined,
     error: job.status === "failed" ? job.error : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,

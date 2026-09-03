@@ -183,7 +183,7 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   throw lastErr;
 }
 
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress }) {
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
   const fallbackKeys = [
@@ -200,12 +200,20 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
   const toolTexts = [];
   let warnedNoFormulaHost = false;
+  const stepNames = chunks.map((c) => c.name);
+  const doneNames = [];
+  const emitProgress = (current) => {
+    try {
+      onProgress?.({ steps: stepNames, done: [...doneNames], current, total: chunks.length });
+    } catch (_) {}
+  };
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     const toolCountBefore = toolTexts.length;
     const chunkUsage = [];
     if (lookupBudget) lookupBudget.count = 0;
+    emitProgress(chunk.name);
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
@@ -317,6 +325,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // Merge and accumulate
     mergedResult = { ...mergedResult, ...result };
     accumulatedContext = { ...accumulatedContext, ...result };
+    doneNames.push(chunk.name);
+    emitProgress(chunks[doneNames.length]?.name ?? null);
     console.warn(
       `[ai.service] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${Math.min(Math.max(chunkTokens, 4000), 16000)}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${toolTexts.length - toolCountBefore}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
     );
@@ -453,6 +463,7 @@ async function runSyllabusSuggestion({
   oldSyllabusContents = null,
   revisionSourceId = null,
   withBookLookup = false,
+  onProgress = null,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -719,6 +730,7 @@ async function runSyllabusSuggestion({
       lookupBudget,
       contextSections,
       lockedFields: resolvedLockedFields,
+      onProgress,
     });
     const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
     // WHY: weight observability only — prompt states weights must sum to 100%; no regex retry.
@@ -730,6 +742,9 @@ async function runSyllabusSuggestion({
   }
   const toolTexts = [];
   lookupBudget.count = 0;
+  try {
+    onProgress?.({ steps: ["section"], done: [], current: "section", total: 1 });
+  } catch (_) {}
   let result = await aiQueue.enqueue({
     fn: () =>
       withRetry(() =>
@@ -783,6 +798,10 @@ async function runSyllabusSuggestion({
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
   }
   stripAllEmptyRows(result, loops);
+
+  try {
+    onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });
+  } catch (_) {}
 
   return {
     mode,

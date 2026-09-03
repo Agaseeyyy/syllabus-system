@@ -5,7 +5,10 @@ const jobStore = require("./jobStore");
 function runJob(job) {
   jobStore.updateJob(job.id, { status: "running" });
   aiService
-    .generateSyllabusSuggestion(job.params)
+    .generateSyllabusSuggestion({
+      ...job.params,
+      onProgress: (progress) => jobStore.updateJob(job.id, { progress }),
+    })
     .then((result) => {
       // result is a parsed object (from parseAndValidate → JSON.parse), not a
       // pre-stringified JSON string. Storing the object lets res.json handle

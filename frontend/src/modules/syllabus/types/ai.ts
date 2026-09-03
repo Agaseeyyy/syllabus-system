@@ -17,6 +17,7 @@ export type AICopilotPanelProps = {
   fullDraftInstruction: string;
   onFullDraftInstructionChange: (value: string) => void;
   isGeneratingFull: boolean;
+  generationProgress?: GenerationProgress | null;
   scopeOptions?: { id: string; label: string; value: string }[];
   selectedSectionIds: string[];
   onSelectedSectionIdsChange: (ids: string[]) => void;
@@ -36,6 +37,13 @@ export type AICopilotPanelProps = {
     book: BookSearchResult,
     style?: import("@/modules/syllabus/utils/book-references").CitationStyle,
   ) => void;
+};
+
+export type GenerationProgress = {
+  steps: string[];
+  done: string[];
+  current: string | null;
+  total: number;
 };
 
 export type SyllabusAiSuggestion = {

@@ -18,6 +18,38 @@ import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
+// Backend chunk names → human labels. Unknown names fall back to prettified raw.
+const CHUNK_LABELS: Record<string, string> = {
+  metadata: "Course metadata",
+  outcomes: "Course outcomes",
+  learning_plan: "Learning plan",
+  assessment: "Assessment & grading",
+  section: "Selected sections",
+};
+
+function prettifyChunk(name: string): string {
+  return CHUNK_LABELS[name] ?? name.replace(/_/g, " ");
+}
+
+const FALLBACK_STEPS = [
+  {
+    label: "Analyzing course scope & POs",
+    description: "Aligning learning objectives with selected program outcomes",
+  },
+  {
+    label: "Scanning reference materials",
+    description: "Matching course topics with textbooks & library catalogs",
+  },
+  {
+    label: "Synthesizing draft sections",
+    description: "Formulating learning plan, outcomes, and assessment rubrics",
+  },
+  {
+    label: "Preparing review cards",
+    description: "Finalizing suggestions for your side-by-side inspection",
+  },
+];
+
 const FULL_DRAFT_PROMPTS = [
   "Emphasize OBE alignment throughout",
   "Use formal academic tone",
@@ -31,6 +63,7 @@ export function AICopilotPanel({
   fullDraftInstruction,
   onFullDraftInstructionChange,
   isGeneratingFull,
+  generationProgress = null,
   scopeOptions = [],
   selectedSectionIds,
   onSelectedSectionIdsChange,
@@ -54,6 +87,15 @@ export function AICopilotPanel({
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
   const showReadyBanner = pendingSectionCount > 0 && !dismissedBanner;
+  // Real backend progress when available (controlled mode); otherwise fall
+  // back to the generic timed steps. State-based only — never fake percent.
+  const liveSteps =
+    generationProgress && generationProgress.steps.length > 0
+      ? generationProgress.steps.map((name) => ({ label: prettifyChunk(name) }))
+      : null;
+  const liveActiveStep = generationProgress
+    ? Math.min(generationProgress.done.length, (liveSteps?.length ?? 1) - 1)
+    : undefined;
 
   function handleQuickPrompt(prompt: string) {
     const next = fullDraftInstruction
@@ -192,24 +234,8 @@ export function AICopilotPanel({
                       : "Generating Full Syllabus Draft"
                   }
                   subtitle="SAM is drafting OBE-aligned content using course curriculum and program outcomes"
-                  steps={[
-                    {
-                      label: "Analyzing course scope & POs",
-                      description: "Aligning learning objectives with selected program outcomes",
-                    },
-                    {
-                      label: "Scanning reference materials",
-                      description: "Matching course topics with textbooks & library catalogs",
-                    },
-                    {
-                      label: "Synthesizing draft sections",
-                      description: "Formulating learning plan, outcomes, and assessment rubrics",
-                    },
-                    {
-                      label: "Preparing review cards",
-                      description: "Finalizing suggestions for your side-by-side inspection",
-                    },
-                  ]}
+                  steps={liveSteps ?? FALLBACK_STEPS}
+                  activeStep={liveActiveStep}
                   stepIntervals={[3000, 6000, 9000, 12000]}
                 />
               ) : null}

@@ -157,6 +157,7 @@ export function DraftSyllabusLayout({
     fullDraftInstruction: ai.fullDraftInstruction,
     onFullDraftInstructionChange: ai.setFullDraftInstruction,
     isGeneratingFull: ai.isGenerating,
+    generationProgress: ai.generationProgress,
     scopeOptions: sections
       .filter(isAiCopilotEligibleSection)
       .map((section) => ({
