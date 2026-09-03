@@ -1,5 +1,11 @@
 const { prisma } = require("../../shared/lib/db");
-const { runBookSync } = require("../book-sync/bookSync.service");
+const {
+  runBookSync,
+  backfillDescriptions,
+  rechunkBooksWithShortContent,
+  backfillEmbeddings,
+  ingestContentForBooks,
+} = require("../book-sync/bookSync.service");
 const { SOURCE_TYPES } = require("../book-sync/utils/constants");
 const { getSyncConfig, updateSyncConfig } = require("../book-sync/sync-config.service");
 const { recordAudit } = require("./audit.service");
@@ -106,11 +112,39 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
   };
 }
 
+// Backfill-only phases (no external fetching). Batch sizes mirror runBookSync.
+const BACKFILL_PHASES = ["descriptions", "rechunk", "embeddings", "content"];
+
+async function runBackfillPhases(phases, allowedTags, onPhase) {
+  const results = {};
+  if (phases.includes("descriptions")) {
+    if (onPhase) await onPhase("descriptions");
+    results.descriptions = await backfillDescriptions({ batchSize: 50, allowedTags });
+  }
+  if (phases.includes("rechunk")) {
+    if (onPhase) await onPhase("rechunk");
+    results.rechunk = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags });
+  }
+  if (phases.includes("embeddings")) {
+    if (onPhase) await onPhase("embeddings");
+    results.embeddings = await backfillEmbeddings({ batchSize: 50, allowedTags });
+  }
+  if (phases.includes("content")) {
+    if (onPhase) await onPhase("content-ingestion");
+    results.content = await ingestContentForBooks({ batchSize: 10, allowedTags });
+  }
+  if (onPhase) await onPhase(null);
+  return results;
+}
+
 /**
  * Fire-and-forget sync trigger. Returns immediately; monitor via job rows.
- * @param {{sourceTypes?: string[], skipEnrichment?: boolean}} opts
+ * Pass `phases` (subset of BACKFILL_PHASES) for a backfill-only run with no
+ * external fetching — enrichment runs against stored books scoped to the
+ * selected source tags.
+ * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[]}} opts
  */
-async function triggerSync({ sourceTypes, skipEnrichment = false }, actor) {
+async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, actor) {
   if (manualRunInFlight) {
     return { started: false, reason: "A manual sync is already running" };
   }
@@ -118,6 +152,42 @@ async function triggerSync({ sourceTypes, skipEnrichment = false }, actor) {
   const validSources = Object.values(SOURCE_TYPES);
   let selected = sourceTypes?.filter((s) => validSources.includes(s));
   if (!selected || selected.length === 0) selected = [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN];
+
+  const wanted = Array.isArray(phases)
+    ? [...new Set(phases)].filter((p) => BACKFILL_PHASES.includes(p))
+    : [];
+
+  const onPhase = (phase) => {
+    manualRunPhase = phase;
+    if (phase) console.log(`[admin] enrichment phase: ${phase}`);
+  };
+  const settle = (label) => ({
+    ok: () => console.log(`[admin] manual book ${label} completed`),
+    fail: (err) => console.error(`[admin] manual book ${label} failed:`, err?.message),
+  });
+
+  if (wanted.length > 0) {
+    manualRunInFlight = true;
+    recordAudit({
+      actorId: actor.id,
+      action: "BOOK_SYNC_BACKFILL_TRIGGERED",
+      entityType: "book_sync",
+      metadata: { phases: wanted, sourceTypes: selected },
+    });
+
+    manualRunPhase = "backfill";
+    // Detached — the HTTP request returns right away.
+    const done = settle(`backfill (${wanted.join(", ")})`);
+    runBackfillPhases(wanted, selected, onPhase)
+      .then(done.ok)
+      .catch(done.fail)
+      .finally(() => {
+        manualRunInFlight = false;
+        manualRunPhase = null;
+      });
+
+    return { started: true, backfill: true, phases: wanted, sourceTypes: selected };
+  }
 
   manualRunInFlight = true;
   recordAudit({
@@ -129,9 +199,10 @@ async function triggerSync({ sourceTypes, skipEnrichment = false }, actor) {
 
   manualRunPhase = "sync";
   // Detached — the HTTP request returns right away.
-  runBookSync({ sourceTypes: selected, skipEnrichment, onPhase: (phase) => { manualRunPhase = phase; if (phase) console.log(`[admin] enrichment phase: ${phase}`); } })
-    .then(() => console.log("[admin] manual book sync completed"))
-    .catch((err) => console.error("[admin] manual book sync failed:", err?.message))
+  const done = settle("sync");
+  runBookSync({ sourceTypes: selected, skipEnrichment, onPhase })
+    .then(done.ok)
+    .catch(done.fail)
     .finally(() => {
       manualRunInFlight = false;
       manualRunPhase = null;
@@ -140,4 +211,4 @@ async function triggerSync({ sourceTypes, skipEnrichment = false }, actor) {
   return { started: true, sourceTypes: selected, skipEnrichment };
 }
 
-module.exports = { getOverview, listJobs, triggerSync, getSchedule, updateSchedule, isRunning };
+module.exports = { getOverview, listJobs, triggerSync, getSchedule, updateSchedule, isRunning, BACKFILL_PHASES, runBackfillPhases };

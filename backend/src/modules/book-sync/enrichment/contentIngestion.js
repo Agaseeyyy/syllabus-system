@@ -3,6 +3,7 @@ const { ingestBookContent } = require("../../book-lookup/infrastructure/rag");
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {
   let totalIngested = 0;
+  let idleRounds = 0;
 
   while (true) {
     const books = await prisma.book.findMany({
@@ -12,12 +13,23 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
           { description: { not: null } },
           { sourceUrls: { not: [] } },
         ],
+        ...(allowedTags?.length
+          ? {
+              AND: [
+                {
+                  OR: allowedTags.map((t) => ({
+                    sourceTags: { array_contains: t },
+                  })),
+                },
+              ],
+            }
+          : {}),
       },
+      orderBy: { id: "asc" },
       take: batchSize,
     });
 
     if (books.length === 0) break;
-    if (allowedTags) { const tf = books.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))); if (tf.length===0) { console.log(`[bookSync] No ${allowedTags.join(",")} books for content ingestion`); break; } books.length=0; books.push(...tf); }
 
     let ingested = 0;
     let idx = 0;
@@ -43,6 +55,17 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
 
     const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
     await Promise.all(workers);
+    if (ingested === 0) {
+      idleRounds += 1;
+      if (idleRounds >= 3) {
+        console.warn(
+          `[bookSync] Content ingestion made no progress for ${idleRounds} rounds, stopping (${books.length} books remain without chunks)`,
+        );
+        break;
+      }
+    } else {
+      idleRounds = 0;
+    }
     totalIngested += ingested;
   }
 
@@ -51,22 +74,35 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
 
 async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 100, allowedTags = null } = {}) {
   let totalRechunked = 0;
+  // Default scope preserves the legacy CSPC-only behavior; callers may widen it.
+  const tagScope = allowedTags?.length ? allowedTags : ["CSPC_LIBRARY"];
+  let skip = 0;
 
   while (true) {
     const books = await prisma.book.findMany({
       where: {
-        sourceTags: { equals: ["CSPC_LIBRARY"] },
+        OR: tagScope.map((t) => ({
+          sourceTags: { array_contains: t },
+        })),
       },
       include: { chunks: { select: { id: true, tokenCount: true } } },
+      orderBy: { id: "asc" },
       take: batchSize,
+      skip,
     });
+
+    if (books.length === 0) break;
 
     const toRechunk = books.filter((b) => {
       const totalTokens = b.chunks.reduce((a, c) => a + c.tokenCount, 0);
       return totalTokens < minChunkTokens;
     });
 
-    if (toRechunk.length === 0) break;
+    if (toRechunk.length === 0) {
+      if (books.length < batchSize) break;
+      skip += books.length;
+      continue;
+    }
 
     let rechunked = 0;
     for (const book of toRechunk) {
@@ -82,6 +118,7 @@ async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 1
       }
     }
     totalRechunked += rechunked;
+    skip += books.length;
   }
 
   return { booksRechunked: totalRechunked };

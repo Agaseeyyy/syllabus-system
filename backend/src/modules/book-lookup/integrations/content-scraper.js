@@ -1,12 +1,11 @@
 const pdfParse = require("pdf-parse");
 const TurndownService = require("turndown");
-const { fetchWithBrowser } = require("./browser-scraper");
 const {
   FETCH_TIMEOUT_MS,
   MAX_PDF_SIZE_MB,
   MAX_PAGES,
   MAX_HTML_SIZE_MB,
-  BOT_CHALLENGE_MIN_SIZE,
+  WALLED_HOSTS,
 } = require("../utils/constants");
 
 const turndown = new TurndownService({
@@ -19,8 +18,19 @@ turndown.remove(["script", "style", "nav", "footer", "header", "aside", "iframe"
 function isBotChallenge(html, title) {
   if (title && /client challenge|just a moment|performing security/i.test(title)) return true;
   if (/client challenge|just a moment|checking your browser|enable javascript|cf-browser-verification|performing security verification/i.test(html)) return true;
-  if (html.length < BOT_CHALLENGE_MIN_SIZE && /challenge|captcha|bot|cookie/i.test(html)) return true;
   return false;
+}
+
+// NOTE: no generic "small page mentions cookies/bots" branch on purpose:
+// every real wall trips the strong markers above, while that branch
+// false-positives on small legitimate pages (cookie banners, "robotics").
+function isWalledHost(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return WALLED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
 }
 
 async function fetchWithTimeout(url, { timeout = FETCH_TIMEOUT_MS, headers = {} } = {}) {
@@ -96,6 +106,11 @@ async function extractTextFromUrl(url) {
     return null;
   }
 
+  if (isWalledHost(url)) {
+    console.log(`[contentExtractor] Skipping walled host: ${url}`);
+    return null;
+  }
+
   try {
     const response = await fetchWithTimeout(url);
     const contentType = response.headers.get("content-type") || "";
@@ -108,8 +123,8 @@ async function extractTextFromUrl(url) {
       }
 
       if (isBotChallenge(html, "")) {
-        console.log(`[contentExtractor] Bot challenge detected, retrying with browser: ${url}`);
-        return await extractViaBrowser(url);
+        console.log(`[contentExtractor] Bot challenge detected, skipping: ${url}`);
+        return null;
       }
 
       return await extractTextFromHtml(html, url);
@@ -127,33 +142,7 @@ async function extractTextFromUrl(url) {
     console.warn(`[contentExtractor] Unsupported content-type: ${contentType} for ${url}`);
     return null;
   } catch (err) {
-    if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|aborted/i.test(err.message)) {
-      console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message} (skipping browser fallback)`);
-      return null;
-    }
-    console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message}, trying browser...`);
-    return await extractViaBrowser(url);
-  }
-}
-
-async function extractViaBrowser(url) {
-  try {
-    const { html, title } = await fetchWithBrowser(url);
-
-    if (isBotChallenge(html, title)) {
-      console.warn(`[contentExtractor] Browser also got bot challenge for ${url}`);
-      return null;
-    }
-
-    if (html.length > MAX_HTML_SIZE_MB * 1024 * 1024) {
-      console.warn(`[contentExtractor] Browser HTML too large: ${url}`);
-      return null;
-    }
-
-    const extracted = await extractTextFromHtml(html, url);
-    return { ...extracted, rawHtml: html };
-  } catch (err) {
-    console.warn(`[contentExtractor] Browser extraction failed for ${url}: ${err.message}`);
+    console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message}`);
     return null;
   }
 }
@@ -222,6 +211,7 @@ module.exports = {
   extractTextFromHtml,
   extractTextFromUrl,
   extractDescriptionFromHtml,
-  extractViaBrowser,
+  isBotChallenge,
+  isWalledHost,
   fetchWithTimeout,
 };

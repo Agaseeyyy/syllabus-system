@@ -7,7 +7,6 @@ const { syncBooksFromOpenAlex } = require("./sources/openalex.sync");
 const { syncBooksFromOapen } = require("./sources/oapen.sync");
 const { syncBooksFromKoha } = require("./sources/koha.sync");
 const { backfillDescriptions } = require("./enrichment/descriptionBackfill");
-const { enrichBooksWithSearch } = require("./enrichment/searchEnrichment");
 const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/contentIngestion");
 const { backfillEmbeddings } = require("./embeddings/embeddingBackfill");
 
@@ -84,8 +83,6 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   const enrichFilter = sourceTypes;
   if (onPhase) await onPhase("descriptions");
   const descResult = await backfillDescriptions({ batchSize: 50 });
-  if (onPhase) await onPhase("search-enrichment");
-  const searchResult = await enrichBooksWithSearch({ batchSize: 20, allowedTags: enrichFilter });
   if (onPhase) await onPhase("rechunk");
   const rechunkResult = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags: enrichFilter });
   if (onPhase) await onPhase("embeddings");
@@ -94,7 +91,7 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   const contentResult = await ingestContentForBooks({ batchSize: 10, allowedTags: enrichFilter });
   if (onPhase) await onPhase(null);
 
-  return { syncResults: results, descResult, searchResult, rechunkResult, embeddingResult, contentResult };
+  return { syncResults: results, descResult, rechunkResult, embeddingResult, contentResult };
 }
 
 module.exports = {
@@ -103,6 +100,5 @@ module.exports = {
   backfillDescriptions,
   purgeStaleBooks,
   ingestContentForBooks,
-  enrichBooksWithSearch,
   rechunkBooksWithShortContent,
 };

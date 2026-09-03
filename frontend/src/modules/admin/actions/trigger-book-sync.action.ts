@@ -7,6 +7,8 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 export type TriggerBookSyncInput = {
   sourceTypes?: string[];
   skipEnrichment?: boolean;
+  /** Backfill-only run: enrichment phases against stored books, no external fetching. */
+  phases?: string[];
 };
 
 export type TriggerBookSyncResult =

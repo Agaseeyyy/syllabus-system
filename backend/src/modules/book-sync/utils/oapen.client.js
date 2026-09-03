@@ -87,19 +87,30 @@ function mapOapenMetadata(meta, bitstreams = []) {
   const year = meta["dc.date.issued"];
   const publishYear = year ? parseInt(String(year).substring(0, 4), 10) : null;
 
+  // Bitstream objects carry `uuid` (not `id`) and `mimeType`
+  // ("application/pdf"); `format` is a display string like "Adobe PDF".
+  const bitList = Array.isArray(bitstreams) ? bitstreams : [];
+  const pdfBitstream =
+    bitList.find(
+      (b) =>
+        b.bundleName === "ORIGINAL" &&
+        (b.mimeType === "application/pdf" || b.name?.endsWith(".pdf")),
+    ) ||
+    bitList.find(
+      (b) => b.mimeType === "application/pdf" || b.name?.endsWith(".pdf"),
+    );
   let pdfUrl = null;
-  const pdfBitstream = bitstreams.find(
-    (b) => b.format === "application/pdf" || b.name?.endsWith(".pdf"),
-  );
-  if (pdfBitstream?.id) {
-    pdfUrl = `https://library.oapen.org/rest/bitstreams/${pdfBitstream.id}/retrieve`;
+  const bitId = pdfBitstream?.uuid || pdfBitstream?.id || null;
+  if (pdfBitstream && bitId) {
+    pdfUrl = pdfBitstream.retrieveLink
+      ? `https://library.oapen.org${pdfBitstream.retrieveLink}`
+      : `https://library.oapen.org/rest/bitstreams/${bitId}/retrieve`;
   }
 
-  const handle = meta["dc.identifier.uri"]?.replace("https://hdl.handle.net/", "") ||
-    meta["dc.identifier.uri"]?.replace("http://hdl.handle.net/", "");
-  if (!pdfUrl && handle) {
-    pdfUrl = `https://library.oapen.org/bitstream/${handle}/1/filename.pdf`;
-  }
+  const landingUri =
+    typeof meta["dc.identifier.uri"] === "string"
+      ? meta["dc.identifier.uri"]
+      : null;
 
   return {
     title,
@@ -113,7 +124,9 @@ function mapOapenMetadata(meta, bitstreams = []) {
     coverUrl: null,
     openLibraryKey: null,
     authors,
-    sourceUrls: pdfUrl ? [pdfUrl] : [],
+    sourceUrls: [pdfUrl, landingUri].filter(
+      (u, i, arr) => typeof u === "string" && u.length > 0 && arr.indexOf(u) === i,
+    ),
     rawData: {
       oapenId: meta["dc.identifier.uri"],
       subject: meta["dc.subject.classification"] || meta["dc.subject.other"],

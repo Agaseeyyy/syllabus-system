@@ -62,6 +62,13 @@ const SOURCE_LABELS: Record<string, string> = {
   CSPC_LIBRARY: "CSPC Library (Koha)",
 };
 
+const BACKFILL_PHASES = [
+  { value: "descriptions", label: "Descriptions" },
+  { value: "rechunk", label: "Rechunk short content" },
+  { value: "embeddings", label: "Book embeddings" },
+  { value: "content", label: "Content chunks" },
+];
+
 const WEEKDAYS = [
   { value: "1", label: "Monday" },
   { value: "2", label: "Tuesday" },
@@ -201,6 +208,10 @@ export function BookSyncMonitor({
   const [snapshot, setSnapshot] = useState<SyncMonitorSnapshot | null>(initialSnapshot);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [isTriggering, setIsTriggering] = useState(false);
+  const [selectedPhases, setSelectedPhases] = useState<string[]>(
+    BACKFILL_PHASES.map((p) => p.value)
+  );
+  const [isBackfilling, setIsBackfilling] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const _initial = parseCron(initialSnapshot?.overview.schedule.cronExpression ?? "0 3 * * *");
   const [frequency, setFrequency] = useState<ScheduleFrequency>(_initial.frequency);
@@ -289,6 +300,12 @@ export function BookSyncMonitor({
     );
   }
 
+  function togglePhase(phase: string) {
+    setSelectedPhases((prev) =>
+      prev.includes(phase) ? prev.filter((p) => p !== phase) : [...prev, phase]
+    );
+  }
+
   async function handleSaveSchedule() {
     setIsSavingSchedule(true);
     try {
@@ -326,6 +343,24 @@ export function BookSyncMonitor({
       }
     } finally {
       setIsTriggering(false);
+    }
+  }
+
+  async function handleBackfill() {
+    setIsBackfilling(true);
+    try {
+      const result = await triggerBookSync({
+        sourceTypes: selectedSources,
+        phases: selectedPhases,
+      });
+      if (result.ok) {
+        toast.success("Backfill started. Monitoring progress...");
+        await refresh();
+      } else {
+        toast.error(result.error);
+      }
+    } finally {
+      setIsBackfilling(false);
     }
   }
 
@@ -597,6 +632,31 @@ export function BookSyncMonitor({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            <div className="flex flex-col gap-2 border-t pt-3">
+              <span className="text-sm font-medium">Backfill only</span>
+              <p className="text-xs text-muted-foreground">
+                Re-run enrichment on stored books without fetching. Uses the source selection above.
+              </p>
+              {BACKFILL_PHASES.map((phase) => (
+                <label key={phase.value} htmlFor={`backfill-phase-${phase.value}`} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    id={`backfill-phase-${phase.value}`}
+                    checked={selectedPhases.includes(phase.value)}
+                    onCheckedChange={() => togglePhase(phase.value)}
+                    disabled={isRunning}
+                  />
+                  {phase.label}
+                </label>
+              ))}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleBackfill()}
+                disabled={isRunning || isBackfilling || selectedPhases.length === 0}
+              >
+                {isRunning ? "Sync in progress..." : isBackfilling ? "Starting..." : "Start backfill"}
+              </Button>
+            </div>
           </div>
         </DashboardCard>
       </div>

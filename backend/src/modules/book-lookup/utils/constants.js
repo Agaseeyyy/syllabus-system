@@ -23,6 +23,20 @@ const CHUNK_SEPARATOR = " ";
 
 const LEADING_ARTICLE_RE = /^(the|a|an)\s+/i;
 
+// Hosts behind unsolvable bot walls (Cloudflare/Akamai managed challenges).
+// Verified 2026-09-03: direct fetch 403s and headless browsers stall here,
+// so content extraction skips them instead of burning 30-60s per URL.
+const WALLED_HOSTS = [
+  "dl.acm.org",
+  "onlinelibrary.wiley.com",
+  "ieeexplore.ieee.org",
+  "jstor.org",
+];
+
+// Stored descriptions at/above this length chunk directly without fetching
+// source URLs first (avoids slow, usually-walled publisher fetches).
+const DESCRIPTION_FIRST_MIN_CHARS = 500;
+
 module.exports = {
   BOOK_LOOKUP_ROUTE,
   LOOKUP_BOOK_TOOL_NAME,
@@ -43,4 +57,6 @@ module.exports = {
   CHUNK_OVERLAP,
   CHUNK_SEPARATOR,
   LEADING_ARTICLE_RE,
+  WALLED_HOSTS,
+  DESCRIPTION_FIRST_MIN_CHARS,
 };

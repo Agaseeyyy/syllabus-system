@@ -10,7 +10,6 @@ const curriculumRoutes = require("../modules/courses/curriculum.routes");
 const aiRoutes = require("../modules/ai/ai.routes");
 const usersRoutes = require("../modules/users/users.routes");
 const bookLookupRoutes = require("../modules/book-lookup/bookLookup.routes");
-const bookSyncRoutes = require("../modules/book-sync/bookSync.routes");
 const settingsRoutes = require("../modules/settings/settings.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
 
@@ -37,7 +36,6 @@ apiRouter.use("/courses", coursesRoutes);
 apiRouter.use("/curriculums", curriculumRoutes);
 apiRouter.use("/ai", aiRoutes);
 apiRouter.use("/book-lookup", bookLookupRoutes);
-apiRouter.use("/book-sync", bookSyncRoutes);
 apiRouter.use("/users", usersRoutes);
 apiRouter.use("/settings", settingsRoutes);
 apiRouter.use("/admin", adminRoutes);

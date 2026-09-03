@@ -1,9 +1,9 @@
 const { prisma } = require("../../../shared/lib/db");
 const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { embedTexts } = require("./embedding.model");
-const { fetchWithTimeout, extractTextFromHtml } = require("../integrations/content-scraper");
+const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("../integrations/content-scraper");
 const { chunkText } = require("../utils/text-chunker");
-const { DEFAULT_EMBEDDING_MODEL } = require("../utils/constants");
+const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS } = require("../utils/constants");
 const crypto = require("crypto");
 
 async function extractTextFast(url) {
@@ -16,6 +16,8 @@ async function extractTextFast(url) {
     if (contentType.includes("text/html") || contentType.includes("text/plain")) {
       const html = await response.text();
       if (html.length > 10 * 1024 * 1024) return null;
+      // Never ingest challenge pages (e.g. 200-with-challenge like JSTOR).
+      if (isBotChallenge(html, "")) return null;
       return await extractTextFromHtml(html, url);
     }
 
@@ -34,6 +36,14 @@ async function extractTextFast(url) {
 async function ingestBookContent(bookId, sourceUrls = [], description = null) {
   await prisma.bookChunk.deleteMany({ where: { bookId } });
 
+  const descText = typeof description === "string" ? description.trim() : "";
+
+  // Description-first: substantial stored abstracts (OpenAlex/OAPEN) chunk
+  // directly, skipping slow and usually-walled publisher fetches.
+  if (descText.length >= DESCRIPTION_FIRST_MIN_CHARS) {
+    return ingestText(bookId, sourceUrls, `${descText}\n\n`);
+  }
+
   let allText = "";
 
   for (const url of sourceUrls || []) {
@@ -43,9 +53,14 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null) {
     }
   }
 
-  if (allText.trim().length === 0 && description) {
-    allText = description + "\n\n";
+  if (allText.trim().length === 0 && descText) {
+    allText = `${descText}\n\n`;
   }
+
+  return ingestText(bookId, sourceUrls, allText);
+}
+
+async function ingestText(bookId, sourceUrls, allText) {
 
   if (allText.trim().length === 0) return { chunksCreated: 0 };
 

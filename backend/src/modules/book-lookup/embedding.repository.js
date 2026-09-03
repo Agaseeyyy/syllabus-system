@@ -7,8 +7,15 @@ function vectorToString(vec) {
 }
 
 
-async function findBooksMissingEmbeddings(limit = 100) {
+async function findBooksMissingEmbeddings(limit = 100, allowedTags = null) {
   const safeLimit = Math.max(1, Math.min(limit, 1000));
+  const tagFilter =
+    Array.isArray(allowedTags) && allowedTags.length > 0
+      ? Prisma.sql`AND (${Prisma.join(
+          allowedTags.map((t) => Prisma.sql`b."sourceTags"::jsonb ? ${t}`),
+          " OR ",
+        )})`
+      : Prisma.empty;
 
   const rows = await prisma.$queryRaw(
     Prisma.sql`
@@ -18,9 +25,11 @@ async function findBooksMissingEmbeddings(limit = 100) {
         b.subtitle,
         b.description,
         b.publisher,
-        b.isbn13
+        b.isbn13,
+        b."sourceTags"
       FROM book b
       WHERE b.embedding IS NULL
+      ${tagFilter}
       LIMIT ${safeLimit}
     `
   );

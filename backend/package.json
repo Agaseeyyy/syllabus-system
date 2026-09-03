@@ -19,8 +19,6 @@
     "ai": "^7.0.31",
     "better-auth": "^1.6.9",
     "better-sqlite3": "^12.9.0",
-    "cheerio": "^1.2.0",
-    "cloakbrowser": "^0.4.10",
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.6",
     "debug": "~2.6.9",

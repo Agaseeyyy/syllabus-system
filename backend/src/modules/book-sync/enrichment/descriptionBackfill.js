@@ -1,23 +1,28 @@
 const { prisma } = require("../../../shared/lib/db");
-const { fetchWithTimeout, extractDescriptionFromHtml, extractViaBrowser } = require("../../book-lookup/integrations/content-scraper");
+const { fetchWithTimeout, extractDescriptionFromHtml } = require("../../book-lookup/integrations/content-scraper");
 
 async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTags = null } = {}) {
   let totalUpdated = 0;
+  let idleRounds = 0;
 
   while (true) {
     const books = await prisma.book.findMany({
       where: {
         description: null,
         sourceUrls: { not: [] },
+        ...(allowedTags?.length
+          ? {
+              OR: allowedTags.map((t) => ({
+                sourceTags: { array_contains: t },
+              })),
+            }
+          : {}),
       },
+      orderBy: { id: "asc" },
       take: batchSize,
     });
 
     if (books.length === 0) break;
-    const filteredByTags = allowedTags ? books.filter(b => (b.sourceTags||[]).some(t => allowedTags.includes(t))) : books;
-    if (filteredByTags.length === 0) { if (allowedTags) console.log(`[bookSync] No ${allowedTags.join(",")} books need description backfill`); break; }
-    // Use filtered list for processing (reassign via slicing)
-    books.length = 0; books.push(...filteredByTags);
 
     let updated = 0;
     let idx = 0;
@@ -46,11 +51,6 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTa
               html = null;
             }
 
-            if (!html) {
-              const result = await extractViaBrowser(url).catch(() => null);
-              html = result?.rawHtml;
-            }
-
             if (html) {
               const desc = extractDescriptionFromHtml(html);
               if (desc && desc.length > 50) {
@@ -70,6 +70,17 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTa
 
     const workers = Array.from({ length: Math.min(concurrency, books.length) }, () => processNext());
     await Promise.all(workers);
+    if (updated === 0) {
+      idleRounds += 1;
+      if (idleRounds >= 3) {
+        console.warn(
+          `[bookSync] Description backfill made no progress for ${idleRounds} rounds, stopping`,
+        );
+        break;
+      }
+    } else {
+      idleRounds = 0;
+    }
     totalUpdated += updated;
   }
 

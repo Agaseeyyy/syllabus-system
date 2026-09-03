@@ -299,7 +299,6 @@ Standalone Enrichment Steps:
     console.log("   (skipped)");
   } else {
     console.log(`   descriptions=${result.descResult?.created ?? "?"} updated=${result.descResult?.updated ?? "?"}`);
-    console.log(`   searchEnrich=${result.searchResult?.updated ?? "?"}`);
     console.log(`   rechunk=${result.rechunkResult?.updated ?? "?"}`);
     console.log(`   embeddings=${result.embeddingResult?.created ?? "?"} updated=${result.embeddingResult?.updated ?? "?"}`);
     console.log(`   contentIngest=${result.contentResult?.updated ?? "?"}`);
