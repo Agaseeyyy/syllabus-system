@@ -274,7 +274,7 @@ export function TemplateStructureCanvas({
                           ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
                           : "hover:bg-muted"
                       )}
-                      title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Copilot for all editable fields in this section"}
+                      title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Assistance SAM for all editable fields in this section"}
                     >
                       <Bot className="size-3.5 text-primary" />
                       <span>{isAllSectionAiEnabled ? "Disable AI All" : "Enable AI All"}</span>
@@ -557,7 +557,7 @@ export function TemplateStructureCanvas({
                             <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-primary">
                               <span className="flex items-center gap-1">
                                 <Bot className="size-3" />
-                                AI Copilot Guidance
+                                SAM Guidance
                               </span>
                               <span className="text-[10px] text-muted-foreground font-normal">
                                 Faculty authors with AI assistance

@@ -166,7 +166,7 @@ export function WorkspaceHeader({
                   variant="ghost"
                   size="icon"
                   onClick={onToggleAi}
-                  aria-label={isAiOpen ? "Close AI Copilot" : "Open AI Copilot"}
+                  aria-label={isAiOpen ? "Close SAM" : "Open SAM"}
                   className={cn(
                     "size-8 cursor-pointer relative",
                     isAiOpen && "bg-primary/10 text-primary border border-primary/20"
@@ -197,8 +197,8 @@ export function WorkspaceHeader({
                   : hasPendingAi
                   ? "Review pending AI suggestions"
                   : isAiOpen
-                  ? "Close AI Copilot"
-                  : "Open AI Copilot"}
+                  ? "Close SAM"
+                  : "Open SAM"}
               </TooltipContent>
             </Tooltip>
           )}
