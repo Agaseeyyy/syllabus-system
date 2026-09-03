@@ -4,20 +4,27 @@ const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { purgeStaleBooks } = require("./book.repository");
 const { syncBooksFromOpenAlex } = require("./sources/openalex.sync");
-const { syncBooksFromOapen } = require("./sources/oapen.sync");
+const { syncBooksFromOapen, remapOapenSourceUrls } = require("./sources/oapen.sync");
 const { syncBooksFromKoha } = require("./sources/koha.sync");
 const { backfillDescriptions } = require("./enrichment/description-backfill");
-const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/content-ingestion");
+const { ingestContentForBooks, rechunkBooksWithShortContent, upgradeThinBooks } = require("./enrichment/content-ingestion");
 const { backfillEmbeddings } = require("./enrichment/embedding-backfill");
 
 // Backfill-only phases (no external fetching). Batch sizes mirror runBookSync.
-const BACKFILL_PHASES = ["descriptions", "rechunk", "embeddings", "content"];
+const BACKFILL_PHASES = ["descriptions", "upgrade", "rechunk", "embeddings", "content"];
 
 async function runBackfillPhases(phases, allowedTags, onPhase) {
   const results = {};
   if (phases.includes("descriptions")) {
     if (onPhase) await onPhase("descriptions");
     results.descriptions = await backfillDescriptions({ batchSize: 50, allowedTags });
+  }
+  if (phases.includes("upgrade")) {
+    if (onPhase) await onPhase("upgrade");
+    if (!allowedTags || allowedTags.includes("OAPEN")) {
+      results.oapenRemap = await remapOapenSourceUrls({ batchSize: 20 });
+    }
+    results.upgrade = await upgradeThinBooks({ batchSize: 20, allowedTags });
   }
   if (phases.includes("rechunk")) {
     if (onPhase) await onPhase("rechunk");
@@ -128,4 +135,5 @@ module.exports = {
   purgeStaleBooks,
   ingestContentForBooks,
   rechunkBooksWithShortContent,
+  upgradeThinBooks,
 };

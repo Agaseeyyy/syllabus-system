@@ -33,14 +33,15 @@ async function extractTextFast(url) {
   return null;
 }
 
-async function ingestBookContent(bookId, sourceUrls = [], description = null) {
+async function ingestBookContent(bookId, sourceUrls = [], description = null, { forceFetch = false } = {}) {
   await prisma.bookChunk.deleteMany({ where: { bookId } });
 
   const descText = typeof description === "string" ? description.trim() : "";
 
   // Description-first: substantial stored abstracts (OpenAlex/OAPEN) chunk
   // directly, skipping slow and usually-walled publisher fetches.
-  if (descText.length >= DESCRIPTION_FIRST_MIN_CHARS) {
+  // forceFetch bypasses the shortcut (upgrade pass: re-try source URLs).
+  if (!forceFetch && descText.length >= DESCRIPTION_FIRST_MIN_CHARS) {
     return ingestText(bookId, sourceUrls, `${descText}\n\n`);
   }
 

@@ -43,6 +43,7 @@ function parseArgs(argv) {
     kohaPerPage: 100,
     embeddings: false,
     descriptions: false,
+    upgrade: false,
     rechunk: false,
     ingest: false,
     noEnrich: false,
@@ -59,6 +60,8 @@ function parseArgs(argv) {
       args.embeddings = true;
     } else if (token === "--descriptions") {
       args.descriptions = true;
+    } else if (token === "--upgrade") {
+      args.upgrade = true;
     } else if (token === "--rechunk") {
       args.rechunk = true;
     } else if (token === "--ingest") {
@@ -177,6 +180,7 @@ Targeting & Filtering:
 Standalone Enrichment Steps:
   --embeddings                    Only backfill vector embeddings for chunks missing them.
   --descriptions                  Only backfill missing book descriptions.
+  --upgrade                       Only upgrade thin books (OAPEN remap + URL re-fetch).
   --ingest                        Only run RAG content chunk ingestion for books.
   --rechunk                       Only rechunk books with short content.
   --help, -h                      Show this help menu.
@@ -201,6 +205,13 @@ Standalone Enrichment Steps:
   if (args.descriptions) {
     console.log("[run-book-sync] running description backfill only");
     const result = await bookSync.backfillDescriptions({ batchSize: 50 });
+    console.log("[run-book-sync] done:", JSON.stringify(result, null, 2));
+    process.exit(0);
+  }
+
+  if (args.upgrade) {
+    console.log("[run-book-sync] running thin-book upgrade only");
+    const result = await bookSync.upgradeThinBooks({});
     console.log("[run-book-sync] done:", JSON.stringify(result, null, 2));
     process.exit(0);
   }

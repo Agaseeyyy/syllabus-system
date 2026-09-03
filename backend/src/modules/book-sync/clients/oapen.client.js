@@ -60,6 +60,11 @@ async function getCollections() {
   return oapenFetch("/collections");
 }
 
+async function getItemByHandle(handle) {
+  const clean = String(handle || "").trim();
+  return oapenFetch(`/handle/${clean}`);
+}
+
 function mapOapenMetadata(meta, bitstreams = []) {
   const title = meta["dc.title"] || null;
   if (!title) return null;
@@ -142,5 +147,6 @@ module.exports = {
   getItemMetadata,
   getItemBitstreams,
   getCollections,
+  getItemByHandle,
   mapOapenMetadata,
 };

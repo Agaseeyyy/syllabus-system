@@ -133,4 +133,4 @@ async function findExistingBook(rawBook) {
   });
 }
 
-module.exports = { upsertBook, purgeStaleBooks, findExistingBook };
+module.exports = { upsertBook, purgeStaleBooks, findExistingBook, BROKEN_OAPEN_URL_RE };

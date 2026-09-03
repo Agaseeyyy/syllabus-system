@@ -1,6 +1,8 @@
 const { prisma } = require("../../../shared/lib/db");
-const { ingestBookContent } = require("../../book-lookup");
+const { ingestBookContent, isWalledHost } = require("../../book-lookup");
 const { runBatched } = require("../utils/batch");
+const { DESCRIPTION_FIRST_MIN_CHARS } = require("../utils/constants");
+const { BROKEN_OAPEN_URL_RE } = require("../book.repository");
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {
   let totalIngested = 0;
@@ -122,4 +124,71 @@ async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 1
   return { booksRechunked: totalRechunked };
 }
 
-module.exports = { ingestContentForBooks, rechunkBooksWithShortContent };
+function hasUpgradeCandidateUrls(sourceUrls = []) {
+  return (sourceUrls || []).some(
+    (u) =>
+      typeof u === "string" &&
+      u.startsWith("http") &&
+      !u.includes("handle.net") &&
+      !BROKEN_OAPEN_URL_RE.test(u) &&
+      !isWalledHost(u),
+  );
+}
+
+// Recall for pre-fix thin rows: re-fetch source URLs for books whose chunks
+// never got past abstract scale. Requires a description safety net so a
+// failed fetch can only reproduce the status quo, never downgrade.
+async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags = null } = {}) {
+  let upgraded = 0;
+  let skip = 0;
+
+  while (true) {
+    const books = await prisma.book.findMany({
+      where: {
+        ...(allowedTags?.length
+          ? {
+              OR: allowedTags.map((t) => ({
+                sourceTags: { array_contains: t },
+              })),
+            }
+          : {}),
+      },
+      include: { chunks: { select: { tokenCount: true } } },
+      orderBy: { id: "asc" },
+      take: batchSize,
+      skip,
+    });
+    if (books.length === 0) break;
+
+    for (const book of books) {
+      const totalTokens = book.chunks.reduce((a, c) => a + (c.tokenCount || 0), 0);
+      const desc = typeof book.description === "string" ? book.description.trim() : "";
+      const raw = book.rawData && typeof book.rawData === "object" ? book.rawData : {};
+      if (totalTokens >= maxTokens) continue;
+      if (desc.length < DESCRIPTION_FIRST_MIN_CHARS) continue;
+      if (raw.upgradeAttemptedAt) continue;
+      if (!hasUpgradeCandidateUrls(book.sourceUrls)) continue;
+
+      try {
+        const result = await ingestBookContent(book.id, book.sourceUrls || [], book.description, {
+          forceFetch: true,
+        });
+        await prisma.book.update({
+          where: { id: book.id },
+          data: { rawData: { ...raw, upgradeAttemptedAt: new Date().toISOString() } },
+        });
+        if (result.chunksCreated > 0) {
+          upgraded += 1;
+          console.log(`[bookSync] Upgraded "${book.title}" → ${result.chunksCreated} chunks`);
+        }
+      } catch (err) {
+        console.warn(`[bookSync] Upgrade failed for "${book.title}":`, err.message);
+      }
+    }
+    skip += books.length;
+  }
+
+  return { booksUpgraded: upgraded };
+}
+
+module.exports = { ingestContentForBooks, rechunkBooksWithShortContent, upgradeThinBooks };

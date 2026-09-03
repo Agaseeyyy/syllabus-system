@@ -64,6 +64,7 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const BACKFILL_PHASES = [
   { value: "descriptions", label: "Descriptions" },
+  { value: "upgrade", label: "Upgrade thin books" },
   { value: "rechunk", label: "Rechunk short content" },
   { value: "embeddings", label: "Book embeddings" },
   { value: "content", label: "Content chunks" },
