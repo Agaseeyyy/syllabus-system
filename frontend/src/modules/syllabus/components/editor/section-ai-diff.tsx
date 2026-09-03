@@ -4,9 +4,8 @@ import { useState } from "react";
 import { Check, Lock, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { RichTextRenderer } from "@/shared/components/forms/rich-text-renderer";
 import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
-import { isHtml } from "@/shared/utils/rich-text";
+import { cleanHtmlForDisplay, isHtml } from "@/shared/utils/rich-text";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { fixedLoopEntryLabel } from "@/shared/utils/section-pagination";
 import { getRowCompletedCount } from "@/modules/syllabus/utils/syllabus-section";
@@ -63,9 +62,10 @@ function anchorCellText(
 function FieldText({ value }: { value: string }) {
   if (isHtml(value)) {
     return (
-      <div className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline">
-        <RichTextRenderer value={value} />
-      </div>
+      <div
+        className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
+        dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
+      />
     );
   }
   return (
@@ -413,7 +413,7 @@ export function SectionAiDiff({
 
             return (
               <div
-                key={column.name}
+                key={`${safeIndex}-${column.name}`}
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                   hasTable && "col-span-full md:col-span-2 lg:col-span-3"

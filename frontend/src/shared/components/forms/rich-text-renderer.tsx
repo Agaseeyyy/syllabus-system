@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Table } from "@tiptap/extension-table";
@@ -63,6 +64,14 @@ export function RichTextRenderer({
       },
     },
   });
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const nextHtml = plainTextToHtml(value) || EMPTY_HTML;
+    if (editor.getHTML() !== nextHtml) {
+      editor.commands.setContent(nextHtml, { emitUpdate: false });
+    }
+  }, [editor, value]);
 
   if (!editor) return null;
   return (
