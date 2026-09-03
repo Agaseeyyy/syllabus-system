@@ -7,8 +7,13 @@ const { createOpenAI } = require("@ai-sdk/openai");
 // single byte is never healthy (TTFT ~11s, inter-token gaps are ms) — fail
 // the call into the existing retry budget instead of hanging unbounded.
 const STALL_TIMEOUT_MS = Number(process.env.AI_STALL_TIMEOUT_MS) || 90000;
+// Pre-header deadline: the stall watchdog only covers established streams.
+// Queueing upstream can park a request before headers for minutes (observed
+// TTFBs of 5s/30s/71s/161s on one relay) — abort past 120s into the normal
+// transient retry budget instead of hanging unbounded.
+const TTFB_TIMEOUT_MS = Number(process.env.AI_TTFB_TIMEOUT_MS) || 120000;
 
-function withStallWatchdog(res, reqTs = Date.now()) {
+function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
   const body = res?.body;
   if (!body || typeof body.getReader !== "function") return res;
   const reader = body.getReader();
@@ -42,6 +47,9 @@ function withStallWatchdog(res, reqTs = Date.now()) {
             // Time-to-first-byte per request: separates prefill-bound
             // (big inputs, slow proxy start) from stream-bound (long outputs).
             console.warn(`[llm-client] ttfb=${Date.now() - reqTs}ms`);
+            try {
+              onFirstByte?.();
+            } catch (_) {}
           }
           if (done) {
             clearTimeout(timer);
@@ -103,7 +111,20 @@ function createInjectFetch(extraBody, jsonMode) {
     // Watchdog every chat call (not just body-injected ones): the observed
     // stall hit a plain single-shot chunk with no extraBody/jsonMode.
     const reqTs = Date.now();
-    return withStallWatchdog(await fetch(url, init), reqTs);
+    const ttfbCtrl = new AbortController();
+    const ttfbTimer = setTimeout(
+      () => ttfbCtrl.abort(new Error(`LLM TTFB timeout: no response for ${TTFB_TIMEOUT_MS}ms`)),
+      TTFB_TIMEOUT_MS,
+    );
+    if (ttfbTimer.unref) ttfbTimer.unref();
+    const signal = init?.signal ? AbortSignal.any([init.signal, ttfbCtrl.signal]) : ttfbCtrl.signal;
+    try {
+      const res = await fetch(url, { ...init, signal });
+      return withStallWatchdog(res, reqTs, () => clearTimeout(ttfbTimer));
+    } catch (err) {
+      clearTimeout(ttfbTimer);
+      throw err;
+    }
   };
 }
 

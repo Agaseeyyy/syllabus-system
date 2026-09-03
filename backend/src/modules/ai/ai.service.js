@@ -351,8 +351,25 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const tier1 = tier2Start === -1 ? chunks : chunks.slice(0, tier2Start);
   const tier2 = tier2Start === -1 ? [] : chunks.slice(tier2Start);
   emitProgress();
-  for (const chunk of tier1) {
-    mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+  // Tier 1 runs in parallel only for the known-independent pair: outcomes
+  // builds from static course inputs (description + POs + draft contents),
+  // never from metadata's generated output — titles/codes echo the same
+  // static inputs, and references are irrelevant to outcomes. Anything else
+  // stays sequential, as does any tier with two tool-carrying chunks (the
+  // shared lookup budget cannot race).
+  const tier1Parallel =
+    tier1.length === 2 &&
+    tier1[0].name === "metadata" &&
+    tier1[1].name === "outcomes" &&
+    tier1.filter((c) => chunkNeedsToolsFor(c)).length < 2;
+  if (tier1Parallel) {
+    const tier1Context = { ...accumulatedContext };
+    const tier1Results = await Promise.all(tier1.map((chunk) => runChunk(chunk, tier1Context)));
+    tier1.forEach((chunk, i) => mergeChunk(chunk, tier1Results[i]));
+  } else {
+    for (const chunk of tier1) {
+      mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+    }
   }
   if (tier2.length > 0) {
     const tierContext = { ...accumulatedContext };
