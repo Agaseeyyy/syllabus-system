@@ -577,7 +577,10 @@ async function runSyllabusSuggestion({
       execute: async ({ query }) => {
         try {
           const queryVector = await embedOne(query);
-          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 20 });
+          // 10 per search is plenty (≤3 searches ≈ 30 candidates for a ≥10-item
+          // list) and keeps the growing multi-round history small — each prior
+          // result is re-sent on every subsequent agent round.
+          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 10 });
           if (!vecResults || vecResults.length === 0) return "No textbooks found for this query.";
           const ids = vecResults.map((r) => r.id);
           const full = await prisma.book.findMany({
