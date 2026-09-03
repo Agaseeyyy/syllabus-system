@@ -1,7 +1,6 @@
 const { prisma } = require("../../../shared/lib/db");
-const { ingestBookContent, isWalledHost } = require("../../book-lookup");
+const { ingestBookContent, isWalledHost, DESCRIPTION_FIRST_MIN_CHARS } = require("../../book-lookup");
 const { runBatched } = require("../utils/batch");
-const { DESCRIPTION_FIRST_MIN_CHARS } = require("../utils/constants");
 const { BROKEN_OAPEN_URL_RE } = require("../book.repository");
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {

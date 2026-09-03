@@ -39,6 +39,7 @@ const {
   MAX_MAX_RESULTS,
   CHUNK_SIZE,
   CHUNK_OVERLAP,
+  DESCRIPTION_FIRST_MIN_CHARS,
 } = require("./utils/constants");
 
 module.exports = {
@@ -71,4 +72,5 @@ module.exports = {
   MAX_MAX_RESULTS,
   CHUNK_SIZE,
   CHUNK_OVERLAP,
+  DESCRIPTION_FIRST_MIN_CHARS,
 };
