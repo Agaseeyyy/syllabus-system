@@ -1,7 +1,5 @@
 "use strict";
 
-const BOOK_LOOKUP_ROUTE = "/book-lookup";
-const LOOKUP_BOOK_TOOL_NAME = "lookup_book";
 const DEFAULT_MAX_RESULTS = 8;
 const MAX_MAX_RESULTS = 25;
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -38,8 +36,6 @@ const WALLED_HOSTS = [
 const DESCRIPTION_FIRST_MIN_CHARS = 500;
 
 module.exports = {
-  BOOK_LOOKUP_ROUTE,
-  LOOKUP_BOOK_TOOL_NAME,
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
   CACHE_TTL_MS,
