@@ -103,13 +103,13 @@ export function LoopSectionEditor({
             .filter((field) => !field.locked)
             .map((field) => ({
               name: field.name,
-              label: toSafeHeaderCase(field.name),
+              label: field.label || toSafeHeaderCase(field.name),
             }))}
           anchorColumns={section.fields
             .filter((field) => field.locked)
             .map((field) => ({
               name: field.name,
-              label: toSafeHeaderCase(field.name),
+              label: field.label || toSafeHeaderCase(field.name),
             }))}
           onAccept={sectionAi.onAcceptSectionPending}
           onReject={sectionAi.onRejectSectionPending}
