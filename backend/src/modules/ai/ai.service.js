@@ -62,6 +62,11 @@ const CHUNK_ORDER = [
   "policies",
 ];
 
+// Hard cap on lookupBook calls per chunk/section call. Enforced twice:
+// app-level counter in lookupBook.execute (returns a stop signal) and
+// prepareStep tool revocation in generateOnce (removes the tool).
+const MAX_BOOK_SEARCHES = 3;
+
 function classifyKeysToChunks(keys, structure) {
   const fallbackKeys = [
     ...(structure?.variables || []).map((v) => v.name),
@@ -131,6 +136,8 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   const BUSY_MAX_RETRIES = 4;
   let lastErr;
   let validationFeedback = "";
+  let attemptTools = tools;
+  let triedForcedFinal = false;
   for (let i = 0; i <= BUSY_MAX_RETRIES; i++) {
     const attemptStartedAt = Date.now();
     try {
@@ -141,7 +148,7 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
         zodSchema,
         structure,
         schemaOptions,
-        tools,
+        tools: attemptTools,
         maxTokens,
         toolCollector,
         usageCollector,
@@ -156,6 +163,16 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
       if (/AI output failed validation|AI returned invalid JSON/.test(String(err?.message))) {
         validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED \u2014 ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
       }
+      // Tool-budget exhaustion: don't burn another full agent loop — finalize
+      // WITHOUT tools, feeding back the books already collected. One shot.
+      if (err?.status === "AI_TOOL_BUDGET_EXHAUSTED" && !triedForcedFinal) {
+        triedForcedFinal = true;
+        attemptTools = {};
+        const collected = (Array.isArray(toolCollector) ? toolCollector : []).join("\n").slice(0, 6000);
+        validationFeedback = `\n\nTOOL BUDGET EXHAUSTED \u2014 no more searches. Produce the final JSON NOW using these collected book results (cite only these, verbatim):\n${collected}`;
+        console.warn(`[ai.service] tool budget exhausted; forced no-tool finalization`);
+        continue;
+      }
       const isBusy = isTransientProviderError(err);
       const maxRetries = isBusy ? BUSY_MAX_RETRIES : MAX_RETRIES;
       console.warn(`[ai.service] chunk attempt ${i} failed in ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s (busy=${isBusy}): ${String(err?.message).slice(0, 160)}`);
@@ -166,7 +183,7 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   throw lastErr;
 }
 
-async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, structure, schemaOptions, tools, contextSections, lockedFields }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields }) {
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
   const fallbackKeys = [
@@ -188,6 +205,7 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     const chunkStartedAt = Date.now();
     const toolCountBefore = toolTexts.length;
     const chunkUsage = [];
+    if (lookupBudget) lookupBudget.count = 0;
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
@@ -568,6 +586,10 @@ async function runSyllabusSuggestion({
     (structure.variables ?? []).some((v) => isAiEnabledVariable(v) && isReferenceLike(v));
 
   const tools = {};
+  // Hard per-chunk search budget (reset before each chunked/section call).
+  // Returned as a normal result — never thrown — so the model reads it as a
+  // state signal ("stop, finalize") instead of a tool failure to retry.
+  const lookupBudget = { count: 0 };
   if (includesReferences) {
     tools.lookupBook = tool({
       description: "Search the library catalog for textbooks related to a course topic. Use this to find authoritative references for each major topic area.",
@@ -575,6 +597,10 @@ async function runSyllabusSuggestion({
         query: z.string().describe("A search query for finding relevant textbooks (course name, topic, or subtopic)"),
       }),
       execute: async ({ query }) => {
+        lookupBudget.count += 1;
+        if (lookupBudget.count > MAX_BOOK_SEARCHES) {
+          return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
+        }
         try {
           const queryVector = await embedOne(query);
           // 10 per search is plenty (≤3 searches ≈ 30 candidates for a ≥10-item
@@ -589,7 +615,10 @@ async function runSyllabusSuggestion({
           });
           const orderMap = new Map(ids.map((id, i) => [id, i]));
           full.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
-          return formatReferenceBooks(full);
+          const text = formatReferenceBooks(full);
+          return lookupBudget.count >= MAX_BOOK_SEARCHES
+            ? `${text}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`
+            : text;
         } catch (err) {
           return `Error searching books: ${err.message}`;
         }
@@ -683,11 +712,11 @@ async function runSyllabusSuggestion({
     const llmModel = getVercelModel({});
     const chunkedResult = await generateFullChunked({
       llmModel,
-      systemPrompt,
       basePromptArgs,
       structure,
       schemaOptions,
       tools,
+      lookupBudget,
       contextSections,
       lockedFields: resolvedLockedFields,
     });
@@ -700,6 +729,7 @@ async function runSyllabusSuggestion({
     return finalResult;
   }
   const toolTexts = [];
+  lookupBudget.count = 0;
   let result = await aiQueue.enqueue({
     fn: () =>
       withRetry(() =>
@@ -768,7 +798,18 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     system: systemPrompt,
     prompt: syllabusPrompt,
     ...(hasTools
-      ? { tools, stopWhen: stepCountIs(12) }
+      ? {
+          tools,
+          stopWhen: stepCountIs(12),
+          // Hard enforcement behind the prompt guidance: once the model has
+          // made MAX_BOOK_SEARCHES tool calls, revoke tools for all remaining
+          // steps so it MUST produce text. The app-level counter in
+          // lookupBook.execute is the backstop; this is the lock.
+          prepareStep: async ({ steps }) => {
+            const calls = (steps ?? []).flatMap((s) => s.toolCalls ?? []).length;
+            return calls >= MAX_BOOK_SEARCHES ? { toolChoice: "none" } : {};
+          },
+        }
       : {}),
     temperature: 0.2,
     maxTokens,
