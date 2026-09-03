@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Lock, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextRenderer } from "@/shared/components/forms/rich-text-renderer";
@@ -30,6 +30,8 @@ export type SectionAiDiffProps = {
   anchorColumns?: LoopPreviewColumn[];
   onAccept: () => void;
   onReject: () => void;
+  viewMode?: "stepper" | "grid";
+  onViewModeChange?: (mode: "stepper" | "grid") => void;
 };
 
 // Derive an indicator code label from a row's outcome anchor text
@@ -135,6 +137,8 @@ export function SectionAiDiff({
   anchorColumns,
   onAccept,
   onReject,
+  viewMode,
+  onViewModeChange,
 }: SectionAiDiffProps) {
   const pendingRows = Array.isArray(pending) ? pending : [];
   const existingRows = Array.isArray(existing) ? existing : [];
@@ -142,9 +146,13 @@ export function SectionAiDiff({
     pendingRows.length > 0 &&
     !isSingleColumn(pendingRows, loopPreviewColumns);
   const [rowIndex, setRowIndex] = useState(0);
+  const [internalViewMode, setInternalViewMode] = useState<"stepper" | "grid">("stepper");
+  const activeViewMode = viewMode ?? internalViewMode;
+  const handleViewModeChange = onViewModeChange ?? setInternalViewMode;
 
+  const rowCount = Math.max(pendingRows.length, existingRows.length);
   const safeIndex =
-    pendingRows.length > 0 ? Math.min(rowIndex, pendingRows.length - 1) : 0;
+    rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
 
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
@@ -247,18 +255,24 @@ export function SectionAiDiff({
   return (
     <div className="flex flex-col gap-3">
       <FocusCardStepper
-        viewMode="stepper"
+        viewMode={activeViewMode}
+        onViewModeChange={handleViewModeChange}
         activeIndex={safeIndex}
-        totalCount={pendingRows.length}
+        totalCount={rowCount}
         onNavigate={(idx) => setRowIndex(idx)}
         canAddRow={false}
         canRemoveRow={false}
-        entryLabel={fixedLoopEntryLabel(section.id, safeIndex)}
+        entryLabel={
+          activeViewMode === "grid"
+            ? `All entries · ${rowCount} entries`
+            : fixedLoopEntryLabel(section.id, safeIndex)
+        }
         statsBadge={
           section.kind === "loop" ? (
             <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
-              {getRowCompletedCount(section, suggestedRow, undefined)}/
-              {Object.keys(suggestedRow ?? {}).length} fields
+              {activeViewMode === "grid"
+                ? `${rowCount} entries`
+                : `${getRowCompletedCount(section, suggestedRow, undefined)}/${Object.keys(suggestedRow ?? {}).length} fields`}
             </Badge>
           ) : null
         }
@@ -290,51 +304,148 @@ export function SectionAiDiff({
         }
       />
 
-      {rowAnchorText ? (
+      {rowAnchorText && activeViewMode === "stepper" ? (
         <AnchorContextBlock label="Outcome" text={rowAnchorText} />
       ) : null}
 
-      <div className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {(loopPreviewColumns ?? []).map((column) => {
-          const suggestedValue = String(suggestedRow?.[column.name] ?? "").trim();
-          const existingValue = String(existingRow?.[column.name] ?? "").trim();
-          if (!suggestedValue && !existingValue) return null;
-          const hasTable = suggestedValue.includes("<table") || existingValue.includes("<table");
+      {activeViewMode === "grid" ? (
+        <div className="flex flex-col gap-2.5 pt-1">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-2xs">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
+                  <th className="w-10 px-2.5 py-2.5 text-center">#</th>
+                  {anchorColumns && anchorColumns.length > 0 && (
+                    <th className="px-3 py-2.5 min-w-[180px]">
+                      <div className="flex items-center gap-1.5 text-foreground font-semibold">
+                        <span>Outcome</span>
+                        <Badge
+                          variant="outline"
+                          className="h-4 px-1 text-[9px] font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
+                        >
+                          <Lock className="size-2" />
+                          <span>Fixed</span>
+                        </Badge>
+                      </div>
+                    </th>
+                  )}
+                  {(loopPreviewColumns ?? []).map((col) => (
+                    <th key={col.name} className="px-3 py-2.5 min-w-[220px]">
+                      <span className="text-foreground font-semibold">
+                        {toSafeHeaderCase(col.label || col.name)}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {Array.from({ length: rowCount }).map((_, idx) => {
+                  const sRow = pendingRows[idx];
+                  const eRow = existingRows[idx];
+                  const anchor = anchorCellText(eRow, anchorColumns);
+                  const isCurrentRow = idx === safeIndex;
 
-          return (
-            <div
-              key={column.name}
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
-                hasTable && "col-span-full md:col-span-2 lg:col-span-3"
-              )}
-            >
-              {/* Field Header matching normal card */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
-                <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
-                  {toSafeHeaderCase(column.label || column.name)}
-                </label>
-              </div>
+                  return (
+                    <tr
+                      key={`diff-row-${idx}`}
+                      onClick={() => setRowIndex(idx)}
+                      className={cn(
+                        "group/row hover:bg-muted/25 transition-colors cursor-pointer",
+                        isCurrentRow && "bg-primary/5 font-medium"
+                      )}
+                    >
+                      <td className="w-10 px-2.5 py-2 text-center font-mono text-[11px] text-muted-foreground/60 align-top pt-3">
+                        {idx + 1}
+                      </td>
+                      {anchorColumns && anchorColumns.length > 0 && (
+                        <td className="px-3 py-2 align-top text-xs text-muted-foreground min-w-[180px]">
+                          {anchor || "—"}
+                        </td>
+                      )}
+                      {(loopPreviewColumns ?? []).map((col) => {
+                        const sVal = String(sRow?.[col.name] ?? "").trim();
+                        const eVal = String(eRow?.[col.name] ?? "").trim();
+                        if (!sVal && !eVal) {
+                          return (
+                            <td key={col.name} className="px-3 py-2 align-top text-muted-foreground/40 italic text-xs">
+                              —
+                            </td>
+                          );
+                        }
 
-              {/* Diff Content */}
-              <div className="flex flex-col gap-2 pt-0.5">
-                {existingValue ? (
-                  <DiffRowBlock tone="current" text={existingValue} />
-                ) : null}
-                <DiffRowBlock
-                  tone="suggested"
-                  text={suggestedValue}
-                  code={
-                    /indicator|evidence/i.test(column.name)
-                      ? deriveIndicatorCode(rowAnchorText)
-                      : undefined
-                  }
-                />
+                        const hasChanges = sVal !== eVal;
+
+                        return (
+                          <td key={col.name} className="px-3 py-2 align-top min-w-[220px]">
+                            <div className="flex flex-col gap-1.5">
+                              {eVal && hasChanges ? (
+                                <DiffRowBlock tone="current" text={eVal} />
+                              ) : null}
+                              {sVal ? (
+                                <DiffRowBlock
+                                  tone="suggested"
+                                  text={sVal}
+                                  code={
+                                    /indicator|evidence/i.test(col.name)
+                                      ? deriveIndicatorCode(anchor)
+                                      : undefined
+                                  }
+                                />
+                              ) : null}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {(loopPreviewColumns ?? []).map((column) => {
+            const suggestedValue = String(suggestedRow?.[column.name] ?? "").trim();
+            const existingValue = String(existingRow?.[column.name] ?? "").trim();
+            if (!suggestedValue && !existingValue) return null;
+            const hasTable = suggestedValue.includes("<table") || existingValue.includes("<table");
+
+            return (
+              <div
+                key={column.name}
+                className={cn(
+                  "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
+                  hasTable && "col-span-full md:col-span-2 lg:col-span-3"
+                )}
+              >
+                {/* Field Header matching normal card */}
+                <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+                  <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
+                    {toSafeHeaderCase(column.label || column.name)}
+                  </label>
+                </div>
+
+                {/* Diff Content */}
+                <div className="flex flex-col gap-2 pt-0.5">
+                  {existingValue ? (
+                    <DiffRowBlock tone="current" text={existingValue} />
+                  ) : null}
+                  <DiffRowBlock
+                    tone="suggested"
+                    text={suggestedValue}
+                    code={
+                      /indicator|evidence/i.test(column.name)
+                        ? deriveIndicatorCode(rowAnchorText)
+                        : undefined
+                    }
+                  />
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

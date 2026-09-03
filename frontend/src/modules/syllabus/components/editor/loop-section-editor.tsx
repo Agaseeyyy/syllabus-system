@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { Table as TableIcon } from "lucide-react";
 
@@ -50,6 +50,7 @@ export function LoopSectionEditor({
   const maxLength = section.maxLength;
   const isSingleFieldLoop = section.fields.length === 1;
   const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 1);
+  const [viewMode, setViewMode] = useState<"stepper" | "grid">("stepper");
 
   function setRows(nextRows: SyllabusLoopRow[]) {
     setValue(rowsPath, nextRows, {
@@ -111,6 +112,8 @@ export function LoopSectionEditor({
               name: field.name,
               label: field.label || toSafeHeaderCase(field.name),
             }))}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           onAccept={sectionAi.onAcceptSectionPending}
           onReject={sectionAi.onRejectSectionPending}
         />
@@ -132,6 +135,8 @@ export function LoopSectionEditor({
           fixed={isFixed}
           onAddRow={addRow}
           onRemoveRow={removeRow}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
         />
       ) : (
         <SingleLoopObjectFields

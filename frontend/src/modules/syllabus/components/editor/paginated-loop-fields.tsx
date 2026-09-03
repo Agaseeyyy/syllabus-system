@@ -25,6 +25,8 @@ type PaginatedLoopFieldsProps = LoopRowsProps & {
   fixed: boolean;
   onAddRow: () => void;
   onRemoveRow: (rowIndex: number) => void;
+  viewMode?: "stepper" | "grid";
+  onViewModeChange?: (mode: "stepper" | "grid") => void;
 };
 
 export function PaginatedLoopFields({
@@ -34,9 +36,19 @@ export function PaginatedLoopFields({
   fixed,
   onAddRow,
   onRemoveRow,
+  viewMode,
+  onViewModeChange,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
-  const [showAll, setShowAll] = useState(false);
+  const [internalShowAll, setInternalShowAll] = useState(false);
+  const showAll = viewMode !== undefined ? viewMode === "grid" : internalShowAll;
+  const setShowAll = (grid: boolean) => {
+    if (onViewModeChange) {
+      onViewModeChange(grid ? "grid" : "stepper");
+    } else {
+      setInternalShowAll(grid);
+    }
+  };
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
   const fontFamily = useTemplateFont();
   const nonSpecialCols = section.fields.filter(
