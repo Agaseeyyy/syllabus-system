@@ -231,7 +231,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // (toolTexts pushes, warnState flag); merging happens in the caller so
   // parallel tiers stay race-free. Chunk key sets are disjoint by
   // construction, so post-hoc merges are order-independent.
-  const runChunk = async (chunk, tierContext) => {
+  const runChunk = async (chunk, tierContext, { parallel = false } = {}) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     // Per-chunk collector: parallel chunks sharing one array made the
@@ -288,7 +288,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
       toolCollector: chunkToolTexts,
       usageCollector: chunkUsage,
-      parallelStrike,
+      // Strike only applies to parallel attempts: a TTFB timeout with a
+      // sibling in flight means the relay queues concurrent calls. Solo
+      // timeouts are ordinary provider slowness and retry normally.
+      parallelStrike: parallel ? parallelStrike : null,
     });
 
     // Output review: reject chunks whose loop rows are all-empty shells or
@@ -319,7 +322,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
           toolCollector: chunkToolTexts,
           usageCollector: chunkUsage,
-          parallelStrike,
+          parallelStrike: parallel ? parallelStrike : null,
         });
         for (const k of chunk.keys) {
           if (
@@ -379,7 +382,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const pairs = await Promise.all(
         tier.map(async (chunk) => {
           try {
-            return [chunk, await runChunk(chunk, tierContext)];
+            return [chunk, await runChunk(chunk, tierContext, { parallel: true })];
           } catch (err) {
             // Keep the sibling alive; the degrade path below reruns this
             // chunk sequentially with fresh accumulated context.
