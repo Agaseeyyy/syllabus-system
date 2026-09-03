@@ -2,6 +2,10 @@ const { prisma } = require("../../shared/lib/db");
 const { MAX_BOOK_AGE_YEARS } = require("./utils/constants");
 const { mergeSourceTags, normalizeAuthorName } = require("./utils/book-sync.utils");
 
+// Legacy malformed OAPEN bitstream URLs (pre-fix mapper embedded the full
+// handle URI). Pruned on every upsert so they stop accumulating.
+const BROKEN_OAPEN_URL_RE = /\/bitstream\/https?:\/\//;
+
 async function upsertBook(rawBook) {
   if (!rawBook?.title) return { book: null, created: false };
 
@@ -25,9 +29,13 @@ async function upsertBook(rawBook) {
     ? mergeSourceTags(existing.sourceTags || [], incomingTags)
     : incomingTags;
 
-  const incomingUrls = rawBook.sourceUrls || [];
+  const incomingUrls = (rawBook.sourceUrls || []).filter(
+    (u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u),
+  );
   const mergedUrls = existing
-    ? [...new Set([...(existing.sourceUrls || []), ...incomingUrls])]
+    ? [...new Set([...(existing.sourceUrls || []), ...incomingUrls])].filter(
+        (u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u),
+      )
     : incomingUrls;
 
   const data = {
