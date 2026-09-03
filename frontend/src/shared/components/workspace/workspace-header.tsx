@@ -116,12 +116,14 @@ export function WorkspaceHeader({
           )}
 
           {/* Scope / Entity Badge */}
-          <Badge
-            variant="outline"
-            className="hidden shrink-0 border-border font-mono text-xs font-bold text-muted-foreground sm:inline-flex"
-          >
-            {entityCode || entityType}
-          </Badge>
+          {(entityCode || entityType) && (
+            <Badge
+              variant="outline"
+              className="hidden shrink-0 border-chart-3/30 bg-chart-3/10 text-chart-3 font-mono text-xs font-bold sm:inline-flex"
+            >
+              {entityCode || entityType}
+            </Badge>
+          )}
 
           {/* Breadcrumb path */}
           <div className="flex min-w-0 items-center gap-1.5 text-sm">
@@ -138,7 +140,7 @@ export function WorkspaceHeader({
           </div>
 
           {/* Status Badge */}
-          {status && (
+          {status && status.toUpperCase() !== "DRAFT" && (
             <Badge
               variant="outline"
               className={cn(

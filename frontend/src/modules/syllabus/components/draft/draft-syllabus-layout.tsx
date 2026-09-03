@@ -367,7 +367,6 @@ export function DraftSyllabusLayout({
             breadcrumbHref="/instructors/syllabi-list"
             breadcrumbLabel="Syllabi List"
             title={syllabi.course?.title || "Draft Syllabus"}
-            status={syllabi.status}
             metadata={
               <span className="hidden lg:inline-flex text-xs text-muted-foreground font-medium">
                 {syllabi.academicYear} · {syllabi.semester} Sem · {getOrdinalSuffix(syllabi.yearLevel)} Year
