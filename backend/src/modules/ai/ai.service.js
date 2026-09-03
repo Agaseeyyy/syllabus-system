@@ -652,7 +652,7 @@ async function runSyllabusSuggestion({
       contextSections,
       lockedFields: resolvedLockedFields,
     });
-    const finalResult = chunkedResult;
+    const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
     // WHY: weight observability only — prompt states weights must sum to 100%; no regex retry.
     // WHY: prompt-only — weight consistency is prompt-driven; no post-hoc weight regex.
     // Cache and return early for chunked path
