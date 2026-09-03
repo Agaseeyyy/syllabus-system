@@ -9,7 +9,7 @@ const {
   RRF_K,
   LEADING_ARTICLE_RE,
 } = require("./utils/constants");
-const { embedOne } = require("./infrastructure/embedding.model");
+const { embedOne } = require("./lib/embedding.model");
 const {
   findBooksByVectorSimilarity,
 } = require("./embedding.repository");

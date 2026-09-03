@@ -1,14 +1,14 @@
 const { prisma } = require("../../shared/lib/db");
 const { SOURCE_TYPES } = require("./utils/constants");
-const { buildSearchQueriesFromCourses } = require("./utils/bookSync.utils");
+const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { purgeStaleBooks } = require("./book.repository");
 const { syncBooksFromOpenAlex } = require("./sources/openalex.sync");
 const { syncBooksFromOapen } = require("./sources/oapen.sync");
 const { syncBooksFromKoha } = require("./sources/koha.sync");
-const { backfillDescriptions } = require("./enrichment/descriptionBackfill");
-const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/contentIngestion");
-const { backfillEmbeddings } = require("./embeddings/embeddingBackfill");
+const { backfillDescriptions } = require("./enrichment/description-backfill");
+const { ingestContentForBooks, rechunkBooksWithShortContent } = require("./enrichment/content-ingestion");
+const { backfillEmbeddings } = require("./enrichment/embedding-backfill");
 
 async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {}, onPhase } = {}) {
   await purgeStaleBooks();

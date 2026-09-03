@@ -1,6 +1,6 @@
 const { prisma } = require("../../shared/lib/db");
 const { MAX_BOOK_AGE_YEARS } = require("./utils/constants");
-const { mergeSourceTags, normalizeAuthorName } = require("./utils/bookSync.utils");
+const { mergeSourceTags, normalizeAuthorName } = require("./utils/book-sync.utils");
 
 async function upsertBook(rawBook) {
   if (!rawBook?.title) return { book: null, created: false };

@@ -1,8 +1,8 @@
 const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
-const { deduplicateBooks } = require("../utils/bookSync.utils");
-const { resolveOfficialLibrarySource } = require("../utils/koha.adapter");
+const { deduplicateBooks } = require("../utils/book-sync.utils");
+const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
-const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
+const { createSyncJob, finishSyncJob } = require("../sync-job.repository");
 
 async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true } = {}) {
   const source = resolveOfficialLibrarySource();
@@ -25,8 +25,6 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   const books = [];
 
   try {
-    const currentYear = new Date().getFullYear();
-
     // Paginate through Koha REST API catalog batches
     for (let page = 1; page <= maxPages; page++) {
       let batch;

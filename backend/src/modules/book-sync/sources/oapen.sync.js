@@ -1,13 +1,13 @@
 const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS, SUPPLEMENTARY_MAX_PER_COURSE } = require("../utils/constants");
-const { deduplicateBooks } = require("../utils/bookSync.utils");
+const { deduplicateBooks } = require("../utils/book-sync.utils");
 const {
   findItemsBySubject,
   getItemMetadata,
   getItemBitstreams,
   mapOapenMetadata,
-} = require("../utils/oapen.client");
+} = require("../clients/oapen.client");
 const { upsertBook } = require("../book.repository");
-const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
+const { createSyncJob, finishSyncJob } = require("../sync-job.repository");
 
 async function syncBooksFromOapen({ queries = [] } = {}) {
   const job = await createSyncJob(SOURCE_TYPES.OAPEN);

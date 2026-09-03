@@ -5,7 +5,7 @@ const {
   rechunkBooksWithShortContent,
   backfillEmbeddings,
   ingestContentForBooks,
-} = require("../book-sync/bookSync.service");
+} = require("../book-sync/book-sync.service");
 const { SOURCE_TYPES } = require("../book-sync/utils/constants");
 const { getSyncConfig, updateSyncConfig } = require("../book-sync/sync-config.service");
 const { recordAudit } = require("./audit.service");

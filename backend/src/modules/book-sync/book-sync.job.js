@@ -1,4 +1,4 @@
-const { runBookSync } = require("./bookSync.service");
+const { runBookSync } = require("./book-sync.service");
 const { bootSchedule } = require("./sync-config.service");
 
 let inFlight = null;

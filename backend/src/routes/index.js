@@ -9,7 +9,7 @@ const coursesRoutes = require("../modules/courses/courses.routes");
 const curriculumRoutes = require("../modules/courses/curriculum.routes");
 const aiRoutes = require("../modules/ai/ai.routes");
 const usersRoutes = require("../modules/users/users.routes");
-const bookLookupRoutes = require("../modules/book-lookup/bookLookup.routes");
+const bookLookupRoutes = require("../modules/book-lookup/book-lookup.routes");
 const settingsRoutes = require("../modules/settings/settings.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
 

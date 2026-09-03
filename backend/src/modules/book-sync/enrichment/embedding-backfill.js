@@ -1,10 +1,10 @@
-const { embedTexts } = require("../../book-lookup/infrastructure/embedding.model");
 const {
+  embedTexts,
   findBooksMissingEmbeddings,
   updateBookEmbedding,
-} = require("../../book-lookup/embedding.repository");
-const { DEFAULT_EMBEDDING_MODEL } = require("../../book-lookup/utils/constants");
-const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
+  DEFAULT_EMBEDDING_MODEL,
+} = require("../../book-lookup");
+const { createSyncJob, finishSyncJob } = require("../sync-job.repository");
 
 async function backfillEmbeddings({ batchSize = 50, allowedTags = null } = {}) {
   let totalEmbedded = 0;

@@ -41,8 +41,7 @@ const { AppError } = require("../../shared/utils/AppError");
 const { generateText, stepCountIs, tool } = require("ai");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
-const { embedOne } = require("../book-lookup/infrastructure/embedding.model");
-const { findBooksByVectorSimilarity } = require("../book-lookup/embedding.repository");
+const { embedOne, findBooksByVectorSimilarity } = require("../book-lookup");
 const {
   activeLoopsFor,
   findPartialRowDefects,

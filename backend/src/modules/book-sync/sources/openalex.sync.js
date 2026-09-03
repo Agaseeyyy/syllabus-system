@@ -1,8 +1,8 @@
 const { SOURCE_TYPES, MAX_BOOK_AGE_YEARS, SUPPLEMENTARY_MAX_PER_COURSE } = require("../utils/constants");
-const { deduplicateBooks } = require("../utils/bookSync.utils");
-const { searchOpenAlex } = require("../utils/openalex.client");
+const { deduplicateBooks } = require("../utils/book-sync.utils");
+const { searchOpenAlex } = require("../clients/openalex.client");
 const { upsertBook } = require("../book.repository");
-const { createSyncJob, finishSyncJob } = require("../syncJob.repository");
+const { createSyncJob, finishSyncJob } = require("../sync-job.repository");
 
 async function syncBooksFromOpenAlex({ queries = [], limitPerQuery = SUPPLEMENTARY_MAX_PER_COURSE } = {}) {
   const job = await createSyncJob(SOURCE_TYPES.OPEN_ALEX);

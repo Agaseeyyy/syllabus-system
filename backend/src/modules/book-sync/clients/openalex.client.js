@@ -1,6 +1,6 @@
-const { OPENALEX_BASE_URL, MIN_REQUEST_INTERVAL_MS } = require("./constants");
+const { OPENALEX_BASE_URL, MIN_REQUEST_INTERVAL_MS } = require("../utils/constants");
 const { getNextUserAgent } = require("./rotating-ua");
-const POLITE_EMAIL = process.env.OPENALEX_CONTACT_EMAIL || "dev@example.com";
+const POLITE_EMAIL = process.env.OPENALEX_CONTACT_EMAIL || null;
 const API_KEY = process.env.OPENALEX_API_KEY || null;
 let lastRequestTime = 0;
 
@@ -147,6 +147,11 @@ async function searchOpenAlex(query, { limit = 10, publicationYear = null } = {}
 
   if (API_KEY) {
     searchParams.set("api_key", API_KEY);
+  }
+
+  // Polite pool: faster, prioritized responses for identified callers.
+  if (POLITE_EMAIL) {
+    searchParams.set("mailto", POLITE_EMAIL);
   }
 
   const path = `/works?${searchParams.toString()}`;

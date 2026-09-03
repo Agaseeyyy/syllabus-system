@@ -1,5 +1,5 @@
 const { Router } = require("express");
-const { searchBooks, getBookById, healthz } = require("./bookLookup.controller");
+const { searchBooks, getBookById, healthz } = require("./book-lookup.controller");
 
 const router = Router();
 

@@ -1,5 +1,5 @@
 const { prisma } = require("../../../shared/lib/db");
-const { ingestBookContent } = require("../../book-lookup/infrastructure/rag");
+const { ingestBookContent } = require("../../book-lookup");
 
 async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedTags = null } = {}) {
   let totalIngested = 0;

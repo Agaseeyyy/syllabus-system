@@ -1,7 +1,7 @@
 const { z } = require("zod");
 const { AppError } = require("../../shared/utils/AppError");
 const { DEFAULT_MAX_RESULTS, MAX_MAX_RESULTS } = require("./utils/constants");
-const { searchBooks: searchSvc, getBookById: getSvc } = require("./bookLookup.service");
+const { searchBooks: searchSvc, getBookById: getSvc } = require("./book-lookup.service");
 
 
 async function searchBooks(req, res, next) {

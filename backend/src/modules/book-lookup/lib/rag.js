@@ -1,7 +1,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { embedTexts } = require("./embedding.model");
-const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("../integrations/content-scraper");
+const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("./content-scraper");
 const { chunkText } = require("../utils/text-chunker");
 const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS } = require("../utils/constants");
 const crypto = require("crypto");

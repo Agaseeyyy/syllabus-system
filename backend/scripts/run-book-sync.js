@@ -25,7 +25,7 @@ const path = require("path");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const { SOURCE_TYPES } = require("../src/modules/book-sync/utils/constants");
-const bookSync = require("../src/modules/book-sync/bookSync.service");
+const bookSync = require("../src/modules/book-sync/book-sync.service");
 
 // Clean exit on Ctrl+C.
 process.on("SIGINT", () => {
@@ -43,7 +43,6 @@ function parseArgs(argv) {
     kohaPerPage: 100,
     embeddings: false,
     descriptions: false,
-    searchEnrich: false,
     rechunk: false,
     ingest: false,
     noEnrich: false,
@@ -60,8 +59,6 @@ function parseArgs(argv) {
       args.embeddings = true;
     } else if (token === "--descriptions") {
       args.descriptions = true;
-    } else if (token === "--search-enrich") {
-      args.searchEnrich = true;
     } else if (token === "--rechunk") {
       args.rechunk = true;
     } else if (token === "--ingest") {
@@ -150,7 +147,7 @@ async function getCourses(filter) {
 
 async function buildQueries(courses) {
   const { generateKeywords } = require("../src/modules/book-sync/integrations/keyword-generator");
-  const { buildSearchQueriesFromCourses } = require("../src/modules/book-sync/utils/bookSync.utils");
+  const { buildSearchQueriesFromCourses } = require("../src/modules/book-sync/utils/book-sync.utils");
   try {
     return await generateKeywords(courses);
   } catch (err) {
@@ -175,13 +172,12 @@ Source Selection:
 Targeting & Filtering:
   --course="web system"          Limit keywords to one course (title or code match).
   --queries="q1,q2"               Override search keywords sent to OpenAlex.
-  --no-enrich                     Only sync books; skip description/search/rechunk/embedding steps.
+  --no-enrich                     Only sync books; skip description/rechunk/embedding/content steps.
 
 Standalone Enrichment Steps:
   --embeddings                    Only backfill vector embeddings for chunks missing them.
   --descriptions                  Only backfill missing book descriptions.
   --ingest                        Only run RAG content chunk ingestion for books.
-  --search-enrich                 Only run search metadata enrichment.
   --rechunk                       Only rechunk books with short content.
   --help, -h                      Show this help menu.
 `);
@@ -212,13 +208,6 @@ Standalone Enrichment Steps:
   if (args.ingest) {
     console.log("[run-book-sync] running RAG content ingestion only");
     const result = await bookSync.ingestContentForBooks({ batchSize: 20 });
-    console.log("[run-book-sync] done:", JSON.stringify(result, null, 2));
-    process.exit(0);
-  }
-
-  if (args.searchEnrich) {
-    console.log("[run-book-sync] running search enrichment only");
-    const result = await bookSync.enrichBooksWithSearch({ batchSize: 20 });
     console.log("[run-book-sync] done:", JSON.stringify(result, null, 2));
     process.exit(0);
   }

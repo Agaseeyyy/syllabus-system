@@ -2,7 +2,7 @@ const {
   LOOKUP_BOOK_TOOL_NAME,
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
-} = require("../utils/constants");
+} = require("./constants");
 
 
 function toGeminiSchema(shape) {
