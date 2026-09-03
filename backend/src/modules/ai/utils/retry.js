@@ -1,5 +1,5 @@
 const TRANSIENT_ERROR_PATTERN =
-  /timeout|timed out|unavailable|internal|5\d\d|rate.?limit|quota|too many requests|provider busy/i;
+  /timeout|timed out|unavailable|internal|5\d\d|rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i;
 const PROVIDER_BUSY_TEXT_PATTERN =
   /\b(429|rate.?limit|quota|insufficient balance|too many requests|busy)\b/i;
 // Long backoffs for provider rate-limit/busy bodies: 2s, 5s, 10s, 20s (+ jitter).

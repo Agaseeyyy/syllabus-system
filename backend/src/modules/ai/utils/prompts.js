@@ -426,7 +426,7 @@ ${
   useToolLookup
     ? `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items (or your template's minimum row count shown in OUTPUT JSON SHAPE, whichever is higher).
-- Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make multiple searches for different subtopics to build a comprehensive reference list.
+- Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make at most 3 searches (one per major topic area) — each search already returns many candidates, so do NOT keep searching.
 - Cite ONLY titles returned by the tool. Do NOT invent, recall, or hallucinate textbooks.
 - COPY each cited entry VERBATIM from the tool results: author names, year, title, and publisher must appear EXACTLY as given — use the EXACT 'Year:' value printed for each book (never substitute ${currentYear}), never alter editions or publishers, and never invent ISBNs/DOIs/URLs that were not returned.
 - Aim to fill the loop's row range shown in OUTPUT JSON SHAPE and format every entry consistently.

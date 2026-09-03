@@ -126,14 +126,15 @@ function estimateTokensForChunk(keys, structure) {
   return estimated;
 }
 
-async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector }) {
+async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector, usageCollector }) {
   const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
   const BUSY_MAX_RETRIES = 4;
   let lastErr;
   let validationFeedback = "";
   for (let i = 0; i <= BUSY_MAX_RETRIES; i++) {
+    const attemptStartedAt = Date.now();
     try {
-      return await generateOnce({
+      const out = await generateOnce({
         llmModel,
         systemPrompt,
         syllabusPrompt: syllabusPrompt + validationFeedback,
@@ -143,7 +144,10 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
         tools,
         maxTokens,
         toolCollector,
+        usageCollector,
       });
+      if (i > 0) console.warn(`[ai.service] chunk attempt ${i} succeeded in ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s`);
+      return out;
     } catch (err) {
       lastErr = err;
       // Validation rejections must reach the model: the Zod message names the
@@ -152,8 +156,9 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
       if (/AI output failed validation|AI returned invalid JSON/.test(String(err?.message))) {
         validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED \u2014 ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
       }
-      const isBusy = isProviderBusyError(err);
+      const isBusy = isTransientProviderError(err);
       const maxRetries = isBusy ? BUSY_MAX_RETRIES : MAX_RETRIES;
+      console.warn(`[ai.service] chunk attempt ${i} failed in ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s (busy=${isBusy}): ${String(err?.message).slice(0, 160)}`);
       if (i === maxRetries) throw err;
       await sleep(isBusy ? busyDelayMs(i) : 500 * (i + 1));
     }
@@ -180,6 +185,9 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
   let warnedNoFormulaHost = false;
   for (const chunk of chunks) {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
+    const chunkStartedAt = Date.now();
+    const toolCountBefore = toolTexts.length;
+    const chunkUsage = [];
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const { getSyllabusPrompt, getRevisionPrompt } = require("./utils/prompts");
     const formulaHostKey = pickFormulaHostKey({ structure, includeKeys: chunk.keys, lockedFields });
@@ -198,16 +206,40 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
     const chunkSchemaOptions = { ...schemaOptions, mode: "segment", includeKeys: chunk.keys, targetSection: undefined };
     const chunkZodSchema = buildZodSchema(structure, chunkSchemaOptions);
+    // Scope the book-lookup tool to chunks that actually carry reference-like
+    // keys. The shared system prompt otherwise orders "multiple subtopic
+    // searches" on every chunk, and a slow provider burns minutes in the tool
+    // loop (up to 15 steps) before emitting JSON — or emits chatter instead.
+    const chunkEntryByName = new Map(
+      [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((e) => [e?.name, e]),
+    );
+    const chunkNeedsTools =
+      Object.keys(tools ?? {}).length > 0 &&
+      chunk.keys.some((k) => /reference|resource/i.test(`${k} ${chunkEntryByName.get(k)?.label ?? ""}`));
+    const chunkSystemPrompt = getSystemPrompt({
+      mock_curriculum: basePromptArgs.mock_curriculum,
+      currentYear: new Date().getFullYear(),
+      selectedPO: basePromptArgs.selectedPO,
+      jsonShapeGuide: buildJsonShapeGuide(structure, chunkSchemaOptions),
+      structure,
+      useToolLookup: chunkNeedsTools,
+      lockedFields,
+      courseTitle: basePromptArgs.courseTitle,
+      courseCode: basePromptArgs.courseCode,
+      courseDescription: basePromptArgs.courseDescription,
+    });
+    const chunkTools = chunkNeedsTools ? tools : {};
     let result = await generateChunkWithRetry({
       llmModel,
-      systemPrompt,
+      systemPrompt: chunkSystemPrompt,
       syllabusPrompt,
       zodSchema: chunkZodSchema,
       structure,
       schemaOptions: chunkSchemaOptions,
-      tools,
+      tools: chunkTools,
       maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
       toolCollector: toolTexts,
+      usageCollector: chunkUsage,
     });
 
     // Output review: reject chunks whose loop rows are all-empty shells or
@@ -229,14 +261,15 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
       try {
         const retryResult = await generateChunkWithRetry({
           llmModel,
-          systemPrompt,
+          systemPrompt: chunkSystemPrompt,
           syllabusPrompt: retryPrompt,
           zodSchema: chunkZodSchema,
           structure,
           schemaOptions: chunkSchemaOptions,
-          tools,
+          tools: chunkTools,
           maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
           toolCollector: toolTexts,
+          usageCollector: chunkUsage,
         });
         for (const k of chunk.keys) {
           if (
@@ -266,6 +299,9 @@ async function generateFullChunked({ llmModel, systemPrompt, basePromptArgs, str
     // Merge and accumulate
     mergedResult = { ...mergedResult, ...result };
     accumulatedContext = { ...accumulatedContext, ...result };
+    console.warn(
+      `[ai.service] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${Math.min(Math.max(chunkTokens, 4000), 16000)}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${toolTexts.length - toolCountBefore}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
+    );
   }
   return mergedResult;
 }
@@ -722,14 +758,14 @@ async function runSyllabusSuggestion({
   };
 }
 
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector }) {
+async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
     model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
     system: systemPrompt,
     prompt: syllabusPrompt,
     ...(hasTools
-      ? { tools, stopWhen: stepCountIs(15) }
+      ? { tools, stopWhen: stepCountIs(12) }
       : {}),
     temperature: 0.2,
     maxTokens,
@@ -745,10 +781,16 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
       !rawOutput.trim() &&
       Array.isArray(result.steps) &&
       result.steps.some((step) => (step.toolResults ?? []).length > 0 || (step.toolCalls ?? []).length > 0);
+    if (endedOnTools) {
+      // Deterministic agent-loop exhaustion, NOT provider busyness: retrying
+      // the identical loop usually burns the same steps again. Fail fast with
+      // the short non-busy retry budget instead of 4 long busy backoffs.
+      const err = new AppError("Model used all tool steps without producing JSON content", 502);
+      err.status = "AI_TOOL_BUDGET_EXHAUSTED";
+      throw err;
+    }
     throw new ProviderBusyError(
-      endedOnTools
-        ? "Model spent budget on tool calls and produced no JSON content"
-        : `Provider returned busy/non-JSON payload (len=${rawOutput.trim().length})`,
+      `Provider returned busy/non-JSON payload (len=${rawOutput.trim().length})`,
     );
   }
 
@@ -762,6 +804,7 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
       }
     }
   }
+  if (Array.isArray(usageCollector) && result.usage) usageCollector.push(result.usage);
   const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
   return validated;
 }
@@ -1149,7 +1192,7 @@ async function generateSyllabusSuggestion(params) {
       lastErr = err;
       const msg = String(err?.message ?? "").toLowerCase();
       const isBusy =
-        isProviderBusyError(err) || /rate.?limit|quota|too many requests|provider busy/i.test(msg);
+        isProviderBusyError(err) || /rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i.test(msg);
       if (isBusy) {
         if (busyRunRetries >= 1) throw err;
         busyRunRetries += 1;

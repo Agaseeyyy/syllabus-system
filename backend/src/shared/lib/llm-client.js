@@ -1,5 +1,63 @@
 const { createOpenAI } = require("@ai-sdk/openai");
 
+// Stall watchdog: abort streams that stop delivering data. Observed live:
+// the proxy delivered ~4.5KB of one chunk response then went silent 7+ min
+// with no client timeout anywhere, hanging full-syllabus generation forever
+// (short section calls rarely live long enough to hit it). 90s without a
+// single byte is never healthy (TTFT ~11s, inter-token gaps are ms) — fail
+// the call into the existing retry budget instead of hanging unbounded.
+const STALL_TIMEOUT_MS = Number(process.env.AI_STALL_TIMEOUT_MS) || 90000;
+
+function withStallWatchdog(res) {
+  const body = res?.body;
+  if (!body || typeof body.getReader !== "function") return res;
+  const reader = body.getReader();
+  let timer = null;
+  const fail = (controller, err) => {
+    clearTimeout(timer);
+    try {
+      reader.cancel("stall-timeout");
+    } catch (_) {}
+    try {
+      controller.error(err);
+    } catch (_) {}
+  };
+  const arm = (controller) => {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => fail(controller, new Error(`LLM stream stalled: no data for ${STALL_TIMEOUT_MS}ms`)),
+      STALL_TIMEOUT_MS,
+    );
+    if (timer.unref) timer.unref();
+  };
+  const stream = new ReadableStream({
+    async start(controller) {
+      arm(controller);
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) {
+            clearTimeout(timer);
+            controller.close();
+            return;
+          }
+          arm(controller);
+          controller.enqueue(value);
+        }
+      } catch (err) {
+        fail(controller, err);
+      }
+    },
+    cancel() {
+      clearTimeout(timer);
+      try {
+        reader.cancel();
+      } catch (_) {}
+    },
+  });
+  return new Response(stream, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 function createInjectFetch(extraBody, jsonMode) {
   return async (url, init) => {
     try {
@@ -35,7 +93,9 @@ function createInjectFetch(extraBody, jsonMode) {
         }
       }
     } catch (_) {}
-    return fetch(url, init);
+    // Watchdog every chat call (not just body-injected ones): the observed
+    // stall hit a plain single-shot chunk with no extraBody/jsonMode.
+    return withStallWatchdog(await fetch(url, init));
   };
 }
 
@@ -51,8 +111,8 @@ function getVercelModel(modelOptions) {
     (process.env.AI_JSON_MODE !== "off" && url.includes("api.deepseek.com"));
 
   const extraBody = modelOptions?.extraBody;
-  const needFetch = Boolean(extraBody) || jsonMode;
-  const fetch = needFetch ? createInjectFetch(extraBody, jsonMode) : undefined;
+  // Always wrap fetch: body injection when needed, stall watchdog always.
+  const fetch = createInjectFetch(extraBody, jsonMode);
 
   const client = createOpenAI({
     baseURL: url,

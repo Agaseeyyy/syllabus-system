@@ -66,7 +66,9 @@ ok: true; data: SyllabusAiSuggestion } | { ok: false; error: string }> {
 
     // Poll the job until it reaches a terminal state. The backend stays
     // non-blocking; we just wait for the background generation to finish.
-    const deadline = Date.now() + 1000 * 60 * 4; // 4 min hard cap
+    // Full-syllabus mode runs 4 sequential LLM chunks; on a slow provider
+    // that exceeds the old 4 min budget while section mode needs ~1-2 min.
+    const deadline = Date.now() + 1000 * 60 * 12; // 12 min hard cap
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 1500));
       const poll = await fetch(
