@@ -13,6 +13,17 @@ const STALL_TIMEOUT_MS = Number(process.env.AI_STALL_TIMEOUT_MS) || 90000;
 // transient retry budget instead of hanging unbounded.
 const TTFB_TIMEOUT_MS = Number(process.env.AI_TTFB_TIMEOUT_MS) || 120000;
 
+// Parallel tiers use a shorter deadline: free/cheap relays queue a second
+// concurrent request instead of serving it, so concurrent calls that will
+// never get headers should be detected (and degraded) faster than solo ones.
+let ttfbTimeoutOverrideMs = null;
+function setTtfbTimeoutOverride(ms) {
+  ttfbTimeoutOverrideMs = ms;
+}
+function effectiveTtfbTimeoutMs() {
+  return ttfbTimeoutOverrideMs ?? TTFB_TIMEOUT_MS;
+}
+
 function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
   const body = res?.body;
   if (!body || typeof body.getReader !== "function") return res;
@@ -112,9 +123,10 @@ function createInjectFetch(extraBody, jsonMode) {
     // stall hit a plain single-shot chunk with no extraBody/jsonMode.
     const reqTs = Date.now();
     const ttfbCtrl = new AbortController();
+    const ttfbMs = effectiveTtfbTimeoutMs();
     const ttfbTimer = setTimeout(
-      () => ttfbCtrl.abort(new Error(`LLM TTFB timeout: no response for ${TTFB_TIMEOUT_MS}ms`)),
-      TTFB_TIMEOUT_MS,
+      () => ttfbCtrl.abort(new Error(`LLM TTFB timeout: no response for ${ttfbMs}ms`)),
+      ttfbMs,
     );
     if (ttfbTimer.unref) ttfbTimer.unref();
     const signal = init?.signal ? AbortSignal.any([init.signal, ttfbCtrl.signal]) : ttfbCtrl.signal;
@@ -154,4 +166,4 @@ function getVercelModel(modelOptions) {
   return client.chat(model);
 }
 
-module.exports = { getVercelModel };
+module.exports = { getVercelModel, setTtfbTimeoutOverride };

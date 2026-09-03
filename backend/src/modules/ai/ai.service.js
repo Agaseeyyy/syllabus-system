@@ -39,7 +39,7 @@ const { prisma } = require("../../shared/lib/db");
 const { Prisma } = require("../../shared/lib/db/generated/prisma");
 const { AppError } = require("../../shared/utils/AppError");
 const { generateText, stepCountIs, tool } = require("ai");
-const { getVercelModel } = require("../../shared/lib/llm-client");
+const { getVercelModel, setTtfbTimeoutOverride } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { embedOne, findBooksByVectorSimilarity } = require("../book-lookup");
 const {
@@ -131,9 +131,10 @@ function estimateTokensForChunk(keys, structure) {
   return estimated;
 }
 
-async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector, usageCollector }) {
+async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector, usageCollector, parallelStrike = null }) {
   const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
   const BUSY_MAX_RETRIES = 4;
+  const TTFB_TIMEOUT_ERR = /LLM TTFB timeout/i;
   let lastErr;
   let validationFeedback = "";
   let attemptTools = tools;
@@ -162,6 +163,17 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
       // feed it back verbatim so retries can match pinned row counts.
       if (/AI output failed validation|AI returned invalid JSON/.test(String(err?.message))) {
         validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED \u2014 ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
+      }
+      // Provider concurrency ceiling: a TTFB timeout while a sibling request is
+      // in flight means the relay queues concurrent calls instead of serving
+      // them (measured: single-stream chunks always succeed, parallel pairs
+      // hang headerless 100% of the time on two different free relays).
+      // Retrying the same 2-wide pattern can never succeed while the limit
+      // binds, so tell the scheduler to degrade to sequential immediately and
+      // rethrow without burning the busy backoff ladder.
+      if (parallelStrike && TTFB_TIMEOUT_ERR.test(String(err?.message))) {
+        parallelStrike.hit = true;
+        throw err;
       }
       // Tool-budget exhaustion: don't burn another full agent loop — finalize
       // WITHOUT tools, feeding back the books already collected. One shot.
@@ -198,7 +210,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
-  const toolTexts = [];
   const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((c) => c.name);
   const doneSet = new Set();
@@ -223,7 +234,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const runChunk = async (chunk, tierContext) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
-    const toolCountBefore = toolTexts.length;
+    // Per-chunk collector: parallel chunks sharing one array made the
+    // "book lookups used" log cross-attribute between siblings (metadata's
+    // 3 lookups appeared on outcomes). Sequential jobs still accumulate
+    // cross-chunk book context via the merged result, not this log.
+    const chunkToolTexts = [];
     const chunkUsage = [];
     if (lookupBudget) lookupBudget.count = 0;
     // WHY: keep chunked generation bounded and row-count stable — empty shells break rendering.
@@ -271,8 +286,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       schemaOptions: chunkSchemaOptions,
       tools: chunkTools,
       maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
-      toolCollector: toolTexts,
+      toolCollector: chunkToolTexts,
       usageCollector: chunkUsage,
+      parallelStrike,
     });
 
     // Output review: reject chunks whose loop rows are all-empty shells or
@@ -301,8 +317,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           schemaOptions: chunkSchemaOptions,
           tools: chunkTools,
           maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
-          toolCollector: toolTexts,
+          toolCollector: chunkToolTexts,
           usageCollector: chunkUsage,
+          parallelStrike,
         });
         for (const k of chunk.keys) {
           if (
@@ -330,7 +347,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // WHY: prompt-only — rubric prose (15-30w) enforced via prompt fence, not regex retry.
 
     console.warn(
-      `[ai.service] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${Math.min(Math.max(chunkTokens, 4000), 16000)}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${toolTexts.length - toolCountBefore}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
+      `[ai.service] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${Math.min(Math.max(chunkTokens, 4000), 16000)}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${chunkToolTexts.length}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
     );
     return result;
   };
@@ -340,6 +357,55 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     accumulatedContext = { ...accumulatedContext, ...result };
     doneSet.add(chunk.name);
     emitProgress();
+  };
+
+  // Shared degrade signal: flipped when a chunk times out on TTFB while a
+  // sibling request is in flight (provider queues concurrent calls). Once
+  // set, every remaining tier runs sequentially for the rest of this job.
+  const parallelStrike = { hit: false };
+  const PARALLEL_TTFB_MS = Number(process.env.AI_PARALLEL_TTFB_MS) || 60000;
+
+  // Runs one tier, merging results (and sequentially rerunning chunks that
+  // failed under the parallel attempt) into the shared state. Resolves when
+  // every chunk in the tier is merged or thrown.
+  const runParallelTier = async (tier) => {
+    if (tier.length === 1) {
+      mergeChunk(tier[0], await runChunk(tier[0], accumulatedContext));
+      return;
+    }
+    setTtfbTimeoutOverride(PARALLEL_TTFB_MS);
+    try {
+      const tierContext = { ...accumulatedContext };
+      const pairs = await Promise.all(
+        tier.map(async (chunk) => {
+          try {
+            return [chunk, await runChunk(chunk, tierContext)];
+          } catch (err) {
+            // Keep the sibling alive; the degrade path below reruns this
+            // chunk sequentially with fresh accumulated context.
+            return [chunk, err];
+          }
+        }),
+      );
+      const okPairs = [];
+      const failedChunks = [];
+      for (const [chunk, res] of pairs) {
+        if (res instanceof Error) failedChunks.push(chunk);
+        else okPairs.push([chunk, res]);
+      }
+      // Merge successes first so sequential reruns see their context.
+      for (const [chunk, res] of okPairs) mergeChunk(chunk, res);
+      if (failedChunks.length > 0) {
+        if (parallelStrike.hit) {
+          console.warn(`[ai.service] parallel tier degraded to sequential (${failedChunks.map((c) => c.name).join(", ")} failed on concurrent TTFB timeout)`);
+        }
+        for (const chunk of failedChunks) {
+          mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+        }
+      }
+    } finally {
+      setTtfbTimeoutOverride(null);
+    }
   };
 
   // Two-tier DAG: metadata/outcomes stay sequential (later chunks cite CO
@@ -363,27 +429,26 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     tier1[1].name === "outcomes" &&
     tier1.filter((c) => chunkNeedsToolsFor(c)).length < 2;
   if (tier1Parallel) {
-    const tier1Context = { ...accumulatedContext };
-    const tier1Results = await Promise.all(tier1.map((chunk) => runChunk(chunk, tier1Context)));
-    tier1.forEach((chunk, i) => mergeChunk(chunk, tier1Results[i]));
+    await runParallelTier(tier1);
   } else {
     for (const chunk of tier1) {
       mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
     }
   }
   if (tier2.length > 0) {
-    const tierContext = { ...accumulatedContext };
     // Two tool-carrying chunks in one parallel tier would race the shared
     // lookup budget — unreachable in practice (reference vars classify into
     // tier 1, reference loops into assessment), but stay sequential if so,
     // with live accumulation exactly like the old linear chain.
-    if (tier2.filter((c) => chunkNeedsToolsFor(c)).length > 1) {
+    if (tier2.filter((c) => chunkNeedsToolsFor(c)).length > 1 || parallelStrike.hit) {
+      // Sequential: either a tool race, or a previous parallel tier already
+      // hit the provider's concurrency ceiling — no more parallel attempts
+      // for the rest of this job.
       for (const chunk of tier2) {
         mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
       }
     } else {
-      const results = await Promise.all(tier2.map((chunk) => runChunk(chunk, tierContext)));
-      tier2.forEach((chunk, i) => mergeChunk(chunk, results[i]));
+      await runParallelTier(tier2);
     }
   }
   return mergedResult;
