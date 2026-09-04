@@ -34,6 +34,7 @@ export type ParsedCitation = {
   year: number | null;
   publisher?: string | null;
   isbn13?: string | null;
+  url?: string | null;
 };
 
 function ensureDot(s: string): string {
@@ -149,6 +150,9 @@ export function formatBookReference(
   const title = book.title?.trim() || "(Untitled)";
   const publisher = book.publisher?.trim();
   const isbn = book.isbn13 ? `ISBN: ${book.isbn13}` : null;
+  // Catalog URL (KOHA OPAC / DOI) — the verifiable link back to the shelf.
+  // Emitted last in every style; styles differ in everything before it.
+  const url = (book as ParsedCitation).url?.trim() || null;
   const numIndex = typeof index === "number" && index > 0 ? `[${index}] ` : "";
 
   if (style === "acm") {
@@ -156,6 +160,7 @@ export function formatBookReference(
       `${numIndex}${ensureDot(authorsStr)} ${yearStr}. ${ensureDot(cleanTrailingPunctuation(title))}`,
       publisher ? ensureDot(cleanTrailingPunctuation(publisher)) : null,
       isbn,
+      url,
     ].filter(Boolean);
     return parts.join(" ");
   }
@@ -166,6 +171,7 @@ export function formatBookReference(
       publisher ? `${cleanTrailingPunctuation(publisher)},` : null,
       `${yearStr}.`,
       isbn,
+      url ? `${url.replace(/\.$/, "")}.` : null,
     ].filter(Boolean);
     return parts.join(" ");
   }
@@ -175,6 +181,7 @@ export function formatBookReference(
     `${ensureDot(authorsStr)} (${yearStr}). ${ensureDot(cleanTrailingPunctuation(title))}`,
     publisher ? ensureDot(cleanTrailingPunctuation(publisher)) : null,
     isbn,
+    url,
   ].filter(Boolean);
   return parts.join(" ");
 }
@@ -187,6 +194,18 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
   let line = rawLine.replace(/^(\[\d+\]|\d+[\.\)])\s*/, "").trim();
   if (!line) return null;
 
+  // Extract a trailing catalog URL first: KOHA OPAC links and DOIs poison
+  // every pattern's segment-splitting (periods inside the URL read as field
+  // separators — measured: IEEE put the URL in the publisher slot and
+  // swallowed the actual publisher into the title quotes).
+  let url: string | null = null;
+  const urlMatch = line.match(/\s((?:https?:\/\/|doi\.org\/)\S+)$/i);
+  if (urlMatch) {
+    url = urlMatch[1].replace(/[.,;]$/, "");
+    line = line.slice(0, urlMatch.index).trim();
+    line = cleanTrailingPunctuation(line);
+  }
+
   // Extract optional ISBN
   let isbn13: string | null = null;
   const isbnMatch = line.match(/\bISBN(?:-13)?:?\s*([\d-]+[\dX]?)/i);
@@ -195,6 +214,8 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
     line = line.replace(isbnMatch[0], "").trim();
     line = cleanTrailingPunctuation(line);
   }
+
+  const withUrl = { url };
 
   // 1. Try APA: Authors (Year). Title. Publisher.
   const apaMatch = line.match(
@@ -217,7 +238,7 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
       publisher = cleanTrailingPunctuation(segments[segments.length - 1]);
       title = cleanTrailingPunctuation(segments.slice(0, -1).join(". "));
     }
-    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13 };
+    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13, ...withUrl };
   }
 
   // 2. Try IEEE with quotes: Authors, "Title," Publisher, Year.
@@ -238,7 +259,7 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
     } else {
       publisher = cleanTrailingPunctuation(rest) || null;
     }
-    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13 };
+    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13, ...withUrl };
   }
 
   // 3. Try ACM: Authors. Year. Title. Publisher.
@@ -259,7 +280,7 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
       publisher = cleanTrailingPunctuation(segments[segments.length - 1]);
       title = cleanTrailingPunctuation(segments.slice(0, -1).join(". "));
     }
-    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13 };
+    return { authors: parseAuthors(rawAuthors), year, title, publisher, isbn13, ...withUrl };
   }
 
   // 4. Try IEEE without quotes: Authors, Title, Publisher, Year.
@@ -273,6 +294,7 @@ export function parseCitation(rawLine: string): ParsedCitation | null {
       publisher: cleanTrailingPunctuation(ieeeNoQuotes[3]),
       year: parseInt(ieeeNoQuotes[4], 10),
       isbn13,
+      ...withUrl,
     };
   }
 
