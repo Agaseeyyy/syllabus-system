@@ -1,5 +1,5 @@
 const { calculateContentCompletion } = require("./utils/completion");
-const { listUsers } = require("../users/users.service");
+const { listUsers } = require("../users");
 const { prisma } = require("../../shared/lib/db");
 
 async function instructorDashboard({ userId }) {

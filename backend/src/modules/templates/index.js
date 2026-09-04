@@ -30,6 +30,17 @@ const {
   findAnchorField,
 } = require("./structure/anchor-detection");
 const { TERM_WEEKS } = require("./utils/constants");
+const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
+const { normalizeCurriculumPoCoContents } = require("./structure/rendering");
+const templateService = require("./template.service");
+const {
+  initializeSyllabusContent,
+  prefillSelectedProgramOutcomesInContents,
+  reconcileImportedProgramOutcomes,
+  applyCourseMetadataToContents,
+} = require("./structure");
+const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
+const { extractSemanticStructure } = require("./docx/semantic-extractor");
 
 module.exports = {
   // Template schema knowledge consumed by the ai module
@@ -56,4 +67,16 @@ module.exports = {
   findAnchorField,
   // Term settings
   TERM_WEEKS,
+  // Content initialization, rendering, and placeholder filling
+  fillEmptyWithPlaceholders,
+  normalizeCurriculumPoCoContents,
+  initializeSyllabusContent,
+  prefillSelectedProgramOutcomesInContents,
+  reconcileImportedProgramOutcomes,
+  applyCourseMetadataToContents,
+  findProgramOutcomesInLockedFields,
+  // DOCX semantic structure extraction (used by syllabus import)
+  extractSemanticStructure,
+  // Template management
+  templateService,
 };

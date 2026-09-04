@@ -3,9 +3,10 @@ const {
   runBookSync,
   runBackfillPhases,
   BACKFILL_PHASES,
-} = require("../book-sync/book-sync.service");
-const { SOURCE_TYPES } = require("../book-sync/utils/constants");
-const { getSyncConfig, updateSyncConfig } = require("../book-sync/sync-config.service");
+  SOURCE_TYPES,
+  getSyncConfig,
+  updateSyncConfig,
+} = require("../book-sync");
 const { recordAudit } = require("./audit.service");
 
 let manualRunInFlight = false;

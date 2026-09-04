@@ -1,22 +1,22 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
-const settingsService = require("../settings/settings.service");
+const settingsService = require("../settings");
 const {
   initializeSyllabusContent,
   validateTemplateData,
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
-} = require("../templates/structure");
+} = require("../templates");
 const {
   normalizeCurriculumPoCoContents,
-} = require("../templates/structure/rendering");
+} = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
-const templateService = require("../templates/template.service");
+const { templateService } = require("../templates");
 const {
   fillEmptyWithPlaceholders,
-} = require("../templates/utils/build-placeholder-contents");
+} = require("../templates");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
@@ -103,7 +103,7 @@ async function createDraft(data, options = {}) {
   const creatorId = options.creatorId ?? parsedData.data.creatorId;
   const { courseId, curriculumId } = parsedData.data;
 
-  const settings = await settingsService.get();
+  const settings = await settingsService.getSettings();
   const academicYear = parsedData.data.academicYear || settings.academicYear;
 
   const existing = await prisma.syllabus.findUnique({
@@ -180,7 +180,7 @@ async function createDraft(data, options = {}) {
     template.lockedFields,
   );
 
-  const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
+  const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
   const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
   const selectedIds = new Set(
@@ -531,7 +531,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const courseId = data.courseId || source.courseId;
   const curriculumId = data.curriculumId || source.curriculumId;
-  const settings = await settingsService.get();
+  const settings = await settingsService.getSettings();
   const academicYear = data.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
   const templateId = data.templateId || source.templateId;
 
@@ -604,7 +604,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   );
   const prefilledContents = { ...templateDefaults, ...baseContents };
 
-  const { findProgramOutcomesInLockedFields } = require("../templates/utils/parse-program-outcomes");
+  const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
   const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
   const selectedIds = new Set(
@@ -651,7 +651,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   let revisedContents = finalContents;
   if (data.instruction || data.autoGenerateRevision) {
     try {
-      const aiService = require("../ai/ai.service");
+      const aiService = require("../ai");
       const revisionResult = await aiService.generateSyllabusSuggestion({
         syllabusId: null,
         courseId,
@@ -742,7 +742,7 @@ async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId }
     }
 
     try {
-      const aiService = require("../ai/ai.service");
+      const aiService = require("../ai");
       const result = await aiService.generateSyllabusSuggestion({
         syllabusId: id,
         currentContents: existing.contents,

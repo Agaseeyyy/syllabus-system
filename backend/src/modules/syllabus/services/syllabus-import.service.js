@@ -4,17 +4,17 @@ const os = require("node:os");
 const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
-const templateService = require("../../templates/template.service");
+const { templateService } = require("../../templates");
 const {
   normalizeCurriculumPoCoContents,
-} = require("../../templates/structure/rendering");
+} = require("../../templates");
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
   initializeSyllabusContent,
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
   applyCourseMetadataToContents,
-} = require("../../templates/structure");
+} = require("../../templates");
 const {
   extractImportedSections,
   serializeSectionsForLlm,
@@ -27,7 +27,7 @@ const {
 } = require("../import/mapper");
 const {
   fillEmptyWithPlaceholders,
-} = require("../../templates/utils/build-placeholder-contents");
+} = require("../../templates");
 const {
   resolveLatestCourseMetadata,
   detectCourseAndCurriculum,
@@ -160,7 +160,7 @@ async function createImportedDraftFromContents(payload) {
   let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
 
   if (newCourse) {
-    const courseService = require("../../courses/courses.service");
+    const courseService = require("../../courses");
     let existingCourse = null;
     if (courseId) {
       existingCourse = await prisma.courses.findUnique({ where: { id: courseId } });

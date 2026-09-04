@@ -11,6 +11,7 @@ const { upsertBook, findExistingBook } = require("./book.repository");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { SOURCE_TYPES } = require("./utils/constants");
+const { getSyncConfig, updateSyncConfig } = require("./sync-config.service");
 
 module.exports = {
   runBookSync: bookSyncService.runBookSync,
@@ -25,5 +26,7 @@ module.exports = {
   findExistingBook,
   generateKeywords,
   buildSearchQueriesFromCourses,
+  getSyncConfig,
+  updateSyncConfig,
   SOURCE_TYPES,
 };

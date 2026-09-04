@@ -6,7 +6,7 @@
 // the latest records (settings -> curriculum -> last syllabus) rather than
 // copied from the uploaded document, which is often outdated.
 const { prisma } = require("../../../shared/lib/db");
-const settingsService = require("../../settings/settings.service");
+const settingsService = require("../../settings");
 
 /**
  * Resolve the authoritative course/curriculum metadata used to overwrite
@@ -40,7 +40,7 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
           },
         })
       : null,
-    settingsService.get(),
+    settingsService.getSettings(),
     prisma.syllabus.findFirst({
       where: {
         courseId,

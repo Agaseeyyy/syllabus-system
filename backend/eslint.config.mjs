@@ -58,6 +58,9 @@ export default defineConfig([
           pattern: ['src/shared/middlewares'],
         },
         {
+          // One cohesive application capability per folder. The module may
+          // be consumed by other modules ONLY through its index.js barrel
+          // (file category "modulePublic", defined in boundaries/files).
           partialMatch: false,
           type: 'module',
           capture: ['moduleName'],
@@ -68,6 +71,17 @@ export default defineConfig([
           partialMatch: false,
           type: 'app',
           pattern: ['src/routes'],
+        },
+      ],
+      // File-level classification: a module's index.js is its public
+      // boundary. Every cross-module policy below requires the target file
+      // to carry the "modulePublic" category, so importing anything else
+      // from another module fails boundaries/dependencies.
+      'boundaries/files': [
+        {
+          pattern: 'src/modules/*/index.js',
+          category: 'modulePublic',
+          exclusive: true,
         },
       ],
     },
@@ -127,31 +141,31 @@ export default defineConfig([
             {
               from: { element: { type: 'module', captured: { moduleName: 'book-sync' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'book-sync' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'templates' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-lookup' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
@@ -159,37 +173,54 @@ export default defineConfig([
               // (semester/AY header, term weeks) and keys its cache on them.
               from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // Syllabus generation and revision dispatch through the ai
+              // module's public API (lazy require inside the request path;
+              // the module edge itself is acyclic).
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // Syllabus import resolves/creates course records through the
+              // courses module's public API.
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'courses' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'syllabus' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'syllabus' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'dashboard' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'users' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'users' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
@@ -197,20 +228,20 @@ export default defineConfig([
               // admin module's audit service.
               from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               from: { element: { type: 'module', captured: { moduleName: 'users' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'admin' } }, file: { categories: 'modulePublic' } },
               },
             },
             {
               // Admin book-sync management composes the book-sync service.
               from: { element: { type: 'module', captured: { moduleName: 'admin' } } },
               allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-sync' } } },
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'book-sync' } }, file: { categories: 'modulePublic' } },
               },
             },
           ],

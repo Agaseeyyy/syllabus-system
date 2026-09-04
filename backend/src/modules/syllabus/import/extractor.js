@@ -12,7 +12,7 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { AppError } = require("../../../shared/utils/AppError");
-const { extractSemanticStructure } = require("../../templates/docx/semantic-extractor");
+const { extractSemanticStructure } = require("../../templates");
 
 const execFileAsync = promisify(execFile);
 const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";

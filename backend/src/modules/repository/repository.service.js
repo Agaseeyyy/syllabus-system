@@ -1,14 +1,14 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
-const templateService = require("../templates/template.service");
+const { templateService } = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const {
   fillEmptyWithPlaceholders,
-} = require("../templates/utils/build-placeholder-contents");
+} = require("../templates");
 const {
   normalizeCurriculumPoCoContents,
-} = require("../templates/structure/rendering");
+} = require("../templates");
 
 const REPOSITORY_SELECT = {
   id: true,

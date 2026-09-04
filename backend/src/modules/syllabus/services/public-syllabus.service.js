@@ -5,7 +5,7 @@ const os = require("node:os");
 const crypto = require("node:crypto");
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
-const templateService = require("../../templates/template.service");
+const { templateService } = require("../../templates");
 
 // Cache directory for public PDFs
 const PDF_CACHE_DIR = path.join(os.tmpdir(), "sam-public-pdf-cache");
@@ -159,11 +159,11 @@ async function getPublicSyllabus(token) {
  */
 const {
   normalizeCurriculumPoCoContents,
-} = require("../../templates/structure/rendering");
+} = require("../../templates");
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
   fillEmptyWithPlaceholders,
-} = require("../../templates/utils/build-placeholder-contents");
+} = require("../../templates");
 
 async function getPublicSyllabusPdfBuffer(token) {
   if (!token) throw new AppError("Share token is required", 400);
