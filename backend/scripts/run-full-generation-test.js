@@ -19,9 +19,7 @@ const path = require("path");
 const { prisma } = require("../src/shared/lib/db");
 
 const COURSE_CODES = {
-  it101: { id: "cmri7ftdq00050gseut4lcur8", title: "Introduction to Computing", yearLevel: 1 },
-  it317: { id: "cms5349pu0000v5sen2abern6", title: "System Integration and Architecture", yearLevel: 3 },
-  it3111: { id: "cms534giq0004v5sebctqbkui", title: "Information Assurance and Security 1", yearLevel: 3 },
+  it101: { id: "cmtn93t6d0004fjse7wqg6w2m", title: "IT 101 - Introduction to Computing", yearLevel: 1 },
 };
 
 const PO_DEFAULT = [

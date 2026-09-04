@@ -1,11 +1,20 @@
 "use strict";
 
-// One LLM call and its retry ladder: the single generateText invocation
-// (tools, JSON extraction, validation) plus the chunk-level retry policy
-// (validation feedback, provider-busy backoff, parallel-strike degrade,
-// tool-budget forced finalization).
+// One LLM call and its retry ladder: the single streamText invocation
+// (SSE transport, tools, JSON extraction, validation) plus the chunk-level
+// retry policy (validation feedback, provider-busy backoff, parallel-strike
+// degrade, tool-budget forced finalization).
+//
+// WHY streamText and not generateText: multiple relays answer NON-streaming
+// requests with an SSE-framed body (": PING" keep-alives + chunk envelope) —
+// the SDK's single-shot JSON parser then fails with "Invalid JSON response"
+// on exactly the long calls that trip keep-alives (measured live on
+// unorouter: small calls parse fine, 4k-token chunks fail every time, while
+// the same payload streamed works in 11s). Streaming is also the only mode
+// where our TTFB watchdog measures real first-byte time instead of the
+// relay's full buffered generation time.
 
-const { generateText, stepCountIs } = require("ai");
+const { streamText, stepCountIs } = require("ai");
 const {
   ProviderBusyError,
   looksLikeProviderBusyText,
@@ -43,8 +52,14 @@ const MAX_TOOL_STEPS = 12;
  */
 async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector, temperature = 0.2 }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
-  const result = await generateText({
-    model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
+  // All calls disable provider "thinking": the unorouter relay rotates
+  // upstreams and several emit reasoning_content BEFORE the answer, which
+  // burns the output budget (a 50-token ask produced 0 answer chars) and
+  // pollutes small responses (measured: thinking disabled → content starts
+  // immediately; qwen-style switches were ignored upstream).
+  const model = getVercelModel({ extraBody: { thinking: { type: "disabled" } } });
+  const result = streamText({
+    model,
     system: systemPrompt,
     prompt: syllabusPrompt,
     ...(hasTools
@@ -64,19 +79,27 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     // Transcription-accuracy tasks (references chunk copies Citation lines)
     // run greedy; creative chunks keep the default.
     temperature,
-    maxTokens,
+    maxOutputTokens: maxTokens,
   });
+  // Await the aggregated stream result — everything below consumes the same
+  // shape generateText used to return (text, steps, usage).
+  const [resultText, resultSteps, usage] = await Promise.all([
+    result.text,
+    result.steps,
+    result.usage,
+  ]);
+  // steps is PromiseLike<StepResult[]>; normalize defensively for the
+  // fire-and-forget shapes some runtimes return.
+  const steps = Array.isArray(resultSteps) ? resultSteps : [];
 
   // Fail fast on provider rate-limit/error bodies (tiny non-JSON payloads)
   // instead of letting JSON.parse produce a misleading "AI returned invalid
   // JSON". Also covers the json_object+tools edge case where the model spends
   // its budget on tool calls and ends without emitting final content.
-  const rawOutput = typeof result.text === "string" ? result.text : "";
-  if (looksLikeProviderBusyText(rawOutput)) {
+  if (looksLikeProviderBusyText(resultText)) {
     const endedOnTools =
-      !rawOutput.trim() &&
-      Array.isArray(result.steps) &&
-      result.steps.some((step) => (step.toolResults ?? []).length > 0 || (step.toolCalls ?? []).length > 0);
+      !resultText.trim() &&
+      steps.some((step) => (step.toolResults ?? []).length > 0 || (step.toolCalls ?? []).length > 0);
     if (endedOnTools) {
       // Deterministic agent-loop exhaustion, NOT provider busyness: retrying
       // the identical loop usually burns the same steps again. Fail fast with
@@ -86,22 +109,22 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
       throw err;
     }
     throw new ProviderBusyError(
-      `Provider returned busy/non-JSON payload (len=${rawOutput.trim().length})`,
+      `Provider returned busy/non-JSON payload (len=${resultText.trim().length})`,
     );
   }
 
   // Collect lookupBook outputs across all steps so reference rows can later
   // be verified against what the model actually saw.
   if (typeof toolCollector?.push === "function") {
-    for (const step of result.steps ?? []) {
+    for (const step of steps) {
       for (const toolResult of step.toolResults ?? []) {
         const output = toolResult.output ?? toolResult.result ?? toolResult;
         toolCollector.push(typeof output === "string" ? output : JSON.stringify(output));
       }
     }
   }
-  if (Array.isArray(usageCollector) && result.usage) usageCollector.push(result.usage);
-  const validated = parseAndValidate(result.text, zodSchema, structure, schemaOptions);
+  if (Array.isArray(usageCollector) && usage) usageCollector.push(usage);
+  const validated = parseAndValidate(resultText, zodSchema, structure, schemaOptions);
   return validated;
 }
 
