@@ -161,17 +161,20 @@ function collectPlanTopics(accumulatedContext) {
 const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
 
 /**
- * ≤3 catalog-search queries for the references chunk: evenly sample across
- * the term (first, middle, last thirds surface the term's arc better than
- * consecutive weeks). The verifier checks ALL topics — see
- * collectPlanTopics — this cap exists only because the model's lookup pool
- * must stay small (measured: big pools push flash models to write from
- * memory instead of transcribing returned entries).
+ * Catalog-search queries for the references chunk: sample across the term so
+ * the pool spans the whole course (first/middle/last thirds). The verifier
+ * checks ALL topics — see collectPlanTopics — while the model's query count
+ * is capped so the lookup pool stays small (measured: big pools push flash
+ * models to write from memory instead of transcribing returned entries).
+ * 5 seeds (not 3): 3-sample runs left whole topic bands unsearched — the
+ * tool pool had no Python/networks/DB books for the model to select
+ * (measured: 5/15 topics covered with 3 seeds; 4 of 5 simulated seeds
+ * returned strong on-topic pools for previously-uncovered bands).
  * @param {object} accumulatedContext - generated-so-far chunk results
  * @returns {string[]|null}
  */
 function deriveTopicQueries(accumulatedContext) {
-  const MAX_TOPIC_QUERIES = 3;
+  const MAX_TOPIC_QUERIES = 5;
   const allTopics = collectPlanTopics(accumulatedContext);
   if (!allTopics) return null;
   // Only academic topics make useful queries — institutional rows pollute

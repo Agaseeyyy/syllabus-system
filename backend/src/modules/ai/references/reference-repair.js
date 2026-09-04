@@ -33,11 +33,14 @@ const { prisma } = require("../../../shared/lib/db");
 // Books whose content matches the uncovered topics, as catalog entries in
 // the same shape parseCatalogEntries produces (citation lines composed here
 // — the model never saw these, so no pre-composed Citation text exists).
-// Ordered by topic coverage value: first appearance wins.
+// Each entry is tagged with the topic it grounds; ordered so topic 1's
+// books come first. One entry per topic is guaranteed into the final list
+// by the repair regardless of count arithmetic.
 async function findTopicDrivenEntries(uncoveredTopics) {
   const entries = [];
   const seenIds = new Set();
   for (const topic of uncoveredTopics ?? []) {
+    const topicMatches = [];
     try {
       const matches = await searchChunks(topic, {
         limit: TOPIC_MATCH_LIMIT,
@@ -72,13 +75,27 @@ async function findTopicDrivenEntries(uncoveredTopics) {
           .replace(/\.\./g, ".")
           .replace(/[.,;:]+$/, "")
           .concat(".");
-        entries.push({ title: book.title, citation, link: url ?? null, isKoha: true });
+        topicMatches.push({ title: book.title, citation, link: url ?? null, isKoha: true, topic });
       }
     } catch (err) {
       console.warn(`[ai/references] topic-driven repair search failed for "${topic}":`, err?.message);
     }
+    entries.push(...topicMatches);
   }
   return entries;
+}
+
+// First entry per uncovered topic — these are guaranteed into the repaired
+// list ahead of all count arithmetic.
+function pickGuaranteedTopicEntries(topicEntries) {
+  const picked = [];
+  const seenTopics = new Set();
+  for (const entry of topicEntries) {
+    if (seenTopics.has(entry.topic)) continue;
+    seenTopics.add(entry.topic);
+    picked.push(entry);
+  }
+  return picked;
 }
 
 // Catalog entry a citation line grounds in — exact link first, then title
@@ -156,18 +173,25 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     }
     const kohaKept = catalogEntries.filter((entry) => matchedEntries.has(entry) && entry.isKoha).length;
     const kept = groundedLines.length;
-    // Fill: KOHA first until the >=10 campus rule is met, then reach ~15 total.
+    // Coverage-critical slots: one topic-driven book per uncovered topic is
+    // GUARANTEED into the list ahead of all count arithmetic. WHY: plain
+    // kohaNeeded arithmetic (floor minus kept) squeezed topic entries out —
+    // with 6 grounded lines only 4 pool slots opened, and the DB-topic book
+    // (deep in the pool array) never made the cut despite the verifier
+    // flagging it (measured: "Data Management" stayed uncovered while its
+    // 0.73-similarity book sat unused in the pool).
+    const guaranteedTopicEntries = pickGuaranteedTopicEntries(topicEntries);
+    // Fill: guaranteed topic books first, then remaining KOHA entries until
+    // the >=10 campus rule is met, supplementary toward ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
     const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
-    // Topic-driven entries lead the fill (they close the verifier's
-    // coverage gaps); tool-returned KOHA entries and supplementary fill the
-    // remainder. takeFrom's isTitleUsed guard dedupes across pools.
     const kohaPool = [
       ...topicEntries,
       ...catalogEntries.filter((entry) => entry.isKoha),
     ];
     const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
     const restoredLines = [
+      ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
       ...takeFrom(kohaPool, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
       // KOHA pool short of the floor (thin campus coverage): fill from supp.

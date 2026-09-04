@@ -12,10 +12,12 @@ const { formatCatalogBooks } = require("./catalog-format");
 
 // Hard cap on lookupBook calls per chunk/section call. Enforced twice:
 // app-level counter in the tool execute (returns a stop signal) and
-// prepareStep tool revocation in the LLM call (removes the tool).
-const MAX_BOOK_SEARCHES = 3;
+// prepareStep tool revocation in the LLM call (removes the tool). Must be
+// >= the mandatory query count (5) or the tool revocation cuts the model
+// off mid-seeds and forces the no-tool finalization path.
+const MAX_BOOK_SEARCHES = 5;
 
-// Results per search: 3 searches x 5 books = ~15 candidates for a 15-entry
+// Results per search: 5 searches x 5 books = ~25 candidates for a ~15-entry
 // list. The pool stays small on purpose so selection stays 1:1 — measured:
 // big pools push flash models to regenerate from memory instead of
 // transcribing returned entries. requireChunks: every candidate must have
