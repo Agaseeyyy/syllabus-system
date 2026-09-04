@@ -1,0 +1,202 @@
+"use strict";
+
+// LLM output → validated suggestion object: JSON extraction, string
+// coercion, zod validation, locked-key stripping, and the graceful
+// truncate/pad fallback for pinned row-count mismatches.
+
+const { z } = require("zod");
+const {
+  coerceAiStringsFromStructure,
+  isLoopFullyLocked,
+  getLoopArrayBounds,
+} = require("../../templates/utils/ai-template-schema");
+const { AppError } = require("../../../shared/utils/AppError");
+
+// Structured diagnostic for any parse/validation failure — always explains WHY
+// on the console without dumping large payloads (head capped at 120 chars,
+// total line < 200).
+function logBadPayload(rawText, status = "unknown") {
+  const raw = typeof rawText === "string" ? rawText : "";
+  const head = raw
+    .slice(0, 120)
+    .replace(/\\/g, "\\\\")
+    .replace(/[\r\n\t"]/g, (c) => ({ "\r": "\\r", "\n": "\\n", "\t": "\\t", '"': '\\"' })[c]);
+  console.warn(`[ai/parse-validate] LLM bad payload: len=${raw.length} status=${status} head=${head}`);
+}
+
+// Strip keys snapshotted in template.lockedFields from a validated object —
+// the server-side lock guarantee on top of schema-level exclusion.
+// Partially locked loops keep their generated unlocked fields, so only fully
+// locked loop names and non-loop (scalar) keys are stripped here.
+function stripLockedKeys(validated, structure, lockedFields) {
+  const lockedKeys = new Set(Object.keys(lockedFields ?? {}));
+  for (const loop of structure?.loops ?? []) {
+    if (!isLoopFullyLocked(loop, lockedKeys)) lockedKeys.delete(loop.name);
+  }
+  for (const key of lockedKeys) {
+    delete validated[key];
+  }
+}
+
+function extractJsonText(rawText) {
+  let cleanText = (rawText || "").trim();
+  cleanText = cleanText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+
+  if ((cleanText.startsWith("\"{\"") || cleanText.startsWith("\"{[")) && cleanText.endsWith("}\"")) {
+    try {
+      cleanText = JSON.parse(cleanText);
+    } catch (_) {}
+  }
+
+  const firstBrace = cleanText.indexOf("{");
+  const lastBrace = cleanText.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace !== -1) {
+    cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+  }
+  return cleanText;
+}
+
+// The LLM sometimes emits raw control characters inside JSON strings; escape
+// the legal ones and drop the rest, then retry the parse.
+function parseJsonLeniently(cleanText, rawText) {
+  try {
+    return JSON.parse(cleanText);
+  } catch (_) {
+    try {
+      const sanitized = cleanText.replace(/[\u0000-\u001F]+/g, (match) => {
+        if (match === "\n") return "\\n";
+        if (match === "\r") return "\\r";
+        if (match === "\t") return "\\t";
+        return "";
+      });
+      return JSON.parse(sanitized);
+    } catch (_) {
+      logBadPayload(rawText);
+      const err = new AppError("AI returned invalid JSON", 502);
+      err.status = "AI_INVALID_JSON";
+      throw err;
+    }
+  }
+}
+
+// Graceful fallback for pinned row-count mismatches: truncate arrays above
+// maxItems, pad below minItems (cloning the last row or an empty row
+// template). Returns the fixed object or null when nothing applied or a
+// non-size issue is present.
+function fixLoopArraySizes(coerced, zodError, structure, schemaOptions) {
+  let fixedAny = false;
+  let hasNonSizeIssue = false;
+  for (const issue of zodError.issues) {
+    const path = Array.isArray(issue.path) ? issue.path : [];
+    // Only top-level loop array size issues are gracefully handled
+    if (path.length !== 1 || typeof path[0] !== "string") {
+      hasNonSizeIssue = true;
+      continue;
+    }
+    const loopName = String(path[0]);
+    const loop = (structure?.loops ?? []).find((l) => l?.name === loopName);
+    if (!loop) {
+      hasNonSizeIssue = true;
+      continue;
+    }
+    const value = coerced[loopName];
+    if (!Array.isArray(value)) {
+      hasNonSizeIssue = true;
+      continue;
+    }
+    const isArraySizeCode = issue.code === "too_big" || issue.code === "too_small";
+    const isArraySizeMsg = /expected array|too big|too small|array must contain/i.test(String(issue.message ?? ""));
+    if (!isArraySizeCode && !isArraySizeMsg) {
+      hasNonSizeIssue = true;
+      continue;
+    }
+    const { minItems, maxItems } = getLoopArrayBounds(loop, schemaOptions);
+    const rowCount = value.length;
+    if (rowCount >= minItems && rowCount <= maxItems) continue; // already within bounds (should not happen)
+    if (rowCount > maxItems) {
+      coerced[loopName] = value.slice(0, maxItems);
+      console.warn(`[ai/parse-validate] truncated ${loopName} from ${rowCount} to ${maxItems}`);
+      fixedAny = true;
+    } else if (rowCount < minItems) {
+      const neededRows = minItems - rowCount;
+      // Clone last row template for padding; if empty, build an empty row from loop fields
+      const lastRow = rowCount > 0 ? value[rowCount - 1] : null;
+      let templateRow;
+      if (lastRow && typeof lastRow === "object" && !Array.isArray(lastRow)) {
+        templateRow = { ...lastRow };
+      } else {
+        const fieldNames = (loop.fields ?? []).map((f) => (typeof f === "string" ? f : f?.name)).filter(Boolean);
+        templateRow = Object.fromEntries(fieldNames.map((fieldName) => [fieldName, ""]));
+        // Ensure string coercion for any missing fields
+        const coercedFields = coerceAiStringsFromStructure({ [loopName]: [templateRow] }, structure, schemaOptions)[loopName];
+        if (Array.isArray(coercedFields) && coercedFields[0]) templateRow = coercedFields[0];
+      }
+      const padded = [...value];
+      for (let i = 0; i < neededRows; i += 1) padded.push({ ...templateRow });
+      coerced[loopName] = padded;
+      console.warn(`[ai/parse-validate] padded ${loopName} from ${rowCount} to ${minItems}`);
+      fixedAny = true;
+    }
+  }
+  if (hasNonSizeIssue || !fixedAny) return null;
+  return coerced;
+}
+
+/**
+ * Extract JSON from raw LLM text, coerce string fields, and validate against
+ * the zod schema. The LLM sometimes wraps JSON in markdown or adds extra
+ * text — strip everything outside the first { … } before parsing.
+ * @param {string} rawText - raw LLM output
+ * @param {object} zodSchema - schema built for this call's scope
+ * @param {object} structure - template structure
+ * @param {object} schemaOptions - schema build options (lockedFields, expectedLoopRowCounts, …)
+ * @returns {object} validated suggestion object
+ * @throws {AppError} 502 with the zod issues when validation fails
+ */
+function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
+  const parsed = parseJsonLeniently(extractJsonText(rawText), rawText);
+
+  try {
+    const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+    const validated = zodSchema.parse(coerced);
+    return stripLockedKeys(validated, structure, schemaOptions.lockedFields);
+  } catch (error) {
+    if (!(error instanceof z.ZodError)) throw error;
+
+    try {
+      const coercedForFix = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+      const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
+      if (fixed) {
+        const revalidated = zodSchema.parse(fixed);
+        return stripLockedKeys(revalidated, structure, schemaOptions.lockedFields);
+      }
+    } catch (fixError) {
+      // If the fix attempt itself fails validation, report that failure —
+      // otherwise fall through to the original error below.
+      if (fixError instanceof z.ZodError) {
+        logBadPayload(rawText);
+        throw new AppError(
+          `AI output failed validation: ${fixError.issues
+            .map((issue) => [issue.path.length ? issue.path.join(".") : null, issue.message].filter(Boolean).join(" — "))
+            .join("; ")}`,
+          502,
+        );
+      }
+    }
+    logBadPayload(rawText);
+    throw new AppError(
+      `AI output failed validation: ${error.issues
+        .map((issue) =>
+          [issue.path.length ? issue.path.join(".") : null, issue.message]
+            .filter(Boolean)
+            .join(" — "),
+        )
+        .join("; ")}`,
+      502,
+    );
+  }
+}
+
+module.exports = {
+  parseAndValidate,
+};

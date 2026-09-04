@@ -1,0 +1,18 @@
+"use strict";
+
+// Reference-grounding domain for the ai module: catalog search tool,
+// citation formatting, verification, and deterministic repair.
+
+const { createLookupBookTool, isReferenceLikeEntry, MAX_BOOK_SEARCHES } = require("./catalog-search-tool");
+const { formatCatalogBooks } = require("./catalog-format");
+const { verifyReferencesCoverage } = require("./reference-verification");
+const { repairReferencesFromCatalog } = require("./reference-repair");
+
+module.exports = {
+  MAX_BOOK_SEARCHES,
+  createLookupBookTool,
+  isReferenceLikeEntry,
+  formatCatalogBooks,
+  verifyReferencesCoverage,
+  repairReferencesFromCatalog,
+};

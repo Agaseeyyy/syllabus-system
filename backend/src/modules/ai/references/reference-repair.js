@@ -1,0 +1,98 @@
+"use strict";
+
+// Deterministic last-resort repair when the model still fabricates after the
+// retry: keep only citation lines that ground in tool results, then fill the
+// list back to the template floor with verified catalog books (KOHA first,
+// supplementary fill). This is the guaranteed floor — real catalog data wins
+// over model memory when the provider won't obey citation rules.
+
+const {
+  KOHA_MIN_CITES,
+  REFERENCE_TOTAL_ENTRIES,
+} = require("./constants");
+const {
+  normalizeTitle,
+  isCitationForTitle,
+  extractCatalogLinkId,
+  parseCatalogEntries,
+} = require("./citation-matching");
+
+// Catalog entry a citation line grounds in — exact link first, then title
+// containment. Null when the line grounds in nothing.
+function findGroundedCatalogEntry(line, catalogEntries) {
+  const linkId = extractCatalogLinkId(line);
+  if (linkId) {
+    const byLink = catalogEntries.find(
+      (entry) => entry.link && extractCatalogLinkId(entry.link) === linkId,
+    );
+    if (byLink) return byLink;
+  }
+  return (
+    catalogEntries.find((entry) => isCitationForTitle(line, entry.title)) ?? null
+  );
+}
+
+/**
+ * Repair a references key in place: keep grounded lines, restore the rest
+ * from the catalog entries the tool returned (their pre-composed Citation
+ * lines are the exact output format).
+ * @param {{keys: string[]}} chunk - the references chunk
+ * @param {object} result - generated suggestion object (mutated)
+ * @param {string[]} toolTexts - raw lookupBook outputs
+ * @returns {{kept: number, restored: number}|null} repair summary, null when nothing was repairable
+ */
+function repairReferencesFromCatalog(chunk, result, toolTexts) {
+  const catalogEntries = parseCatalogEntries(toolTexts);
+  if (catalogEntries.length === 0) return null;
+
+  const usedTitles = new Set();
+  const takeFrom = (pool, want) => {
+    const taken = [];
+    for (const entry of pool) {
+      if (taken.length >= want) break;
+      const normalizedTitle = normalizeTitle(entry.title);
+      if (usedTitles.has(normalizedTitle)) continue;
+      usedTitles.add(normalizedTitle);
+      // Citation lines are pre-composed by formatCatalogBooks — use them
+      // verbatim; fall back to the bare title otherwise.
+      taken.push(entry.citation || `${entry.title}.`);
+    }
+    return taken;
+  };
+
+  for (const key of chunk.keys) {
+    if (typeof result[key] !== "string") continue;
+    const lines = result[key].split("\n").map((line) => line.trim()).filter((line) => line.length > 20);
+    const groundedLines = [];
+    const matchedEntries = new Set();
+    for (const line of lines) {
+      const groundedEntry = findGroundedCatalogEntry(line, catalogEntries);
+      if (groundedEntry) {
+        groundedLines.push(line);
+        matchedEntries.add(groundedEntry);
+        usedTitles.add(normalizeTitle(groundedEntry.title));
+      }
+    }
+    const kohaKept = catalogEntries.filter((entry) => matchedEntries.has(entry) && entry.isKoha).length;
+    const kept = groundedLines.length;
+    // Fill: KOHA first until the >=10 campus rule is met, then reach ~15 total.
+    const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
+    const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
+    const kohaPool = catalogEntries.filter((entry) => entry.isKoha);
+    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
+    const restoredLines = [
+      ...takeFrom(kohaPool, kohaNeeded),
+      ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
+      // KOHA pool short of the floor (thin campus coverage): fill from supp.
+      ...takeFrom(supplementaryPool, kohaNeeded),
+    ];
+    if (kept === 0 && restoredLines.length === 0) continue;
+    result[key] = [...groundedLines, ...restoredLines].join("\n");
+    return { kept, restored: restoredLines.length };
+  }
+  return null;
+}
+
+module.exports = {
+  repairReferencesFromCatalog,
+};
