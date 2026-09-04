@@ -317,6 +317,10 @@ model BookChunk {
   embeddingModel String?
   embeddedAt     DateTime?
 
+  // Generated keyword column (BM25 path) — kept in sync with content by
+  // Postgres itself; read-only from the client.
+  searchVector   Unsupported("tsvector")?
+
   @@unique([bookId, chunkIndex])
   @@index([bookId])
   @@map("book_chunk")

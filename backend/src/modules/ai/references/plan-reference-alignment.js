@@ -12,8 +12,64 @@
 // over model memory.
 
 const { searchChunks } = require("../../book-lookup");
+const { prisma } = require("../../../shared/lib/db");
+const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { isAcademicTopic } = require("./reference-verification");
-const { normalizeTitle, isCitationForTitle } = require("./citation-matching");
+const { isCitationForTitle } = require("./citation-matching");
+
+// Resolve cited citation lines to their (book, line) pairs — the pairing is
+// carried through, so later steps never re-derive it by fuzzy title matching
+// in the other direction. URL/biblionumber is the authoritative signal (the
+// prompt requires every KOHA entry to carry the OPAC link); title
+// containment is the fallback for supplementary entries.
+async function findBooksForCitations(citationLines) {
+  const biblionumbers = [
+    ...new Set(
+      citationLines
+        .map((line) => line.match(/biblionumber=(\d+)/)?.[1])
+        .filter(Boolean),
+    ),
+  ];
+  const pairByBookId = new Map(); // bookId -> { book, citationLine }
+  const addPair = (book, citationLine) => {
+    pairByBookId.set(book.id, { book, citationLine });
+  };
+  if (biblionumbers.length > 0) {
+    // sourceUrls is a jsonb array — match by URL substring via raw SQL
+    // (hasSome doesn't apply to Json columns in this Prisma/Postgres setup).
+    const rows = await prisma
+      .$queryRaw(
+        Prisma.sql`
+          SELECT id, title, "sourceUrls"::text AS "sourceUrlsText" FROM book
+          WHERE ${Prisma.join(
+            biblionumbers.map((n) => Prisma.sql`"sourceUrls"::text LIKE ${"%" + `biblionumber=${n}` + "%"}`),
+            " OR ",
+          )}
+        `,
+      )
+      .catch(() => []);
+    for (const row of rows) {
+      const line = citationLines.find(
+        (candidate) =>
+          candidate.match(/biblionumber=(\d+)/)?.[1] &&
+          String(row.sourceUrlsText ?? "").includes(`biblionumber=${candidate.match(/biblionumber=(\d+)/)[1]}`),
+      );
+      if (line) addPair({ id: row.id, title: row.title }, line);
+    }
+  }
+  // Fallback for entries without a KOHA link: title match (catalog is small
+  // enough that a full-table scan is fine, and this only runs per
+  // non-KOHA entry).
+  const linesWithoutLink = citationLines.filter((line) => !/biblionumber=\d+/.test(line));
+  if (linesWithoutLink.length > 0) {
+    const allBooks = await prisma.book.findMany({ select: { id: true, title: true } }).catch(() => []);
+    for (const line of linesWithoutLink) {
+      const match = allBooks.find((book) => isCitationForTitle(line, book.title));
+      if (match) addPair(match, line);
+    }
+  }
+  return [...pairByBookId.values()];
+}
 
 const MATCH_MIN_SIMILARITY = 0.3;
 // A week with no cited book matching its topic ≥ this floor keeps the
@@ -57,15 +113,16 @@ async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicF
   if (citationLines.length === 0) return null;
 
   const summary = { aligned: 0, kept: 0, unmatched: [] };
-  // The topics are matched against the whole catalog, but only CITED books
-  // are acceptable replacements — so remember which cited title each match
-  // corresponds to and reuse the match for its own citation short form.
-  const citedByNormalizedTitle = new Map();
-  for (const line of citationLines) {
-    citedByNormalizedTitle.set(normalizeTitle(line), line);
-  }
-  const isCitedBookTitle = (bookTitle) =>
-    [...citedByNormalizedTitle.keys()].some((normalized) => isCitationForTitle(normalized, bookTitle));
+  // Resolve cited books once so the topic search can be SCOPED to them: we
+  // want the best CITED book for a week's topic, not the best catalog book.
+  // Whole-catalog searches lose cited books in crowded neighborhoods
+  // (measured: 40+ Python books ranked around the cited ones, pushing them
+  // out of any top-N before the cited filter could see them).
+  const citedPairs = await findBooksForCitations(citationLines);
+  if (citedPairs.length === 0) return null;
+  const citedBookIds = citedPairs.map((pair) => pair.book.id);
+  const pairForBookTitle = (bookTitle) =>
+    citedPairs.find((pair) => isCitationForTitle(pair.book.title, bookTitle));
 
   for (const row of planRows) {
     if (!row || typeof row !== "object") continue;
@@ -75,27 +132,42 @@ async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicF
 
     let matches;
     try {
-      matches = await searchChunks(topic, { limit: 10, minSimilarity: MATCH_MIN_SIMILARITY });
+      matches = await searchChunks(topic, { limit: 5, minSimilarity: MATCH_MIN_SIMILARITY, bookIds: citedBookIds });
     } catch (err) {
       console.warn(`[ai/references] plan-alignment search failed for "${topic.slice(0, 50)}":`, err?.message);
       continue;
     }
-    const citedMatch = matches.find((match) => isCitedBookTitle(match.bookTitle));
-    if (!citedMatch || citedMatch.similarity < MATCH_SIMILARITY_FLOOR) {
+    // Vector matches must clear the similarity floor; keyword hits carry
+    // exact-term lexical evidence (no similarity score) and pass on their rank.
+    const citedMatch = matches.find((match) => pairForBookTitle(match.bookTitle) != null);
+    const isMatchStrongEnough =
+      citedMatch != null &&
+      (citedMatch.similarity == null || citedMatch.similarity >= MATCH_SIMILARITY_FLOOR);
+    if (!isMatchStrongEnough) {
       summary.kept += 1;
       summary.unmatched.push(topic);
       continue;
     }
-    const citationLine = citedByNormalizedTitle.get(
-      [...citedByNormalizedTitle.keys()].find((normalized) => isCitationForTitle(normalized, citedMatch.bookTitle)),
-    );
-    const short = shortAuthorYear(citationLine) ?? citedMatch.bookTitle;
+    // The pairing carries the citation line — no second fuzzy lookup.
+    const pair = pairForBookTitle(citedMatch.bookTitle);
+    const short = shortAuthorYear(pair.citationLine) ?? pair.book.title;
+    // Evidence anchor: the chunk that grounded this week's citation. The UI
+    // (or an auditor) can show the exact book passage instead of trusting a
+    // book-level label. Stored on the row as structured metadata — template
+    // rendering ignores unknown cells.
     const current = row[referencesField];
     if (typeof current === "string" && current.trim() === short) {
       summary.aligned += 1; // already aligned (idempotent re-runs)
       continue;
     }
     row[referencesField] = short;
+    row.referenceEvidence = {
+      bookTitle: citedMatch.bookTitle,
+      chunkId: citedMatch.id,
+      chunkExcerpt: String(citedMatch.content ?? "").slice(0, 400),
+      similarity: citedMatch.similarity,
+      matchedBy: citedMatch.similarity != null ? "vector" : "keyword",
+    };
     summary.aligned += 1;
   }
   if (summary.aligned === 0 && summary.kept === 0) return null;
