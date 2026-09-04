@@ -80,6 +80,15 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     // run greedy; creative chunks keep the default.
     temperature,
     maxOutputTokens: maxTokens,
+    // WHY zero: the ai-sdk wraps every model call in its own retry ladder
+    // (default maxRetries=2, 2s/4s backoff + relay retry-after headers).
+    // When our stall watchdog fails a stream, the SDK silently re-fetches —
+    // each re-fetch can stall again — and the whole sequence surfaced as ONE
+    // 736s "attempt 0" (watchdog fired at 45s). Retry ownership lives in
+    // generateChunkWithRetry, which understands validation feedback, busy
+    // backoff, and parallel-strike; the SDK's hidden retries only multiply
+    // the wall-clock cost of a dead upstream pick.
+    maxRetries: 0,
   });
   // Await the aggregated stream result — everything below consumes the same
   // shape generateText used to return (text, steps, usage).
