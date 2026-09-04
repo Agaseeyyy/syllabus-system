@@ -31,8 +31,12 @@ function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
   let timer = null;
   const fail = (controller, err) => {
     clearTimeout(timer);
+    // reader.cancel() returns a promise: when the socket is already dead it
+    // rejects ("other side closed") — swallow it or the unhandled rejection
+    // kills the whole process on a mere relay hiccup.
     try {
-      reader.cancel("stall-timeout");
+      const cancelled = reader.cancel("stall-timeout");
+      if (cancelled && typeof cancelled.catch === "function") cancelled.catch(() => {});
     } catch (_) {}
     try {
       controller.error(err);
@@ -76,8 +80,11 @@ function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
     },
     cancel() {
       clearTimeout(timer);
+      // Same async-cancel guard as fail(): a dead socket must not surface as
+      // an unhandled rejection here either.
       try {
-        reader.cancel();
+        const cancelled = reader.cancel();
+        if (cancelled && typeof cancelled.catch === "function") cancelled.catch(() => {});
       } catch (_) {}
     },
   });
