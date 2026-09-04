@@ -150,6 +150,16 @@ function collectPlanTopics(accumulatedContext) {
   return topics.length > 0 ? topics : null;
 }
 
+// Institutional (non-academic) plan rows that must never become catalog
+// search queries. Same concept as isAcademicTopic in the references domain —
+// kept inline here rather than imported: the verifier EXEMPTS these from
+// coverage checks, and the sampler must EXCLUDE them from searches, or the
+// search lands in nursing/education literature ("Assessment, Reflection,
+// Engagement" is clinical-education vocabulary — measured: the CARE-week
+// query returned nurse-educator and formative-assessment books). The two
+// patterns must change together; a comment here points both ways.
+const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
+
 /**
  * ≤3 catalog-search queries for the references chunk: evenly sample across
  * the term (first, middle, last thirds surface the term's arc better than
@@ -162,16 +172,20 @@ function collectPlanTopics(accumulatedContext) {
  */
 function deriveTopicQueries(accumulatedContext) {
   const MAX_TOPIC_QUERIES = 3;
-  const topics = collectPlanTopics(accumulatedContext);
-  if (!topics) return null;
-  if (topics.length <= MAX_TOPIC_QUERIES) return topics;
-  const step = (topics.length - 1) / (MAX_TOPIC_QUERIES - 1);
+  const allTopics = collectPlanTopics(accumulatedContext);
+  if (!allTopics) return null;
+  // Only academic topics make useful queries — institutional rows pollute
+  // the pool (see NON_ACADEMIC_TOPIC_PATTERN above).
+  const academicTopics = allTopics.filter((topic) => !NON_ACADEMIC_TOPIC_PATTERN.test(topic));
+  if (academicTopics.length === 0) return null;
+  if (academicTopics.length <= MAX_TOPIC_QUERIES) return academicTopics;
+  const step = (academicTopics.length - 1) / (MAX_TOPIC_QUERIES - 1);
   const picked = [];
   for (let i = 0; i < MAX_TOPIC_QUERIES; i++) {
-    const topic = topics[Math.round(i * step)];
+    const topic = academicTopics[Math.round(i * step)];
     if (!picked.includes(topic)) picked.push(topic);
   }
-  return picked.length > 0 ? picked : topics.slice(0, MAX_TOPIC_QUERIES);
+  return picked.length > 0 ? picked : academicTopics.slice(0, MAX_TOPIC_QUERIES);
 }
 
 module.exports = {

@@ -229,12 +229,22 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           for (const key of chunk.keys) {
             if (retryResult[key] !== undefined) result[key] = retryResult[key];
           }
-          const postCheck = await verifyReferencesCoverage(chunk, result, { seedTopics: verifyTopics ?? seedTopics, toolTexts: chunkToolTexts, final: true });
+          // postCheck + uncoveredTopics: the final check reports gaps, and
+          // hands the repair the uncovered topic list so its restore pool is
+          // topic-driven (content-matched books) instead of trusting whatever
+          // the model's queries happened to fetch.
+          let uncoveredTopicsAfterRetry = [];
+          const postCheck = await verifyReferencesCoverage(chunk, result, {
+            seedTopics: verifyTopics ?? seedTopics,
+            toolTexts: chunkToolTexts,
+            final: true,
+            onUncoveredTopics: (topics) => { uncoveredTopicsAfterRetry = topics; },
+          });
           if (postCheck) {
             console.warn(`[ai/generate-chunked] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
-            const repaired = repairReferencesFromCatalog(chunk, result, chunkToolTexts);
+            const repaired = await repairReferencesFromCatalog(chunk, result, chunkToolTexts, uncoveredTopicsAfterRetry);
             if (repaired) {
-              console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries`);
+              console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries (topic-driven: ${uncoveredTopicsAfterRetry.length} topics)`);
             }
           }
         }

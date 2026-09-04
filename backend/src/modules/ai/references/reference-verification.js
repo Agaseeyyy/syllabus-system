@@ -126,13 +126,15 @@ async function findUncoveredTopics(seedTopics, citationLines) {
  * Verify a generated references chunk against the catalog lookups.
  * @param {{keys: string[]}} chunk - the references chunk (its keys carry the output)
  * @param {object} result - generated suggestion object
- * @param {{seedTopics: string[]|null, toolTexts: string[], final: boolean}} options
+ * @param {{seedTopics: string[]|null, toolTexts: string[], final: boolean, onUncoveredTopics?: Function}} options
  *   seedTopics: learning-plan topics the citations must cover;
  *   toolTexts: raw lookupBook outputs the model saw;
- *   final: report-only mode (used after the retry, before repair).
+ *   final: report-only mode (used after the retry, before repair);
+ *   onUncoveredTopics: receives the uncovered topic strings — the repair uses
+ *     them to drive its topic-based restore pool.
  * @returns {string} feedback text for the retry, "" when the chunk passes
  */
-async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false }) {
+async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false, onUncoveredTopics = null }) {
   const problems = [];
 
   // 1. Zero-lookup guard: references MUST come from real catalog results.
@@ -145,6 +147,7 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
   // 2. Topic coverage.
   if (Array.isArray(seedTopics) && seedTopics.length > 0 && citationLines.length > 0) {
     const { uncovered, supplementaryFilled } = await findUncoveredTopics(seedTopics, citationLines);
+    if (onUncoveredTopics && uncovered.length > 0) onUncoveredTopics(uncovered.map((u) => u.topic));
     if (uncovered.length > 0 && !final) {
       problems.push(
         `CITED BOOKS DO NOT COVER THE COURSE TOPICS. For each topic below, replace or add a citation to a book whose content matches it (top matching CSPC library books listed):\n` +

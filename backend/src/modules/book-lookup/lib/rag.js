@@ -154,6 +154,7 @@ async function searchChunks(query, { limit = 5, minSimilarity = 0.3, sourceTag, 
       Prisma.sql`
         SELECT
           bc.id,
+          bc."bookId" as "bookId",
           bc.content,
           bc."chunkIndex",
           bc."tokenCount",
@@ -181,6 +182,7 @@ async function searchChunks(query, { limit = 5, minSimilarity = 0.3, sourceTag, 
       Prisma.sql`
         SELECT
           bc.id,
+          bc."bookId" as "bookId",
           bc.content,
           bc."chunkIndex",
           bc."tokenCount",

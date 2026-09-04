@@ -5,10 +5,21 @@
 // list back to the template floor with verified catalog books (KOHA first,
 // supplementary fill). This is the guaranteed floor — real catalog data wins
 // over model memory when the provider won't obey citation rules.
+//
+// The restore pool is TOPIC-DRIVEN: per uncovered plan topic the repair
+// queries the chunk store directly and restores the books whose CONTENT
+// matches (the same "suggested:" books the verifier told the model about).
+// Raw tool texts only backfill the remainder. WHY: tool results can be
+// polluted (measured: a CARE-week query returned nursing-education books at
+// 0.39-0.44 similarity, the model transcribed them, and a tool-texts-only
+// repair faithfully propagated them into the final list).
 
 const {
+  KOHA_TAG,
   KOHA_MIN_CITES,
   REFERENCE_TOTAL_ENTRIES,
+  TOPIC_MATCH_LIMIT,
+  TOPIC_MATCH_MIN_SIMILARITY,
 } = require("./constants");
 const {
   normalizeTitle,
@@ -16,6 +27,59 @@ const {
   extractCatalogLinkId,
   parseCatalogEntries,
 } = require("./citation-matching");
+const { searchChunks } = require("../../book-lookup");
+const { prisma } = require("../../../shared/lib/db");
+
+// Books whose content matches the uncovered topics, as catalog entries in
+// the same shape parseCatalogEntries produces (citation lines composed here
+// — the model never saw these, so no pre-composed Citation text exists).
+// Ordered by topic coverage value: first appearance wins.
+async function findTopicDrivenEntries(uncoveredTopics) {
+  const entries = [];
+  const seenIds = new Set();
+  for (const topic of uncoveredTopics ?? []) {
+    try {
+      const matches = await searchChunks(topic, {
+        limit: TOPIC_MATCH_LIMIT,
+        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+        sourceTag: KOHA_TAG,
+      });
+      const bookIds = matches.map((match) => match.bookId).filter(Boolean);
+      if (bookIds.length === 0) continue;
+      const books = await prisma.book.findMany({
+        where: { id: { in: bookIds } },
+        include: { authors: true },
+      });
+      const orderById = new Map(bookIds.map((id, index) => [id, index]));
+      books.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+      for (const book of books) {
+        if (seenIds.has(book.id)) continue;
+        seenIds.add(book.id);
+        const authors = (book.authors ?? [])
+          .map((author) => author?.name ?? author)
+          .filter(Boolean)
+          .join(", ");
+        const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
+        const citation = [
+          authors || book.publisher || "(no author)",
+          book.publishYear ?? "(unknown year)",
+          book.title,
+          book.publisher ?? "",
+          url ?? "",
+        ]
+          .filter((part) => part !== "")
+          .join(". ")
+          .replace(/\.\./g, ".")
+          .replace(/[.,;:]+$/, "")
+          .concat(".");
+        entries.push({ title: book.title, citation, link: url ?? null, isKoha: true });
+      }
+    } catch (err) {
+      console.warn(`[ai/references] topic-driven repair search failed for "${topic}":`, err?.message);
+    }
+  }
+  return entries;
+}
 
 // Catalog entry a citation line grounds in — exact link first, then title
 // containment. Null when the line grounds in nothing.
@@ -34,16 +98,20 @@ function findGroundedCatalogEntry(line, catalogEntries) {
 
 /**
  * Repair a references key in place: keep grounded lines, restore the rest
- * from the catalog entries the tool returned (their pre-composed Citation
- * lines are the exact output format).
+ * from the catalog — topic-driven entries first (uncovered topics'
+ * content-matched books), then remaining tool-returned KOHA entries,
+ * supplementary last.
  * @param {{keys: string[]}} chunk - the references chunk
  * @param {object} result - generated suggestion object (mutated)
  * @param {string[]} toolTexts - raw lookupBook outputs
+ * @param {string[]} [uncoveredTopics] - topics the verifier flagged as
+ *   uncovered; drives the primary restore pool
  * @returns {{kept: number, restored: number}|null} repair summary, null when nothing was repairable
  */
-function repairReferencesFromCatalog(chunk, result, toolTexts) {
+async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = []) {
   const catalogEntries = parseCatalogEntries(toolTexts);
-  if (catalogEntries.length === 0) return null;
+  const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
+  if (catalogEntries.length === 0 && topicEntries.length === 0) return null;
 
   const usedTitles = new Set();
   const isTitleUsed = (title) => {
@@ -91,11 +159,14 @@ function repairReferencesFromCatalog(chunk, result, toolTexts) {
     // Fill: KOHA first until the >=10 campus rule is met, then reach ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
     const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
-    // Topic-ordered pool: prefer books whose CONTENT matches an uncovered
-    // plan topic (the verifier's suggestions) over arbitrary KOHA entries —
-    // the fill should close coverage gaps, not just the count.
-    const kohaPool = catalogEntries.filter((entry) => entry.isKoha && !matchedEntries.has(entry));
-    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && !matchedEntries.has(entry));
+    // Topic-driven entries lead the fill (they close the verifier's
+    // coverage gaps); tool-returned KOHA entries and supplementary fill the
+    // remainder. takeFrom's isTitleUsed guard dedupes across pools.
+    const kohaPool = [
+      ...topicEntries,
+      ...catalogEntries.filter((entry) => entry.isKoha),
+    ];
+    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
     const restoredLines = [
       ...takeFrom(kohaPool, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),

@@ -22,6 +22,14 @@ const MAX_BOOK_SEARCHES = 3;
 // content in the vector store, so each citation is topic-verifiable.
 const SEARCH_POOL_SIZE = 5;
 
+// Relevance floor for tool results, above the repository's permissive 0.25
+// default: serving weak matches is worse than serving none — a flash model
+// will faithfully transcribe whatever it is given (measured: a CARE-week
+// query scored 0.39-0.44 against nursing-education books, and every one of
+// them ended up cited). Below this floor the query is answered with "none
+// relevant", which the prompt turns into correct behavior: skip that topic.
+const TOOL_MIN_SIMILARITY = 0.45;
+
 /**
  * Create the lookupBook tool bound to a shared search budget.
  * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
@@ -42,13 +50,15 @@ function createLookupBookTool(lookupBudget) {
         const queryVector = await embedOne(query);
         // KOHA-majority: campus-library holdings first, supplementary fill.
         const [kohaResults, allResults] = await Promise.all([
-          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, sourceTag: "CSPC_LIBRARY", requireChunks: true }).catch(() => []),
-          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, requireChunks: true }).catch(() => []),
+          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, sourceTag: "CSPC_LIBRARY", requireChunks: true }).catch(() => []),
+          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, requireChunks: true }).catch(() => []),
         ]);
         const seenKohaIds = new Set(kohaResults.map((result) => result.id));
         const merged = [...kohaResults, ...allResults.filter((result) => !seenKohaIds.has(result.id))].slice(0, SEARCH_POOL_SIZE);
         const vectorResults = merged.length > 0 ? merged : allResults;
-        if (!vectorResults || vectorResults.length === 0) return "No textbooks found for this query.";
+        if (!vectorResults || vectorResults.length === 0) {
+          return `No textbooks found for this query (nothing reached the ${TOOL_MIN_SIMILARITY} relevance floor). Do NOT force a citation for it — cover other topics from the results you already have.`;
+        }
         const resultIds = vectorResults.map((result) => result.id);
         const fullBooks = await prisma.book.findMany({
           where: { id: { in: resultIds } },
