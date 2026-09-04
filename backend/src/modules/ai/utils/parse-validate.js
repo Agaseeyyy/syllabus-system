@@ -36,6 +36,7 @@ function stripLockedKeys(validated, structure, lockedFields) {
   for (const key of lockedKeys) {
     delete validated[key];
   }
+  return validated;
 }
 
 function extractJsonText(rawText) {
