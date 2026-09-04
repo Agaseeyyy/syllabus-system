@@ -11,8 +11,6 @@ import type {
   SyllabusContents,
 } from "@/modules/syllabus/types/syllabus";
 
-export type { GenerationProgress };
-
 export type StartSyllabusGenerationParams = {
   syllabusId: string;
   mode: "full" | "section" | "segment";

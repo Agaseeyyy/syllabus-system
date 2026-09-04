@@ -70,7 +70,7 @@ async function updateAuthorEmbedding(authorId, vector, model) {
 }
 
 
-async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity } = {}) {
+async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity, sourceTag, requireChunks = false } = {}) {
   const safeLimit = Math.max(1, Math.min(limit, 100));
   // Default similarity floor keeps lookupBook results relevant; override with
   // BOOK_MIN_SIMILARITY env var.
@@ -80,6 +80,13 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
       ? Number(process.env.BOOK_MIN_SIMILARITY)
       : 0.25);
   const vecStr = vectorToString(queryVector);
+  // Optional jsonb tag filter (e.g. "CSPC_LIBRARY" to scope a search to the
+  // campus library's holdings).
+  const tagFilter = sourceTag ? Prisma.sql`AND b."sourceTags"::jsonb ? ${sourceTag}` : Prisma.empty;
+  // Optional: only books whose CONTENT is in the vector store — guarantees
+  // every returned candidate can be topic-verified (thin catalog records with
+  // no chunks would otherwise occupy citation slots nothing can validate).
+  const chunkFilter = requireChunks ? Prisma.sql`AND EXISTS (SELECT 1 FROM book_chunk bc WHERE bc."bookId" = b.id)` : Prisma.empty;
 
   const rows = await prisma.$queryRaw(
     Prisma.sql`
@@ -92,6 +99,8 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
       WHERE
         b.embedding IS NOT NULL
         AND 1 - (b.embedding <=> ${vecStr}::vector) >= ${effectiveMin}
+        ${tagFilter}
+        ${chunkFilter}
       ORDER BY
         b.embedding <=> ${vecStr}::vector
       LIMIT ${safeLimit}

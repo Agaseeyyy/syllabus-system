@@ -35,6 +35,11 @@ const WALLED_HOSTS = [
 // source URLs first (avoids slow, usually-walled publisher fetches).
 const DESCRIPTION_FIRST_MIN_CHARS = 500;
 
+// KOHA (CSPC_LIBRARY) catalog records: MARC TOC/subjects/summaries are short
+// but dense — the library audit's RAG-usable threshold (≥50 chars, 99.5% of
+// records) is the right floor for them.
+const KOHA_DESCRIPTION_MIN_CHARS = 50;
+
 module.exports = {
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
@@ -55,4 +60,5 @@ module.exports = {
   LEADING_ARTICLE_RE,
   WALLED_HOSTS,
   DESCRIPTION_FIRST_MIN_CHARS,
+  KOHA_DESCRIPTION_MIN_CHARS,
 };

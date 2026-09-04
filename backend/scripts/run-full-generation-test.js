@@ -86,17 +86,57 @@ async function main() {
   const elapsedS = ((Date.now() - jobStartedAt) / 1000).toFixed(1);
 
   // --- Verify result shape and key coverage.
+  // Only AI-enabled + unlocked entries are expected from the model — the
+  // pipeline's shape guide/Zod schema exclude aiConfig.enabled=false and
+  // lockedFields-snapshotted keys by design (filled from template/course data).
   const template = await prisma.template.findFirst({
     where: { status: "active" },
-    select: { structure: true },
+    select: { structure: true, lockedFields: true },
   });
   const structure = template?.structure || {};
-  const expectedVars = (structure.variables || []).map((v) => v.name);
-  const expectedLoops = (structure.loops || []).map((l) => l.name);
+  const { editableVariableNames, editableLoops, lockedFieldNames } = require("../src/modules/templates/utils/ai-template-schema");
+  const locked = lockedFieldNames({ lockedFields: template?.lockedFields });
+  const expectedVars = editableVariableNames(structure, locked);
+  const expectedLoops = editableLoops(structure, locked).map((l) => l.name);
+  const skippedVars = (structure.variables || []).map((v) => v.name).filter((k) => !expectedVars.includes(k));
 
   const suggestion = result?.suggestion || {};
   const missingVars = expectedVars.filter((k) => suggestion[k] === undefined);
   const missingLoops = expectedLoops.filter((k) => suggestion[k] === undefined);
+
+  // Reference grounding: citation count + KOHA share. The KOHA catalog URL
+  // (library.cspc.edu.ph/...biblionumber=N) is the authoritative campus signal;
+  // title matching is a fallback signal only (imported KOHA titles carry
+  // catalog punctuation the model normalizes away).
+  const refKeys = expectedVars.filter((k) => /reference|resource/i.test(k));
+  const refText = refKeys.map((k) => suggestion[k]).filter((v) => typeof v === "string").join("\n");
+  const refLines = refText.split("\n").filter((l) => l.trim().length > 20);
+  let kohaCites = 0;
+  let dbCites = 0;
+  let unmatchedCites = 0;
+  if (refLines.length > 0) {
+    const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    const KOHA_URL_RE = /library\.cspc\.edu\.ph[^ ]*biblionumber=\d+/;
+    const dbBooks = await prisma.book.findMany({
+      where: { sourceTags: { array_contains: "CSPC_LIBRARY" } },
+      select: { title: true },
+    });
+    const kohaTitles = dbBooks.map((b) => norm(b.title).slice(0, 40)).filter(Boolean);
+    const suppBooks = await prisma.book.findMany({
+      where: { sourceTags: { array_contains: "OPEN_ALEX" } },
+      select: { title: true },
+    });
+    const suppTitles = suppBooks.map((b) => norm(b.title).slice(0, 40)).filter(Boolean);
+    for (const line of refLines) {
+      if (KOHA_URL_RE.test(line)) { kohaCites++; dbCites++; continue; }
+      const m = line.match(/(?:19|20)\d{2}\.\s*(.+?)\.\s*$/) || line.match(/([A-Z][A-Za-z0-9: ,'&-]{10,})\./);
+      const cited = norm(m?.[1] || "").slice(0, 40);
+      if (!cited) continue;
+      if (kohaTitles.some((t) => t === cited || t.includes(cited) || cited.includes(t))) { kohaCites++; dbCites++; }
+      else if (suppTitles.some((t) => t === cited || t.includes(cited) || cited.includes(t))) { dbCites++; }
+      else unmatchedCites++;
+    }
+  }
 
   const summary = {
     elapsedS: Number(elapsedS),
@@ -104,9 +144,11 @@ async function main() {
     provider: { model: cfgRow?.model, baseUrl: cfgRow?.baseUrl },
     expectedVars,
     expectedLoops,
+    skippedVars,
     missingVars,
     missingLoops,
     keyCount: Object.keys(suggestion).length,
+    referenceGrounding: refLines.length > 0 ? { totalEntries: refLines.length, kohaCites, dbCites, unmatchedCites } : null,
     progress: lastProgress,
   };
 
@@ -118,6 +160,11 @@ async function main() {
   console.log(`\n[${ts()}] === RESULT ===`);
   console.log(`elapsed: ${elapsedS}s`);
   console.log(`keys present: ${summary.keyCount} (vars missing: ${missingVars.length ? missingVars.join(", ") : "none"}; loops missing: ${missingLoops.length ? missingLoops.join(", ") : "none"})`);
+  console.log(`vars excluded by template (AI-disabled/locked): ${skippedVars.length ? skippedVars.join(", ") : "none"}`);
+  if (summary.referenceGrounding) {
+    const g = summary.referenceGrounding;
+    console.log(`reference grounding: ${g.totalEntries} entries | KOHA(campus): ${g.kohaCites} | in-DB supplementary: ${g.dbCites - g.kohaCites} | not in DB: ${g.unmatchedCites}`);
+  }
   console.log(`full result written to: ${outFile}`);
 
   await prisma.$disconnect();

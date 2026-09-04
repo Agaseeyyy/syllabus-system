@@ -24,6 +24,7 @@ const CHUNK_LABELS: Record<string, string> = {
   outcomes: "Course outcomes",
   learning_plan: "Learning plan",
   assessment: "Assessment & grading",
+  references: "Library references",
   section: "Selected sections",
 };
 

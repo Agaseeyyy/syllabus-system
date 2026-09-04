@@ -209,7 +209,7 @@ function buildReferenceEntryRules(structure, extra = {}) {
   );
   for (const v of refVariables) {
     lines.push(
-      `- "${v.name}": provide AT LEAST ${REFERENCE_MIN_ENTRIES} complete bibliographic entries, ONE PER LINE (Authors. Year. Title. Source/Publisher.). Use the EXACT year given per book in the lookupBook results \u2014 never substitute the current year. Append the sourceUrl or DOI whenever provided, and never repeat the same work twice.`,
+      `- "${v.name}": provide EXACTLY ~${REFERENCE_MIN_ENTRIES} entries (never more than 16), ONE PER LINE. COMPOSE EACH LINE BY COPYING the "Citation:" line of a book from the lookupBook results VERBATIM — do not rephrase, reorder words, abbreviate, merge, or substitute any part of it. Every entry MUST end with the URL or DOI exactly as given in that book's tool result — an entry without its URL/DOI is invalid and will be rejected. Never write entries from memory and NEVER invent books, authors, or publishers (there is no "CSPC Library Press"; campus books appear only via lookupBook results). Use the EXACT year given per book. Never repeat the same work twice. AT LEAST 10 entries must be CSPC_LIBRARY (campus library) books; at most 5 may be supplementary.`,
     );
   }
   if (lines.length === 0) return "";
@@ -668,6 +668,7 @@ function getSyllabusPrompt({
   selectedPO,
   formulaHostKey,
   lockedFields,
+  mandatoryBookQueries,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
@@ -700,6 +701,12 @@ function getSyllabusPrompt({
       : "";
 
   const effectiveCourseCode = courseCode ?? mock_curriculum?.courseCode ?? "";
+  // Mandatory catalog queries (references chunk): seeded from the actual
+  // learning-plan topics so citations cover what the course teaches.
+  const mandatoryQueriesBlock =
+    Array.isArray(mandatoryBookQueries) && mandatoryBookQueries.length > 0
+      ? `\n\nMANDATORY CATALOG SEARCHES (STRICT): Before writing any reference entries you MUST call lookupBook with EACH of these exact queries (they come from this syllabus's own weekly topics):\n${mandatoryBookQueries.map((q, i) => `${i + 1}. "${q}"`).join("\n")}\nThe tool results include a ready-made "Citation:" line per book. Your reference list is a SELECTION task, not a writing task: pick ~15 Citation lines (AT LEAST 10 CSPC_LIBRARY-tagged, at most 5 supplementary), output them verbatim one per line, and change NOTHING — no rephrasing, no dropped URLs. Every line you output must be a copy of a Citation line from the results.`
+      : "";
   const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Do NOT use deliverable, milestone, or artifact terms that are not present in the Course Title/Description or the template's locked content and outline rows. Use only terminology grounded in those sources — e.g., "Midterm/Final Project", "machine problem", "lab exercise" where appropriate. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content.`;
   return `Design an OBE syllabus for:
 
@@ -708,7 +715,7 @@ Year Level: Year ${mock_curriculum.yearLevel}
 Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
-Course Description: ${courseDescription}${syllabusCourseGuard}
+Course Description: ${courseDescription}${syllabusCourseGuard}${mandatoryQueriesBlock}
 IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}${coAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:

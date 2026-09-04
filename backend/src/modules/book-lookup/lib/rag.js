@@ -3,7 +3,7 @@ const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { embedTexts } = require("./embedding.model");
 const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("./content-scraper");
 const { chunkText } = require("../utils/text-chunker");
-const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS } = require("../utils/constants");
+const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS } = require("../utils/constants");
 const crypto = require("crypto");
 
 async function extractTextFast(url) {
@@ -38,16 +38,29 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null, { 
 
   const descText = typeof description === "string" ? description.trim() : "";
 
+  // KOHA (CSPC_LIBRARY) catalog records carry short-but-dense TOC/subject
+  // text (audit: 99.5% of records are RAG-usable at ≥50 chars), so they
+  // chunk at a much lower floor than scraped OpenAlex/OAPEN abstracts.
+  const tags = await prisma.book
+    .findUnique({ where: { id: bookId }, select: { sourceTags: true } })
+    .then((b) => b?.sourceTags ?? [])
+    .catch(() => []);
+  const isKoha = tags.includes("CSPC_LIBRARY");
+  const minChars = isKoha ? KOHA_DESCRIPTION_MIN_CHARS : DESCRIPTION_FIRST_MIN_CHARS;
+
   // Description-first: substantial stored abstracts (OpenAlex/OAPEN) chunk
   // directly, skipping slow and usually-walled publisher fetches.
   // forceFetch bypasses the shortcut (upgrade pass: re-try source URLs).
-  if (!forceFetch && descText.length >= DESCRIPTION_FIRST_MIN_CHARS) {
+  if (!forceFetch && descText.length >= minChars) {
     return ingestText(bookId, sourceUrls, `${descText}\n\n`);
   }
 
   let allText = "";
 
-  for (const url of sourceUrls || []) {
+  // KOHA detail URLs are the OPAC page itself — no scrapeable extra content,
+  // and the live API is rate-limited; skip the fetch loop for them entirely.
+  const fetchableUrls = isKoha ? [] : sourceUrls || [];
+  for (const url of fetchableUrls) {
     const result = await extractTextFast(url);
     if (result?.text) {
       allText += result.text + "\n\n";
@@ -94,10 +107,13 @@ async function ingestText(bookId, sourceUrls, allText) {
   return { chunksCreated: created };
 }
 
-async function searchChunks(query, { limit = 5, minSimilarity = 0.3 } = {}) {
+async function searchChunks(query, { limit = 5, minSimilarity = 0.3, sourceTag } = {}) {
   const { embedOne } = require("./embedding.model");
   const queryVector = await embedOne(query);
   const vecStr = `[${queryVector.join(",")}]`;
+  // Optional jsonb tag filter — scope content search to one source pool
+  // (e.g. "CSPC_LIBRARY" so topic coverage checks campus holdings first).
+  const tagFilter = sourceTag ? Prisma.sql`AND b."sourceTags"::jsonb ? ${sourceTag}` : Prisma.empty;
 
   const rows = await prisma.$queryRaw(
     Prisma.sql`
@@ -116,6 +132,7 @@ async function searchChunks(query, { limit = 5, minSimilarity = 0.3 } = {}) {
       WHERE
         bc.embedding IS NOT NULL
         AND 1 - (bc.embedding <=> ${vecStr}::vector) >= ${minSimilarity}
+        ${tagFilter}
       ORDER BY
         bc.embedding <=> ${vecStr}::vector
       LIMIT ${limit}

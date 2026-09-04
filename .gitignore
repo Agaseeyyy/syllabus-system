@@ -46,3 +46,6 @@ tests/*
 
 TEMPLATE_CONFIGURATION.md
 .lean-ctx
+
+# Local agent scratch outputs
+.jcode-scratch/

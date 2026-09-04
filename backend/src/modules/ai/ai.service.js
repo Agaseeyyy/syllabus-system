@@ -67,6 +67,14 @@ const CHUNK_ORDER = [
 // prepareStep tool revocation in generateOnce (removes the tool).
 const MAX_BOOK_SEARCHES = 3;
 
+// Entry label by name — used by the chunk classifier's reference regex so a
+// key whose name is generic but whose label says "References" still routes to
+// the references chunk.
+function chunkLabelFor(name, structure) {
+  const entry = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].find((e) => e?.name === name);
+  return entry?.label ?? "";
+}
+
 function classifyKeysToChunks(keys, structure) {
   const fallbackKeys = [
     ...(structure?.variables || []).map((v) => v.name),
@@ -83,31 +91,46 @@ function classifyKeysToChunks(keys, structure) {
 
   const chunks = [];
 
+  // 5. References & resources (runs LAST, after the learning plan exists, so
+  // its citations can be validated against the actual weekly topics).
+  // Reference-like keys leave the metadata chunk: they are the one genuinely
+  // generative metadata field and need the full plan context.
+  const isReferenceKey = (k) =>
+    /reference|resource/i.test(`${k} ${chunkLabelFor(k, structure)}`);
+  const referenceKeys = allKeys.filter((k) => isReferenceKey(k));
+
   // 1. Metadata & Course Info (All scalar variables)
   const metaVars = allKeys.filter(
-    (k) => varNames.has(k) && !/ix_course_assessment_measures|grading_system|course_requirements|cqi/i.test(k),
+    (k) =>
+      varNames.has(k) &&
+      !referenceKeys.includes(k) &&
+      !/ix_course_assessment_measures|grading_system|course_requirements|cqi/i.test(k),
   );
   if (metaVars.length > 0) {
     chunks.push({ name: "metadata", keys: metaVars });
   }
 
   // 2. Outcomes & Alignment (defines canonical CO1..COn)
-  const outcomeKeys = allKeys.filter((k) => /outcome|objective/i.test(k));
+  const outcomeKeys = allKeys.filter((k) => !referenceKeys.includes(k) && /outcome|objective/i.test(k));
   if (outcomeKeys.length > 0) {
     chunks.push({ name: "outcomes", keys: outcomeKeys });
   }
 
   // 3. Learning Plan & Weekly Schedule
-  const planKeys = allKeys.filter((k) => /outline|learning_plan|schedule|week/i.test(k));
+  const planKeys = allKeys.filter((k) => !referenceKeys.includes(k) && /outline|learning_plan|schedule|week/i.test(k));
   if (planKeys.length > 0) {
     chunks.push({ name: "learning_plan", keys: planKeys });
   }
 
   // 4. Assessment, Tasks & Grading System
   const covered = new Set([...metaVars, ...outcomeKeys, ...planKeys]);
-  const assessmentKeys = allKeys.filter((k) => !covered.has(k));
+  const assessmentKeys = allKeys.filter((k) => !covered.has(k) && !referenceKeys.includes(k));
   if (assessmentKeys.length > 0) {
     chunks.push({ name: "assessment", keys: assessmentKeys });
+  }
+
+  if (referenceKeys.length > 0) {
+    chunks.push({ name: "references", keys: referenceKeys });
   }
 
   return chunks.filter((c) => c.keys.length > 0);
@@ -131,7 +154,7 @@ function estimateTokensForChunk(keys, structure) {
   return estimated;
 }
 
-async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector, usageCollector, parallelStrike = null }) {
+async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens, attempt = 0, toolCollector, usageCollector, parallelStrike = null, temperature = 0.2 }) {
   const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
   const BUSY_MAX_RETRIES = 4;
   const TTFB_TIMEOUT_ERR = /LLM TTFB timeout/i;
@@ -153,6 +176,7 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
         maxTokens,
         toolCollector,
         usageCollector,
+        temperature,
       });
       if (i > 0) console.warn(`[ai.service] chunk attempt ${i} succeeded in ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s`);
       return out;
@@ -195,6 +219,39 @@ async function generateChunkWithRetry({ llmModel, systemPrompt, syllabusPrompt, 
   throw lastErr;
 }
 
+// ≤3 catalog-search queries for the references chunk, derived from the actual
+// learning-plan topics so citations cover what the course teaches. Falls back
+// to the course title when no plan rows exist yet.
+function topicQueriesFrom(accumulatedContext) {
+  const MAX_TOPIC_QUERIES = 3;
+  const planRows = Object.entries(accumulatedContext ?? {}).find(([, v]) => Array.isArray(v) && v.length > 0 && v.every((r) => r && typeof r === "object"));
+  const topics = [];
+  if (planRows) {
+    const [loopName, rows] = planRows;
+    const isPlanLoop = /outline|learning_plan|schedule|week/i.test(loopName);
+    if (isPlanLoop) {
+      for (const row of rows) {
+        const topic =
+          (typeof row?.content_area === "string" && row.content_area.trim()) ||
+          (typeof row?.topic === "string" && row.topic.trim()) ||
+          "";
+        if (topic && !topics.includes(topic)) topics.push(topic);
+      }
+    }
+  }
+  if (topics.length === 0) return null;
+  // Evenly sample across the term: first, middle, last thirds surface the
+  // term's arc better than the first N consecutive weeks.
+  if (topics.length <= MAX_TOPIC_QUERIES) return topics;
+  const step = (topics.length - 1) / (MAX_TOPIC_QUERIES - 1);
+  const picked = [];
+  for (let i = 0; i < MAX_TOPIC_QUERIES; i++) {
+    const t = topics[Math.round(i * step)];
+    if (!picked.includes(t)) picked.push(t);
+  }
+  return picked.length > 0 ? picked : topics.slice(0, MAX_TOPIC_QUERIES);
+}
+
 async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress }) {
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
@@ -231,7 +288,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // (toolTexts pushes, warnState flag); merging happens in the caller so
   // parallel tiers stay race-free. Chunk key sets are disjoint by
   // construction, so post-hoc merges are order-independent.
-  const runChunk = async (chunk, tierContext, { parallel = false } = {}) => {
+  const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null } = {}) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     // Per-chunk collector: parallel chunks sharing one array made the
@@ -251,6 +308,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       }
     }
     const promptArgs = { ...basePromptArgs, includeKeys: chunk.keys, contextSections: tierContext, structure, formulaHostKey, lockedFields };
+    // References chunk: seed the mandatory catalog queries with the actual
+    // learning-plan topics (content_area of the generated weekly rows).
+    if (seedTopics && chunk.name === "references") {
+      promptArgs.mandatoryBookQueries = seedTopics;
+    }
     const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
       return extraFeedback ? base + extraFeedback : base;
@@ -277,6 +339,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       courseDescription: basePromptArgs.courseDescription,
     });
     const chunkTools = chunkNeedsTools ? tools : {};
+    // References chunk is a transcription task (copy Citation lines verbatim)
+    // — greedy decoding; everything else keeps the creative default.
+    const chunkTemperature = chunk.name === "references" ? 0 : 0.2;
     let result = await generateChunkWithRetry({
       llmModel,
       systemPrompt: chunkSystemPrompt,
@@ -288,6 +353,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
       toolCollector: chunkToolTexts,
       usageCollector: chunkUsage,
+      temperature: chunkTemperature,
       // Strike only applies to parallel attempts: a TTFB timeout with a
       // sibling in flight means the relay queues concurrent calls. Solo
       // timeouts are ordinary provider slowness and retry normally.
@@ -308,8 +374,20 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       findPartialRowDefects(Object.fromEntries(chunk.keys.filter((k) => k in obj).map((k) => [k, obj[k]])), loops)
         .concat(chunk.keys.flatMap((k) => (hasEmptyRows(obj[k]) ? [{ key: k, rowIndex: -1 }] : [])));
     let defects = defectsIn(result);
-    if (defects.length > 0) {
-      const retryPrompt = buildChunkPrompt(buildQualityFeedback({ partialDefects: defects }));
+    // References chunk only: grounded-citation checks. Zero lookups means the
+    // model wrote references from memory (measured live on a tolerant provider);
+    // topic coverage + KOHA share are verified against the vector DB.
+    let refFeedback = "";
+    if (chunk.name === "references") {
+      refFeedback = await verifyReferencesCoverage(chunk, result, {
+        seedTopics,
+        toolTexts: chunkToolTexts,
+      });
+    }
+    if (defects.length > 0 || refFeedback) {
+      const retryPrompt = buildChunkPrompt(
+        (defects.length > 0 ? buildQualityFeedback({ partialDefects: defects }) : "") + refFeedback,
+      );
       try {
         const retryResult = await generateChunkWithRetry({
           llmModel,
@@ -322,6 +400,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           maxTokens: Math.min(Math.max(chunkTokens, 4000), 16000),
           toolCollector: chunkToolTexts,
           usageCollector: chunkUsage,
+          temperature: chunkTemperature,
           parallelStrike: parallel ? parallelStrike : null,
         });
         for (const k of chunk.keys) {
@@ -331,6 +410,22 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             defectsIn({ [k]: retryResult[k] }).length < defectsIn({ [k]: result[k] }).length
           ) {
             result[k] = retryResult[k];
+          }
+        }
+        // Retry may have fixed grounding defects the row checks can't see —
+        // accept its reference text wholesale when the first pass was flagged,
+        // then deterministically repair: keep grounded lines, replace the rest
+        // with verified catalog books (the lockedFields principle — real data
+        // wins over model memory when the provider won't obey citation rules).
+        if (refFeedback) {
+          for (const k of chunk.keys) {
+            if (retryResult[k] !== undefined) result[k] = retryResult[k];
+          }
+          const postCheck = await verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts: chunkToolTexts, final: true });
+          if (postCheck) {
+            console.warn(`[ai.service] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
+            const repaired = repairReferencesFromCatalog(chunk, result, chunkToolTexts);
+            if (repaired) console.warn(`[ai.service] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries`);
           }
         }
       } catch (retryErr) {
@@ -457,8 +552,257 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       await runParallelTier(tier2);
     }
   }
+  // References run last, sequential, AFTER the learning plan exists — its
+  // citations are seeded from and validated against the actual weekly topics.
+  const referencesChunk = chunks.find((c) => c.name === "references");
+  if (referencesChunk) {
+    mergeChunk(referencesChunk, await runChunk(referencesChunk, accumulatedContext, { seedTopics: topicQueriesFrom(accumulatedContext) }));
+  }
   return mergedResult;
 }
+// ---------------------------------------------------------------------------
+// References grounding: zero-lookup check, per-topic content coverage via the
+// book_chunk vector store, and the CSPC-KOHA majority rule (≥10 KOHA / ≤5
+// supplementary of ~15 entries). Returns feedback text for the single retry,
+// or "" when the chunk passes. `final` mode only reports (no retry demanded).
+// ---------------------------------------------------------------------------
+const KOHA_TAG = "CSPC_LIBRARY";
+const KOHA_MIN_CITES = 10;
+const SUPP_MAX_CITES = 5;
+
+// Cited titles parsed from the reference text: normalize then substring-match
+// against the tool-returned book titles.
+function normalizeTitle(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Citation lines from the reference text (raw, unmodified) — matching happens
+// against tool-returned titles with bidirectional substring containment, since
+// "Authors. Year. Title. Publisher." lines carry title+publisher in one string.
+function citationLinesFrom(result, chunk) {
+  const texts = chunk.keys.map((k) => (typeof result[k] === "string" ? result[k] : JSON.stringify(result[k] ?? "")));
+  return texts
+    .join("\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 20);
+}
+
+async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false }) {
+  const problems = [];
+
+  // 1. Zero-lookup guard: references MUST come from real catalog results.
+  if (toolTexts.length === 0) {
+    return "\n\nCITATION GROUNDING REJECTED — you performed ZERO lookupBook searches. References must be grounded in catalog results: call lookupBook with each mandatory topic query FIRST, then cite only returned books.";
+  }
+
+  const citationLines = citationLinesFrom(result, chunk);
+
+  // Bidirectional title match: a citation line grounds when it and a tool
+  // title overlap by substring either way ("Authors. Year. Title. Publisher."
+  // lines embed the title, so exact-segment matching is too strict).
+  const lineGroundsToolTitle = (line, toolTitle) => {
+    const l = normalizeTitle(line);
+    const t = normalizeTitle(toolTitle).slice(0, 40);
+    if (!l || !t) return false;
+    return l.includes(t) || t.includes(l.slice(0, 40));
+  };
+
+  // 2. Topic coverage: every seeded topic needs ≥1 cited KOHA book whose
+  // CONTENT (book_chunk embeddings) matches the topic; supplementary fallback
+  // when KOHA genuinely lacks the topic.
+  if (Array.isArray(seedTopics) && seedTopics.length > 0 && citationLines.length > 0) {
+    const { searchChunks } = require("../book-lookup");
+    const uncovered = [];
+    const suppFilled = [];
+    for (const topic of seedTopics) {
+      try {
+        const kohaMatches = await searchChunks(topic, { limit: 5, minSimilarity: 0.3, sourceTag: KOHA_TAG });
+        const covered = kohaMatches.some((r) => citationLines.some((l) => lineGroundsToolTitle(l, r.bookTitle)));
+        if (covered) continue;
+        const suppMatches = await searchChunks(topic, { limit: 5, minSimilarity: 0.3 });
+        const suppCovered = suppMatches.some((r) => citationLines.some((l) => lineGroundsToolTitle(l, r.bookTitle)));
+        if (!suppCovered) uncovered.push({ topic, kohaTop: kohaMatches.slice(0, 3).map((r) => r.bookTitle) });
+        else suppFilled.push(topic);
+      } catch (err) {
+        console.warn("[ai.service] topic coverage check failed:", err?.message);
+      }
+    }
+    if (uncovered.length > 0 && !final) {
+      problems.push(
+        `CITED BOOKS DO NOT COVER THE COURSE TOPICS. For each topic below, replace or add a citation to a book whose content matches it (top matching CSPC library books listed):\n` +
+          uncovered.map((u) => `- "${u.topic}" → suggested: ${u.kohaTop.join("; ") || "(no KOHA content match — use best supplementary match)"}`).join("\n"),
+      );
+    }
+    if (uncovered.length > 0 && final) {
+      problems.push(`topics uncovered after retry: ${uncovered.map((u) => u.topic).join(", ")}`);
+    }
+    if (suppFilled.length > 0 && !final) {
+      // Acceptable by policy — surfaced for the log, not the retry feedback.
+      problems.push(`__log_only__topics filled by supplementary books (KOHA lacks them): ${suppFilled.join(", ")}`);
+    }
+  }
+
+  // 3. Grounded-citation + KOHA majority checks. Two matching signals, in
+  // order of authority: catalog URL/DOI (exact — the prompt requires the
+  // entry to carry the tool's sourceUrl or DOI) and normalized title
+  // (fallback; imported KOHA titles carry catalog punctuation the model may
+  // normalize away, so URL matching decides when present).
+  const toolTitles = new Map(); // normalized title -> isKoha
+  const toolLinks = new Map(); // biblionumber/DOI id -> isKoha
+  for (const text of toolTexts) {
+    for (const line of String(text).split("\n")) {
+      const sourceMatch = line.match(/SOURCE:\s*([A-Z_+|]+?)\s*\|/);
+      if (!sourceMatch) continue;
+      const isKoha = /CSPC_LIBRARY/i.test(sourceMatch[1]);
+      const title = line.match(/\d+\.\s*Title:\s*([^|]+)/)?.[1]?.trim();
+      if (title) toolTitles.set(normalizeTitle(title), isKoha);
+      const linkId =
+        line.match(/biblionumber=(\d+)/)?.[1] ? `b:${line.match(/biblionumber=(\d+)/)[1]}` : line.match(/DOI:\s*(\S+)/)?.[1] ? `d:${line.match(/DOI:\s*(\S+)/)[1].toLowerCase()}` : null;
+      if (linkId) toolLinks.set(linkId, isKoha);
+    }
+  }
+  if (toolTitles.size > 0 || toolLinks.size > 0) {
+    let kohaCites = 0;
+    let suppCites = 0;
+    const fabricated = [];
+    for (const line of citationLines) {
+      // URL/DOI first — exact, no false negatives.
+      const biblio = line.match(/biblionumber=(\d+)/)?.[1];
+      // DOIs contain dots — capture the full token, then strip one trailing period.
+      const doiRaw = line.match(/(?:doi\.org\/|DOI:\s*)(\S+)/)?.[1];
+      const doi = doiRaw ? doiRaw.replace(/\.$/, "") : null;
+      const citedLink = biblio ? `b:${biblio}` : doi ? `d:${String(doi).toLowerCase().replace(/[.]$/, "")}` : null;
+      const linkMatch = citedLink ? toolLinks.get(citedLink) : undefined;
+      if (linkMatch !== undefined) {
+        if (linkMatch) kohaCites++;
+        else suppCites++;
+        continue;
+      }
+      const titleMatch = [...toolTitles.keys()].find((k) => lineGroundsToolTitle(line, k));
+      if (titleMatch) {
+        if (toolTitles.get(titleMatch)) kohaCites++;
+        else suppCites++;
+        continue;
+      }
+      fabricated.push(line);
+    }
+    // Anti-fabrication: every citation line must ground in the tool results.
+    // Inventing plausible-sounding entries (e.g. a nonexistent campus press)
+    // to satisfy the KOHA quota is the measured failure mode.
+    if (!final && fabricated.length > 0) {
+      problems.push(
+        `FABRICATED CITATIONS REJECTED — these entries do NOT appear in any lookupBook result and must be removed or replaced with actual returned books:\n${fabricated.slice(0, 15).map((t) => `- ${t}`).join("\n")}`,
+      );
+    }
+    if (final && fabricated.length > 0) {
+      problems.push(`citations not in tool results: ${fabricated.length}`);
+    }
+    if (!final && (kohaCites < KOHA_MIN_CITES || suppCites > SUPP_MAX_CITES)) {
+      problems.push(
+        `CITATION SOURCE BALANCE REJECTED — provide ~15 entries total: at least ${KOHA_MIN_CITES} from CSPC_LIBRARY (campus library) results and at most ${SUPP_MAX_CITES} from supplementary sources. Current: ${kohaCites} campus-library / ${suppCites} supplementary out of ${citationLines.length} entries. The lookupBook results are sorted campus-library-first — cite more of the CSPC_LIBRARY entries and drop non-returned books. Do NOT pad the list beyond 15 entries.`,
+      );
+    }
+    if (final) {
+      problems.push(`koha share: ${kohaCites} campus / ${suppCites} supplementary`);
+    }
+  }
+
+  if (final) return problems.length > 0 ? problems.join("; ") : "";
+  const actionable = problems.filter((p) => !p.startsWith("__log_only__"));
+  if (problems.some((p) => p.startsWith("__log_only__"))) {
+    console.warn(`[ai.service] ${problems.find((p) => p.startsWith("__log_only__")).replace("__log_only__", "")}`);
+  }
+  return actionable.join("\n");
+}
+
+// Deterministic last-resort repair when the model still fabricates after the
+// retry: keep only citation lines that ground in tool results, then fill the
+// list back to the template floor with verified catalog books (KOHA first,
+// supplementary fill). Mutates and returns null when nothing was repairable.
+function repairReferencesFromCatalog(chunk, result, toolTexts) {
+  // Books the tool returned, in result order. Citation: lines (pre-composed
+  // by formatReferenceBooks) are the preferred restore text — already in the
+  // exact output format, including the catalog URL.
+  const catalogEntries = [];
+  for (const text of toolTexts) {
+    for (const line of String(text).split("\n")) {
+      const title = line.match(/\d+\.\s*Title:\s*([^|]+)/)?.[1]?.trim();
+      if (!title) continue;
+      const link = line.match(/\| URL: (\S+)/)?.[1] || line.match(/\| DOI: (\S+)/)?.[1];
+      catalogEntries.push({
+        title,
+        citation: line.match(/\| Citation: ([^|]+)/)?.[1]?.trim(),
+        link,
+        isKoha: /CSPC_LIBRARY/i.test(line.match(/SOURCE:\s*([A-Z_+|]+?)\s*\|/)?.[1] || ""),
+      });
+    }
+  }
+  if (catalogEntries.length === 0) return null;
+
+  const usedTitles = new Set();
+  const takeFrom = (pool, want) => {
+    const out = [];
+    for (const e of pool) {
+      if (out.length >= want) break;
+      const nt = normalizeTitle(e.title);
+      if (usedTitles.has(nt)) continue;
+      usedTitles.add(nt);
+      // Citation: lines are pre-composed by formatReferenceBooks — use them
+      // verbatim; fall back to the bare title otherwise.
+      out.push(e.citation || `${e.title}.`);
+    }
+    return out;
+  };
+
+  for (const key of chunk.keys) {
+    if (typeof result[key] !== "string") continue;
+    const lines = result[key].split("\n").map((l) => l.trim()).filter((l) => l.length > 20);
+    // Keep lines grounded in tool results — by exact catalog link first,
+    // then by title containment.
+    const grounded = [];
+    const matchedEntries = new Set();
+    for (const l of lines) {
+      const nl = normalizeTitle(l);
+      const byLink = l.match(/biblionumber=(\d+)/)?.[1]
+        ? catalogEntries.find((c) => c.link && c.link.includes(`biblionumber=${l.match(/biblionumber=(\d+)/)[1]}`))
+        : null;
+      const e =
+        byLink ||
+        catalogEntries.find((c) => {
+          const t = normalizeTitle(c.title).slice(0, 40);
+          return t && (nl.includes(t) || t.includes(nl.slice(0, 40)));
+        });
+      if (e) {
+        grounded.push(l);
+        matchedEntries.add(e);
+        usedTitles.add(normalizeTitle(e.title));
+      }
+    }
+    const kohaKept = catalogEntries.filter((e) => matchedEntries.has(e) && e.isKoha).length;
+    const kept = grounded.length;
+    // Fill: KOHA first until the ≥10 campus rule is met, then reach ~15 total.
+    const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
+    const totalNeeded = Math.max(0, 15 - kept);
+    const kohaPool = catalogEntries.filter((e) => e.isKoha);
+    const suppPool = catalogEntries.filter((e) => !e.isKoha);
+    const restored = [
+      ...takeFrom(kohaPool, kohaNeeded),
+      ...takeFrom(suppPool, Math.max(0, totalNeeded - kohaNeeded)),
+      // KOHA pool short of the floor (thin campus coverage): fill from supp.
+      ...takeFrom(suppPool, kohaNeeded),
+    ];
+    if (kept === 0 && restored.length === 0) continue;
+    result[key] = [...grounded, ...restored].join("\n");
+    return { kept, restored: restored.length };
+  }
+  return null;
+}
+
 function formatReferenceBooks(books) {
   if (!Array.isArray(books) || books.length === 0) return "";
   const authorNames = (value) =>
@@ -481,13 +825,30 @@ function formatReferenceBooks(books) {
       const year = b.publishYear ?? b.year;
       const url = firstSourceUrl(b.sourceUrls);
       const doi = rawDataDoi(b.rawData);
-      const parts = [`${i + 1}. Title: ${b.title || "(untitled)"}`];
+      const tags = Array.isArray(b.sourceTags) ? b.sourceTags : [];
+      const parts = [`SOURCE: ${tags.length > 0 ? tags.join("+") : "UNKNOWN"}`, `${i + 1}. Title: ${b.title || "(untitled)"}`];
       if (authors) parts.push(`Authors: ${authors}`);
       if (year) parts.push(`Year: ${year}`);
       else parts.push("Year: (unknown)");
       if (b.publisher) parts.push(`Publisher: ${b.publisher}`);
       if (url) parts.push(`URL: ${url}`);
       if (doi) parts.push(`DOI: ${doi}`);
+      // Pre-composed bibliographic entry: selection beats generation for
+      // flash-class models — the prompt orders them to copy this line verbatim.
+      const link = url || (doi ? `https://doi.org/${doi}` : null);
+      const citation = [
+        authors || b.publisher || "(no author)",
+        year || "(unknown year)",
+        b.title || "(untitled)",
+        b.publisher || "",
+        link || "",
+      ]
+        .filter((s) => s !== "")
+        .join(". ")
+        .replace(/\.\./g, ".")
+        .replace(/[.,;:]+$/, "")
+        .concat(".");
+      parts.push(`Citation: ${citation}`);
       return parts.join(" | ");
     })
     .join("\n");
@@ -740,10 +1101,20 @@ async function runSyllabusSuggestion({
         }
         try {
           const queryVector = await embedOne(query);
-          // 10 per search is plenty (≤3 searches ≈ 30 candidates for a ≥10-item
-          // list) and keeps the growing multi-round history small — each prior
-          // result is re-sent on every subsequent agent round.
-          const vecResults = await findBooksByVectorSimilarity(queryVector, { limit: 10 });
+          // KOHA-majority: campus-library holdings first, supplementary fill.
+          // Pool stays small on purpose: 3 searches × 5 books ≈ 15 candidates
+          // for a 15-entry list — selection stays 1:1 so the model never has to
+          // blend a large pool (measured: big pools push flash models to
+          // regenerate from memory instead of transcribing returned entries).
+          // requireChunks: every candidate must have content in the vector
+          // store, so each citation is topic-verifiable.
+          const [kohaResults, allResults] = await Promise.all([
+            findBooksByVectorSimilarity(queryVector, { limit: 5, sourceTag: "CSPC_LIBRARY", requireChunks: true }).catch(() => []),
+            findBooksByVectorSimilarity(queryVector, { limit: 5, requireChunks: true }).catch(() => []),
+          ]);
+          const seen = new Set(kohaResults.map((r) => r.id));
+          const merged = [...kohaResults, ...allResults.filter((r) => !seen.has(r.id))].slice(0, 5);
+          const vecResults = merged.length > 0 ? merged : allResults;
           if (!vecResults || vecResults.length === 0) return "No textbooks found for this query.";
           const ids = vecResults.map((r) => r.id);
           const full = await prisma.book.findMany({
@@ -936,7 +1307,7 @@ async function runSyllabusSuggestion({
   };
 }
 
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector }) {
+async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector, temperature = 0.2 }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   const result = await generateText({
     model: hasTools ? getVercelModel({ extraBody: { thinking: { type: "disabled" } } }) : llmModel,
@@ -956,7 +1327,9 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
           },
         }
       : {}),
-    temperature: 0.2,
+    // Transcription-accuracy tasks (references chunk copies Citation lines)
+    // run greedy; creative chunks keep the default.
+    temperature,
     maxTokens,
   });
 

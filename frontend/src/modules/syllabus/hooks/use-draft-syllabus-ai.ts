@@ -5,7 +5,7 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { startSyllabusGeneration, getSyllabusGenerationJob } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import type { GenerationProgress } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import type { GenerationProgress } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
   mergeAiSuggestion,
