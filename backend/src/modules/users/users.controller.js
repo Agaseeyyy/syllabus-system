@@ -1,6 +1,6 @@
 const usersService = require("./users.service");
 const { ROLES } = require("../../shared/constants/roles");
-const { recordAudit, AUDIT_ACTIONS } = require("../admin/audit.service");
+const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 
 async function listUsers(req, res, next) {
   try {

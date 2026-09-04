@@ -18,7 +18,7 @@ const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKe
 const { generateChunkWithRetry } = require("./llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries } = require("./chunk-planner");
 const { activeLoopsFor, findPartialRowDefects, buildQualityFeedback } = require("./output-quality");
-const { buildZodSchema, buildJsonShapeGuide } = require("../../templates/utils/ai-template-schema");
+const { buildZodSchema, buildJsonShapeGuide } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const {
   verifyReferencesCoverage,

@@ -23,13 +23,11 @@ const {
   isAiEnabledLoop,
   isAlignmentStructuralLoop,
   isOutcomeBearingLoop,
-} = require("../templates/utils/ai-template-schema");
-const { poAnchorText } = require("../templates/structure/program-outcomes");
-const {
+  poAnchorText,
   isAnchorBasedLoop: isStructuralAnchorBasedLoop,
   findAnchorField: findStructuralAnchorField,
-} = require("../templates/structure/anchor-detection");
-const { TERM_WEEKS } = require("../templates/utils/constants");
+  TERM_WEEKS,
+} = require("../templates");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
@@ -262,7 +260,7 @@ async function runSyllabusSuggestion({
   // ranges, care weeks, and the semester/AY header field)
   let systemSettings = null;
   try {
-    systemSettings = await require("../settings/settings.service").get();
+    systemSettings = await require("../settings").getSettings();
   } catch (_) {}
   const termWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
   const semesterLabel = (systemSettings && systemSettings.semester) || "1st Semester";
@@ -479,7 +477,7 @@ async function generateSyllabusSuggestion(params) {
   // they must be part of the cache key. Fetched once per request.
   let settings = null;
   try {
-    settings = await require("../settings/settings.service").get();
+    settings = await require("../settings").getSettings();
   } catch (_) {}
   const cacheKey = finalSuggestionKey({ ...params, settings });
   const cached = getCachedFinalSuggestion(cacheKey);

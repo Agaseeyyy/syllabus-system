@@ -9,7 +9,7 @@ const {
   coerceAiStringsFromStructure,
   isLoopFullyLocked,
   getLoopArrayBounds,
-} = require("../../templates/utils/ai-template-schema");
+} = require("../../templates");
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Structured diagnostic for any parse/validation failure — always explains WHY

@@ -24,8 +24,9 @@
 const path = require("path");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
-const { SOURCE_TYPES } = require("../src/modules/book-sync/utils/constants");
-const bookSync = require("../src/modules/book-sync/book-sync.service");
+const bookSync = require("../src/modules/book-sync");
+const { SOURCE_TYPES } = bookSync;
+
 
 // Clean exit on Ctrl+C.
 process.on("SIGINT", () => {
@@ -149,13 +150,11 @@ async function getCourses(filter) {
 }
 
 async function buildQueries(courses) {
-  const { generateKeywords } = require("../src/modules/book-sync/integrations/keyword-generator");
-  const { buildSearchQueriesFromCourses } = require("../src/modules/book-sync/utils/book-sync.utils");
   try {
-    return await generateKeywords(courses);
+    return await bookSync.generateKeywords(courses);
   } catch (err) {
     console.warn("[run-book-sync] AI keyword generation failed, using course titles:", err?.message);
-    return buildSearchQueriesFromCourses(courses);
+    return bookSync.buildSearchQueriesFromCourses(courses);
   }
 }
 

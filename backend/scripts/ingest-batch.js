@@ -1,7 +1,5 @@
 require("dotenv").config();
-const {
-  ingestContentForBooks,
-} = require("../src/modules/book-sync/services/bookSync.service");
+const { ingestContentForBooks } = require("../src/modules/book-sync");
 
 (async () => {
   for (let i = 0; i < 100; i++) {

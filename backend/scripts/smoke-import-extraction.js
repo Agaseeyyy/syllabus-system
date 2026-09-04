@@ -8,7 +8,7 @@ const path = require("path");
 const {
   extractImportedSections,
   serializeSectionsForLlm,
-} = require("../src/modules/syllabus/import/extractor");
+} = require("../src/modules/syllabus");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const defaults = [

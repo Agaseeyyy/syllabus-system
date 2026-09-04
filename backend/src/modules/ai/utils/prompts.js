@@ -3,7 +3,7 @@ const {
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
-} = require("../../templates/utils/ai-template-schema");
+} = require("../../templates");
 
 // WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
 const REFERENCE_MIN_ENTRIES = 15;

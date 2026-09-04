@@ -17,7 +17,7 @@ if (process.env.LLM_API_KEY === undefined) config({ path: require("path").resolv
 const fs = require("fs");
 const path = require("path");
 
-const aiService = require("../src/modules/ai/ai.service");
+const aiService = require("../src/modules/ai");
 const { prisma } = require("../src/shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity } = require("../src/modules/book-lookup");
 

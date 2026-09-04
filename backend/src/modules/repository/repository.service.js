@@ -1,7 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
 const templateService = require("../templates/template.service");
-const syllabusService = require("../syllabus/syllabus.service");
+const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const {
   fillEmptyWithPlaceholders,

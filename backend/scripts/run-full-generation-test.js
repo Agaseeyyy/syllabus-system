@@ -64,7 +64,7 @@ async function main() {
   }
 
   // Lazy-require so the env sync above lands before any model construction.
-  const aiService = require("../src/modules/ai/ai.service");
+  const aiService = require("../src/modules/ai");
 
   console.log(`[${ts()}] starting FULL generation for ${courseMeta.title} (${key})`);
 
@@ -94,7 +94,7 @@ async function main() {
     select: { structure: true, lockedFields: true },
   });
   const structure = template?.structure || {};
-  const { editableVariableNames, editableLoops, lockedFieldNames } = require("../src/modules/templates/utils/ai-template-schema");
+  const { editableVariableNames, editableLoops, lockedFieldNames } = require("../src/modules/templates");
   const locked = lockedFieldNames({ lockedFields: template?.lockedFields });
   const expectedVars = editableVariableNames(structure, locked);
   const expectedLoops = editableLoops(structure, locked).map((l) => l.name);

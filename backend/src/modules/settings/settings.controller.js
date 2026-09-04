@@ -1,5 +1,5 @@
 const settingsService = require("./settings.service");
-const { recordAudit, AUDIT_ACTIONS } = require("../admin/audit.service");
+const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 
 async function getSettings(req, res, next) {
   try {

@@ -28,9 +28,9 @@ const fs = require("fs");
 const path = require("path");
 
 const { prisma } = require("../src/shared/lib/db");
-const { upsertBook } = require("../src/modules/book-sync/book.repository");
+const { upsertBook } = require("../src/modules/book-sync");
 const { ingestBookContent } = require("../src/modules/book-lookup");
-const { DESCRIPTION_FIRST_MIN_CHARS } = require("../src/modules/book-lookup/utils/constants");
+const { DESCRIPTION_FIRST_MIN_CHARS } = require("../src/modules/book-lookup");
 
 const AUDIT_FILES = [
   // CCS scope first — records win dedupe here (college-relevant).

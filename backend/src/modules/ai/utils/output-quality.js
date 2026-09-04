@@ -1,4 +1,4 @@
-const { isAiEnabledLoop } = require("../../templates/utils/ai-template-schema");
+const { isAiEnabledLoop } = require("../../templates");
 
 function includeKeyFn(schemaOptions) {
   const { mode, targetSection, includeKeys } = schemaOptions ?? {};
