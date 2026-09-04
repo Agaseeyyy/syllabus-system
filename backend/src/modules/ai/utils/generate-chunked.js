@@ -16,7 +16,7 @@
 
 const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("./prompts");
 const { generateChunkWithRetry } = require("./llm-call");
-const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries } = require("./chunk-planner");
+const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
 const { activeLoopsFor, findPartialRowDefects, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
@@ -24,6 +24,7 @@ const {
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
 } = require("../references");
+const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 
 // Parallel attempts get a shorter TTFB deadline than solo calls: they exist
 // to save wall-clock time, and a sibling-hang means the relay queues
@@ -92,7 +93,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // Reads only its tier snapshot (tierContext) plus append-only shared state
   // (toolTexts pushes, warnState flag); merging happens in the caller so
   // parallel tiers stay race-free.
-  const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null } = {}) => {
+  const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null, verifyTopics = null } = {}) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     // Per-chunk collector: parallel chunks sharing one array made the
@@ -180,8 +181,13 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // provider); topic coverage + KOHA share are verified against the vector DB.
     let refFeedback = "";
     if (chunk.name === CHUNK_NAMES.REFERENCES) {
+      // verifyTopics: ALL plan topics — coverage verification is our own
+      // vector search, so checking every topic costs milliseconds and the
+      // 3-topic sample let most gaps through (measured: 7 of 11 topics
+      // uncovered in a passing run). seedTopics stays the small sample the
+      // model must search during generation.
       refFeedback = await verifyReferencesCoverage(chunk, result, {
-        seedTopics,
+        seedTopics: verifyTopics ?? seedTopics,
         toolTexts: chunkToolTexts,
       });
     }
@@ -223,7 +229,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           for (const key of chunk.keys) {
             if (retryResult[key] !== undefined) result[key] = retryResult[key];
           }
-          const postCheck = await verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts: chunkToolTexts, final: true });
+          const postCheck = await verifyReferencesCoverage(chunk, result, { seedTopics: verifyTopics ?? seedTopics, toolTexts: chunkToolTexts, final: true });
           if (postCheck) {
             console.warn(`[ai/generate-chunked] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
             const repaired = repairReferencesFromCatalog(chunk, result, chunkToolTexts);
@@ -345,10 +351,49 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // citations are seeded from and validated against the actual weekly topics.
   const referencesChunk = chunks.find((chunk) => chunk.name === CHUNK_NAMES.REFERENCES);
   if (referencesChunk) {
+    const allPlanTopics = collectPlanTopics(accumulatedContext);
     mergeChunk(
       referencesChunk,
-      await runChunk(referencesChunk, accumulatedContext, { seedTopics: deriveTopicQueries(accumulatedContext) }),
+      await runChunk(referencesChunk, accumulatedContext, {
+        seedTopics: deriveTopicQueries(accumulatedContext),
+        verifyTopics: allPlanTopics,
+      }),
     );
+    // Post-alignment: the plan chunk ran before the verified reference list
+    // existed, so its per-week references cells cite memory (measured:
+    // "Kurose and Ross 2021" for a list carrying no such book). Rewrite
+    // each week's cell to the best-matching CITED book — deterministic, no
+    // extra LLM calls.
+    const referencesTextKey = referencesChunk.keys.find((key) => typeof mergedResult[key] === "string");
+    // Locate the plan loop by row SHAPE (content_area + references cells) —
+    // a key-name regex alone matched course_outline_weeks first, whose rows
+    // have no references cells, so the alignment silently did nothing.
+    const planLoopKey = Object.keys(mergedResult).find(
+      (key) =>
+        Array.isArray(mergedResult[key]) &&
+        mergedResult[key].length > 0 &&
+        mergedResult[key].every((row) => row && typeof row === "object") &&
+        /outline|learning_plan|schedule|week/i.test(key) &&
+        mergedResult[key].some(
+          (row) =>
+            (typeof row?.content_area === "string" || typeof row?.topic === "string") &&
+            ("references" in row || "resources_materials" in row),
+        ),
+    );
+    if (referencesTextKey && planLoopKey) {
+      const alignment = await alignPlanReferencesToCitedBooks(
+        mergedResult[planLoopKey],
+        mergedResult[referencesTextKey],
+      );
+      if (alignment) {
+        console.warn(
+          `[ai/generate-chunked] plan references aligned to cited books: ${alignment.aligned} aligned, ${alignment.kept} kept as-is (no cited match ≥${0.3})`,
+        );
+        if (alignment.unmatched.length > 0) {
+          console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
+        }
+      }
+    }
   }
   return mergedResult;
 }

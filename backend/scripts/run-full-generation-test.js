@@ -87,8 +87,10 @@ async function main() {
   // Only AI-enabled + unlocked entries are expected from the model — the
   // pipeline's shape guide/Zod schema exclude aiConfig.enabled=false and
   // lockedFields-snapshotted keys by design (filled from template/course data).
+  // structure: not null — generation requires a parsed structure, and a
+  // structure-less upload (failed extraction) must not silently break tests.
   const template = await prisma.template.findFirst({
-    where: { status: "active" },
+    where: { status: "active", structure: { not: null } },
     select: { structure: true, lockedFields: true },
   });
   const structure = template?.structure || {};

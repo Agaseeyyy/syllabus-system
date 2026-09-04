@@ -17,8 +17,11 @@ async function doesCourseExist(courseId) {
 async function getCourseContext({ courseId, courseDescription, yearLevel, selectedPO }) {
   const course = await doesCourseExist(courseId);
 
+  // Only templates with a parsed structure can drive generation. A
+  // structure-less upload (failed/extract-never-ran template) must not be
+  // silently picked and crash generation later with a confusing schema error.
   const template = await prisma.template.findFirst({
-    where: { status: "active" },
+    where: { status: "active", structure: { not: null } },
     select: { structure: true, lockedFields: true },
   });
 

@@ -77,13 +77,24 @@ function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLink
   return { kohaCitations, supplementaryCitations, fabricatedLines };
 }
 
-// Every seeded topic needs >=1 cited book whose CONTENT (book_chunk
+// Institutional (non-academic) plan rows that no book can or should cover.
+// Without this exemption every run reports a permanent false gap.
+const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
+
+function isAcademicTopic(topic) {
+  return !NON_ACADEMIC_TOPIC_PATTERN.test(String(topic ?? ""));
+}
+
+// Every plan topic needs >=1 cited book whose CONTENT (book_chunk
 // embeddings) matches the topic; supplementary fallback when KOHA genuinely
 // lacks the topic.
 async function findUncoveredTopics(seedTopics, citationLines) {
   const uncovered = [];
   const supplementaryFilled = [];
   for (const topic of seedTopics) {
+    // CARE weeks, orientations, and exam-prep rows are administrative —
+    // no catalog book will match them and that is correct.
+    if (!isAcademicTopic(topic)) continue;
     try {
       const kohaMatches = await searchChunks(topic, {
         limit: TOPIC_MATCH_LIMIT,
@@ -188,5 +199,6 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
 
 module.exports = {
   citationLinesFrom,
+  isAcademicTopic,
   verifyReferencesCoverage,
 };

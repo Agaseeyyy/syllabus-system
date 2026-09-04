@@ -46,13 +46,26 @@ function repairReferencesFromCatalog(chunk, result, toolTexts) {
   if (catalogEntries.length === 0) return null;
 
   const usedTitles = new Set();
+  const isTitleUsed = (title) => {
+    const normalizedTitle = normalizeTitle(title);
+    return [...usedTitles].some(
+      (used) =>
+        used === normalizedTitle ||
+        // Fuzzy: KOHA carries variant records (editions, subtitle splits)
+        // whose exact titles differ — containment catches "Pratt, Adamski…"
+        // duplicating an already-used "Concepts of database management"
+        // variant (observed: same book restored 4× in one repair).
+        (used.length > 0 &&
+          (used.includes(normalizedTitle.slice(0, 40)) ||
+            normalizedTitle.slice(0, 40).includes(used.slice(0, 40)))),
+    );
+  };
   const takeFrom = (pool, want) => {
     const taken = [];
     for (const entry of pool) {
       if (taken.length >= want) break;
-      const normalizedTitle = normalizeTitle(entry.title);
-      if (usedTitles.has(normalizedTitle)) continue;
-      usedTitles.add(normalizedTitle);
+      if (isTitleUsed(entry.title)) continue;
+      usedTitles.add(normalizeTitle(entry.title));
       // Citation lines are pre-composed by formatCatalogBooks — use them
       // verbatim; fall back to the bare title otherwise.
       taken.push(entry.citation || `${entry.title}.`);
@@ -78,8 +91,11 @@ function repairReferencesFromCatalog(chunk, result, toolTexts) {
     // Fill: KOHA first until the >=10 campus rule is met, then reach ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
     const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
-    const kohaPool = catalogEntries.filter((entry) => entry.isKoha);
-    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
+    // Topic-ordered pool: prefer books whose CONTENT matches an uncovered
+    // plan topic (the verifier's suggestions) over arbitrary KOHA entries —
+    // the fill should close coverage gaps, not just the count.
+    const kohaPool = catalogEntries.filter((entry) => entry.isKoha && !matchedEntries.has(entry));
+    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && !matchedEntries.has(entry));
     const restoredLines = [
       ...takeFrom(kohaPool, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),

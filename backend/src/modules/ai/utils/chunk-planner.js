@@ -115,34 +115,55 @@ function estimateTokensForChunk(keys, structure) {
 
 /**
  * Derive up to 3 catalog-search queries for the references chunk from the
- * actual learning-plan topics (content_area of the generated weekly rows),
- * so citations cover what the course teaches. Falls back to null when no
- * plan rows exist yet.
+/**
+ * Collect ALL learning-plan topics (content_area of the generated weekly
+ * rows). Returns null when no plan rows exist yet.
+ *
+ * Rows are located by SHAPE, not key-name order: multiple loops can carry
+ * weekly rows (course_outline_weeks, learning_plan_activities…), and the
+ * outline loop sorts first while holding week/topics fields only — picking
+ * by name-regex silently matched it and returned null topics (observed in a
+ * full run: verifier got nothing to check). The plan rows we mean are the
+ * ones carrying content_area/topic cells.
+ * @param {object} accumulatedContext - generated-so-far chunk results
+ * @returns {string[]|null}
+ */
+function collectPlanTopics(accumulatedContext) {
+  const loopEntries = Object.entries(accumulatedContext ?? {}).filter(
+    ([, value]) => Array.isArray(value) && value.length > 0 && value.every((row) => row && typeof row === "object"),
+  );
+  const planLoops = loopEntries.filter(
+    ([loopName, rows]) =>
+      /outline|learning_plan|schedule|week/i.test(loopName) &&
+      rows.some((row) => typeof row?.content_area === "string" || typeof row?.topic === "string"),
+  );
+  const topics = [];
+  for (const [, rows] of planLoops) {
+    for (const row of rows) {
+      const topic =
+        (typeof row?.content_area === "string" && row.content_area.trim()) ||
+        (typeof row?.topic === "string" && row.topic.trim()) ||
+        "";
+      if (topic && !topics.includes(topic)) topics.push(topic);
+    }
+  }
+  return topics.length > 0 ? topics : null;
+}
+
+/**
+ * ≤3 catalog-search queries for the references chunk: evenly sample across
+ * the term (first, middle, last thirds surface the term's arc better than
+ * consecutive weeks). The verifier checks ALL topics — see
+ * collectPlanTopics — this cap exists only because the model's lookup pool
+ * must stay small (measured: big pools push flash models to write from
+ * memory instead of transcribing returned entries).
  * @param {object} accumulatedContext - generated-so-far chunk results
  * @returns {string[]|null}
  */
 function deriveTopicQueries(accumulatedContext) {
   const MAX_TOPIC_QUERIES = 3;
-  const planRows = Object.entries(accumulatedContext ?? {}).find(
-    ([, value]) => Array.isArray(value) && value.length > 0 && value.every((row) => row && typeof row === "object"),
-  );
-  const topics = [];
-  if (planRows) {
-    const [loopName, rows] = planRows;
-    const isPlanLoop = /outline|learning_plan|schedule|week/i.test(loopName);
-    if (isPlanLoop) {
-      for (const row of rows) {
-        const topic =
-          (typeof row?.content_area === "string" && row.content_area.trim()) ||
-          (typeof row?.topic === "string" && row.topic.trim()) ||
-          "";
-        if (topic && !topics.includes(topic)) topics.push(topic);
-      }
-    }
-  }
-  if (topics.length === 0) return null;
-  // Evenly sample across the term: first, middle, last thirds surface the
-  // term's arc better than the first N consecutive weeks.
+  const topics = collectPlanTopics(accumulatedContext);
+  if (!topics) return null;
   if (topics.length <= MAX_TOPIC_QUERIES) return topics;
   const step = (topics.length - 1) / (MAX_TOPIC_QUERIES - 1);
   const picked = [];
@@ -157,5 +178,6 @@ module.exports = {
   CHUNK_NAMES,
   classifyKeysToChunks,
   estimateTokensForChunk,
+  collectPlanTopics,
   deriveTopicQueries,
 };
