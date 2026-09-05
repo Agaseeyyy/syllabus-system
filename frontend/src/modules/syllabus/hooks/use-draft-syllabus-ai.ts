@@ -5,7 +5,7 @@ import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { startSyllabusGeneration, getSyllabusGenerationJob } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import type { GenerationProgress } from "@/modules/syllabus/types/ai";
+import type { GenerationEvent, GenerationProgress } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
   mergeAiSuggestion,
@@ -47,6 +47,9 @@ export function useDraftSyllabusAi({
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
+  // Pipeline decision history (guard rejections, library checks, repairs) —
+  // kept per-run so the AI panel timeline persists for the session.
+  const [generationEvents, setGenerationEvents] = useState<GenerationEvent[]>([]);
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
@@ -114,6 +117,7 @@ export function useDraftSyllabusAi({
         : undefined;
     setIsGenerating(true);
     setGenerationProgress(null);
+    setGenerationEvents([]);
     const started = await startSyllabusGeneration({
       syllabusId: syllabi.id,
       mode,
@@ -136,6 +140,7 @@ export function useDraftSyllabusAi({
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
       const polled = await getSyllabusGenerationJob(started.jobId);
+      if (polled.events.length > 0) setGenerationEvents(polled.events);
       if (!polled.ok) {
         failed = polled.error;
         break;
@@ -255,6 +260,7 @@ export function useDraftSyllabusAi({
     pendingSuggestionSectionIds,
     isGenerating,
     generationProgress,
+    generationEvents,
     fullDraftInstruction,
     setFullDraftInstruction,
     selectedSectionIds,

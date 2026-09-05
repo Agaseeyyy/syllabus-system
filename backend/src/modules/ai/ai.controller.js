@@ -8,14 +8,20 @@ function runJob(job) {
     .generateSyllabusSuggestion({
       ...job.params,
       onProgress: (progress) => jobStore.updateJob(job.id, { progress }),
+      // Pipeline decision history → AI panel: guard rejections, grounding
+      // gaps, repairs, alignment, dedupes. Users see WHAT happened and WHY
+      // as a timeline instead of a vanishing toast.
+      onEvent: (type, message) => jobStore.addJobEvent(job.id, type, message),
     })
     .then((result) => {
       // result is a parsed object (from parseAndValidate → JSON.parse), not a
       // pre-stringified JSON string. Storing the object lets res.json handle
       // escaping via JSON.stringify.
+      jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result });
     })
     .catch((error) => {
+      jobStore.addJobEvent(job.id, "failed", error?.message || "Generation failed.");
       jobStore.updateJob(job.id, {
         status: "failed",
         error: error?.message || "Generation failed. Please try again.",

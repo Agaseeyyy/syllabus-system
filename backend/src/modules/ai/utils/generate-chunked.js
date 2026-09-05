@@ -79,9 +79,17 @@ function chunkUsesThinking(chunk, thinkingChunks) {
  * @param {object} options.contextSections - static context sections
  * @param {object} options.lockedFields - resolved locked fields
  * @param {Function} [options.onProgress] - progress callback ({steps, done, current, total})
+ * @param {Function} [options.onEvent] - pipeline decision callback (type, message)
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress, onEvent = null }) {
+  // Pipeline decision events → job history → AI panel. Fires-and-forgets:
+  // event logging must never break generation.
+  const emitEvent = (type, message) => {
+    try {
+      onEvent?.(type, message);
+    } catch (_) {}
+  };
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
   const fallbackKeys = [
@@ -268,9 +276,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           });
           if (postCheck) {
             console.warn(`[ai/generate-chunked] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
+            emitEvent("grounding_gap", `Some references did not match library books after review: ${String(postCheck).slice(0, 200)}`);
             const repaired = await repairReferencesFromCatalog(chunk, result, chunkToolTexts, uncoveredTopicsAfterRetry);
             if (repaired) {
               console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries (topic-driven: ${uncoveredTopicsAfterRetry.length} topics)`);
+              emitEvent("repaired", `Restored ${repaired.restored} verified library books into the reference list.`);
             }
           }
         }
@@ -286,6 +296,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
 
     console.warn(
       `[ai/generate-chunked] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${chunkMaxTokens}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${chunkToolTexts.length}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
+    );
+    emitEvent(
+      "chunk_done",
+      `Generated "${chunk.name}" in ${((Date.now() - chunkStartedAt) / 1000).toFixed(0)}s${chunkToolTexts.length > 0 ? ` (${chunkToolTexts.length} library lookups)` : ""}.`,
     );
     return result;
   };
@@ -339,6 +353,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (failedChunks.length > 0) {
         if (parallelStrike.hit) {
           console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failedChunks.map((c) => c.name).join(", ")} failed on concurrent TTFB timeout)`);
+          emitEvent("degraded", "Provider was slow on parallel requests — switched to sequential generation to stay reliable.");
         }
         for (const chunk of failedChunks) {
           mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
@@ -426,6 +441,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         console.warn(
           `[ai/generate-chunked] plan references aligned to cited books: ${alignment.aligned} aligned, ${alignment.kept} kept as-is (no cited match ≥${0.3})`,
         );
+        emitEvent("aligned", `Matched ${alignment.aligned} weekly topics to books from the verified reference list.`);
         if (alignment.unmatched.length > 0) {
           console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
         }
@@ -456,6 +472,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     });
     if (deduped.length < mergedResult[gradingRows].length) {
       console.warn(`[ai/generate-chunked] grading_system deduped: ${mergedResult[gradingRows].length} → ${deduped.length} rows`);
+      emitEvent("deduped", `Removed ${mergedResult[gradingRows].length - deduped.length} duplicate grading component rows.`);
       mergedResult[gradingRows] = deduped;
     }
   }

@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 import { readApiError } from "@/modules/syllabus/utils/api-error";
-import type { GenerationProgress, SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
+import type { GenerationEvent, GenerationProgress, SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type {
   SyllabusContents,
@@ -74,9 +74,9 @@ export async function startSyllabusGeneration({
 export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<
-  | { ok: true; status: "pending" | "running"; progress: GenerationProgress | null }
-  | { ok: true; status: "done"; result: SyllabusAiSuggestion }
-  | { ok: false; error: string }
+  | { ok: true; status: "pending" | "running"; progress: GenerationProgress | null; events: GenerationEvent[] }
+  | { ok: true; status: "done"; result: SyllabusAiSuggestion; events: GenerationEvent[] }
+  | { ok: false; error: string; events: GenerationEvent[] }
 > {
   await requireUser();
   try {
@@ -87,21 +87,25 @@ export async function getSyllabusGenerationJob(
     );
     if (!poll.ok) {
       const error = await readApiError(poll);
-      return { ok: false, error };
+      return { ok: false, error, events: [] };
     }
     const body = await poll.json();
+    // Decision history travels on every poll state — the panel accumulates
+    // it even for failed jobs (guard rejections arrive with status failed).
+    const events = (body.events as GenerationEvent[] | undefined) ?? [];
     if (body.status === "done") {
-      return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion };
+      return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion, events };
     }
     if (body.status === "failed") {
-      return { ok: false, error: body.error ?? "Generation failed." };
+      return { ok: false, error: body.error ?? "Generation failed.", events };
     }
-    return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null };
+    return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null, events };
   } catch (error) {
     return {
       ok: false,
       error:
         error instanceof Error ? error.message : "Unable to check generation status",
+      events: [],
     };
   }
 }

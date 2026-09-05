@@ -13,6 +13,7 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
+import { GenerationEventTimeline } from "./generation-event-timeline";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
@@ -65,6 +66,7 @@ export function AICopilotPanel({
   onFullDraftInstructionChange,
   isGeneratingFull,
   generationProgress = null,
+  generationEvents = [],
   scopeOptions = [],
   selectedSectionIds,
   onSelectedSectionIdsChange,
@@ -240,6 +242,14 @@ export function AICopilotPanel({
                   stepIntervals={[3000, 6000, 9000, 12000]}
                 />
               ) : null}
+
+              {/* Decision history: guard rejections, library checks, repairs —
+                  stays visible after generation so users can review what
+                  happened, not just see a toast flash by. */}
+              <GenerationEventTimeline
+                events={generationEvents}
+                isBusy={busy}
+              />
 
               <div className="flex items-end gap-2">
                 <textarea

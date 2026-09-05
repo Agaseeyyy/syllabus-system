@@ -18,6 +18,7 @@ export type AICopilotPanelProps = {
   onFullDraftInstructionChange: (value: string) => void;
   isGeneratingFull: boolean;
   generationProgress?: GenerationProgress | null;
+  generationEvents?: GenerationEvent[];
   scopeOptions?: { id: string; label: string; value: string }[];
   selectedSectionIds: string[];
   onSelectedSectionIdsChange: (ids: string[]) => void;
@@ -44,6 +45,23 @@ export type GenerationProgress = {
   done: string[];
   current: string | null;
   total: number;
+};
+
+// One pipeline decision event from the backend job history — what the
+// generator did and why, streamed to the AI panel timeline.
+export type GenerationEvent = {
+  at: string; // ISO timestamp
+  type:
+    | "guard_rejected"
+    | "chunk_done"
+    | "grounding_gap"
+    | "repaired"
+    | "aligned"
+    | "deduped"
+    | "degraded"
+    | "done"
+    | "failed";
+  message: string;
 };
 
 export type SyllabusAiSuggestion = {

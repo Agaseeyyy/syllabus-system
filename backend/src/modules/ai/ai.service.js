@@ -160,6 +160,7 @@ async function runSyllabusSuggestion({
   revisionSourceId = null,
   withBookLookup = false,
   onProgress = null,
+  onEvent = null,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -199,12 +200,20 @@ async function runSyllabusSuggestion({
   // pasted into Intro to Computing) is rejected HERE, before any prompt is
   // built or token spent — the cheapest token is the one never sent. Runs
   // after the course context resolves (needs title/description to compare
-  // against) and before everything else.
-  await rejectOffCourseInstruction(instruction, {
-    title: course?.title,
-    code: course?.courseCode,
-    description: effectiveCourseDescription,
-  });
+  // against) and before everything else. The rejection is also recorded as a
+  // job event so the AI panel shows WHY the generation stopped.
+  try {
+    await rejectOffCourseInstruction(instruction, {
+      title: course?.title,
+      code: course?.courseCode,
+      description: effectiveCourseDescription,
+    });
+  } catch (guardError) {
+    try {
+      onEvent?.("guard_rejected", guardError.message);
+    } catch (_) {}
+    throw guardError;
+  }
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation", 400);
@@ -404,6 +413,7 @@ async function runSyllabusSuggestion({
       contextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
+      onEvent,
     });
     const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
     const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });

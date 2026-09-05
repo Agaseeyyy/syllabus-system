@@ -18,6 +18,12 @@ const jobs = new Map(); // jobId -> job
 
 const TTL_MS = Number(process.env.AI_JOB_TTL_MS) || 30 * 60 * 1000; // 30 min
 
+// Generation events ring buffer: what the pipeline DID and WHY, surfaced in
+// the AI panel so users see guard rejections, grounding checks, repairs, and
+// other decisions as a history instead of a vanishing toast. Capped so a
+// long job can't grow memory unbounded.
+const MAX_EVENTS_PER_JOB = 50;
+
 function createJob(params) {
   const id = crypto.randomBytes(12).toString("hex");
   const job = {
@@ -31,11 +37,33 @@ function createJob(params) {
     // Chunk-level progress for full-mode runs, e.g.
     // { steps: ["metadata","outcomes",...], done: ["metadata"], current: "outcomes", total: 4 }
     progress: null,
+    // Pipeline decision events, newest last:
+    // { at, type, message } — types: guard_rejected | chunk_done |
+    // grounding_gap | repaired | aligned | deduped | failed
+    events: [],
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
   jobs.set(id, job);
   return job;
+}
+
+/**
+ * Append a pipeline event to a job's history (cap: last MAX_EVENTS_PER_JOB).
+ * @param {string} jobId - target job
+ * @param {string} type - machine-readable event type
+ * @param {string} message - human-readable line for the AI panel
+ * @returns {boolean} whether the event was recorded
+ */
+function addJobEvent(jobId, type, message) {
+  const job = jobs.get(jobId);
+  if (!job) return false;
+  job.events.push({ at: new Date().toISOString(), type, message: String(message).slice(0, 300) });
+  if (job.events.length > MAX_EVENTS_PER_JOB) {
+    job.events = job.events.slice(-MAX_EVENTS_PER_JOB);
+  }
+  job.updatedAt = Date.now();
+  return true;
 }
 
 function getJob(id) {
@@ -81,10 +109,11 @@ function publicView(job) {
     status: job.status,
     result: job.status === "done" ? job.result : undefined,
     progress: job.progress ?? undefined,
+    events: job.events ?? undefined,
     error: job.status === "failed" ? job.error : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,
   };
 }
 
-module.exports = { createJob, getJob, updateJob, publicView };
+module.exports = { createJob, getJob, updateJob, addJobEvent, publicView };
