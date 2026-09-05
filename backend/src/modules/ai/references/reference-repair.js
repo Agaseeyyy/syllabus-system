@@ -58,15 +58,22 @@ async function findTopicDrivenEntries(uncoveredTopics) {
       for (const book of books) {
         if (seenIds.has(book.id)) continue;
         seenIds.add(book.id);
-        const authors = (book.authors ?? [])
-          .map((author) => author?.name ?? author)
-          .filter(Boolean)
-          .join(", ");
+        // KOHA titles carry the statement of responsibility ("Title / Author
+        // Name") — authoritative MARC data. The author RELATION can be
+        // cross-linked garbage from the import (measured: "Deep learning
+        // algorithms / edited by Zoran Gacovski" linked to Whitman/Mattford
+        // author records), so prefer the SOR and strip it from the cited
+        // title to avoid rendering the author twice.
+        const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
+        const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
+        const authors = sorMatch
+          ? sorMatch[1].trim()
+          : (book.authors ?? []).map((author) => author?.name ?? author).filter(Boolean).join(", ");
         const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
         const citation = [
           authors || book.publisher || "(no author)",
           book.publishYear ?? "(unknown year)",
-          book.title,
+          title,
           book.publisher ?? "",
           url ?? "",
         ]
@@ -75,7 +82,7 @@ async function findTopicDrivenEntries(uncoveredTopics) {
           .replace(/\.\./g, ".")
           .replace(/[.,;:]+$/, "")
           .concat(".");
-        topicMatches.push({ title: book.title, citation, link: url ?? null, isKoha: true, topic });
+        topicMatches.push({ title, citation, link: url ?? null, isKoha: true, topic });
       }
     } catch (err) {
       console.warn(`[ai/references] topic-driven repair search failed for "${topic}":`, err?.message);
@@ -196,7 +203,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
       // KOHA pool short of the floor (thin campus coverage): fill from supp.
       ...takeFrom(supplementaryPool, kohaNeeded),
-    ];
+    ].slice(0, totalNeeded);
     if (kept === 0 && restoredLines.length === 0) continue;
     result[key] = [...groundedLines, ...restoredLines].join("\n");
     return { kept, restored: restoredLines.length };
