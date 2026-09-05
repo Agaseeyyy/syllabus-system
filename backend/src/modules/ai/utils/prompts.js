@@ -269,9 +269,15 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
   const perLoop = artifactLoops.map((loop) => {
     const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked);
     const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
-    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., lab exercise, machine problem, programming output, exam %, quiz %). Every indicator MUST contain a quantifier: digit+% or artifact noun like lab/exercise/program/project/output. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types.${templateDerivedLine}`;
+    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact (e.g., lab exercise, machine problem, programming output, project output, exam, quiz). Every indicator MUST name the observable behavior and its artifact. Do NOT invent numeric thresholds (no "90% of quiz questions", no "100% pass") — describe what the student does, plainly, the way a faculty member writes it. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types.${templateDerivedLine}`;
   }).join("\n");
-  return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact with quantifier (e.g., 100% lab exercises passed, machine problem score). Use only terminology present in course data or template.${artifactContext ? "\n- Note:" + artifactContext : ""}\n- Example GOOD: "CI 2: Implements correct binary conversions and Python programs achieving 100% pass on lab exercises." BAD: "CI 2: Produces step-by-step algorithmic solutions without verification."`;
+  // Human-written indicators describe observable behavior in plain prose
+  // ("System design follows specific software engineering principles") —
+  // they do NOT invent numeric thresholds ("90% of quiz questions").
+  // Measured against the approved syllabi: quantifier-forcing produced
+  // fabricated metrics no human writes. Anchored artifact mention stays;
+  // fake percentages go.
+  return `\nARTIFACT-ANCHORED INDICATORS (STRICT):\n${perLoop}\n- Generic fallback: anchor each indicator to a verifiable, course-appropriate artifact (e.g., lab exercise, machine problem, programming output, project output, exam, quiz). Use only terminology present in course data or template.${artifactContext ? "\n- Note:" + artifactContext : ""}\n- Style: describe the observable behavior or artifact in plain prose. Do NOT invent numeric thresholds (no "90% of quiz questions", no "100% pass rate") — percentages belong only in the grading system, not indicators.\n- Example GOOD: "CI 2: Implements correct binary conversions and completes the assigned Python lab exercises." BAD: "CI 2: Scores 90% or higher on binary conversion quizzes and 100% on lab exercises."`;
 }
 
 function isLearningPlanLoop(loop) {

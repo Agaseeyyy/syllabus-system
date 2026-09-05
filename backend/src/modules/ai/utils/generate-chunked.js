@@ -25,6 +25,7 @@ const {
   repairReferencesFromCatalog,
 } = require("../references");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
+const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 
 // Parallel attempts get a shorter TTFB deadline than solo calls: they exist
 // to save wall-clock time, and a sibling-hang means the relay queues
@@ -403,6 +404,33 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
         }
       }
+    }
+    // Humanize citation author spans LAST — after all grounding/alignment,
+    // because shortening happens on the final text and must not interfere
+    // with verification (only author spans change; titles/URLs untouched).
+    if (referencesTextKey) {
+      mergedResult[referencesTextKey] = humanizeReferenceEntries(mergedResult[referencesTextKey]);
+    }
+  }
+  // Grading dedupe: the model sometimes emits the same component rows twice
+  // (Midterm set + an unlabeled Finals copy — measured: Quizzes/Lab/Project/
+  // Exam duplicated in one run). The approved syllabi list each component
+  // ONCE with its weight; the Midterm/Finals split lives in the formula
+  // text, not repeated rows.
+  const gradingRows = Object.keys(mergedResult).find(
+    (key) => Array.isArray(mergedResult[key]) && /grading/i.test(key),
+  );
+  if (gradingRows && mergedResult[gradingRows].length > 0) {
+    const seen = new Set();
+    const deduped = mergedResult[gradingRows].filter((row) => {
+      const identity = String(row?.criteria ?? row?.component ?? "").trim().toLowerCase();
+      if (!identity || seen.has(identity)) return false;
+      seen.add(identity);
+      return true;
+    });
+    if (deduped.length < mergedResult[gradingRows].length) {
+      console.warn(`[ai/generate-chunked] grading_system deduped: ${mergedResult[gradingRows].length} → ${deduped.length} rows`);
+      mergedResult[gradingRows] = deduped;
     }
   }
   return mergedResult;
