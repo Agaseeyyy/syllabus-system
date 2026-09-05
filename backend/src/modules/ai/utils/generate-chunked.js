@@ -18,8 +18,9 @@ const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKe
 const { generateChunkWithRetry } = require("./llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
 const { activeLoopsFor, findPartialRowDefects, buildQualityFeedback } = require("./output-quality");
-const { buildZodSchema, buildJsonShapeGuide } = require("../../templates");
+const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
+const { AppError } = require("../../../shared/utils/AppError");
 const {
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
@@ -52,15 +53,19 @@ function chunkNeedsToolsFor(chunk, entryByName, tools) {
   });
 }
 
-// Selective reasoning: metadata and outcomes carry the enforceable rules
-// (grading periods, CI style) where thinking measurably helps the model
-// weigh instruction-vs-rule conflicts (the Prelim case followed the rule
-// with thinking on after failing twice off). The bulk creative chunks
+// Selective reasoning: outcomes carries the enforceable rules (CI style,
+// CO-PO alignment) where thinking measurably helps the model weigh
+// instruction-vs-rule conflicts (the Prelim case followed the rule with
+// thinking on after failing twice off). The bulk creative chunks
 // (learning_plan, assessment) showed no quality gain for their 5x token
 // cost, and references is transcription — selection over generation beats
-// reasoning there by design. Override with AI_THINKING_CHUNKS (comma-
-// separated chunk names, e.g. "metadata,outcomes"; "none" disables).
-const DEFAULT_THINKING_CHUNKS = [CHUNK_NAMES.METADATA, CHUNK_NAMES.OUTCOMES];
+// reasoning there by design. Metadata is NOT in the set: the chunk planner
+// drops AI-disabled scalars before classification, so on current templates
+// the metadata chunk typically doesn't exist; when one does exist (a
+// template with AI-enabled scalars), it is fill-in-from-context work that
+// showed no rule-following gain. Override with AI_THINKING_CHUNKS (comma-
+// separated chunk names, e.g. "outcomes"; "none" disables).
+const DEFAULT_THINKING_CHUNKS = [CHUNK_NAMES.OUTCOMES];
 function resolveThinkingChunks() {
   const raw = process.env.AI_THINKING_CHUNKS;
   if (!raw) return new Set(DEFAULT_THINKING_CHUNKS);
@@ -101,10 +106,25 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     ...(structure?.variables || []).map((v) => v.name),
     ...(structure?.loops || []).map((l) => l.name),
   ];
-  const allKeys =
+  // Template AI toggles are authoritative: aiConfig.enabled=false and
+  // lockedFields-snapshotted keys are course-bound or user-owned. The
+  // per-chunk schema already strips them, so planning them only burns a
+  // full LLM call on output that gets thrown away (measured: the metadata
+  // chunk — 16 disabled scalars with the 4× thinking budget — was the
+  // pipeline's longest chunk whose output merged to nothing).
+  const lockedNames = lockedFieldNames({ lockedFields });
+  const aiEligibleKeys = new Set([
+    ...editableVariableNames(structure, lockedNames),
+    ...editableLoops(structure, lockedNames).map((loop) => loop.name),
+  ]);
+  const allKeys = (
     Array.isArray(structure?.sectionOrder) && structure.sectionOrder.length > 0
       ? structure.sectionOrder
-      : fallbackKeys;
+      : fallbackKeys
+  ).filter((key) => aiEligibleKeys.has(key));
+  if (allKeys.length === 0) {
+    throw new AppError("This template has no AI-enabled sections to generate", 400);
+  }
   const chunks = classifyKeysToChunks(allKeys, structure);
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
