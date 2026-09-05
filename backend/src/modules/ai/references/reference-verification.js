@@ -79,9 +79,17 @@ function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLink
 
 // Institutional (non-academic) plan rows that no book can or should cover.
 // Without this exemption every run reports a permanent false gap.
+// Sources, most template-driven first: row_type marker ("care_week" — the
+// structure's own institutional-week vocabulary, survives renames like
+// "Enrichment Week"), then the topic-text regex as fallback.
 const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
 
-function isAcademicTopic(topic) {
+function isAcademicTopic(topic, rowType = null) {
+  // row_type is the template's own marker — authoritative for revised
+  // templates whose institutional weeks use different display names.
+  if (typeof rowType === "string" && rowType.toLowerCase().includes("care")) {
+    return false;
+  }
   return !NON_ACADEMIC_TOPIC_PATTERN.test(String(topic ?? ""));
 }
 
@@ -91,12 +99,17 @@ function isAcademicTopic(topic) {
 async function findUncoveredTopics(seedTopics, citationLines) {
   const uncovered = [];
   const supplementaryFilled = [];
-  for (const topic of seedTopics) {
+  for (const topicEntry of seedTopics) {
+    // Entries carry { text, rowType } from collectPlanTopics; plain strings
+    // (older call sites) are treated as text-only.
+    const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
+    const rowType = typeof topicEntry === "string" ? null : topicEntry?.rowType;
     // CARE weeks, orientations, and exam-prep rows are administrative —
-    // no catalog book will match them and that is correct.
-    if (!isAcademicTopic(topic)) continue;
+    // no catalog book will match them and that is correct. row_type is the
+    // template's own marker and survives display-name renames.
+    if (!isAcademicTopic(topicText, rowType)) continue;
     try {
-      const kohaMatches = await searchChunks(topic, {
+      const kohaMatches = await searchChunks(topicText, {
         limit: TOPIC_MATCH_LIMIT,
         minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
         sourceTag: KOHA_TAG,
@@ -104,19 +117,19 @@ async function findUncoveredTopics(seedTopics, citationLines) {
       const isCoveredBy = (matches) =>
         matches.some((match) => citationLines.some((line) => isCitationForTitle(line, match.bookTitle)));
       if (isCoveredBy(kohaMatches)) continue;
-      const allMatches = await searchChunks(topic, {
+      const allMatches = await searchChunks(topicText, {
         limit: TOPIC_MATCH_LIMIT,
         minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
       });
-      if (isCoveredBy(allMatches)) supplementaryFilled.push(topic);
+      if (isCoveredBy(allMatches)) supplementaryFilled.push(topicText);
       else {
         uncovered.push({
-          topic,
+          topic: topicText,
           kohaSuggestions: kohaMatches.slice(0, 3).map((match) => match.bookTitle),
         });
       }
     } catch (err) {
-      console.warn(`[ai/references] topic coverage check failed for "${topic}":`, err?.message);
+      console.warn(`[ai/references] topic coverage check failed for "${topicText}":`, err?.message);
     }
   }
   return { uncovered, supplementaryFilled };

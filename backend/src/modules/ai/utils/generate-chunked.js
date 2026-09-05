@@ -43,9 +43,13 @@ const MAX_CHUNK_TOKENS = 16000;
 // loop (up to 15 steps) before emitting JSON — or emits chatter instead.
 function chunkNeedsToolsFor(chunk, entryByName, tools) {
   if (Object.keys(tools ?? {}).length === 0) return false;
-  return chunk.keys.some((key) =>
-    /reference|resource/i.test(`${key} ${entryByName.get(key)?.label ?? ""}`),
-  );
+  return chunk.keys.some((key) => {
+    const entry = entryByName.get(key);
+    // Binding first: a revised template's semantic binding is authoritative;
+    // the name/label regex remains the fallback for templates without one.
+    if (entry?.binding === "references") return true;
+    return /reference|resource/i.test(`${key} ${entry?.label ?? ""}`);
+  });
 }
 
 // Selective reasoning: metadata and outcomes carry the enforceable rules
@@ -461,6 +465,18 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
         }
       }
+    } else if (referencesTextKey) {
+      // LOUD fallback: the plan-loop resolver found nothing (a revised
+      // template can rename loops or change cell fields). Silent skip is
+      // the enemy — degrade visibly: references stay catalog-verified but
+      // weekly-topic alignment did not run.
+      console.warn(
+        `[ai/generate-chunked] plan-loop not located (template vocabulary changed?) — skipping weekly-reference alignment`,
+      );
+      emitEvent(
+        "grounding_gap",
+        "Weekly plan structure was not recognized — references were verified against the library catalog, but were not matched to your weekly topics.",
+      );
     }
     // Humanize citation author spans LAST — after all grounding/alignment,
     // because shortening happens on the final text and must not interfere

@@ -21,6 +21,12 @@ function chunkLabelFor(name, structure) {
 }
 
 function isReferenceKey(key, structure) {
+  // Binding first: the structure's semantic binding is authoritative for
+  // revised templates; the name/label regex remains the fallback.
+  const entry = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].find(
+    (e) => e?.name === key,
+  );
+  if (entry?.binding === "references") return true;
   return /reference|resource/i.test(`${key} ${chunkLabelFor(key, structure)}`);
 }
 
@@ -114,11 +120,17 @@ function estimateTokensForChunk(keys, structure) {
 }
 
 /**
- * Derive up to 3 catalog-search queries for the references chunk from the
-/**
  * Collect ALL learning-plan topics (content_area of the generated weekly
  * rows). Returns null when no plan rows exist yet.
  *
+ * Rows are located by SHAPE, not key-name order: multiple loops can carry
+ * weekly rows (course_outline_weeks, learning_plan_activities…), and the
+ * outline loop sorts first while holding week/topics fields only — picking
+/**
+ * Collect ALL learning-plan topics (content_area of the generated weekly
+ * rows), each as { text, rowType } so institutional-week exemptions can
+ * use the template's own row_type marker (survives display-name renames).
+ * Returns null when no plan rows exist yet.
  * Rows are located by SHAPE, not key-name order: multiple loops can carry
  * weekly rows (course_outline_weeks, learning_plan_activities…), and the
  * outline loop sorts first while holding week/topics fields only — picking
@@ -126,7 +138,7 @@ function estimateTokensForChunk(keys, structure) {
  * full run: verifier got nothing to check). The plan rows we mean are the
  * ones carrying content_area/topic cells.
  * @param {object} accumulatedContext - generated-so-far chunk results
- * @returns {string[]|null}
+ * @returns {{text: string, rowType: string|null}[]|null}
  */
 function collectPlanTopics(accumulatedContext) {
   const loopEntries = Object.entries(accumulatedContext ?? {}).filter(
@@ -138,27 +150,40 @@ function collectPlanTopics(accumulatedContext) {
       rows.some((row) => typeof row?.content_area === "string" || typeof row?.topic === "string"),
   );
   const topics = [];
+  const seenTexts = new Set();
   for (const [, rows] of planLoops) {
     for (const row of rows) {
-      const topic =
+      const text =
         (typeof row?.content_area === "string" && row.content_area.trim()) ||
         (typeof row?.topic === "string" && row.topic.trim()) ||
         "";
-      if (topic && !topics.includes(topic)) topics.push(topic);
+      if (text && !seenTexts.has(text)) {
+        seenTexts.add(text);
+        topics.push({ text, rowType: typeof row?.row_type === "string" ? row.row_type : null });
+      }
     }
   }
   return topics.length > 0 ? topics : null;
 }
 
 // Institutional (non-academic) plan rows that must never become catalog
-// search queries. Same concept as isAcademicTopic in the references domain —
-// kept inline here rather than imported: the verifier EXEMPTS these from
-// coverage checks, and the sampler must EXCLUDE them from searches, or the
-// search lands in nursing/education literature ("Assessment, Reflection,
-// Engagement" is clinical-education vocabulary — measured: the CARE-week
-// query returned nurse-educator and formative-assessment books). The two
-// patterns must change together; a comment here points both ways.
+// search queries. Row_type marker is authoritative (the template's own
+// institutional-week vocabulary); the regex is the fallback for rows
+// without a marker. Same concept as isAcademicTopic in the references
+// domain — kept inline here rather than imported: the verifier EXEMPTS
+// these from coverage checks, and the sampler must EXCLUDE them from
+// searches, or the search lands in nursing/education literature
+// ("Assessment, Reflection, Engagement" is clinical-education vocabulary
+// — measured: the CARE-week query returned nurse-educator and
+// formative-assessment books). The two rules must change together.
 const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
+
+function isInstitutionalTopic(topicEntry) {
+  if (typeof topicEntry?.rowType === "string" && topicEntry.rowType.toLowerCase().includes("care")) {
+    return true;
+  }
+  return NON_ACADEMIC_TOPIC_PATTERN.test(String(topicEntry?.text ?? ""));
+}
 
 /**
  * Catalog-search queries for the references chunk: sample across the term so
@@ -178,8 +203,8 @@ function deriveTopicQueries(accumulatedContext) {
   const allTopics = collectPlanTopics(accumulatedContext);
   if (!allTopics) return null;
   // Only academic topics make useful queries — institutional rows pollute
-  // the pool (see NON_ACADEMIC_TOPIC_PATTERN above).
-  const academicTopics = allTopics.filter((topic) => !NON_ACADEMIC_TOPIC_PATTERN.test(topic));
+  // the pool (see isInstitutionalTopic above).
+  const academicTopics = allTopics.filter((topic) => !isInstitutionalTopic(topic)).map((topic) => topic.text);
   if (academicTopics.length === 0) return null;
   if (academicTopics.length <= MAX_TOPIC_QUERIES) return academicTopics;
   const step = (academicTopics.length - 1) / (MAX_TOPIC_QUERIES - 1);

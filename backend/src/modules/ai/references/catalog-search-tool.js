@@ -85,7 +85,18 @@ function createLookupBookTool(lookupBudget) {
  * @param {{name?: string, label?: string}} entry
  * @returns {boolean}
  */
+/**
+ * Whether a template entry (variable or loop) is the reference section.
+ * Detection order — most template-driven first, so a revised template's
+ * vocabulary is honored without code changes:
+ *   1. semantic binding (structure binding === "references"),
+ *   2. label/name regex (fallback for templates without bindings —
+ *      "References", "Resource Materials", "Reading List"…).
+ * @param {{name?: string, label?: string, binding?: string}} entry
+ * @returns {boolean}
+ */
 function isReferenceLikeEntry(entry) {
+  if (entry?.binding === "references") return true;
   return /reference|resource/i.test(`${entry?.name ?? ""} ${entry?.label ?? ""}`);
 }
 
