@@ -74,9 +74,9 @@ export async function startSyllabusGeneration({
 export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<
-  | { ok: true; status: "pending" | "running"; progress: GenerationProgress | null; events: GenerationEvent[] }
-  | { ok: true; status: "done"; result: SyllabusAiSuggestion; events: GenerationEvent[] }
-  | { ok: false; error: string; events: GenerationEvent[] }
+  | { ok: true; status: "pending" | "running"; progress: GenerationProgress | null; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
+  | { ok: true; status: "done"; result: SyllabusAiSuggestion; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
+  | { ok: false; error: string; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
 > {
   await requireUser();
   try {
@@ -87,25 +87,30 @@ export async function getSyllabusGenerationJob(
     );
     if (!poll.ok) {
       const error = await readApiError(poll);
-      return { ok: false, error, events: [] };
+      return { ok: false, error, events: [], partialSuggestion: null };
     }
     const body = await poll.json();
     // Decision history travels on every poll state — the panel accumulates
     // it even for failed jobs (guard rejections arrive with status failed).
     const events = (body.events as GenerationEvent[] | undefined) ?? [];
+    // Mid-run sections shipped by the backend as they finalize — null once
+    // the job is terminal (the full result replaces it).
+    const partialSuggestion =
+      (body.partialResult as Partial<SyllabusContents> | undefined) ?? null;
     if (body.status === "done") {
-      return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion, events };
+      return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion, events, partialSuggestion };
     }
     if (body.status === "failed") {
-      return { ok: false, error: body.error ?? "Generation failed.", events };
+      return { ok: false, error: body.error ?? "Generation failed.", events, partialSuggestion };
     }
-    return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null, events };
+    return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null, events, partialSuggestion };
   } catch (error) {
     return {
       ok: false,
       error:
         error instanceof Error ? error.message : "Unable to check generation status",
       events: [],
+      partialSuggestion: null,
     };
   }
 }

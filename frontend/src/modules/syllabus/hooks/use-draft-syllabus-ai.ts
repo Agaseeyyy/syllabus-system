@@ -137,6 +137,11 @@ export function useDraftSyllabusAi({
     const deadline = Date.now() + 1000 * 60 * 12;
     let data: SyllabusAiSuggestion | null = null;
     let failed: string | null = null;
+    // Sections delivered early (partial delivery): pended as they arrive so
+    // users review while the grounded half still generates. Recorded so the
+    // FINAL result skips them — the user may have accepted/edited/discarded
+    // already, and a late overwrite would resurrect reviewed content.
+    const partialDeliveredKeys = new Set<string>();
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
       const polled = await getSyllabusGenerationJob(started.jobId);
@@ -149,6 +154,26 @@ export function useDraftSyllabusAi({
         data = polled.result;
         break;
       }
+      if (polled.partialSuggestion) {
+        const partialPicked = pickEditableSuggestionKeys(
+          polled.partialSuggestion,
+          editableSectionIds,
+        );
+        const partialScoped = filterSuggestionToAiCopilotEligibleSections(
+          partialPicked,
+          sections,
+        );
+        const newKeys = Object.keys(partialScoped).filter(
+          (key) => !partialDeliveredKeys.has(key),
+        );
+        if (newKeys.length > 0) {
+          setPendingByKey((prev) => ({
+            ...prev,
+            ...Object.fromEntries(newKeys.map((key) => [key, partialScoped[key]])),
+          }));
+          for (const key of newKeys) partialDeliveredKeys.add(key);
+        }
+      }
       if (polled.progress) setGenerationProgress(polled.progress);
     }
     setIsGenerating(false);
@@ -158,8 +183,14 @@ export function useDraftSyllabusAi({
     }
     const picked = pickEditableSuggestionKeys(data.suggestion, editableSectionIds);
     const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
-    const count = Object.keys(aiScoped).length;
-    if (count === 0) {
+    // Late partial overwrite guard: sections the user already reviewed from
+    // the early delivery keep their reviewed state — only undelivered
+    // sections arrive with the final result.
+    const finalScoped = Object.fromEntries(
+      Object.entries(aiScoped).filter(([key]) => !partialDeliveredKeys.has(key)),
+    ) as typeof aiScoped;
+    const count = Object.keys(finalScoped).length;
+    if (count === 0 && partialDeliveredKeys.size === 0) {
       toast.message("No AI-assisted sections in the response (metadata fields were skipped).");
       return false;
     }
@@ -167,7 +198,7 @@ export function useDraftSyllabusAi({
     if (Array.isArray(data.books)) {
       setSuggestedBooks(data.books);
     }
-    setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
+    setPendingByKey((prev) => ({ ...prev, ...finalScoped }));
     return true;
   }, [
     editableSectionIds,

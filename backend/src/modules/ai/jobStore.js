@@ -41,6 +41,10 @@ function createJob(params) {
     // { at, type, message } — types: guard_rejected | chunk_done |
     // grounding_gap | repaired | aligned | deduped | failed
     events: [],
+    // Final-on-delivery sections shipped mid-run so users can review while
+    // the grounded half (plan + references) still generates. Replaced by
+    // the full result on completion.
+    partialResult: null,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -110,6 +114,7 @@ function publicView(job) {
     result: job.status === "done" ? job.result : undefined,
     progress: job.progress ?? undefined,
     events: job.events ?? undefined,
+    partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
     error: job.status === "failed" ? job.error : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,

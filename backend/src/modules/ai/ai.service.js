@@ -161,6 +161,7 @@ async function runSyllabusSuggestion({
   withBookLookup = false,
   onProgress = null,
   onEvent = null,
+  onPartial = null,
 }) {
   const currentYear = new Date().getFullYear();
   const context = syllabusId
@@ -414,6 +415,7 @@ async function runSyllabusSuggestion({
       lockedFields: resolvedLockedFields,
       onProgress,
       onEvent,
+      onPartial,
     });
     const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
     const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });

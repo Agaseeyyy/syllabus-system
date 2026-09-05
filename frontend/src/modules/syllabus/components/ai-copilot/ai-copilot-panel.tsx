@@ -13,7 +13,7 @@ import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
-import { GenerationEventTimeline } from "./generation-event-timeline";
+import { GenerationStatus } from "./generation-status";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
@@ -243,12 +243,13 @@ export function AICopilotPanel({
                 />
               ) : null}
 
-              {/* Decision history: guard rejections, library checks, repairs —
-                  stays visible after generation so users can review what
-                  happened, not just see a toast flash by. */}
-              <GenerationEventTimeline
+              {/* Status surface: narration while working, one card at the
+                  end (guard rejections as the actionable sentence). Raw
+                  events are transport, not UI. */}
+              <GenerationStatus
                 events={generationEvents}
                 isBusy={busy}
+                finalSectionCount={pendingSectionCount || undefined}
               />
 
               <div className="flex items-end gap-2">

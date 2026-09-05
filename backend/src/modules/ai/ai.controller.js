@@ -12,6 +12,9 @@ function runJob(job) {
       // gaps, repairs, alignment, dedupes. Users see WHAT happened and WHY
       // as a timeline instead of a vanishing toast.
       onEvent: (type, message) => jobStore.addJobEvent(job.id, type, message),
+      // Final-on-delivery sections ship mid-run so users can review while
+      // the grounded half still generates.
+      onPartial: (partial) => jobStore.updateJob(job.id, { partialResult: partial }),
     })
     .then((result) => {
       // result is a parsed object (from parseAndValidate → JSON.parse), not a

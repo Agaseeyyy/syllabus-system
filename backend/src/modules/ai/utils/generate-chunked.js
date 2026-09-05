@@ -80,9 +80,10 @@ function chunkUsesThinking(chunk, thinkingChunks) {
  * @param {object} options.lockedFields - resolved locked fields
  * @param {Function} [options.onProgress] - progress callback ({steps, done, current, total})
  * @param {Function} [options.onEvent] - pipeline decision callback (type, message)
+ * @param {Function} [options.onPartial] - final-on-delivery sections callback (merged so far) for early user review
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress, onEvent = null }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress, onEvent = null, onPartial = null }) {
   // Pipeline decision events → job history → AI panel. Fires-and-forgets:
   // event logging must never break generation.
   const emitEvent = (type, message) => {
@@ -304,11 +305,25 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     return result;
   };
 
+  // Keys final on chunk delivery: these sections are not touched by the
+  // post-processing pass (plan alignment, grading dedupe, citation
+  // humanizing), so they can be reviewed by the user the moment their chunk
+  // merges. Everything else lands with the final result.
+  const FINAL_ON_DELIVERY_CHUNKS = new Set([CHUNK_NAMES.METADATA, CHUNK_NAMES.OUTCOMES]);
+
   const mergeChunk = (chunk, result) => {
     mergedResult = { ...mergedResult, ...result };
     accumulatedContext = { ...accumulatedContext, ...result };
     doneSet.add(chunk.name);
     emitProgress();
+    // Partial delivery: ship finished, final-on-delivery sections so users
+    // can start reviewing while the grounded half (plan + references)
+    // still generates. Fire-and-forget.
+    if (FINAL_ON_DELIVERY_CHUNKS.has(chunk.name) && onPartial) {
+      try {
+        onPartial({ ...mergedResult });
+      } catch (_) {}
+    }
   };
 
   // Shared degrade signal: flipped when a chunk times out on TTFB while a

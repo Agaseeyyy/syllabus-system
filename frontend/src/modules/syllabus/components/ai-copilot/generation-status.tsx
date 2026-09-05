@@ -1,0 +1,147 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  Loader2Icon,
+  ShieldAlertIcon,
+} from "lucide-react";
+
+import type { GenerationEvent } from "@/modules/syllabus/types/ai";
+import { cn } from "@/shared/utils/utils";
+
+/**
+ * Derives the live narration line from the event stream — first-person
+ * agent voice ("Searching the campus library…"), the way Gemini /
+ * NotebookLM narrate phases. Events are the transport; THIS is the user
+ * interface. Returns null before there's anything to say.
+ */
+function narrateFromEvents(events: GenerationEvent[]): string | null {
+  const types = events.map((event) => event.type);
+  if (types.includes("guard_rejected")) return null; // terminal — card handles it
+  if (types.includes("done")) return null;
+  if (types.includes("failed")) return null;
+  if (types.includes("aligned")) {
+    return "Matching your weekly readings to the verified books…";
+  }
+  if (types.includes("repaired")) {
+    return "Restoring references from the campus library catalog…";
+  }
+  if (types.includes("grounding_gap")) {
+    return "Checking every reference against the campus library…";
+  }
+  const chunkDone = new Set(
+    events.filter((e) => e.type === "chunk_done").map((e) => e.message),
+  );
+  const referencesDone = [...chunkDone].some((message) => /references/i.test(message));
+  if (referencesDone) {
+    return "Finalizing the verified reading list…";
+  }
+  if (types.includes("chunk_done")) {
+    return "Sections are ready for review below as they finish…";
+  }
+  return "Reading your course details and program outcomes…";
+}
+
+function eventFind(events: GenerationEvent[], type: GenerationEvent["type"]) {
+  return events.find((event) => event.type === type) ?? null;
+}
+
+/**
+ * Generation status surface: one narration line while working, one card at
+ * the end. Guard rejections render as the actionable sentence itself (the
+ * message IS the interface); successes get a single summary line — the
+ * audit history stays in the backend, not on the user's screen.
+ */
+export function GenerationStatus({
+  events,
+  isBusy = false,
+  finalSectionCount,
+}: {
+  events: GenerationEvent[];
+  isBusy?: boolean;
+  finalSectionCount?: number;
+}) {
+  const guardEvent = eventFind(events, "guard_rejected");
+  const doneEvent = eventFind(events, "done");
+  const failedEvent = eventFind(events, "failed");
+
+  const narration = useMemo(
+    () => narrateFromEvents(events),
+    [events],
+  );
+
+  // Terminal states — one card, never a log.
+  if (guardEvent) {
+    return (
+      <div
+        className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-snug"
+        role="alert"
+      >
+        <ShieldAlertIcon
+          className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+          aria-hidden
+        />
+        <span className="text-foreground">{guardEvent.message}</span>
+      </div>
+    );
+  }
+
+  if (failedEvent) {
+    return (
+      <div
+        className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs leading-snug"
+        role="alert"
+      >
+        <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+        <span className="text-foreground">
+          {failedEvent.message}
+          <span className="text-muted-foreground"> You can try generating again.</span>
+        </span>
+      </div>
+    );
+  }
+
+  if (doneEvent && !isBusy) {
+    const repaired = eventFind(events, "repaired");
+    const aligned = eventFind(events, "aligned");
+    const summaryParts = [
+      finalSectionCount ? `${finalSectionCount} sections generated` : "Draft completed",
+    ];
+    if (repaired || aligned) summaryParts.push("library references verified");
+    return (
+      <div
+        className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-snug"
+        role="status"
+      >
+        <CheckCircle2Icon
+          className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+          aria-hidden
+        />
+        <span className="text-foreground">
+          {summaryParts.join(" · ")}.{" "}
+          <span className="text-muted-foreground">
+            Review the suggestions below before applying.
+          </span>
+        </span>
+      </div>
+    );
+  }
+
+  // Working state — one narration line with a spinner.
+  if (isBusy || narration) {
+    return (
+      <div
+        className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
+        role="status"
+        aria-live="polite"
+      >
+        <Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden />
+        <span className={cn("truncate leading-snug")}>{narration ?? "Starting…"}</span>
+      </div>
+    );
+  }
+
+  return null;
+}
