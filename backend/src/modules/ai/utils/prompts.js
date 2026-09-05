@@ -833,7 +833,7 @@ Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContex
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${revisionCourseGuard}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}${coAlignmentBlock}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
