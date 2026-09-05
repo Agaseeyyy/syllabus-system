@@ -49,7 +49,7 @@ export function FocusCardStepper({
   if (totalCount === 0) return null;
 
   const safeIndex = Math.min(Math.max(0, activeIndex), totalCount - 1);
-  const displayLabel = entryLabel || `Entry ${safeIndex + 1} of ${totalCount}`;
+  const displayLabel = entryLabel || `Row ${safeIndex + 1} of ${totalCount}`;
 
   return (
     <div
@@ -58,7 +58,7 @@ export function FocusCardStepper({
         className
       )}
     >
-      {/* Left: Entry Indicator & Stats */}
+      {/* Left: Row Indicator & Stats */}
       <div className="flex items-center gap-2 min-w-0">
         <span className="font-semibold text-foreground text-xs truncate">
           {displayLabel}
@@ -67,7 +67,7 @@ export function FocusCardStepper({
       </div>
 
       {/* Right: Stepper Controls, View Switcher & Actions */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2">
         {/* View Switcher: Focus Card vs Grid */}
         {onViewModeChange && (
           <div className="inline-flex items-center rounded-md border border-input bg-background/80 p-0.5 text-xs shadow-2xs">
@@ -112,7 +112,7 @@ export function FocusCardStepper({
           disabled={safeIndex <= 0}
           onClick={() => onNavigate(Math.max(0, safeIndex - 1))}
           className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-          title="Previous entry"
+          title="Previous row"
         >
           <ChevronLeft className="size-3.5" />
           <span className="hidden sm:inline">Prev</span>
@@ -145,7 +145,7 @@ export function FocusCardStepper({
           >
             {Array.from({ length: totalCount }).map((_, optIdx) => (
               <option key={optIdx} value={optIdx}>
-                Entry {optIdx + 1} of {totalCount}
+                Row {optIdx + 1} of {totalCount}
               </option>
             ))}
           </select>
@@ -159,7 +159,7 @@ export function FocusCardStepper({
           disabled={safeIndex >= totalCount - 1}
           onClick={() => onNavigate(Math.min(totalCount - 1, safeIndex + 1))}
           className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-          title="Next entry"
+          title="Next row"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="size-3.5" />
@@ -173,7 +173,7 @@ export function FocusCardStepper({
             size="icon"
             onClick={() => onRemoveRow(safeIndex)}
             className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
-            title="Delete this entry"
+            title="Delete this row"
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -187,10 +187,10 @@ export function FocusCardStepper({
             size="sm"
             onClick={onAddRow}
             className="h-7 px-2.5 text-xs font-medium cursor-pointer gap-1 border-dashed"
-            title="Add entry"
+            title="Add row"
           >
             <Plus className="size-3" />
-            <span className="hidden sm:inline">Add Entry</span>
+            <span className="hidden sm:inline">Add Row</span>
           </Button>
         )}
       </div>
