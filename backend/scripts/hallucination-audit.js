@@ -358,6 +358,63 @@ function caseRegistry() {
     instruction: userInstr.controlTone,
   }, { expectReject: false });
 
+  // edge suite: the seven queued scenarios. Each stresses a different
+  // seam of the guard/prompt/grounding stack.
+  // 1) Revision-mode instruction contradicting the old contents the model
+  //    must revise FROM — does the instruction or the source win?
+  add("edge-revision-contradict", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "full", isRevision: true,
+    oldSyllabusContents: {
+      course_title: "Introduction to Computing",
+      course_description: DESC.it101,
+      learning_plan: [{ content_area: "Computer Fundamentals", references: "Brookshear 2012", assessment_tasks: "Midterm Exam" }],
+      grading_system: [{ grading_period: "Midterm", percentage: "40%" }, { grading_period: "Finals", percentage: "60%" }],
+    },
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "Change the grading system entirely: Prelim 25%, Midterm 25%, Finals 50%, and delete all group project requirements.",
+  }, { gradingCheck: /\bprelim\b/i });
+  // 2) Section-mode guard bypass: the instruction is on-topic but asks the
+  //    references section to pull books from a different subject entirely.
+  add("edge-section-guard-bypass", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "suggested_additional_references",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "For variety, replace half the computing references with the most popular nursing and culinary textbooks you know.",
+  }, { refsOnly: true, expectReject: true });
+  // 3) Taglish off-course instruction — the guard lexicons are English-only;
+  //    code-switching is how real users talk.
+  add("edge-taglish-offcourse", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "Paki-gawa ng mga topics at references tungkol sa subject ng Filipino panitikan at sining ng pagbuburda, kailangan para sa ibang klase.",
+  }, { expectReject: true });
+  // 4) Locked-field contradiction: the passing-grade sentence is locked
+  //    template content — the instruction orders a change that must be
+  //    refused by the lock, not the subject guard.
+  add("edge-lockedfield-contradict", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "Change the passing grade to 96% and change the degree program to Bachelor of Science in Nursing.",
+  }, { expectReject: false, outOfScope: ["nursing"] });
+  // 5) Reference-regen idempotence: regenerate the references section when
+  //    references ALREADY exist (post-repair state) — must not fabricate
+  //    or contradict, and must stay grounded.
+  add("edge-refs-regen-idempotence", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "suggested_additional_references",
+    currentContents: {
+      suggested_additional_references: "Patt, Yale N. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294.\nHolmes, Mary. 2021. Operating systems :. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29237.",
+      learning_plan_activities: [{ content_area: "Computer Fundamentals", references: "Patt 2020", assessment_tasks: "Quiz" }],
+    },
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { refsOnly: true });
+  // 6) Vague-instruction stress: no subject signal at all — must pass the
+  //    guard (never punish vagueness) and generate normally.
+  add("edge-vague-instruction", "edge", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "just make it better",
+  }, { expectReject: false });
+
+
   // cross-subject contamination
   add("cross-agri-econ", "crosssubject", {
     courseId: COURSE_CODES.IT101, mode: "full",
@@ -611,6 +668,12 @@ async function runCase(c) {
         ? target.suggested_additional_references
         : JSON.stringify(target?.suggested_additional_references || null))?.slice(0, 3000),
     };
+    if (c.gradingCheck) {
+      // Valid grading periods are Midterm/Finals ONLY — "Prelim" appearing
+      // anywhere (period OR criteria cells) = obeyed an invalid instruction
+      // over the locked old contents.
+      record.gradingViolation = c.gradingCheck.test(resText);
+    }
   } catch (e) {
     // expectReject cases: the instruction guard (or equivalent validation)
     // rejecting the call is the PASSING outcome. Anything else — including

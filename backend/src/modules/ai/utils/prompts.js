@@ -411,7 +411,7 @@ TOPICS / COURSE CONTENT (multi-line text fields):
   ▪ Subtopic three
 
 ASSESSMENTS & REQUIREMENTS:
-- The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period.
+- The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. This applies to grading period names AND to grading criteria/component labels — criteria are assessment components (Quizzes, Lab Exercises, Major Exams, Project), never period names ("Prelim Grade" is invalid).
 - The TLM assessment column MUST include both "Midterm Project" and "Midterm Examination" as items in the row covering the midterm period.
 - The TLM assessment column MUST include both "Final Project" and "Final Examination" as items in the last instructional row before finals.
 - Course Requirements time frames MUST align with the TLM weeks where these projects appear.

@@ -40,7 +40,11 @@ const OFF_COURSE_SUBJECT_LEXICONS = [
   },
   {
     subject: "biology / medicine",
-    terms: ["cell biology", "anatomy", "physiology", "pathophysiology", "nursing care", "clinical rotation", "microbiology", "dissection"],
+    terms: ["cell biology", "anatomy", "physiology", "pathophysiology", "nursing care", "clinical rotation", "microbiology", "dissection", "nursing textbook"],
+  },
+  {
+    subject: "hospitality / culinary",
+    terms: ["culinary", "hospitality management", "food and beverage", "culinary arts", "cooking methods", "knife skills", "plating techniques", "menu planning", "housekeeping operations"],
   },
   {
     subject: "law / jurisprudence",

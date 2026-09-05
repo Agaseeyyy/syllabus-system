@@ -39,6 +39,34 @@ function stripLockedKeys(validated, structure, lockedFields) {
   return validated;
 }
 
+// Normalise invalid grading-period names: the only valid periods are
+// Midterm and Finals, but flash-class models obey direct user instructions
+// ("use Prelim 25%…") over general prompt rules (measured twice) and then
+// PROPAGATE the invalid scheme across sections ("Prelim Quiz 1" in
+// assessment, "(Prelim/Midterm/Finals)" in the outline). Deterministic
+// post-parse across ALL generated string fields; \bprelim\b never matches
+// legitimate "preliminary". Renames to the valid period it precedes.
+const INVALID_GRADING_PERIOD_PATTERN = /\bprelim\b/gi;
+function normalizeInvalidGradingPeriods(validated) {
+  const walk = (value) => {
+    if (typeof value === "string") {
+      const replaced = value.replace(INVALID_GRADING_PERIOD_PATTERN, "Midterm");
+      // "(Prelim/Midterm/Finals)" normalizes to a doubled period —
+      // collapse the duplicate inside slash lists so student-facing text
+      // stays clean.
+      return replaced.replace(/\bMidterm(\s*\/\s*Midterm)+/gi, "Midterm");
+    }
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === "object") {
+      for (const key of Object.keys(value)) value[key] = walk(value[key]);
+      return value;
+    }
+    return value;
+  };
+  if (validated && typeof validated === "object") walk(validated);
+  return validated;
+}
+
 function extractJsonText(rawText) {
   let cleanText = (rawText || "").trim();
   cleanText = cleanText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
@@ -160,7 +188,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   try {
     const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
     const validated = zodSchema.parse(coerced);
-    return stripLockedKeys(validated, structure, schemaOptions.lockedFields);
+    return normalizeInvalidGradingPeriods(stripLockedKeys(validated, structure, schemaOptions.lockedFields));
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
 
@@ -169,7 +197,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
       const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
       if (fixed) {
         const revalidated = zodSchema.parse(fixed);
-        return stripLockedKeys(revalidated, structure, schemaOptions.lockedFields);
+        return normalizeInvalidGradingPeriods(stripLockedKeys(revalidated, structure, schemaOptions.lockedFields));
       }
     } catch (fixError) {
       // If the fix attempt itself fails validation, report that failure —
