@@ -178,7 +178,7 @@ export function SectionAiDiff({
               {section.label}
             </span>
             <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
-              {pendingRows.length} {pendingRows.length === 1 ? "entry" : "entries"}
+              {pendingRows.length} {pendingRows.length === 1 ? "row" : "rows"}
             </Badge>
           </div>
           <div className="flex items-center gap-1.5">
@@ -221,7 +221,7 @@ export function SectionAiDiff({
               >
                 <div className="flex items-center justify-between border-b border-border/40 pb-2">
                   <span className="text-xs font-semibold text-foreground">
-                    Entry {index + 1}
+                    Row {index + 1}
                   </span>
                   {anchorText ? (
                     <span className="text-[11px] text-muted-foreground truncate max-w-xs">
@@ -264,14 +264,14 @@ export function SectionAiDiff({
         canRemoveRow={false}
         entryLabel={
           activeViewMode === "grid"
-            ? `All entries · ${rowCount} entries`
+            ? `All rows · ${rowCount} rows`
             : fixedLoopEntryLabel(section.id, safeIndex)
         }
         statsBadge={
           section.kind === "loop" ? (
             <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
               {activeViewMode === "grid"
-                ? `${rowCount} entries`
+                ? `${rowCount} rows`
                 : `${getRowCompletedCount(section, suggestedRow, undefined)}/${Object.keys(suggestedRow ?? {}).length} fields`}
             </Badge>
           ) : null

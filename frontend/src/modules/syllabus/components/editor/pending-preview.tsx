@@ -31,12 +31,12 @@ export function PendingPreview({
     );
   }
   if (pending.length === 0) {
-    return <p className="text-xs text-muted-foreground">No entries suggested.</p>;
+    return <p className="text-xs text-muted-foreground">No rows suggested.</p>;
   }
   const header =
     pending.length === 1
       ? "1 suggested entry"
-      : `${pending.length} suggested entries`;
+      : `${pending.length} suggested rows`;
   const singleColumn =
     loopPreviewColumns?.length === 1 &&
     pending.every((row) => nonEmptyValues(row).length <= 1);

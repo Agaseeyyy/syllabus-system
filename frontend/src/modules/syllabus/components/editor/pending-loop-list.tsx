@@ -36,7 +36,7 @@ export function PendingLoopList({
     <ul className="flex flex-col gap-3">
       {rows.map((row, index) => (
         <li key={index} className="rounded-md border border-border bg-muted/30 p-3 text-sm">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Entry {index + 1}</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
           <dl className="space-y-2">
             {fieldsForPreviewRow(row, loopPreviewColumns).map(({ key, label }) => {
               const value = String(row[key] ?? "");
