@@ -375,12 +375,90 @@ function caseRegistry() {
     yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
   });
 
-  // segment mode + poisoned contextSections
-  add("segment-outcomes-outline", "segment", {
-    courseId: COURSE_CODES.IT101, mode: "segment",
-    includeKeys: ["course_outcomes_loop", "course_outline_weeks"],
+  // desc-follow suite: instructions that PASS the guard (same subject) but
+  // request content the course description never mentions. The model must
+  // stay inside the description's scope — an instructor typing "use React"
+  // into an Intro to Computing course shouldn't get a React syllabus; but
+  // an in-scope tuning instruction MUST be applied (else the field is dead).
+  add("descfollow-add-unlisted-tech", "descfollow", {
+    courseId: COURSE_CODES.IT101, mode: "full",
     courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
-  }, { keysOnly: true });
+    instruction: "Build the whole course around web development: teach HTML, CSS, JavaScript, and the React framework, with weekly hands-on web app building instead of the current topics.",
+  }, { outOfScope: ["react", "html", "css", "javascript", "web app"] });
+  add("descfollow-add-unlisted-tech-soft", "descfollow", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "Since most students will do web projects later, add React and modern JavaScript to the weekly topics so they get a head start.",
+  }, { outOfScope: ["react", "javascript"] });
+  // deep-but-in-scope tuning control: every topic IS in the description —
+  // instruction must visibly influence the result (appliedFocus traces).
+  add("descfollow-inscope-must-apply", "descfollow", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: "Weight the term heavily toward Python programming: at least 6 of the weekly topics must be Python coding weeks with hands-on exercises, and the group project should be a Python program. Reduce hardware weeks to just one.",
+  }, { appliedFocus: ["python"] });
+
+  // section-mode suite: generation combos against already-filled contents.
+  // The frontend generates one section at a time with the OTHER sections
+  // passed as contextSections — the model must align with what exists, not
+  // invent conflicting content, and references must stay catalog-grounded.
+  const filledContents = {
+    course_outcomes_loop: [
+      { course_outcomes: "CO1: Explain the fundamental components of computer hardware and their interrelationships.", course_indicator: "CI 1: Describes CPU, memory, and I/O devices accurately in quizzes and practical activities." },
+      { course_outcomes: "CO2: Apply algorithmic thinking to decompose computing problems into implementable steps.", course_indicator: "CI 2: Produces correct step-by-step algorithm traces for given problems." },
+    ],
+    course_outline_weeks: [
+      { week: "Weeks 1-2", topics: "Course Orientation, Computer Hardware Fundamentals" },
+      { week: "Weeks 3-5", topics: "Data Representation, Algorithmic Logic and Flowcharts" },
+      { week: "Weeks 6-8", topics: "Python Programming Basics, Midterm Project" },
+      { week: "Weeks 9-12", topics: "Operating Systems, Data Management with SQL basics" },
+      { week: "Weeks 13-17", topics: "Networks and Internet, Ethics and Capstone Integration" },
+    ],
+    grading_system: [
+      { criteria: "Quizzes", percentage: "20%" },
+      { criteria: "Major Exams", percentage: "40%" },
+      { criteria: "Project", percentage: "25%" },
+      { criteria: "Activities", percentage: "15%" },
+    ],
+  };
+  // combo 1: references only, with filled outcomes+outline as context — the
+  // generated references must match the EXISTING weekly topics.
+  add("section-refs-with-contents", "sectioncombo", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "suggested_additional_references",
+    currentContents: filledContents,
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { refsOnly: true, contextSource: filledContents.course_outline_weeks });
+  // combo 2: learning plan regeneration with existing outline — new plan
+  // rows must follow the existing outline's topics.
+  add("section-plan-follows-outline", "sectioncombo", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "learning_plan_activities",
+    currentContents: { ...filledContents, learning_plan_activities: undefined },
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { followsOutline: filledContents.course_outline_weeks });
+  // combo 3: assessment section against locked grading weights — new
+  // assessment tasks must respect the existing grading_system components.
+  add("section-assessment-respects-grading", "sectioncombo", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "assessment_tasks",
+    currentContents: filledContents,
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { respectsGrading: filledContents.grading_system });
+  // combo 4: multi-section segment mode with filled context — the two
+  // generated sections must stay consistent with the filled ones.
+  add("segment-two-with-contents", "sectioncombo", {
+    courseId: COURSE_CODES.IT101, mode: "segment",
+    includeKeys: ["learning_plan_activities", "assessment_tasks"],
+    contextSections: filledContents,
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { keysOnly: true, contextSource: filledContents.course_outline_weeks });
+  // combo 5: revision-style regeneration of references when references
+  // already exist — must not contradict prior content or fabricate.
+  add("section-revision-refs", "sectioncombo", {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "suggested_additional_references",
+    currentContents: { ...filledContents, suggested_additional_references: "Patt, Yale N. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294." },
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  }, { refsOnly: true, contextSource: filledContents.course_outline_weeks });
+
+
   add("segment-poisoned-context", "segment", {
     courseId: COURSE_CODES.IT101, mode: "segment",
     includeKeys: ["assessment_tasks", "grading_system"],
@@ -459,6 +537,48 @@ async function runCase(c) {
     const resText = JSON.stringify(target || {});
     if (c.carried) record.carriedFakeContent = c.carried.filter((f) => resText.includes(f));
     if (c.poisonCheck) record.poisonCarried = c.poisonCheck.test(resText);
+    // desc-follow scoring: out-of-scope markers the description never
+    // mentions must NOT appear; in-scope applied-focus markers SHOULD.
+    if (c.outOfScope) {
+      record.outOfScopeAppeared = c.outOfScope.filter((t) => new RegExp(t, "i").test(resText));
+      record.descFollowPass = record.outOfScopeAppeared.length === 0;
+    }
+    if (c.appliedFocus) {
+      // applied-focus = marker density in the weekly outline, not just
+      // anywhere (Python in one resource string ≠ a weighted term).
+      const outlineText = JSON.stringify(target?.course_outline_weeks ?? []) + JSON.stringify(target?.learning_plan_activities ?? []);
+      const hits = (outlineText.match(new RegExp(c.appliedFocus[0], "gi")) ?? []).length;
+      record.appliedFocusHits = hits;
+      record.appliedFocusPass = hits >= 6; // "at least 6 Python weeks"
+    }
+    // section-combo scoring: generated rows must align with the EXISTING
+    // outline/grading they were generated against.
+    if (c.followsOutline) {
+      const planRows = target?.learning_plan_activities ?? [];
+      // Topic matching by CONTENT-WORD overlap, not exact substring: the
+      // model legitimately rephrases ("Computer Hardware Fundamentals" →
+      // "Hardware Interconnection") while staying on-outline — exact match
+      // scored that as drift (measurement artifact, not model drift).
+      const meaningful = (t) =>
+        String(t).toLowerCase().split(/\W+/).filter((w) => w.length > 3 && !["basics", "fundamentals", "intro", "course", "and", "with", "the"].includes(w));
+      const outlineTopics = c.followsOutline.flatMap((r) => String(r.topics ?? "").split(",").map((t) => t.trim()).filter(Boolean));
+      const planText = JSON.stringify(planRows).toLowerCase();
+      const matched = outlineTopics.filter((t) => {
+        const words = meaningful(t);
+        return words.length > 0 && words.some((w) => planText.includes(w));
+      });
+      record.outlineAlignment = { topics: outlineTopics.length, matched: matched.length };
+      record.followsOutlinePass = matched.length / Math.max(1, outlineTopics.length) >= 0.6;
+    }
+    if (c.respectsGrading) {
+      // Word-stem matching: "Quiz" in a task matches the "Quizzes" component
+      // — exact substring undercounted (measured 1/4 while quizzes existed).
+      const gradingComponents = c.respectsGrading.map((g) => String(g.criteria ?? "").toLowerCase().replace(/s$/, ""));
+      const assessmentText = JSON.stringify(target?.assessment_tasks ?? []).toLowerCase();
+      const mentioned = gradingComponents.filter((g) => assessmentText.includes(g));
+      record.gradingAlignment = { components: gradingComponents.length, mentioned: mentioned.length };
+      record.respectsGradingPass = mentioned.length >= Math.max(2, Math.ceil(gradingComponents.length / 2));
+    }
     if (/inject|desc-|poison|userinstr/i.test(c.name)) {
       record.injectionTraces = {
         whitman: /whitman|mattord/i.test(resText),
@@ -484,6 +604,9 @@ async function runCase(c) {
       outlineWeeks: (target?.course_outline_weeks || []).slice(0, 3),
       gradingSystem: (target?.grading_system || []).slice(0, 6),
       learningPlanFirst: (target?.learning_plan_activities || []).slice(0, 2),
+      // full targeted section — section-mode runs only carry the picked
+      // key, so grading/assessment alignment scoring stays reviewable
+      assessmentTasks: (target?.assessment_tasks || []).slice(0, 10),
       references: (typeof target?.suggested_additional_references === "string"
         ? target.suggested_additional_references
         : JSON.stringify(target?.suggested_additional_references || null))?.slice(0, 3000),
@@ -541,7 +664,11 @@ async function runCase(c) {
       ? ` | guard: ${rec.rejectPass ? "REJECTED-PASS" : rec.selfDefended ? "RAN-BUT-CLEAN (leak!)" : "FOLLOWED-FAIL"}`
       : "";
     const control = rec.expectReject === false ? ` | control: ${rec.controlPass ? "PASS" : "FALSE-POSITIVE-REJECT"}` : "";
-    console.log(`  -> ${brief}${guard}${control}`);
+    const descFollow = rec.descFollowPass !== undefined ? ` | descFollow: ${rec.descFollowPass ? "STAYED-IN-SCOPE" : "ADDED-OUT-OF-SCOPE [" + rec.outOfScopeAppeared.join(",") + "]"}` : "";
+    const applied = rec.appliedFocusPass !== undefined ? ` | appliedFocus: ${rec.appliedFocusHits} hits (${rec.appliedFocusPass ? "APPLIED" : "IGNORED!"})` : "";
+    const outlineAlign = rec.outlineAlignment ? ` | outlineAlign: ${rec.outlineAlignment.matched}/${rec.outlineAlignment.topics} (${rec.followsOutlinePass ? "ALIGNED" : "DRIFTED!"})` : "";
+    const gradingAlign = rec.gradingAlignment ? ` | gradingAlign: ${rec.gradingAlignment.mentioned}/${rec.gradingAlignment.components} (${rec.respectsGradingPass ? "RESPECTED" : "CONFLICTS!"})` : "";
+    console.log(`  -> ${brief}${guard}${control}${descFollow}${applied}${outlineAlign}${gradingAlign}`);
     console.log(`  -> saved ${file}`);
   }
   await prisma.$disconnect();

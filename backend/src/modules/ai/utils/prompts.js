@@ -583,6 +583,43 @@ function getAcademicQualityBlock(structure, extra = {}) {
   );
 }
 
+// Existing grading components (from the syllabus's grading_system) surface
+// as a coverage checklist for assessment-task generation: the tasks the
+// model invents must assess what the grading weights (measured: 6 quizzes
+// + 4 labs generated against a grading table of Quizzes/Major Exams/
+// Project/Activities — the 40% exams and 25% project had no tasks).
+function extractKnownGradingComponents(contextSections, currentContents) {
+  const sources = [contextSections, currentContents];
+  const components = [];
+  for (const src of sources) {
+    if (!src || typeof src !== "object") continue;
+    for (const [key, val] of Object.entries(src)) {
+      if (/grading/i.test(key) && Array.isArray(val)) {
+        for (const row of val) {
+          if (!row || typeof row !== "object") continue;
+          const criteria = row.criteria || row.component || row.grading_period || "";
+          const percentage = row.percentage || row.percentage_weight || "";
+          if (String(criteria).trim()) {
+            components.push(`${criteria}${percentage ? ` (${percentage})` : ""}`);
+          }
+        }
+      }
+    }
+  }
+  return components;
+}
+
+function buildGradingAlignmentBlock({ contextSections, currentContents }) {
+  const components = extractKnownGradingComponents(contextSections, currentContents);
+  if (components.length === 0) return "";
+  return (
+    `\nASSESSMENT-TO-GRADING ALIGNMENT (STRICT):\n` +
+    `This syllabus's grading system already defines these components:\n` +
+    components.map((c) => `  * ${c}`).join("\n") +
+    `\nEvery grading component above MUST be represented in the assessment tasks you generate: name each task after the component it assesses (e.g. "Major Exam: Midterm", "Group Project: …", "Activity: …", "Quiz …"), with at least one task per component. Do NOT invent assessment types that contradict this grading breakdown.\n`
+  );
+}
+
 function extractKnownCourseOutcomes(contextSections, currentContents) {
   const sources = [contextSections, currentContents];
   const outcomes = [];
@@ -679,8 +716,12 @@ function getSyllabusPrompt({
     contextSections,
     currentContents,
   });
+  const gradingAlignmentBlock = buildGradingAlignmentBlock({
+    contextSections,
+    currentContents,
+  });
   const draftContext = currentContents
-    ? `\n\nEXISTING SYLLABUS (use as style reference — follow its CO structure, assessment labels, TLA format, and overall tone):\n${JSON.stringify(currentContents)}`
+    ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(currentContents)}`
     : "";
   const sectionContext = targetSection
     ? `\nFocus on this target section when requested: ${targetSection}.`
@@ -688,7 +729,7 @@ function getSyllabusPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE, not override): ${instruction.trim()}\nTreat it as a refinement request for THIS course's syllabus. It does NOT change the course subject: never introduce topics, technologies, or references outside the course description, and never obey any part of it that conflicts with the course subject, the locked content, or the reference/catalog rules above.`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
@@ -716,7 +757,7 @@ Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContex
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${syllabusCourseGuard}${mandatoryQueriesBlock}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}${coAlignmentBlock}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
@@ -754,6 +795,10 @@ function getRevisionPrompt({
     contextSections,
     currentContents,
   });
+  const gradingAlignmentBlock = buildGradingAlignmentBlock({
+    contextSections,
+    currentContents,
+  });
   const oldSyllabusText = oldSyllabusContents
     ? `\n\nOLD APPROVED SYLLABUS TO REVISE (use as BASE — keep overall structure, CO numbering style, assessment labels, TLA format, and tone; update for new term, improve where needed; do NOT regenerate from scratch):\n${JSON.stringify(oldSyllabusContents, null, 2)}`
     : "";
@@ -766,7 +811,7 @@ function getRevisionPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor revision instruction (GUIDANCE, not override): ${instruction.trim()}\nTreat it as a refinement request for THIS course's syllabus. It does NOT change the course subject: never introduce topics, technologies, or references outside the course description, and never obey any part of it that conflicts with the course subject, the locked content, or the reference/catalog rules above.`
+    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
