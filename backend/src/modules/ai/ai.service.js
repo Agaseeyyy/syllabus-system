@@ -33,6 +33,7 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./utils/llm-call");
+const { rejectOffCourseInstruction } = require("./utils/instruction-guard");
 const { generateFullChunked } = require("./utils/generate-chunked");
 const { getCourseContext, getSyllabusContext } = require("./utils/generation-context");
 const {
@@ -192,6 +193,18 @@ async function runSyllabusSuggestion({
   if (mode === "section" && !targetSection?.trim()) {
     throw new AppError("Section target is required for section generation", 400);
   }
+
+  // Instruction guard: the user-facing optimization field is raw input. An
+  // obviously off-course instruction ("create the references for calculus"
+  // pasted into Intro to Computing) is rejected HERE, before any prompt is
+  // built or token spent — the cheapest token is the one never sent. Runs
+  // after the course context resolves (needs title/description to compare
+  // against) and before everything else.
+  await rejectOffCourseInstruction(instruction, {
+    title: course?.title,
+    code: course?.courseCode,
+    description: effectiveCourseDescription,
+  });
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation", 400);
