@@ -166,13 +166,13 @@ export function TemplateStructureCanvas({
     : "stepper";
 
   return (
-    <div className={cn("flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
+    <div className={cn("@container flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
       {/* Top MS Word-Style Formatting Ribbon (Dedicated purely to text formatting & editing cursor context) */}
       <WordRibbonToolbar />
 
       {/* Main Document Canvas */}
       <ScrollArea className="flex-1 min-h-0 overflow-hidden">
-        <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+        <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 @lg:p-6 @3xl:p-8 flex flex-col gap-6">
           {/* Section Heading with Integrated Batch Actions & View Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
             <div className="flex flex-col gap-0.5 min-w-0">
@@ -347,7 +347,7 @@ export function TemplateStructureCanvas({
 
           {/* 1. Form Variables in this Section - Auto-Adjusting 3-Column Grid */}
           {section.variables.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 xl:gap-4">
+            <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5 @xl:gap-4">
               {section.variables.map((variable) => {
                 const isLocked = Boolean(variable.locked);
                 const isAiEnabled = variable.aiConfig?.enabled !== false;
@@ -778,7 +778,7 @@ export function TemplateStructureCanvas({
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/25 px-4 py-2 text-xs">
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-foreground text-xs">
-                                  Entry {activeRowIndex + 1} of {items.length}
+                                  Row {activeRowIndex + 1} of {items.length}
                                 </span>
                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                                   {lockedColumns.length} fixed · {editableColumns.length} editable
@@ -840,7 +840,7 @@ export function TemplateStructureCanvas({
                                   >
                                     {items.map((_, optIdx) => (
                                       <option key={optIdx} value={optIdx}>
-                                        Entry {optIdx + 1} of {items.length}
+                                        Row {optIdx + 1} of {items.length}
                                       </option>
                                     ))}
                                   </select>
@@ -885,7 +885,7 @@ export function TemplateStructureCanvas({
                             </div>
 
                             {/* Active Row Fields - Responsive 2/3-Column Bento Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
                               {nonSpecialCols.map((col) => {
                                 const isColLocked = Boolean(col.locked);
                                 const currentRow = items[activeRowIndex] || {};
@@ -970,7 +970,7 @@ export function TemplateStructureCanvas({
                                             placeholder={`Enter institutional ${col.label || col.name}...`}
                                             variant="inline"
                                             showToolbar="external"
-                                            fieldLabel={`${col.label || toHeaderCase(col.name)} (Entry ${activeRowIndex + 1})`}
+                                            fieldLabel={`${col.label || toHeaderCase(col.name)} (Row ${activeRowIndex + 1})`}
                                             autofocus={!hasTable ? "end" : false}
                                             className="min-h-14 bg-background border-0"
                                           />
@@ -1032,7 +1032,7 @@ export function TemplateStructureCanvas({
                                         className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
                                       >
                                         <Plus className="size-3.5 text-primary" />
-                                        <span>Add Fixed Entry</span>
+                                        <span>Add Fixed Row</span>
                                       </Button>
                                     </span>
                                   </TooltipTrigger>
@@ -1052,7 +1052,7 @@ export function TemplateStructureCanvas({
                                   className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
                                 >
                                   <Plus className="size-3.5 text-primary" />
-                                  <span>Add Fixed Entry</span>
+                                  <span>Add Fixed Row</span>
                                 </Button>
                               )}
                             </div>
@@ -1062,9 +1062,9 @@ export function TemplateStructureCanvas({
                           <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-8 flex flex-col items-center justify-center text-center gap-3">
                             <TableIcon className="size-6 text-muted-foreground/60" />
                             <div className="flex flex-col gap-1">
-                              <p className="font-semibold text-foreground text-xs">No fixed entries configured</p>
+                              <p className="font-semibold text-foreground text-xs">No fixed rows configured</p>
                               <p className="text-muted-foreground text-[11px] max-w-md">
-                                Click &quot;Add Fixed Entry&quot; to define institutional template entries for the fixed columns in this table.
+                                Click &quot;Add Fixed Row&quot; to define institutional template rows for the fixed columns in this table.
                               </p>
                             </div>
                             <Button
@@ -1078,7 +1078,7 @@ export function TemplateStructureCanvas({
                               className="mt-1 h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
                             >
                               <Plus className="size-3.5 text-primary" />
-                              <span>Add Fixed Entry</span>
+                              <span>Add Fixed Row</span>
                             </Button>
                           </div>
                         ) : (
@@ -1090,7 +1090,7 @@ export function TemplateStructureCanvas({
                                 Dynamic Table (Populated by Faculty)
                               </p>
                               <p className="text-muted-foreground text-[11px] max-w-md">
-                                All columns are editable. Instructors will author table entries during syllabus drafting. To define institutional template entries, set any column to <strong>Fixed</strong> below:
+                                All columns are editable. Instructors will author table rows during syllabus drafting. To define institutional template rows, set any column to <strong>Fixed</strong> below:
                               </p>
                             </div>
 
@@ -1287,7 +1287,7 @@ export function TemplateStructureCanvas({
                                         colSpan={nonSpecialCols.length + 2}
                                         className="p-4 text-center text-xs text-muted-foreground"
                                       >
-                                        No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template entries.
+                                        No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template rows.
                                       </td>
                                     </tr>
                                   )}
@@ -1304,7 +1304,7 @@ export function TemplateStructureCanvas({
                                         Dynamic Table (Populated by Faculty)
                                       </p>
                                       <p className="text-muted-foreground text-[11px] max-w-md">
-                                        All columns are editable. Instructors will author table entries during syllabus drafting. Switch any column to <strong>Fixed</strong> above to configure institutional template rows.
+                                        All columns are editable. Instructors will author table rows during syllabus drafting. Switch any column to <strong>Fixed</strong> above to configure institutional template rows.
                                       </p>
                                     </div>
                                   </td>

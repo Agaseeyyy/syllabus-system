@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
+import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { Spinner } from "@/shared/components/ui/spinner";
 import {
   Tooltip,
@@ -83,6 +84,23 @@ export function TemplateStructureWorkspace({
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  // Docked panels only fit on large screens; below lg (1024px) the structure
+  // sidebar and document preview open as overlay Sheets instead. Sheets must
+  // not render before the breakpoint is known: an open Radix dialog during
+  // hydration breaks the tree.
+  const [isSidebarDocked, setIsSidebarDocked] = useState(false);
+  const [panelsMounted, setPanelsMounted] = useState(false);
+  useEffect(() => {
+    const lg = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      setIsSidebarDocked(lg.matches);
+      setIsSidebarOpen(lg.matches);
+      setPanelsMounted(true);
+    };
+    onChange();
+    lg.addEventListener("change", onChange);
+    return () => lg.removeEventListener("change", onChange);
+  }, []);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
   const [reanalyzedConfig, setReanalyzedConfig] =
@@ -549,12 +567,29 @@ export function TemplateStructureWorkspace({
             ) : rawConfig ? (
               <div className="flex min-h-0 flex-1 overflow-hidden">
                 {/* 1. Left Document Outline Sidebar */}
-                {isSidebarOpen && (
+                {isSidebarOpen && isSidebarDocked && (
                   <TemplateStructureSidebar
                     sections={sections}
                     activeSectionId={activeSection?.id ?? ""}
                     onSelectSection={handleSelectSection}
                   />
+                )}
+
+                {!isSidebarDocked && panelsMounted && (
+                  <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+                    <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
+                      <SheetTitle className="sr-only">Document Sections</SheetTitle>
+                      <TemplateStructureSidebar
+                        className="h-full [&>div:first-child]:pr-12"
+                        sections={sections}
+                        activeSectionId={activeSection?.id ?? ""}
+                        onSelectSection={(id) => {
+                          handleSelectSection(id);
+                          setIsSidebarOpen(false);
+                        }}
+                      />
+                    </SheetContent>
+                  </Sheet>
                 )}
 
                 {/* 2. Center Document Paper Canvas */}
@@ -658,7 +693,7 @@ export function TemplateStructureWorkspace({
                 </div>
 
                 {/* 3. Right Interactive Live Document Preview Pane */}
-                {isPreviewOpen && (
+                {isPreviewOpen && isSidebarDocked && (
                   <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:w-1/2 border-l bg-muted/10">
                     <TemplatePreviewPane
                       templateId={template.id}
@@ -675,6 +710,34 @@ export function TemplateStructureWorkspace({
                       className="flex-1 min-h-0 border-0 rounded-none bg-transparent"
                     />
                   </div>
+                )}
+
+                {!isSidebarDocked && panelsMounted && (
+                  <Sheet open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+                    <SheetContent
+                      side="right"
+                      showCloseButton={false}
+                      className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+                    >
+                      <SheetTitle className="sr-only">Document Preview</SheetTitle>
+                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                        <TemplatePreviewPane
+                          templateId={template.id}
+                          updatedAt={
+                            template.updatedAt
+                              ? `${template.updatedAt}::${configVersion}`
+                              : String(configVersion)
+                          }
+                          structure={structure}
+                          lockedFields={lockedFields}
+                          defaultFields={defaultFields}
+                          visible={true}
+                          onVisibleChange={setIsPreviewOpen}
+                          className="flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                        />
+                      </div>
+                    </SheetContent>
+                  </Sheet>
                 )}
               </div>
             ) : (

@@ -154,7 +154,7 @@ function GlobalVariablesTab({
   }));
 
   return (
-    <div className="flex h-full flex-col min-h-0">
+    <div className="@container flex h-full flex-col min-h-0">
       <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
         <h2 className="text-xl font-bold tracking-tight text-foreground">Global Fields</h2>
         <p className="text-sm text-muted-foreground">
@@ -177,7 +177,7 @@ function GlobalVariablesTab({
                   <span className="text-xs text-muted-foreground">({section.vars.length} fields)</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-start w-full">
+                <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4 items-start w-full">
                   {section.vars.map((variable) => {
                     const isLocked = variable.locked;
                     const rawValue = lockedFields[variable.name];
@@ -370,7 +370,7 @@ function LockedFieldColumns({
   placeholder?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 items-start">
       {fields.map((field) => {
         const val = getValue(field.name);
         const hasTable = val.includes("<table");
@@ -704,7 +704,7 @@ function LoopWorkspaceEditor({
           <FieldLabel className="text-xs uppercase tracking-wider text-muted-foreground">
             Template Table Columns
           </FieldLabel>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
             {visibleFields.map((field) => {
               const isLocked = field.locked;
               return (
@@ -842,7 +842,7 @@ function LoopWorkspaceEditor({
                   }}
                 />
                 <span className="text-xs text-muted-foreground font-medium">
-                  Entry {safeIndex + 1} of {items.length}
+                  Row {safeIndex + 1} of {items.length}
                 </span>
               </div>
             )}
