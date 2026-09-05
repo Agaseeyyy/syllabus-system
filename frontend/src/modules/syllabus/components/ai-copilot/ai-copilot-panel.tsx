@@ -60,6 +60,7 @@ const FULL_DRAFT_PROMPTS = [
 ];
 
 export function AICopilotPanel({
+  hideHeader = false,
   activeSection,
   selectedProgramOutcomes,
   fullDraftInstruction,
@@ -109,25 +110,27 @@ export function AICopilotPanel({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground">
-      <header className="flex shrink-0 flex-col gap-1.5 px-4 pb-3 pt-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
-            <BotIcon
-              className="shrink-0 text-muted-foreground size-5"
-              aria-hidden
-            />
-            <span className="truncate text-sm">SAM</span>
-          </h2>
-          <Badge
-            variant="outline"
-            className="shrink-0 text-xs whitespace-normal text-right"
-          >
-            {activeSection?.label ?? "N/A"}
-          </Badge>
-        </div>
-      </header>
+      {!hideHeader && (
+        <header className="flex shrink-0 flex-col gap-1.5 px-4 pb-3 pt-4">
+          <div className="flex items-center justify-between gap-3 pr-12">
+            <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
+              <BotIcon
+                className="shrink-0 text-muted-foreground size-5"
+                aria-hidden
+              />
+              <span className="truncate text-sm">SAM</span>
+            </h2>
+            <Badge
+              variant="outline"
+              className="shrink-0 text-xs whitespace-normal text-right"
+            >
+              {activeSection?.label ?? "N/A"}
+            </Badge>
+          </div>
+        </header>
+      )}
 
-      <Separator />
+      {!hideHeader && <Separator />}
 
       <div className="flex min-h-0 flex-1 flex-col px-4">
         <Tabs

@@ -22,6 +22,7 @@ import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-s
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedSheet } from "./import-unmapped-sheet";
 import { Button } from "@/shared/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
 import {
@@ -61,6 +62,31 @@ export function DraftSyllabusLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isSplitPreviewOpen, setIsSplitPreviewOpen] = useState(false);
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
+  // Docked panels only fit on large screens; below lg (1024px) the sections
+  // sidebar and live preview open as overlay Sheets, below xl (1280px) the AI
+  // panel does, so the form never gets squeezed to an unusable width.
+  const [isWideLayout, setIsWideLayout] = useState(false);
+  const [isSidebarDocked, setIsSidebarDocked] = useState(false);
+  // Sheets must not render before the breakpoint is known: server render has
+  // no matchMedia, and an open Radix dialog during hydration breaks the tree.
+  const [panelsMounted, setPanelsMounted] = useState(false);
+  useEffect(() => {
+    const xl = window.matchMedia("(min-width: 1280px)");
+    const lg = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      setIsWideLayout(xl.matches);
+      setIsSidebarDocked(lg.matches);
+      setIsSidebarOpen(lg.matches);
+      setPanelsMounted(true);
+    };
+    onChange();
+    xl.addEventListener("change", onChange);
+    lg.addEventListener("change", onChange);
+    return () => {
+      xl.removeEventListener("change", onChange);
+      lg.removeEventListener("change", onChange);
+    };
+  }, []);
 
   const openRevisionLogs = (initialComments || []).filter(
     (log) => log.action === "REQUESTED_CHANGES" || log.action === "REVISED",
@@ -444,7 +470,7 @@ export function DraftSyllabusLayout({
           />
 
           <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
-            {isSidebarOpen && (
+            {isSidebarOpen && isSidebarDocked && (
               <WorkspaceSidebar
                 sections={sidebarSections}
                 activeSectionId={activeDocSection?.id ?? ""}
@@ -452,6 +478,25 @@ export function DraftSyllabusLayout({
                 title="Document Sections"
                 statsText={`${Math.round(overallProgress)}% complete`}
               />
+            )}
+
+            {!isSidebarDocked && panelsMounted && (
+              <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+                <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
+                  <SheetTitle className="sr-only">Document Sections</SheetTitle>
+                  <WorkspaceSidebar
+                    className="h-full [&>div:first-child]:pr-12"
+                    sections={sidebarSections}
+                    activeSectionId={activeDocSection?.id ?? ""}
+                    onSelectSection={(id) => {
+                      handleSelectDocSection(id);
+                      setIsSidebarOpen(false);
+                    }}
+                    title="Document Sections"
+                    statsText={`${Math.round(overallProgress)}% complete`}
+                  />
+                </SheetContent>
+              </Sheet>
             )}
 
             <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", isSplitPreviewOpen && "lg:w-1/2")}>
@@ -485,7 +530,7 @@ export function DraftSyllabusLayout({
               />
             </div>
 
-            {isSplitPreviewOpen && (
+            {isSplitPreviewOpen && isSidebarDocked && (
               <DraftPreviewPane
                 previewUrl={previewUrl}
                 isPreviewing={isPreviewing}
@@ -496,12 +541,31 @@ export function DraftSyllabusLayout({
               />
             )}
 
-            {isAiPanelOpen && (
-              <aside className="h-full w-80 lg:w-96 shrink-0 border-l bg-card flex flex-col z-10">
+            {!isSidebarDocked && panelsMounted && (
+              <Sheet open={isSplitPreviewOpen} onOpenChange={setIsSplitPreviewOpen}>
+                <SheetContent
+                  side="right"
+                  showCloseButton={false}
+                  className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+                >
+                  <SheetTitle className="sr-only">Live Document Preview</SheetTitle>
+                  <DraftPreviewPane
+                    previewUrl={previewUrl}
+                    isPreviewing={isPreviewing}
+                    error={previewError}
+                    onRefresh={handlePreview}
+                    onClose={() => setIsSplitPreviewOpen(false)}
+                  />
+                </SheetContent>
+              </Sheet>
+            )}
+
+            {isAiPanelOpen && isWideLayout && (
+              <aside className="h-full w-96 shrink-0 border-l bg-card flex flex-col z-10">
                 <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
                   <div className="flex items-center gap-2">
                     <BotIcon className="size-3.5 text-primary" />
-                    <span className="text-xs font-semibold text-foreground">AI Copilot</span>
+                    <span className="text-xs font-semibold text-foreground">SAM</span>
                   </div>
                   <Button
                     type="button"
@@ -514,9 +578,20 @@ export function DraftSyllabusLayout({
                   </Button>
                 </div>
                 <div className="flex-1 min-h-0 overflow-hidden">
-                  <AICopilotPanel {...copilotProps} />
+                  <AICopilotPanel {...copilotProps} hideHeader />
                 </div>
               </aside>
+            )}
+
+            {!isWideLayout && panelsMounted && (
+              <Sheet open={isAiPanelOpen} onOpenChange={setIsAiPanelOpen}>
+                <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+                  <SheetTitle className="sr-only">SAM</SheetTitle>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <AICopilotPanel {...copilotProps} />
+                  </div>
+                </SheetContent>
+              </Sheet>
             )}
           </div>
         </div>

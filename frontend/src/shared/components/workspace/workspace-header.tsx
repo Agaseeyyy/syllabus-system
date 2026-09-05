@@ -155,9 +155,9 @@ export function WorkspaceHeader({
           {metadata}
         </div>
 
-        {/* Right: Actions, AI Copilot, Live Preview, and Save/Submit */}
+        {/* Right: Actions, SAM, Live Preview, and Save/Submit */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* AI Copilot Trigger */}
+          {/* SAM Trigger */}
           {onToggleAi && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -270,7 +270,7 @@ export function WorkspaceHeader({
               ) : (
                 <Send className="size-3.5" />
               )}
-              <span>
+              <span className="hidden sm:inline">
                 {submitAction.isSubmitting
                   ? "Submitting..."
                   : submitAction.label || "Submit for Review"}

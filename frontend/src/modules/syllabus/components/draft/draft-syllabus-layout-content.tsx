@@ -159,7 +159,7 @@ export function DraftSyllabusLayoutContent({
   const lockedByName = allSectionKeys.map((k) => getFieldLockedByName?.(k)).find(Boolean);
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <main className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* Sticky Word-style formatting ribbon */}
       <div className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur-xs">
         <WordRibbonToolbar />
@@ -168,7 +168,7 @@ export function DraftSyllabusLayoutContent({
       <ScrollArea className="flex-1 min-h-0 overflow-hidden">
         <form
           onSubmit={form.handleSubmit(onSave)}
-          className="flex w-full flex-col gap-5 p-4 sm:p-6 lg:p-8"
+          className="flex w-full flex-col gap-5 p-4 @lg:p-6 @3xl:p-8"
         >
           <fieldset disabled={readOnly} className="contents">
             <div className="flex flex-col gap-6">
@@ -236,7 +236,7 @@ export function DraftSyllabusLayoutContent({
 
               {/* 1. Form Variables in this Section - Auto-Adjusting 3-Column Grid */}
               {variables.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 xl:gap-4 items-start">
+                <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5 @xl:gap-4 items-start">
                   {variables.map((v) => {
                     const varSec = (sectionsMap.get(v.name) as EditableVariableSection) ?? {
                       id: v.name,

@@ -12,6 +12,7 @@ export type CopilotContext =
   | "unsupported";
 
 export type AICopilotPanelProps = {
+  hideHeader?: boolean;
   activeSection?: EditableSyllabusSection;
   selectedProgramOutcomes: ProgramOutcome[];
   fullDraftInstruction: string;
