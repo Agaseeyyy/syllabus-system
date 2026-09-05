@@ -132,9 +132,10 @@ export function useDraftSyllabusAi({
       toast.error(started.error);
       return false;
     }
-    // Poll client-side so chunk progress streams into the UI. 12 min cap:
-    // full mode runs 4 sequential LLM chunks on a slow provider.
-    const deadline = Date.now() + 1000 * 60 * 12;
+    // Poll client-side so chunk progress streams into the UI. No client-side
+    // deadline: degraded provider windows can push single chunks past 10 min,
+    // and the backend expires the job after 30 min (AI_JOB_TTL_MS) which this
+    // loop surfaces as a normal failure.
     let data: SyllabusAiSuggestion | null = null;
     let failed: string | null = null;
     // Sections delivered early (partial delivery): pended as they arrive so
@@ -142,7 +143,7 @@ export function useDraftSyllabusAi({
     // FINAL result skips them — the user may have accepted/edited/discarded
     // already, and a late overwrite would resurrect reviewed content.
     const partialDeliveredKeys = new Set<string>();
-    while (Date.now() < deadline) {
+    while (!data && !failed) {
       await new Promise((r) => setTimeout(r, 2000));
       const polled = await getSyllabusGenerationJob(started.jobId);
       if (polled.events.length > 0) setGenerationEvents(polled.events);
@@ -178,7 +179,7 @@ export function useDraftSyllabusAi({
     }
     setIsGenerating(false);
     if (!data) {
-      toast.error(failed ?? "Generation is taking too long. Please try again.");
+      toast.error(failed ?? "Generation failed. Please try again.");
       return false;
     }
     const picked = pickEditableSuggestionKeys(data.suggestion, editableSectionIds);
