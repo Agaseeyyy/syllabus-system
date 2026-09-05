@@ -48,6 +48,25 @@ function chunkNeedsToolsFor(chunk, entryByName, tools) {
   );
 }
 
+// Selective reasoning: metadata and outcomes carry the enforceable rules
+// (grading periods, CI style) where thinking measurably helps the model
+// weigh instruction-vs-rule conflicts (the Prelim case followed the rule
+// with thinking on after failing twice off). The bulk creative chunks
+// (learning_plan, assessment) showed no quality gain for their 5x token
+// cost, and references is transcription — selection over generation beats
+// reasoning there by design. Override with AI_THINKING_CHUNKS (comma-
+// separated chunk names, e.g. "metadata,outcomes"; "none" disables).
+const DEFAULT_THINKING_CHUNKS = [CHUNK_NAMES.METADATA, CHUNK_NAMES.OUTCOMES];
+function resolveThinkingChunks() {
+  const raw = process.env.AI_THINKING_CHUNKS;
+  if (!raw) return new Set(DEFAULT_THINKING_CHUNKS);
+  if (raw.trim().toLowerCase() === "none") return new Set();
+  return new Set(raw.split(",").map((name) => name.trim()).filter(Boolean));
+}
+function chunkUsesThinking(chunk, thinkingChunks) {
+  return thinkingChunks.has(chunk.name);
+}
+
 /**
  * Generate a full draft chunk by chunk with the tier DAG above.
  * @param {object} options
@@ -145,6 +164,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // — greedy decoding; everything else keeps the creative default.
     const chunkTemperature = chunk.name === CHUNK_NAMES.REFERENCES ? 0 : 0.2;
     const chunkMaxTokens = Math.min(Math.max(chunkTokens, MIN_CHUNK_TOKENS), MAX_CHUNK_TOKENS);
+    // Selective reasoning: only the rule-carrying chunks think (see
+    // resolveThinkingChunks) — the budget scaling follows the flag inside
+    // generateOnce.
+    const chunkUseThinking = chunkUsesThinking(chunk, thinkingChunks);
     let result = await generateChunkWithRetry({
       llmModel,
       systemPrompt: chunkSystemPrompt,
@@ -157,6 +180,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       toolCollector: chunkToolTexts,
       usageCollector: chunkUsage,
       temperature: chunkTemperature,
+      useThinking: chunkUseThinking,
       // Strike only applies to parallel attempts: a TTFB timeout with a
       // sibling in flight means the relay queues concurrent calls. Solo
       // timeouts are ordinary provider slowness and retry normally.
@@ -209,6 +233,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           toolCollector: chunkToolTexts,
           usageCollector: chunkUsage,
           temperature: chunkTemperature,
+          useThinking: chunkUseThinking,
           parallelStrike: parallel ? parallelStrike : null,
         });
         for (const key of chunk.keys) {
@@ -276,6 +301,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // sibling request is in flight. Once set, every remaining tier runs
   // sequentially for the rest of this job.
   const parallelStrike = { hit: false };
+  const thinkingChunks = resolveThinkingChunks();
 
   // Runs one tier, merging results (and sequentially rerunning chunks that
   // failed under the parallel attempt) into the shared state. Resolves when

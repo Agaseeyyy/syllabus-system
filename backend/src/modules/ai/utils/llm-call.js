@@ -31,6 +31,12 @@ const { MAX_BOOK_SEARCHES } = require("../references");
 // finish searching and emit JSON.
 const MAX_TOOL_STEPS = 12;
 
+// Reasoning budget multiplier when AI_THINKING=on: reasoning-capable
+// upstreams on the relay bill reasoning_content against maxOutputTokens,
+// so the answer's allocation must grow to hold both. 4x keeps the answer
+// floor at the original cap while leaving room for extended reasoning.
+const THINKING_BUDGET_MULTIPLIER = 4;
+
 /**
  * Run one LLM call and validate its output. Tool-carrying calls disable
  * provider "thinking" (measured: relays choke on thinking + tools) and get a
@@ -50,14 +56,24 @@ const MAX_TOOL_STEPS = 12;
  * @param {number} [options.temperature=0.2] - 0 for transcription tasks (references)
  * @returns {Promise<object>} validated suggestion object
  */
-async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector, temperature = 0.2 }) {
+async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector, temperature = 0.2, useThinking = false }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
-  // All calls disable provider "thinking": the unorouter relay rotates
-  // upstreams and several emit reasoning_content BEFORE the answer, which
-  // burns the output budget (a 50-token ask produced 0 answer chars) and
-  // pollutes small responses (measured: thinking disabled → content starts
-  // immediately; qwen-style switches were ignored upstream).
-  const model = getVercelModel({ extraBody: { thinking: { type: "disabled" } } });
+  // Thinking control — three levels, most specific wins:
+  //   per-call useThinking flag (selective: rule-carrying chunks only, set
+  //   by generate-chunked via AI_THINKING_CHUNKS) > global AI_THINKING=on
+  //   > default OFF.
+  // WHY default OFF: the relay rotates upstreams and thinking ones emit
+  // reasoning_content billed against maxOutputTokens — on tight budgets
+  // that burned the entire allocation (a 50-token ask produced 0 answer
+  // chars). WHEN thinking is on, the output budget scales 4x so reasoning
+  // and answer both fit (measured: thinking-on without scaling truncates).
+  const isThinkingEnabled = useThinking || process.env.AI_THINKING === "on";
+  const effectiveMaxTokens = isThinkingEnabled
+    ? Math.max(maxTokens, THINKING_BUDGET_MULTIPLIER * maxTokens)
+    : maxTokens;
+  const model = getVercelModel(
+    isThinkingEnabled ? {} : { extraBody: { thinking: { type: "disabled" } } },
+  );
   const result = streamText({
     model,
     system: systemPrompt,
@@ -79,7 +95,7 @@ async function generateOnce({ llmModel, systemPrompt, syllabusPrompt, zodSchema,
     // Transcription-accuracy tasks (references chunk copies Citation lines)
     // run greedy; creative chunks keep the default.
     temperature,
-    maxOutputTokens: maxTokens,
+    maxOutputTokens: effectiveMaxTokens,
     // WHY zero: the ai-sdk wraps every model call in its own retry ladder
     // (default maxRetries=2, 2s/4s backoff + relay retry-after headers).
     // When our stall watchdog fails a stream, the SDK silently re-fetches —
