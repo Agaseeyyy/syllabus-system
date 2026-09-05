@@ -403,9 +403,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
   };
 
-  const tier2Start = chunks.findIndex((c) => c.name === CHUNK_NAMES.LEARNING_PLAN || c.name === CHUNK_NAMES.ASSESSMENT);
-  const tier1 = tier2Start === -1 ? chunks : chunks.slice(0, tier2Start);
-  const tier2 = tier2Start === -1 ? [] : chunks.slice(tier2Start);
+  // References are excluded from both tiers: they run once, last, seeded
+  // with the actual weekly topics (below). Slicing them into tier2 made
+  // every full draft generate references twice — an unseeded pass racing
+  // the plan, then the seeded pass (measured: two "references" chunk_done
+  // events per run, ~70-250s each).
+  const nonReferenceChunks = chunks.filter((chunk) => chunk.name !== CHUNK_NAMES.REFERENCES);
+  const tier2Start = nonReferenceChunks.findIndex(
+    (chunk) => chunk.name === CHUNK_NAMES.LEARNING_PLAN || chunk.name === CHUNK_NAMES.ASSESSMENT,
+  );
+  const tier1 = tier2Start === -1 ? nonReferenceChunks : nonReferenceChunks.slice(0, tier2Start);
+  const tier2 = tier2Start === -1 ? [] : nonReferenceChunks.slice(tier2Start);
   emitProgress();
   // Tier 1 runs in parallel only for the known-independent pair. Anything
   // else stays sequential, as does any tier with two tool-carrying chunks
