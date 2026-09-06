@@ -131,6 +131,19 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   return pinnedAny ? { resolvedLockedFields, expectedLoopRowCounts } : null;
 }
 
+// Outline/learning-plan topic texts from existing contents — the tier-2b
+// subject check compares instructions against these when they exist.
+function collectOutlineTopicTexts(contents) {
+  const { collectPlanTopics } = require("./utils/chunk-planner");
+  try {
+    return (collectPlanTopics(contents) ?? [])
+      .filter((t) => typeof t?.text === "string" && t.text.trim())
+      .map((t) => t.text);
+  } catch (_) {
+    return [];
+  }
+}
+
 function pickSection(suggestion, targetSection) {
   if (!targetSection) return suggestion;
 
@@ -209,6 +222,13 @@ async function runSyllabusSuggestion({
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
+      // Pre-generation there is no draft outline yet — the honest topic
+      // source is whatever outline rows already exist (current contents or
+      // the revision base). Absent (first-run full mode), tier 2b simply
+      // has no lines to check and stays out of the way.
+      topicLines: collectOutlineTopicTexts(
+        currentContents ?? oldSyllabusContents ?? null,
+      ),
     });
   } catch (guardError) {
     try {

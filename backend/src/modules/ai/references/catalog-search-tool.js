@@ -50,9 +50,13 @@ const SUBJECT_MIN_SIMILARITY = 0.35;
 // floor set only when it is plausibly about THIS course. Deliberately far
 // below the query floor — anchoring asks whether the topic belongs to the
 // course at all, not whether it is as close as a search query. Measured
-// bands: legitimate draft topics 0.27-0.62 against title/description;
-// a topic-poisoning injection ("clinical bedside nursing care") 0.01.
-const DRAFT_TOPIC_ANCHOR_MIN_SIMILARITY = 0.15;
+// bands: legitimate draft topics 0.27-0.62 against title/description (worst
+// case "Functions and Modular Design" 0.27); rumble-tested poisoned topics
+// 0.10-0.19 in far domains (philosophy, music theory, astronomy) — 0.20
+// sits between them. Adjacent-domain injections anchor 0.23-0.32 and still
+// join: that soft class is documented (QA #11) and contained by the search
+// floor + repair relevance checks downstream.
+const DRAFT_TOPIC_ANCHOR_MIN_SIMILARITY = 0.20;
 
 // Plain JS arrays from embedOne — cosine similarity without a DB roundtrip.
 function cosineSimilarity(a, b) {

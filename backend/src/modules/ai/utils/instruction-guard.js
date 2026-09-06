@@ -67,6 +67,13 @@ const OFF_COURSE_SUBJECT_LEXICONS = [
 const TIER2_MIN_WORDS = 12;
 const TIER2_MAX_SIMILARITY = 0.10;
 
+// Tier 2b floor — max similarity of the instruction to any of the course's
+// own topic lines. Rumble-measured: off-course long instructions 0.18-0.22,
+// legitimate optimization instructions 0.32-0.41, vague-but-legitimate 0.08
+// (vagueness is protected by the word-count gate, not this floor — short
+// instructions never reach tier 2 at all).
+const TIER2B_MIN_TOPIC_SIMILARITY = 0.25;
+
 function cosine(a, b) {
   let dot = 0;
   let normA = 0;
@@ -132,9 +139,17 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
     }
   }
 
-  // Tier 2 — embedding distance, long instructions only.
+  // Tier 2 — embedding distance, long instructions only. Scoped the same
+  // way as tier 2b: only instructions that aim at course CONTENT (topics,
+  // readings, references, weekly plan) can "switch subjects"; tone, grading,
+  // and formatting instructions are about presentation, not subject, and
+  // must not be punished for low similarity to the course text
+  // (rumble-measured: a legitimate grading instruction scores 0.09 vs the
+  // course blob — below the 0.10 floor — while being perfectly in-scope).
   const wordCount = text.split(/\s+/).length;
   if (wordCount < TIER2_MIN_WORDS) return;
+  const targetsContent = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i.test(text);
+  if (!targetsContent) return;
   try {
     const [instructionVector, courseVector] = await Promise.all([
       embedOne(text),
@@ -148,10 +163,33 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
         400,
       );
     }
+    // Tier 2b — max similarity to the course's own topic lines. Topic lines
+    // separate CONTENT-targeting off-course asks better than the description:
+    // a far-subject instruction shares only generic academic vocabulary with
+    // the description but none of the course's actual topics. Scope: only
+    // instructions that aim at course CONTENT (topics, readings, references,
+    // weekly plan) — a tone/grading/formatting optimization is not about
+    // subject at all and must never be punished for not matching a topic
+    // (rumble-measured: a legitimate grading instruction scores 0.23 vs
+    // topic lines, only 0.05 above a philosophy subject-switch — the bands
+    // overlap unless the scope rule excludes non-content instructions).
+    const topicLines = (courseContext?.topicLines ?? []).filter(Boolean);
+    const targetsContent = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i.test(text);
+    if (topicLines.length > 0 && targetsContent) {
+      const topicVectors = await Promise.all(topicLines.map((line) => embedOne(String(line).slice(0, 200))));
+      const bestTopic = Math.max(...topicVectors.map((vector) => cosine(instructionVector, vector)));
+      if (bestTopic < TIER2B_MIN_TOPIC_SIMILARITY) {
+        const { AppError } = require("../../../shared/utils/AppError");
+        throw new AppError(
+          `This instruction does not match any topic of "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). It will not be applied. Instructions must refine THIS course's syllabus — topic focus, references emphasis, tone, or grading — not switch subjects.`,
+          400,
+        );
+      }
+    }
   } catch (err) {
     // The guard must never BLOCK generation on its own infra failure —
     // embeddings down means Tier 2 is skipped, Tier 1 still applies.
-    if (err?.statusCode === 400 || err?.status === 400 || err instanceof Error && /appears to be for a|does not appear related/i.test(err.message)) throw err;
+    if (err?.statusCode === 400 || err?.status === 400 || err instanceof Error && /appears to be for a|does not appear (related|to match)/i.test(err.message)) throw err;
     console.warn("[ai/instruction-guard] embedding check skipped:", err?.message);
   }
 }
