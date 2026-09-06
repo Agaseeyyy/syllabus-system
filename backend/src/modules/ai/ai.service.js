@@ -33,7 +33,7 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./utils/llm-call");
-const { rejectOffCourseInstruction } = require("./utils/instruction-guard");
+const { classifyInstruction } = require("./utils/instruction-guard");
 const { generateFullChunked } = require("./utils/generate-chunked");
 const { getCourseContext, getSyllabusContext } = require("./utils/generation-context");
 const {
@@ -210,15 +210,18 @@ async function runSyllabusSuggestion({
     throw new AppError("Section target is required for section generation", 400);
   }
 
-  // Instruction guard: the user-facing optimization field is raw input. An
-  // obviously off-course instruction ("create the references for calculus"
-  // pasted into Intro to Computing) is rejected HERE, before any prompt is
-  // built or token spent — the cheapest token is the one never sent. Runs
-  // after the course context resolves (needs title/description to compare
-  // against) and before everything else. The rejection is also recorded as a
-  // job event so the AI panel shows WHY the generation stopped.
+  // Instruction classification (non-blocking): the user-facing optimization
+  // field is raw input, and an obviously off-course instruction ("create
+  // the references for calculus" pasted into Intro to Computing) used to be
+  // hard-rejected here. Measured false positives on legitimate instructions
+  // made blocking the wrong default — a misread blocks a user outright while
+  // the generation-time defenses (subject gate, floors, repair) already keep
+  // off-course content out of the output. Now: flag it in the job history
+  // (visible in the AI panel), tell the model to ignore subject switches,
+  // and generate for the course's own subject.
+  let guardFlag = null;
   try {
-    await rejectOffCourseInstruction(instruction, {
+    const classification = await classifyInstruction(instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
@@ -230,11 +233,16 @@ async function runSyllabusSuggestion({
         currentContents ?? oldSyllabusContents ?? null,
       ),
     });
+    if (classification.offCourse) {
+      guardFlag = classification;
+      try {
+        onEvent?.("guard_flagged", classification.message);
+      } catch (_) {}
+      console.warn(`[ai/instruction-guard] flagged (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
+    }
   } catch (guardError) {
-    try {
-      onEvent?.("guard_rejected", guardError.message);
-    } catch (_) {}
-    throw guardError;
+    // Classification itself must never stop generation.
+    console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
   }
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
@@ -389,6 +397,7 @@ async function runSyllabusSuggestion({
         oldSyllabusContents: revisionBaseContents || currentContents,
         currentContents,
         instruction,
+        guardConflict: !!guardFlag?.offCourse,
         contextSections,
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
@@ -405,6 +414,7 @@ async function runSyllabusSuggestion({
         courseCode: course?.courseCode ?? mock_curriculum.courseCode,
         currentContents,
         instruction,
+        guardConflict: !!guardFlag?.offCourse,
         contextSections,
         targetSection: mode === "section" ? targetSection : undefined,
         includeKeys: mode === "segment" ? includeKeys : undefined,
@@ -433,6 +443,7 @@ async function runSyllabusSuggestion({
       isRevision: !!revisionBaseContents,
       semesterContext,
       selectedPO: effectiveSelectedPO,
+      guardConflict: !!guardFlag?.offCourse,
     };
     const chunkedModel = getVercelModel({});
     const chunkedResult = await generateFullChunked({

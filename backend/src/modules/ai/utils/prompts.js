@@ -705,6 +705,7 @@ function getSyllabusPrompt({
   courseCode,
   currentContents,
   instruction,
+  guardConflict,
   targetSection,
   includeKeys,
   contextSections,
@@ -719,6 +720,12 @@ function getSyllabusPrompt({
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
+  // Off-course instruction flag from the classifier (non-blocking): the
+  // prompt turns it into an explicit ignore directive. The classifier
+  // detected a likely subject switch; the model must not follow it.
+  const instructionConflictBlock = guardConflict
+    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do NOT follow any part of it that switches subjects. Generate every section for THIS course's own subject only.`
+    : "";
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
@@ -737,7 +744,7 @@ function getSyllabusPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
@@ -785,6 +792,7 @@ function getRevisionPrompt({
   oldSyllabusContents,
   currentContents,
   instruction,
+  guardConflict,
   targetSection,
   includeKeys,
   contextSections,
@@ -798,6 +806,11 @@ function getRevisionPrompt({
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
+  // Off-course instruction flag from the classifier — same directive as the
+  // generation prompt (see getSyllabusPrompt).
+  const instructionConflictBlock = guardConflict
+    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do NOT follow any part of it that switches subjects. Generate every section for THIS course's own subject only.`
+    : "";
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
@@ -819,7 +832,7 @@ function getRevisionPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.`
+    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0

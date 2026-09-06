@@ -64,6 +64,7 @@ export function GenerationStatus({
   finalSectionCount?: number;
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
+  const guardFlagEvent = eventFind(events, "guard_flagged");
   const doneEvent = eventFind(events, "done");
   const failedEvent = eventFind(events, "failed");
 
@@ -71,6 +72,27 @@ export function GenerationStatus({
     () => narrateFromEvents(events),
     [events],
   );
+
+  // Guard flags are ADVISORY: the instruction looked off-course, generation
+  // proceeds for the course's own subject, and the user is told why. The
+  // banner persists (also after done) — it explains the shape of the result.
+  const guardFlagBanner = guardFlagEvent ? (
+    <div
+      className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-snug"
+      role="note"
+    >
+      <ShieldAlertIcon
+        className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+        aria-hidden
+      />
+      <span className="text-foreground">
+        {guardFlagEvent.message}{" "}
+        <span className="text-muted-foreground">
+          You can edit the instruction and generate again.
+        </span>
+      </span>
+    </div>
+  ) : null;
 
   // Terminal states — one card, never a log.
   if (guardEvent) {
@@ -111,35 +133,41 @@ export function GenerationStatus({
     ];
     if (repaired || aligned) summaryParts.push("library references verified");
     return (
-      <div
-        className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-snug"
-        role="status"
-      >
-        <CheckCircle2Icon
-          className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-          aria-hidden
-        />
-        <span className="text-foreground">
-          {summaryParts.join(" · ")}.{" "}
-          <span className="text-muted-foreground">
-            Review the suggestions below before applying.
+      <>
+        {guardFlagBanner}
+        <div
+          className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-snug"
+          role="status"
+        >
+          <CheckCircle2Icon
+            className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            aria-hidden
+          />
+          <span className="text-foreground">
+            {summaryParts.join(" · ")}.{" "}
+            <span className="text-muted-foreground">
+              Review the suggestions below before applying.
+            </span>
           </span>
-        </span>
-      </div>
+        </div>
+      </>
     );
   }
 
-  // Working state — one narration line with a spinner.
+  // Working state — advisory banner (when flagged) above the narration line.
   if (isBusy || narration) {
     return (
-      <div
-        className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
-        role="status"
-        aria-live="polite"
-      >
-        <Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden />
-        <span className={cn("truncate leading-snug")}>{narration ?? "Starting…"}</span>
-      </div>
+      <>
+        {guardFlagBanner}
+        <div
+          className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
+          role="status"
+          aria-live="polite"
+        >
+          <Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden />
+          <span className={cn("truncate leading-snug")}>{narration ?? "Starting…"}</span>
+        </div>
+      </>
     );
   }
 

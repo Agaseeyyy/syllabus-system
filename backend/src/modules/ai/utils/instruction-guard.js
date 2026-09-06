@@ -1,28 +1,35 @@
 "use strict";
 
-// Deterministic pre-LLM instruction guard for the user-facing optimization
-// field. The cheapest token is the one never sent: an obviously off-course
-// instruction (the accidental paste — "create the references for calculus"
-// into Intro to Computing) must be rejected before any model call, with an
-// actionable message, instead of being obeyed and contaminating the draft.
+// Instruction classifier for the user-facing optimization field. Detects
+// instructions that appear to be for a DIFFERENT subject than the course
+// being generated, and returns them as flags. The caller decides what to do
+// with a flag — the production path records a warning event and proceeds:
+// the generation-time defenses (subject gate, search floor, repair
+// relevance floor, honest-empty backstops) are the load-bearing walls, and a
+// misread here must never block a legitimate optimization outright
+// (QA-measured false positives: a grading instruction at 0.09 similarity, a
+// calculus course asking for "Stewart's Calculus"). The flags also feed the
+// system prompt, which tells the model to ignore subject-switching asks.
 //
-// Two tiers, deliberately conservative — a false positive on a legitimate
-// optimization is worse than a leak (the verifier layers still catch leaks
-// later; a rejected legit instruction blocks a user outright):
+// Three tiers, deliberately conservative:
 //
-//   Tier 1 — subject-lexicon collision (hard reject): the instruction names
-//   a DIFFERENT subject's vocabulary (calculus/derivatives/integrals,
-//   organic chemistry, …) and none of those terms appear in the course
-//   context. Deterministic, explainable, zero false positives on legitimate
-//   optimization language (measured: control instructions share the
-//   course's own vocabulary and never trip it).
+//   Tier 1 — subject-lexicon collision: the instruction names a DIFFERENT
+//   subject's vocabulary (calculus/derivatives, organic chemistry, …) and
+//   none of those terms appear in the course context. Deterministic and
+//   explainable, but scoped to the lexicon's subjects — a fast path, not the
+//   general defense.
 //
-//   Tier 2 — embedding distance (hard reject, LONG instructions only): a
-//   substantial instruction (>12 words) whose embedding is far from the
-//   course context (<0.10 cosine; measured legit instructions ≥0.18) is
-//   about something else. Short instructions skip this tier: "make it more
-//   concise" scores 0.08 — vague-but-legitimate, and vagueness must never
-//   be punished.
+//   Tier 2 — embedding distance vs the course text (LONG, content-targeting
+//   instructions only): far from the course means about something else.
+//
+//   Tier 2b — embedding distance vs the course's own topic lines (max over
+//   lines): separates academic-prose off-course asks that share generic
+//   vocabulary with the description but none of the course's actual topics.
+//
+// Non-content instructions (tone, grading, formatting) skip the embedding
+// tiers entirely: they are about presentation, not subject, and their
+// similarity to the course text carries no signal (rumble-measured: a
+// legitimate grading instruction scores 0.09 vs the course blob).
 
 const { embedOne } = require("../../book-lookup");
 
@@ -60,10 +67,10 @@ const OFF_COURSE_SUBJECT_LEXICONS = [
   },
 ];
 
-// Tier 2 thresholds from measurement (cosine, MiniLM, course-context basis):
-// legit long instructions ≥0.18; off-course long instructions ≤0.18 with
-// chemistry at 0.09. The reject floor sits well below every measured
-// legitimate value.
+// Tier 2 thresholds from measurement (cosine, course-context basis): legit
+// long content instructions >=0.32 vs topic lines; off-course far-subject
+// asks 0.18-0.22. The 0.10 blob floor catches only extreme distance; 2b's
+// 0.25 topic floor is the separating signal.
 const TIER2_MIN_WORDS = 12;
 const TIER2_MAX_SIMILARITY = 0.10;
 
@@ -73,6 +80,11 @@ const TIER2_MAX_SIMILARITY = 0.10;
 // (vagueness is protected by the word-count gate, not this floor — short
 // instructions never reach tier 2 at all).
 const TIER2B_MIN_TOPIC_SIMILARITY = 0.25;
+
+// Content-targeting scope for the embedding tiers: only instructions that
+// aim at course CONTENT can "switch subjects". Tone/grading/formatting
+// instructions are about presentation and skip both tiers.
+const TARGETS_CONTENT_PATTERN = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i;
 
 function cosine(a, b) {
   let dot = 0;
@@ -91,17 +103,18 @@ function lowercase(text) {
 }
 
 /**
- * Reject an off-course user instruction before any LLM tokens are spent.
- * Throws an AppError with an actionable message when the instruction is
- * clearly about a different subject; returns silently otherwise.
+ * Classify an optimization instruction against the course being generated.
+ * Non-blocking: returns flags the caller records/uses; never throws for a
+ * classification, and an embedding outage degrades to tier-1 only.
  * @param {string} instruction - the user's optimization instruction
- * @param {{title?: string|null, description?: string|null, code?: string|null}} courseContext
- * @returns {Promise<void>} resolves when the instruction is acceptable
- * @throws {AppError} 400 — instruction is for a different subject
+ * @param {{title?: string|null, description?: string|null, code?: string|null, topicLines?: string[]}} courseContext
+ * @returns {Promise<{offCourse: boolean, tier: 1|2|2b|null, message: string}>}
+ *   offCourse false (tier null) when the instruction looks in-scope
  */
-async function rejectOffCourseInstruction(instruction, courseContext) {
+async function classifyInstruction(instruction, courseContext) {
   const text = String(instruction ?? "").trim();
-  if (text.length < 3) return;
+  const empty = { offCourse: false, tier: null, message: "" };
+  if (text.length < 3) return empty;
   const courseText = lowercase(
     `${courseContext?.title ?? ""} ${courseContext?.code ?? ""} ${courseContext?.description ?? ""}`,
   );
@@ -113,9 +126,9 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
   //
   // In-course vocabulary excuse: a term does not count when the course
   // context carries it. Exact phrase first; for MULTI-WORD terms also any
-  // DISTINCTIVE word (≥7 chars — the same bar as the reject rule), because
+  // DISTINCTIVE word (≥7 chars — the same bar as the flag rule), because
   // the course's subject word can appear inside a longer lexicon phrase
-  // (QA-measured false positives: "Stewart's Calculus" rejected on a real
+  // (QA-measured false positives: "Stewart's Calculus" flagged on a real
   // calculus course, "nursing textbook" on a real nursing course — the
   // subject word was in-course, the full phrase was not). Short words (e.g.
   // "care" in a CARE-week institution) never excuse: they are not
@@ -131,25 +144,19 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
       return !distinctive.some((word) => courseText.includes(word));
     });
     if (hits.some((term) => term.length >= 7) || hits.length >= 2) {
-      const { AppError } = require("../../../shared/utils/AppError");
-      throw new AppError(
-        `This instruction appears to be for a ${lexicon.subject} course, but the syllabus being generated is "${courseContext?.title ?? "the selected course"}". Remove the ${JSON.stringify(hits.slice(0, 3))} wording, or generate a syllabus for the correct course. Instructions must refine THIS course's syllabus (topic focus, references emphasis, tone) — they cannot switch subjects.`,
-        400,
-      );
+      return {
+        offCourse: true,
+        tier: 1,
+        message: `This instruction appears to be for a ${lexicon.subject} course, but the syllabus being generated is "${courseContext?.title ?? "the selected course"}" (words: ${JSON.stringify(hits.slice(0, 3))}). Generating for the course's own subject instead.`,
+      };
     }
   }
 
-  // Tier 2 — embedding distance, long instructions only. Scoped the same
-  // way as tier 2b: only instructions that aim at course CONTENT (topics,
-  // readings, references, weekly plan) can "switch subjects"; tone, grading,
-  // and formatting instructions are about presentation, not subject, and
-  // must not be punished for low similarity to the course text
-  // (rumble-measured: a legitimate grading instruction scores 0.09 vs the
-  // course blob — below the 0.10 floor — while being perfectly in-scope).
+  // Tier 2 — embedding distance vs course text, then 2b vs topic lines.
+  // Long, content-targeting instructions only (see scope note above).
   const wordCount = text.split(/\s+/).length;
-  if (wordCount < TIER2_MIN_WORDS) return;
-  const targetsContent = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i.test(text);
-  if (!targetsContent) return;
+  if (wordCount < TIER2_MIN_WORDS) return empty;
+  if (!TARGETS_CONTENT_PATTERN.test(text)) return empty;
   try {
     const [instructionVector, courseVector] = await Promise.all([
       embedOne(text),
@@ -157,43 +164,50 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
     ]);
     const similarity = cosine(instructionVector, courseVector);
     if (similarity < TIER2_MAX_SIMILARITY) {
-      const { AppError } = require("../../../shared/utils/AppError");
-      throw new AppError(
-        `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). It will not be applied. Instructions must refine THIS course's syllabus — topic focus, references emphasis, tone, or grading — not replace its subject.`,
-        400,
-      );
+      return {
+        offCourse: true,
+        tier: 2,
+        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Generating for the course's own subject instead.`,
+      };
     }
-    // Tier 2b — max similarity to the course's own topic lines. Topic lines
-    // separate CONTENT-targeting off-course asks better than the description:
-    // a far-subject instruction shares only generic academic vocabulary with
-    // the description but none of the course's actual topics. Scope: only
-    // instructions that aim at course CONTENT (topics, readings, references,
-    // weekly plan) — a tone/grading/formatting optimization is not about
-    // subject at all and must never be punished for not matching a topic
-    // (rumble-measured: a legitimate grading instruction scores 0.23 vs
-    // topic lines, only 0.05 above a philosophy subject-switch — the bands
-    // overlap unless the scope rule excludes non-content instructions).
+    // Tier 2b — max similarity to the course's own topic lines.
     const topicLines = (courseContext?.topicLines ?? []).filter(Boolean);
-    const targetsContent = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i.test(text);
-    if (topicLines.length > 0 && targetsContent) {
+    if (topicLines.length > 0) {
       const topicVectors = await Promise.all(topicLines.map((line) => embedOne(String(line).slice(0, 200))));
       const bestTopic = Math.max(...topicVectors.map((vector) => cosine(instructionVector, vector)));
       if (bestTopic < TIER2B_MIN_TOPIC_SIMILARITY) {
-        const { AppError } = require("../../../shared/utils/AppError");
-        throw new AppError(
-          `This instruction does not match any topic of "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). It will not be applied. Instructions must refine THIS course's syllabus — topic focus, references emphasis, tone, or grading — not switch subjects.`,
-          400,
-        );
+        return {
+          offCourse: true,
+          tier: "2b",
+          message: `This instruction does not match any topic of "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Generating for the course's own subject instead.`,
+        };
       }
     }
   } catch (err) {
-    // The guard must never BLOCK generation on its own infra failure —
-    // embeddings down means Tier 2 is skipped, Tier 1 still applies.
-    if (err?.statusCode === 400 || err?.status === 400 || err instanceof Error && /appears to be for a|does not appear (related|to match)/i.test(err.message)) throw err;
+    // Classification must never block generation on its own infra failure —
+    // embeddings down means tiers 2/2b are skipped, tier 1 still applies.
     console.warn("[ai/instruction-guard] embedding check skipped:", err?.message);
   }
+  return empty;
+}
+
+/**
+ * Back-compat blocking wrapper over the classifier. Kept for callers that
+ * need the old hard-reject semantics (none in production since the demote
+ * — left for tests and future opt-in paths).
+ * @param {string} instruction
+ * @param {object} courseContext
+ * @returns {Promise<void>}
+ * @throws {AppError} 400 when the classifier flags the instruction
+ */
+async function rejectOffCourseInstruction(instruction, courseContext) {
+  const flag = await classifyInstruction(instruction, courseContext);
+  if (!flag.offCourse) return;
+  const { AppError } = require("../../../shared/utils/AppError");
+  throw new AppError(flag.message, 400);
 }
 
 module.exports = {
+  classifyInstruction,
   rejectOffCourseInstruction,
 };

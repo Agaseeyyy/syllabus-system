@@ -53,6 +53,7 @@ export type GenerationProgress = {
 export type GenerationEvent = {
   at: string; // ISO timestamp
   type:
+    | "guard_flagged"
     | "guard_rejected"
     | "chunk_done"
     | "grounding_gap"
