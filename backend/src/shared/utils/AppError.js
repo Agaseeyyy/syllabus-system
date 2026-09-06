@@ -3,7 +3,7 @@ class AppError extends Error {
     super(message);
     this.status = status;
 
-    // Captures the stack trace so you know exactly where the error happened
+    // Capture the stack trace to locate the error origin.
     Error.captureStackTrace(this, this.constructor);
   }
 }

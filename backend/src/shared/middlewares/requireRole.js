@@ -6,7 +6,7 @@ module.exports = (...allowedRoles) => {
       return res.status(403).json({ error: "Forbidden: insufficient role" });
     }
 
-    // Admins are superusers and have full access to all endpoints
+    // Administrators have full access to all endpoints.
     if (req.user.role === ROLES.ADMIN || req.user.role === "ADMIN") {
       return next();
     }

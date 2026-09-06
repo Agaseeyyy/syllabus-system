@@ -1,7 +1,7 @@
 const dns = require("node:dns").promises;
 const { AppError } = require("../utils/AppError");
 
-// Minimal private-IP blocklist — covers RFC1918, loopback, link-local, metadata.
+// Minimal private IP blocklist. Covers RFC1918, loopback, link-local, and metadata addresses.
 function isPrivateIp(ip) {
   if (!ip) return false;
   // IPv4
@@ -16,9 +16,9 @@ function isPrivateIp(ip) {
 }
 
 /**
- * Guard external fetches against SSRF to private networks.
- * Allows only http/https, blocks localhost and private IPs after DNS lookup.
- * Usage: replace `fetch(url)` with `safeFetch(url)` in book-sync / LLM URL paths.
+ * Protect external fetch requests from SSRF to private networks.
+ * Allow only HTTP and HTTPS protocols.
+ * Block localhost and private IP addresses after DNS lookup.
  */
 async function safeFetch(url, init) {
   let parsed;
@@ -42,7 +42,7 @@ async function safeFetch(url, init) {
     }
   } catch (e) {
     if (e instanceof AppError) throw e;
-    // DNS failure -> still block to be safe if it looks like internal, otherwise allow (external NXDOMAIN will fail naturally)
+    // On DNS failure, block internal-looking addresses. External NXDOMAIN failures fail later.
   }
   return fetch(url, init);
 }

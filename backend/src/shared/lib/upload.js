@@ -3,7 +3,7 @@ const multer = require('multer');
 const path = require('node:path');
 const { DOCX_MIME_TYPE } = require('../constants/http');
 
-// Configure storage for uploaded files
+// Configure storage for uploaded files.
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const uploadPath = path.resolve(process.cwd(), 'uploads/templates');
@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
-    // sanitize user-supplied stem to prevent disposition/XSS injection
+    // Sanitize file name to prevent header and path injection.
     const rawName = path.basename(file.originalname, ext);
     const name = rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60) || "file";
 
@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
   },
 });
 
-// File filter to accept only .docx files
+// Reject files that do not have the .docx extension.
 const fileFilter = (req, file, cb) => {
   const allowedMimeType = DOCX_MIME_TYPE;
   const allowedExtension = '.docx';
@@ -33,14 +33,13 @@ const fileFilter = (req, file, cb) => {
   const fileExtension = path.extname(file.originalname).toLowerCase();
 
   if (file.mimetype === allowedMimeType && fileExtension === allowedExtension) {
-    cb(null, true); // Accept
+    cb(null, true);
   } else {
-    // Reject with a clear error message
-    cb(new Error('Invalid file type. Only .docx files are allowed!'), false);
+    cb(new Error('Invalid file type. Only .docx files are allowed.'), false);
   }
 };
 
-// Initialize multer with the defined storage, file filter, and limits
+// Initialize multer with storage, file filter, and size limits.
 const templateUpload = multer({
   storage: storage,
   fileFilter,

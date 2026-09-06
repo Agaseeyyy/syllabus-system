@@ -1,19 +1,19 @@
 const { prisma } = require("./db");
 
 /**
- * Fire-and-forget audit log writer.
- * Never throws — callers must not fail the request if audit fails.
+ * Write an audit log entry asynchronously.
+ * This function does not throw errors. Caller requests must not fail if audit logging fails.
  * @param {import("express").Request} req
  * @param {string} action e.g. "UPDATE_AI_CONFIG"
  * @param {string} entityType e.g. "ai-config"
  * @param {string} entityId
- * @param {object} [metadata] — will be JSON-stringified safely, secrets must not be passed
+ * @param {object} [metadata] Safe JSON payload. Do not include secret values.
  */
 async function audit(req, action, entityType, entityId, metadata) {
   try {
     let safeMeta = null;
     if (metadata) {
-      // prevent circular / buffer pollution; strip secrets by caller contract
+      // Prevent circular references and buffer pollution. Callers must omit secret values.
       safeMeta = JSON.parse(JSON.stringify(metadata));
     }
     await prisma.auditLog.create({
