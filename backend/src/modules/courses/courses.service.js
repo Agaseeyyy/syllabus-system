@@ -79,18 +79,18 @@ async function findCoursesAsLookup({ instructorId }) {
 function normalizeCurriculumEntries(entries) {
   if (!entries) return [];
   if (!Array.isArray(entries)) {
-    throw new AppError("curriculumEntries must be an array", 400);
+    throw new AppError("curriculumEntries must be an array.", 400);
   }
   return entries.map((entry, index) => {
     if (!entry.curriculumId) {
       throw new AppError(
-        `curriculumEntries[${index}].curriculumId is required`,
+        `curriculumEntries[${index}].curriculumId is required.`,
         400,
       );
     }
     if (!entry.semester) {
       throw new AppError(
-        `curriculumEntries[${index}].semester is required`,
+        `curriculumEntries[${index}].semester is required.`,
         400,
       );
     }
@@ -101,7 +101,7 @@ function normalizeCurriculumEntries(entries) {
         : [];
     if (yearLevel.length === 0) {
       throw new AppError(
-        `curriculumEntries[${index}].yearLevel must include at least one value`,
+        `curriculumEntries[${index}].yearLevel must include at least one value.`,
         400,
       );
     }
@@ -130,7 +130,7 @@ async function createCourse(payload) {
   } = payload;
 
   if (!courseCode || !title || units === undefined) {
-    throw new AppError("courseCode, title and units are required", 400);
+    throw new AppError("courseCode, title, and units are required.", 400);
   }
 
   const trimmedCode = courseCode.trim();
@@ -146,7 +146,7 @@ async function createCourse(payload) {
 
   if (duplicate) {
     throw new AppError(
-      `A course with code "${trimmedCode}" and title "${trimmedTitle}" already exists`,
+      `A course with code "${trimmedCode}" and title "${trimmedTitle}" already exists.`,
       409,
     );
   }
@@ -221,7 +221,7 @@ async function updateCourse({ courseId, data }) {
 
     if (duplicate) {
       throw new AppError(
-        `A course with code "${checkCode}" and title "${checkTitle}" already exists`,
+        `A course with code "${checkCode}" and title "${checkTitle}" already exists.`,
         409,
       );
     }
@@ -237,7 +237,7 @@ async function updateCourse({ courseId, data }) {
 
   if (Array.isArray(classes)) {
     if (classes.length === 0) {
-      throw new AppError("At least one class component is required", 400);
+      throw new AppError("At least one class component is required.", 400);
     }
     updatedPayload.classes = {
       deleteMany: {},
@@ -279,7 +279,7 @@ async function updateCourse({ courseId, data }) {
 async function deleteCourse({ courseId }) {
   const existing = await prisma.courses.findUnique({ where: { id: courseId } });
   if (!existing) {
-    throw new AppError("Course not found", 404);
+    throw new AppError("Course not found.", 404);
   }
   return prisma.courses.delete({ where: { id: courseId } });
 }
@@ -293,10 +293,10 @@ function getCurrentAcademicYear() {
 
 async function assignInstructors({ courseId, curriculumId, instructorIds }) {
   if (!curriculumId) {
-    throw new AppError("curriculumId is required", 400);
+    throw new AppError("curriculumId is required.", 400);
   }
   if (!Array.isArray(instructorIds)) {
-    throw new AppError("instructorIds must be an array", 400);
+    throw new AppError("instructorIds must be an array.", 400);
   }
 
   const join = await prisma.curriculumCourse.findUnique({
@@ -307,7 +307,7 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
 
   if (!join) {
     throw new AppError(
-      "This course is not part of the specified curriculum",
+      "This course is not part of the specified curriculum.",
       404,
     );
   }

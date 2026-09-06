@@ -39,7 +39,7 @@ Multi-source book synchronization, MARC metadata enrichment, and RAG vector chun
 
 ## 3. Manual CLI Runner (`scripts/run-book-sync.js`)
 
-Manually trigger book syncing, targeting, or standalone enrichment without waiting for the nightly cron.
+Trigger book synchronization, targeting, or standalone enrichment manually without waiting for the nightly cron.
 
 ### Basic Usage:
 ```bash
@@ -116,7 +116,7 @@ node scripts/run-book-sync.js --rechunk
 
 ## 5. Automated Nightly Cron Job
 
-The background job is scheduled in [`book-sync.job.js`](./book-sync.job.js):
+The file [`book-sync.job.js`](./book-sync.job.js) schedules the background job:
 - **Schedule**: `0 3 * * *` (3:00 AM Asia/Manila every night).
 - **Execution**:
   1. Purges stale books exceeding `MAX_BOOK_AGE_YEARS`.

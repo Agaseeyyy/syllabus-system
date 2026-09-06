@@ -6,10 +6,10 @@ function normalizeCurriculumCourses(courses) {
 
   return courses.map((entry, index) => {
     if (!entry.courseId) {
-      throw new AppError(`courses[${index}].courseId is required`, 400);
+      throw new AppError(`courses[${index}].courseId is required.`, 400);
     }
     if (!entry.semester) {
-      throw new AppError(`courses[${index}].semester is required`, 400);
+      throw new AppError(`courses[${index}].semester is required.`, 400);
     }
 
     const yearLevel = Array.isArray(entry.yearLevel)
@@ -20,7 +20,7 @@ function normalizeCurriculumCourses(courses) {
 
     if (yearLevel.length === 0) {
       throw new AppError(
-        `courses[${index}].yearLevel must include at least one value`,
+        `courses[${index}].yearLevel must include at least one value.`,
         400,
       );
     }
@@ -37,10 +37,10 @@ function normalizeCurriculumCourses(courses) {
 
 async function createCurriculum({ name, programId, courses }) {
   if (!name || typeof name !== "string" || !name.trim()) {
-    throw new AppError("Curriculum name is required", 400);
+    throw new AppError("Curriculum name is required.", 400);
   }
   if (!programId) {
-    throw new AppError("programId is required", 400);
+    throw new AppError("programId is required.", 400);
   }
 
   const normalizedCourses = normalizeCurriculumCourses(courses);
@@ -106,7 +106,7 @@ async function getCurriculumById(id) {
   });
 
   if (!existing) {
-    throw new AppError(`Curriculum not found: ${id}`, 404);
+    throw new AppError(`Curriculum not found: ${id}.`, 404);
   }
 
   return existing;
@@ -114,15 +114,15 @@ async function getCurriculumById(id) {
 
 async function updateCurriculum(id, { name, programId, courses }) {
   if (!name || typeof name !== "string" || !name.trim()) {
-    throw new AppError("Curriculum name is required", 400);
+    throw new AppError("Curriculum name is required.", 400);
   }
   if (!programId) {
-    throw new AppError("programId is required", 400);
+    throw new AppError("programId is required.", 400);
   }
 
   const existing = await prisma.curriculum.findUnique({ where: { id } });
   if (!existing) {
-    throw new AppError(`Curriculum not found: ${id}`, 404);
+    throw new AppError(`Curriculum not found: ${id}.`, 404);
   }
 
   const normalizedCourses = normalizeCurriculumCourses(courses);
@@ -164,7 +164,7 @@ async function deleteCurriculum(id) {
 
   const existing = await prisma.curriculum.findUnique({ where: { id } });
   if (!existing) {
-    throw new AppError(`Curriculum not found: ${id}`, 404);
+    throw new AppError(`Curriculum not found: ${id}.`, 404);
   }
 
   return prisma.curriculum.delete({ where: { id } });
