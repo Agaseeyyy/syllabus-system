@@ -45,11 +45,11 @@ export function useDraftSyllabusDraftActions({
       const contents = normalizeContentsForTemplate(data.contents);
       const result = await updateSyllabus(syllabi.id, contents);
       if (!result.ok) {
-        toast.error(result.error ?? "Unable to save syllabus");
+        toast.error(result.error ?? "Could not save syllabus. Try again.");
         return;
       }
       form.reset({ contents });
-      toast.success("Syllabus saved successfully");
+      toast.success("Saved the syllabus.");
     },
     [form, normalizeContentsForTemplate, syllabi.id, readOnly],
   );
@@ -74,7 +74,7 @@ export function useDraftSyllabusDraftActions({
       setPreviewUrl(URL.createObjectURL(blob));
     } catch (error) {
       setPreviewUrl(null);
-      setPreviewError(error instanceof Error ? error.message : "Unable to generate PDF preview");
+      setPreviewError(error instanceof Error ? error.message : "Could not generate PDF preview. Try again.");
     } finally {
       setIsPreviewing(false);
     }
@@ -91,7 +91,7 @@ export function useDraftSyllabusDraftActions({
           format,
         });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to download syllabus");
+        toast.error(error instanceof Error ? error.message : "Could not export syllabus. Try again.");
       } finally {
         setDownloadingFormat(null);
       }

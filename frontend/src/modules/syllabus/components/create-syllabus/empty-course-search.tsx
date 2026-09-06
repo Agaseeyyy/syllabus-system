@@ -24,9 +24,9 @@ export function EmptyCourseSearch() {
           <EmptyMedia variant="icon">
             <Search className="size-4" />
           </EmptyMedia>
-          <EmptyTitle>No courses match your search</EmptyTitle>
+          <EmptyTitle>No matching courses found</EmptyTitle>
           <EmptyDescription>
-            Try a different course code or course title.
+            No courses match the search query. Change the search term to find a course.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

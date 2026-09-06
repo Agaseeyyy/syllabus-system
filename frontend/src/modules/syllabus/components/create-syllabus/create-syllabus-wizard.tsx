@@ -87,8 +87,8 @@ export function CreateSyllabusWizard({
 
   useActionFeedback({
     state: state,
-    successMessage: "Successfully created syllabus",
-    errorMessage: "Failed to create syllabus",
+    successMessage: "Created syllabus draft.",
+    errorMessage: "Could not create syllabus draft. Try again.",
     onSuccess: () => {
       router.push(`/instructors/syllabi-list/${state?.syllabusId}`);
     },
@@ -170,7 +170,7 @@ export function CreateSyllabusWizard({
         <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 py-6">
           <div className="flex items-center justify-between gap-4 mb-4">
           <div className="text-sm text-muted-foreground">
-            Want to start from an approved syllabus? Use the revision flow to pre-fill and generate with the Revise prompt.
+            To start from an approved syllabus, select Revise from Repository to pre-fill content.
           </div>
           <div className="flex gap-2">
             <ImportSyllabusDialog
@@ -246,10 +246,10 @@ export function CreateSyllabusWizard({
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={6}>
                   {!selectedCourseId && !template
-                    ? "Select a course and template to continue"
+                    ? "Select a course and a template to continue."
                     : !selectedCourseId
-                      ? "Select a course to continue"
-                      : "Select a template to continue"}
+                      ? "Select a course to continue."
+                      : "Select a template to continue."}
                 </TooltipContent>
               </Tooltip>
             ) : (

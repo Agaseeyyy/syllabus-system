@@ -443,7 +443,7 @@ export function DraftSyllabusLayout({
               <div className="flex items-center gap-2 truncate">
                 <span className="font-semibold">Import Notes:</span>
                 <span className="truncate">
-                  {unmappedItems.length} section(s) from {importMeta?.filename || "your imported file"} were not mapped to this template.
+                  The system did not map {unmappedItems.length} sections from {importMeta?.filename || "the imported file"} to this template.
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">

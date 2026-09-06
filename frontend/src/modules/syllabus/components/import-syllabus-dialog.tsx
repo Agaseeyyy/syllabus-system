@@ -102,7 +102,7 @@ export function ImportSyllabusDialog({
   const handleCommitWithNewCourse = async () => {
     if (!courseSetupData) return;
     if (!newCourseCode.trim() || !newCourseTitle.trim() || !newCurriculumId) {
-      setError("Please fill in course code, title, and select a curriculum.");
+      setError("Enter the course code and title, and select a curriculum.");
       return;
     }
     setIsSubmittingNewCourse(true);
@@ -136,7 +136,7 @@ export function ImportSyllabusDialog({
       const data = await res.json().catch(() => ({}));
       const row = (data?.resources ?? data) as Record<string, unknown>;
       const newId = (row?.id as string) || "";
-      toast.success("Course created and syllabus imported successfully!");
+      toast.success("Created course and imported syllabus draft.");
       setOpen(false);
       setCourseSetupData(null);
       setFile(null);
@@ -166,7 +166,7 @@ export function ImportSyllabusDialog({
       setTemplatesLoading(true);
       fetch("/api/v1/templates", { cache: "no-store" })
         .then((r) => {
-          if (!r.ok) throw new Error(`Failed to load templates (${r.status})`);
+          if (!r.ok) throw new Error(`Could not load templates (${r.status}).`);
           return r.json();
         })
         .then((d) => {
@@ -179,7 +179,7 @@ export function ImportSyllabusDialog({
           }
         })
         .catch(() => {
-          toast.error("Failed to load templates");
+          toast.error("Could not load templates. Try again.");
         })
         .finally(() => setTemplatesLoading(false));
     } else if (!initialTemplateId && !templateId && templates.length) {
@@ -196,13 +196,13 @@ export function ImportSyllabusDialog({
     }
     const ext = f.name.toLowerCase().split(".").pop();
     if (!["pdf", "docx"].includes(ext || "")) {
-      const msg = "Only .pdf and .docx allowed";
+      const msg = "Upload only .pdf and .docx files.";
       setError(msg);
       toast.error(msg);
       return;
     }
     if (f.size > 15 * 1024 * 1024) {
-      const msg = "File too large (max 15MB)";
+      const msg = "File exceeds the 15 MB limit.";
       setError(msg);
       toast.error(msg);
       return;
@@ -213,13 +213,13 @@ export function ImportSyllabusDialog({
 
   const handleImport = () => {
     if (!file) {
-      toast.error("File is required");
-      setError("File is required");
+      toast.error("Select a file to import.");
+      setError("Select a file to import.");
       return;
     }
     if (!templateId) {
-      toast.error("Select a template");
-      setError("Select a template");
+      toast.error("Select a template first.");
+      setError("Select a template first.");
       return;
     }
     const cid = courseId || initialCourseId || "";
@@ -235,7 +235,7 @@ export function ImportSyllabusDialog({
 
         const result = await importSyllabusAction(fd);
         if (!result.success) {
-          throw new Error(result.error || "Import failed");
+          throw new Error(result.error || "Could not import syllabus. Try again.");
         }
 
         const data = result.data as Record<string, unknown>;
@@ -264,8 +264,8 @@ export function ImportSyllabusDialog({
             }
           } catch (_) {}
 
-          toast.info("Course not in database yet", {
-            description: "Please confirm curriculum placement and course details to create it.",
+          toast.info("Course not found in database", {
+            description: "Verify curriculum placement and course details to create the course.",
           });
           return;
         }
@@ -276,12 +276,12 @@ export function ImportSyllabusDialog({
           const errMsg =
             (data?.message as string) ||
             (data?.error as string) ||
-            "Failed to create draft: no syllabus ID was returned from server.";
+            "Could not create draft: no syllabus ID returned by server.";
           throw new Error(errMsg);
         }
 
-        toast.success("Syllabus draft created!", {
-          description: "Mapped contents directly into your draft syllabus.",
+        toast.success("Created syllabus draft.", {
+          description: "Mapped contents into the draft syllabus.",
         });
 
         setOpen(false);
@@ -334,42 +334,42 @@ export function ImportSyllabusDialog({
             Import Syllabus from File
           </DialogTitle>
           <DialogDescription>
-            Upload a PDF or DOCX to map its contents onto a template.
+            Upload a PDF or DOCX file to map contents to a template.
           </DialogDescription>
         </DialogHeader>
 
         {isPending ? (
           <div className="py-3 space-y-4">
             <ProcessingStepProgress
-              title="Importing & Analyzing Syllabus"
-              subtitle="SAM is extracting document content and mapping onto the selected template"
+              title="Importing and Analyzing Syllabus"
+              subtitle="SAM extracts document content and maps it to the selected template."
               steps={[
                 {
                   label: "Uploading document",
-                  description: "Securely transferring file to server",
+                  description: "Transferring file to server",
                 },
                 {
-                  label: "Extracting sections & tables",
-                  description: "Parsing paragraphs and table matrices with Document Builder",
+                  label: "Extracting sections and tables",
+                  description: "Parsing paragraphs and table data",
                 },
                 {
-                  label: "AI semantic mapping",
-                  description: "Matching syllabus content onto template variables and loops",
+                  label: "Mapping content to template",
+                  description: "Matching syllabus content to template variables and loops",
                 },
                 {
-                  label: "Synchronizing course metadata",
-                  description: "Applying latest academic year, semester, and course records",
+                  label: "Synchronizing course details",
+                  description: "Applying academic year, semester, and course data",
                 },
                 {
-                  label: "Finalizing draft syllabus",
-                  description: "Preparing your syllabus editor workspace",
+                  label: "Creating draft syllabus",
+                  description: "Preparing syllabus editor workspace",
                 },
               ]}
               stepIntervals={[2500, 4500, 7500, 9000]}
               className="border-primary/20 bg-primary/5 shadow-xs"
             />
             <p className="text-center text-xs text-muted-foreground">
-              Please keep this dialog open. You will be automatically redirected to the syllabus editor once ready.
+              Keep this dialog open. The system will open the syllabus editor when ready.
             </p>
           </div>
         ) : courseSetupData ? (
@@ -379,7 +379,7 @@ export function ImportSyllabusDialog({
               <div className="flex-1 space-y-1">
                 <p className="font-semibold">Course not found in database</p>
                 <p className="text-muted-foreground">
-                  The uploaded syllabus contains course information that doesn&apos;t match existing records. Please verify details and assign its curriculum to create the course.
+                  The uploaded syllabus contains course details that do not match existing records. Verify the details and select a curriculum to create the course.
                 </p>
               </div>
             </div>
@@ -495,12 +495,12 @@ export function ImportSyllabusDialog({
                 {isSubmittingNewCourse ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Creating & Importing...
+                    Creating and importing…
                   </>
                 ) : (
                   <>
                     <FileUp className="size-3.5" />
-                    Create Course & Import Syllabus
+                    Create Course and Import Syllabus
                   </>
                 )}
               </Button>
@@ -512,14 +512,14 @@ export function ImportSyllabusDialog({
               <Label>Template</Label>
               <Select value={templateId} onValueChange={setTemplateId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder={templatesLoading ? "Loading templates..." : "Select template"} />
+                  <SelectValue placeholder={templatesLoading ? "Loading templates…" : "Select template"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     {templatesLoading ? (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates...</div>
+                      <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates…</div>
                     ) : templates.length === 0 ? (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">No templates available</div>
+                      <div className="px-2 py-2 text-sm text-muted-foreground">No templates available.</div>
                     ) : (
                       templates.map((t) => (
                         <SelectItem key={t.id} value={t.id}>
@@ -558,7 +558,7 @@ export function ImportSyllabusDialog({
                 multiple={false}
                 label="Syllabus file"
                 heading="Drop syllabus file here"
-                subheading="PDF or DOCX, max 15MB"
+                subheading="PDF or DOCX (max 15 MB)"
                 browseLabel="Browse Files"
                 value={file ? [file] : []}
                 onValueChange={(files) => handleFile(files[0] || null)}
@@ -573,7 +573,7 @@ export function ImportSyllabusDialog({
               </div>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              PDF or DOCX up to 15MB. Content will be mapped via AI onto template structure.
+              PDF or DOCX up to 15 MB. The AI maps content to the template structure.
             </p>
             {!file || !templateId ? (
               <Tooltip>
@@ -584,16 +584,16 @@ export function ImportSyllabusDialog({
                       className="w-full gap-2 opacity-60"
                     >
                       <FileUp className="h-4 w-4" />
-                      <span>Import & Open Draft</span>
+                      <span>Import and Open Draft</span>
                     </Button>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={6}>
                   {!file && !templateId
-                    ? "Upload a syllabus file and select a template to continue"
+                    ? "Upload a syllabus file and select a template to continue."
                     : !file
-                      ? "Upload a syllabus file to continue"
-                      : "Select a target template to continue"}
+                      ? "Upload a syllabus file to continue."
+                      : "Select a template to continue."}
                 </TooltipContent>
               </Tooltip>
             ) : (
@@ -602,7 +602,7 @@ export function ImportSyllabusDialog({
                 className="w-full gap-2 cursor-pointer"
               >
                 <FileUp className="h-4 w-4" />
-                <span>Import & Open Draft</span>
+                <span>Import and Open Draft</span>
               </Button>
             )}
           </div>

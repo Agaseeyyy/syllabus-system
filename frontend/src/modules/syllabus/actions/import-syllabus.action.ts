@@ -10,7 +10,7 @@ export async function importSyllabusAction(formData: FormData) {
   if (!(file instanceof File) || file.size === 0) {
     return {
       success: false,
-      error: "File is required",
+      error: "Select a file to import.",
     };
   }
 
@@ -36,7 +36,7 @@ export async function importSyllabusAction(formData: FormData) {
       } catch {}
       return {
         success: false,
-        error: msg || "Import failed",
+        error: msg || "Could not import syllabus. Try again.",
       };
     }
 
@@ -44,7 +44,7 @@ export async function importSyllabusAction(formData: FormData) {
     if (data && (data.ok === false || data.success === false)) {
       return {
         success: false,
-        error: data.message || data.error || "Import failed",
+        error: data.message || data.error || "Could not import syllabus. Try again.",
       };
     }
     return {
@@ -55,7 +55,7 @@ export async function importSyllabusAction(formData: FormData) {
     const message = err instanceof Error ? err.message : String(err);
     return {
       success: false,
-      error: message || "Network error occurred during import",
+      error: message || "Network error during import. Check your connection and try again.",
     };
   }
 }

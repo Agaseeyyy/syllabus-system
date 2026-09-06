@@ -131,7 +131,7 @@ export function SyllabiDataTable({
 
   useActionFeedback({
     state: archiveState,
-    successMessage: "Syllabus added to repository.",
+    successMessage: "Added syllabus to repository.",
     onSuccess: () => router.refresh(),
     onSettled: () => setArchiveDialogOpen(false),
   });
@@ -202,24 +202,24 @@ export function SyllabiDataTable({
         onOpenChange={setDeleteDialogOpen}
         title={
           idsToDelete.length > 1
-            ? "Delete Multiple Syllabi?"
-            : "Delete Syllabus?"
+            ? `Delete ${idsToDelete.length} syllabi?`
+            : "Delete syllabus?"
         }
-        description={`Are you sure you want to delete ${
+        description={
           idsToDelete.length > 1
-            ? `these ${idsToDelete.length} syllabi`
-            : "this syllabus"
-        }? This action cannot be undone.`}
+            ? `Delete ${idsToDelete.length} syllabi? This action cannot be undone.`
+            : "Delete this syllabus? This action cannot be undone."
+        }
         formAction={handleDeleteAction}
       />
 
       <ConfirmDeleteDialog
         open={archiveDialogOpen}
         onOpenChange={setArchiveDialogOpen}
-        title="Add to Syllabus Repository"
-        description="This will archive the selected syllabus into the repository. Are you sure you want to proceed?"
-        confirmText="Archive"
-        pendingText="Archiving..."
+        title="Add to repository?"
+        description="Archive the selected syllabus into the repository. The syllabus will be available for reference and revision."
+        confirmText="Add to Repository"
+        pendingText="Adding…"
         formAction={archiveAction}
         icon={<ArchiveIcon className="size-5" />}
         variant="default"

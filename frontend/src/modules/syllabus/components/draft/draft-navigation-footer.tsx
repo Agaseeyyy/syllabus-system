@@ -66,7 +66,7 @@ export function DraftNavigationFooter({
           <Button type="button" variant="outline" onClick={onSave} disabled={isSaving || readOnly}>
             <SaveIcon data-icon="inline-start" />
             {isSaving
-              ? "Saving..."
+              ? "Saving…"
               : hasChanges
                 ? "Save Changes"
                 : "Save Draft"}
@@ -94,8 +94,8 @@ export function DraftNavigationFooter({
               </TooltipTrigger>
               <TooltipContent sideOffset={8}>
                 {overallProgress === 100
-                  ? "Submit syllabus to Program Chair for review"
-                  : `Complete all sections before submitting (${overallProgress}% completed)`}
+                  ? "Submit syllabus to the program chair for review."
+                  : `Complete all sections before submission (${overallProgress}% completed).`}
               </TooltipContent>
             </Tooltip>
           ) : null}

@@ -42,7 +42,7 @@ export function CreateSyllabusSubmitForm({
             </span>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={6}>
-            Select at least one program outcome to create draft
+            Select at least one program outcome to create the draft.
           </TooltipContent>
         </Tooltip>
       ) : (

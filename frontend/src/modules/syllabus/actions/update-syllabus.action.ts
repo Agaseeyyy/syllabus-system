@@ -34,7 +34,7 @@ ok: boolean; error?: string }> {
     console.error(error);
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Unable to save syllabus",
+      error: error instanceof Error ? error.message : "Could not save syllabus. Try again.",
     };
   }
 }
@@ -70,7 +70,7 @@ export async function updateSyllabusField(
     console.error(error);
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Unable to save field",
+      error: error instanceof Error ? error.message : "Could not save field. Try again.",
     };
   }
 }

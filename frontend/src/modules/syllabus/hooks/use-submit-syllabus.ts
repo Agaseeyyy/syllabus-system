@@ -22,7 +22,7 @@ export function useSubmitSyllabus(
       const contents = normalizeContents(form.getValues().contents);
       const saveResult = await updateSyllabus(syllabusId, contents);
       if (!saveResult.ok) {
-        toast.error(saveResult.error ?? "Failed to save before submitting");
+        toast.error(saveResult.error ?? "Could not save syllabus before submission. Try again.");
         return;
       }
       form.reset(form.getValues());
@@ -31,10 +31,10 @@ export function useSubmitSyllabus(
     const result = await submitSyllabus(syllabusId);
     setIsSubmitting(false);
     if (result.ok) {
-      toast.success("Syllabus submitted for review");
+      toast.success("Submitted syllabus for review.");
       router.refresh();
     } else {
-      toast.error(result.error ?? "Failed to submit syllabus");
+      toast.error(result.error ?? "Could not submit syllabus. Try again.");
     }
   }
 

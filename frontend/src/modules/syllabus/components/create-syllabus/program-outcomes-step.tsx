@@ -40,7 +40,7 @@ export function ProgramOutcomesStep({
     <WizardStepCard
       icon={<Target className="size-5" />}
       title="Select Program Outcomes"
-      description="Choose the program outcomes for this syllabus."
+      description="Select the program outcomes for this syllabus."
       className="flex h-full min-h-0 flex-col border-border"
       contentClassName="flex min-h-0 flex-1 flex-col gap-0 p-0"
     >
@@ -51,11 +51,11 @@ export function ProgramOutcomesStep({
           </div>
           <div className="max-w-sm">
             <p className="text-sm font-semibold text-foreground">
-              No program outcomes defined
+              No program outcomes found
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              This template doesn&apos;t include program outcomes yet. Choose a
-              different template, or contact your program chair to add them.
+              This template has no program outcomes. Select a different
+              template, or contact your program chair.
             </p>
           </div>
         </div>
@@ -67,7 +67,7 @@ export function ProgramOutcomesStep({
               {selectedOutcomeIds.length === 1 ? "" : "s"} selected
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Select at least one to continue.
+              Select at least one outcome to continue.
             </p>
           </div>
           <ScrollArea className="min-h-0 flex-1">

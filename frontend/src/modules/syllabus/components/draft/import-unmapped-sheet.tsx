@@ -34,7 +34,7 @@ export function ImportUnmappedSheet({
   const handleCopy = (text: string, index: number) => {
     navigator.clipboard.writeText(text);
     setCopiedIndex(index);
-    toast.success("Copied to clipboard");
+    toast.success("Copied to clipboard.");
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
@@ -55,7 +55,7 @@ export function ImportUnmappedSheet({
             {filename ? (
               <>From <span className="font-medium text-foreground">{filename}</span>. </>
             ) : null}
-            These sections from your imported file did not fit into the template structure. Copy and paste them into your syllabus as needed.
+            These sections did not match the template structure. Copy and paste them into the syllabus as needed.
           </SheetDescription>
         </SheetHeader>
 

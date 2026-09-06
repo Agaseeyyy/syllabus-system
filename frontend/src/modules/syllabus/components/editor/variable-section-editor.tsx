@@ -70,7 +70,7 @@ export function VariableSectionEditor({
                       if (reformatted !== field.value) {
                         field.onChange(reformatted);
                         toast.success(
-                          `Reformatted references to ${CITATION_STYLE_LABELS[styleKey].label}`,
+                          `Reformatted references to ${CITATION_STYLE_LABELS[styleKey].label}.`,
                         );
                       }
                     }

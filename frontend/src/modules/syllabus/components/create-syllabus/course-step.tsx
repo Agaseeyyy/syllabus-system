@@ -57,7 +57,7 @@ export function CourseStep({
     <WizardStepCard
       icon={<ClipboardList className="size-5" />}
       title="Select Course"
-      description="Choose the syllabus template, then select the course you are creating a syllabus for."
+      description="Select the syllabus template. Then select the course for this syllabus."
       className="flex h-full min-h-0 flex-col border-border"
       contentClassName="flex min-h-0 flex-1 flex-col gap-4"
     >
@@ -89,7 +89,7 @@ export function CourseStep({
           <InputGroupInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by course code or title..."
+            placeholder="Search course code or title…"
           />
         </InputGroup>
       </motion.div>
@@ -99,7 +99,7 @@ export function CourseStep({
           {selectableCourses.length === 1 ? (
             <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-foreground">
               <span className="font-medium">1 course</span> available for this
-              academic period. Select it below to continue.
+              academic period. Select the course below to continue.
             </p>
           ) : null}
           <AnimatePresence mode="wait">
@@ -113,10 +113,10 @@ export function CourseStep({
 
           <Alert className="border-primary/25 bg-primary/8">
             <CircleAlert className="size-4 text-primary" />
-            <AlertTitle>Tip</AlertTitle>
+            <AlertTitle>Note</AlertTitle>
             <AlertDescription>
-              Don&apos;t see your course? Check that you selected the correct
-              template, or contact the Dean&apos;s office.
+              If your course is not listed, verify the selected template or
+              contact the office of the Dean.
             </AlertDescription>
           </Alert>
         </div>
