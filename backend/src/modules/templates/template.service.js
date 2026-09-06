@@ -250,7 +250,7 @@ async function previewSampleTemplate(
 }
 
 // Placeholder variant: renders the compiled structure with
-// "[INSERT YOUR <LABEL> HERE]" markers instead of real or sample values.
+// "[<LABEL>]" markers instead of real or sample values.
 async function previewPlaceholderTemplate(id, { structure: clientStructure } = {}) {
   const template = await findTemplateById(id);
   const structure = hasTemplateStructure(clientStructure)

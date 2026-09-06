@@ -123,6 +123,20 @@ function sampleTextForField(name, label, index = 0) {
   ) {
     return `2025-06-${String((index % 28) + 1).padStart(2, "0")}`;
   }
+  // Grading-system tables: without these the fallback copies the field label
+  // ("Criteria" / "Percentage") into every row, which renders as a table of
+  // meaningless repeated headers.
+  if (/criteri/i.test(key)) {
+    const criteria = [
+      "Class Standing (Quizzes, Assignments, Participation)",
+      "Examination (Midterm and Finals)",
+      "Project / Output",
+    ];
+    return criteria[index % criteria.length];
+  }
+  if (/percent/i.test(key)) {
+    return "30%";
+  }
 
   const cleanLabel = String(label ?? readableName(name))
     .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "")

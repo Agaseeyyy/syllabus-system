@@ -1,6 +1,11 @@
 // Generic placeholder contents for template previews. Every user-facing
-// value becomes "[INSERT YOUR <LABEL> HERE]" so faculty can see exactly
-// which parts of the document they are expected to author.
+// value becomes "[<LABEL>]" so faculty can see exactly which parts of the
+// document they are expected to author. The marker is deliberately short:
+// long "INSERT YOUR ... HERE" boilerplate wraps to 2-3 lines in narrow
+// table columns, inflating row heights 2-3x versus real content — the
+// preview then page-breaks nothing like the filled document it stands in
+// for (measured: the squished PERCENTA-GE cells and split rows came from
+// marker length, not layout).
 //
 // Identity is derived purely from the compiled structure (labels/name),
 // never from section names, so any future template works unchanged.
@@ -17,7 +22,7 @@ function placeholderLabel(name, label) {
 }
 
 function placeholderText(name, label) {
-  return `[INSERT YOUR ${placeholderLabel(name, label).toUpperCase()} HERE]`;
+  return `[${placeholderLabel(name, label).toUpperCase()}]`;
 }
 
 function placeholderLoopRows(loop) {
@@ -32,11 +37,13 @@ function placeholderLoopRows(loop) {
   const rowSpan = Number(loop.source?.rowSpan) || 0;
   const maxRows = Number.isFinite(Number(loop.maxRows)) ? Number(loop.maxRows) : Infinity;
 
-  let count = isSingleRow
-    ? 1
-    : isAnchored && rowSpan > 0
-      ? Math.max(minRows, rowSpan)
-      : Math.min(Math.max(minRows, 4), 6);
+  // Same count formula as buildSampleLoopRows — the placeholder preview must
+  // mirror the filled document's table geometry, or its taller tables page-
+  // break where the filled one never reaches (measured: 4-6 default rows made
+  // the VII table split 3+1 across pages while the filled 2-row table fit
+  // whole, which read as "the placeholder is broken").
+  let count = isSingleRow ? 1 : Math.max(minRows, 2);
+  if (isAnchored && rowSpan > 0) count = Math.max(count, rowSpan);
   count = Math.min(Math.max(count, 1), Number.isFinite(maxRows) ? maxRows : count);
 
   const rows = [];
