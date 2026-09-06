@@ -129,7 +129,7 @@ export function MapTableLoopDialog({
             <div>
               <DialogTitle className="text-lg font-semibold">Configure Dynamic Table</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                Set up column labels and row limits for this repeatable table in the syllabus.
+                Set column labels and row limits for this repeating table in the syllabus.
               </DialogDescription>
             </div>
           </div>
@@ -178,7 +178,7 @@ export function MapTableLoopDialog({
                 Table has a column header row
               </Label>
               <p className="text-[11px] text-muted-foreground">
-                When checked, Row 1 is preserved as the column header and data starts on Row 2. When unchecked, data starts immediately on Row 1.
+                When selected, row 1 remains the column header and data starts on row 2. When cleared, data starts on row 1.
               </p>
             </div>
           </div>

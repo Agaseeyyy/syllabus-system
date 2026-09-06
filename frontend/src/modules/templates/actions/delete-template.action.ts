@@ -11,7 +11,7 @@ export async function deleteTemplate(id: string, prevState: unknown) {
   if (!id) {
     return {
       success: false,
-      errors: "Template id is required",
+      errors: "Template ID is required.",
     };
   }
 
@@ -37,7 +37,7 @@ export async function deleteTemplate(id: string, prevState: unknown) {
             ? errorData
             : errorData.errors ||
               errorData.message ||
-              "Failed to delete template",
+              "Could not delete template. Try again.",
       };
     }
 
@@ -47,7 +47,7 @@ export async function deleteTemplate(id: string, prevState: unknown) {
     console.error("Network error:", err);
     return {
       success: false,
-      errors: { network: ["Network error occurred"] },
+      errors: { network: ["Network error. Check your connection and try again."] },
     };
   }
 }

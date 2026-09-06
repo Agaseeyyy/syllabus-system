@@ -85,8 +85,8 @@ export function TemplateDataTable({
 
   useActionFeedback({
     state: deleteState,
-    successMessage: "Template deleted successfully!",
-    errorMessage: "Failed to delete template!",
+    successMessage: "Deleted template.",
+    errorMessage: "Could not delete template. Try again.",
     onSuccess: () => {
       setDeleteOpen(false);
       setSelectedTemplate(null);
@@ -253,18 +253,18 @@ export function TemplateDataTable({
               setSelectedTemplate(null);
             }
           }}
-          title="Delete Template?"
+          title="Delete template?"
           description={
             <>
-              This will permanently delete{" "}
+              Delete{" "}
               <span className="font-medium text-foreground">
                 {selectedTemplate.name}
               </span>
-              . This action cannot be undone.
+              ? This action cannot be undone.
             </>
           }
           confirmText="Delete Template"
-          pendingText="Deleting..."
+          pendingText="Deleting…"
           formAction={deleteAction}
         />
       ) : null}

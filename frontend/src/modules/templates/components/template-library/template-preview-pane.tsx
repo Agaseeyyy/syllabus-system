@@ -93,7 +93,7 @@ export function TemplatePreviewPane({
         );
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(body?.error ?? "Unable to load the preview");
+          throw new Error(body?.error ?? "Could not load preview. Try again.");
         }
         const blob = await res.blob();
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
@@ -101,7 +101,7 @@ export function TemplatePreviewPane({
       } catch (err) {
         if (!cancelled) {
           setTemplateError(
-            err instanceof Error ? err.message : "Unable to load the preview",
+            err instanceof Error ? err.message : "Could not load preview. Try again.",
           );
         }
       } finally {
@@ -135,7 +135,7 @@ export function TemplatePreviewPane({
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           throw new Error(
-            body?.error ?? "Unable to generate the sample preview",
+            body?.error ?? "Could not generate sample preview. Try again.",
           );
         }
         const blob = await res.blob();
@@ -146,7 +146,7 @@ export function TemplatePreviewPane({
           setSampleError(
             err instanceof Error
               ? err.message
-              : "Unable to generate the sample preview",
+              : "Could not generate sample preview. Try again.",
           );
         }
       } finally {
@@ -239,7 +239,7 @@ export function TemplatePreviewPane({
           {updating ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Spinner className="size-3" />
-              Updating...
+              Updating…
             </span>
           ) : null}
           {fileUrl && !loading && !error ? (

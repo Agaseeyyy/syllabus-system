@@ -68,7 +68,7 @@ export function getTemplateActionItems(
         icon: PencilLine,
         disabled: !isActive || !href,
         title: !isActive
-          ? "Only active templates can be used to generate new syllabi"
+          ? "Only active templates can generate new syllabi."
           : undefined,
         onClick: () => {
           if (href && isActive) {
@@ -180,7 +180,7 @@ export function createTemplateColumns(
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="left" sideOffset={6}>
-                  Only active templates can be used to generate new syllabi
+                  Only active templates can generate new syllabi.
                 </TooltipContent>
               </Tooltip>
             );

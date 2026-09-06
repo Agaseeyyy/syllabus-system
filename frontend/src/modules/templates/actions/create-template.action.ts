@@ -24,7 +24,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
 
   if (!(file instanceof File) || file.size === 0) {
     return {
-      errors: { file: ["File is required"] },
+      errors: { file: ["Select a .docx file to upload."] },
       formData: raw,
     };
   }
@@ -50,7 +50,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
       return {
         success: false,
         errors: errorData.errors ||
-          errorData.message || { api: ["Failed to create template"] },
+          errorData.message || { api: ["Could not upload template. Try again."] },
         formData: raw,
       };
     }
@@ -68,7 +68,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
     console.error("Network error:", err);
     return {
       success: false,
-      errors: { network: ["Network error occurred"], formData: raw },
+      errors: { network: ["Network error. Check your connection and try again."], formData: raw },
     };
   }
 }
