@@ -362,13 +362,13 @@ export function TemplateStructureCanvas({
                   <div
                     key={variable.name}
                     className={cn(
-                      "flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
+                      "@container/card flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                       hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
                       isLocked && "border-primary/25 bg-card",
                     )}
                   >
-                    {/* Field Header with Direct Interactive Segmented Switch & Settings Menu */}
-                    <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+                    {/* Field Header with Direct Interactive Segmented Switch & Settings Menu — stacks under the controls when the card is narrow */}
+                    <div className="flex flex-col gap-2 border-b border-border/40 pb-2 @sm/card:flex-row @sm/card:items-center @sm/card:justify-between">
                       <label className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
                         {variable.label || toHeaderCase(variable.name)}
                       </label>
@@ -898,13 +898,13 @@ export function TemplateStructureCanvas({
                                   <div
                                     key={col.name}
                                     className={cn(
-                                      "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
+                                      "@container/card flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                                       hasTable && "col-span-full md:col-span-2 lg:col-span-3",
                                       isColLocked && "border-primary/20 bg-card"
                                     )}
                                   >
-                                    {/* Field Header inside the Card with direct Lock Toggle */}
-                                    <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+                                    {/* Field Header inside the Card with direct Lock Toggle — stacks under the controls when the card is narrow */}
+                                    <div className="flex flex-col gap-2 border-b border-border/40 pb-2 @sm/card:flex-row @sm/card:items-center @sm/card:justify-between">
                                       <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
                                         {col.label || toHeaderCase(col.name)}
                                       </label>
