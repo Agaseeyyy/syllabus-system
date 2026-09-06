@@ -24,7 +24,7 @@ const CHUNK_LABELS: Record<string, string> = {
   metadata: "Course metadata",
   outcomes: "Course outcomes",
   learning_plan: "Learning plan",
-  assessment: "Assessment & grading",
+  assessment: "Assessment and grading",
   references: "Library references",
   section: "Selected sections",
 };
@@ -35,27 +35,27 @@ function prettifyChunk(name: string): string {
 
 const FALLBACK_STEPS = [
   {
-    label: "Analyzing course scope & POs",
+    label: "Analyzing course scope and outcomes",
     description: "Aligning learning objectives with selected program outcomes",
   },
   {
-    label: "Scanning reference materials",
-    description: "Matching course topics with textbooks & library catalogs",
+    label: "Scanning library references",
+    description: "Matching course topics with library catalog textbooks",
   },
   {
-    label: "Synthesizing draft sections",
-    description: "Formulating learning plan, outcomes, and assessment rubrics",
+    label: "Generating draft sections",
+    description: "Creating learning plan, outcomes, and assessment rubrics",
   },
   {
     label: "Preparing review cards",
-    description: "Finalizing suggestions for your side-by-side inspection",
+    description: "Arranging suggestions for your side-by-side review",
   },
 ];
 
 const FULL_DRAFT_PROMPTS = [
-  "Emphasize OBE alignment throughout",
+  "Align all content with OBE principles",
   "Use formal academic tone",
-  "Ensure all COs map to the selected POs",
+  "Map all course outcomes to selected program outcomes",
   "Balance assessment types across requirements",
 ];
 
@@ -151,9 +151,9 @@ export function AICopilotPanel({
             <ScrollArea className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  Generate a full draft for the whole syllabus, or pick
-                  specific sections below to focus the draft. Suggestions
-                  appear inline in each section, ready for review.
+                  Generate a full draft for the complete syllabus, or select
+                  specific sections below. Suggestions appear in each section
+                  for your review.
                 </p>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -174,8 +174,7 @@ export function AICopilotPanel({
 
                 {!canUseAi ? (
                   <p className="text-muted-foreground text-xs">
-                    Select at least one program outcome to enable AI
-                    generation.
+                    Select at least one program outcome to use AI generation.
                   </p>
                 ) : null}
               </div>
@@ -207,7 +206,7 @@ export function AICopilotPanel({
                       className="h-7 flex-1 text-xs"
                       onClick={onReviewSuggestions}
                     >
-                      Review in sections
+                      Review sections
                     </Button>
                     <Button
                       type="button"
@@ -227,7 +226,7 @@ export function AICopilotPanel({
                 options={scopeOptions}
                 value={selectedSectionIds}
                 onChange={onSelectedSectionIdsChange}
-                placeholder="Whole syllabus (full mode)…"
+                placeholder="Select sections (default: complete syllabus)…"
                 disabled={!canUseAi || busy}
               />
 
@@ -236,10 +235,10 @@ export function AICopilotPanel({
                   variant="banner"
                   title={
                     scoped
-                      ? `Generating ${selectedSectionIds.length} Section${selectedSectionIds.length > 1 ? "s" : ""}`
-                      : "Generating Full Syllabus Draft"
+                      ? `Generating ${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""}`
+                      : "Generating complete syllabus draft"
                   }
-                  subtitle="SAM is drafting OBE-aligned content using course curriculum and program outcomes"
+                  subtitle="SAM creates OBE-aligned content from course details and program outcomes."
                   steps={liveSteps ?? FALLBACK_STEPS}
                   activeStep={liveActiveStep}
                   stepIntervals={[3000, 6000, 9000, 12000]}
@@ -260,7 +259,7 @@ export function AICopilotPanel({
                   value={fullDraftInstruction}
                   rows={4}
                   disabled={!canUseAi || busy}
-                  placeholder="Instructions for the syllabus…"
+                  placeholder="Type instructions for the syllabus draft…"
                   className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
                   style={{ outline: "none" }}
                   onChange={(e) =>
@@ -273,7 +272,7 @@ export function AICopilotPanel({
                   className="mb-1 size-8 shrink-0 rounded-full"
                   disabled={!canUseAi || busy}
                   onClick={() => void onGenerateFullDraft()}
-                  aria-label={scoped ? "Generate selected sections" : "Generate full draft"}
+                  aria-label={scoped ? "Generate selected sections" : "Generate complete draft"}
                 >
                   {busy ? (
                     <Spinner />
@@ -299,8 +298,8 @@ export function AICopilotPanel({
                   ) : (
                     <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
                       <EmptyDescription>
-                        No program outcomes on this draft. They are set when the
-                        syllabus is created.
+                        This draft has no program outcomes. Set program
+                        outcomes when you create the syllabus.
                       </EmptyDescription>
                     </Empty>
                   )}

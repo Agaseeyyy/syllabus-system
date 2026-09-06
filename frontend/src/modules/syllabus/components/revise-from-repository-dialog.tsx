@@ -89,7 +89,7 @@ export function ReviseFromRepositoryDialog({
         }
       })
       .catch(() => {
-        toast.error("Failed to load repository syllabi");
+        toast.error("Could not load repository syllabi. Try again.");
       })
       .finally(() => setLoading(false));
   }, [open, courseId]);
@@ -110,7 +110,7 @@ export function ReviseFromRepositoryDialog({
 
   const handleGenerate = () => {
     if (!selectedId) {
-      toast.error("Please select a repository syllabus");
+      toast.error("Select a repository syllabus first.");
       return;
     }
     startTransition(async () => {
@@ -150,14 +150,14 @@ export function ReviseFromRepositoryDialog({
             const j = JSON.parse(txt);
             msg = j?.error || j?.message || txt;
           } catch {}
-          throw new Error(msg || "Failed to generate revision");
+          throw new Error(msg || "Could not generate revision. Try again.");
         }
 
         const data = await res.json().catch(() => ({}));
         const newId = data?.resources?.id ?? data?.id ?? data?.syllabus?.id;
 
-        toast.success("Revision draft created", {
-          description: "Approved syllabus structure and content loaded as base.",
+        toast.success("Created revision draft.", {
+          description: "Loaded approved syllabus structure and content as the base.",
         });
 
         setOpen(false);
@@ -166,7 +166,7 @@ export function ReviseFromRepositoryDialog({
         else router.refresh();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
-        toast.error(msg || "Revision failed");
+        toast.error(msg || "Revision failed. Try again.");
       }
     });
   };
@@ -299,7 +299,7 @@ export function ReviseFromRepositoryDialog({
               {!selectedId ? (
                 <div className="flex flex-col items-center justify-center h-full text-xs text-muted-foreground gap-2">
                   <FileText className="h-8 w-8 opacity-40" />
-                  Select a syllabus from the list on the left to preview the document.
+                  Select a syllabus from the list to preview the document.
                 </div>
               ) : (
                 <RepositoryDocumentViewer
@@ -317,14 +317,14 @@ export function ReviseFromRepositoryDialog({
               </Label>
               <Textarea
                 id="revision-instruction"
-                placeholder="e.g., Update for new academic year, align with updated OBE guidelines, refresh reference materials..."
+                placeholder="Type instructions (for example: Update for new academic year, align with OBE guidelines, update references)…"
                 rows={2}
                 value={instruction}
                 onChange={(e) => setInstruction(e.target.value)}
                 className="text-xs resize-none"
               />
               <p className="text-[11px] text-muted-foreground">
-                Instructions will guide the AI while retaining the approved syllabus text as base.
+                Instructions guide the AI. The system keeps approved syllabus text as the base.
               </p>
             </div>
           </div>

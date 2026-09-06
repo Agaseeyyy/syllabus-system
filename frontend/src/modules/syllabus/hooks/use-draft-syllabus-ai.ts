@@ -105,7 +105,7 @@ export function useDraftSyllabusAi({
 
   const runGenerate = useCallback(async (): Promise<boolean> => {
     if (syllabi.selectedProgramOutcomes.length === 0) {
-      toast.error("Select at least one program outcome first");
+      toast.error("Select at least one program outcome first.");
       return false;
     }
     const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
@@ -179,7 +179,7 @@ export function useDraftSyllabusAi({
     }
     setIsGenerating(false);
     if (!data) {
-      toast.error(failed ?? "Generation failed. Please try again.");
+      toast.error(failed ?? "Generation failed. Try again.");
       return false;
     }
     const picked = pickEditableSuggestionKeys(data.suggestion, editableSectionIds);
@@ -192,7 +192,7 @@ export function useDraftSyllabusAi({
     ) as typeof aiScoped;
     const count = Object.keys(finalScoped).length;
     if (count === 0 && partialDeliveredKeys.size === 0) {
-      toast.message("No AI-assisted sections in the response (metadata fields were skipped).");
+      toast.message("No AI suggestions available for selected sections. The system skipped metadata fields.");
       return false;
     }
     // If the response includes books, store them for the suggested-books panel
@@ -232,13 +232,13 @@ export function useDraftSyllabusAi({
           delete nextPending[sectionId];
           return nextPending;
         });
-        toast.success("Applied — save the draft to persist.");
+        toast.success("Applied suggestion. Save the draft to keep changes.");
       };
       const current = form.getValues("contents");
       if (hasExistingAiTargets(current, payload)) {
         setReplaceConfirm({
           title: "Replace existing content?",
-          description: `This will replace the existing content in this section with the AI suggestion.`,
+          description: "The AI suggestion will replace the existing content in this section. This action cannot be undone.",
           onConfirm: apply,
         });
         return;
@@ -272,13 +272,13 @@ export function useDraftSyllabusAi({
         for (const k of Object.keys(pendingAiByKey)) delete nextPending[k];
         return nextPending;
       });
-      toast.success("Applied all suggestions — save the draft to persist.");
+      toast.success("Applied all suggestions. Save the draft to keep changes.");
     };
     const current = form.getValues("contents");
     if (hasExistingAiTargets(current, pendingAiByKey)) {
       setReplaceConfirm({
         title: "Replace existing content?",
-        description: "Some sections already have content. Replace those fields with all pending AI suggestions?",
+        description: "AI suggestions will replace existing content in filled sections. This action cannot be undone.",
         onConfirm: apply,
       });
       return;
