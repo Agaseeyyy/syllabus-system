@@ -318,7 +318,7 @@ export function BookSyncMonitor({
         toast.success(
           result.data.enabled
             ? `Schedule saved: ${result.data.cronExpression} (${result.data.timezone})`
-            : "Schedule saved and disabled"
+            : "Schedule saved and disabled."
         );
         await refresh();
       } else {
@@ -337,7 +337,7 @@ export function BookSyncMonitor({
         skipEnrichment: false,
       });
       if (result.ok) {
-        toast.success("Sync started. Monitoring progress...");
+        toast.success("Sync started. Monitoring progress…");
         await refresh();
       } else {
         toast.error(result.error);
@@ -355,7 +355,7 @@ export function BookSyncMonitor({
         phases: selectedPhases,
       });
       if (result.ok) {
-        toast.success("Backfill started. Monitoring progress...");
+        toast.success("Backfill started. Monitoring progress…");
         await refresh();
       } else {
         toast.error(result.error);
@@ -366,7 +366,7 @@ export function BookSyncMonitor({
   }
 
   if (error || !snapshot) {
-    return <p className="p-4 text-sm text-muted-foreground">{error ?? "No data available."}</p>;
+    return <p className="p-4 text-sm text-muted-foreground">{error ?? "No sync monitor data available."}</p>;
   }
 
   const { stats, schedule, runningJob, lastCompletedJob } = snapshot.overview;

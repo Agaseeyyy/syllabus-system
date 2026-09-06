@@ -80,13 +80,13 @@ export function AdminDashboard({ data }: { data: AdminOverview }) {
           icon={<IconUsers className="size-5" />}
           title="Total Users"
           value={stats.totalUsers}
-          subtitle={roleBreakdown || "No users yet"}
+          subtitle={roleBreakdown || "No users registered."}
         />
         <StatCard
           icon={<IconFileText className="size-5" />}
           title="Syllabi"
           value={stats.totalSyllabi}
-          subtitle={syllabusBreakdown || "No syllabi yet"}
+          subtitle={syllabusBreakdown || "No syllabi created."}
         />
         <StatCard
           icon={<IconBooks className="size-5" />}
@@ -94,7 +94,7 @@ export function AdminDashboard({ data }: { data: AdminOverview }) {
           value={stats.totalBooks.toLocaleString()}
           subtitle={
             stats.runningSyncJobs > 0
-              ? `${stats.runningSyncJobs} sync job(s) running`
+              ? `${stats.runningSyncJobs} sync jobs running`
               : "Repository content"
           }
         />

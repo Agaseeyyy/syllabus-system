@@ -11,7 +11,7 @@ export type UpdateUserRoleResult =
 export async function updateUserRole(userId: string, role: string): Promise<UpdateUserRoleResult> {
   const user = await requireUser();
   if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only admins can change roles" };
+    return { ok: false, error: "Only administrators can change user roles." };
   }
 
   try {
@@ -26,7 +26,7 @@ export async function updateUserRole(userId: string, role: string): Promise<Upda
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      return { ok: false, error: data.error || `Failed to update role (${res.status})` };
+      return { ok: false, error: data.error || `Could not update role (${res.status}). Try again.` };
     }
 
     return { ok: true };

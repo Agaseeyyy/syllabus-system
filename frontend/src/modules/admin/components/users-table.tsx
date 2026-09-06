@@ -38,7 +38,7 @@ function RoleSelect({ user }: { user: AdminUser }) {
     startTransition(async () => {
       const result = await updateUserRole(user.id, role);
       if (result.ok) {
-        toast.success(`${user.name} is now ${ROLE_LABELS[role as Role] ?? role}`);
+        toast.success(`Updated role for ${user.name} to ${ROLE_LABELS[role as Role] ?? role}.`);
         router.refresh();
       } else {
         toast.error(result.error);
@@ -128,13 +128,13 @@ export function UsersTable({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name or email..."
+              placeholder="Search name or email…"
               className="max-w-xs"
             />
           }
           onRowClick={async (row) => {
             await navigator.clipboard.writeText(row.original.email);
-            toast.success(`Copied email for ${row.original.name}`);
+            toast.success(`Copied email for ${row.original.name}.`);
           }}
           renderRowContextMenu={(row) => {
             const user = row.original;
@@ -143,7 +143,7 @@ export function UsersTable({
                 <ContextMenuItem
                   onClick={async () => {
                     await navigator.clipboard.writeText(user.email);
-                    toast.success("Email copied to clipboard!");
+                    toast.success("Copied email to clipboard.");
                   }}
                 >
                   <Copy className="size-3.5" />
@@ -152,7 +152,7 @@ export function UsersTable({
                 <ContextMenuItem
                   onClick={async () => {
                     await navigator.clipboard.writeText(user.name);
-                    toast.success("Name copied to clipboard!");
+                    toast.success("Copied name to clipboard.");
                   }}
                 >
                   <Copy className="size-3.5" />

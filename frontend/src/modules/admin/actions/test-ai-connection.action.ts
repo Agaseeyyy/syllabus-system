@@ -28,7 +28,7 @@ export async function testAiConnection(
 ): Promise<TestAiConnectionResult> {
   const user = await requireUser();
   if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only admins can test the AI connection" };
+    return { ok: false, error: "Only administrators can test the AI connection." };
   }
 
   try {
@@ -43,7 +43,7 @@ export async function testAiConnection(
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Test request failed (${res.status})` };
+      return { ok: false, error: json.error || `Test request failed (${res.status}). Try again.` };
     }
 
     return { ok: true, result: json.result };
