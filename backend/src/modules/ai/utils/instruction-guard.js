@@ -1,28 +1,17 @@
 "use strict";
 
-// Deterministic pre-LLM instruction guard for the user-facing optimization
-// field. The cheapest token is the one never sent: an obviously off-course
-// instruction (the accidental paste — "create the references for calculus"
-// into Intro to Computing) must be rejected before any model call, with an
-// actionable message, instead of being obeyed and contaminating the draft.
+// Deterministic pre-LLM instruction guard for user-provided instructions.
+// An off-course instruction must be rejected before any model call to save tokens and prevent output corruption.
 //
-// Two tiers, deliberately conservative — a false positive on a legitimate
-// optimization is worse than a leak (the verifier layers still catch leaks
-// later; a rejected legit instruction blocks a user outright):
+// Two conservative tiers prevent false rejections:
 //
-//   Tier 1 — subject-lexicon collision (hard reject): the instruction names
-//   a DIFFERENT subject's vocabulary (calculus/derivatives/integrals,
-//   organic chemistry, …) and none of those terms appear in the course
-//   context. Deterministic, explainable, zero false positives on legitimate
-//   optimization language (measured: control instructions share the
-//   course's own vocabulary and never trip it).
+// Tier 1: Subject-lexicon collision (hard reject).
+// The instruction contains vocabulary from another subject, and none of those terms appear in the course context.
+// This check is deterministic and produces zero false positives on valid instructions.
 //
-//   Tier 2 — embedding distance (hard reject, LONG instructions only): a
-//   substantial instruction (>12 words) whose embedding is far from the
-//   course context (<0.10 cosine; measured legit instructions ≥0.18) is
-//   about something else. Short instructions skip this tier: "make it more
-//   concise" scores 0.08 — vague-but-legitimate, and vagueness must never
-//   be punished.
+// Tier 2: Embedding distance (hard reject for long instructions).
+// A long instruction with low cosine similarity to the course context indicates an unrelated subject.
+// Short instructions skip this check to allow concise general guidance.
 
 const { embedOne } = require("../../book-lookup");
 
@@ -109,7 +98,7 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
     if (hits.some((term) => term.length >= 7) || hits.length >= 2) {
       const { AppError } = require("../../../shared/utils/AppError");
       throw new AppError(
-        `This instruction appears to be for a ${lexicon.subject} course, but the syllabus being generated is "${courseContext?.title ?? "the selected course"}". Remove the ${JSON.stringify(hits.slice(0, 3))} wording, or generate a syllabus for the correct course. Instructions must refine THIS course's syllabus (topic focus, references emphasis, tone) — they cannot switch subjects.`,
+        `This instruction appears to be for a ${lexicon.subject} course, but the active syllabus is "${courseContext?.title ?? "the selected course"}". Remove ${JSON.stringify(hits.slice(0, 3))} wording, or generate a syllabus for the correct course. Instructions must refine this course's syllabus (topic focus, references emphasis, tone). They cannot change subjects.`,
         400,
       );
     }
@@ -127,7 +116,7 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
     if (similarity < TIER2_MAX_SIMILARITY) {
       const { AppError } = require("../../../shared/utils/AppError");
       throw new AppError(
-        `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). It will not be applied. Instructions must refine THIS course's syllabus — topic focus, references emphasis, tone, or grading — not replace its subject.`,
+        `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). It will not be applied. Instructions must refine this course's syllabus (topic focus, references emphasis, tone, or grading). They cannot replace the course subject.`,
         400,
       );
     }

@@ -1,16 +1,15 @@
 "use strict";
 
-// In-memory store for async syllabus-generation jobs.
+// In-memory store for asynchronous syllabus-generation jobs.
 //
-// A generation request is accepted immediately (202) and runs in the background;
-// clients poll GET /generate-syllabus/:jobId until the job reaches a terminal
-// state. This keeps the HTTP request non-blocking so the rate-limit queue can
-// absorb bursts of instructors without hitting gateway timeouts.
+// The server accepts a generation request immediately with status 202 and runs it in the background.
+// Clients poll GET /generate-syllabus/:jobId until the job finishes.
+// This non-blocking request design lets the queue absorb request bursts without gateway timeouts.
 //
-// State note: this is in-process memory, consistent with the rest of the AI
-// module's in-memory state (rate limits, rotation, model pool). Jobs do not
-// survive a process restart — a polled-but-missing job is reported as failed so
-// the client can retry. Safe for a single-instance deployment.
+// Memory state note: jobs stay in process memory like other AI module state.
+// Jobs do not survive process restarts.
+// The server reports missing polled jobs as failed so the client can retry.
+// This approach is safe for single-instance deployments.
 
 const crypto = require("crypto");
 
@@ -18,10 +17,9 @@ const jobs = new Map(); // jobId -> job
 
 const TTL_MS = Number(process.env.AI_JOB_TTL_MS) || 30 * 60 * 1000; // 30 min
 
-// Generation events ring buffer: what the pipeline DID and WHY, surfaced in
-// the AI panel so users see guard rejections, grounding checks, repairs, and
-// other decisions as a history instead of a vanishing toast. Capped so a
-// long job can't grow memory unbounded.
+// Event ring buffer records pipeline actions and reasons for the AI status panel.
+// Users see guard rejections, grounding checks, and repairs in a persistent history.
+// A maximum cap prevents unbounded memory growth.
 const MAX_EVENTS_PER_JOB = 50;
 
 function createJob(params) {

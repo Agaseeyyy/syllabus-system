@@ -126,7 +126,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       : fallbackKeys
   ).filter((key) => aiEligibleKeys.has(key));
   if (allKeys.length === 0) {
-    throw new AppError("This template has no AI-enabled sections to generate", 400);
+    throw new AppError("This template has no AI-enabled sections to generate.", 400);
   }
   const chunks = classifyKeysToChunks(allKeys, structure);
   let accumulatedContext = { ...contextSections };
@@ -312,7 +312,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           });
           if (postCheck) {
             console.warn(`[ai/generate-chunked] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
-            emitEvent("grounding_gap", `Some references did not match library books after review: ${String(postCheck).slice(0, 200)}`);
+            emitEvent("grounding_gap", `Some references did not match library catalog entries after review: ${String(postCheck).slice(0, 200)}`);
             const repaired = await repairReferencesFromCatalog(
               chunk,
               result,
@@ -325,11 +325,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
                 for (const key of chunk.keys) {
                   if (typeof result[key] === "string") result[key] = "";
                 }
-                emitEvent("grounding_gap", "No on-topic library books were available, so the references list was left empty.");
+                emitEvent("grounding_gap", "No relevant library catalog books were found. The references list is empty.");
                 console.warn(`[ai/generate-chunked] references cleared: nothing on-topic was verifiable after repair`);
               } else {
                 console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries (topic-driven: ${uncoveredTopicsAfterRetry.length} topics)`);
-                emitEvent("repaired", `Restored ${repaired.restored} verified library books into the reference list.`);
+                emitEvent("repaired", `Restored ${repaired.restored} verified library catalog entries into the references list.`);
               }
             }
           }
@@ -350,7 +350,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
         if (!hasContent) continue;
         console.warn(`[ai/generate-chunked] catalog delivered 0 entries across ${chunkToolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
-        emitEvent("grounding_gap", "The library catalog could not be searched, so the references list was left empty instead of filled from memory.");
+        emitEvent("grounding_gap", "Library catalog search was unavailable. The references list was left empty to prevent unverified entries.");
         result[key] = typeof value === "string" ? "" : [];
       }
     }
@@ -433,7 +433,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (failedChunks.length > 0) {
         if (parallelStrike.hit) {
           console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failedChunks.map((c) => c.name).join(", ")} failed on concurrent TTFB timeout)`);
-          emitEvent("degraded", "Provider was slow on parallel requests — switched to sequential generation to stay reliable.");
+          emitEvent("degraded", "The provider responded slowly to concurrent requests. Switched to sequential generation for reliability.");
         }
         for (const chunk of failedChunks) {
           mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
@@ -549,7 +549,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       );
       emitEvent(
         "grounding_gap",
-        "Weekly plan structure was not recognized — references were verified against the library catalog, but were not matched to your weekly topics.",
+        "Weekly plan structure was not recognized. References were verified against the library catalog, but were not matched to weekly topics.",
       );
     }
     // Humanize citation author spans LAST — after all grounding/alignment,

@@ -1,21 +1,14 @@
 "use strict";
 
-// Deterministic last-resort repair when the model still fabricates after the
-// retry: keep only citation lines that ground in tool results, then fill the
-// list back to the template floor with verified catalog books (KOHA first,
-// supplementary fill). This is the guaranteed floor — real catalog data wins
-// over model memory when the provider won't obey citation rules.
+// Deterministic repair when model fabrication persists after retries.
+// Keep only citation lines that match tool results.
+// Fill the remaining required entries with verified catalog books (KOHA first, then supplementary).
+// Real catalog records replace unverified model output.
 //
-// The restore pool is TOPIC-DRIVEN: per uncovered plan topic the repair
-// queries the chunk store directly and restores the books whose CONTENT
-// matches (the same "suggested:" books the verifier told the model about).
-// Raw tool texts only backfill the remainder — and only entries whose
-// content matches a plan topic (relevance floor via findRelevantCatalogTitles,
-// applied to kept lines too when plan topics are provided). WHY: tool results
-// can be polluted or wrong-field (measured: a CARE-week query returned
-// nursing-education books at 0.39-0.44 similarity, the model transcribed
-// them, and a tool-texts-only repair faithfully propagated them into the
-// final list).
+// The restore pool is topic-driven:
+// The repair queries the chunk store for each uncovered topic and restores matching books.
+// Raw tool results backfill remaining positions only when they match plan topics.
+// This prevents unrelated catalog titles from entering the final reference list.
 
 const {
   KOHA_TAG,
@@ -61,12 +54,10 @@ async function findTopicDrivenEntries(uncoveredTopics) {
       for (const book of books) {
         if (seenIds.has(book.id)) continue;
         seenIds.add(book.id);
-        // KOHA titles carry the statement of responsibility ("Title / Author
-        // Name") — authoritative MARC data. The author RELATION can be
-        // cross-linked garbage from the import (measured: "Deep learning
-        // algorithms / edited by Zoran Gacovski" linked to Whitman/Mattford
-        // author records), so prefer the SOR and strip it from the cited
-        // title to avoid rendering the author twice.
+        // KOHA titles include the statement of responsibility ("Title / Author Name").
+        // This MARC field is authoritative.
+        // Prefer the statement of responsibility over the relational table author records.
+        // Strip the author suffix from the title to prevent duplicate author display.
         const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
         const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
         const authors = sorMatch
@@ -95,13 +86,10 @@ async function findTopicDrivenEntries(uncoveredTopics) {
   return entries;
 }
 
-// Titles whose CONTENT matches any plan topic — the relevance floor for
-// restored raw tool entries and for kept lines. WHY: a wrong/poisoned
-// catalog can return real on-record books from an unrelated field (measured:
-// a computing course's tool results composed entirely of nursing titles,
-// which the model transcribed and a tool-texts-only repair faithfully
-// propagated). One untagged search per topic; off-topic books simply never
-// appear in the matched set.
+// Find catalog titles whose content matches at least one plan topic.
+// This forms the relevance floor for kept lines and restored tool entries.
+// Catalog searches can occasionally return unrelated books from other domains.
+// This filter excludes off-topic titles from the restored set.
 async function findRelevantCatalogTitles(planTopics) {
   const titles = [];
   for (const topicEntry of planTopics ?? []) {

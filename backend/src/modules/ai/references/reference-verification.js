@@ -1,10 +1,10 @@
 "use strict";
 
-// Grounded-citation verification for a generated references chunk (ai module): zero-lookup
-// rejection, per-topic content coverage via the book_chunk vector store, the
-// anti-fabrication check (every citation must appear in a lookupBook result),
-// and the CSPC-KOHA majority rule. Returns feedback text for the single retry,
-// or "" when the chunk passes. `final` mode only reports (no retry demanded).
+// Verify grounded citations for a generated references chunk in the AI module.
+// Checks include zero-lookup rejection, per-topic content coverage,
+// anti-fabrication verification, and the CSPC-KOHA majority rule.
+// Returns feedback text for retries or an empty string when verification passes.
+// The final mode reports status without requesting retries.
 
 const { searchChunks } = require("../../book-lookup");
 const {
@@ -21,8 +21,8 @@ const {
   parseCatalogEntries,
 } = require("./citation-matching");
 
-// Citation lines from the reference text (raw, unmodified) — matching happens
-// against tool-returned titles with bidirectional substring containment.
+// Extract citation lines from reference text without modification.
+// Match lines against catalog titles using bidirectional substring checks.
 function citationLinesFrom(result, chunk) {
   const texts = chunk.keys.map((key) =>
     typeof result[key] === "string" ? result[key] : JSON.stringify(result[key] ?? ""),
@@ -34,10 +34,7 @@ function citationLinesFrom(result, chunk) {
     .filter((line) => line.length > 20);
 }
 
-// Catalog books the tool returned, as maps for the two matching signals:
-// exact link id (biblionumber/DOI — authoritative) and normalized title
-// (fallback; imported KOHA titles carry catalog punctuation the model may
-// normalize away, so link matching decides when present).
+// Map returned catalog books by link ID (authoritative) and normalized title (fallback).
 function catalogLookupMaps(toolTexts) {
   const entries = parseCatalogEntries(toolTexts);
   const titlesByNormalized = new Map();
@@ -52,8 +49,8 @@ function catalogLookupMaps(toolTexts) {
   return { titlesByNormalized, isKohaByLinkId };
 }
 
-// Which citation lines ground in the tool results, and which source balance
-// the grounded ones carry. Authority order: exact link, then title containment.
+// Classify citation lines by catalog matches and source balance.
+// Priority order: exact link ID, then title substring match.
 function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLinkId }) {
   let kohaCitations = 0;
   let supplementaryCitations = 0;
@@ -77,25 +74,21 @@ function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLink
   return { kohaCitations, supplementaryCitations, fabricatedLines };
 }
 
-// Institutional (non-academic) plan rows that no book can or should cover.
-// Without this exemption every run reports a permanent false gap.
-// Sources, most template-driven first: row_type marker ("care_week" — the
-// structure's own institutional-week vocabulary, survives renames like
-// "Enrichment Week"), then the topic-text regex as fallback.
+// Exclude institutional non-academic plan rows from book coverage checks.
+// Without this exclusion, runs report false coverage gaps.
+// Priority order: template row_type marker ("care_week"), then topic regex.
 const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
 
 function isAcademicTopic(topic, rowType = null) {
-  // row_type is the template's own marker — authoritative for revised
-  // templates whose institutional weeks use different display names.
+  // row_type is the template marker and survives display name changes.
   if (typeof rowType === "string" && rowType.toLowerCase().includes("care")) {
     return false;
   }
   return !NON_ACADEMIC_TOPIC_PATTERN.test(String(topic ?? ""));
 }
 
-// Every plan topic needs >=1 cited book whose CONTENT (book_chunk
-// embeddings) matches the topic; supplementary fallback when KOHA genuinely
-// lacks the topic.
+// Each plan topic requires at least one cited book with matching chunk embeddings.
+// Use supplementary books when the KOHA catalog lacks matching titles.
 async function findUncoveredTopics(seedTopics, citationLines) {
   const uncovered = [];
   const supplementaryFilled = [];

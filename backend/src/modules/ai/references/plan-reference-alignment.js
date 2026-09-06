@@ -1,15 +1,11 @@
 "use strict";
 
-// Deterministic post-alignment of the learning plan's per-week references
-// column to the verified reference list. The plan chunk runs BEFORE the
-// references chunk exists, so the model writes author-year citations from
-// memory (measured: "Kurose and Ross 2021", "Brookshear and Brylow 2020" —
-// books that appear nowhere in the final reference list). After the
-// references chunk lands, each week's content_area is vector-matched
-// against the CITED books' chunks specifically, and the row's references
-// cell is rewritten to the best-matching cited book. Zero extra LLM calls —
-// same philosophy as repairReferencesFromCatalog: real catalog data wins
-// over model memory.
+// Align learning plan weekly references to the verified reference list.
+// The learning plan chunk runs before the references chunk exists.
+// Consequently, models write author-year citations from memory.
+// When the references chunk completes, this function matches each week's content area
+// against cited book chunks using vector similarity.
+// The matching cited book replaces the weekly reference cell without additional LLM calls.
 
 const { searchChunks } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
@@ -17,11 +13,9 @@ const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { isAcademicTopic } = require("./reference-verification");
 const { isCitationForTitle } = require("./citation-matching");
 
-// Resolve cited citation lines to their (book, line) pairs — the pairing is
-// carried through, so later steps never re-derive it by fuzzy title matching
-// in the other direction. URL/biblionumber is the authoritative signal (the
-// prompt requires every KOHA entry to carry the OPAC link); title
-// containment is the fallback for supplementary entries.
+// Resolve citation lines to book pairs.
+// Keep pairs intact to avoid repeated fuzzy title matching.
+// The catalog link ID is authoritative. Title containment is the fallback for supplementary entries.
 async function findBooksForCitations(citationLines) {
   const biblionumbers = [
     ...new Set(

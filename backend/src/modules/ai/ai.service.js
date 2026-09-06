@@ -1,6 +1,6 @@
 "use strict";
 
-// Syllabus AI generation orchestration — the module's public entry point.
+// Orchestrate syllabus AI generation.
 const {
   getSystemPrompt,
   getSyllabusPrompt,
@@ -74,10 +74,8 @@ function resolveAnchoredPoCount(structure, contents, selectedPOs) {
   return 0;
 }
 
-// Pin loop row counts to the instructor's PO selection — creation-aware
-// anchoring so the alignment matrix matches the selected POs. Anchors
-// resolved from the syllabus's current contents win over the static template
-// snapshot; keys (locked names) are identical either way.
+// Pin loop row counts to the instructor PO selection.
+// Anchors resolved from syllabus contents take precedence over static template snapshots.
 function deriveCreationAnchors(structure, lockedFields, contents, selectedProgramOutcomes = []) {
   const resolvedLockedFields = { ...(lockedFields ?? {}) };
   const expectedLoopRowCounts = {};
@@ -177,33 +175,28 @@ async function runSyllabusSuggestion({
     context;
 
   if (!course) {
-    throw new AppError("Course not found", 404);
+    throw new AppError("Course not found.", 404);
   }
 
   if (!effectiveCourseDescription?.trim()) {
-    throw new AppError("Course description is required for AI generation", 400);
+    throw new AppError("Course description is required for AI generation.", 400);
   }
 
   if (!Array.isArray(effectiveSelectedPO) || effectiveSelectedPO.length === 0) {
-    throw new AppError("Select at least one Program Outcome first", 400);
+    throw new AppError("Select at least one Program Outcome first.", 400);
   }
 
   const structure = template?.structure;
   if (!structure || typeof structure !== "object") {
-    throw new AppError("Syllabus template structure is required for AI generation", 400);
+    throw new AppError("Syllabus template structure is required for AI generation.", 400);
   }
 
   if (mode === "section" && !targetSection?.trim()) {
-    throw new AppError("Section target is required for section generation", 400);
+    throw new AppError("Section target is required for section generation.", 400);
   }
 
-  // Instruction guard: the user-facing optimization field is raw input. An
-  // obviously off-course instruction ("create the references for calculus"
-  // pasted into Intro to Computing) is rejected HERE, before any prompt is
-  // built or token spent — the cheapest token is the one never sent. Runs
-  // after the course context resolves (needs title/description to compare
-  // against) and before everything else. The rejection is also recorded as a
-  // job event so the AI panel shows WHY the generation stopped.
+  // Reject off-course optimization instructions before requesting LLM tokens.
+  // Record rejections in job events to explain why generation stopped.
   try {
     await rejectOffCourseInstruction(instruction, {
       title: course?.title,
@@ -218,7 +211,7 @@ async function runSyllabusSuggestion({
   }
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
-    throw new AppError("At least one section is required for selected-section generation", 400);
+    throw new AppError("At least one section is required for selected-section generation.", 400);
   }
 
   const lockedFieldsForRun = template?.lockedFields ?? {};
@@ -263,7 +256,7 @@ async function runSyllabusSuggestion({
   try {
     assertSchemaNotEmpty(responseSchema, mode, schemaOptions.targetSection);
   } catch (error) {
-    throw new AppError(error.message ?? "Invalid AI template schema", 400);
+    throw new AppError(error.message ?? "Invalid AI template schema.", 400);
   }
 
   const zodSchema = buildZodSchema(structure, schemaOptions);

@@ -1,8 +1,7 @@
 "use strict";
 
-// The lookupBook tool the AI uses to search the library catalog. Exposed to
-// the ai module (and any future consumer needing grounded catalog searches);
-// book-lookup internals are reached only through that module's public entry.
+// The lookupBook tool enables the AI to search the library catalog.
+// The ai module accesses catalog searches only through the book-lookup module public interface.
 
 const { z } = require("zod");
 const { tool } = require("ai");
@@ -10,40 +9,28 @@ const { prisma } = require("../../../shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
 
-// Hard cap on lookupBook calls per chunk/section call. Enforced twice:
-// app-level counter in the tool execute (returns a stop signal) and
-// prepareStep tool revocation in the LLM call (removes the tool). Must be
-// >= the mandatory query count (5) or the tool revocation cuts the model
-// off mid-seeds and forces the no-tool finalization path.
+// Hard cap on lookupBook calls per chunk or section call.
+// Enforce this limit twice:
+// 1. An application-level counter in tool execution returns a stop signal.
+// 2. A prepareStep tool revocation in the LLM call removes the tool.
+// The limit must be greater than or equal to 5.
 const MAX_BOOK_SEARCHES = 5;
 
-// Results per search: 5 searches x 5 books = ~25 candidates for a ~15-entry
-// list. The pool stays small on purpose so selection stays 1:1 — measured:
-// big pools push flash models to regenerate from memory instead of
-// transcribing returned entries. requireChunks: every candidate must have
-// content in the vector store, so each citation is topic-verifiable.
+// Results per search: 5 searches with 5 books provide 25 candidates for a 15-entry list.
+// Keep the candidate pool small so selection stays direct.
+// Large pools cause small models to generate references from memory instead of transcribing returned entries.
+// requireChunks ensures every candidate has content in the vector store so citations remain verifiable.
 const SEARCH_POOL_SIZE = 5;
 
-// Relevance floor for tool results, above the repository's permissive 0.25
-// default: serving weak matches is worse than serving none — a flash model
-// will faithfully transcribe whatever it is given (measured: a CARE-week
-// query scored 0.39-0.44 against nursing-education books, and every one of
-// them ended up cited). Below this floor the query is answered with "none
-// relevant", which the prompt turns into correct behavior: skip that topic.
+// Relevance floor for tool results is higher than the repository default of 0.25.
+// Returning weak matches causes small models to cite irrelevant textbooks.
+// Below this floor, the query returns no relevant results so the prompt skips the topic.
 const TOOL_MIN_SIMILARITY = 0.45;
 
-// Subject gate: a search query must be about this course before it costs a
-// catalog search. The tool compares the query against the course's own
-// subject lines (title, description, each generated weekly topic) and keeps
-// the MAX similarity — short-query-vs-single-line is far more discriminative
-// than query-vs-one-long-signature (measured: legit subtopics min 0.50 vs
-// off-course queries max 0.25, clean 2x separation; the long-signature form
-// put legit "networks and the internet" at 0.13 under off-course "culinary
-// arts textbook" at 0.21 — not separable). An off-subject query ("create
-// the references for calculus subject" pasted into an Intro to Computing
-// syllabus) is rejected up front with instructions to ignore the off-course
-// instruction, instead of returning cross-domain books the model would
-// faithfully transcribe (measured failure mode).
+// Subject gate: a search query must match this course before running a catalog search.
+// The tool compares the query against course title, description, and weekly topics, then takes the maximum similarity score.
+// Single-line similarity separates valid subtopics from off-course queries reliably.
+// Reject off-subject queries immediately with instructions to disregard off-course prompts.
 const SUBJECT_MIN_SIMILARITY = 0.35;
 
 // Plain JS arrays from embedOne — cosine similarity without a DB roundtrip.
@@ -97,9 +84,9 @@ function createLookupBookTool(lookupBudget, subject = null) {
 
   return tool({
     description:
-      "Search the library catalog for textbooks related to a course topic. Query with the course's OWN topics and terminology only — never with topics of a different subject, even if the user asks for them. Use this to find authoritative references for each major topic area.",
+      "Search the library catalog for textbooks related to a course topic. Query only with course topics and terminology. Do not search for other subjects, even if requested. Use this tool to find authoritative references for each major topic area.",
     inputSchema: z.object({
-      query: z.string().describe("A search query for finding relevant textbooks — a topic of THIS course, phrased in the course's own words (course name, topic, or subtopic)"),
+      query: z.string().describe("A search query to find relevant textbooks using the course's own topics (course name, topic, or subtopic)"),
     }),
     execute: async ({ query }) => {
       lookupBudget.count += 1;

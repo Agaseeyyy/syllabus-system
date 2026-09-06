@@ -8,18 +8,14 @@ function runJob(job) {
     .generateSyllabusSuggestion({
       ...job.params,
       onProgress: (progress) => jobStore.updateJob(job.id, { progress }),
-      // Pipeline decision history → AI panel: guard rejections, grounding
-      // gaps, repairs, alignment, dedupes. Users see WHAT happened and WHY
-      // as a timeline instead of a vanishing toast.
+      // Record pipeline decisions for the AI status panel.
+      // Users view guard rejections, grounding gaps, and repairs in a persistent history.
       onEvent: (type, message) => jobStore.addJobEvent(job.id, type, message),
-      // Final-on-delivery sections ship mid-run so users can review while
-      // the grounded half still generates.
+      // Deliver completed sections early so users can review content during generation.
       onPartial: (partial) => jobStore.updateJob(job.id, { partialResult: partial }),
     })
     .then((result) => {
-      // result is a parsed object (from parseAndValidate → JSON.parse), not a
-      // pre-stringified JSON string. Storing the object lets res.json handle
-      // escaping via JSON.stringify.
+      // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result });
     })
@@ -37,7 +33,7 @@ async function generateSyllabusSuggestion(req, res, next) {
     const params = req.body ?? {};
 
     if (!params.syllabusId && !params.courseId) {
-      return next(new AppError("syllabusId or courseId is required", 400));
+      return next(new AppError("syllabusId or courseId is required.", 400));
     }
 
     const job = jobStore.createJob(params);
@@ -57,9 +53,8 @@ async function getSyllabusSuggestionJob(req, res, next) {
       return res.status(404).json({ status: "failed", error: "Job not found or expired." });
     }
     const view = jobStore.publicView(job);
-    // Use res.json (JSON.stringify) — it escapes \n as \\n and all control
-    // chars. Never build JSON via template literals or string concatenation,
-    // which leaks literal newlines and breaks JSON.parse with "Bad control character".
+    // Use res.json to serialize the response object safely.
+    // Do not construct JSON with template literals or string concatenation.
     return res
       .status(job.status === "done" || job.status === "failed" ? 200 : 202)
       .json(view);

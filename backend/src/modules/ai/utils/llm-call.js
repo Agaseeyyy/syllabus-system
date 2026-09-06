@@ -1,18 +1,13 @@
 "use strict";
 
-// One LLM call and its retry ladder: the single streamText invocation
-// (SSE transport, tools, JSON extraction, validation) plus the chunk-level
-// retry policy (validation feedback, provider-busy backoff, parallel-strike
-// degrade, tool-budget forced finalization).
+// Single streamText invocation and retry strategy for LLM calls.
+// Handles SSE transport, tool calls, JSON extraction, and schema validation.
+// Implements backoff for busy providers, parallel degradation, and tool budget limits.
 //
-// WHY streamText and not generateText: multiple relays answer NON-streaming
-// requests with an SSE-framed body (": PING" keep-alives + chunk envelope) —
-// the SDK's single-shot JSON parser then fails with "Invalid JSON response"
-// on exactly the long calls that trip keep-alives (measured live on
-// unorouter: small calls parse fine, 4k-token chunks fail every time, while
-// the same payload streamed works in 11s). Streaming is also the only mode
-// where our TTFB watchdog measures real first-byte time instead of the
-// relay's full buffered generation time.
+// streamText is used instead of generateText because relays send keep-alive frames.
+// SDK single-shot JSON parsers fail on long calls that receive keep-alive pings.
+// In live tests, 4k-token chunks failed consistently with generateText but completed in 11 seconds when streamed.
+// Streaming also enables accurate time-to-first-byte measurements.
 
 const { streamText, stepCountIs } = require("ai");
 const {
@@ -31,10 +26,9 @@ const { MAX_BOOK_SEARCHES } = require("../references");
 // finish searching and emit JSON.
 const MAX_TOOL_STEPS = 12;
 
-// Reasoning budget multiplier when AI_THINKING=on: reasoning-capable
-// upstreams on the relay bill reasoning_content against maxOutputTokens,
-// so the answer's allocation must grow to hold both. 4x keeps the answer
-// floor at the original cap while leaving room for extended reasoning.
+// Output budget multiplier when AI_THINKING is active.
+// Upstream reasoning models bill reasoning tokens against maxOutputTokens.
+// A 4x multiplier preserves output capacity while allowing extended reasoning.
 const THINKING_BUDGET_MULTIPLIER = 4;
 
 /**
@@ -58,15 +52,9 @@ const THINKING_BUDGET_MULTIPLIER = 4;
  */
 async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, usageCollector, temperature = 0.2, useThinking = false }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
-  // Thinking control — three levels, most specific wins:
-  //   per-call useThinking flag (selective: rule-carrying chunks only, set
-  //   by generate-chunked via AI_THINKING_CHUNKS) > global AI_THINKING=on
-  //   > default OFF.
-  // WHY default OFF: the relay rotates upstreams and thinking ones emit
-  // reasoning_content billed against maxOutputTokens — on tight budgets
-  // that burned the entire allocation (a 50-token ask produced 0 answer
-  // chars). WHEN thinking is on, the output budget scales 4x so reasoning
-  // and answer both fit (measured: thinking-on without scaling truncates).
+  // Reasoning control priority: per-call useThinking flag > AI_THINKING=on > default OFF.
+  // Default is OFF: upstream relays charge reasoning tokens against maxOutputTokens.
+  // When thinking is enabled, output token limits scale 4x to accommodate reasoning.
   const isThinkingEnabled = useThinking || process.env.AI_THINKING === "on";
   const effectiveMaxTokens = isThinkingEnabled
     ? Math.max(maxTokens, THINKING_BUDGET_MULTIPLIER * maxTokens)
