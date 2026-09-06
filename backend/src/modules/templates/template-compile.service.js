@@ -77,7 +77,7 @@ function generateTaggedStructure(classification) {
 
 async function analyzeTemplate(filePath) {
   if (!filePath) {
-    throw new AppError("No file provided for analysis", 400);
+    throw new AppError("No file provided for analysis.", 400);
   }
 
   const semanticStructure = await extractSemanticStructure(filePath, {
@@ -94,7 +94,7 @@ async function analyzeTemplate(filePath) {
 async function findTemplateById(id) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) {
-    throw new AppError(`Template not found: ${id}`, 404);
+    throw new AppError(`Template not found: ${id}.`, 404);
   }
   return template;
 }
@@ -103,7 +103,7 @@ async function analyzeTemplateById(id) {
   const template = await findTemplateById(id);
   const sourcePath = getTemplateSourcePath(template);
   if (!sourcePath) {
-    throw new AppError("Template has no associated file path", 400);
+    throw new AppError("Template has no associated file path.", 400);
   }
 
   const result = await analyzeTemplate(sourcePath);
@@ -248,14 +248,14 @@ function carryOverLocksAndSavedValues(freshClassification, previousStructure, pr
 
 async function compileTemplate(id, classification) {
   if (!classification || typeof classification !== "object") {
-    throw new AppError("Invalid template mapping", 400);
+    throw new AppError("Invalid template mapping.", 400);
   }
   assertCompileMappingHasFields(classification);
 
   const template = await findTemplateById(id);
   const sourcePath = getTemplateSourcePath(template);
   if (!sourcePath) {
-    throw new AppError("Template has no associated file path", 400);
+    throw new AppError("Template has no associated file path.", 400);
   }
 
   try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(e) {} /* DEBUG_COMPILE_LOG */
@@ -276,7 +276,7 @@ async function compileTemplate(id, classification) {
 
 async function applyClassificationToTemplate(filePath, classification) {
   if (!filePath) {
-    throw new AppError("No file provided", 400);
+    throw new AppError("No file provided.", 400);
   }
 
   const structure = generateTaggedStructure(classification);

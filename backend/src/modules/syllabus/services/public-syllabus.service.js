@@ -69,7 +69,7 @@ async function togglePublicShare({ syllabusId, isPublic }) {
   });
 
   if (!syllabus) {
-    throw new AppError("Syllabus not found", 404);
+    throw new AppError("Syllabus not found.", 404);
   }
 
   if (isPublic && syllabus.status !== "APPROVED") {
@@ -106,7 +106,7 @@ async function togglePublicShare({ syllabusId, isPublic }) {
  * Omits all internal comments, activity feeds, creator IDs, and draft metadata.
  */
 async function getPublicSyllabus(token) {
-  if (!token) throw new AppError("Share token is required", 400);
+  if (!token) throw new AppError("Share token is required.", 400);
 
   const syllabus = await prisma.syllabus.findFirst({
     where: {
@@ -166,7 +166,7 @@ const {
 } = require("../../templates");
 
 async function getPublicSyllabusPdfBuffer(token) {
-  if (!token) throw new AppError("Share token is required", 400);
+  if (!token) throw new AppError("Share token is required.", 400);
 
   const syllabus = await prisma.syllabus.findFirst({
     where: {

@@ -82,9 +82,9 @@ async function listComments({ syllabusId, actor } = {}) {
     },
   });
 
-  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
   if (!canViewSyllabus(syllabus, actor)) {
-    throw new AppError("Not authorized to view this syllabus", 403);
+    throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
   return prisma.activityLogs.findMany({
