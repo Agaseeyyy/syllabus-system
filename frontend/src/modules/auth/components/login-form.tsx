@@ -49,14 +49,14 @@ export function LoginForm({
         password: 'QAPassword123!',
       });
       if (res.error) {
-        toast.error(res.error.message || 'Login failed');
+        toast.error(res.error.message || 'Could not sign in. Try again.');
         setLoadingRole(null);
         return;
       }
       router.push(redirectTarget);
       router.refresh();
     } catch {
-      toast.error('Quick login failed');
+      toast.error('Could not sign in with test account. Try again.');
       setLoadingRole(null);
     }
   }
@@ -95,7 +95,7 @@ export function LoginForm({
               Syllabus Manager
             </h1>
             <p className="text-sm text-white/60">
-              Sign in with your CSPC account
+              Sign in with your CSPC account.
             </p>
           </div>
         </div>
@@ -112,13 +112,13 @@ export function LoginForm({
             ) : (
               <Chrome className="mr-2 size-5" />
             )}
-            Continue with Google
+            Sign in with Google
           </Button>
 
           {isDevLoginEnabled && (
             <div className="mt-2 flex flex-col gap-2">
               <div className="text-center text-[11px] font-medium uppercase tracking-wider text-white/40">
-                Quick Dev Login
+                Test Accounts (Development)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {DEV_TEST_ACCOUNTS.map((acct) => (
