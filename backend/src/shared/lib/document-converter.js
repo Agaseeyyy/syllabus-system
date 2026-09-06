@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { AppError } = require("../utils/AppError");
 const { normalizeDocxForLibreOffice } = require("../utils/docx-normalizer");
+const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
 
 const execFileAsync = promisify(execFile);
 
@@ -90,15 +91,19 @@ async function convertViaSoffice(buffer) {
 
 async function convertDocxBufferToPdf(buffer) {
   try {
+    // Keep-together pagination (atomic rows, repeated headers, sticky
+    // headings) applies to both converters — it is plain OOXML, not
+    // renderer-specific.
+    const paginated = applyKeepTogetherPagination(buffer);
     if (await hasX2tConverter()) {
       try {
-        return await convertViaX2t(buffer);
+        return await convertViaX2t(paginated);
       } catch (x2tErr) {
         console.warn("[document-converter] x2t conversion failed, falling back to soffice:", x2tErr.message);
-        return await convertViaSoffice(buffer);
+        return await convertViaSoffice(paginated);
       }
     }
-    return await convertViaSoffice(buffer);
+    return await convertViaSoffice(paginated);
   } catch (err) {
     throw new AppError(
       `Unable to convert DOCX to PDF. ${err?.message ?? ""}`,

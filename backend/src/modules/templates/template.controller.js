@@ -234,7 +234,7 @@ async function previewTemplate(req, res, next) {
     const { structure } = req.body ?? {};
 
     // Placeholder variant: every mapped field renders as an
-    // [INSERT YOUR <LABEL> HERE] marker for faculty clarity.
+    // [<LABEL>] marker for faculty clarity.
     if (variant === "template") {
       const result = await templateService.previewPlaceholderTemplate(id, {
         structure,
@@ -269,9 +269,10 @@ async function previewTemplate(req, res, next) {
 
     const { mtimeMs } = fs.statSync(absolutePath);
     const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
+    // v2: keep-together pagination changed converter output — bust old caches.
     const cachePath = path.join(
       cacheDir,
-      `${id}-${variant}-${Math.round(mtimeMs)}.pdf`,
+      `${id}-${variant}-v2-${Math.round(mtimeMs)}.pdf`,
     );
 
     let pdfBuffer;
