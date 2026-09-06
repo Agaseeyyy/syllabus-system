@@ -19,13 +19,13 @@ function statusNote(
   draftCommentCount: number,
 ) {
   if (!isPending) {
-    if (status === "REVISION") return "Awaiting instructor re-submission";
-    if (status === "APPROVED") return "Approved, sent to the Print Queue";
-    return "Read-only";
+    if (status === "REVISION") return "Waiting for instructor re-submission.";
+    if (status === "APPROVED") return "Approved and moved to the print queue.";
+    return "Read-only view.";
   }
   return draftCommentCount
-    ? `${draftCommentCount} comment${draftCommentCount > 1 ? "s" : ""} staged, send when done`
-    : "Awaiting your decision";
+    ? `${draftCommentCount} comment${draftCommentCount > 1 ? "s" : ""} staged. Send revision request when ready.`
+    : "Waiting for your review decision.";
 }
 
 export function ReviewWorkspaceFooter({
@@ -58,7 +58,7 @@ export function ReviewWorkspaceFooter({
               onClick={onSendRevision}
               disabled={submitting || !draftCommentCount}
               title={
-                !draftCommentCount ? "Add a comment to enable" : undefined
+                !draftCommentCount ? "Add a revision comment to enable." : undefined
               }
             >
               <SendIcon data-icon="inline-start" />
@@ -67,13 +67,13 @@ export function ReviewWorkspaceFooter({
             </Button>
             <Button onClick={onApprove} disabled={submitting}>
               <CheckCircle2Icon data-icon="inline-start" />
-              Approve
+              Approve Syllabus
             </Button>
           </>
         ) : (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <LockIcon className="size-3.5" />
-            Not actionable in this state
+            This syllabus cannot be changed in this status.
           </span>
         )}
       </div>

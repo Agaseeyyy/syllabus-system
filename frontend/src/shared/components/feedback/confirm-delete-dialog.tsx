@@ -31,10 +31,10 @@ type ConfirmDeleteDialogProps = {
 export function ConfirmDeleteDialog({
   open,
   onOpenChange,
-  title = "Delete Item?",
+  title = "Delete item?",
   description,
   confirmText = "Delete",
-  pendingText = "Deleting...",
+  pendingText = "Deleting…",
   formAction,
   children,
   icon,
