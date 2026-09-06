@@ -85,21 +85,29 @@ export function TemplateStructureWorkspace({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   // Docked panels only fit on large screens; below lg (1024px) the structure
-  // sidebar and document preview open as overlay Sheets instead. Sheets must
-  // not render before the breakpoint is known: an open Radix dialog during
-  // hydration breaks the tree.
+  // sidebar opens as an overlay Sheet, and below 2xl (1536px) the document
+  // preview does — a usable sidebar + editor + preview three-pane needs that
+  // much width. Sheets must not render before the breakpoint is known: an
+  // open Radix dialog during hydration breaks the tree.
   const [isSidebarDocked, setIsSidebarDocked] = useState(false);
+  const [isPreviewDocked, setIsPreviewDocked] = useState(false);
   const [panelsMounted, setPanelsMounted] = useState(false);
   useEffect(() => {
     const lg = window.matchMedia("(min-width: 1024px)");
+    const xxl = window.matchMedia("(min-width: 1536px)");
     const onChange = () => {
       setIsSidebarDocked(lg.matches);
+      setIsPreviewDocked(xxl.matches);
       setIsSidebarOpen(lg.matches);
       setPanelsMounted(true);
     };
     onChange();
     lg.addEventListener("change", onChange);
-    return () => lg.removeEventListener("change", onChange);
+    xxl.addEventListener("change", onChange);
+    return () => {
+      lg.removeEventListener("change", onChange);
+      xxl.removeEventListener("change", onChange);
+    };
   }, []);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
@@ -596,7 +604,7 @@ export function TemplateStructureWorkspace({
                 <div
                   className={cn(
                     "flex min-h-0 flex-col overflow-hidden transition-all duration-300",
-                    isPreviewOpen ? "lg:w-1/2 flex-1" : "w-full flex-1",
+                    isPreviewOpen && isPreviewDocked ? "lg:w-1/2 flex-1" : "w-full flex-1",
                   )}
                 >
                   {isReanalyzing && (
@@ -693,7 +701,7 @@ export function TemplateStructureWorkspace({
                 </div>
 
                 {/* 3. Right Interactive Live Document Preview Pane */}
-                {isPreviewOpen && isSidebarDocked && (
+                {isPreviewOpen && isPreviewDocked && (
                   <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:w-1/2 border-l bg-muted/10">
                     <TemplatePreviewPane
                       templateId={template.id}
@@ -712,7 +720,7 @@ export function TemplateStructureWorkspace({
                   </div>
                 )}
 
-                {!isSidebarDocked && panelsMounted && (
+                {!isPreviewDocked && panelsMounted && (
                   <Sheet open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
                     <SheetContent
                       side="right"
