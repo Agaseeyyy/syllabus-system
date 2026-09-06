@@ -24,19 +24,30 @@ function normalizeTitle(rawText) {
 /**
  * Whether a citation line and a catalog title refer to the same book.
  * "Authors. Year. Title. Publisher." lines embed the title, so exact-segment
- * matching is too strict — bidirectional substring containment is required.
+ * matching is too strict — the line must CONTAIN the catalog title. The
+ * containment requires the catalog title to carry distinguishing content:
+ * at least 3 significant tokens or 15 characters (QA-measured: a generic
+ * catalog title such as "Calculus" matched any citation line containing
+ * that word, disarming the verifier and shipping 15 fabricated textbooks).
+ * The reverse direction (title containing a line slice) is dropped: a
+ * short line fragment matching inside a long title is not identity.
  * @param {string} citationLine - raw output line
  * @param {string} catalogTitle - title as the tool returned it
  * @returns {boolean}
  */
 function isCitationForTitle(citationLine, catalogTitle) {
   const normalizedLine = normalizeTitle(citationLine);
-  const normalizedTitle = normalizeTitle(catalogTitle).slice(0, 40);
+  const normalizedTitle = normalizeTitle(catalogTitle);
   if (!normalizedLine || !normalizedTitle) return false;
-  return (
-    normalizedLine.includes(normalizedTitle) ||
-    normalizedTitle.includes(normalizedLine.slice(0, 40))
-  );
+  const tokens = normalizedTitle.split(" ").filter((token) => token.length > 0);
+  const hasDistinguishingContent =
+    tokens.length >= 3 || normalizedTitle.replace(/\s/g, "").length >= 15;
+  if (!hasDistinguishingContent) return false;
+  // Head containment (first 40 chars): KOHA titles can carry
+  // statement-of-responsibility tails ("Title / Author") that citation lines
+  // legitimately drop — requiring the full normalized title would reject
+  // grounded lines. The title's head is the stable part.
+  return normalizedLine.includes(normalizedTitle.slice(0, 40));
 }
 
 /**

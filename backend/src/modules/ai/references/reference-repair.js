@@ -215,17 +215,33 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     const groundedLines = [];
     const matchedEntries = new Set();
     let droppedOffTopic = 0;
+    let normalizedMetadata = 0;
+    let droppedDuplicates = 0;
     for (const line of lines) {
       const groundedEntry = findGroundedCatalogEntry(line, catalogEntries);
       // Grounded but off-topic (real book, wrong field) counts as unverifiable
       // for this course — dropping it beats shipping a poisoned reference list.
-      if (groundedEntry && isRelevant(groundedEntry)) {
-        groundedLines.push(line);
-        matchedEntries.add(groundedEntry);
-        usedTitles.add(normalizeTitle(groundedEntry.title));
-      } else if (groundedEntry) {
+      if (!groundedEntry) continue;
+      if (!isRelevant(groundedEntry)) {
         droppedOffTopic += 1;
+        continue;
       }
+      // One book, one line: the model can repeat a book with title/edition
+      // variants (QA-measured: the same title kept 5 times passed unchecked —
+      // dedup only guarded the restoration pool). Matched entries double as
+      // the dedup set.
+      if (matchedEntries.has(groundedEntry)) {
+        droppedDuplicates += 1;
+        continue;
+      }
+      // The catalog's own citation replaces the model's line: a grounded
+      // title does not verify the metadata around it (QA-measured: wrong
+      // year, invented edition, and fake publisher shipped verbatim on a
+      // real title). The entry's citation is composed from DB fields.
+      groundedLines.push(groundedEntry.citation || line);
+      if (groundedEntry.citation) normalizedMetadata += 1;
+      matchedEntries.add(groundedEntry);
+      usedTitles.add(normalizeTitle(groundedEntry.title));
     }
     const kohaKept = catalogEntries.filter((entry) => matchedEntries.has(entry) && entry.isKoha).length;
     const kept = groundedLines.length;
@@ -266,6 +282,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         return { kept: 0, restored: 0, cleared: true };
       }
       continue;
+    }
+    if (normalizedMetadata > 0 || droppedDuplicates > 0) {
+      console.warn(
+        `[ai/references] repair normalized ${normalizedMetadata} lines to catalog citations, dropped ${droppedDuplicates} duplicate lines`,
+      );
     }
     result[key] = [...groundedLines, ...restoredLines].join("\n");
     return { kept, restored: restoredLines.length };

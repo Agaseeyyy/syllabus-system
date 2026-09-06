@@ -430,7 +430,7 @@ async function runSyllabusSuggestion({
       onPartial,
     });
     const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
-    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });
+    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, courseTitle: course?.title ?? null, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });
     setCachedFinalSuggestion(cacheKey, finalResult);
     return finalResult;
   }
@@ -532,7 +532,26 @@ async function generateSyllabusSuggestion(params) {
   try {
     settings = await require("../settings").getSettings();
   } catch (_) {}
-  const cacheKey = finalSuggestionKey({ ...params, settings });
+  // courseTitle is resolved here (one indexed lookup) because the cache key
+  // must include it: generation output names the course, so a renamed course
+  // with the same id/description must never serve the old cached suggestion.
+  let courseTitle = null;
+  try {
+    if (params?.courseId) {
+      const cachedCourse = await prisma.courses.findUnique({
+        where: { id: params.courseId },
+        select: { title: true },
+      });
+      courseTitle = cachedCourse?.title ?? null;
+    } else if (params?.syllabusId) {
+      const cachedSyllabus = await prisma.syllabus.findUnique({
+        where: { id: params.syllabusId },
+        select: { courses: { select: { title: true } } },
+      });
+      courseTitle = cachedSyllabus?.courses?.title ?? null;
+    }
+  } catch (_) {}
+  const cacheKey = finalSuggestionKey({ ...params, courseTitle, settings });
   const cached = getCachedFinalSuggestion(cacheKey);
   if (cached) return cached;
 

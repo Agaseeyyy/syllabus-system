@@ -28,6 +28,7 @@ function finalSuggestionKey({
   selectedPO,
   contextSections,
   settings,
+  courseTitle,
 }) {
   const normalizedPO = Array.isArray(selectedPO)
     ? selectedPO.map((po) => String(po).trim()).sort()
@@ -36,6 +37,11 @@ function finalSuggestionKey({
   const subset = {
     syllabusId: syllabusId ?? null,
     courseId: courseId ?? null,
+    // courseTitle is in the key because generation output names the course:
+    // a renamed course with the same id and description must never serve a
+    // cached suggestion built under the old name (QA finding: title was
+    // omitted, so a rename returned stale output).
+    courseTitle: courseTitle ?? null,
     courseDescription: (courseDescription || "").trim(),
     mode,
     targetSection: mode === "section" ? (targetSection || "").trim() : null,

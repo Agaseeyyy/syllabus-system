@@ -103,9 +103,26 @@ async function rejectOffCourseInstruction(instruction, courseContext) {
   // chars — "calculus", "microbiology") is unambiguous in the wrong course;
   // short terms never reach that length inside these lexicons, so the rule
   // cannot fire on generic optimization language.
+  //
+  // In-course vocabulary excuse: a term does not count when the course
+  // context carries it. Exact phrase first; for MULTI-WORD terms also any
+  // DISTINCTIVE word (≥7 chars — the same bar as the reject rule), because
+  // the course's subject word can appear inside a longer lexicon phrase
+  // (QA-measured false positives: "Stewart's Calculus" rejected on a real
+  // calculus course, "nursing textbook" on a real nursing course — the
+  // subject word was in-course, the full phrase was not). Short words (e.g.
+  // "care" in a CARE-week institution) never excuse: they are not
+  // distinctive, so "nursing care" stays a hit on a computing course.
   const lower = lowercase(text);
   for (const lexicon of OFF_COURSE_SUBJECT_LEXICONS) {
-    const hits = lexicon.terms.filter((term) => lower.includes(term) && !courseText.includes(term));
+    const hits = lexicon.terms.filter((term) => {
+      if (!lower.includes(term)) return false;
+      if (courseText.includes(term)) return false;
+      const words = term.split(/[^a-z0-9']+/).filter(Boolean);
+      if (words.length < 2) return true;
+      const distinctive = words.filter((word) => word.length >= 7);
+      return !distinctive.some((word) => courseText.includes(word));
+    });
     if (hits.some((term) => term.length >= 7) || hits.length >= 2) {
       const { AppError } = require("../../../shared/utils/AppError");
       throw new AppError(
