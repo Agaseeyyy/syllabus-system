@@ -44,6 +44,7 @@ const {
 const {
   createLookupBookTool,
   isReferenceLikeEntry,
+  parseCatalogEntries,
 } = require("./references");
 const {
   activeLoopsFor,
@@ -311,12 +312,22 @@ async function runSyllabusSuggestion({
     (structure.variables ?? []).some((v) => isAiEnabledVariable(v) && isReferenceLikeEntry(v));
 
   const tools = {};
+  let lookupSubjectForChunked = null;
   // Hard per-chunk search budget (reset before each chunked/section call).
   // Returned as a normal result — never thrown — so the model reads it as a
   // state signal ("stop, finalize") instead of a tool failure to retry.
   const lookupBudget = { count: 0 };
   if (includesReferences) {
-    tools.lookupBook = createLookupBookTool(lookupBudget);
+    const lookupSubject = {
+      title: course?.title ?? null,
+      code: course?.courseCode ?? null,
+      description: effectiveCourseDescription ?? null,
+    };
+    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);
+    // Carried separately (never inside `tools` — streamText must only see
+    // real tool objects) so the chunked references pass can rebuild the
+    // tool with the generated weekly topics as extra gate lines.
+    lookupSubjectForChunked = lookupSubject;
   }
 
   const systemPrompt = getSystemPrompt({
@@ -411,6 +422,7 @@ async function runSyllabusSuggestion({
       schemaOptions,
       tools,
       lookupBudget,
+      lookupSubject: lookupSubjectForChunked,
       contextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
@@ -481,6 +493,22 @@ async function runSyllabusSuggestion({
     }
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
+  }
+  // Catalog honesty backstop: reference entries written with zero parseable
+  // catalog entries across every lookupBook result (tool absent, outage,
+  // errors, empty results) are unverifiable memory output — fail closed to
+  // an honest empty section instead.
+  if (parseCatalogEntries(toolTexts).length === 0) {
+    for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
+      const key = entry?.name;
+      if (!key || !isReferenceLikeEntry(entry)) continue;
+      const value = result[key];
+      const hasContent =
+        typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
+      if (!hasContent) continue;
+      console.warn(`[ai.service] catalog delivered 0 entries across ${toolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
+      result[key] = typeof value === "string" ? "" : [];
+    }
   }
   stripAllEmptyRows(result, loops);
 

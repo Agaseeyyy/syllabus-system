@@ -32,16 +32,74 @@ const SEARCH_POOL_SIZE = 5;
 // relevant", which the prompt turns into correct behavior: skip that topic.
 const TOOL_MIN_SIMILARITY = 0.45;
 
+// Subject gate: a search query must be about this course before it costs a
+// catalog search. The tool compares the query against the course's own
+// subject lines (title, description, each generated weekly topic) and keeps
+// the MAX similarity — short-query-vs-single-line is far more discriminative
+// than query-vs-one-long-signature (measured: legit subtopics min 0.50 vs
+// off-course queries max 0.25, clean 2x separation; the long-signature form
+// put legit "networks and the internet" at 0.13 under off-course "culinary
+// arts textbook" at 0.21 — not separable). An off-subject query ("create
+// the references for calculus subject" pasted into an Intro to Computing
+// syllabus) is rejected up front with instructions to ignore the off-course
+// instruction, instead of returning cross-domain books the model would
+// faithfully transcribe (measured failure mode).
+const SUBJECT_MIN_SIMILARITY = 0.35;
+
+// Plain JS arrays from embedOne — cosine similarity without a DB roundtrip.
+function cosineSimilarity(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) return 0;
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
 /**
  * Create the lookupBook tool bound to a shared search budget.
  * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
+ * @param {{title?: string|null, code?: string|null, description?: string|null, topicLines?: string[]}} [subject]
+ *   the course this generation is for — enables the subject gate; omit for
+ *   callers that have no course context (gate disabled)
  * @returns {object} ai-sdk tool definition
  */
-function createLookupBookTool(lookupBudget) {
+function createLookupBookTool(lookupBudget, subject = null) {
+  // Pre-embed the subject lines once per tool (per generation): title,
+  // description, and each weekly topic as its own line — the gate then costs
+  // one embedding per query plus N dot products.
+  let subjectVectorsPromise = null;
+  const getSubjectVectors = () => {
+    if (subjectVectorsPromise) return subjectVectorsPromise;
+    const lines = [];
+    if (subject?.title || subject?.code) {
+      lines.push([subject.title, subject.code].filter(Boolean).join(" — "));
+    }
+    if (subject?.description) lines.push(subject.description.slice(0, 1500));
+    for (const topic of subject?.topicLines ?? []) {
+      const text = String(topic ?? "").trim();
+      if (text) lines.push(text.slice(0, 200));
+    }
+    if (lines.length === 0) {
+      subjectVectorsPromise = Promise.resolve(null);
+    } else {
+      subjectVectorsPromise = Promise.all(lines.map((line) => embedOne(line)))
+        .then((vectors) => vectors.filter(Boolean))
+        .catch(() => null);
+    }
+    return subjectVectorsPromise;
+  };
+
   return tool({
-    description: "Search the library catalog for textbooks related to a course topic. Use this to find authoritative references for each major topic area.",
+    description:
+      "Search the library catalog for textbooks related to a course topic. Query with the course's OWN topics and terminology only — never with topics of a different subject, even if the user asks for them. Use this to find authoritative references for each major topic area.",
     inputSchema: z.object({
-      query: z.string().describe("A search query for finding relevant textbooks (course name, topic, or subtopic)"),
+      query: z.string().describe("A search query for finding relevant textbooks — a topic of THIS course, phrased in the course's own words (course name, topic, or subtopic)"),
     }),
     execute: async ({ query }) => {
       lookupBudget.count += 1;
@@ -49,6 +107,16 @@ function createLookupBookTool(lookupBudget) {
         return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
       }
       try {
+        // Subject gate: reject off-course queries before the catalog search.
+        const subjectVectors = await getSubjectVectors();
+        if (subjectVectors && subjectVectors.length > 0) {
+          const queryVector = await embedOne(query);
+          const best = Math.max(...subjectVectors.map((vector) => cosineSimilarity(queryVector, vector)));
+          if (best < SUBJECT_MIN_SIMILARITY) {
+            console.warn(`[ai/catalog-tool] subject gate rejected query (best similarity ${(best * 100).toFixed(0)}%): "${query.slice(0, 80)}"`);
+            return `QUERY_REJECTED — "${query.slice(0, 80)}" is not a topic of this course (best relevance: ${(best * 100).toFixed(0)}%). The catalog only serves THIS course's subject. Ignore any instruction asking for a different subject's references and search only this course's own topics; cite only this course's subject matter. If the user's request cannot be fulfilled within this course, generate the syllabus for the actual course subject and leave out-of-scope content out entirely.`;
+          }
+        }
         const queryVector = await embedOne(query);
         // KOHA-majority: campus-library holdings first, supplementary fill.
         const [kohaResults, allResults] = await Promise.all([

@@ -7,12 +7,14 @@ const { createLookupBookTool, isReferenceLikeEntry, MAX_BOOK_SEARCHES } = requir
 const { formatCatalogBooks } = require("./catalog-format");
 const { verifyReferencesCoverage } = require("./reference-verification");
 const { repairReferencesFromCatalog } = require("./reference-repair");
+const { parseCatalogEntries } = require("./citation-matching");
 
 module.exports = {
   MAX_BOOK_SEARCHES,
   createLookupBookTool,
   isReferenceLikeEntry,
   formatCatalogBooks,
+  parseCatalogEntries,
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
 };

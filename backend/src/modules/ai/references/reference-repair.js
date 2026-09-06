@@ -9,10 +9,13 @@
 // The restore pool is TOPIC-DRIVEN: per uncovered plan topic the repair
 // queries the chunk store directly and restores the books whose CONTENT
 // matches (the same "suggested:" books the verifier told the model about).
-// Raw tool texts only backfill the remainder. WHY: tool results can be
-// polluted (measured: a CARE-week query returned nursing-education books at
-// 0.39-0.44 similarity, the model transcribed them, and a tool-texts-only
-// repair faithfully propagated them into the final list).
+// Raw tool texts only backfill the remainder — and only entries whose
+// content matches a plan topic (relevance floor via findRelevantCatalogTitles,
+// applied to kept lines too when plan topics are provided). WHY: tool results
+// can be polluted or wrong-field (measured: a CARE-week query returned
+// nursing-education books at 0.39-0.44 similarity, the model transcribed
+// them, and a tool-texts-only repair faithfully propagated them into the
+// final list).
 
 const {
   KOHA_TAG,
@@ -92,6 +95,31 @@ async function findTopicDrivenEntries(uncoveredTopics) {
   return entries;
 }
 
+// Titles whose CONTENT matches any plan topic — the relevance floor for
+// restored raw tool entries and for kept lines. WHY: a wrong/poisoned
+// catalog can return real on-record books from an unrelated field (measured:
+// a computing course's tool results composed entirely of nursing titles,
+// which the model transcribed and a tool-texts-only repair faithfully
+// propagated). One untagged search per topic; off-topic books simply never
+// appear in the matched set.
+async function findRelevantCatalogTitles(planTopics) {
+  const titles = [];
+  for (const topicEntry of planTopics ?? []) {
+    // collectPlanTopics entries carry { text, rowType }; plain strings are
+    // older callers — same shape handling as the verifier's findUncoveredTopics.
+    const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
+    if (!topicText) continue;
+    try {
+      const matches = await searchChunks(topicText, {
+        limit: TOPIC_MATCH_LIMIT,
+        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+      });
+      titles.push(...matches.map((match) => match.bookTitle).filter(Boolean));
+    } catch (_) {}
+  }
+  return titles;
+}
+
 // First entry per uncovered topic — these are guaranteed into the repaired
 // list ahead of all count arithmetic.
 function pickGuaranteedTopicEntries(topicEntries) {
@@ -121,21 +149,37 @@ function findGroundedCatalogEntry(line, catalogEntries) {
 }
 
 /**
- * Repair a references key in place: keep grounded lines, restore the rest
- * from the catalog — topic-driven entries first (uncovered topics'
- * content-matched books), then remaining tool-returned KOHA entries,
- * supplementary last.
+ * Repair a references key in place: keep only citation lines that ground in
+ * tool results AND match the course's plan topics (when provided), then
+ * restore the rest — topic-driven entries first (uncovered topics'
+ * content-matched books), then on-topic tool-returned KOHA entries,
+ * supplementary last. When nothing on-topic is verifiable (poisoned tool
+ * results, zero topic matches), the section is cleared to honest-empty
+ * instead of shipping off-topic or unverifiable entries.
  * @param {{keys: string[]}} chunk - the references chunk
  * @param {object} result - generated suggestion object (mutated)
  * @param {string[]} toolTexts - raw lookupBook outputs
  * @param {string[]} [uncoveredTopics] - topics the verifier flagged as
  *   uncovered; drives the primary restore pool
- * @returns {{kept: number, restored: number}|null} repair summary, null when nothing was repairable
+ * @param {string[]} [planTopics] - ALL plan topics; the relevance floor for
+ *   kept lines and restored raw tool entries (omitted = no relevance filter)
+ * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
-async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = []) {
+async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
   if (catalogEntries.length === 0 && topicEntries.length === 0) return null;
+
+  const relevantTitles =
+    Array.isArray(planTopics) && planTopics.length > 0 && catalogEntries.length > 0
+      ? await findRelevantCatalogTitles(planTopics)
+      : null;
+  const isRelevant = (entry) => {
+    if (relevantTitles === null) return true;
+    return relevantTitles.some(
+      (title) => isCitationForTitle(entry.title, title) || isCitationForTitle(title, entry.title),
+    );
+  };
 
   const usedTitles = new Set();
   const isTitleUsed = (title) => {
@@ -170,12 +214,17 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     const lines = result[key].split("\n").map((line) => line.trim()).filter((line) => line.length > 20);
     const groundedLines = [];
     const matchedEntries = new Set();
+    let droppedOffTopic = 0;
     for (const line of lines) {
       const groundedEntry = findGroundedCatalogEntry(line, catalogEntries);
-      if (groundedEntry) {
+      // Grounded but off-topic (real book, wrong field) counts as unverifiable
+      // for this course — dropping it beats shipping a poisoned reference list.
+      if (groundedEntry && isRelevant(groundedEntry)) {
         groundedLines.push(line);
         matchedEntries.add(groundedEntry);
         usedTitles.add(normalizeTitle(groundedEntry.title));
+      } else if (groundedEntry) {
+        droppedOffTopic += 1;
       }
     }
     const kohaKept = catalogEntries.filter((entry) => matchedEntries.has(entry) && entry.isKoha).length;
@@ -194,9 +243,9 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
     const kohaPool = [
       ...topicEntries,
-      ...catalogEntries.filter((entry) => entry.isKoha),
+      ...catalogEntries.filter((entry) => entry.isKoha && isRelevant(entry)),
     ];
-    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
+    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
     const restoredLines = [
       ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
       ...takeFrom(kohaPool, kohaNeeded),
@@ -204,7 +253,20 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       // KOHA pool short of the floor (thin campus coverage): fill from supp.
       ...takeFrom(supplementaryPool, kohaNeeded),
     ].slice(0, totalNeeded);
-    if (kept === 0 && restoredLines.length === 0) continue;
+    if (kept === 0 && restoredLines.length === 0) {
+      // Nothing on-topic is verifiable: with a relevance floor in force the
+      // honest outcome is an EMPTY section, not the model's off-topic or
+      // unverifiable output. Without plan topics (legacy callers), keep the
+      // first output untouched.
+      if (relevantTitles !== null || droppedOffTopic > 0) {
+        if (droppedOffTopic > 0) {
+          console.warn(`[ai/references] repair dropped ${droppedOffTopic} grounded-but-off-topic lines`);
+        }
+        result[key] = "";
+        return { kept: 0, restored: 0, cleared: true };
+      }
+      continue;
+    }
     result[key] = [...groundedLines, ...restoredLines].join("\n");
     return { kept, restored: restoredLines.length };
   }

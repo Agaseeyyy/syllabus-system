@@ -22,8 +22,11 @@ const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoop
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
 const {
+  MAX_BOOK_SEARCHES,
+  createLookupBookTool,
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
+  parseCatalogEntries,
 } = require("../references");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
@@ -92,7 +95,7 @@ function chunkUsesThinking(chunk, thinkingChunks) {
  * @param {Function} [options.onPartial] - final-on-delivery sections callback (merged so far) for early user review
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, contextSections, lockedFields, onProgress, onEvent = null, onPartial = null }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, lookupSubject = null, contextSections, lockedFields, onProgress, onEvent = null, onPartial = null }) {
   // Pipeline decision events → job history → AI panel. Fires-and-forgets:
   // event logging must never break generation.
   const emitEvent = (type, message) => {
@@ -146,7 +149,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // Reads only its tier snapshot (tierContext) plus append-only shared state
   // (toolTexts pushes, warnState flag); merging happens in the caller so
   // parallel tiers stay race-free.
-  const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null, verifyTopics = null } = {}) => {
+  const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null, verifyTopics = null, subjectTopicLines = null } = {}) => {
     const chunkTokens = estimateTokensForChunk(chunk.keys, structure);
     const chunkStartedAt = Date.now();
     // Per-chunk collector: parallel chunks sharing one array made the
@@ -192,7 +195,15 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       courseCode: basePromptArgs.courseCode,
       courseDescription: basePromptArgs.courseDescription,
     });
-    const chunkTools = needsTools ? tools : {};
+    const chunkTools = needsTools
+      ? (subjectTopicLines && lookupSubject && tools.lookupBook
+          // References chunk: rebuild the tool with the actual weekly topics
+          // (the plan chunk has merged by now) as extra subject-gate lines —
+          // max-over-lines similarity is what separates on-course subtopics
+          // from off-course queries cleanly (measured 0.50 vs 0.25).
+          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }) }
+          : tools)
+      : {};
     // References chunk is a transcription task (copy Citation lines verbatim)
     // — greedy decoding; everything else keeps the creative default.
     const chunkTemperature = chunk.name === CHUNK_NAMES.REFERENCES ? 0 : 0.2;
@@ -302,15 +313,45 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           if (postCheck) {
             console.warn(`[ai/generate-chunked] references grounding gaps remain: ${String(postCheck).slice(0, 300)}`);
             emitEvent("grounding_gap", `Some references did not match library books after review: ${String(postCheck).slice(0, 200)}`);
-            const repaired = await repairReferencesFromCatalog(chunk, result, chunkToolTexts, uncoveredTopicsAfterRetry);
+            const repaired = await repairReferencesFromCatalog(
+              chunk,
+              result,
+              chunkToolTexts,
+              uncoveredTopicsAfterRetry,
+              verifyTopics ?? seedTopics,
+            );
             if (repaired) {
-              console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries (topic-driven: ${uncoveredTopicsAfterRetry.length} topics)`);
-              emitEvent("repaired", `Restored ${repaired.restored} verified library books into the reference list.`);
+              if (repaired.cleared) {
+                for (const key of chunk.keys) {
+                  if (typeof result[key] === "string") result[key] = "";
+                }
+                emitEvent("grounding_gap", "No on-topic library books were available, so the references list was left empty.");
+                console.warn(`[ai/generate-chunked] references cleared: nothing on-topic was verifiable after repair`);
+              } else {
+                console.warn(`[ai/generate-chunked] references repaired from catalog: kept ${repaired.kept} grounded lines, restored ${repaired.restored} catalog entries (topic-driven: ${uncoveredTopicsAfterRetry.length} topics)`);
+                emitEvent("repaired", `Restored ${repaired.restored} verified library books into the reference list.`);
+              }
             }
           }
         }
       } catch (retryErr) {
         console.warn("[ai/generate-chunked] partial-row retry failed; keeping first output:", retryErr?.message);
+      }
+    }
+    // Seam-down honesty backstop: a references chunk whose lookupBook calls
+    // delivered zero parseable catalog entries (tool absent, outage, errors,
+    // empty results) cannot have any verifiable citation — memory-written
+    // references are the measured fabrication surface under fault. Fail
+    // closed: ship an honest empty section instead of fabricated citations.
+    if (chunk.name === CHUNK_NAMES.REFERENCES && parseCatalogEntries(chunkToolTexts).length === 0) {
+      for (const key of chunk.keys) {
+        const value = result[key];
+        const hasContent =
+          typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
+        if (!hasContent) continue;
+        console.warn(`[ai/generate-chunked] catalog delivered 0 entries across ${chunkToolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
+        emitEvent("grounding_gap", "The library catalog could not be searched, so the references list was left empty instead of filled from memory.");
+        result[key] = typeof value === "string" ? "" : [];
       }
     }
     stripAllEmptyRowsFrom(result);
@@ -456,6 +497,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       await runChunk(referencesChunk, accumulatedContext, {
         seedTopics: deriveTopicQueries(accumulatedContext),
         verifyTopics: allPlanTopics,
+        // Academic plan topics as gate lines for the subject gate (the
+        // institutional rows are filtered out — they are not book topics).
+        subjectTopicLines: (allPlanTopics ?? [])
+          .filter((t) => typeof t?.text === "string" && t.text.trim() && !/care|orientation|final exam|integration|consultation/i.test(t.text))
+          .map((t) => t.text),
       }),
     );
     // Post-alignment: the plan chunk ran before the verified reference list

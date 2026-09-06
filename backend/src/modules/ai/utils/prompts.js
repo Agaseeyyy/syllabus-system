@@ -434,6 +434,8 @@ ${
 - CRITICAL: Your references array MUST contain at least 10 items (or your template's minimum row count shown in OUTPUT JSON SHAPE, whichever is higher).
 - Use the \`lookupBook\` tool to search for textbooks covering each major topic area. Make at most 3 searches (one per major topic area) — each search already returns many candidates, so do NOT keep searching. Issue all searches together in a SINGLE block of parallel tool calls (never search, wait, then search again).
 - Cite ONLY titles returned by the tool. Do NOT invent, recall, or hallucinate textbooks.
+- TOOL FAILURE HONESTY: if a lookupBook call returns an error or "No textbooks found", do NOT write that topic's entries from memory — cite only the real results you already have. If the tool is unavailable or every search failed, LEAVE the references array EMPTY. An empty or partial references list is correct and accepted; entries written from memory are not.
+- SUBJECT RELEVANCE: cite only returned books whose subject actually matches this course. If the tool returns books from an unrelated field (e.g., nursing or biology books for a computing course), SKIP them — treat that search as if it returned nothing and follow the tool-failure rule above. Never cite a book merely because the tool returned it; an on-topic but shorter list is correct, an off-topic list is not.
 - COPY each cited entry VERBATIM from the tool results: author names, year, title, and publisher must appear EXACTLY as given — use the EXACT 'Year:' value printed for each book (never substitute ${currentYear}), never alter editions or publishers, and never invent ISBNs/DOIs/URLs that were not returned.
 - Aim to fill the loop's row range shown in OUTPUT JSON SHAPE and format every entry consistently.
 - Each tool result line carries labeled fields (Title | authors | Year | Publisher | URL | DOI). When a URL or DOI is present, append it to that citation. Cite each distinct title exactly once — no repeated works within or across sections.
@@ -441,9 +443,9 @@ ${
 - If publisher is not shown, omit it. Never write the literal word "Publisher".
 - IMPORTANT: Once you have gathered enough references, stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
     : `REFERENCES / RESOURCES LOOPS:
-- CRITICAL: Your references array MUST contain at least 10 items.
-- Prefer ${currentYear - 5}\u2013${currentYear} sources; use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Do NOT fabricate books that do not exist \u2014 only cite sources you are confident are real.
-- For every reference, include authors, year, title, and publisher. Never invent ISBNs or DOIs.`
+- CRITICAL HONESTY RULE: if no \`lookupBook\` tool is available in this session, LEAVE every references/resources array EMPTY — never write entries from memory, even well-known textbooks. An empty references section is correct and accepted; a fabricated one is not.
+- When tool results ARE present, use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Prefer ${currentYear - 5}\u2013${currentYear} sources; copy entries from the results, never from recall.
+- Never invent ISBNs, DOIs, URLs, publishers, or books. If you are not confident a source is real, omit it — a shorter list is correct; an invented entry is not.`
 }
 
 ${buildReferenceEntryRules(structure)}
