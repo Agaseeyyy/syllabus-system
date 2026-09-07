@@ -129,7 +129,7 @@ export function DraftSyllabusLayoutContent({
         section.kind === "variable" && section.readOnly
           ? "This field is fixed by the template."
           : poCount === 0
-            ? "This syllabus needs at least one program outcome before AI can run."
+            ? "Select at least one program outcome to use AI generation."
             : undefined,
       onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
       onRejectSectionPending: () => onRejectPendingKey?.(section.id),
@@ -141,8 +141,8 @@ export function DraftSyllabusLayoutContent({
       <main className="flex min-w-0 flex-1 flex-col items-center justify-center p-8">
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>No Section Selected</EmptyTitle>
-            <EmptyDescription>Select a section from the syllabus outline to begin editing.</EmptyDescription>
+            <EmptyTitle>No section selected</EmptyTitle>
+            <EmptyDescription>Select a section from the syllabus outline to start editing.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </main>
@@ -189,7 +189,7 @@ export function DraftSyllabusLayoutContent({
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Fill out course details for this section as they will appear in the exported syllabus.
+                    Enter course details for this section. The exported syllabus will use these details.
                   </p>
                 </div>
 

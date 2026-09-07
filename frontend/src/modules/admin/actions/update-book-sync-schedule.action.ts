@@ -18,7 +18,7 @@ export type UpdateScheduleResult =
 export async function updateBookSyncSchedule(input: UpdateScheduleInput): Promise<UpdateScheduleResult> {
   const user = await requireUser();
   if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only admins can change the sync schedule" };
+    return { ok: false, error: "Only administrators can change the synchronization schedule." };
   }
 
   try {
@@ -33,7 +33,7 @@ export async function updateBookSyncSchedule(input: UpdateScheduleInput): Promis
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.ok) {
-      return { ok: false, error: json.message || json.error || `Failed to update schedule (${res.status})` };
+      return { ok: false, error: json.message || json.error || `Could not update schedule (${res.status}). Try again.` };
     }
 
     return { ok: true, data: json.data };

@@ -54,7 +54,7 @@ export function PublicSharePopover({
           </span>
         </TooltipTrigger>
         <TooltipContent sideOffset={8}>
-          Public sharing is available after syllabus approval
+          Public sharing is available only after syllabus approval.
         </TooltipContent>
       </Tooltip>
     );
@@ -71,7 +71,7 @@ export function PublicSharePopover({
 
       if (!res.ok) {
         const txt = await res.text().catch(() => res.statusText);
-        throw new Error(txt || "Failed to update public share status");
+        throw new Error(txt || "Could not update public share status. Try again.");
       }
 
       const json = await res.json();
@@ -79,10 +79,10 @@ export function PublicSharePopover({
       setIsPublic(Boolean(updated.isPublic));
       setToken(updated.publicShareToken || null);
       toast.success(
-        updated.isPublic ? "Public link activated" : "Public link disabled",
+        updated.isPublic ? "Activated public link." : "Disabled public link.",
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Error updating share link");
+      toast.error(err instanceof Error ? err.message : "Could not update share link. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -100,10 +100,10 @@ export function PublicSharePopover({
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
-      toast.success("Public link copied to clipboard");
+      toast.success("Copied public link to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Failed to copy link");
+      toast.error("Could not copy link. Try again.");
     }
   };
 
@@ -130,7 +130,7 @@ export function PublicSharePopover({
               <div>
                 <p className="text-xs font-semibold text-foreground">Public Link</p>
                 <p className="text-[11px] text-muted-foreground">
-                  Allow anyone to view this approved syllabus
+                  Allow anyone to view this approved syllabus.
                 </p>
               </div>
             </div>
@@ -167,12 +167,12 @@ export function PublicSharePopover({
                 </Button>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Public viewers see only the official syllabus PDF. Internal comments, logs, and creator accounts are kept private.
+                Public viewers see only the official syllabus PDF. The system keeps internal comments, logs, and creator accounts private.
               </p>
             </div>
           ) : (
             <p className="text-[11px] text-muted-foreground pt-1 border-t">
-              Enable the toggle to generate a shareable link that students and outside viewers can open without signing in.
+              Enable the switch to create a link that students and external viewers can open without signing in.
             </p>
           )}
         </div>

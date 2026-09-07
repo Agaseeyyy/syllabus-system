@@ -85,7 +85,7 @@ function uploadErrorMessage(result: ActionResult | null | undefined, isReplace: 
   return (
     firstError(result, "name") ||
     firstError(result, "file") ||
-    (isReplace ? "Failed to replace template" : "Failed to create template")
+    (isReplace ? "Could not replace template. Try again." : "Could not create template. Try again.")
   );
 }
 
@@ -94,8 +94,8 @@ function analysisErrorMessage(result: ActionResult | null | undefined, isReplace
     firstError(result, "api") ||
     firstError(result, "network") ||
     (isReplace
-      ? "Analysis failed. Template replaced - you can configure manually."
-      : "Analysis failed. Template created - you can configure manually.")
+      ? "Analysis failed. The template was replaced. You can configure it manually."
+      : "Analysis failed. The template was created. You can configure it manually.")
   );
 }
 
@@ -148,8 +148,8 @@ export function useUploadTemplateWizard({
 
   useActionFeedback({
     state: configureStructureState,
-    successMessage: "Template configuration saved!",
-    errorMessage: "Failed to save configuration!",
+    successMessage: "Saved template configuration.",
+    errorMessage: "Could not save template configuration. Try again.",
     onSuccess: () => {
       resetWizardPayload();
     },
@@ -192,8 +192,8 @@ export function useUploadTemplateWizard({
     } catch {
       setAnalyzeError(
         isReplace
-          ? "Replace failed. Please try again."
-          : "Upload failed. Please try again.",
+          ? "Could not replace template. Try again."
+          : "Could not upload template. Try again.",
       );
     } finally {
       setIsUploading(false);

@@ -82,7 +82,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
       if (apiKey.trim()) input.apiKey = apiKey.trim();
       const result = await updateAiConfig(input);
       if (result.ok) {
-        toast.success("AI configuration saved. New generations use it immediately.");
+        toast.success("Saved AI configuration. New generations use it immediately.");
         setApiKey("");
         router.refresh();
         loadBalance();
@@ -119,7 +119,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
     startTransition(async () => {
       const result = await updateAiConfig({ apiKey: null });
       if (result.ok) {
-        toast.success("Stored key cleared. Falling back to environment key.");
+        toast.success("Cleared stored API key. The system will use the environment key.");
         setApiKey("");
         router.refresh();
       } else {
@@ -142,9 +142,8 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             LLM Provider Configuration
           </CardTitle>
           <CardDescription>
-            Overrides the server environment for all AI features (syllabus
-            generation, keyword generation). Saved values are stored in the
-            database and take effect immediately, no restart needed.
+            Overrides the server environment for AI features. Saved values are
+            stored in the database and take effect immediately.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
@@ -234,17 +233,17 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
                   </button>
                 </>
               ) : (
-                "Leave empty to keep using the current value."
+                "Leave empty to keep the current value."
               )}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <Button onClick={handleSave} disabled={isPending || !hasChanges}>
-              {isPending ? "Saving..." : "Save Configuration"}
+              {isPending ? "Saving…" : "Save Configuration"}
             </Button>
             <Button variant="outline" onClick={() => void handleTest()} disabled={testState.status === "loading"}>
-              {testState.status === "loading" ? "Testing..." : "Test Connection"}
+              {testState.status === "loading" ? "Testing…" : "Test Connection"}
             </Button>
             {testState.status === "success" ? (
               <span className="text-sm text-green-600 dark:text-green-400">
@@ -273,7 +272,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
         {balanceLoading && !balance ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <ZapIcon className="size-4 animate-pulse" />
-            Checking balance...
+            Checking balance…
           </div>
         ) : balance?.ok ? (
           <div className="flex flex-col gap-3">

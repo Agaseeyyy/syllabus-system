@@ -75,7 +75,7 @@ export function UploadTemplateDropzoneStep({
             name="description"
             value={templateDescription}
             onChange={(e) => onTemplateDescriptionChange(e.target.value)}
-            placeholder="Optional context for this template..."
+            placeholder="Add notes for this template (optional)…"
             className="min-h-[80px]"
           />
         </Field>
@@ -88,7 +88,7 @@ export function UploadTemplateDropzoneStep({
             maxSize={MAX_TEMPLATE_BYTES}
             label="Template DOCX upload"
             heading="Drop syllabus template here"
-            subheading="Word (.docx) only. Max 10MB."
+            subheading="DOCX files only (max 10 MB)."
             browseLabel="Select file"
             value={templateFiles}
             onValueChange={(files: File[]) => {
@@ -119,10 +119,10 @@ export function UploadTemplateDropzoneStep({
           {isUploading ? (
             <>
               <Loader2 className="size-4 animate-spin" data-icon="inline-start" />
-              {isReplace ? "Replacing..." : "Uploading..."}
+              {isReplace ? "Replacing…" : "Uploading…"}
             </>
           ) : (
-            isReplace ? "Replace & Analyze with AI" : "Upload & Analyze with AI"
+            isReplace ? "Replace and Analyze with AI" : "Upload and Analyze with AI"
           )}
         </Button>
       </DialogFooter>

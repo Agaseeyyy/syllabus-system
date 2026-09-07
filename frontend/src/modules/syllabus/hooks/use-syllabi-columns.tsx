@@ -34,11 +34,11 @@ export async function copySyllabusPublicShareLink(syllabusId: string) {
       if (token) {
         const url = `${window.location.origin}/public/syllabus/${token}`;
         await navigator.clipboard.writeText(url);
-        toast.success("Public share link copied to clipboard!");
+        toast.success("Copied public link to clipboard.");
       }
     }
   } catch {
-    toast.error("Failed to copy public link");
+    toast.error("Could not copy public link. Try again.");
   }
 }
 
@@ -76,7 +76,7 @@ export function getSyllabusActionItems(
       icon: Share2,
       disabled: !isApproved,
       title: !isApproved
-        ? "Public link sharing is available once the syllabus is approved"
+        ? "Public sharing is available only after syllabus approval."
         : undefined,
       onClick: () => {
         handlers.onSharePublic(item);
@@ -89,7 +89,7 @@ export function getSyllabusActionItems(
       icon: ArchiveIcon,
       disabled: !isApproved,
       title: !isApproved
-        ? "Only approved syllabi can be added to the repository"
+        ? "Only approved syllabi can be added to the repository."
         : undefined,
       onClick: () => handlers.onArchiveClick(item.id),
     },

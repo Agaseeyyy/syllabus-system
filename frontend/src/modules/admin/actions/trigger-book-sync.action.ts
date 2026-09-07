@@ -18,7 +18,7 @@ export type TriggerBookSyncResult =
 export async function triggerBookSync(input: TriggerBookSyncInput): Promise<TriggerBookSyncResult> {
   const user = await requireUser();
   if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only admins can trigger book sync" };
+    return { ok: false, error: "Only administrators can trigger book synchronization." };
   }
 
   try {
@@ -33,7 +33,7 @@ export async function triggerBookSync(input: TriggerBookSyncInput): Promise<Trig
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Failed to trigger sync (${res.status})` };
+      return { ok: false, error: json.error || `Could not trigger sync (${res.status}). Try again.` };
     }
 
     return { ok: true, message: json.message ?? "Sync started" };

@@ -115,7 +115,7 @@ export function FocusCardStepper({
           title="Previous row"
         >
           <ChevronLeft className="size-3.5" />
-          <span className="hidden sm:inline">Prev</span>
+          <span className="hidden sm:inline">Previous</span>
         </Button>
 
         {/* Jump Selector: Pills (<= 8 items) or Dropdown (> 8 items) */}

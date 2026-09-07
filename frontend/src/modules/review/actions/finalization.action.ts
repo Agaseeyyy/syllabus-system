@@ -16,7 +16,7 @@ export async function checkSyllabus({
   syllabusId: string;
 }): Promise<FinalizationResult> {
   const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+  if (!user) return { ok: false, error: "You must sign in first." };
 
   try {
     const res = await fetch(
@@ -32,7 +32,7 @@ export async function checkSyllabus({
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to check syllabus" };
+    return { ok: false, error: "Could not mark syllabus as checked. Try again." };
   }
 }
 
@@ -44,7 +44,7 @@ export async function returnSyllabusForRevision({
   reason: string;
 }): Promise<FinalizationResult> {
   const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+  if (!user) return { ok: false, error: "You must sign in first." };
 
   try {
     const res = await fetch(
@@ -61,6 +61,6 @@ export async function returnSyllabusForRevision({
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to return syllabus for revision" };
+    return { ok: false, error: "Could not return syllabus for revision. Try again." };
   }
 }

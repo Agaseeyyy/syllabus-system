@@ -193,9 +193,9 @@ export function WorkspaceHeader({
               </TooltipTrigger>
               <TooltipContent sideOffset={8}>
                 {isAiGenerating
-                  ? "AI is drafting content..."
+                  ? "AI is drafting content…"
                   : hasPendingAi
-                  ? "Review pending AI suggestions"
+                  ? "Review pending AI suggestions."
                   : isAiOpen
                   ? "Close SAM"
                   : "Open SAM"}
@@ -226,7 +226,7 @@ export function WorkspaceHeader({
                 </Button>
               </TooltipTrigger>
               <TooltipContent sideOffset={8}>
-                {isPreviewOpen ? "Hide Live Preview" : "Show Split Document Preview"}
+                {isPreviewOpen ? "Hide preview" : "Show document preview"}
               </TooltipContent>
             </Tooltip>
           )}
@@ -251,7 +251,7 @@ export function WorkspaceHeader({
                 <Save className="size-3.5 text-muted-foreground" />
               )}
               <span className="hidden sm:inline">
-                {saveState.isSaving ? "Saving..." : "Save"}
+                {saveState.isSaving ? "Saving…" : "Save"}
               </span>
             </Button>
           )}
@@ -272,7 +272,7 @@ export function WorkspaceHeader({
               )}
               <span className="hidden sm:inline">
                 {submitAction.isSubmitting
-                  ? "Submitting..."
+                  ? "Submitting…"
                   : submitAction.label || "Submit for Review"}
               </span>
             </Button>

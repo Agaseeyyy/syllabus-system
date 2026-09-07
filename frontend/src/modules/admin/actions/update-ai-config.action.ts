@@ -19,7 +19,7 @@ export type UpdateAiConfigResult =
 export async function updateAiConfig(input: UpdateAiConfigInput): Promise<UpdateAiConfigResult> {
   const user = await requireUser();
   if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only admins can change AI config" };
+    return { ok: false, error: "Only administrators can change AI configuration." };
   }
 
   try {
@@ -34,7 +34,7 @@ export async function updateAiConfig(input: UpdateAiConfigInput): Promise<Update
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Failed to save AI config (${res.status})` };
+      return { ok: false, error: json.error || `Could not save AI configuration (${res.status}). Try again.` };
     }
 
     return { ok: true, data: json.data };

@@ -43,7 +43,7 @@ export function DraftPreviewPane({
         <div className="flex items-center gap-2">
           <FileText className="size-3.5 text-primary" />
           <span className="text-xs font-semibold text-foreground">
-            Live Document Preview
+            Document Preview
           </span>
         </div>
 
@@ -55,7 +55,7 @@ export function DraftPreviewPane({
             onClick={onRefresh}
             disabled={isPreviewing}
             className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
-            title="Refresh Live Preview"
+            title="Refresh preview"
           >
             <RefreshCw className={cn("size-3.5", isPreviewing && "animate-spin")} />
           </Button>
@@ -66,7 +66,7 @@ export function DraftPreviewPane({
             size="icon"
             onClick={onClose}
             className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
-            title="Close Split Preview"
+            title="Close preview"
           >
             <EyeOff className="size-3.5" />
           </Button>
@@ -79,7 +79,7 @@ export function DraftPreviewPane({
           <div className="flex h-full flex-col items-center justify-center gap-2.5 p-6 text-center">
             <Spinner className="size-6 text-primary" />
             <p className="text-xs font-medium text-muted-foreground">
-              Compiling syllabus document preview...
+              Generating document preview…
             </p>
           </div>
         ) : error ? (
@@ -88,7 +88,7 @@ export function DraftPreviewPane({
               <AlertCircle className="size-5" />
             </div>
             <div className="max-w-xs space-y-1">
-              <p className="text-xs font-semibold text-foreground">Preview Failed</p>
+              <p className="text-xs font-semibold text-foreground">Preview failed</p>
               <p className="text-[11px] text-muted-foreground">{error}</p>
             </div>
             <Button
@@ -107,7 +107,7 @@ export function DraftPreviewPane({
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <FileText className="size-8 text-muted-foreground/40" />
             <p className="text-xs text-muted-foreground max-w-xs">
-              Generate a real-time PDF preview of your syllabus to see exactly how it will appear when exported.
+              Generate a PDF preview to see the syllabus layout before export.
             </p>
             <Button
               type="button"
@@ -116,7 +116,7 @@ export function DraftPreviewPane({
               onClick={onRefresh}
               className="h-8 text-xs cursor-pointer"
             >
-              Compile Preview
+              Generate Preview
             </Button>
           </div>
         )}

@@ -23,25 +23,25 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
   if (types.includes("done")) return null;
   if (types.includes("failed")) return null;
   if (types.includes("aligned")) {
-    return "Matching your weekly readings to the verified books…";
+    return "The system matches weekly readings to verified books…";
   }
   if (types.includes("repaired")) {
-    return "Restoring references from the campus library catalog…";
+    return "The system restores references from the campus library catalog…";
   }
   if (types.includes("grounding_gap")) {
-    return "Checking every reference against the campus library…";
+    return "The system checks each reference against the campus library catalog…";
   }
   const chunkDone = new Set(
     events.filter((e) => e.type === "chunk_done").map((e) => e.message),
   );
   const referencesDone = [...chunkDone].some((message) => /references/i.test(message));
   if (referencesDone) {
-    return "Finalizing the verified reading list…";
+    return "The system finalizes the verified reading list…";
   }
   if (types.includes("chunk_done")) {
-    return "Sections are ready for review below as they finish…";
+    return "Sections are ready for review below.";
   }
-  return "Reading your course details and program outcomes…";
+  return "The system reads course details and program outcomes…";
 }
 
 function eventFind(events: GenerationEvent[], type: GenerationEvent["type"]) {
@@ -119,7 +119,7 @@ export function GenerationStatus({
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <span className="text-foreground">
           {failedEvent.message}
-          <span className="text-muted-foreground"> You can try generating again.</span>
+          <span className="text-muted-foreground"> Generate the draft again.</span>
         </span>
       </div>
     );
@@ -129,7 +129,7 @@ export function GenerationStatus({
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [
-      finalSectionCount ? `${finalSectionCount} sections generated` : "Draft completed",
+      finalSectionCount ? `${finalSectionCount} sections generated` : "Draft generated",
     ];
     if (repaired || aligned) summaryParts.push("library references verified");
     return (
@@ -146,7 +146,7 @@ export function GenerationStatus({
           <span className="text-foreground">
             {summaryParts.join(" · ")}.{" "}
             <span className="text-muted-foreground">
-              Review the suggestions below before applying.
+              Review the suggestions below before you apply them.
             </span>
           </span>
         </div>

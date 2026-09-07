@@ -59,7 +59,7 @@ export function TemplateReviewWarnings({
         Unmapped Table Detected
       </div>
       <p className="text-xs text-muted-foreground mt-0.5 mb-2">
-        Choose how to handle this table in your syllabus: keep it static, convert it into an editable field, or configure it as a dynamic table.
+        Select how to handle this table. Keep it static, convert it to an editable field, or configure it as a table.
       </p>
       <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
         {items.map((item, idx) => {
@@ -100,16 +100,16 @@ export function TemplateReviewWarnings({
                       disabled={isClassifying}
                       className="h-6 px-2 text-[11px] gap-1 border-primary/30 text-primary hover:bg-primary/10"
                       onClick={() => onSpotClassify(item)}
-                      title="Analyze this table with AI to suggest the best configuration"
+                      title="Analyze this table with AI."
                     >
                       {isClassifying ? (
                         <>
                           <span className="size-2.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                          <span>Detecting...</span>
+                          <span>Detecting…</span>
                         </>
                       ) : (
                         <>
-                          <span>✨ Auto-Detect</span>
+                          <span>Auto-Detect</span>
                         </>
                       )}
                     </Button>
@@ -122,7 +122,7 @@ export function TemplateReviewWarnings({
                       size="sm"
                       className="h-6 px-2 text-[11px] hover:bg-muted"
                       onClick={() => onKeepStatic(blockId)}
-                      title="Keep table exactly as original boilerplate in the document"
+                      title="Keep original table content without edits."
                     >
                       Keep Static
                     </Button>
@@ -135,7 +135,7 @@ export function TemplateReviewWarnings({
                       size="sm"
                       className="h-6 px-2 text-[11px] hover:bg-muted"
                       onClick={() => onMakeVariable(blockId)}
-                      title="Replace table with a single custom editable document field"
+                      title="Convert table into an editable field."
                     >
                       Convert to Field
                     </Button>
@@ -148,7 +148,7 @@ export function TemplateReviewWarnings({
                       size="sm"
                       className="h-6 px-2 text-[11px] gap-1 hover:bg-muted"
                       onClick={() => onMapLoop(item)}
-                      title="Configure repeating rows and columns for this table"
+                      title="Configure repeating rows and columns for this table."
                     >
                       <Plus className="size-3" />
                       Map as Table

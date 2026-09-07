@@ -11,7 +11,7 @@ export async function resolveComment(
   activityLogId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+  if (!user) return { ok: false, error: "You must sign in first." };
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/resolve-revisions`, {
@@ -25,6 +25,6 @@ export async function resolveComment(
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to resolve comment" };
+    return { ok: false, error: "Could not resolve comment. Try again." };
   }
 }

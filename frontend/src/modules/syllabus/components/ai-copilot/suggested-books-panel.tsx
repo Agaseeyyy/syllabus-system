@@ -56,8 +56,8 @@ export function SuggestedBooksPanel({
       </div>
 
       <p className="text-muted-foreground text-xs">
-        Search the local school library catalog for textbooks or references
-        matching your course topic.
+        Search the library catalog for textbooks and references that match
+        course topics.
       </p>
 
       {/* Citation Style Switcher */}
@@ -171,7 +171,9 @@ export function SuggestedBooksPanel({
           </div>
         </ScrollArea>
       ) : !isLoading && query.trim() ? (
-        <p className="text-muted-foreground text-xs">No results found.</p>
+        <p className="text-muted-foreground text-xs">
+          No books found. Check the search terms and try again.
+        </p>
       ) : null}
     </div>
   );

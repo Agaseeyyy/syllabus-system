@@ -51,7 +51,7 @@ export function TemplateDataTableToolbar({
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
-                  placeholder="Search templates..."
+                  placeholder="Search templates…"
                   value={search}
                   onChange={(event) => onSearchChange(event.target.value)}
                   className="fluid-sm"
@@ -83,7 +83,7 @@ export function TemplateDataTableToolbar({
               <UploadTemplateDialog onSuccess={onUploadSuccess}>
                 <Button>
                   <Plus data-icon="inline-start" />
-                  New Template
+                  Upload Template
                 </Button>
               </UploadTemplateDialog>
             ) : (

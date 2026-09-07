@@ -8,7 +8,7 @@ import { API_BASE_URL } from "@/shared/lib/api";
 
 export async function submitSyllabus(id: string): Promise<{ ok: boolean; error?: string }> {
   const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+  if (!user) return { ok: false, error: "You must sign in first." };
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/submit`, {
@@ -21,6 +21,6 @@ export async function submitSyllabus(id: string): Promise<{ ok: boolean; error?:
     return { ok: true };
   } catch (error) {
     console.error(error);
-    return { ok: false, error: "Unable to submit syllabus for review" };
+    return { ok: false, error: "Could not submit syllabus for review. Try again." };
   }
 }

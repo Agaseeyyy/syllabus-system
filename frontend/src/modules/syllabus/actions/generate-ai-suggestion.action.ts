@@ -59,14 +59,14 @@ export async function startSyllabusGeneration({
 
     const { jobId } = await submit.json();
     if (!jobId) {
-      return { ok: false, error: "Generation job could not be started." };
+      return { ok: false, error: "The system could not start generation. Try again." };
     }
     return { ok: true, jobId };
   } catch (error) {
     return {
       ok: false,
       error:
-        error instanceof Error ? error.message : "Unable to start generation",
+        error instanceof Error ? error.message : "Could not start generation. Try again.",
     };
   }
 }
@@ -101,14 +101,14 @@ export async function getSyllabusGenerationJob(
       return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion, events, partialSuggestion };
     }
     if (body.status === "failed") {
-      return { ok: false, error: body.error ?? "Generation failed.", events, partialSuggestion };
+      return { ok: false, error: body.error ?? "Generation failed. Try again.", events, partialSuggestion };
     }
     return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null, events, partialSuggestion };
   } catch (error) {
     return {
       ok: false,
       error:
-        error instanceof Error ? error.message : "Unable to check generation status",
+        error instanceof Error ? error.message : "Could not check generation status. Refresh the page.",
       events: [],
       partialSuggestion: null,
     };

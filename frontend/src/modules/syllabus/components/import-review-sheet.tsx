@@ -71,7 +71,7 @@ export function ImportReviewSheet({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ templateId: meta.templateId, contents: meta.editableContents }),
         });
-        if (!res.ok) throw new Error(`PDF preview failed (${res.status})`);
+        if (!res.ok) throw new Error(`Could not generate PDF preview (${res.status}).`);
         const blob = await res.blob();
         const buf = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setPdfBuffer(buf);
@@ -121,7 +121,7 @@ export function ImportReviewSheet({
       const data = await res.json().catch(() => ({}));
       const row = (data?.resources ?? data) as Record<string, unknown>;
       const nid = (row?.id as string) || "";
-      toast.success("Draft created");
+      toast.success("Created syllabus draft.");
       onOpenChange(false);
       if (nid) {
         if (onCommitted) onCommitted(nid);
@@ -187,16 +187,16 @@ export function ImportReviewSheet({
       <SheetContent className="w-full! sm:max-w-4xl! flex flex-col h-full p-0 gap-0">
         <SheetHeader className="text-left p-6 pb-4 border-b shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <SheetTitle className="text-lg">Review import</SheetTitle>
+            <SheetTitle className="text-lg">Review Import</SheetTitle>
             {meta.stats ? (
               <Badge variant="secondary" className="font-normal">{`Parsed ${meta.stats.matched}/${meta.stats.fields} fields · ${meta.stats.tables} tables (${meta.stats.rows} rows)`}</Badge>
             ) : null}
           </div>
           <SheetDescription>
             {meta.templateName ? (
-              <>Mapped from <span className="font-medium text-foreground">{meta.templateName}</span>. Confirm the summary below — you'll be taken to the editor to refine the draft.</>
+              <>Mapped from <span className="font-medium text-foreground">{meta.templateName}</span>. Verify the summary below. The system will open the editor to edit the draft.</>
             ) : (
-              "Confirm the summary below — you'll be taken to the editor to refine the draft."
+              "Verify the summary below. The system will open the editor to edit the draft."
             )}
           </SheetDescription>
         </SheetHeader>
@@ -211,7 +211,7 @@ export function ImportReviewSheet({
             <TabsContent value="fields" className="min-h-0 flex-1 overflow-y-auto pr-1 mt-0 space-y-4">
               {!hasMappedContent ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No content was mapped. Create the draft and fill it in the editor.
+                  No content mapped to the template. Create the draft to edit fields in the editor.
                 </p>
               ) : (
                 mappedEntries.map(([key, value]) => renderValue(key, value))
@@ -221,7 +221,7 @@ export function ImportReviewSheet({
             <TabsContent value="unmapped" className="min-h-0 flex-1 overflow-y-auto pr-1 mt-0 space-y-2">
               {meta.unmapped.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  Everything in the document mapped onto the template.
+                  All document content mapped to the template.
                 </p>
               ) : (
                 meta.unmapped.map((u, i) => (
@@ -247,13 +247,13 @@ export function ImportReviewSheet({
                   onClick={() => setPreviewVisible(false)}
                   className="h-7 px-2 text-xs"
                 >
-                  <EyeOff className="size-3.5" /> Hide
+                  <EyeOff className="size-3.5" /> Hide Preview
                 </Button>
                 <span className="ml-auto flex items-center gap-2">
                   {pdfLoading ? (
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Spinner className="size-3" />
-                      Loading...
+                      Loading…
                     </span>
                   ) : null}
                   {fileUrl && !pdfLoading && !pdfError ? (
@@ -288,17 +288,17 @@ export function ImportReviewSheet({
               <div className="min-h-0 flex-1 overflow-hidden">
                 {pdfLoading ? (
                   <div className="flex h-full min-h-[260px] items-center justify-center text-sm text-muted-foreground">
-                    <Spinner data-icon="inline-start" /> Generating preview...
+                    <Spinner data-icon="inline-start" /> Generating preview…
                   </div>
                 ) : pdfError ? (
                   <div className="flex h-full min-h-[260px] items-center justify-center px-6 text-center text-sm text-muted-foreground">
-                    Preview unavailable — create the draft to review in the editor.
+                    Preview unavailable. Create the draft to review content in the editor.
                   </div>
                 ) : fileUrl ? (
                   <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
                 ) : (
                   <div className="flex h-full min-h-[260px] items-center justify-center text-sm text-muted-foreground">
-                    Generating preview...
+                    Generating preview…
                   </div>
                 )}
               </div>
@@ -321,7 +321,7 @@ export function ImportReviewSheet({
           </Button>
           <Button onClick={handleCommit} disabled={isCommitting} className="gap-2 min-w-[130px]">
             {isCommitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-            {isCommitting ? "Creating..." : "Create Draft & Edit"}
+            {isCommitting ? "Creating draft…" : "Create Draft and Edit"}
           </Button>
         </SheetFooter>
       </SheetContent>

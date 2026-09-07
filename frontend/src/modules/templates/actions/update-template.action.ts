@@ -16,7 +16,7 @@ export async function updateTemplate(
   if (!id) {
     return {
       success: false,
-      errors: { api: ["Template id is required"] },
+      errors: { api: ["Template ID is required."] },
     };
   }
 
@@ -39,7 +39,7 @@ export async function updateTemplate(
   if (!(file instanceof File) || file.size === 0) {
     return {
       errors: {
-        file: ["A new .docx file is required to replace this template"],
+        file: ["Select a new .docx file to replace this template."],
       },
       formData: raw,
     };
@@ -66,7 +66,7 @@ export async function updateTemplate(
       return {
         success: false,
         errors: errorData.errors ||
-          errorData.message || { api: ["Failed to update template"] },
+          errorData.message || { api: ["Could not replace template. Try again."] },
         formData: raw,
       };
     }
@@ -84,7 +84,7 @@ export async function updateTemplate(
     console.error("Network error:", err);
     return {
       success: false,
-      errors: { network: ["Network error occurred"], formData: raw },
+      errors: { network: ["Network error. Check your connection and try again."], formData: raw },
     };
   }
 }

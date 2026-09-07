@@ -257,7 +257,7 @@ export function AuditLogsView({
           <DataTable
             columns={systemColumns()}
             data={systemRows}
-            emptyLabel="No audit events recorded yet."
+            emptyLabel="No audit events recorded."
             pageSize={12}
             paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} events`}
             onRowClick={async (row) => {
@@ -265,7 +265,7 @@ export function AuditLogsView({
                 ? JSON.stringify(row.original.metadata)
                 : (row.original.entityId ?? row.original.action);
               await navigator.clipboard.writeText(detail);
-              toast.success("Copied audit detail!");
+              toast.success("Copied audit detail.");
             }}
             renderRowContextMenu={(row) => (
               <ContextMenuContent className="w-48">
@@ -275,7 +275,7 @@ export function AuditLogsView({
                       ? JSON.stringify(row.original.metadata)
                       : (row.original.entityId ?? row.original.action);
                     await navigator.clipboard.writeText(detail);
-                    toast.success("Audit detail copied!");
+                    toast.success("Copied audit detail.");
                   }}
                 >
                   <Copy className="size-3.5" />
@@ -284,7 +284,7 @@ export function AuditLogsView({
                 <ContextMenuItem
                   onClick={async () => {
                     await navigator.clipboard.writeText(row.original.action);
-                    toast.success("Action copied!");
+                    toast.success("Copied action.");
                   }}
                 >
                   <Copy className="size-3.5" />
@@ -328,7 +328,7 @@ export function AuditLogsView({
                     await navigator.clipboard.writeText(
                       row.original.syllabus?.title || row.original.action,
                     );
-                    toast.success("Activity details copied!");
+                    toast.success("Copied activity details.");
                   }}
                 >
                   <Copy className="size-3.5" />

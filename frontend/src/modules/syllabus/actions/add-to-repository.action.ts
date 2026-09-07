@@ -22,7 +22,7 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
     });
 
     if (!res.ok) {
-      throw new Error("Failed to add to repository: " + res.statusText);
+      throw new Error("Could not add to repository. " + res.statusText);
     }
 
     await res.json();
@@ -35,7 +35,7 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
       errors:
         (error instanceof Error && error.message) ||
         String(error) ||
-        "Failed to add to repository",
+        "Could not add to repository. Try again.",
     };
   }
 }

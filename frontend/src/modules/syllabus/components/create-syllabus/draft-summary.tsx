@@ -79,7 +79,7 @@ export function DraftSummary({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Pending selection...</p>
+            <p className="text-sm text-muted-foreground">No course selected.</p>
           )}
         </SummaryStepCard>
 
@@ -106,7 +106,7 @@ export function DraftSummary({
               {selectedOutcomeCount} selected
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Pending selection...</p>
+            <p className="text-sm text-muted-foreground">No outcomes selected.</p>
           )}
         </SummaryStepCard>
       </SidebarContent>
