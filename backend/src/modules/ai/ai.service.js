@@ -132,11 +132,12 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   return pinnedAny ? { resolvedLockedFields, expectedLoopRowCounts } : null;
 }
 
-// Outline/learning-plan topic texts from existing contents — feeds the
-// tier-2b subject check, the gate's topic lines, and the references
-// verification/repair. ANCHORED to the course subject first: a stale or
-// hand-edited off-course topic in a saved outline must not become citation
-// authority (measured escape: 3 nursing books restored into an IT syllabus
+// Collect outline topic texts from existing contents.
+// These topics feed the tier-2b subject check, the subject-gate topic lines,
+// and the references verification and repair pipeline.
+// Topics anchor to the course subject first.
+// A stale or edited off-course topic in a saved outline must not become
+// citation authority (measured escape: 3 nursing books restored into an IT syllabus
 // via one unanchored saved topic).
 async function collectAnchoredOutlineTopicTexts(contents, course, description) {
   const { collectPlanTopics } = require("./utils/chunk-planner");
@@ -221,25 +222,26 @@ async function runSyllabusSuggestion({
     throw new AppError("Section target is required for section generation.", 400);
   }
 
-  // Instruction classification (non-blocking): the user-facing optimization
-  // field is raw input, and an obviously off-course instruction ("create
-  // the references for calculus" pasted into Intro to Computing) used to be
-  // hard-rejected here. Measured false positives on legitimate instructions
-  // made blocking the wrong default — a misread blocks a user outright while
-  // the generation-time defenses (subject gate, floors, repair) already keep
-  // off-course content out of the output. Now: flag it in the job history
-  // (visible in the AI panel), tell the model to ignore subject switches,
-  // and generate for the course's own subject.
+  // Classify instructions without blocking generation. The user-facing
+  // optimization field contains raw input. The system previously rejected
+  // off-course instructions directly at this step.
+  // Measured false positives showed that blocking valid instructions was too strict.
+  // A false rejection blocks the user completely.
+  // Generation defenses such as the subject gate, similarity floors, and catalog repair
+  // already filter off-course content from output.
+  // The classifier now records a flag in the job history, instructs the model
+  // to ignore subject switches, and generates content for the course subject.
   let guardFlag = null;
   try {
     const classification = await classifyInstruction(instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
-      // Pre-generation there is no draft outline yet — the honest topic
-      // source is whatever outline rows already exist (current contents or
-      // the revision base). Absent (first-run full mode), tier 2b simply
-      // has no lines to check and stays out of the way.
+      // No draft outline exists before generation starts.
+      // Topic lines come from existing outline rows in current contents
+      // or the revision base.
+      // When these rows do not exist (first-run full generation),
+      // tier 2b finds no lines to check and remains inactive.
       topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
@@ -253,10 +255,10 @@ async function runSyllabusSuggestion({
       } catch (_) {}
       console.warn(`[ai/instruction-guard] flagged (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
     }
-    // The course description is editable input too (instructors maintain it),
-    // and the classifier never saw it — injection text appended to a
-    // description bypassed every tier (QA finding). Same advisory treatment:
-    // flag it; the CONFLICT NOTICE prompt directive covers both inputs.
+    // Instructors can edit the course description.
+    // Unchecked descriptions allowed injected prompt text to bypass all tiers (QA finding).
+    // The system treats off-course descriptions with the same advisory workflow.
+    // It flags the issue in the job history, and the CONFLICT NOTICE prompt covers both inputs.
     if (!guardFlag) {
       const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
         title: course?.title,
@@ -267,13 +269,13 @@ async function runSyllabusSuggestion({
       if (descriptionClassification.offCourse) {
         guardFlag = descriptionClassification;
         try {
-          onEvent?.("guard_flagged", `The course description carries instructions that conflict with the course subject. ${descriptionClassification.message}`);
+          onEvent?.("guard_flagged", `The course description contains instructions that conflict with the course subject. ${descriptionClassification.message}`);
         } catch (_) {}
         console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
       }
     }
   } catch (guardError) {
-    // Classification itself must never stop generation.
+    // Classification errors must not stop generation.
     console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
   }
 
@@ -382,11 +384,13 @@ async function runSyllabusSuggestion({
       title: course?.title ?? null,
       code: course?.courseCode ?? null,
       description: effectiveCourseDescription ?? null,
-      // Section/segment regenerations usually carry an existing outline in
-      // currentContents/oldSyllabusContents — the same anchored gate lines the
-      // chunked references pass builds from the generated plan. Without them
-      // the gate is description-only, which false-rejects focused on-course
-      // queries (rumble-measured: 0.33 vs description, 0.90 vs its topic).
+      // Section and segment runs usually contain an existing outline in
+      // currentContents or oldSyllabusContents.
+      // These supply the same anchored gate lines that the chunked references pass
+      // builds from the generated plan.
+      // Without these lines, the gate checks the description only.
+      // A description-only gate rejects focused on-course queries incorrectly
+      // (rumble-measured: 0.33 against description, 0.90 against its topic).
       topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
@@ -502,10 +506,10 @@ async function runSyllabusSuggestion({
       onEvent,
       onPartial,
     });
-    // Caching is owned by the generateSyllabusSuggestion wrapper (one key,
-    // one store) — the inner key used to desync from the wrapper's when
-    // academicYear/semester were null (defaults ""/"1st Semester" vs null)
-    // and stored the result twice (QA findings: double cache + desync).
+    // The generateSyllabusSuggestion wrapper controls caching with one key
+    // and one store. The inner key previously desynchronized from the wrapper
+    // when academicYear or semester was null (defaults ""/"1st Semester" versus null).
+    // This previously stored the result twice (QA findings: double cache and desync).
     return { mode, targetSection: undefined, suggestion: chunkedResult };
   }
 
@@ -568,12 +572,11 @@ async function runSyllabusSuggestion({
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
   }
-  // References verification + repair — parity with the chunked path (QA
-  // invariant #28: every generation entry point has the same grounding
-  // guarantees). Runs only when this call actually generated a
-  // reference-like section; the checks are the same sequence the chunked
-  // references pass applies: coverage verification with retry feedback,
-  // then the deterministic catalog repair for whatever remains.
+  // Verify and repair references for parity with the chunked path.
+  // QA invariant #28: every generation entry point provides the same grounding guarantees.
+  // This step runs only when this call generated a reference section.
+  // It applies the same sequence as the chunked references pass:
+  // verify coverage with retry feedback, then perform deterministic catalog repair.
   const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
@@ -608,7 +611,7 @@ async function runSyllabusSuggestion({
             if (retried[key] !== undefined) result[key] = retried[key];
           }
         } catch (retryErr) {
-          console.warn("[ai.service] references retry failed; keeping first output:", retryErr?.message);
+          console.warn("[ai.service] references retry failed; keeping initial output:", retryErr?.message);
         }
         let uncoveredTopics = [];
         const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
@@ -633,18 +636,18 @@ async function runSyllabusSuggestion({
                 if (typeof result[key] === "string") result[key] = "";
               }
               result.__referencesClearedByOutage = true;
-              try { onEvent?.("grounding_gap", "No on-topic library books were available, so the references list was left empty."); } catch (_) {}
+              try { onEvent?.("grounding_gap", "No matching library books were available for course topics. The reference list was left empty."); } catch (_) {}
             } else {
               console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
-              try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books into the reference list.`); } catch (_) {}
+              try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books to the reference list.`); } catch (_) {}
             }
           }
         }
       }
-      // Unconditional repair pass (idempotent): even a clean verification
-      // can carry duplicate or metadata-drifted lines — the repair's
-      // kept-line pass normalizes every grounded line to its catalog citation
-      // and dedups, and leaves grounded+relevant+unique lines untouched.
+      // Run an unconditional repair pass that is idempotent.
+      // A clean verification can still contain duplicate lines or metadata drift.
+      // The repair step normalizes each grounded line to its catalog citation.
+      // It removes duplicate lines and keeps grounded, relevant, and unique lines.
       const repaired = await repairReferencesFromCatalog(
         verifyChunk,
         result,
@@ -654,7 +657,7 @@ async function runSyllabusSuggestion({
         repairSubject,
       );
       if (repaired && !repaired.cleared) {
-        try { onEvent?.("repaired", "References normalized to verified library records."); } catch (_) {}
+        try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
       }
     } catch (verifyErr) {
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
@@ -679,10 +682,10 @@ async function runSyllabusSuggestion({
   }
   stripAllEmptyRows(result, loops);
 
-  // Instruction-bleed scrub — parity with the chunked path (QA invariant:
-  // every generation entry point has the same containment guarantees).
-  // Same rule: distinctive instruction words absent from the course text
-  // are stripped from shipped topic text, sub-bullet by sub-bullet.
+  // Remove instruction bleed for parity with the chunked path.
+  // QA invariant: every generation entry point provides the same containment guarantees.
+  // Apply the same rule: strip distinctive instruction words absent from course text
+  // from topic text, sub-bullet by sub-bullet.
   const instructionText = String(instruction ?? "");
   if (instructionText.trim()) {
     const courseTextLower = [course?.title, course?.courseCode, effectiveCourseDescription]
@@ -714,7 +717,7 @@ async function runSyllabusSuggestion({
             : true,
         );
       if (bled > 0) {
-        console.warn(`[ai.service] instruction-bleed scrub (section path): removed ${bled} sub-bullet(s) carrying instruction-only vocabulary from ${key}`);
+        console.warn(`[ai.service] instruction-bleed scrub (section path): removed ${bled} sub-bullet(s) with instruction-only vocabulary from ${key}`);
         result[key] = scrubbed;
       }
     }
@@ -733,10 +736,10 @@ async function runSyllabusSuggestion({
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
 
-// Outage-degraded result marker: the reference backstops set this when they
-// cleared references because the catalog could not be searched. The wrapper
-// uses it to cache under a short TTL (never 6h of empty references after the
-// catalog recovers) and strips it before returning — clients never see it.
+// Identify results degraded by an outage.
+// Reference backstops set this flag when they clear references during catalog outages.
+// The wrapper caches these results under a short TTL instead of the 6-hour standard TTL.
+// The wrapper removes the flag before returning so clients never see it.
 function referenceSectionsClearedByOutage(result) {
   return Boolean(result?.__referencesClearedByOutage);
 }
@@ -748,9 +751,9 @@ async function generateSyllabusSuggestion(params) {
   try {
     settings = await require("../settings").getSettings();
   } catch (_) {}
-  // courseTitle is resolved here (one indexed lookup) because the cache key
-  // must include it: generation output names the course, so a renamed course
-  // with the same id/description must never serve the old cached suggestion.
+  // Resolve courseTitle with one lookup for the cache key.
+  // Generated output includes the course title.
+  // A renamed course with an unchanged ID and description must not serve old cached suggestions.
   let courseTitle = null;
   try {
     if (params?.courseId) {
@@ -767,12 +770,12 @@ async function generateSyllabusSuggestion(params) {
       courseTitle = cachedSyllabus?.courses?.title ?? null;
     }
   } catch (_) {}
-  // Caller-provided title survives when no id resolved one (QA finding: the
-  // spread below overwrote params.courseTitle with null).
+  // Preserve caller-provided title when no ID resolved one.
+  // QA finding: the object spread previously overwrote params.courseTitle with null.
   courseTitle = courseTitle ?? params?.courseTitle ?? null;
-  // Template/curriculum identity joins the cache key: a revised template or
-  // a different curriculum changes the output's structure, not just wording
-  // — cached results must never cross those boundaries (QA finding).
+  // Include template and curriculum identity in the cache key.
+  // A revised template or different curriculum changes output structure and wording.
+  // Cached results must not cross these boundaries (QA finding).
   let templateId = params?.templateId ?? null;
   let curriculumId = params?.curriculumId ?? null;
   try {
@@ -806,10 +809,9 @@ async function generateSyllabusSuggestion(params) {
       // result is validated object (parseAndValidate → JSON.parse + Zod), never a
       // pre-stringified JSON string with literal \n — stored as object so
       // res.json's JSON.stringify escapes control chars correctly.
-      // Degraded results (catalog outage cleared the references) are cached
-      // under a short TTL only: a 6h-stale empty list would keep serving
-      // after the catalog recovers (QA finding: outage output was cached at
-      // the standard TTL and users received empty references post-recovery).
+      // Cache degraded results under a short TTL only.
+      // If references were cleared by a catalog outage, do not serve empty references for 6 hours.
+      // QA finding: outage output was cached at standard TTL, and users received empty references post-recovery.
       const degraded = referenceSectionsClearedByOutage(result);
       setCachedFinalSuggestion(cacheKey, result, degraded ? 60_000 : undefined);
       if (degraded) delete result.__referencesClearedByOutage;

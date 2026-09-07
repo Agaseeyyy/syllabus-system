@@ -1,35 +1,35 @@
 "use strict";
 
-// Instruction classifier for the user-facing optimization field. Detects
-// instructions that appear to be for a DIFFERENT subject than the course
-// being generated, and returns them as flags. The caller decides what to do
-// with a flag — the production path records a warning event and proceeds:
-// the generation-time defenses (subject gate, search floor, repair
-// relevance floor, honest-empty backstops) are the load-bearing walls, and a
-// misread here must never block a legitimate optimization outright
-// (QA-measured false positives: a grading instruction at 0.09 similarity, a
-// calculus course asking for "Stewart's Calculus"). The flags also feed the
-// system prompt, which tells the model to ignore subject-switching asks.
+// Classify instructions in the user optimization field.
+// The classifier identifies instructions that specify a different subject
+// from the course and flags them.
+// Callers choose how to handle flags.
+// Production runs record a warning event and continue generation.
+// Generation defenses (subject gate, search floor, repair relevance floor,
+// and empty-catalog backstops) protect output content.
+// A classifier false positive must not block valid user instructions
+// (QA-measured false positives: a grading instruction at 0.09 similarity,
+// and a calculus course asking for "Stewart's Calculus").
+// The classifier flags also notify the prompt to ignore subject changes.
 //
-// Three tiers, deliberately conservative:
+// Three conservative tiers:
 //
-//   Tier 1 — subject-lexicon collision: the instruction names a DIFFERENT
-//   subject's vocabulary (calculus/derivatives, organic chemistry, …) and
-//   none of those terms appear in the course context. Deterministic and
-//   explainable, but scoped to the lexicon's subjects — a fast path, not the
-//   general defense.
+//   Tier 1: Subject-lexicon collision.
+//   The instruction contains vocabulary from a different subject,
+//   and none of those terms appear in the course context.
+//   This check is deterministic and fast for configured subjects.
 //
-//   Tier 2 — embedding distance vs the course text (LONG, content-targeting
-//   instructions only): far from the course means about something else.
+//   Tier 2: Embedding distance against course text (long content instructions only).
+//   Low similarity to course text indicates an unrelated subject.
 //
-//   Tier 2b — embedding distance vs the course's own topic lines (max over
-//   lines): separates academic-prose off-course asks that share generic
-//   vocabulary with the description but none of the course's actual topics.
+//   Tier 2b: Embedding distance against course topic lines (maximum over lines).
+//   This tier identifies academic prompts that share generic words with
+//   the description but do not match course topics.
 //
-// Non-content instructions (tone, grading, formatting) skip the embedding
-// tiers entirely: they are about presentation, not subject, and their
-// similarity to the course text carries no signal (rumble-measured: a
-// legitimate grading instruction scores 0.09 vs the course blob).
+// Non-content instructions (tone, grading, formatting) skip embedding tiers.
+// They address presentation rather than subject matter.
+// Similarity to course text provides no useful signal for these instructions
+// (rumble-measured: a valid grading instruction scored 0.09 against course text).
 
 const { embedOne } = require("../../book-lookup");
 
@@ -67,23 +67,24 @@ const OFF_COURSE_SUBJECT_LEXICONS = [
   },
 ];
 
-// Tier 2 thresholds from measurement (cosine, course-context basis): legit
-// long content instructions >=0.32 vs topic lines; off-course far-subject
-// asks 0.18-0.22. The 0.10 blob floor catches only extreme distance; 2b's
-// 0.25 topic floor is the separating signal.
+// Tier 2 thresholds from measurement (cosine similarity against course context).
+// Valid long content instructions score >=0.32 against topic lines.
+// Off-course requests score 0.18-0.22.
+// The 0.10 similarity floor catches extreme distance.
+// The tier-2b 0.25 topic floor provides the primary separation.
 const TIER2_MIN_WORDS = 12;
 const TIER2_MAX_SIMILARITY = 0.10;
 
-// Tier 2b floor — max similarity of the instruction to any of the course's
-// own topic lines. Rumble-measured: off-course long instructions 0.18-0.22,
-// legitimate optimization instructions 0.32-0.41, vague-but-legitimate 0.08
-// (vagueness is protected by the word-count gate, not this floor — short
-// instructions never reach tier 2 at all).
+// Tier-2b floor: maximum similarity of the instruction to any course topic line.
+// Rumble-measured: off-course long instructions score 0.18-0.22.
+// Valid optimization instructions score 0.32-0.41.
+// Vague valid instructions score 0.08.
+// The word-count threshold protects short instructions from tier 2.
 const TIER2B_MIN_TOPIC_SIMILARITY = 0.25;
 
-// Content-targeting scope for the embedding tiers: only instructions that
-// aim at course CONTENT can "switch subjects". Tone/grading/formatting
-// instructions are about presentation and skip both tiers.
+// Content-targeting scope for embedding tiers.
+// Only instructions that modify course content can switch subjects.
+// Tone, grading, and formatting instructions address presentation and skip both tiers.
 const TARGETS_CONTENT_PATTERN = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i;
 
 function cosine(a, b) {
@@ -124,15 +125,14 @@ async function classifyInstruction(instruction, courseContext) {
   // short terms never reach that length inside these lexicons, so the rule
   // cannot fire on generic optimization language.
   //
-  // In-course vocabulary excuse: a term does not count when the course
-  // context carries it. Exact phrase first; for MULTI-WORD terms also any
-  // DISTINCTIVE word (≥7 chars — the same bar as the flag rule), because
-  // the course's subject word can appear inside a longer lexicon phrase
-  // (QA-measured false positives: "Stewart's Calculus" flagged on a real
-  // calculus course, "nursing textbook" on a real nursing course — the
-  // subject word was in-course, the full phrase was not). Short words (e.g.
-  // "care" in a CARE-week institution) never excuse: they are not
-  // distinctive, so "nursing care" stays a hit on a computing course.
+  // Ignore terms found in the course context.
+  // Check the exact phrase first.
+  // For multi-word terms, check for any distinctive word (7 or more characters).
+  // The course subject word can appear inside a longer lexicon phrase
+  // (QA-measured false positives: "Stewart's Calculus" on a calculus course,
+  // and "nursing textbook" on a nursing course).
+  // Short words (such as "care" in an institution with CARE weeks) do not excuse matches.
+  // They are not distinctive, so "nursing care" remains flagged in a computing course.
   const lower = lowercase(text);
   for (const lexicon of OFF_COURSE_SUBJECT_LEXICONS) {
     const hits = lexicon.terms.filter((term) => {
@@ -147,7 +147,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 1,
-        message: `This instruction appears to be for a ${lexicon.subject} course, but the syllabus being generated is "${courseContext?.title ?? "the selected course"}" (words: ${JSON.stringify(hits.slice(0, 3))}). Generating for the course's own subject instead.`,
+        message: `This instruction appears to target a ${lexicon.subject} course, but the syllabus is for "${courseContext?.title ?? "the selected course"}" (matched terms: ${JSON.stringify(hits.slice(0, 3))}). Generating content for the course subject instead.`,
       };
     }
   }
@@ -167,7 +167,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 2,
-        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Generating for the course's own subject instead.`,
+        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Generating content for the course subject instead.`,
       };
     }
     // Tier 2b — max similarity to the course's own topic lines.
@@ -179,22 +179,22 @@ async function classifyInstruction(instruction, courseContext) {
         return {
           offCourse: true,
           tier: "2b",
-          message: `This instruction does not match any topic of "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Generating for the course's own subject instead.`,
+          message: `This instruction does not match any topic in "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Generating content for the course subject instead.`,
         };
       }
     }
   } catch (err) {
-    // Classification must never block generation on its own infra failure —
-    // embeddings down means tiers 2/2b are skipped, tier 1 still applies.
+    // Classification failures must not block generation.
+    // If embedding generation fails, skip tiers 2 and 2b while tier 1 remains active.
     console.warn("[ai/instruction-guard] embedding check skipped:", err?.message);
   }
   return empty;
 }
 
 /**
- * Back-compat blocking wrapper over the classifier. Kept for callers that
- * need the old hard-reject semantics (none in production since the demote
- * — left for tests and future opt-in paths).
+ * Backward-compatible blocking wrapper for the classifier.
+ * Preserved for callers that require hard-rejection behavior
+ * (used by test suites and optional workflows).
  * @param {string} instruction
  * @param {object} courseContext
  * @returns {Promise<void>}
