@@ -1,9 +1,8 @@
 "use strict";
 
-// Public interface of the users module. Other modules must import through
-// this barrel — never from users.service directly — so users internals can
-// move without breaking consumers. Route mounting (users.routes.js) is
-// wired by src/routes.
+// Public interface of the users module.
+// Other modules must import from this file instead of users.service directly.
+// The src/routes module mounts users.routes.js separately.
 
 const { listUsers, updateUserRole } = require("./users.service");
 

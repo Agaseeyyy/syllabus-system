@@ -136,7 +136,7 @@ async function exportSyllabus(req, res, next) {
     const { syllabus } = req.body;
 
     if (!syllabus || typeof syllabus !== "object") {
-      throw new AppError("Invalid syllabus data", 400);
+      throw new AppError("Invalid syllabus data.", 400);
     }
 
     const { buffer, template } = await templateService.generateTemplateDocument(
@@ -174,7 +174,7 @@ async function analyze(req, res, next) {
     }
 
     if (!req.file?.path) {
-      throw new AppError("No DOCX file uploaded", 400);
+      throw new AppError("No DOCX file was uploaded.", 400);
     }
 
     const result = await templateService.analyzeTemplate(req.file.path);
@@ -264,7 +264,7 @@ async function previewTemplate(req, res, next) {
     const absolutePath = resolveTemplateFilePath(filePath);
 
     if (!fs.existsSync(absolutePath)) {
-      throw new AppError("Template file not found on disk", 404);
+      throw new AppError("Template file was not found on disk.", 404);
     }
 
     const { mtimeMs } = fs.statSync(absolutePath);
@@ -331,14 +331,14 @@ async function downloadTemplate(req, res, next) {
     const filePath = template.path || template.originalPath;
 
     if (!filePath) {
-      throw new AppError("Template has no associated file", 404);
+      throw new AppError("Template has no associated file.", 404);
     }
 
     const path = require("path");
     const absolutePath = path.resolve(filePath);
 
     if (!fs.existsSync(absolutePath)) {
-      throw new AppError("Template file not found on disk", 404);
+      throw new AppError("Template file was not found on disk.", 404);
     }
 
     const filename = `${template.name.replace(/\s+/g, "_")}.docx`;

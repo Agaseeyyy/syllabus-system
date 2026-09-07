@@ -7,7 +7,7 @@ const { searchBooks: searchSvc, getBookById: getSvc } = require("./book-lookup.s
 async function searchBooks(req, res, next) {
   try {
     const schema = z.object({
-      query: z.string().min(1, "query must not be empty"),
+      query: z.string().min(1, "Query must not be empty."),
       maxResults: z
         .number()
         .int()
@@ -29,7 +29,7 @@ async function searchBooks(req, res, next) {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return next(new AppError(error.errors[0]?.message ?? "Invalid request body", 400));
+      return next(new AppError(error.errors[0]?.message ?? "Invalid request body.", 400));
     }
     console.error("searchBooks error:", error);
     next(error);
@@ -40,7 +40,7 @@ async function searchBooks(req, res, next) {
 async function getBookById(req, res, next) {
   try {
     const schema = z.object({
-      id: z.string().min(1, "id is required"),
+      id: z.string().min(1, "ID is required."),
     });
 
     const { id } = schema.parse({ id: req.params.id });
@@ -54,7 +54,7 @@ async function getBookById(req, res, next) {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return next(new AppError(error.errors[0]?.message ?? "Invalid book ID", 400));
+      return next(new AppError(error.errors[0]?.message ?? "Invalid book ID.", 400));
     }
     console.error("getBookById error:", error);
     next(error);

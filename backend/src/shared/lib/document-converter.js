@@ -9,12 +9,12 @@ const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
 
 const execFileAsync = promisify(execFile);
 
-// Reuse a single LibreOffice user profile across conversions so soffice does
-// not re-run first-start initialization on every call (#2).
+// Reuse one LibreOffice user profile across conversions.
+// This prevents soffice from repeating first-start setup on each call (#2).
 const profileDir = path.join(os.tmpdir(), "syllabus-lo-profile");
 
-// Serialize conversions: soffice refuses to run two instances against the same
-// profile, so concurrent calls would fail or corrupt temp output (#4).
+// Run conversions in series.
+// soffice does not run two instances with the same profile simultaneously (#4).
 let conversionChain = Promise.resolve();
 function withConversionLock(fn) {
   const run = conversionChain.catch(() => {}).then(() => fn());
@@ -91,22 +91,21 @@ async function convertViaSoffice(buffer) {
 
 async function convertDocxBufferToPdf(buffer) {
   try {
-    // Keep-together pagination (atomic rows, repeated headers, sticky
-    // headings) applies to both converters — it is plain OOXML, not
-    // renderer-specific.
+    // Keep-together pagination applies to both converters.
+    // The properties are standard OOXML and work across renderers.
     const paginated = applyKeepTogetherPagination(buffer);
     if (await hasX2tConverter()) {
       try {
         return await convertViaX2t(paginated);
       } catch (x2tErr) {
-        console.warn("[document-converter] x2t conversion failed, falling back to soffice:", x2tErr.message);
+        console.warn("[document-converter] x2t conversion failed. Falling back to soffice:", x2tErr.message);
         return await convertViaSoffice(paginated);
       }
     }
     return await convertViaSoffice(paginated);
   } catch (err) {
     throw new AppError(
-      `Unable to convert DOCX to PDF. ${err?.message ?? ""}`,
+      `Failed to convert DOCX to PDF. ${err?.message ?? ""}`,
       500,
     );
   }

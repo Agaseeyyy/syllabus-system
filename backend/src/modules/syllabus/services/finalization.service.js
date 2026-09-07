@@ -6,7 +6,7 @@ async function findSyllabusOrThrow(syllabusId) {
     where: { id: syllabusId },
   });
 
-  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
 
   return syllabus;
 }
@@ -15,9 +15,9 @@ async function markChecked({ syllabusId, actorId } = {}) {
   const syllabus = await findSyllabusOrThrow(syllabusId);
 
   if (syllabus.status !== "APPROVED")
-    throw new AppError("Only approved syllabi can be checked", 400);
+    throw new AppError("Only approved syllabi can be checked.", 400);
   if (syllabus.checkedAt)
-    throw new AppError("Syllabus has already been checked", 400);
+    throw new AppError("Syllabus has already been checked.", 400);
 
   const [updated] = await prisma.$transaction([
     prisma.syllabus.update({
@@ -40,7 +40,7 @@ async function returnForRevision({ syllabusId, actorId, note } = {}) {
   const syllabus = await findSyllabusOrThrow(syllabusId);
 
   if (!syllabus.checkedAt && syllabus.status !== "APPROVED")
-    throw new AppError("Syllabus is not in the print queue", 400);
+    throw new AppError("Syllabus is not in the print queue.", 400);
 
   const [updated] = await prisma.$transaction([
     prisma.syllabus.update({

@@ -22,7 +22,7 @@ function getStyleFont(stylesXml, styleId) {
 }
 
 /**
- * Inspects a DOCX file to determine its primary font family.
+ * Inspect a DOCX file to determine the primary font family.
  */
 function getDocxDefaultFont(docxPath) {
   try {

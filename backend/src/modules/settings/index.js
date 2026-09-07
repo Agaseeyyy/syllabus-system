@@ -1,8 +1,8 @@
 "use strict";
 
-// Public interface of the settings module. Other modules must import through
-// this barrel — never from settings.service directly — so settings internals
-// can move without breaking consumers.
+// Public interface of the settings module.
+// Other modules must import from this file instead of settings.service directly.
+// This design keeps module boundaries stable during refactoring.
 
 const settingsService = require("./settings.service");
 

@@ -1,9 +1,8 @@
 "use strict";
 
-// Public interface of the admin module. Other modules must import through
-// this barrel — never from audit.service / ai-config.service /
-// book-sync-admin.service directly — so admin internals can move without
-// breaking consumers. Route mounting (admin.routes.js) is wired by src/routes.
+// Public interface of the admin module.
+// Other modules must import from this file instead of individual service files directly.
+// This structure keeps module boundaries stable during refactoring.
 
 const { recordAudit, AUDIT_ACTIONS } = require("./audit.service");
 

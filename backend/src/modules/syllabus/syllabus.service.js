@@ -131,9 +131,9 @@ async function createDraft(data, options = {}) {
   const template = await prisma.template.findFirst({
     where: { id: parsedData.data.templateId },
   });
-  if (!template) throw new AppError("Template not found", 404);
+  if (!template) throw new AppError("Template not found.", 404);
   if (!template.structure)
-    throw new AppError("Template has no structure extracted", 400);
+    throw new AppError("Template has no extracted structure.", 400);
 
   const course = await prisma.courses.findUnique({
     where: { id: courseId },
@@ -143,7 +143,7 @@ async function createDraft(data, options = {}) {
       units: true,
     },
   });
-  if (!course) throw new AppError("Course not found", 404);
+  if (!course) throw new AppError("Course not found.", 404);
 
   const curriculumCourse = await prisma.curriculumCourse.findUnique({
     where: {
@@ -290,18 +290,18 @@ async function updateDraft(id, data, options = {}) {
     include: { template: true, instructors: { select: { id: true } } },
   });
 
-  if (!existing) throw new AppError("Syllabus not found", 404);
+  if (!existing) throw new AppError("Syllabus not found.", 404);
 
   const isAssigned =
     existing.creatorId === userId ||
     existing.instructors.some((i) => i.id === userId);
   if (!isAssigned) {
-    throw new AppError("Not authorized to edit this syllabus", 403);
+    throw new AppError("Not authorized to edit this syllabus.", 403);
   }
 
   if (existing.status !== SyllabusStatus.DRAFT &&
       existing.status !== SyllabusStatus.REVISION) {
-    throw new AppError("Can only edit drafts or revisions", 400);
+    throw new AppError("Only drafts or revisions can be edited.", 400);
   }
 
   if (parsedData.data.contents) {
@@ -404,9 +404,9 @@ async function findSyllabusById(id, user) {
     },
   });
 
-  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
   if (!canViewSyllabus(syllabus, user)) {
-    throw new AppError("Not authorized to view this syllabus", 403);
+    throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
   return {
@@ -433,7 +433,7 @@ async function findSyllabusById(id, user) {
 
 async function generateSyllabusPdfPreview(id, contents, user) {
   if (!contents || typeof contents !== "object") {
-    throw new AppError("Invalid syllabus contents", 400);
+    throw new AppError("Invalid syllabus contents.", 400);
   }
 
   const syllabus = await prisma.syllabus.findUnique({
@@ -456,9 +456,9 @@ async function generateSyllabusPdfPreview(id, contents, user) {
     },
   });
 
-  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
   if (!canViewSyllabus(syllabus, user)) {
-    throw new AppError("Not authorized to view this syllabus", 403);
+    throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
   let effectiveContents = contents;
@@ -488,7 +488,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
 
 async function deleteSyllabus({ ids }) {
   if (!Array.isArray(ids) || ids.length === 0) {
-    throw new AppError("Syllabus ids must be a non-empty array", 400);
+    throw new AppError("Syllabus IDs must be a non-empty array.", 400);
   }
 
   // Activity logs cascade-delete via the FK's ON DELETE CASCADE, so a single
@@ -507,7 +507,7 @@ async function deleteSyllabus({ ids }) {
 
 async function createDraftFromRepository({ sourceRepositoryId, ...data }, options = {}) {
   if (!sourceRepositoryId) {
-    throw new AppError("sourceRepositoryId is required", 400);
+    throw new AppError("sourceRepositoryId is required.", 400);
   }
 
   const source = await prisma.syllabus.findUnique({
@@ -521,12 +521,12 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   });
 
   if (!source) {
-    throw new AppError("Source repository syllabus not found", 404);
+    throw new AppError("Source repository syllabus not found.", 404);
   }
 
   const isApproved = source.archived === true || source.status === SyllabusStatus.APPROVED;
   if (!isApproved) {
-    throw new AppError("Source syllabus is not an approved repository entry", 400);
+    throw new AppError("Source syllabus is not an approved repository entry.", 400);
   }
 
   const courseId = data.courseId || source.courseId;
@@ -536,7 +536,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const templateId = data.templateId || source.templateId;
 
   if (!courseId || !curriculumId) {
-    throw new AppError("courseId and curriculumId are required", 400);
+    throw new AppError("courseId and curriculumId are required.", 400);
   }
 
   const existing = await prisma.syllabus.findUnique({
@@ -549,19 +549,19 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
     },
   });
   if (existing) {
-    throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+    throw new AppError("A syllabus already exists for this course, curriculum, and academic year.", 409);
   }
 
   const creatorId = options.creatorId ?? data.creatorId;
   if (!creatorId) {
-    throw new AppError("creatorId is required", 400);
+    throw new AppError("creatorId is required.", 400);
   }
 
   const template = await prisma.template.findFirst({
     where: { id: templateId },
   });
-  if (!template) throw new AppError("Template not found", 404);
-  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+  if (!template) throw new AppError("Template not found.", 404);
+  if (!template.structure) throw new AppError("Template has no extracted structure.", 400);
 
   const course = await prisma.courses.findUnique({
     where: { id: courseId },

@@ -261,7 +261,7 @@ async function getBookById(id) {
   });
 
   if (!book) {
-    throw new AppError("Book not found", 404);
+    throw new AppError("Book not found.", 404);
   }
 
   return formatBookForTool(book);

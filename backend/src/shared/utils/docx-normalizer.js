@@ -1,17 +1,15 @@
 const AdmZip = require("adm-zip");
 
 /**
- * Normalizes OpenXML DOCX documents before conversion with LibreOffice / soffice.
+ * Normalize OpenXML DOCX documents before LibreOffice conversion.
  *
- * Fixes addressed:
- * 1. Floating tables (<w:tblpPr>): In LibreOffice, floating tables with text wrapping
- *    cause preceding/subsequent full-width tables to wrap horizontally and overflow
- *    off the right page margin. Stripping <w:tblpPr> restores normal sequential flow.
+ * Resolved defects:
+ * 1. Floating tables (<w:tblpPr>): Floating tables with text wrapping in LibreOffice
+ *    cause adjacent full-width tables to overflow the right page margin.
+ *    Removing <w:tblpPr> restores standard sequential flow.
  * 2. Floating DrawingML text boxes (<mc:AlternateContent> / <wp:anchor>):
- *    When complex anchored textboxes (e.g. grading system formulas) appear near section
- *    boundaries, LibreOffice can fail to break them cleanly across pages, causing
- *    overlap with the page footer. Inserting a clean page break before the outer section
- *    paragraph keeps the section and formulas intact on a single page.
+ *    Complex anchored text boxes near page boundaries can overlap footers in LibreOffice.
+ *    Adding a page break before the section paragraph keeps the section and formulas on one page.
  */
 function normalizeDocxForLibreOffice(buffer) {
   try {
@@ -20,10 +18,10 @@ function normalizeDocxForLibreOffice(buffer) {
     if (!docEntry) return buffer;
     let docXml = docEntry.getData().toString("utf8");
 
-    // 1. Strip floating table properties (w:tblpPr) to ensure normal in-flow table layout in LibreOffice
+    // 1. Remove floating table properties (w:tblpPr) to ensure standard table flow.
     docXml = docXml.replace(/<w:tblpPr\b[^>]*\/>/g, "");
 
-    // 2. Prevent floating drawing/textbox footer overlap by ensuring major anchored sections start on a clean page
+    // 2. Insert page breaks before anchored sections to prevent footer overlap.
     const headingPatterns = [
       /VIII\.\s*<\/w:t>/i,
       /GRADING SYSTEM<\/w:t>/i,

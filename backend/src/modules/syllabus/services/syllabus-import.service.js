@@ -65,19 +65,19 @@ async function cleanupUploadTempFiles(tmpPath, file) {
  *   502 on LLM mapping failure
  */
 async function analyzeImportedFile({ file, body, user }) {
-  if (!file) throw new AppError("File is required (field 'file')", 400);
+  if (!file) throw new AppError("A file upload is required.", 400);
   const originalname = file.originalname || "upload";
   const ext = path.extname(originalname).toLowerCase();
-  if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx allowed", 400);
+  if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx files are permitted.", 400);
   let courseId = (body.courseId || "").toString().trim() || null;
   let curriculumId = (body.curriculumId || "").toString().trim() || null;
   const templateId = (body.templateId || "").toString().trim() || null;
 
-  if (!templateId) throw new AppError("templateId is required", 400);
+  if (!templateId) throw new AppError("templateId is required.", 400);
 
   const template = await prisma.template.findFirst({ where: { id: templateId } });
-  if (!template) throw new AppError("Template not found", 404);
-  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+  if (!template) throw new AppError("Template not found.", 404);
+  if (!template.structure) throw new AppError("Template has no extracted structure.", 400);
   const structure = template.structure;
 
   // --- temp file handling ---
@@ -88,12 +88,12 @@ async function analyzeImportedFile({ file, body, user }) {
     } else if (file.path) {
       tmpPath = file.path;
     } else {
-      throw new AppError("Invalid file upload", 400);
+      throw new AppError("Invalid file upload.", 400);
     }
 
     const sections = await extractImportedSections(tmpPath);
     const extracted = serializeSectionsForLlm(sections);
-    if (!extracted) throw new AppError("Could not extract text from file", 400);
+    if (!extracted) throw new AppError("Failed to extract text from file.", 400);
 
     const detected = await detectCourseAndCurriculum({ extractedText: extracted, courseId, curriculumId, user });
     courseId = detected.courseId;
@@ -215,7 +215,7 @@ async function createImportedDraftFromContents(payload) {
     }
   }
 
-  if (!templateId || !courseId) throw new AppError("templateId and courseId are required", 400);
+  if (!templateId || !courseId) throw new AppError("templateId and courseId are required.", 400);
 
   templateId = (templateId || "").toString().trim() || null;
   courseId = (courseId || "").toString().trim() || null;
@@ -248,11 +248,11 @@ async function createImportedDraftFromContents(payload) {
     }
   }
 
-  if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("contents object is required", 400);
+  if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("A contents object is required.", 400);
 
   const template = await prisma.template.findFirst({ where: { id: templateId } });
-  if (!template) throw new AppError("Template not found", 404);
-  if (!template.structure) throw new AppError("Template has no structure extracted", 400);
+  if (!template) throw new AppError("Template not found.", 404);
+  if (!template.structure) throw new AppError("Template has no extracted structure.", 400);
   const structure = template.structure;
 
   const incoming = { ...contents };
@@ -265,7 +265,7 @@ async function createImportedDraftFromContents(payload) {
   base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
   const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
-  if (!latestMeta) throw new AppError("Course not found", 404);
+  if (!latestMeta) throw new AppError("Course not found.", 404);
 
   const academicYear = latestMeta.academicYear;
   const semester = latestMeta.semester;
@@ -282,7 +282,7 @@ async function createImportedDraftFromContents(payload) {
     });
   }
   if (existing) {
-    throw new AppError("A syllabus already exists for this course, curriculum, and academic year", 409);
+    throw new AppError("A syllabus already exists for this course, curriculum, and academic year.", 409);
   }
 
   // Program outcomes reconciliation:
@@ -382,12 +382,12 @@ async function importAndCreateDraft({ file, body, user }) {
  * template + client-provided contents because no syllabus row exists yet.
  */
 async function previewImportedContentsPdf({ templateId, contents }) {
-  if (!templateId || typeof templateId !== "string") throw new AppError("templateId is required", 400);
+  if (!templateId || typeof templateId !== "string") throw new AppError("templateId is required.", 400);
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) {
-    throw new AppError("contents object is required", 400);
+    throw new AppError("A contents object is required.", 400);
   }
   const template = await prisma.template.findFirst({ where: { id: templateId }, select: { structure: true, name: true } });
-  if (!template) throw new AppError("Template not found", 404);
+  if (!template) throw new AppError("Template not found.", 404);
 
   const effectiveContents = fillEmptyWithPlaceholders(
     contents,

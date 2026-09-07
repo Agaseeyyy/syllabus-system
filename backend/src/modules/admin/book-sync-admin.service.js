@@ -33,7 +33,7 @@ async function updateSchedule(input, actor) {
   return cfg;
 }
 
-// Jobs older than this are zombies from crashed runs, not live work.
+// Jobs older than this interval are terminated runs from previous failures.
 const RUNNING_FRESHNESS_MS = 2 * 60 * 60 * 1000;
 
 async function getOverview() {
@@ -76,7 +76,7 @@ async function getOverview() {
       updatedAt: cfg.updatedAt,
       description: cfg.enabled
         ? `Scheduled sync: ${cfg.cronExpression} (${cfg.timezone})`
-        : "Schedule disabled — use manual triggers or enable it",
+        : "Schedule disabled. Use manual triggers or enable it.",
       sources: process.env.OFFICIAL_LIBRARY_URL
         ? [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN, SOURCE_TYPES.CSPC_LIBRARY]
         : [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN],
@@ -120,7 +120,7 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
  */
 async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, actor) {
   if (manualRunInFlight) {
-    return { started: false, reason: "A manual sync is already running" };
+    return { started: false, reason: "A manual sync is currently running." };
   }
 
   const validSources = Object.values(SOURCE_TYPES);

@@ -1,5 +1,4 @@
-// log-buffer stub - captures console output for admin log viewer
-// original in admin-page captured logs into memory for /v1/admin/book-sync/logs
+// Capture console output in memory for the administrator log viewer.
 const logs = [];
 const origLog = console.log;
 const origError = console.error;

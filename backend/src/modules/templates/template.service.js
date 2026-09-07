@@ -108,8 +108,8 @@ async function updateTemplate(id, data) {
   });
 
   if (newPath && existing.path && existing.path !== newPath) {
-    // Best-effort cleanup of old files. ENOENT means already missing — warn and continue.
-    // Never throw inside unlink callback (would be uncaught and crash --watch server).
+    // Clean up old files without failing the request. If the file is missing (ENOENT), log a warning and continue.
+    // Do not throw errors inside the unlink callback.
     for (const filePath of [existing.path, existing.originalPath]) {
       if (!filePath) continue;
       fs.unlink(filePath, (err) => {
@@ -129,13 +129,10 @@ async function updateTemplate(id, data) {
 async function deleteTemplate(id) {
   const existing = await prisma.template.findFirst({ where: { id } });
   if (!existing) {
-    throw new AppError("Template not found", 404);
+    throw new AppError("Template not found.", 404);
   }
 
-  // templateId is REQUIRED on Syllabus, so we must not cascade-delete syllabi.
-  // Guard against deleting a template that any syllabus still uses; otherwise
-  // the delete would fail at the FK anyway, but here we return a clear error
-  // instead of crashing the request/server.
+  // Guard against deleting a template referenced by existing syllabi.
   const usageCount = await prisma.syllabus.count({
     where: { templateId: id },
   });
@@ -150,8 +147,7 @@ async function deleteTemplate(id) {
     where: { id },
   });
 
-  // Best-effort file cleanup. unlink runs in a libuv callback, so any throw
-  // here would be uncaught and crash the --watch server; log instead.
+  // Clean up files without throwing unhandled callback errors.
   for (const filePath of [template.path, template.originalPath]) {
     if (!filePath) continue;
     fs.unlink(filePath, (err) => {
@@ -224,12 +220,12 @@ async function previewSampleTemplate(
         };
       }
     }
-    throw new AppError("Template has no structure to preview", 400);
+    throw new AppError("Template has no structure to preview.", 400);
   }
 
   const filePath = getTemplateActivePath(template);
   if (!filePath) {
-    throw new AppError("Template has no associated file path", 404);
+    throw new AppError("Template has no associated file path.", 404);
   }
 
   const effectiveLocked = lockedFields ?? template.lockedFields ?? {};

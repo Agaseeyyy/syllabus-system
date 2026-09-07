@@ -1,28 +1,20 @@
 const AdmZip = require("adm-zip");
 
 /**
- * Injects standard OOXML keep-together pagination properties into a filled
- * DOCX, tuned to the measured behavior of the two renderers:
+ * Add standard OOXML keep-together pagination properties to a filled DOCX.
+ * These properties match the measured behavior of both renderers:
  *
- * - <w:cantSplit/> on every table row. LibreOffice honors it (rows move
- *   whole); x2t ignores it for tall rows, which keeps its current natural
- *   row-splitting behavior intact.
- * - <w:tblHeader/> on first rows → a table that continues on the next page
- *   repeats its header row (honored by both renderers).
- * - <w:keepNext/> ONLY on paragraphs carrying anchored drawings (formula
- *   textboxes) and on first-row cell paragraphs. Anchored blocks travel with
- *   their section; a header row is never orphaned at a page bottom.
- *   Deliberately NOT on arbitrary headings: x2t honors those chains, which
- *   pulls whole sections across pages and cascades layout shifts onto later
- *   sections (measured regression).
+ * - <w:cantSplit/> on every table row. LibreOffice keeps rows intact.
+ *   x2t ignores this tag for tall rows, which preserves natural row splits.
+ * - <w:tblHeader/> on first rows. Multi-page tables repeat the header row.
+ * - <w:keepNext/> only on paragraphs with anchored drawings and first-row cells.
+ *   Anchored blocks stay with their section. Header rows do not appear alone at page bottoms.
+ *   Do not add this tag to arbitrary headings. Chained headings in x2t cause layout shifts.
  *
- * No explicit page breaks are inserted — the renderer fits content when it
- * fits and moves only the smallest unit that doesn't. This generalizes the
- * former hard-coded "break before VIII. GRADING SYSTEM" normalizer rule:
- * anchored sections are detected by structure (drawing presence), not name.
+ * The renderer moves only the smallest unit that does not fit on the page.
+ * The system detects anchored sections by structure instead of name.
  *
- * Idempotent: existing properties are detected and not duplicated, so the
- * pass may run on the same buffer repeatedly.
+ * This function is idempotent. Existing properties are not duplicated.
  */
 
 function splitTopLevel(fragment, tag) {
@@ -65,19 +57,16 @@ function splitTopLevel(fragment, tag) {
   return out;
 }
 
-// Nested tables (inside textboxes inside tables) are spanned by their
-// ancestor fragment — processing both would splice overlapping ranges with
-// stale offsets and corrupt the document.
+// Ancestor fragments contain nested tables.
+// Processing both would cause overlapping edits and corrupt the document.
 function distinctFragments(frags) {
   return frags.filter((f) => !frags.some((g) => g !== f && g.start <= f.start && g.end >= f.end));
 }
 
-// keepNext + keepLines: keepNext binds a paragraph to the one that follows
-// (rows to each other, anchors to their section); keepLines stops a wrapped
-// cell paragraph from splitting mid-paragraph — x2t does exactly that when
-// only keepNext is present (measured "HERE]" fragment at a page boundary).
-// Both must follow pStyle in pPr (OOXML child order); insert there when
-// pStyle is present, otherwise right after the pPr open tag.
+// keepNext binds a paragraph to the next paragraph.
+// keepLines prevents a wrapped cell paragraph from splitting across pages.
+// In x2t, keepNext without keepLines causes broken paragraph fragments at page boundaries.
+// Both elements must follow pStyle in pPr to satisfy OOXML schema rules.
 function addKeepProps(pXml, { keepNext = true } = {}) {
   const props = keepNext ? "<w:keepNext/><w:keepLines/>" : "<w:keepLines/>";
   if (pXml.includes("<w:keepLines/>")) return pXml;
@@ -112,12 +101,10 @@ function patchRow(rowXml, { isFirstRow = false, isLastRow = false } = {}) {
   if (isFirstRow) {
     out = addTrPrChild(out, "<w:tblHeader/>", { beforeClose: true });
   }
-  // keepNext on cell paragraphs binds a row to the one that follows. x2t
-  // ignores cantSplit (measured: it splits tall rows line-by-line), but it
-  // DOES honor keepNext — chaining every non-final row makes page breaks
-  // fall on row boundaries instead of mid-cell, which is the visible
-  // "crampled table" defect. Renderers still split chained tables that are
-  // taller than a page (keep rules are best-effort, like Word).
+  // keepNext on cell paragraphs binds a row to the next row.
+  // x2t ignores cantSplit, but honors keepNext.
+  // Chaining non-final rows forces page breaks between rows instead of inside cells.
+  // Renderers still split chained tables that exceed page height.
   if (!isLastRow) {
     const cellParas = distinctFragments(splitTopLevel(out, "w:p")).sort((a, b) => a.start - b.start);
     for (const cp of cellParas.reverse()) {
@@ -125,8 +112,8 @@ function patchRow(rowXml, { isFirstRow = false, isLastRow = false } = {}) {
       if (patched !== cp.xml) out = out.slice(0, cp.start) + patched + out.slice(cp.end);
     }
   } else {
-    // The final row cannot chain forward — keepLines alone still prevents a
-    // mid-paragraph split of its cell content at the boundary.
+    // The final row cannot chain forward.
+    // keepLines prevents mid-paragraph splits in cell content.
     const cellParas = distinctFragments(splitTopLevel(out, "w:p")).sort((a, b) => a.start - b.start);
     for (const cp of cellParas.reverse()) {
       const patched = addKeepProps(cp.xml, { keepNext: false });
@@ -149,16 +136,11 @@ function patchTable(tblXml) {
   return out;
 }
 
-// Tables nested inside a paragraph live in anchored textboxes. Renderers
-// (x2t measured) silently drop the rows of a textbox table that straddles a
-// page boundary — the header repeats on the next page but the body rows are
-// clipped away. Such tables must never split: chain every row to the next
-// with keepNext (standard Word "keep table on one page" technique) so the
-// renderer starts the whole table on the next page instead.
+// Tables in paragraphs reside in anchored text boxes.
+// When a text box table crosses a page boundary, renderers can drop table rows.
+// Chain every row with keepNext so the renderer moves the whole table to the next page.
 function patchTextboxTable(tblXml) {
-  // Same semantics as patchTable — nested (textbox) tables additionally
-  // cannot rely on tblHeader repetition rendering correctly, but the row
-  // chain applies identically.
+  // Apply the same row-chaining logic to nested text box tables.
   const rows = distinctFragments(splitTopLevel(tblXml, "w:tr")).sort((a, b) => a.start - b.start);
   let out = tblXml;
   for (const row of rows.reverse()) {
@@ -197,16 +179,12 @@ function applyKeepTogetherPagination(buffer) {
       if (child.xml.startsWith("<w:tbl")) {
         patched = patchTable(child.xml);
       } else {
-        // keepNext ONLY on anchor-bearing paragraphs: an anchored drawing
-        // (e.g. grading-formula textboxes) must travel with its section.
-        // Do NOT bind arbitrary headings to their tables — x2t honors those
-        // chains, which pulls whole sections across pages and cascades
-        // layout shifts onto later sections (measured regression).
+        // Apply keepNext only to paragraphs with anchored elements.
+        // Do not bind arbitrary headings to tables, because x2t causes cascade layout shifts.
         if (child.xml.includes("<mc:AlternateContent") || child.xml.includes("<wp:anchor")) {
           patched = addKeepProps(child.xml);
         }
-        // Textbox tables nested in this paragraph must be atomic (see
-        // patchTextboxTable) — they cannot straddle a page boundary.
+        // Text box tables nested in this paragraph must stay on one page.
         const nestedTables = splitTopLevel(patched, "w:tbl");
         for (const t of nestedTables.reverse()) {
           const pt = patchTextboxTable(t.xml);
@@ -219,8 +197,7 @@ function applyKeepTogetherPagination(buffer) {
     outBody += body.slice(pos);
 
     let finalXml = head + outBody + tail;
-    // Rows of tables nested inside textboxes never pass through patchTable —
-    // give them the same atomicity with document-wide idempotent sweeps.
+    // Ensure all nested text box rows have cantSplit properties.
     finalXml = finalXml.replace(/(<w:tr(?:\s[^>]*)?>)(?!<w:trPr>)/g, "$1<w:trPr><w:cantSplit/></w:trPr>");
     finalXml = finalXml.replace(/<w:trPr>(?!<w:cantSplit\/>)/g, "<w:trPr><w:cantSplit/>");
 

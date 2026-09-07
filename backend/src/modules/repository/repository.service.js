@@ -71,7 +71,7 @@ async function findRepositoryById(id) {
     },
   });
 
-  if (!repository) throw new AppError("Syllabus not found in repository", 404);
+  if (!repository) throw new AppError("Syllabus not found in repository.", 404);
 
   return {
     repositoryId: repository.id,
@@ -103,7 +103,7 @@ async function previewRepositoryById(id) {
     },
   });
 
-  if (!repository) throw new AppError("Syllabus not found in repository", 404);
+  if (!repository) throw new AppError("Syllabus not found in repository.", 404);
 
   const effectiveContents = fillEmptyWithPlaceholders(
     repository.contents ?? {},
@@ -144,7 +144,7 @@ async function exportRepository({ format, id }) {
     },
   });
 
-  if (!repository) throw new AppError("Syllabus not found in repository", 404);
+  if (!repository) throw new AppError("Syllabus not found in repository.", 404);
 
   const effectiveContents = fillEmptyWithPlaceholders(
     repository.contents ?? {},
@@ -168,7 +168,7 @@ async function exportRepository({ format, id }) {
 
 async function addToArchive(ids = []) {
   if (!Array.isArray(ids) || ids.length === 0) {
-    throw new AppError("No ids provided", 400);
+    throw new AppError("No IDs were provided.", 400);
   }
 
   const syllabus = await prisma.syllabus.updateMany({

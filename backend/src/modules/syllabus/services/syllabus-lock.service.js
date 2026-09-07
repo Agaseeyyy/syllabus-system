@@ -69,7 +69,7 @@ function getActiveFieldLocks(syllabusId) {
  */
 function acquireOrRenewFieldLock({ syllabusId, fieldKey, userId, userName }) {
   if (!syllabusId || !fieldKey || !userId) {
-    throw new AppError("syllabusId, fieldKey, and userId are required", 400);
+    throw new AppError("syllabusId, fieldKey, and userId are required.", 400);
   }
 
   if (!fieldLocks.has(syllabusId)) {
@@ -159,7 +159,7 @@ function verifyFieldLockForSave({ syllabusId, fieldKey, userId }) {
   if (existing && existing.expiresAt > now && existing.userId !== userId) {
     const editor = existing.userName || "another instructor";
     throw new AppError(
-      `This section is currently being edited by ${editor}. Please wait until they finish.`,
+      `${editor} is currently editing this section. Please wait until they finish.`,
       423,
     );
   }
@@ -174,7 +174,7 @@ async function acquireOrRenewLock({ syllabusId, userId, userName }) {
     where: { id: syllabusId },
     select: { id: true, editLockUserId: true, editLockUserName: true, editLockExpiresAt: true },
   });
-  if (!syllabus) throw new AppError("Syllabus not found", 404);
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
 
   const now = new Date();
   if (syllabus.editLockExpiresAt && syllabus.editLockExpiresAt > now && syllabus.editLockUserId !== userId) {
@@ -231,7 +231,7 @@ async function verifyLockForSave({ syllabusId, userId }) {
   if (syllabus.editLockExpiresAt && syllabus.editLockExpiresAt > now && syllabus.editLockUserId !== userId) {
     const editor = syllabus.editLockUserName || "another instructor";
     throw new AppError(
-      `This syllabus is currently locked for editing by ${editor}. Please wait until they finish.`,
+      `${editor} is currently editing this syllabus. Please wait until they finish.`,
       423,
     );
   }
