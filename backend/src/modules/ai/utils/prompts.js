@@ -508,8 +508,8 @@ function getAcademicQualityBlock(structure, extra = {}) {
           (l.fields ?? []).some((f) => /outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`))),
     );
   const outcomeStatementBlock = hasOutcomeSignal
-    ? ("\nOUTCOME STATEMENTS (STRICT):\n" +
-        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Explain ...\"), measurable, phrased with a Bloom's-taxonomy verb.\n" +
+    ? ("\nOUTCOME STATEMENTS (STRICT OBE STANDARDS):\n" +
+        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Apply ...\"), measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize).\n" +
         "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
     : "";
 
