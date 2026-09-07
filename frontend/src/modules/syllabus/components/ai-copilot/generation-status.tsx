@@ -73,9 +73,9 @@ export function GenerationStatus({
     [events],
   );
 
-  // Guard flags are ADVISORY: the instruction looked off-course, generation
-  // proceeds for the course's own subject, and the user is told why. The
-  // banner persists (also after done) — it explains the shape of the result.
+  // Guard flags are advisory. When an instruction is off-course, generation
+  // continues for the course subject and the banner explains why. The banner
+  // remains visible after generation completes to explain the result.
   const guardFlagBanner = guardFlagEvent ? (
     <div
       className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-snug"
@@ -154,7 +154,7 @@ export function GenerationStatus({
     );
   }
 
-  // Working state — advisory banner (when flagged) above the narration line.
+  // Working state — show the advisory banner above the narration line when flagged.
   if (isBusy || narration) {
     return (
       <>
