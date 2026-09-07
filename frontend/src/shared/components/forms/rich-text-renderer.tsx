@@ -8,6 +8,11 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
+import {
+  CustomBulletList,
+  CustomOrderedList,
+} from "./tiptap-custom-lists";
 import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml } from "@/shared/utils/rich-text";
@@ -33,7 +38,13 @@ export function RichTextRenderer({
         code: false,
         codeBlock: false,
         horizontalRule: false,
+        bulletList: false,
+        orderedList: false,
       }),
+      CustomBulletList,
+      CustomOrderedList,
+      Superscript,
+      Subscript,
       IndentParagraph.configure({
         indentSize: 20,
         maxIndent: 8,
