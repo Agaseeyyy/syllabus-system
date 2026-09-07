@@ -16,11 +16,15 @@ const { formatCatalogBooks } = require("./catalog-format");
 // The limit must be greater than or equal to 5.
 const MAX_BOOK_SEARCHES = 5;
 
-// Results per search: 5 searches with 5 books provide 25 candidates for a 15-entry list.
-// Keep the candidate pool small so selection stays direct.
-// Large pools cause small models to generate references from memory instead of transcribing returned entries.
+// Results per search: 5 searches with 10 books provide up to 50 candidates
+// for a 15-entry list. The pool was 5 per search until the school's
+// KOHA >= 10 minimum proved unreachable from a 25-candidate pool after the
+// anti-contamination floors trim it (QA-measured: median 7 refs shipped).
+// Selection stays transcription-based: the verification/repair layers
+// ground every shipped line against these returned entries, so a wider
+// pool widens choice without weakening grounding.
 // requireChunks ensures every candidate has content in the vector store so citations remain verifiable.
-const SEARCH_POOL_SIZE = 5;
+const SEARCH_POOL_SIZE = 10;
 
 // Relevance floor for tool results is higher than the repository default of 0.25.
 // Returning weak matches causes small models to cite irrelevant textbooks.

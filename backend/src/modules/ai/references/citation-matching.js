@@ -79,11 +79,13 @@ function parseCatalogEntry(toolLine) {
   const title = line.match(/\d+\.\s*Title:\s*([^|]+)/)?.[1]?.trim();
   if (!title) return null;
   const sourceTags = line.match(/SOURCE:\s*([A-Z_+|]+?)\s*\|/)?.[1] || "";
+  const yearToken = line.match(/\bYear:\s*(\d{4})\b/)?.[1];
   return {
     title,
     citation: line.match(/\| Citation: ([^|]+)/)?.[1]?.trim() ?? null,
     link: line.match(/\| URL: (\S+)/)?.[1] || line.match(/\| DOI: (\S+)/)?.[1] || null,
     isKoha: new RegExp(KOHA_TAG, "i").test(sourceTags),
+    year: yearToken ? parseInt(yearToken, 10) : null,
   };
 }
 

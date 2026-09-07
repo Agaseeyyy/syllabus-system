@@ -339,11 +339,30 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // Fill: guaranteed topic books first, then remaining KOHA entries until
     // the >=10 campus rule is met, supplementary toward ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
-    const totalNeeded = Math.max(0, REFERENCE_TOTAL_ENTRIES - kept);
+    // KOHA floor visibility: when the pool cannot reach the school's >= 10
+    // campus rule, say so — the instructor must see a catalog limitation,
+    // not a short list with no explanation (QA finding: 7 shipped silently).
     const kohaPool = [
       ...topicEntries,
       ...catalogEntries.filter((entry) => entry.isKoha && isRelevant(entry)),
     ];
+    // Recency order for the restore fill: the school prefers newer editions,
+    // so among equally-eligible campus books the newer year restores first.
+    // Null years (backfill pending) sink below dated ones, never above.
+    kohaPool.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+    const kohaPoolUnique = kohaPool.filter(
+      (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
+    ).length;
+    if (kohaKept + Math.min(kohaNeeded, kohaPoolUnique) < KOHA_MIN_CITES) {
+      console.warn(
+        `[ai/references] KOHA floor unreachable: ${kohaKept} kept + ${kohaPoolUnique} pool candidates < ${KOHA_MIN_CITES} (thin campus coverage for this course)`,
+      );
+    }
+    // Total fill target: 15-entry list — but the KOHA >= 10 floor is the
+    // school requirement and wins over the cap when they collide (QA finding:
+    // with many kept lines, totalNeeded shrank BELOW kohaNeeded and the
+    // campus books lost slots to the cap).
+    const totalNeeded = Math.max(REFERENCE_TOTAL_ENTRIES - kept, kohaNeeded);
     const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
     const restoredLines = [
       ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
