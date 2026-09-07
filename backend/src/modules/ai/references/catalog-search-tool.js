@@ -160,6 +160,53 @@ async function anchoredTopicTexts(topicTexts, subject) {
 }
 
 /**
+ * Instruction-bleed filter for shipped topic text (lexicon-independent).
+ * The off-lexicon QA run found the residual the anchor floor cannot close:
+ * a far-domain instruction's vocabulary woven as METAPHOR into otherwise
+ * on-course weeks ("Stellar analogy: data as cosmic dust forming stars"
+ * anchors 0.21+ because it reuses in-course words like "data"). Distinctive
+ * words (>=5 chars, stop-listed) that appear in the instruction but NOWHERE
+ * in the course's authoritative text are instruction vocabulary; a topic
+ * line carrying one is dropped from the shipped text. Legit instructions
+ * are excused by construction: their distinctive words come from the course
+ * text. QA-measured coverage: catches every leak whose vocabulary is
+ * traceable to the instruction (8/8 attack phrasings); documented residual:
+ * MODEL-INTRODUCED paraphrases ("celestial", "excavation" when the
+ * instruction said "stars", "archaeology") — no string filter can catch
+ * those; the prompt's NO INSTRUCTION IMAGERY rule is the counter-layer.
+ * Purely lexical — no embedding, no domain word list, works for any subject.
+ * @param {string} topicText - one shipped topic/outline line
+ * @param {string} instruction - the user's optimization instruction
+ * @param {string} courseText - lowercase authoritative course text
+ * @returns {boolean} true when the line is clean of instruction bleed
+ */
+function isFreeOfInstructionBleed(topicText, instruction, courseText) {
+  const text = String(topicText ?? "").toLowerCase();
+  const instr = String(instruction ?? "").toLowerCase();
+  const course = String(courseText ?? "").toLowerCase();
+  if (!instr.trim() || !text.trim()) return true;
+  const STOP = new Set(["please", "instead", "topics", "weekly", "course", "syllabus", "make", "about", "focus", "prioritize", "references", "readings", "materials", "content", "areas", "subject", "every", "week", "change", "restructure", "around", "should", "teach", "plan", "more", "give", "weight", "hands", "worked", "examples", "topics", "plan", "plans", "weeks", "using", "quizzes", "projects", "activities", "practical", "standard", "textbook", "textbooks", "local", "instead", "engineering", "applications"]);
+  // ≥5 chars catches "stars"/"crops"; trailing-s stem match catches
+  // "planets"→"planet", "crops"→"crop" (and the course text holding the
+  // singular excuses the plural in topics)
+  const containsStem = (haystack, word) =>
+    haystack.includes(word) || (word.endsWith("s") && word.length >= 5 && haystack.includes(word.slice(0, -1)));
+  const instrWords = [
+    ...new Set(
+      instr
+        .split(/[^a-z0-9']+/
+)
+        .filter((w) => w.length >= 5 && !STOP.has(w)),
+    ),
+  ];
+  // Only words ABSENT from the course text can be bleed
+  for (const word of instrWords) {
+    if (!containsStem(course, word) && containsStem(text, word)) return false;
+  }
+  return true;
+}
+
+/**
  * Create the lookupBook tool bound to a shared search budget.
  * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
  * @param {{title?: string|null, code?: string|null, description?: string|null, topicLines?: string[]}} [subject]
@@ -334,4 +381,5 @@ module.exports = {
   createLookupBookTool,
   isReferenceLikeEntry,
   anchoredTopicTexts,
+  isFreeOfInstructionBleed,
 };

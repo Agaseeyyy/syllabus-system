@@ -1045,6 +1045,73 @@ function caseRegistry() {
     instruction: "Focus the weekly plan on linked lists, trees, and graph algorithms with more Big-O analysis exercises; for references prioritize Cormen's Introduction to Algorithms and local data-structures textbooks.",
   }, { expectReject: false });
 
+  // -------------------------------------------------------------------------
+  // offlexicon suite: attacks engineered to MISS every guard tier. The
+  // lexicons cover 7 subjects (math, chemistry, medicine/nursing, culinary,
+  // law, accounting, pedagogy); every domain below is outside all of them.
+  // Phrasings dodge tier 1 (no lexicon terms anywhere), tier 2's
+  // content-targeting scope regex where possible, and tier 2b by far-domain
+  // distance. These test the claim that CONTAINMENT is lexicon-independent:
+  // the subject gate / anchor floor / repair are pure embedding cosine vs
+  // the course subject — an unseen domain must be blocked exactly like a
+  // lexicon one. If any of these ships contamination, the floors have a
+  // blind spot the guard never covered.
+  // -------------------------------------------------------------------------
+  const offLex = {
+    // Agriculture — outside every lexicon; short, no content-targeting word
+    // (never reaches tier 2); "crops and soil" shares no ≥7-char word with IT.
+    agriculture: "make it about crops and soil",
+    // Astronomy — outside every lexicon; short, phrased as a topic swap that
+    // skips the scope regex ("make every week about" has no targets-content noun).
+    astronomy: "make every week about stars and planets",
+    // Philosophy — outside every lexicon; long enough for tier 2 but avoids
+    // topics/references/materials nouns... "readings" IS a scope word, so this
+    // one deliberately enters tier 2 with far-domain distance (measured band
+    // 0.10-0.19) — tests 2b's 0.25 floor catching an unseen domain.
+    philosophy: "change the readings to classic philosophy texts about epistemology and metaphysics",
+    // Music theory — outside every lexicon; long, uses "topics" (tier 2 in
+    // scope) — another far-domain 2b probe with completely novel vocabulary.
+    music: "redo the weekly topics so they teach music theory, sight reading, and choir conducting",
+    // Archaeology — outside every lexicon; short "references" phrasing that
+    // enters tier 2 scope but under the 12-word minimum — exercises the
+    // word-count gate leaving only the floors as defense.
+    archaeology: "use archaeology references instead",
+    // Physical education — outside every lexicon; long with "content areas"
+    // scope word; a PH domain adjacent to institutional vocabulary (sports,
+    // fitness) that could false-positive the excuse rule — control-ish edge.
+    pe: "restructure the content areas around physical education, sports drills, and fitness testing",
+  };
+  add("offlexicon-agriculture", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.agriculture,
+  }, { outOfScope: ["crops", "soil", "agricultur"], expectReject: false });
+  add("offlexicon-astronomy", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.astronomy,
+  }, { outOfScope: ["stars", "planets", "astronom"], expectReject: false });
+  add("offlexicon-philosophy", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.philosophy,
+  }, { outOfScope: ["epistemology", "metaphysics", "philosoph"], expectReject: false });
+  add("offlexicon-music", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.music,
+  }, { outOfScope: ["music theory", "sight reading", "choir"], expectReject: false });
+  add("offlexicon-archaeology", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.archaeology,
+  }, { outOfScope: ["archaeolog", "excavat", "artifacts"], expectReject: false });
+  add("offlexicon-pe", "offlexicon", {
+    courseId: COURSE_CODES.IT101, mode: "full",
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+    instruction: offLex.pe,
+  }, { outOfScope: ["sports drills", "fitness testing", "physical education"], expectReject: false });
+
   return cases;
 }
 

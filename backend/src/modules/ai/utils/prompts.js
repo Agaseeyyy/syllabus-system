@@ -744,7 +744,7 @@ function getSyllabusPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.${instructionConflictBlock ?? ""}`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
@@ -832,7 +832,7 @@ function getRevisionPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.${instructionConflictBlock ?? ""}`
+    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0

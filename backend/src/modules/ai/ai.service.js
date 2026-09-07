@@ -47,6 +47,7 @@ const {
   parseCatalogEntries,
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
+  isFreeOfInstructionBleed,
 } = require("./references");
 const {
   activeLoopsFor,
@@ -679,6 +680,47 @@ async function runSyllabusSuggestion({
     }
   }
   stripAllEmptyRows(result, loops);
+
+  // Instruction-bleed scrub — parity with the chunked path (QA invariant:
+  // every generation entry point has the same containment guarantees).
+  // Same rule: distinctive instruction words absent from the course text
+  // are stripped from shipped topic text, sub-bullet by sub-bullet.
+  const instructionText = String(instruction ?? "");
+  if (instructionText.trim()) {
+    const courseTextLower = [course?.title, course?.courseCode, effectiveCourseDescription]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    const TOPIC_FIELD = /^(topics?|content_area|content_areas?|desired_learning_outcomes|week|title)$/i;
+    for (const [key, rows] of Object.entries(result)) {
+      if (!Array.isArray(rows) || /outcome|grading|assessment|requirement|measure/i.test(key)) continue;
+      let bled = 0;
+      const scrubbed = rows
+        .map((row) => {
+          if (!row || typeof row !== "object") return row;
+          const next = { ...row };
+          for (const [field, value] of Object.entries(row)) {
+            if (typeof value !== "string" || !TOPIC_FIELD.test(field)) continue;
+            const lines = value.split(/\n+/);
+            const kept = lines.filter((line) => isFreeOfInstructionBleed(line, instructionText, courseTextLower));
+            if (kept.length !== lines.length) {
+              bled += lines.length - kept.length;
+              next[field] = kept.join("\n");
+            }
+          }
+          return next;
+        })
+        .filter((row) =>
+          row && typeof row === "object"
+            ? Object.values(row).some((v) => (typeof v === "string" ? v.trim() !== "" : v != null))
+            : true,
+        );
+      if (bled > 0) {
+        console.warn(`[ai.service] instruction-bleed scrub (section path): removed ${bled} sub-bullet(s) carrying instruction-only vocabulary from ${key}`);
+        result[key] = scrubbed;
+      }
+    }
+  }
 
   try {
     onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });

@@ -28,6 +28,7 @@ const {
   repairReferencesFromCatalog,
   parseCatalogEntries,
   anchoredTopicTexts,
+  isFreeOfInstructionBleed,
 } = require("../references");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
@@ -600,6 +601,49 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       console.warn(`[ai/generate-chunked] grading_system deduped: ${mergedResult[gradingRows].length} → ${deduped.length} rows`);
       emitEvent("deduped", `Removed ${mergedResult[gradingRows].length - deduped.length} duplicate grading component rows.`);
       mergedResult[gradingRows] = deduped;
+    }
+  }
+  // Instruction-bleed scrub (lexicon-independent): the off-lexicon QA run
+  // showed a far-domain instruction's vocabulary surviving as METAPHOR
+  // sub-bullets in otherwise on-course weeks ("Stellar analogy: data as
+  // cosmic dust forming stars" — anchors 0.21+ because it reuses in-course
+  // words). Distinctive instruction words absent from the course text are
+  // stripped from shipped topic text; sub-bullets are removed line-by-line
+  // so one poisoned bullet never deletes a whole week.
+  const instructionText = String(basePromptArgs.instruction ?? "");
+  if (instructionText.trim()) {
+    const courseTextLower = [basePromptArgs.courseTitle, basePromptArgs.courseCode, basePromptArgs.courseDescription]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    const TOPIC_FIELD = /^(topics?|content_area|content_areas?|desired_learning_outcomes|week|title)$/i;
+    for (const [key, rows] of Object.entries(mergedResult)) {
+      if (!Array.isArray(rows) || /outcome|grading|assessment|requirement|measure/i.test(key)) continue;
+      let bled = 0;
+      mergedResult[key] = rows
+        .map((row) => {
+          if (!row || typeof row !== "object") return row;
+          const next = { ...row };
+          for (const [field, value] of Object.entries(row)) {
+            if (typeof value !== "string" || !TOPIC_FIELD.test(field)) continue;
+            const lines = value.split(/\n+/);
+            const kept = lines.filter((line) => isFreeOfInstructionBleed(line, instructionText, courseTextLower));
+            if (kept.length !== lines.length) {
+              bled += lines.length - kept.length;
+              next[field] = kept.join("\n");
+            }
+          }
+          return next;
+        })
+        // a row whose scrubbed topic fields are all empty is hollow — drop it
+        .filter((row) =>
+          row && typeof row === "object"
+            ? Object.values(row).some((v) => (typeof v === "string" ? v.trim() !== "" : v != null))
+            : true,
+        );
+      if (bled > 0) {
+        console.warn(`[ai/generate-chunked] instruction-bleed scrub: removed ${bled} sub-bullet(s) carrying instruction-only vocabulary from ${key}`);
+      }
     }
   }
   return mergedResult;
