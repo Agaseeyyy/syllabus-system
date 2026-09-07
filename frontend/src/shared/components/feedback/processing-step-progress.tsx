@@ -74,14 +74,14 @@ export function ProcessingStepProgress({
             {steps[currentStep]?.label || title}
           </span>
           {showElapsed ? (
-            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+            <span className="text-xs text-muted-foreground font-mono tabular-nums">
               {elapsedSeconds}s
             </span>
           ) : null}
         </div>
         <Progress value={progressPercent} className="h-1" />
         {steps[currentStep]?.description ? (
-          <p className="text-[11px] text-muted-foreground leading-tight">
+          <p className="text-xs text-muted-foreground leading-tight">
             {steps[currentStep]?.description}
           </p>
         ) : null}
@@ -105,12 +105,12 @@ export function ProcessingStepProgress({
             <div className="min-w-0">
               <div className="text-xs font-semibold text-foreground truncate">{title}</div>
               {subtitle ? (
-                <div className="text-[11px] text-muted-foreground truncate">{subtitle}</div>
+                <div className="text-xs text-muted-foreground truncate">{subtitle}</div>
               ) : null}
             </div>
           </div>
           {showElapsed ? (
-            <span className="text-[11px] text-muted-foreground font-mono shrink-0 tabular-nums">
+            <span className="text-xs text-muted-foreground font-mono shrink-0 tabular-nums">
               {elapsedSeconds}s elapsed
             </span>
           ) : null}
@@ -172,7 +172,7 @@ export function ProcessingStepProgress({
           ) : null}
         </div>
         {showElapsed ? (
-          <div className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-[11px] font-mono tabular-nums text-muted-foreground border">
+          <div className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-xs font-mono tabular-nums text-muted-foreground border">
             {elapsedSeconds}s
           </div>
         ) : null}
@@ -206,7 +206,7 @@ export function ProcessingStepProgress({
               <div className="min-w-0 flex-1">
                 <div className="truncate">{step.label}</div>
                 {isCurrent && step.description ? (
-                  <div className="text-[11px] text-muted-foreground font-normal mt-0.5 leading-snug">
+                  <div className="text-xs text-muted-foreground font-normal mt-0.5 leading-snug">
                     {step.description}
                   </div>
                 ) : null}

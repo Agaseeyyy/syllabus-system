@@ -228,7 +228,7 @@ export function InstructorCoursesView({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-1.5 text-[11px] gap-1 text-muted-foreground hover:text-foreground rounded"
+                    className="h-6 px-1.5 text-xs gap-1 text-muted-foreground hover:text-foreground rounded"
                     onClick={(e) => {
                       e.stopPropagation();
                       setAssignTarget({ course, defaultCurriculumId: entry.curriculumId });
@@ -263,7 +263,7 @@ export function InstructorCoursesView({
                     </Badge>
                   </div>
                   {entry.instructors && entry.instructors.length > 0 && (
-                    <div className="flex items-center gap-1.5 mt-2 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                       <Users className="size-3 text-primary shrink-0" />
                       <span className="truncate">
                         {entry.instructors.map((i) => i.name).join(", ")}

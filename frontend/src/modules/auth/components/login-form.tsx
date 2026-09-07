@@ -117,7 +117,7 @@ export function LoginForm({
 
           {isDevLoginEnabled && (
             <div className="mt-2 flex flex-col gap-2">
-              <div className="text-center text-[11px] font-medium uppercase tracking-wider text-white/40">
+              <div className="text-center text-xs font-medium uppercase tracking-wider text-white/40">
                 Test Accounts (Development)
               </div>
               <div className="grid grid-cols-2 gap-2">

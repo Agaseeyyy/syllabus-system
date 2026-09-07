@@ -320,7 +320,7 @@ export function RichTextEditor({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 text-xs">
-              <DropdownMenuLabel className="text-[11px]">Bullet Style</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs">Bullet Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
                   if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
@@ -404,7 +404,7 @@ export function RichTextEditor({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 text-xs">
-              <DropdownMenuLabel className="text-[11px]">Numbering & Outline Style</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
                   if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();

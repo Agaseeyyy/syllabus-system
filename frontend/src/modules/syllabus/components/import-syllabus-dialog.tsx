@@ -535,7 +535,7 @@ export function ImportSyllabusDialog({
                                     | "default"
                                     | "secondary"
                                 }
-                                className="ml-1 text-[10px] px-1.5 py-0"
+                                className="ml-1 text-xs px-1.5 py-0"
                               >
                                 {t.status}
                               </Badge>

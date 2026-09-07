@@ -75,7 +75,7 @@ export function FocusCardStepper({
               type="button"
               onClick={() => onViewModeChange("stepper")}
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                 viewMode === "stepper"
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
@@ -89,7 +89,7 @@ export function FocusCardStepper({
               type="button"
               onClick={() => onViewModeChange("grid")}
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                 viewMode === "grid"
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
@@ -127,7 +127,7 @@ export function FocusCardStepper({
                 type="button"
                 onClick={() => onNavigate(dotIdx)}
                 className={cn(
-                  "size-6 rounded text-[11px] font-medium transition-all cursor-pointer",
+                  "size-6 rounded text-xs font-medium transition-all cursor-pointer",
                   dotIdx === safeIndex
                     ? "bg-primary text-primary-foreground font-bold shadow-xs"
                     : "text-muted-foreground hover:bg-muted"

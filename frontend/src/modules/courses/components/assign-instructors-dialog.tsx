@@ -252,13 +252,13 @@ export function AssignInstructorsDialog({
                           <span className="font-medium text-foreground truncate">
                             {instructor.name}
                           </span>
-                          <span className="text-muted-foreground text-[11px] truncate">
+                          <span className="text-muted-foreground text-xs truncate">
                             {instructor.email}
                           </span>
                         </div>
                       </div>
                       {isChecked && (
-                        <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
+                        <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
                           Assigned
                         </span>
                       )}

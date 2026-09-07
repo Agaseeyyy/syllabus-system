@@ -549,7 +549,7 @@ export function BookSyncMonitor({
                 </div>
                 <div
                   ref={logBoxRef}
-                  className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-relaxed text-[#c9d1d9]"
+                  className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-xs leading-relaxed text-[#c9d1d9]"
                 >
                   {(() => {
                     const visible = logQuery

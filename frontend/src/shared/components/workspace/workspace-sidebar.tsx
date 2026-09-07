@@ -83,7 +83,7 @@ export function WorkspaceSidebar({
               {title}
             </h3>
             {statsText && (
-              <span className="text-[11px] text-muted-foreground font-medium shrink-0">
+              <span className="text-xs text-muted-foreground font-medium shrink-0">
                 {statsText}
               </span>
             )}
@@ -143,7 +143,7 @@ export function WorkspaceSidebar({
                       <span className="truncate text-xs font-medium text-foreground leading-tight">
                         {section.title}
                       </span>
-                      <span className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                      <span className="text-xs text-muted-foreground truncate leading-tight mt-0.5">
                         {section.variableCount > 0
                           ? `${section.variableCount} field${section.variableCount > 1 ? "s" : ""}`
                           : ""}
@@ -160,7 +160,7 @@ export function WorkspaceSidebar({
                     {section.isLockedByOther && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                          <span className="flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0 text-xs font-semibold text-amber-700 dark:text-amber-400">
                             <Users className="size-2.5" />
                             <span className="truncate max-w-[50px]">
                               {section.lockedByName || "In use"}
@@ -177,7 +177,7 @@ export function WorkspaceSidebar({
                     {typeof section.revisionCommentsCount === "number" && section.revisionCommentsCount > 0 && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] px-1.5 py-0 border-rose-500/30 text-rose-600 bg-rose-500/10 gap-0.5 font-medium"
+                        className="text-xs px-1.5 py-0 border-rose-500/30 text-rose-600 bg-rose-500/10 gap-0.5 font-medium"
                       >
                         <MessageSquareWarning className="size-2.5" />
                         {section.revisionCommentsCount}
@@ -188,7 +188,7 @@ export function WorkspaceSidebar({
                     {section.hasPendingAi && (
                       <Badge
                         variant="secondary"
-                        className="h-4 gap-0.5 px-1 font-mono text-[9px] font-bold uppercase tracking-tight bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 shrink-0"
+                        className="h-4 gap-0.5 px-1 font-mono text-xs font-bold uppercase tracking-tight bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 shrink-0"
                       >
                         <Bot className="size-2.5" />
                         AI
@@ -199,7 +199,7 @@ export function WorkspaceSidebar({
                     {section.progress ? (
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 text-[10px] font-mono font-medium shrink-0",
+                          "rounded px-1.5 py-0.5 text-xs font-mono font-medium shrink-0",
                           section.progress.status === "done"
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                             : section.progress.status === "active"
@@ -215,7 +215,7 @@ export function WorkspaceSidebar({
                     {section.progress ? (
                       <span
                         className={cn(
-                          "flex size-5 items-center justify-center rounded-full border text-[10px] transition-colors shrink-0",
+                          "flex size-5 items-center justify-center rounded-full border text-xs transition-colors shrink-0",
                           section.progress.status === "done"
                             ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                             : section.progress.status === "active"
@@ -244,7 +244,7 @@ export function WorkspaceSidebar({
                     {!section.progress && typeof section.lockedCount === "number" && section.lockedCount > 0 && !section.isLockedByOther && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"
+                        className="text-xs px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"
                       >
                         <Lock className="size-2.5" />
                         {section.lockedCount}

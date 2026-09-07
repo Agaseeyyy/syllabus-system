@@ -71,7 +71,7 @@ export function FieldCard({
           {isFixed && (
             <Badge
               variant="outline"
-              className="h-4 px-1 text-[9px] font-medium border-muted-foreground/30 text-muted-foreground"
+              className="h-4 px-1 text-xs font-medium border-muted-foreground/30 text-muted-foreground"
             >
               <Lock className="size-2 mr-0.5" />
               Fixed by Template
@@ -82,7 +82,7 @@ export function FieldCard({
           {isLockedByOther && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-[10px] font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10 gap-1"
+              className="h-5 px-1.5 text-xs font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10 gap-1"
             >
               <Users className="size-2.5" />
               <span>Locked by {lockedByName || "another instructor"}</span>
@@ -102,7 +102,7 @@ export function FieldCard({
                 size="sm"
                 variant="outline"
                 onClick={onAcceptAi}
-                className="h-6 px-2 text-[11px] font-medium border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+                className="h-6 px-2 text-xs font-medium border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
                 title="Accept AI suggestion"
               >
                 <Check className="size-3" />
@@ -113,7 +113,7 @@ export function FieldCard({
                 size="sm"
                 variant="ghost"
                 onClick={onRejectAi}
-                className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-destructive cursor-pointer"
+                className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive cursor-pointer"
                 title="Reject AI suggestion"
               >
                 <X className="size-3" />
@@ -122,7 +122,7 @@ export function FieldCard({
           )}
 
           {isGeneratingAi && (
-            <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
+            <span className="flex items-center gap-1 text-xs text-primary font-medium">
               <Spinner className="size-3 text-primary" />
               <span>AI drafting…</span>
             </span>

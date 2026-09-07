@@ -290,7 +290,7 @@ export function WordRibbonToolbar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 text-xs">
-              <DropdownMenuLabel className="text-[11px]">Bullet Style</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs">Bullet Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
                   runEditorCommand((ed) => {
@@ -387,7 +387,7 @@ export function WordRibbonToolbar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 text-xs">
-              <DropdownMenuLabel className="text-[11px]">Numbering & Outline Style</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => {
                   runEditorCommand((ed) => {
@@ -548,7 +548,7 @@ export function WordRibbonToolbar({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1.5 text-[10px] font-semibold hover:bg-muted cursor-pointer"
+                className="h-6 px-1.5 text-xs font-semibold hover:bg-muted cursor-pointer"
                 title="Add Row Below"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -561,7 +561,7 @@ export function WordRibbonToolbar({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1.5 text-[10px] font-semibold hover:bg-muted cursor-pointer"
+                className="h-6 px-1.5 text-xs font-semibold hover:bg-muted cursor-pointer"
                 title="Add Column Right"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -574,7 +574,7 @@ export function WordRibbonToolbar({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1 text-[10px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                className="h-6 px-1 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
                 title="Delete Row"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -587,7 +587,7 @@ export function WordRibbonToolbar({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-6 px-1 text-[10px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                className="h-6 px-1 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
                 title="Delete Column"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -619,15 +619,15 @@ export function WordRibbonToolbar({
         {isEditorActive ? (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/40 border border-border/70 text-xs text-muted-foreground select-none shrink-0 animate-in fade-in duration-200">
             <span className="size-1.5 rounded-full bg-primary animate-pulse shrink-0" />
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Editing:</span>
-            <span className="font-medium text-foreground text-[11px] truncate max-w-[170px]">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Editing:</span>
+            <span className="font-medium text-foreground text-xs truncate max-w-[170px]">
               {fieldLabel || "Rich Text Field"}
             </span>
           </div>
         ) : (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground select-none shrink-0">
             <span className="size-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-            <span className="text-[11px] text-muted-foreground italic">
+            <span className="text-xs text-muted-foreground italic">
               Click any field to format text
             </span>
           </div>

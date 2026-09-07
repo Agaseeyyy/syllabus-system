@@ -212,9 +212,9 @@ export function DraftSyllabusLayoutContent({
                   <div className="mt-1.5 flex flex-col gap-1.5">
                     {sectionComments.map((c) => (
                       <div key={c.id} className="rounded border border-rose-500/20 bg-rose-500/5 px-2.5 py-1.5">
-                        <p className="text-[13px] text-foreground leading-relaxed">{c.note}</p>
+                        <p className="text-xs text-foreground leading-relaxed">{c.note}</p>
                         {c.actor?.name && (
-                          <span className="mt-1 block text-[10px] text-muted-foreground">
+                          <span className="mt-1 block text-xs text-muted-foreground">
                             — {c.actor.name}
                           </span>
                         )}

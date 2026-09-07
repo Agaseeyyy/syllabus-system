@@ -362,12 +362,12 @@ export function SettingsForm({
                               </span>
                               <Badge
                                 variant={isSelected ? "default" : "secondary"}
-                                className="text-[10px] px-1.5 py-0 h-4"
+                                className="text-xs px-1.5 py-0 h-4"
                               >
                                 {preset.weeks}w
                               </Badge>
                             </div>
-                            <span className="text-[11px] text-muted-foreground mt-1 line-clamp-1">
+                            <span className="text-xs text-muted-foreground mt-1 line-clamp-1">
                               {preset.desc}
                             </span>
                           </button>
@@ -429,7 +429,7 @@ export function SettingsForm({
                       <div className="text-xl font-bold text-foreground tabular-nums">
                         {termWeeks}
                       </div>
-                      <div className="text-[10px] text-muted-foreground uppercase font-medium">
+                      <div className="text-xs text-muted-foreground uppercase font-medium">
                         Total Weeks
                       </div>
                     </div>
@@ -437,7 +437,7 @@ export function SettingsForm({
                       <div className="text-xl font-bold text-foreground tabular-nums">
                         {Number(termWeeks) * 3}h
                       </div>
-                      <div className="text-[10px] text-muted-foreground uppercase font-medium">
+                      <div className="text-xs text-muted-foreground uppercase font-medium">
                         Lecture Hours
                       </div>
                     </div>
@@ -445,7 +445,7 @@ export function SettingsForm({
                       <div className="text-xl font-bold text-foreground tabular-nums">
                         {Number(termWeeks) * 3}h
                       </div>
-                      <div className="text-[10px] text-muted-foreground uppercase font-medium">
+                      <div className="text-xs text-muted-foreground uppercase font-medium">
                         Lab Hours
                       </div>
                     </div>
@@ -463,9 +463,9 @@ export function SettingsForm({
                         <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-primary ring-4 ring-background" />
                         <div className="flex items-baseline justify-between">
                           <span className="font-semibold text-foreground">Week 1</span>
-                          <span className="text-[10px] text-muted-foreground">Orientation & Kickoff</span>
+                          <span className="text-xs text-muted-foreground">Orientation & Kickoff</span>
                         </div>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">
+                        <p className="text-muted-foreground text-xs mt-0.5">
                           Course Orientation, Grading System, Vision/Mission integration, & Course Introduction.
                         </p>
                       </div>
@@ -478,9 +478,9 @@ export function SettingsForm({
                             <span className="font-semibold text-foreground">
                               Weeks 2–{midtermExamWeek - 1}
                             </span>
-                            <span className="text-[10px] text-muted-foreground">Pre-Midterm</span>
+                            <span className="text-xs text-muted-foreground">Pre-Midterm</span>
                           </div>
-                          <p className="text-muted-foreground text-[11px] mt-0.5">
+                          <p className="text-muted-foreground text-xs mt-0.5">
                             Foundational lectures, formative assessments, and introductory laboratory exercises.
                           </p>
                         </div>
@@ -493,11 +493,11 @@ export function SettingsForm({
                           <span className="font-semibold text-amber-500">
                             Week {midtermExamWeek}
                           </span>
-                          <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30 px-1.5 py-0 h-4">
+                          <Badge variant="outline" className="text-xs text-amber-500 border-amber-500/30 px-1.5 py-0 h-4">
                             Midterm Exam
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">
+                        <p className="text-muted-foreground text-xs mt-0.5">
                           Midterm examination period and summative evaluations on pre-midterm subject coverage.
                         </p>
                       </div>
@@ -509,11 +509,11 @@ export function SettingsForm({
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                             Week {midtermCareWeek}
                           </span>
-                          <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
+                          <Badge variant="outline" className="text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
                             Care Week · No Activities
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">
+                        <p className="text-muted-foreground text-xs mt-0.5">
                           Midterm Care Week. Strictly zero academic activities or scheduled assessments. Reserved for mental health break, student feedback, and consultations.
                         </p>
                       </div>
@@ -526,9 +526,9 @@ export function SettingsForm({
                             <span className="font-semibold text-foreground">
                               Weeks {midtermCareWeek + 1}–{finalExamWeek - 1}
                             </span>
-                            <span className="text-[10px] text-muted-foreground">Post-Midterm</span>
+                            <span className="text-xs text-muted-foreground">Post-Midterm</span>
                           </div>
-                          <p className="text-muted-foreground text-[11px] mt-0.5">
+                          <p className="text-muted-foreground text-xs mt-0.5">
                             Advanced course specializations, applied laboratory projects, and comprehensive practicum.
                           </p>
                         </div>
@@ -541,11 +541,11 @@ export function SettingsForm({
                           <span className="font-semibold text-chart-2">
                             Week {finalExamWeek}
                           </span>
-                          <Badge variant="outline" className="text-[10px] text-chart-2 border-chart-2/30 px-1.5 py-0 h-4">
+                          <Badge variant="outline" className="text-xs text-chart-2 border-chart-2/30 px-1.5 py-0 h-4">
                             Final Exam
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">
+                        <p className="text-muted-foreground text-xs mt-0.5">
                           Final Examination period, practical defense, and comprehensive learning outcome evaluations.
                         </p>
                       </div>
@@ -557,11 +557,11 @@ export function SettingsForm({
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                             Week {finalCareWeek}
                           </span>
-                          <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
+                          <Badge variant="outline" className="text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
                             Care Week · No Activities
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">
+                        <p className="text-muted-foreground text-xs mt-0.5">
                           Post-Finals Care Week. Strictly zero class activities. Grade completion, student clearance, faculty deliberation, and term closing.
                         </p>
                       </div>

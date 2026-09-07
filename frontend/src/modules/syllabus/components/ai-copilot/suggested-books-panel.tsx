@@ -50,7 +50,7 @@ export function SuggestedBooksPanel({
         <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
           Book References
         </SidebarGroupLabel>
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-primary/80 bg-primary/10 px-1.5 py-0.5 rounded">
+        <span className="text-xs uppercase tracking-wider font-semibold text-primary/80 bg-primary/10 px-1.5 py-0.5 rounded">
           {CITATION_STYLE_LABELS[citationStyle].short}
         </span>
       </div>
@@ -62,9 +62,9 @@ export function SuggestedBooksPanel({
 
       {/* Citation Style Switcher */}
       <div className="flex flex-col gap-1.5 rounded-lg border border-sidebar-border bg-sidebar/60 p-2">
-        <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span>Citation Standard</span>
-          <span className="text-[10px] text-muted-foreground/80 font-normal">
+          <span className="text-xs text-muted-foreground/80 font-normal">
             {CITATION_STYLE_LABELS[citationStyle].label}
           </span>
         </div>
@@ -81,7 +81,7 @@ export function SuggestedBooksPanel({
               aria-checked={citationStyle === styleKey}
               onClick={() => setCitationStyle(styleKey)}
               className={cn(
-                "flex-1 py-1 px-1.5 text-center rounded text-[11px] font-medium transition-all cursor-pointer",
+                "flex-1 py-1 px-1.5 text-center rounded text-xs font-medium transition-all cursor-pointer",
                 citationStyle === styleKey
                   ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/40",

@@ -106,7 +106,7 @@ export function PaginatedLoopFields({
         canRemoveRow={!fixed && rows.length > (section.minLength ?? 0)}
         entryLabel={showAll ? `All rows · ${rows.length} rows` : entryLabel}
         statsBadge={
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
+          <Badge variant="outline" className="text-xs px-1.5 py-0 border-border/80">
             {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/{visibleFieldCount} fields
           </Badge>
         }
@@ -133,7 +133,7 @@ export function PaginatedLoopFields({
                           {isColLocked && (
                             <Badge
                               variant="outline"
-                              className="h-4 px-1 text-[9px] font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
+                              className="h-4 px-1 text-xs font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
                             >
                               <Lock className="size-2" />
                               <span>Fixed</span>
@@ -159,7 +159,7 @@ export function PaginatedLoopFields({
                       key={`row-${rowIndex}`}
                       className="group/row hover:bg-muted/25 transition-colors"
                     >
-                      <td className="w-10 px-2.5 py-2 text-center font-mono text-[11px] text-muted-foreground/60 align-top pt-2.5">
+                      <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-2.5">
                         {rowIndex + 1}
                       </td>
                       {section.supportsCareWeek && (
@@ -186,7 +186,7 @@ export function PaginatedLoopFields({
                               key={`${rowIndex}-${col.name}`}
                               className="px-3 py-1.5 align-top"
                             >
-                              <div className="px-2 py-1 text-[11px] text-muted-foreground/50 italic">
+                              <div className="px-2 py-1 text-xs text-muted-foreground/50 italic">
                                 Not applicable (Care Week)
                               </div>
                             </td>
@@ -255,7 +255,7 @@ export function PaginatedLoopFields({
                                     }}
                                     className={cn(
                                       "group/cell min-h-8 px-2.5 py-1.5 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-transparent hover:border-border/60 hover:bg-muted/40",
-                                      !val && "text-muted-foreground/60 italic text-[11px]"
+                                      !val && "text-muted-foreground/60 italic text-xs"
                                     )}
                                     title="Click to edit"
                                   >

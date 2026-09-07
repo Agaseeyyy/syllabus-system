@@ -244,7 +244,7 @@ export function ReviseFromRepositoryDialog({
                         >
                           <Badge
                             variant={isSelected ? "secondary" : "outline"}
-                            className="text-[10px] px-1.5 py-0 font-normal"
+                            className="text-xs px-1.5 py-0 font-normal"
                           >
                             {it.academicYear}
                           </Badge>
@@ -262,7 +262,7 @@ export function ReviseFromRepositoryDialog({
                 <div className="font-semibold text-foreground truncate">
                   {selected.courses?.title || selected.title}
                 </div>
-                <div className="text-muted-foreground text-[11px] mt-0.5">
+                <div className="text-muted-foreground text-xs mt-0.5">
                   Selected • {selected.academicYear} • {selected.semester}
                 </div>
               </div>
@@ -323,7 +323,7 @@ export function ReviseFromRepositoryDialog({
                 onChange={(e) => setInstruction(e.target.value)}
                 className="text-xs resize-none"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Instructions guide the AI. The system keeps approved syllabus text as the base.
               </p>
             </div>

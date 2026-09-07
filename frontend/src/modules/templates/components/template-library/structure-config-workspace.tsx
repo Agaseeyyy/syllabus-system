@@ -298,7 +298,7 @@ function GlobalVariablesTab({
                               />
                             ) : null}
                             {isLocked ? (
-                              <span className="text-[10px] text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
+                              <span className="text-xs text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
                             ) : null}
                           </div>
                         ) : null}
@@ -316,8 +316,8 @@ function GlobalVariablesTab({
                                 <>
                                   {showPrev ? (
                                     <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2 py-1.5">
-                                      <span className="text-[11px] text-muted-foreground truncate flex-1">Previous: “{prevVal.slice(0, 80)}”</span>
-                                      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px] shrink-0" onClick={() => onValueChange(variable.name, prevVal)}>
+                                      <span className="text-xs text-muted-foreground truncate flex-1">Previous: “{prevVal.slice(0, 80)}”</span>
+                                      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs shrink-0" onClick={() => onValueChange(variable.name, prevVal)}>
                                         Restore
                                       </Button>
                                     </div>

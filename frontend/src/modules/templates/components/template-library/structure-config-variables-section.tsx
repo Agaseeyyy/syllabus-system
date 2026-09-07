@@ -69,7 +69,7 @@ export function StructureConfigVariablesSection({
                       />
                     ) : null}
                     {variable.locked ? (
-                      <span className="text-[10px] text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
+                      <span className="text-xs text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
                     ) : null}
                   </div>
                 ) : null}

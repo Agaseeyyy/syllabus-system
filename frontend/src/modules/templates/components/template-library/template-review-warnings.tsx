@@ -75,7 +75,7 @@ export function TemplateReviewWarnings({
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <Badge
                   variant="outline"
-                  className="h-4 px-1 text-[10px] uppercase tracking-wide shrink-0"
+                  className="h-4 px-1 text-xs uppercase tracking-wide shrink-0"
                 >
                   {item.kind.replace(/-/g, " ")}
                 </Badge>
@@ -87,7 +87,7 @@ export function TemplateReviewWarnings({
               {blockId ? (
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   {removed ? (
-                    <Badge className="h-5 px-1.5 text-[10px] bg-destructive/15 text-destructive border-destructive/30">
+                    <Badge className="h-5 px-1.5 text-xs bg-destructive/15 text-destructive border-destructive/30">
                       removed
                     </Badge>
                   ) : null}
@@ -98,7 +98,7 @@ export function TemplateReviewWarnings({
                       variant="outline"
                       size="sm"
                       disabled={isClassifying}
-                      className="h-6 px-2 text-[11px] gap-1 border-primary/30 text-primary hover:bg-primary/10"
+                      className="h-6 px-2 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
                       onClick={() => onSpotClassify(item)}
                       title="Analyze this table with AI."
                     >
@@ -120,7 +120,7 @@ export function TemplateReviewWarnings({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-6 px-2 text-[11px] hover:bg-muted"
+                      className="h-6 px-2 text-xs hover:bg-muted"
                       onClick={() => onKeepStatic(blockId)}
                       title="Keep original table content without edits."
                     >
@@ -133,7 +133,7 @@ export function TemplateReviewWarnings({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-6 px-2 text-[11px] hover:bg-muted"
+                      className="h-6 px-2 text-xs hover:bg-muted"
                       onClick={() => onMakeVariable(blockId)}
                       title="Convert table into an editable field."
                     >
@@ -146,7 +146,7 @@ export function TemplateReviewWarnings({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-6 px-2 text-[11px] gap-1 hover:bg-muted"
+                      className="h-6 px-2 text-xs gap-1 hover:bg-muted"
                       onClick={() => onMapLoop(item)}
                       title="Configure repeating rows and columns for this table."
                     >
@@ -160,7 +160,7 @@ export function TemplateReviewWarnings({
                     variant="ghost"
                     size="sm"
                     className={cn(
-                      "h-6 px-1.5 text-[11px] text-muted-foreground hover:text-destructive",
+                      "h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive",
                       removed && "text-destructive font-medium",
                     )}
                     onClick={() => onToggleRemoveBlock(blockId)}

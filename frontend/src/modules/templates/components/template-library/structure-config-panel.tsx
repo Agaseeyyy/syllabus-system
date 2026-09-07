@@ -218,7 +218,7 @@ export function StructureConfigPanel({
                 <Braces className={cn("size-4", activeTab === "variables" ? "text-primary" : "text-muted-foreground")} />
                 <span>Global Fields</span>
                 {variablesLockedCount > 0 && (
-                  <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                  <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
                     {variablesLockedCount}
                   </span>
                 )}
@@ -301,7 +301,7 @@ export function StructureConfigPanel({
                       <Table className={cn("size-4", isTabActive ? "text-primary" : "text-muted-foreground")} />
                       <span>{group.label}</span>
                       {group.lockedCount > 0 && (
-                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
                           {group.lockedCount}
                         </span>
                       )}

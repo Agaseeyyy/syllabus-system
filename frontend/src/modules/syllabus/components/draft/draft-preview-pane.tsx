@@ -89,7 +89,7 @@ export function DraftPreviewPane({
             </div>
             <div className="max-w-xs space-y-1">
               <p className="text-xs font-semibold text-foreground">Preview failed</p>
-              <p className="text-[11px] text-muted-foreground">{error}</p>
+              <p className="text-xs text-muted-foreground">{error}</p>
             </div>
             <Button
               type="button"

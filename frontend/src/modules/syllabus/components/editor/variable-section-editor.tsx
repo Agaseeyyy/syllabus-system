@@ -76,7 +76,7 @@ export function VariableSectionEditor({
                     }
                   }}
                   className={cn(
-                    "py-0.5 px-2 rounded text-[11px] font-medium transition-all cursor-pointer",
+                    "py-0.5 px-2 rounded text-xs font-medium transition-all cursor-pointer",
                     citationStyle === styleKey
                       ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40",

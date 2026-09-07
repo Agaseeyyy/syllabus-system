@@ -147,12 +147,12 @@ export function ImportReviewSheet({
         <div key={key} className="rounded-lg border">
           <div className="flex items-center justify-between border-b px-3 py-2">
             <p className="text-sm font-medium capitalize">{label}</p>
-            <Badge variant="outline" className="text-[10px]">{value.length} rows</Badge>
+            <Badge variant="outline" className="text-xs">{value.length} rows</Badge>
           </div>
           <div className="divide-y">
             {value.map((row, ri) => (
               <div key={ri} className="px-3 py-2">
-                <p className="mb-1 text-[11px] text-muted-foreground">Row {ri + 1}</p>
+                <p className="mb-1 text-xs text-muted-foreground">Row {ri + 1}</p>
                 {typeof row === "object" && row !== null ? (
                   <dl className="space-y-1">
                     {Object.entries(row as Record<string, unknown>).map(([fk, fv]) => (
@@ -228,7 +228,7 @@ export function ImportReviewSheet({
                   <div key={i} className="space-y-0.5 rounded-md border p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-medium">{u.heading || "Untitled block"}</p>
-                      <Badge variant="outline" className="shrink-0 text-[10px]">Not in template</Badge>
+                      <Badge variant="outline" className="shrink-0 text-xs">Not in template</Badge>
                     </div>
                     {u.excerpt ? <p className="line-clamp-3 text-xs text-muted-foreground">{u.excerpt}</p> : null}
                   </div>

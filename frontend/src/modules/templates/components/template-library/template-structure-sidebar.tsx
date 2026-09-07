@@ -78,7 +78,7 @@ export function TemplateStructureSidebar({
           <h3 className="text-xs font-semibold text-foreground truncate">
             Document Sections
           </h3>
-          <span className="text-[11px] text-muted-foreground font-medium shrink-0">
+          <span className="text-xs text-muted-foreground font-medium shrink-0">
             {totalLocked} locked · {totalFields - totalLocked} editable
           </span>
         </div>
@@ -137,7 +137,7 @@ export function TemplateStructureSidebar({
                     <span className="truncate text-xs font-medium text-foreground leading-tight">
                       {section.title}
                     </span>
-                    <span className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                    <span className="text-xs text-muted-foreground truncate leading-tight mt-0.5">
                       {section.variables.length > 0
                         ? `${section.variables.length} field${section.variables.length > 1 ? "s" : ""}`
                         : ""}
@@ -153,7 +153,7 @@ export function TemplateStructureSidebar({
                   {section.lockedCount > 0 && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"
+                      className="text-xs px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5 font-medium"
                     >
                       <Lock className="size-2.5" />
                       {section.lockedCount}

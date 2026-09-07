@@ -156,7 +156,7 @@ export function MapTableLoopDialog({
             {labelError ? (
               <span className="text-xs text-destructive">{labelError}</span>
             ) : (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Display name shown in syllabus forms and configuration panels.
               </span>
             )}
@@ -177,7 +177,7 @@ export function MapTableLoopDialog({
               >
                 Table has a column header row
               </Label>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 When selected, row 1 remains the column header and data starts on row 2. When cleared, data starts on row 1.
               </p>
             </div>
@@ -190,7 +190,7 @@ export function MapTableLoopDialog({
                 <Columns className="size-3.5 text-muted-foreground" />
                 <span>Columns & Column Labels</span>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {fields.length} {fields.length === 1 ? "column" : "columns"} detected
               </span>
             </div>
@@ -203,7 +203,7 @@ export function MapTableLoopDialog({
                     className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-md bg-background border shadow-xs"
                   >
                     <div className="flex items-center gap-2 min-w-24 shrink-0">
-                      <span className="inline-flex items-center justify-center size-5 rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
+                      <span className="inline-flex items-center justify-center size-5 rounded-full bg-primary/10 text-xs font-semibold text-primary">
                         {i + 1}
                       </span>
                       <span className="text-xs font-medium text-muted-foreground">
@@ -282,7 +282,7 @@ export function MapTableLoopDialog({
                   min={1}
                   className="h-8 text-xs bg-background"
                 />
-                <span className="text-[10px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   At least 1 row required.
                 </span>
               </div>
@@ -299,7 +299,7 @@ export function MapTableLoopDialog({
                   min={1}
                   className="h-8 text-xs bg-background"
                 />
-                <span className="text-[10px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   Upper limit for syllabus items.
                 </span>
               </div>

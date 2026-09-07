@@ -86,8 +86,8 @@ export function FieldRow({
         <div className="mt-4 flex flex-col gap-3">
           {previousValue && previousValue !== systemValue ? (
             <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2 py-1.5">
-              <span className="text-[11px] text-muted-foreground truncate flex-1">Previous: “{previousValue.slice(0, 80)}”</span>
-              <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px] shrink-0" onClick={() => onValueChange(previousValue)}>
+              <span className="text-xs text-muted-foreground truncate flex-1">Previous: “{previousValue.slice(0, 80)}”</span>
+              <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs shrink-0" onClick={() => onValueChange(previousValue)}>
                 Restore
               </Button>
             </div>

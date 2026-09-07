@@ -197,7 +197,7 @@ export function TemplateStructureCanvas({
                       }))
                     }
                     className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                      "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
                       singleLoopViewMode === "stepper"
                         ? "bg-background text-foreground shadow-2xs font-semibold"
                         : "text-muted-foreground hover:text-foreground",
@@ -216,7 +216,7 @@ export function TemplateStructureCanvas({
                       }))
                     }
                     className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                      "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
                       singleLoopViewMode === "grid"
                         ? "bg-background text-foreground shadow-2xs font-semibold"
                         : "text-muted-foreground hover:text-foreground",
@@ -298,7 +298,7 @@ export function TemplateStructureCanvas({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52 text-xs">
-                    <DropdownMenuLabel className="text-[11px]">Table Settings</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-xs">Table Settings</DropdownMenuLabel>
                     {onSpotClassifyLoop && (
                       <DropdownMenuItem
                         onClick={() => onSpotClassifyLoop(singleLoop.name)}
@@ -386,7 +386,7 @@ export function TemplateStructureCanvas({
                             aria-checked={isLocked}
                             onClick={() => onToggleVariableLock(variable.name, true)}
                             className={cn(
-                              "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                              "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                               isLocked
                                 ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -402,7 +402,7 @@ export function TemplateStructureCanvas({
                             aria-checked={!isLocked}
                             onClick={() => onToggleVariableLock(variable.name, false)}
                             className={cn(
-                              "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer",
+                              "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                               !isLocked
                                 ? "bg-background text-foreground shadow-xs font-semibold border border-border/60"
                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -445,7 +445,7 @@ export function TemplateStructureCanvas({
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-52 text-xs">
-                              <DropdownMenuLabel className="text-[11px]">Field Settings</DropdownMenuLabel>
+                              <DropdownMenuLabel className="text-xs">Field Settings</DropdownMenuLabel>
                               {onSpotClassifyVariable && (
                                 <DropdownMenuItem
                                   onClick={() => onSpotClassifyVariable(variable.name)}
@@ -546,7 +546,7 @@ export function TemplateStructureCanvas({
                         {showPrev && (
                           <div className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-950 dark:text-amber-200">
                             <span className="font-semibold shrink-0">Previous:</span>
-                            <span className="line-clamp-2 text-[11px] opacity-90">{prevVal}</span>
+                            <span className="line-clamp-2 text-xs opacity-90">{prevVal}</span>
                           </div>
                         )}
                       </div>
@@ -554,12 +554,12 @@ export function TemplateStructureCanvas({
                       <div className="flex flex-col gap-1.5 pt-0.5">
                         {isAiEnabled ? (
                           <div className="flex flex-col gap-1 rounded-md border border-dashed border-primary/30 bg-primary/5 p-2 text-xs">
-                            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-primary">
+                            <div className="flex items-center justify-between gap-2 text-xs font-medium text-primary">
                               <span className="flex items-center gap-1">
                                 <Bot className="size-3" />
                                 SAM Guidance
                               </span>
-                              <span className="text-[10px] text-muted-foreground font-normal">
+                              <span className="text-xs text-muted-foreground font-normal">
                                 Faculty authors with AI assistance
                               </span>
                             </div>
@@ -574,9 +574,9 @@ export function TemplateStructureCanvas({
                             />
                           </div>
                         ) : (
-                          <div className="rounded border border-dashed border-border/70 bg-muted/20 px-2.5 py-1.5 text-[11px] text-muted-foreground flex items-center justify-between">
+                          <div className="rounded border border-dashed border-border/70 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground flex items-center justify-between">
                             <span>Faculty will enter this field when drafting syllabus.</span>
-                            <span className="text-[10px] text-muted-foreground">AI disabled</span>
+                            <span className="text-xs text-muted-foreground">AI disabled</span>
                           </div>
                         )}
                       </div>
@@ -645,7 +645,7 @@ export function TemplateStructureCanvas({
                                 }))
                               }
                               className={cn(
-                                "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
                                 viewMode === "stepper"
                                   ? "bg-background text-foreground shadow-2xs font-semibold"
                                   : "text-muted-foreground hover:text-foreground",
@@ -664,7 +664,7 @@ export function TemplateStructureCanvas({
                                 }))
                               }
                               className={cn(
-                                "flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
                                 viewMode === "grid"
                                   ? "bg-background text-foreground shadow-2xs font-semibold"
                                   : "text-muted-foreground hover:text-foreground",
@@ -697,7 +697,7 @@ export function TemplateStructureCanvas({
                                 align="end"
                                 className="w-52 text-xs"
                               >
-                                <DropdownMenuLabel className="text-[11px]">
+                                <DropdownMenuLabel className="text-xs">
                                   Table Settings
                                 </DropdownMenuLabel>
                                 {onSpotClassifyLoop && (
@@ -757,7 +757,7 @@ export function TemplateStructureCanvas({
                     {isAiEnabled && onLoopAiPromptHintChange && (
                       <div className="flex items-center gap-2 rounded-md border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs">
                         <Bot className="size-3.5 text-primary shrink-0" />
-                        <span className="text-[11px] font-medium text-primary shrink-0">Table AI Prompt:</span>
+                        <span className="text-xs font-medium text-primary shrink-0">Table AI Prompt:</span>
                         <input
                           type="text"
                           value={loop.aiConfig?.promptHint ?? ""}
@@ -780,7 +780,7 @@ export function TemplateStructureCanvas({
                                 <span className="font-semibold text-foreground text-xs">
                                   Row {activeRowIndex + 1} of {items.length}
                                 </span>
-                                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                                <Badge variant="outline" className="text-xs px-1.5 py-0">
                                   {lockedColumns.length} fixed · {editableColumns.length} editable
                                 </Badge>
                               </div>
@@ -817,7 +817,7 @@ export function TemplateStructureCanvas({
                                           }))
                                         }
                                         className={cn(
-                                          "size-6 rounded text-[11px] font-medium transition-all cursor-pointer",
+                                          "size-6 rounded text-xs font-medium transition-all cursor-pointer",
                                           dotIdx === activeRowIndex
                                             ? "bg-primary text-primary-foreground shadow-2xs font-bold"
                                             : "text-muted-foreground hover:bg-muted"
@@ -921,7 +921,7 @@ export function TemplateStructureCanvas({
                                           aria-checked={isColLocked}
                                           onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
                                           className={cn(
-                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                                             isColLocked
                                               ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                                               : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -937,7 +937,7 @@ export function TemplateStructureCanvas({
                                           aria-checked={!isColLocked}
                                           onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
                                           className={cn(
-                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                            "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                                             !isColLocked
                                               ? "bg-muted text-foreground font-semibold border border-border/50"
                                               : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -988,7 +988,7 @@ export function TemplateStructureCanvas({
                                           }}
                                           className={cn(
                                             "group/cell min-h-14 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
-                                            !val && "text-muted-foreground/60 italic text-[11px]"
+                                            !val && "text-muted-foreground/60 italic text-xs"
                                           )}
                                           title="Click to edit"
                                         >
@@ -1010,7 +1010,7 @@ export function TemplateStructureCanvas({
                                     ) : (
                                       <div className="p-3 rounded-md bg-muted/20 border border-dashed border-border/60 text-xs text-muted-foreground italic flex items-center justify-between">
                                         <span>Faculty will author this field during syllabus creation.</span>
-                                        <span className="text-[10px] text-muted-foreground/80 not-italic font-medium">Editable</span>
+                                        <span className="text-xs text-muted-foreground/80 not-italic font-medium">Editable</span>
                                       </div>
                                     )}
                                   </div>
@@ -1063,7 +1063,7 @@ export function TemplateStructureCanvas({
                             <TableIcon className="size-6 text-muted-foreground/60" />
                             <div className="flex flex-col gap-1">
                               <p className="font-semibold text-foreground text-xs">No fixed rows configured</p>
-                              <p className="text-muted-foreground text-[11px] max-w-md">
+                              <p className="text-muted-foreground text-xs max-w-md">
                                 Click &quot;Add Fixed Row&quot; to define institutional template rows for the fixed columns in this table.
                               </p>
                             </div>
@@ -1089,7 +1089,7 @@ export function TemplateStructureCanvas({
                               <p className="font-semibold text-foreground text-xs">
                                 Dynamic Table (Populated by Faculty)
                               </p>
-                              <p className="text-muted-foreground text-[11px] max-w-md">
+                              <p className="text-muted-foreground text-xs max-w-md">
                                 All columns are editable. Instructors will author table rows during syllabus drafting. To define institutional template rows, set any column to <strong>Fixed</strong> below:
                               </p>
                             </div>
@@ -1111,7 +1111,7 @@ export function TemplateStructureCanvas({
                                         onAddItem(loop.name);
                                       }
                                     }}
-                                    className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted hover:bg-primary hover:text-primary-foreground text-muted-foreground transition-all cursor-pointer"
+                                    className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-muted hover:bg-primary hover:text-primary-foreground text-muted-foreground transition-all cursor-pointer"
                                     title="Click to lock column as Fixed and add a template entry"
                                   >
                                     <Lock className="size-2.5" />
@@ -1150,7 +1150,7 @@ export function TemplateStructureCanvas({
                                             aria-checked={isColLocked}
                                             onClick={() => onToggleLoopFieldLock(loop.name, col.name, true)}
                                             className={cn(
-                                              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                              "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                                               isColLocked
                                                 ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -1166,7 +1166,7 @@ export function TemplateStructureCanvas({
                                             aria-checked={!isColLocked}
                                             onClick={() => onToggleLoopFieldLock(loop.name, col.name, false)}
                                             className={cn(
-                                              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer",
+                                              "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                                               !isColLocked
                                                 ? "bg-muted text-foreground font-semibold border border-border/50"
                                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -1191,7 +1191,7 @@ export function TemplateStructureCanvas({
                                 <>
                                   {items.map((rowItem, rowIndex) => (
                                     <tr key={`row-${rowIndex}`} className="group/row hover:bg-muted/25 transition-colors">
-                                      <td className="w-10 px-2.5 py-2 text-center font-mono text-[11px] text-muted-foreground/60 align-top pt-2.5">
+                                      <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-2.5">
                                         {rowIndex + 1}
                                       </td>
                                       {nonSpecialCols.map((col) => {
@@ -1239,7 +1239,7 @@ export function TemplateStructureCanvas({
                                                   }}
                                                   className={cn(
                                                     "group/cell min-h-8 px-2.5 py-1.5 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-transparent hover:border-border/60 hover:bg-muted/40",
-                                                    !val && "text-muted-foreground/60 italic text-[11px]"
+                                                    !val && "text-muted-foreground/60 italic text-xs"
                                                   )}
                                                   title="Click to edit"
                                                 >
@@ -1259,7 +1259,7 @@ export function TemplateStructureCanvas({
                                                 </div>
                                               )
                                             ) : (
-                                              <div className="px-2.5 py-1.5 rounded bg-muted/30 border border-dashed border-border/60 text-[11px] text-muted-foreground italic">
+                                              <div className="px-2.5 py-1.5 rounded bg-muted/30 border border-dashed border-border/60 text-xs text-muted-foreground italic">
                                                 Faculty editable
                                               </div>
                                             )}
@@ -1303,7 +1303,7 @@ export function TemplateStructureCanvas({
                                       <p className="font-semibold text-foreground">
                                         Dynamic Table (Populated by Faculty)
                                       </p>
-                                      <p className="text-muted-foreground text-[11px] max-w-md">
+                                      <p className="text-muted-foreground text-xs max-w-md">
                                         All columns are editable. Instructors will author table rows during syllabus drafting. Switch any column to <strong>Fixed</strong> above to configure institutional template rows.
                                       </p>
                                     </div>

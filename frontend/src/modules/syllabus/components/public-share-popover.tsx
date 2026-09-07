@@ -129,7 +129,7 @@ export function PublicSharePopover({
               <Globe className="size-4 text-primary" />
               <div>
                 <p className="text-xs font-semibold text-foreground">Public Link</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Allow anyone to view this approved syllabus.
                 </p>
               </div>
@@ -166,12 +166,12 @@ export function PublicSharePopover({
                   )}
                 </Button>
               </div>
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Public viewers see only the official syllabus PDF. The system keeps internal comments, logs, and creator accounts private.
               </p>
             </div>
           ) : (
-            <p className="text-[11px] text-muted-foreground pt-1 border-t">
+            <p className="text-xs text-muted-foreground pt-1 border-t">
               Enable the switch to create a link that students and external viewers can open without signing in.
             </p>
           )}

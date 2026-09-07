@@ -173,7 +173,7 @@ export function LoopSectionEditor({
           {isLockedByOther && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-[10px] font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
+              className="h-5 px-1.5 text-xs font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
             >
               Locked by {lockedByName || "another instructor"}
             </Badge>

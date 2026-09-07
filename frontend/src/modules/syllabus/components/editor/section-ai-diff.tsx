@@ -99,14 +99,14 @@ function DiffRowBlock({
       <div className="flex items-center justify-between">
         <span
           className={cn(
-            "text-[9px] font-bold uppercase tracking-wider",
+            "text-xs font-bold uppercase tracking-wider",
             tone === "current" ? "text-destructive/80" : "text-emerald-600 dark:text-emerald-400"
           )}
         >
           {labels[tone]}
         </span>
         {code ? (
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] text-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
             {code}
           </span>
         ) : null}
@@ -121,7 +121,7 @@ function DiffRowBlock({
 function AnchorContextBlock({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
       <FieldText value={text} />
@@ -177,7 +177,7 @@ export function SectionAiDiff({
             <span className="text-xs font-semibold text-foreground">
               {section.label}
             </span>
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
+            <Badge variant="outline" className="text-xs px-1.5 py-0 border-border/80">
               {pendingRows.length} {pendingRows.length === 1 ? "row" : "rows"}
             </Badge>
           </div>
@@ -224,7 +224,7 @@ export function SectionAiDiff({
                     Row {index + 1}
                   </span>
                   {anchorText ? (
-                    <span className="text-[11px] text-muted-foreground truncate max-w-xs">
+                    <span className="text-xs text-muted-foreground truncate max-w-xs">
                       {anchorText}
                     </span>
                   ) : null}
@@ -269,7 +269,7 @@ export function SectionAiDiff({
         }
         statsBadge={
           section.kind === "loop" ? (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border/80">
+            <Badge variant="outline" className="text-xs px-1.5 py-0 border-border/80">
               {activeViewMode === "grid"
                 ? `${rowCount} rows`
                 : `${getRowCompletedCount(section, suggestedRow, undefined)}/${Object.keys(suggestedRow ?? {}).length} fields`}
@@ -321,7 +321,7 @@ export function SectionAiDiff({
                         <span>Outcome</span>
                         <Badge
                           variant="outline"
-                          className="h-4 px-1 text-[9px] font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
+                          className="h-4 px-1 text-xs font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
                         >
                           <Lock className="size-2" />
                           <span>Fixed</span>
@@ -354,7 +354,7 @@ export function SectionAiDiff({
                         isCurrentRow && "bg-primary/5 font-medium"
                       )}
                     >
-                      <td className="w-10 px-2.5 py-2 text-center font-mono text-[11px] text-muted-foreground/60 align-top pt-3">
+                      <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-3">
                         {idx + 1}
                       </td>
                       {anchorColumns && anchorColumns.length > 0 && (
