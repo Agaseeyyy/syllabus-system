@@ -256,7 +256,7 @@
   color: color-mix(in oklch, var(--sidebar-foreground) 80%, transparent) !important;
 }
 
-/* Rich text editor tables */
+/* Rich text editor and rendered display tables */
 .tiptap,
 .tiptap *,
 .ProseMirror,
@@ -264,7 +264,8 @@
   font-family: inherit;
 }
 .tiptap table,
-.ProseMirror table {
+.ProseMirror table,
+.rich-text-content table {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
@@ -275,8 +276,10 @@
 .tiptap th,
 .tiptap td,
 .ProseMirror th,
-.ProseMirror td {
-  border: 1px solid var(--foreground) !important;
+.ProseMirror td,
+.rich-text-content th,
+.rich-text-content td {
+  border: 1px solid currentColor !important;
   box-sizing: border-box;
   padding: 0.35rem 0.6rem;
   vertical-align: top;
@@ -286,9 +289,10 @@
   overflow-wrap: break-word;
 }
 .tiptap th,
-.ProseMirror th {
+.ProseMirror th,
+.rich-text-content th {
   font-weight: 600;
-  background: transparent !important;
+  background: color-mix(in oklch, currentColor 7%, transparent) !important;
 }
 .tiptap .selectedCell::after,
 .ProseMirror .selectedCell::after {

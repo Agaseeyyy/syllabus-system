@@ -144,7 +144,7 @@ export function ClickToEditField({
           <div className="min-h-12 px-3 py-2 rounded-md border border-border/40 bg-muted/20 text-xs text-foreground/80">
             {displayHtml ? (
               <div
-                className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline"
+                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
                 style={fontFamily ? { fontFamily } : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
@@ -194,7 +194,7 @@ export function ClickToEditField({
           >
             {displayHtml ? (
               <div
-                className="text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0"
+                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
                 style={fontFamily ? { fontFamily } : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
