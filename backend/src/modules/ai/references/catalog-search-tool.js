@@ -74,6 +74,78 @@ function cosineSimilarity(a, b) {
 }
 
 /**
+ * Filter plan/outline topics down to those anchored to the course's own
+ * title/description — the shared anti-poisoning primitive behind the
+ * subject gate's draft-topic rule AND the references pipeline's topic
+ * sources (verifyTopics/seedTopics/repair planTopics). A stale or injected
+ * off-course topic in an existing outline ("nursing care fundamentals"
+ * hand-edited into an IT syllabus) must not drive citation coverage checks
+ * or the repair's restore pool (QA-measured escape: 3 nursing books
+ * restored into an IT-101 reference list via an unanchored saved topic).
+ * @param {string[]} topicTexts - candidate topic texts
+ * @param {{title?: string|null, code?: string|null, description?: string|null}} subject - the course
+ * @returns {Promise<string[]>} anchored topic texts only (input unchanged when subject data is missing)
+ */
+async function anchoredTopicTexts(topicTexts, subject) {
+  const rawTexts = (topicTexts ?? []).map((t) => String(t ?? "").trim()).filter(Boolean);
+  if (rawTexts.length === 0) return [];
+  if (!subject?.title && !subject?.code && !subject?.description) return rawTexts;
+  // Compound lines ("Networks and Internet, Ethics and Capstone Integration")
+  // anchor weaker as a whole than their phrases do separately — the IT-101
+  // rumble dropped its own networks week at 0.20 as one block. Split on
+  // commas/semicolons and anchor per phrase; a line survives when ANY of its
+  // phrases anchors (the line is one week, its phrases are the same subject).
+  const linesWithPhrases = rawTexts.map((text) => ({
+    text,
+    phrases: text
+      .split(/[,;]\s*/)
+      .map((p) => p.trim())
+      .filter((p) => p.length > 3),
+  }));
+  const allPhrases = [...new Set(linesWithPhrases.flatMap((entry) => entry.phrases))];
+  const authorityLines = [];
+  if (subject?.title || subject?.code) {
+    authorityLines.push([subject.title, subject.code].filter(Boolean).join(" — "));
+  }
+  if (subject?.description) authorityLines.push(subject.description.slice(0, 1500));
+  // Lexical bridge authority: distinctive phrase words appearing in the
+  // course's own text also anchor the phrase. Embedding distance alone sits
+  // in an overlap band for short abstract phrases ("Infinite sequences and
+  // power series" anchors at 0.15 vs its calculus description while poison
+  // phrases reach 0.19) — but on-course phrases REUSE the description's own
+  // distinctive vocabulary, and poison phrases do not.
+  const authorityText = authorityLines.join(" ").toLowerCase();
+  const anchorsViaText = (phrase) => {
+    const words = phrase.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length >= 7);
+    return words.length > 0 && words.every((w) => authorityText.includes(w));
+  };
+  try {
+    const [authorityVectors, phraseVectors] = await Promise.all([
+      Promise.all(authorityLines.map((line) => embedOne(line))),
+      Promise.all(allPhrases.map((phrase) => embedOne(phrase.slice(0, 200)))),
+    ]);
+    const phraseAnchor = new Map(
+      allPhrases.map((phrase, index) => [
+        phrase,
+        anchorsViaText(phrase) ||
+          Math.max(...authorityVectors.map((av) => cosineSimilarity(phraseVectors[index], av))) >=
+            DRAFT_TOPIC_ANCHOR_MIN_SIMILARITY,
+      ]),
+    );
+    const anchored = linesWithPhrases
+      .filter((entry) => entry.phrases.length === 0 || entry.phrases.some((p) => phraseAnchor.get(p)))
+      .map((entry) => entry.text);
+    const rejected = rawTexts.length - anchored.length;
+    if (rejected > 0) {
+      console.warn(`[ai/references] dropped ${rejected} outline topic(s) not anchored to the course subject: ${rawTexts.filter((t) => !anchored.includes(t)).slice(0, 3).join("; ").slice(0, 160)}`);
+    }
+    return anchored;
+  } catch (_) {
+    return rawTexts; // anchor check must never block the pipeline on its own failure
+  }
+}
+
+/**
  * Create the lookupBook tool bound to a shared search budget.
  * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
  * @param {{title?: string|null, code?: string|null, description?: string|null, topicLines?: string[]}} [subject]
@@ -229,4 +301,5 @@ module.exports = {
   MAX_BOOK_SEARCHES,
   createLookupBookTool,
   isReferenceLikeEntry,
+  anchoredTopicTexts,
 };

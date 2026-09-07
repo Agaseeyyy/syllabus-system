@@ -27,6 +27,7 @@ const {
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
   parseCatalogEntries,
+  anchoredTopicTexts,
 } = require("../references");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
@@ -492,16 +493,31 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const referencesChunk = chunks.find((chunk) => chunk.name === CHUNK_NAMES.REFERENCES);
   if (referencesChunk) {
     const allPlanTopics = collectPlanTopics(accumulatedContext);
+    // References topics are ANCHORED to the course before they drive
+    // anything: seed queries, coverage verification, gate lines, and the
+    // repair pool. The accumulated plan topics are model-generated drafts —
+    // a poisoned or hallucinated week must not become citation authority
+    // (the gate anchors its lines; this anchors the other consumers).
+    const anchorSubject = {
+      title: basePromptArgs.courseTitle ?? null,
+      code: basePromptArgs.courseCode ?? null,
+      description: basePromptArgs.courseDescription ?? null,
+    };
+    const anchoredTexts = await anchoredTopicTexts(
+      (allPlanTopics ?? [])
+        .filter((t) => typeof t?.text === "string" && t.text.trim() && !/care|orientation|final exam|integration|consultation/i.test(t.text))
+        .map((t) => t.text),
+      anchorSubject,
+    );
+    const anchoredTopics = anchoredTexts.map((text) => ({ text, rowType: null }));
     mergeChunk(
       referencesChunk,
       await runChunk(referencesChunk, accumulatedContext, {
-        seedTopics: deriveTopicQueries(accumulatedContext),
-        verifyTopics: allPlanTopics,
+        seedTopics: anchoredTexts.length > 0 ? anchoredTexts : deriveTopicQueries(accumulatedContext),
+        verifyTopics: anchoredTopics,
         // Academic plan topics as gate lines for the subject gate (the
         // institutional rows are filtered out — they are not book topics).
-        subjectTopicLines: (allPlanTopics ?? [])
-          .filter((t) => typeof t?.text === "string" && t.text.trim() && !/care|orientation|final exam|integration|consultation/i.test(t.text))
-          .map((t) => t.text),
+        subjectTopicLines: anchoredTexts,
       }),
     );
     // Post-alignment: the plan chunk ran before the verified reference list

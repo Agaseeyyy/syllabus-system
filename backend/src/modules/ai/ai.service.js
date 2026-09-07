@@ -133,14 +133,24 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   return pinnedAny ? { resolvedLockedFields, expectedLoopRowCounts } : null;
 }
 
-// Outline/learning-plan topic texts from existing contents — the tier-2b
-// subject check compares instructions against these when they exist.
-function collectOutlineTopicTexts(contents) {
+// Outline/learning-plan topic texts from existing contents — feeds the
+// tier-2b subject check, the gate's topic lines, and the references
+// verification/repair. ANCHORED to the course subject first: a stale or
+// hand-edited off-course topic in a saved outline must not become citation
+// authority (measured escape: 3 nursing books restored into an IT syllabus
+// via one unanchored saved topic).
+async function collectAnchoredOutlineTopicTexts(contents, course, description) {
   const { collectPlanTopics } = require("./utils/chunk-planner");
+  const { anchoredTopicTexts } = require("./references");
   try {
-    return (collectPlanTopics(contents) ?? [])
+    const texts = (collectPlanTopics(contents) ?? [])
       .filter((t) => typeof t?.text === "string" && t.text.trim())
       .map((t) => t.text);
+    return await anchoredTopicTexts(texts, {
+      title: course?.title ?? null,
+      code: course?.courseCode ?? null,
+      description: description ?? null,
+    });
   } catch (_) {
     return [];
   }
@@ -231,8 +241,10 @@ async function runSyllabusSuggestion({
       // source is whatever outline rows already exist (current contents or
       // the revision base). Absent (first-run full mode), tier 2b simply
       // has no lines to check and stays out of the way.
-      topicLines: collectOutlineTopicTexts(
+      topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? null,
+        course,
+        effectiveCourseDescription,
       ),
     });
     if (classification.offCourse) {
@@ -357,8 +369,10 @@ async function runSyllabusSuggestion({
       // chunked references pass builds from the generated plan. Without them
       // the gate is description-only, which false-rejects focused on-course
       // queries (rumble-measured: 0.33 vs description, 0.90 vs its topic).
-      topicLines: collectOutlineTopicTexts(
+      topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? null,
+        course,
+        effectiveCourseDescription,
       ),
     };
     tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);
@@ -545,7 +559,7 @@ async function runSyllabusSuggestion({
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
   if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
-    const outlineTopics = collectOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? null);
+    const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? null, course, effectiveCourseDescription);
     const verifyChunk = { keys: referenceKeys, name: "references" };
     try {
       const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
