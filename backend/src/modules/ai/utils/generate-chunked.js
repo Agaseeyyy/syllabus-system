@@ -320,6 +320,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
               chunkToolTexts,
               uncoveredTopicsAfterRetry,
               verifyTopics ?? seedTopics,
+              {
+                title: basePromptArgs.courseTitle ?? null,
+                code: basePromptArgs.courseCode ?? null,
+                description: basePromptArgs.courseDescription ?? null,
+              },
             );
             if (repaired) {
               if (repaired.cleared) {

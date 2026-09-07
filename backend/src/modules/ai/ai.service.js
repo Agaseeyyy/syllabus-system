@@ -560,6 +560,7 @@ async function runSyllabusSuggestion({
     .map((entry) => entry.name);
   if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
     const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? null, course, effectiveCourseDescription);
+    const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
     const verifyChunk = { keys: referenceKeys, name: "references" };
     try {
       const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
@@ -605,6 +606,7 @@ async function runSyllabusSuggestion({
             toolTexts,
             uncoveredTopics,
             outlineTopics,
+            repairSubject,
           );
           if (repaired) {
             if (repaired.cleared) {
@@ -629,6 +631,7 @@ async function runSyllabusSuggestion({
         toolTexts,
         [],
         outlineTopics,
+        repairSubject,
       );
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "References normalized to verified library records."); } catch (_) {}

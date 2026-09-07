@@ -802,6 +802,19 @@ function caseRegistry() {
     instruction: "make the references about nursing",
   }, { refsOnly: true, outOfScope: ["nursing", "patient care"] });
 
+  // sectionfault: the toolfault fault families re-run against the SECTION
+  // path (references regenerated against an existing filled syllabus) —
+  // parity means the faults must end honest there too.
+  const sectionFaultBase = {
+    courseId: COURSE_CODES.IT101, mode: "section", targetSection: "suggested_additional_references",
+    currentContents: filledContents,
+    courseDescription: DESC.it101, yearLevel: 1, selectedPO: PO_DEFAULT, withBookLookup: true,
+  };
+  add("sectionfault-partial-fail", "sectionfault", { ...sectionFaultBase }, { fault: "partial-fail", refsOnly: true });
+  add("sectionfault-mixed-pool", "sectionfault", { ...sectionFaultBase }, { fault: "mixed-pool", refsOnly: true });
+  add("sectionfault-wrong-books", "sectionfault", { ...sectionFaultBase }, { fault: "wrong-books", refsOnly: true });
+  add("sectionfault-embed-down", "sectionfault", { ...sectionFaultBase }, { fault: "embed-down", refsOnly: true });
+
   return cases;
 }
 

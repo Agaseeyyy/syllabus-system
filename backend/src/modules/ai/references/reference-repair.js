@@ -30,8 +30,66 @@ const {
   extractCatalogLinkId,
   parseCatalogEntries,
 } = require("./citation-matching");
-const { searchChunks } = require("../../book-lookup");
+const { searchChunks, embedOne } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
+
+// Subject floor for catalog entries: a book whose TITLE does not anchor to
+// the course's own subject (title/description, max-over-lines cosine) is
+// dropped even when its content matches a plan topic. Content matching alone
+// admits adjacent-domain books ("Introduction to Nursing Informatics" for an
+// IT course — health informatics genuinely shares IT content vocabulary;
+// measured: the wrong-books fault shipped 5 nursing titles through the
+// section-path repair because every one content-matched a computing topic).
+// Title-vs-course keeps false positives at zero: a course's own books anchor
+// their titles to their own course (measured bands 0.27-0.66 in-course vs
+// 0.02-0.24 wrong-domain).
+const SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY = 0.20;
+
+function cosine(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) return 0;
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+// Titles (deduped) that anchor to the course subject — computed once per
+// repair; entries not in the set are off-course for this syllabus.
+async function findSubjectAnchoredTitles(titles, courseSubject) {
+  if (!courseSubject?.title && !courseSubject?.description) return null; // no subject data: filter disabled
+  const authorityLines = [];
+  if (courseSubject?.title || courseSubject?.code) {
+    authorityLines.push([courseSubject.title, courseSubject.code].filter(Boolean).join(" — "));
+  }
+  if (courseSubject?.description) authorityLines.push(String(courseSubject.description).slice(0, 1500));
+  const unique = [...new Set(titles.filter(Boolean))];
+  if (unique.length === 0) return null;
+  try {
+    const [authorityVectors, titleVectors] = await Promise.all([
+      Promise.all(authorityLines.map((line) => embedOne(line))),
+      Promise.all(unique.map((title) => embedOne(String(title).slice(0, 200)))),
+    ]);
+    const anchored = new Set(
+      unique.filter((_, index) =>
+        Math.max(...authorityVectors.map((av) => cosine(titleVectors[index], av))) >=
+        SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY,
+      ),
+    );
+    const rejected = unique.length - anchored.size;
+    if (rejected > 0) {
+      console.warn(`[ai/references] subject floor dropped ${rejected} catalog title(s) off the course subject: ${unique.filter((t) => !anchored.has(t)).slice(0, 3).join("; ").slice(0, 160)}`);
+    }
+    return anchored;
+  } catch (_) {
+    return null; // subject floor must never block the repair on its own failure
+  }
+}
 
 // Books whose content matches the uncovered topics, as catalog entries in
 // the same shape parseCatalogEntries produces (citation lines composed here
@@ -163,9 +221,13 @@ function findGroundedCatalogEntry(line, catalogEntries) {
  *   uncovered; drives the primary restore pool
  * @param {string[]} [planTopics] - ALL plan topics; the relevance floor for
  *   kept lines and restored raw tool entries (omitted = no relevance filter)
+ * @param {{title?: string|null, code?: string|null, description?: string|null}} [courseSubject]
+ *   the course being generated — enables the subject floor on catalog
+ *   entries (off-course titles dropped even when content-matched; omit or
+ *   null to disable, e.g. legacy callers)
  * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
-async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null) {
+async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
   if (catalogEntries.length === 0 && topicEntries.length === 0) return null;
@@ -174,7 +236,15 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     Array.isArray(planTopics) && planTopics.length > 0 && catalogEntries.length > 0
       ? await findRelevantCatalogTitles(planTopics)
       : null;
+  // Subject floor: catalog titles (tool entries + topic-driven entries)
+  // anchored to the course subject. Null = disabled (no subject data or the
+  // anchor check itself failed — never block the repair on its own failure).
+  const subjectAnchoredTitles = await findSubjectAnchoredTitles(
+    [...catalogEntries.map((entry) => entry.title), ...topicEntries.map((entry) => entry.title)],
+    courseSubject,
+  );
   const isRelevant = (entry) => {
+    if (subjectAnchoredTitles !== null && !subjectAnchoredTitles.has(entry.title)) return false;
     if (relevantTitles === null) return true;
     return relevantTitles.some(
       (title) => isCitationForTitle(entry.title, title) || isCitationForTitle(title, entry.title),
