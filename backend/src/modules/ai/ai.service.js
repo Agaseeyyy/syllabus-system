@@ -45,6 +45,8 @@ const {
   createLookupBookTool,
   isReferenceLikeEntry,
   parseCatalogEntries,
+  verifyReferencesCoverage,
+  repairReferencesFromCatalog,
 } = require("./references");
 const {
   activeLoopsFor,
@@ -350,6 +352,14 @@ async function runSyllabusSuggestion({
       title: course?.title ?? null,
       code: course?.courseCode ?? null,
       description: effectiveCourseDescription ?? null,
+      // Section/segment regenerations usually carry an existing outline in
+      // currentContents/oldSyllabusContents — the same anchored gate lines the
+      // chunked references pass builds from the generated plan. Without them
+      // the gate is description-only, which false-rejects focused on-course
+      // queries (rumble-measured: 0.33 vs description, 0.90 vs its topic).
+      topicLines: collectOutlineTopicTexts(
+        currentContents ?? oldSyllabusContents ?? null,
+      ),
     };
     tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);
     // Carried separately (never inside `tools` — streamText must only see
@@ -524,6 +534,94 @@ async function runSyllabusSuggestion({
     }
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
+  }
+  // References verification + repair — parity with the chunked path (QA
+  // invariant #28: every generation entry point has the same grounding
+  // guarantees). Runs only when this call actually generated a
+  // reference-like section; the checks are the same sequence the chunked
+  // references pass applies: coverage verification with retry feedback,
+  // then the deterministic catalog repair for whatever remains.
+  const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
+    .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
+    .map((entry) => entry.name);
+  if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
+    const outlineTopics = collectOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? null);
+    const verifyChunk = { keys: referenceKeys, name: "references" };
+    try {
+      const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
+        seedTopics: outlineTopics,
+        toolTexts,
+      });
+      if (refFeedback) {
+        console.warn(`[ai.service] references grounding gaps (section path): ${refFeedback.slice(0, 240)}`);
+        try {
+          const retried = await aiQueue.enqueue({
+            fn: () =>
+              withRetry(() =>
+                generateOnce({
+                  llmModel,
+                  systemPrompt,
+                  syllabusPrompt: syllabusPrompt + `\n\n${refFeedback}`,
+                  zodSchema,
+                  structure,
+                  schemaOptions,
+                  tools,
+                  toolCollector: toolTexts,
+                }),
+              ),
+          });
+          for (const key of referenceKeys) {
+            if (retried[key] !== undefined) result[key] = retried[key];
+          }
+        } catch (retryErr) {
+          console.warn("[ai.service] references retry failed; keeping first output:", retryErr?.message);
+        }
+        let uncoveredTopics = [];
+        const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
+          seedTopics: outlineTopics,
+          toolTexts,
+          final: true,
+          onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
+        });
+        if (postCheck) {
+          console.warn(`[ai.service] references grounding gaps remain (section path): ${postCheck.slice(0, 240)}`);
+          const repaired = await repairReferencesFromCatalog(
+            verifyChunk,
+            result,
+            toolTexts,
+            uncoveredTopics,
+            outlineTopics,
+          );
+          if (repaired) {
+            if (repaired.cleared) {
+              for (const key of referenceKeys) {
+                if (typeof result[key] === "string") result[key] = "";
+              }
+              try { onEvent?.("grounding_gap", "No on-topic library books were available, so the references list was left empty."); } catch (_) {}
+            } else {
+              console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
+              try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books into the reference list.`); } catch (_) {}
+            }
+          }
+        }
+      }
+      // Unconditional repair pass (idempotent): even a clean verification
+      // can carry duplicate or metadata-drifted lines — the repair's
+      // kept-line pass normalizes every grounded line to its catalog citation
+      // and dedups, and leaves grounded+relevant+unique lines untouched.
+      const repaired = await repairReferencesFromCatalog(
+        verifyChunk,
+        result,
+        toolTexts,
+        [],
+        outlineTopics,
+      );
+      if (repaired && !repaired.cleared) {
+        try { onEvent?.("repaired", "References normalized to verified library records."); } catch (_) {}
+      }
+    } catch (verifyErr) {
+      console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
+    }
   }
   // Catalog honesty backstop: reference entries written with zero parseable
   // catalog entries across every lookupBook result (tool absent, outage,
