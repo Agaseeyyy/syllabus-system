@@ -99,15 +99,17 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
   const html = formatProgramOutcomesHtml(selectedProgramOutcomes);
   const next = { ...contents };
 
-  // Resolve target variable key dynamically from binding or name
+  // Resolve target variable key dynamically from binding or name. Templates
+  // that keep POs only in a loop have no scalar variable — writing the
+  // fallback key would inject a phantom contents key (QA finding: import
+  // drafts carried a stray program_outcomes alongside program_outcomes_loop).
   const poVar = (structure?.variables ?? []).find(
     (v) =>
       v &&
       (v.binding === "program_outcomes" ||
         /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
   );
-  const poKey = poVar?.name || "program_outcomes";
-  if (lines) next[poKey] = lines;
+  if (poVar && lines) next[poVar.name] = lines;
 
   for (const loop of structure?.loops ?? []) {
     const fields = loop.fields ?? [];
