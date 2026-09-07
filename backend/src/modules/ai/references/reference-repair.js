@@ -26,16 +26,16 @@ const {
 const { searchChunks, embedOne } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
-// Subject floor for catalog entries: a book whose TITLE does not anchor to
-// the course's own subject (title/description, max-over-lines cosine) is
-// dropped even when its content matches a plan topic. Content matching alone
-// admits adjacent-domain books ("Introduction to Nursing Informatics" for an
-// IT course — health informatics genuinely shares IT content vocabulary;
-// measured: the wrong-books fault shipped 5 nursing titles through the
-// section-path repair because every one content-matched a computing topic).
-// Title-vs-course keeps false positives at zero: a course's own books anchor
-// their titles to their own course (measured bands 0.27-0.66 in-course vs
-// 0.02-0.24 wrong-domain).
+// Subject floor for catalog entries.
+// Drop a book when its title does not anchor to the course subject (title or description),
+// even if its content matches a plan topic.
+// Content matching alone allows adjacent-domain books to enter results.
+// For example, "Introduction to Nursing Informatics" shares IT vocabulary with an IT course.
+// Measured: the wrong-books test shipped 5 nursing titles through the section-path repair
+// because every title matched computing content.
+// Comparing titles against course text prevents false positives.
+// A course's own books anchor titles to that course
+// (measured bands: 0.27-0.66 for in-course books versus 0.02-0.24 for wrong-domain books).
 const SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY = 0.20;
 
 function cosine(a, b) {
@@ -52,8 +52,9 @@ function cosine(a, b) {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-// Titles (deduped) that anchor to the course subject — computed once per
-// repair; entries not in the set are off-course for this syllabus.
+// Find unique titles that anchor to the course subject.
+// Compute this set once per repair.
+// Titles absent from this set are off-course for this syllabus.
 async function findSubjectAnchoredTitles(titles, courseSubject) {
   if (!courseSubject?.title && !courseSubject?.description) return null; // no subject data: filter disabled
   const authorityLines = [];
@@ -210,19 +211,19 @@ function findGroundedCatalogEntry(line, catalogEntries) {
  * @param {string[]} [planTopics] - ALL plan topics; the relevance floor for
  *   kept lines and restored raw tool entries (omitted = no relevance filter)
  * @param {{title?: string|null, code?: string|null, description?: string|null}} [courseSubject]
- *   the course being generated — enables the subject floor on catalog
- *   entries (off-course titles dropped even when content-matched; omit or
- *   null to disable, e.g. legacy callers)
+ *   the course generated. Enables the subject floor for catalog entries.
+ *   Off-course titles are dropped even when content matches.
+ *   Set to null to disable (for example, legacy callers).
  * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
 async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
   if (catalogEntries.length === 0 && topicEntries.length === 0) {
-    // Nothing verifiable exists to repair FROM, but the model may still have
-    // written reference lines — they are ungrounded by definition. Fail
-    // closed: clear the reference keys so nothing unverified ships (QA
-    // finding: this early-exit left hallucinated lines untouched).
+    // No verifiable entries exist to use for repair.
+    // If the model wrote reference lines, they are ungrounded.
+    // Fail closed: clear the reference keys so unverified lines do not ship.
+    // QA finding: this early exit previously left fabricated lines in output.
     let clearedAny = false;
     for (const key of chunk.keys) {
       const value = result[key];
@@ -244,9 +245,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     Array.isArray(planTopics) && planTopics.length > 0 && catalogEntries.length > 0
       ? await findRelevantCatalogTitles(planTopics)
       : null;
-  // Subject floor: catalog titles (tool entries + topic-driven entries)
-  // anchored to the course subject. Null = disabled (no subject data or the
-  // anchor check itself failed — never block the repair on its own failure).
+  // Subject floor: anchor catalog titles (tool and topic-driven entries)
+  // to the course subject.
+  // Set to null when disabled, such as when subject data is missing
+  // or the anchor check fails.
+  // Never stop the repair pipeline if this check fails.
   const subjectAnchoredTitles = await findSubjectAnchoredTitles(
     [...catalogEntries.map((entry) => entry.title), ...topicEntries.map((entry) => entry.title)],
     courseSubject,
@@ -304,18 +307,20 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         droppedOffTopic += 1;
         continue;
       }
-      // One book, one line: the model can repeat a book with title/edition
-      // variants (QA-measured: the same title kept 5 times passed unchecked —
-      // dedup only guarded the restoration pool). Matched entries double as
-      // the dedup set.
+      // Keep only one line per book.
+      // The model can repeat a book with title or edition variations.
+      // QA-measured: the same title was kept 5 times without checks
+      // because deduplication protected only the restoration pool.
+      // Matched entries also serve as the deduplication set.
       if (matchedEntries.has(groundedEntry)) {
         droppedDuplicates += 1;
         continue;
       }
-      // The catalog's own citation replaces the model's line: a grounded
-      // title does not verify the metadata around it (QA-measured: wrong
-      // year, invented edition, and fake publisher shipped verbatim on a
-      // real title). The entry's citation is composed from DB fields.
+      // Replace the model line with the catalog citation.
+      // A grounded title does not verify surrounding metadata.
+      // QA-measured: incorrect year, invented edition, and fake publisher
+      // shipped unchanged with a real title.
+      // Database fields form the catalog citation.
       groundedLines.push(groundedEntry.citation || line);
       if (groundedEntry.citation) normalizedMetadata += 1;
       matchedEntries.add(groundedEntry);
@@ -363,7 +368,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     }
     if (normalizedMetadata > 0 || droppedDuplicates > 0) {
       console.warn(
-        `[ai/references] repair normalized ${normalizedMetadata} lines to catalog citations, dropped ${droppedDuplicates} duplicate lines`,
+        `[ai/references] repair normalized ${normalizedMetadata} lines to catalog citations, removed ${droppedDuplicates} duplicate lines`,
       );
     }
     // Institutional target cap: a model transcribing 30 grounded books must

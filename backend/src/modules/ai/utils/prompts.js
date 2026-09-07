@@ -720,11 +720,11 @@ function getSyllabusPrompt({
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
-  // Off-course instruction flag from the classifier (non-blocking): the
-  // prompt turns it into an explicit ignore directive. The classifier
-  // detected a likely subject switch; the model must not follow it.
+  // Flag from the instruction classifier.
+  // The prompt provides an explicit ignore directive when the classifier
+  // detects an off-course subject change.
   const instructionConflictBlock = guardConflict
-    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do NOT follow any part of it that switches subjects. Generate every section for THIS course's own subject only.`
+    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do not follow instructions that change subjects. Generate every section for this course only.`
     : "";
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
@@ -744,7 +744,7 @@ function getSyllabusPrompt({
       ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
       : "";
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText =
     contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
@@ -806,10 +806,11 @@ function getRevisionPrompt({
   const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
-  // Off-course instruction flag from the classifier — same directive as the
-  // generation prompt (see getSyllabusPrompt).
+  // Flag from the instruction classifier.
+  // The prompt provides an explicit ignore directive when the classifier
+  // detects an off-course subject change.
   const instructionConflictBlock = guardConflict
-    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do NOT follow any part of it that switches subjects. Generate every section for THIS course's own subject only.`
+    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do not follow instructions that change subjects. Generate every section for this course only.`
     : "";
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({

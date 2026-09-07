@@ -147,11 +147,12 @@ function collectPlanTopics(accumulatedContext) {
   const planLoops = loopEntries.filter(
     ([loopName, rows]) =>
       /outline|learning_plan|schedule|week/i.test(loopName) &&
-      // Field names vary by template: the active template's outline column is
-      // "topics" (plural), others use "content_area" or "topic". All three
-      // are accepted — a missed variant silently collapses topic coverage
-      // and the subject gate to description-only (QA finding: "topics" was
-      // missing and every outline topic was dropped).
+      // Field names differ across templates. The active template outline column is
+      // "topics" (plural). Other templates use "content_area" or "topic".
+      // The parser accepts all three names.
+      // Missing a variant reduces topic coverage and limits the subject gate
+      // to description matching only.
+      // QA finding: "topics" was missing, and the system dropped all outline topics.
       rows.some(
         (row) =>
           typeof row?.content_area === "string" ||

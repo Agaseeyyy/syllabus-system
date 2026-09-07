@@ -499,11 +499,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const referencesChunk = chunks.find((chunk) => chunk.name === CHUNK_NAMES.REFERENCES);
   if (referencesChunk) {
     const allPlanTopics = collectPlanTopics(accumulatedContext);
-    // References topics are ANCHORED to the course before they drive
-    // anything: seed queries, coverage verification, gate lines, and the
-    // repair pool. The accumulated plan topics are model-generated drafts —
-    // a poisoned or hallucinated week must not become citation authority
-    // (the gate anchors its lines; this anchors the other consumers).
+    // Anchor reference topics to the course before using them for seed queries,
+    // coverage verification, gate lines, and the repair pool.
+    // Plan topics are model-generated drafts.
+    // An off-course or fabricated week must not become citation authority.
     const anchorSubject = {
       title: basePromptArgs.courseTitle ?? null,
       code: basePromptArgs.courseCode ?? null,
@@ -603,13 +602,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       mergedResult[gradingRows] = deduped;
     }
   }
-  // Instruction-bleed scrub (lexicon-independent): the off-lexicon QA run
-  // showed a far-domain instruction's vocabulary surviving as METAPHOR
-  // sub-bullets in otherwise on-course weeks ("Stellar analogy: data as
-  // cosmic dust forming stars" — anchors 0.21+ because it reuses in-course
-  // words). Distinctive instruction words absent from the course text are
-  // stripped from shipped topic text; sub-bullets are removed line-by-line
-  // so one poisoned bullet never deletes a whole week.
+  // Remove instruction bleed without a subject lexicon.
+  // QA evaluation showed off-course instruction words surviving as metaphor sub-bullets
+  // in valid weeks ("Stellar analogy: data as cosmic dust forming stars"
+  // anchors at 0.21+ because it reuses in-course words).
+  // The filter strips distinctive instruction words absent from course text from topic text.
+  // The system removes sub-bullets line by line so one invalid bullet does not remove a week.
   const instructionText = String(basePromptArgs.instruction ?? "");
   if (instructionText.trim()) {
     const courseTextLower = [basePromptArgs.courseTitle, basePromptArgs.courseCode, basePromptArgs.courseDescription]
@@ -635,14 +633,14 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           }
           return next;
         })
-        // a row whose scrubbed topic fields are all empty is hollow — drop it
+        // Remove rows where all scrubbed topic fields are empty.
         .filter((row) =>
           row && typeof row === "object"
             ? Object.values(row).some((v) => (typeof v === "string" ? v.trim() !== "" : v != null))
             : true,
         );
       if (bled > 0) {
-        console.warn(`[ai/generate-chunked] instruction-bleed scrub: removed ${bled} sub-bullet(s) carrying instruction-only vocabulary from ${key}`);
+        console.warn(`[ai/generate-chunked] instruction-bleed scrub: removed ${bled} sub-bullet(s) with instruction-only vocabulary from ${key}`);
       }
     }
   }

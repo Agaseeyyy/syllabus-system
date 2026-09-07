@@ -22,17 +22,16 @@ function normalizeTitle(rawText) {
 }
 
 /**
- * Whether a citation line and a catalog title refer to the same book.
- * "Authors. Year. Title. Publisher." lines embed the title, so exact-segment
- * matching is too strict — the line must CONTAIN the catalog title. The
- * containment requires the catalog title to carry distinguishing content:
- * at least 3 significant tokens or 15 characters (QA-measured: a generic
- * catalog title such as "Calculus" matched any citation line containing
- * that word, disarming the verifier and shipping 15 fabricated textbooks).
- * The reverse direction (title containing a line slice) is dropped: a
- * short line fragment matching inside a long title is not identity.
+ * Check if a citation line and a catalog title identify the same book.
+ * Standard citation lines contain author, year, title, and publisher.
+ * Exact string matching is too strict. The citation line must contain the catalog title.
+ * The catalog title must have distinguishing content of at least 3 tokens or 15 characters.
+ * QA-measured: a generic title like "Calculus" matched any citation with that word,
+ * bypassed verification, and allowed 15 fabricated textbooks to pass.
+ * Do not match in the reverse direction.
+ * A short citation fragment found inside a longer title does not confirm identity.
  * @param {string} citationLine - raw output line
- * @param {string} catalogTitle - title as the tool returned it
+ * @param {string} catalogTitle - title returned by the catalog tool
  * @returns {boolean}
  */
 function isCitationForTitle(citationLine, catalogTitle) {
@@ -43,10 +42,11 @@ function isCitationForTitle(citationLine, catalogTitle) {
   const hasDistinguishingContent =
     tokens.length >= 3 || normalizedTitle.replace(/\s/g, "").length >= 15;
   if (!hasDistinguishingContent) return false;
-  // Head containment (first 40 chars): KOHA titles can carry
-  // statement-of-responsibility tails ("Title / Author") that citation lines
-  // legitimately drop — requiring the full normalized title would reject
-  // grounded lines. The title's head is the stable part.
+  // Check the first 40 characters of the title.
+  // Library titles can include author suffixes ("Title / Author").
+  // Citation lines omit these suffixes.
+  // Requiring the complete title rejects grounded lines.
+  // The start of the title provides the stable identifier.
   return normalizedLine.includes(normalizedTitle.slice(0, 40));
 }
 

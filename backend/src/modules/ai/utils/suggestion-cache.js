@@ -43,10 +43,9 @@ function finalSuggestionKey({
   const subset = {
     syllabusId: syllabusId ?? null,
     courseId: courseId ?? null,
-    // courseTitle is in the key because generation output names the course:
-    // a renamed course with the same id and description must never serve a
-    // cached suggestion built under the old name (QA finding: title was
-    // omitted, so a rename returned stale output).
+    // Include courseTitle in the key because generated output names the course.
+    // A renamed course with the same ID and description must not serve
+    // a cached suggestion created under the old name (QA finding).
     courseTitle: courseTitle ?? null,
     courseDescription: (courseDescription || "").trim(),
     mode,
@@ -57,21 +56,19 @@ function finalSuggestionKey({
     yearLevel: yearLevel ?? null,
     selectedPO: normalizedPO,
     contextSections: contextSections ?? null,
-    // Tool availability changes the output's grounding behavior entirely
-    // (QA finding: withBookLookup false->true served the toolless result).
+    // Tool availability changes grounding behavior.
+    // QA finding: changing withBookLookup from false to true previously served the toolless result.
     withBookLookup: Boolean(withBookLookup),
-    // Template/curriculum identity: a revised template or a different
-    // curriculum changes structure and content shape, not just wording —
-    // outputs built under one must never serve the other (QA finding).
+    // Template and curriculum identity.
+    // A revised template or different curriculum changes structure and content.
+    // Outputs created for one must not serve another (QA finding).
     templateId: templateId ?? null,
     curriculumId: curriculumId ?? null,
-    // Revision state is identity, not detail: a revision and a fresh
-    // generation of the same course/settings/instruction are different
-    // requests and must never serve each other's cached output (QA finding:
-    // a fresh generation after a revision received the revision's result —
-    // oldSyllabusContents is normalized to a coarse summary because the full
-    // object is large and its SHA-level identity adds nothing the presence
-    // flag and revisionSourceId don't already carry).
+    // Revision state determines request identity.
+    // A revision and a fresh generation are distinct requests.
+    // They must not serve each other's cached output.
+    // QA finding: a fresh generation after a revision received the revision result.
+    // oldSyllabusContents is reduced to a short summary to limit key size.
     isRevision: Boolean(isRevision),
     revisionSourceId: revisionSourceId ?? null,
     oldSyllabusContentsSummary: oldSyllabusContents
@@ -86,11 +83,10 @@ function finalSuggestionKey({
   return JSON.stringify(subset);
 }
 
-// Coarse content summary for cache identity: row/text lengths are enough to
-// distinguish distinct revision bases without hashing full payloads into the
-// key. Two different bases with identical section shapes AND identical
-// currentContents would collide — acceptable: currentContents itself is
-// already in the key and carries the distinguishing content.
+// Create a concise content summary for cache identity.
+// Row and text lengths distinguish different revision bases
+// without hashing full payloads into the key.
+// Current contents are already in the key to provide distinguishing content.
 function summarizeContentsForCacheKey(contents) {
   try {
     const summary = {};
@@ -118,9 +114,9 @@ function getCachedFinalSuggestion(key) {
 }
 
 /**
- * Store a suggestion. ttlMs overrides the standard TTL for results degraded
- * by external outages (cleared references): a short TTL keeps a post-recovery
- * re-request from serving the degraded state for hours.
+ * Store a suggestion in the cache.
+ * The ttlMs parameter overrides standard TTL for results degraded by outages.
+ * A short TTL prevents serving empty references after the catalog recovers.
  */
 function setCachedFinalSuggestion(key, result, ttlMs = undefined) {
   if (finalSuggestionCache.size >= FINAL_SUGGESTION_MAX_ENTRIES) {
