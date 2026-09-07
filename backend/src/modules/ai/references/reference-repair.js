@@ -23,7 +23,7 @@ const {
   extractCatalogLinkId,
   parseCatalogEntries,
 } = require("./citation-matching");
-const { searchChunks, embedOne } = require("../../book-lookup");
+const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
 // Subject floor for catalog entries.
@@ -346,13 +346,74 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       ...topicEntries,
       ...catalogEntries.filter((entry) => entry.isKoha && isRelevant(entry)),
     ];
+
+    let kohaPoolUnique = kohaPool.filter(
+      (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
+    ).length;
+
+    // Database backfill: when tool calls did not gather enough unique campus books,
+    // query the catalog directly using the course subject embedding to satisfy the >=10 floor.
+    if (courseSubject && (kohaKept + kohaPoolUnique) < KOHA_MIN_CITES) {
+      try {
+        const subjectText = [courseSubject.title, courseSubject.code, courseSubject.description]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, 1000);
+        const subjectVec = await embedOne(subjectText);
+        const dbMatches = await findBooksByVectorSimilarity(subjectVec, {
+          limit: 25,
+          minSimilarity: 0.28,
+          sourceTag: KOHA_TAG,
+        });
+        if (dbMatches.length > 0) {
+          const bookIds = dbMatches.map((b) => b.id).filter(Boolean);
+          const books = await prisma.book.findMany({
+            where: { id: { in: bookIds } },
+            include: { authors: true },
+          });
+          const orderById = new Map(bookIds.map((id, index) => [id, index]));
+          books.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+          for (const book of books) {
+            const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
+            const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
+            if (isTitleUsed(title) || kohaPool.some((e) => e.title === title)) continue;
+            const authors = sorMatch
+              ? sorMatch[1].trim()
+              : (book.authors ?? []).map((a) => a?.name ?? a).filter(Boolean).join(", ");
+            const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
+            const citation = [
+              authors || book.publisher || "(no author)",
+              book.publishYear ?? "(unknown year)",
+              title,
+              book.publisher ?? "",
+              url ?? "",
+            ]
+              .filter((part) => part !== "")
+              .join(". ")
+              .replace(/\.\./g, ".")
+              .replace(/[.,;:]+$/, "")
+              .concat(".");
+            kohaPool.push({
+              title,
+              citation,
+              link: url ?? null,
+              isKoha: true,
+              year: book.publishYear ?? null,
+            });
+          }
+          kohaPoolUnique = kohaPool.filter(
+            (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
+          ).length;
+        }
+      } catch (err) {
+        console.warn(`[ai/references] fallback KOHA database fetch failed:`, err?.message);
+      }
+    }
+
     // Recency order for the restore fill: the school prefers newer editions,
     // so among equally-eligible campus books the newer year restores first.
     // Null years (backfill pending) sink below dated ones, never above.
     kohaPool.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
-    const kohaPoolUnique = kohaPool.filter(
-      (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
-    ).length;
     if (kohaKept + Math.min(kohaNeeded, kohaPoolUnique) < KOHA_MIN_CITES) {
       console.warn(
         `[ai/references] KOHA floor unreachable: ${kohaKept} kept + ${kohaPoolUnique} pool candidates < ${KOHA_MIN_CITES} (thin campus coverage for this course)`,
