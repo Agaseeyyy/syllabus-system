@@ -18,6 +18,7 @@ import { cn } from "@/shared/utils/utils";
  * interface. Returns null before there's anything to say.
  */
 function narrateFromEvents(events: GenerationEvent[]): string | null {
+  if (!events || events.length === 0) return null;
   const types = events.map((event) => event.type);
   if (types.includes("guard_rejected")) return null; // terminal — card handles it
   if (types.includes("done")) return null;
@@ -154,8 +155,8 @@ export function GenerationStatus({
     );
   }
 
-  // Working state — show the advisory banner above the narration line when flagged.
-  if (isBusy || narration) {
+  // Working state — only show while actively generating
+  if (isBusy) {
     return (
       <>
         {guardFlagBanner}
@@ -165,10 +166,17 @@ export function GenerationStatus({
           aria-live="polite"
         >
           <Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden />
-          <span className={cn("truncate leading-snug")}>{narration ?? "Starting…"}</span>
+          <span className={cn("truncate leading-snug")}>
+            {narration ?? "The system reads course details and program outcomes…"}
+          </span>
         </div>
       </>
     );
+  }
+
+  // Not busy: show advisory banner if one was flagged during prior generation
+  if (guardFlagBanner) {
+    return guardFlagBanner;
   }
 
   return null;
