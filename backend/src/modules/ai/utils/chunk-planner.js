@@ -147,7 +147,17 @@ function collectPlanTopics(accumulatedContext) {
   const planLoops = loopEntries.filter(
     ([loopName, rows]) =>
       /outline|learning_plan|schedule|week/i.test(loopName) &&
-      rows.some((row) => typeof row?.content_area === "string" || typeof row?.topic === "string"),
+      // Field names vary by template: the active template's outline column is
+      // "topics" (plural), others use "content_area" or "topic". All three
+      // are accepted — a missed variant silently collapses topic coverage
+      // and the subject gate to description-only (QA finding: "topics" was
+      // missing and every outline topic was dropped).
+      rows.some(
+        (row) =>
+          typeof row?.content_area === "string" ||
+          typeof row?.topic === "string" ||
+          typeof row?.topics === "string",
+      ),
   );
   const topics = [];
   const seenTexts = new Set();
@@ -156,6 +166,7 @@ function collectPlanTopics(accumulatedContext) {
       const text =
         (typeof row?.content_area === "string" && row.content_area.trim()) ||
         (typeof row?.topic === "string" && row.topic.trim()) ||
+        (typeof row?.topics === "string" && row.topics.trim()) ||
         "";
       if (text && !seenTexts.has(text)) {
         seenTexts.add(text);

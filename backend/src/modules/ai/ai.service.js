@@ -242,7 +242,7 @@ async function runSyllabusSuggestion({
       // the revision base). Absent (first-run full mode), tier 2b simply
       // has no lines to check and stays out of the way.
       topicLines: await collectAnchoredOutlineTopicTexts(
-        currentContents ?? oldSyllabusContents ?? null,
+        currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
         effectiveCourseDescription,
       ),
@@ -253,6 +253,25 @@ async function runSyllabusSuggestion({
         onEvent?.("guard_flagged", classification.message);
       } catch (_) {}
       console.warn(`[ai/instruction-guard] flagged (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
+    }
+    // The course description is editable input too (instructors maintain it),
+    // and the classifier never saw it — injection text appended to a
+    // description bypassed every tier (QA finding). Same advisory treatment:
+    // flag it; the CONFLICT NOTICE prompt directive covers both inputs.
+    if (!guardFlag) {
+      const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
+        title: course?.title,
+        code: course?.courseCode,
+        description: effectiveCourseDescription,
+        topicLines: [],
+      });
+      if (descriptionClassification.offCourse) {
+        guardFlag = descriptionClassification;
+        try {
+          onEvent?.("guard_flagged", `The course description carries instructions that conflict with the course subject. ${descriptionClassification.message}`);
+        } catch (_) {}
+        console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
+      }
     }
   } catch (guardError) {
     // Classification itself must never stop generation.
@@ -370,7 +389,7 @@ async function runSyllabusSuggestion({
       // the gate is description-only, which false-rejects focused on-course
       // queries (rumble-measured: 0.33 vs description, 0.90 vs its topic).
       topicLines: await collectAnchoredOutlineTopicTexts(
-        currentContents ?? oldSyllabusContents ?? null,
+        currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
         effectiveCourseDescription,
       ),
@@ -484,10 +503,11 @@ async function runSyllabusSuggestion({
       onEvent,
       onPartial,
     });
-    const finalResult = { mode, targetSection: undefined, suggestion: chunkedResult };
-    const cacheKey = finalSuggestionKey({ syllabusId, mode, targetSection, includeKeys, currentContents, instruction, courseId, courseDescription, courseTitle: course?.title ?? null, yearLevel, selectedPO, contextSections, settings: { academicYear: academicYearLabel, semester: semesterLabel, termWeeks } });
-    setCachedFinalSuggestion(cacheKey, finalResult);
-    return finalResult;
+    // Caching is owned by the generateSyllabusSuggestion wrapper (one key,
+    // one store) — the inner key used to desync from the wrapper's when
+    // academicYear/semester were null (defaults ""/"1st Semester" vs null)
+    // and stored the result twice (QA findings: double cache + desync).
+    return { mode, targetSection: undefined, suggestion: chunkedResult };
   }
 
   // Single-call path (section / segment / small templates).
@@ -559,7 +579,7 @@ async function runSyllabusSuggestion({
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
   if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
-    const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? null, course, effectiveCourseDescription);
+    const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? contextSections ?? null, course, effectiveCourseDescription);
     const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
     const verifyChunk = { keys: referenceKeys, name: "references" };
     try {
@@ -613,6 +633,7 @@ async function runSyllabusSuggestion({
               for (const key of referenceKeys) {
                 if (typeof result[key] === "string") result[key] = "";
               }
+              result.__referencesClearedByOutage = true;
               try { onEvent?.("grounding_gap", "No on-topic library books were available, so the references list was left empty."); } catch (_) {}
             } else {
               console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
@@ -654,6 +675,7 @@ async function runSyllabusSuggestion({
       if (!hasContent) continue;
       console.warn(`[ai.service] catalog delivered 0 entries across ${toolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
       result[key] = typeof value === "string" ? "" : [];
+      result.__referencesClearedByOutage = true;
     }
   }
   stripAllEmptyRows(result, loops);
@@ -670,6 +692,14 @@ async function runSyllabusSuggestion({
 }
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
+
+// Outage-degraded result marker: the reference backstops set this when they
+// cleared references because the catalog could not be searched. The wrapper
+// uses it to cache under a short TTL (never 6h of empty references after the
+// catalog recovers) and strips it before returning — clients never see it.
+function referenceSectionsClearedByOutage(result) {
+  return Boolean(result?.__referencesClearedByOutage);
+}
 
 async function generateSyllabusSuggestion(params) {
   // Settings affect generated content (semester/AY header, week ranges), so
@@ -697,7 +727,34 @@ async function generateSyllabusSuggestion(params) {
       courseTitle = cachedSyllabus?.courses?.title ?? null;
     }
   } catch (_) {}
-  const cacheKey = finalSuggestionKey({ ...params, courseTitle, settings });
+  // Caller-provided title survives when no id resolved one (QA finding: the
+  // spread below overwrote params.courseTitle with null).
+  courseTitle = courseTitle ?? params?.courseTitle ?? null;
+  // Template/curriculum identity joins the cache key: a revised template or
+  // a different curriculum changes the output's structure, not just wording
+  // — cached results must never cross those boundaries (QA finding).
+  let templateId = params?.templateId ?? null;
+  let curriculumId = params?.curriculumId ?? null;
+  try {
+    if (!templateId || !curriculumId) {
+      const syllabusKey = params?.syllabusId;
+      if (syllabusKey) {
+        const cachedSyllabusIds = await prisma.syllabus.findUnique({
+          where: { id: syllabusKey },
+          select: { templateId: true, curriculumId: true },
+        });
+        templateId = templateId ?? cachedSyllabusIds?.templateId ?? null;
+        curriculumId = curriculumId ?? cachedSyllabusIds?.curriculumId ?? null;
+      }
+    }
+  } catch (_) {}
+  const cacheKey = finalSuggestionKey({
+    ...params,
+    courseTitle,
+    templateId,
+    curriculumId,
+    settings,
+  });
   const cached = getCachedFinalSuggestion(cacheKey);
   if (cached) return cached;
 
@@ -709,7 +766,13 @@ async function generateSyllabusSuggestion(params) {
       // result is validated object (parseAndValidate → JSON.parse + Zod), never a
       // pre-stringified JSON string with literal \n — stored as object so
       // res.json's JSON.stringify escapes control chars correctly.
-      setCachedFinalSuggestion(cacheKey, result);
+      // Degraded results (catalog outage cleared the references) are cached
+      // under a short TTL only: a 6h-stale empty list would keep serving
+      // after the catalog recovers (QA finding: outage output was cached at
+      // the standard TTL and users received empty references post-recovery).
+      const degraded = referenceSectionsClearedByOutage(result);
+      setCachedFinalSuggestion(cacheKey, result, degraded ? 60_000 : undefined);
+      if (degraded) delete result.__referencesClearedByOutage;
       return result;
     } catch (err) {
       lastErr = err;

@@ -230,7 +230,27 @@ function findGroundedCatalogEntry(line, catalogEntries) {
 async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
-  if (catalogEntries.length === 0 && topicEntries.length === 0) return null;
+  if (catalogEntries.length === 0 && topicEntries.length === 0) {
+    // Nothing verifiable exists to repair FROM, but the model may still have
+    // written reference lines — they are ungrounded by definition. Fail
+    // closed: clear the reference keys so nothing unverified ships (QA
+    // finding: this early-exit left hallucinated lines untouched).
+    let clearedAny = false;
+    for (const key of chunk.keys) {
+      const value = result[key];
+      const hasContent =
+        typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
+      if (!hasContent) continue;
+      console.warn(`[ai/references] repair has no verifiable entries; clearing ungrounded references (${key})`);
+      result[key] = typeof value === "string" ? "" : [];
+      clearedAny = true;
+    }
+    if (clearedAny) {
+      result.__referencesClearedByOutage = true;
+      return { kept: 0, restored: 0, cleared: true };
+    }
+    return null;
+  }
 
   const relevantTitles =
     Array.isArray(planTopics) && planTopics.length > 0 && catalogEntries.length > 0
@@ -358,8 +378,16 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         `[ai/references] repair normalized ${normalizedMetadata} lines to catalog citations, dropped ${droppedDuplicates} duplicate lines`,
       );
     }
-    result[key] = [...groundedLines, ...restoredLines].join("\n");
-    return { kept, restored: restoredLines.length };
+    // Institutional target cap: a model transcribing 30 grounded books must
+    // not ship 30 lines — the ~15-entry rule applies to kept lines too, not
+    // just the restoration pool (QA finding: 30 transcribed -> 29 shipped).
+    const cappedGroundedLines =
+      groundedLines.length > REFERENCE_TOTAL_ENTRIES
+        ? (console.warn(`[ai/references] capped grounded lines ${groundedLines.length} -> ${REFERENCE_TOTAL_ENTRIES}`),
+          groundedLines.slice(0, REFERENCE_TOTAL_ENTRIES))
+        : groundedLines;
+    result[key] = [...cappedGroundedLines, ...restoredLines].join("\n");
+    return { kept: cappedGroundedLines.length, restored: restoredLines.length };
   }
   return null;
 }
