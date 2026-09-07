@@ -369,7 +369,7 @@ export function TemplateStructureCanvas({
                   >
                     {/* Field Header with Direct Interactive Segmented Switch & Settings Menu — stacks under the controls when the card is narrow */}
                     <div className="flex flex-col gap-2 border-b border-border/40 pb-2 @sm/card:flex-row @sm/card:items-center @sm/card:justify-between">
-                      <label className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
+                      <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
                         {variable.label || toHeaderCase(variable.name)}
                       </label>
 
@@ -530,7 +530,7 @@ export function TemplateStructureCanvas({
                           >
                             {systemValue ? (
                               <div
-                                className="rich-text-content text-xs sm:text-sm text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
+                                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
                                 style={fontFamily ? { fontFamily } : undefined}
                                 dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(systemValue) }}
                               />
