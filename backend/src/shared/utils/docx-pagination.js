@@ -83,6 +83,52 @@ function addKeepProps(pXml, { keepNext = true } = {}) {
   return pXml.slice(0, afterOpen) + `<w:pPr>${props}</w:pPr>` + pXml.slice(afterOpen);
 }
 
+function ensureParagraphSpacing(pXml, minBeforeDxa = 240, afterDxa = 120) {
+  const pOpen = /<w:p(?:\s[^>]*)?>/.exec(pXml);
+  if (!pOpen) return pXml;
+  const afterOpen = pOpen.index + pOpen[0].length;
+
+  if (pXml.includes("<w:spacing")) {
+    return pXml.replace(/<w:spacing\b([^>]*?)(\/?>)/, (match, attrs, close) => {
+      const beforeMatch = /w:before="(\d+)"/.exec(attrs);
+      const afterMatch = /w:after="(\d+)"/.exec(attrs);
+      const curBefore = beforeMatch ? parseInt(beforeMatch[1], 10) : 0;
+      const curAfter = afterMatch ? parseInt(afterMatch[1], 10) : 0;
+      if (curBefore >= minBeforeDxa && curAfter >= afterDxa) {
+        return match;
+      }
+      let clean = attrs;
+      if (curBefore < minBeforeDxa) clean = clean.replace(/\bw:before="\d+"/g, "").trim();
+      if (curAfter < afterDxa) clean = clean.replace(/\bw:after="\d+"/g, "").trim();
+      const beforeAttr = curBefore < minBeforeDxa ? ` w:before="${minBeforeDxa}"` : "";
+      const afterAttr = curAfter < afterDxa ? ` w:after="${afterDxa}"` : "";
+      const sep = clean ? " " : "";
+      return `<w:spacing${beforeAttr}${afterAttr}${sep}${clean}${close}`;
+    });
+  }
+
+  if (pXml.startsWith("<w:pPr>", afterOpen)) {
+    const pprStart = afterOpen + 7;
+    return pXml.slice(0, pprStart) + `<w:spacing w:before="${minBeforeDxa}" w:after="${afterDxa}"/>` + pXml.slice(pprStart);
+  }
+
+  return pXml.slice(0, afterOpen) + `<w:pPr><w:spacing w:before="${minBeforeDxa}" w:after="${afterDxa}"/></w:pPr>` + pXml.slice(afterOpen);
+}
+
+function addPageBreakBefore(pXml) {
+  const pOpen = /<w:p(?:\s[^>]*)?>/.exec(pXml);
+  if (!pOpen) return pXml;
+  const afterOpen = pOpen.index + pOpen[0].length;
+  if (pXml.includes("<w:pageBreakBefore")) return pXml;
+
+  if (pXml.startsWith("<w:pPr>", afterOpen)) {
+    const pprStart = afterOpen + 7;
+    return pXml.slice(0, pprStart) + "<w:pageBreakBefore/>" + pXml.slice(pprStart);
+  }
+
+  return pXml.slice(0, afterOpen) + "<w:pPr><w:pageBreakBefore/></w:pPr>" + pXml.slice(afterOpen);
+}
+
 function addTrPrChild(trXml, element, { afterOpen, beforeClose }) {
   if (trXml.includes(element)) return trXml;
   if (trXml.includes("<w:trPr>")) {
@@ -172,13 +218,33 @@ function applyKeepTogetherPagination(buffer) {
 
     let outBody = "";
     let pos = 0;
+    let prevWasTable = false;
     for (let i = 0; i < children.length; i += 1) {
       const child = children[i];
       outBody += body.slice(pos, child.start);
       let patched = child.xml;
       if (child.xml.startsWith("<w:tbl")) {
         patched = patchTable(child.xml);
+        prevWasTable = true;
       } else {
+        const isHeading = /(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\.\s+[A-Z]/i.test(patched);
+        const hasText = /<w:t(?:\s[^>]*)?>\s*[^<\s]/.test(patched);
+        const isRubricHeading = /COURSE ASSESSMENT MEASURES/i.test(patched);
+
+        // 1. Spacing after tables: if a paragraph immediately follows a table,
+        // or is a major Roman-numeral section heading, ensure it has at least
+        // 12pt (240 dxa) space before and 6pt (120 dxa) space after so headings
+        // never touch or stack onto the bottom table border.
+        if (isHeading || (prevWasTable && hasText)) {
+          patched = ensureParagraphSpacing(patched, 240, 120);
+        }
+
+        // 2. Course Assessment Measures (Rubrics): ensure pageBreakBefore so rubrics
+        // start cleanly on a new page instead of colliding with floating formula text boxes.
+        if (isRubricHeading && !patched.includes("<w:pageBreakBefore")) {
+          patched = addPageBreakBefore(patched);
+        }
+
         // Apply keepNext only to paragraphs with anchored elements.
         // Do not bind arbitrary headings to tables, because x2t causes cascade layout shifts.
         if (child.xml.includes("<mc:AlternateContent") || child.xml.includes("<wp:anchor")) {
@@ -189,6 +255,9 @@ function applyKeepTogetherPagination(buffer) {
         for (const t of nestedTables.reverse()) {
           const pt = patchTextboxTable(t.xml);
           if (pt !== t.xml) patched = patched.slice(0, t.start) + pt + patched.slice(t.end);
+        }
+        if (hasText) {
+          prevWasTable = false;
         }
       }
       outBody += patched;
