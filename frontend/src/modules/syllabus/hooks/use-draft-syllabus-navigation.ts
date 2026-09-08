@@ -67,6 +67,16 @@ export function useDraftSyllabusNavigation(
     );
     return totals.total === 0 ? 0 : Math.round((totals.completed / totals.total) * 100);
   }, [progressBySection]);
+
+  /** Sections with at least one unfilled field — drives the Submit-for-Review gate. */
+  const incompleteSections = useMemo(
+    () =>
+      sections
+        .filter((section) => progressBySection[section.id]?.completed < progressBySection[section.id]?.total)
+        .map((section) => (section.sectionTitle as string | undefined) ?? "General Fields")
+        .filter((title, index, all) => all.indexOf(title) === index),
+    [sections, progressBySection],
+  );
   const activeProgress = activeSection ? progressBySection[activeSection.id] : undefined;
   const navigateToSection = useCallback(
     (sectionId: string) => {
@@ -130,6 +140,7 @@ export function useDraftSyllabusNavigation(
     activeProgress,
     progressBySection,
     overallProgress,
+    incompleteSections,
     navigateToSection,
     navigateToGroup,
     goToPreviousSection,

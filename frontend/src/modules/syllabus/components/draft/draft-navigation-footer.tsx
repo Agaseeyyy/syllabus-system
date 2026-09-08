@@ -19,6 +19,7 @@ type DraftNavigationFooterProps = {
   onSubmit?: () => void;
   isSubmitting?: boolean;
   overallProgress?: number;
+  incompleteSections?: string[];
   status?: string;
 };
 
@@ -35,6 +36,7 @@ export function DraftNavigationFooter({
   onSubmit,
   isSubmitting = false,
   overallProgress = 0,
+  incompleteSections = [],
   status,
 }: DraftNavigationFooterProps) {
   return (
@@ -92,10 +94,22 @@ export function DraftNavigationFooter({
                   </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent sideOffset={8}>
-                {overallProgress === 100
-                  ? "Submit syllabus to the program chair for review."
-                  : `Complete all sections before submission (${overallProgress}% completed).`}
+              <TooltipContent sideOffset={8} className="max-w-64">
+                {overallProgress === 100 ? (
+                  "Submit syllabus to the program chair for review."
+                ) : incompleteSections.length > 0 ? (
+                  <span>
+                    <span className="font-medium">Finish these sections before submitting:</span>
+                    <span className="mt-1 block text-muted-foreground">
+                      {incompleteSections.slice(0, 6).join(", ")}
+                      {incompleteSections.length > 6
+                        ? ` and ${incompleteSections.length - 6} more`
+                        : ""}
+                    </span>
+                  </span>
+                ) : (
+                  `Complete all sections before submission (${overallProgress}% completed).`
+                )}
               </TooltipContent>
             </Tooltip>
           ) : null}

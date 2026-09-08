@@ -52,6 +52,7 @@ export function DraftSyllabusLayoutContent({
   onSubmit,
   isSubmitting,
   overallProgress,
+  incompleteSections,
   status,
 }: {
   documentSection?: TemplateDocumentSection;
@@ -79,6 +80,7 @@ export function DraftSyllabusLayoutContent({
   onSubmit?: () => void;
   isSubmitting?: boolean;
   overallProgress?: number;
+  incompleteSections?: string[];
   status?: string;
 }) {
   const sectionsMap = useMemo(() => {
@@ -327,6 +329,7 @@ export function DraftSyllabusLayoutContent({
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
         overallProgress={overallProgress}
+        incompleteSections={incompleteSections}
         status={status}
       />
     </main>

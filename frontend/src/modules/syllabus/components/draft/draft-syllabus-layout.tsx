@@ -113,6 +113,7 @@ export function DraftSyllabusLayout({
     activeProgress,
     progressBySection,
     overallProgress,
+    incompleteSections,
     navigateToSection,
     navigateToGroup,
     goToPreviousSection,
@@ -181,7 +182,12 @@ export function DraftSyllabusLayout({
     readOnly || isCurrentSectionLocked,
     activeSection?.id,
   );
-  const { handleSubmit, isSubmitting } = useSubmitSyllabus(form, syllabi.id, normalizeContentsForTemplate);
+  const { handleSubmit, isSubmitting } = useSubmitSyllabus(
+    form,
+    syllabi.id,
+    normalizeContentsForTemplate,
+    incompleteSections,
+  );
 
   const copilotProps = {
     activeSection,
@@ -532,6 +538,7 @@ export function DraftSyllabusLayout({
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
                 overallProgress={overallProgress}
+                incompleteSections={incompleteSections}
                 status={syllabi.status}
               />
             </div>

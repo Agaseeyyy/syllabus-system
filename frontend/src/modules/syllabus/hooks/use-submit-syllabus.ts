@@ -13,11 +13,20 @@ export function useSubmitSyllabus(
   form: UseFormReturn<SyllabusDraftFormValues>,
   syllabusId: string,
   normalizeContents: (contents: SyllabusContents) => SyllabusContents,
+  incompleteSections: string[] = [],
 ) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
+    if (incompleteSections.length > 0) {
+      toast.error(
+        `Finish these sections before submitting: ${incompleteSections.slice(0, 5).join(", ")}${
+          incompleteSections.length > 5 ? ` and ${incompleteSections.length - 5} more` : ""
+        }`,
+      );
+      return;
+    }
     if (form.formState.isDirty) {
       const contents = normalizeContents(form.getValues().contents);
       const saveResult = await updateSyllabus(syllabusId, contents);
