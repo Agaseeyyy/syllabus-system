@@ -8,6 +8,7 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import {
   CustomBulletList,
@@ -49,6 +50,9 @@ export function RichTextRenderer({
         indentSize: 20,
         maxIndent: 8,
         minIndent: 0,
+      }),
+      TextAlign.configure({
+        types: ["tableCell", "tableHeader", "heading"],
       }),
       Table.configure({
         resizable: true,

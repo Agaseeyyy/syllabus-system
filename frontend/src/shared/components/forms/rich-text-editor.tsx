@@ -24,6 +24,7 @@ import {
   UnderlineIcon,
 } from "lucide-react";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import {
   CustomBulletList,
@@ -111,6 +112,11 @@ export function RichTextEditor({
         indentSize: 20,
         maxIndent: 8,
         minIndent: 0,
+      }),
+      // Applies text-align to table cells and other non-paragraph nodes;
+      // paragraphs are handled by IndentParagraph's own textAlign attribute.
+      TextAlign.configure({
+        types: ["tableCell", "tableHeader", "heading"],
       }),
       Table.configure({
         resizable: true,

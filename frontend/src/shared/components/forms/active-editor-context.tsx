@@ -3,6 +3,10 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
 import type { Editor } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
   Italic,
   Underline as UnderlineIcon,
@@ -499,6 +503,56 @@ export function WordRibbonToolbar({
             <Indent className="size-3.5" />
           </Button>
         </div>
+
+        <Separator orientation="vertical" className="h-5 mx-1" />
+
+        {/* Text Alignment */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              disabled={isDisabled}
+              aria-label="Text Alignment"
+              title="Text Alignment"
+              className="size-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <AlignLeft className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40 text-xs">
+            <DropdownMenuLabel className="text-xs">Alignment</DropdownMenuLabel>
+            <DropdownMenuItem
+              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("left").run())}
+              className="gap-2 cursor-pointer"
+            >
+              <AlignLeft className="size-3.5" />
+              <span>Left</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("center").run())}
+              className="gap-2 cursor-pointer"
+            >
+              <AlignCenter className="size-3.5" />
+              <span>Center</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("right").run())}
+              className="gap-2 cursor-pointer"
+            >
+              <AlignRight className="size-3.5" />
+              <span>Right</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("justify").run())}
+              className="gap-2 cursor-pointer"
+            >
+              <AlignJustify className="size-3.5" />
+              <span>Justify</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 
