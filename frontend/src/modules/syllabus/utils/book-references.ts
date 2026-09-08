@@ -176,7 +176,7 @@ function formatAuthors(
  */
 export function formatBookReference(
   book: BookSearchResult | ParsedCitation,
-  style: CitationStyle = "apa",
+  style: CitationStyle = "acm",
   index?: number,
 ): string {
   const authorsStr = formatAuthors(book.authors as string[], style);

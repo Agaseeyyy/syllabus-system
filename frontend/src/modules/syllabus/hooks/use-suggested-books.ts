@@ -49,7 +49,7 @@ export function useSuggestedBooks(
   const addBookToReferences = useCallback(
     (
       book: BookSearchResult,
-      style: CitationStyle = "apa",
+      style: CitationStyle = "acm",
       activeSectionId?: string,
     ) => {
       const current = (form.getValues("contents") || {}) as Record<string, unknown>;

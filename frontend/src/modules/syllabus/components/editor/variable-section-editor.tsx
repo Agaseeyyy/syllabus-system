@@ -35,7 +35,7 @@ export function VariableSectionEditor({
   onFocus,
   onBlur,
 }: VariableSectionEditorProps) {
-  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("acm");
   const fieldName = `contents.${section.id}` as SyllabusPath;
   const hasPending =
     typeof sectionAi?.pendingForSection === "string" &&
@@ -54,7 +54,7 @@ export function VariableSectionEditor({
               aria-label="Citation format"
               className="inline-flex rounded-md border border-input bg-background/80 p-0.5 shadow-2xs select-none"
             >
-              {(["apa", "acm", "ieee"] as const).map((styleKey) => (
+              {(["acm", "apa", "ieee"] as const).map((styleKey) => (
                 <button
                   key={styleKey}
                   type="button"
