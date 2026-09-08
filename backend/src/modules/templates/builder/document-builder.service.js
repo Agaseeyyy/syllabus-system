@@ -103,9 +103,34 @@ function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
+  function syntheticIndentForText(t) {
+    const s = String(t || "").trimStart();
+    // Match manual numbering with or without trailing dot: "1. ", "2.1 ", "2.1. ", "2.1.1 "
+    // Levels = numeric segments; indent 360 per level so hanging wraps under text, not under number.
+    const m = s.match(/^(\d+(?:\.\d+)*\.?)\s/);
+    if (m) {
+      const prefix = m[1];
+      const levels = prefix.split(".").filter(Boolean).length;
+      if (levels >= 1 && levels <= 6) return levels * 360;
+    }
+    if (/^[•◦▪–✓]\s/.test(s)) return 360;
+    return 0;
+  }
+
   const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table|ul|ol)\b/i.test(clean);
   if (!hasBlockTags) {
-    return clean.split(/\r?\n/).map((line) => ({ runs: parseHtmlToRuns(line), indentLeft: 0 }));
+    // <br> is a line break even without block tags: without this, an editor
+    // payload of "<br>"-joined lines renders as ONE paragraph where every
+    // line after the first shares the first line's (zero) indent — no hang.
+    return clean
+      .split(/<br\s*\/?>/i)
+      .flatMap((seg) => seg.split(/\r?\n/))
+      .map((line) => {
+        const runs = parseHtmlToRuns(line);
+        const text = runs.map((r) => r.text || "").join("");
+        const indentLeft = syntheticIndentForText(text);
+        return { runs, indentLeft };
+      });
   }
 
   const blocks = [];
@@ -484,6 +509,13 @@ function parseHtmlToParagraphs(html) {
   }
 
   flushBlock();
+  for (const blk of blocks) {
+    if (!blk.type && Array.isArray(blk.runs) && (!blk.indentLeft || blk.indentLeft === 0)) {
+      const t = blk.runs.map((r) => r.text || "").join("");
+      const s = syntheticIndentForText(t);
+      if (s) blk.indentLeft = s;
+    }
+  }
   return blocks.length ? blocks : [{ runs: [{ text: "" }], indentLeft: 0 }];
 }
 
