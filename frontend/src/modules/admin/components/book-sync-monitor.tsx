@@ -636,7 +636,7 @@ export function BookSyncMonitor({
             <div className="flex flex-col gap-2 border-t pt-3">
               <span className="text-sm font-medium">Backfill only</span>
               <p className="text-xs text-muted-foreground">
-                Re-run enrichment on stored books without fetching. Uses the source selection above.
+                Re-run enrichment on stored books without fetching. Uses the source selection above (or all stored books if unselected).
               </p>
               {BACKFILL_PHASES.map((phase) => (
                 <label key={phase.value} htmlFor={`backfill-phase-${phase.value}`} className="flex cursor-pointer items-center gap-2 text-sm">

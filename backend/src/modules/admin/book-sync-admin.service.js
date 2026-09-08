@@ -125,11 +125,18 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, acto
 
   const validSources = Object.values(SOURCE_TYPES);
   let selected = sourceTypes?.filter((s) => validSources.includes(s));
-  if (!selected || selected.length === 0) selected = [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN];
 
   const wanted = Array.isArray(phases)
     ? [...new Set(phases)].filter((p) => BACKFILL_PHASES.includes(p))
     : [];
+
+  if (!selected || selected.length === 0) {
+    selected = wanted.length > 0
+      ? validSources
+      : (process.env.OFFICIAL_LIBRARY_URL
+          ? [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN, SOURCE_TYPES.CSPC_LIBRARY]
+          : [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN]);
+  }
 
   const onPhase = (phase) => {
     manualRunPhase = phase;
