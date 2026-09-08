@@ -181,8 +181,12 @@ export function RichTextEditor({
             active instanceof Element &&
             !!active.closest("[data-word-ribbon-toolbar]");
           // A Radix dropdown/popper open from the ribbon counts as ribbon
-          // interaction even though focus sits in the portal content.
-          const popperOpen = !!document.querySelector("[data-radix-popper-content-wrapper]");
+          // interaction even though focus sits in the portal content. Check
+          // both the portal wrapper and any trigger marked open — the popper
+          // element can lag the click by a frame on first open.
+          const popperOpen = !!document.querySelector(
+            "[data-radix-popper-content-wrapper], [data-word-ribbon-toolbar] [data-state='open']",
+          );
           if (ribbonHasFocus || popperOpen) return;
           onBlur?.();
         }, 0);
