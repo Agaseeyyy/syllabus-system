@@ -49,6 +49,7 @@ export interface WorkspaceHeaderProps {
     onSubmit?: () => void;
     label?: string;
     disabled?: boolean;
+    disabledReason?: string;
   };
   extraActions?: React.ReactNode;
   readOnly?: boolean;
@@ -258,24 +259,35 @@ export function WorkspaceHeader({
 
           {/* Submit Action (e.g. Submit for Review) */}
           {submitAction && !readOnly && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={submitAction.onSubmit}
-              disabled={submitAction.isSubmitting || submitAction.disabled}
-              className="h-8 px-3 text-xs font-semibold cursor-pointer gap-1.5"
-            >
-              {submitAction.isSubmitting ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <Send className="size-3.5" />
-              )}
-              <span className="hidden sm:inline">
-                {submitAction.isSubmitting
-                  ? "Submitting…"
-                  : submitAction.label || "Submit for Review"}
-              </span>
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={submitAction.disabled ? 0 : undefined} className="inline-flex">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={submitAction.onSubmit}
+                    disabled={submitAction.isSubmitting || submitAction.disabled}
+                    className="h-8 px-3 text-xs font-semibold cursor-pointer gap-1.5"
+                  >
+                    {submitAction.isSubmitting ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <Send className="size-3.5" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {submitAction.isSubmitting
+                        ? "Submitting…"
+                        : submitAction.label || "Submit for Review"}
+                    </span>
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {submitAction.disabled && submitAction.disabledReason ? (
+                <TooltipContent sideOffset={8} className="max-w-64">
+                  {submitAction.disabledReason}
+                </TooltipContent>
+              ) : null}
+            </Tooltip>
           )}
         </div>
       </header>

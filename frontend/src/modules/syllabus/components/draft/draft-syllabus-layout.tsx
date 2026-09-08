@@ -439,7 +439,15 @@ export function DraftSyllabusLayout({
               isSubmitting,
               onSubmit: handleSubmit,
               label: "Submit for Review",
-              disabled: readOnly,
+              disabled: readOnly || incompleteSections.length > 0,
+              disabledReason:
+                incompleteSections.length > 0
+                  ? `Finish these sections before submitting: ${incompleteSections.slice(0, 5).join(", ")}${
+                      incompleteSections.length > 5
+                        ? ` and ${incompleteSections.length - 5} more`
+                        : ""
+                    }`
+                  : undefined,
             }}
             readOnly={readOnly}
           />

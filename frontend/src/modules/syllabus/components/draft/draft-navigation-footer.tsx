@@ -94,7 +94,10 @@ export function DraftNavigationFooter({
                   </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent sideOffset={8} className="max-w-64">
+              <TooltipContent
+                sideOffset={8}
+                className="max-w-72 border border-border bg-popover text-popover-foreground shadow-md"
+              >
                 {overallProgress === 100 ? (
                   "Submit syllabus to the program chair for review."
                 ) : incompleteSections.length > 0 ? (
