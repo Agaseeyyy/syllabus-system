@@ -16,6 +16,8 @@ const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
  * paragraph carries Word numbering.
  */
 function stripNumPrAndEnforceHanging(buffer) {
+  let matched = 0;
+  let hadInd = 0;
   try {
     const zip = new AdmZip(buffer);
     const docEntry = zip.getEntry("word/document.xml");
@@ -44,30 +46,55 @@ function stripNumPrAndEnforceHanging(buffer) {
       let tm;
       while ((tm = tRe.exec(inner)) !== null) texts.push(tm[1]);
       const text = texts.join("").trimStart();
-      const hasSyntheticPrefix = /^\d+(?:\.\d+)*\.\s/.test(text) || /^[•◦▪–✓]\s/.test(text);
+      const hasSyntheticPrefix = /^\d+(?:\.\d+)*\.\s/.test(text) || /^[\u2022\u25E6\u25AA\u2013\u2713]\s/.test(text);
       if (!hasSyntheticPrefix) return full;
+      matched++;
+      if (matched <= 5) {
+        const pPrSnippet = (inner.match(/<w:pPr(?:\s[^>]*)?>([\s\S]*?)<\/w:pPr>/) || [])[1] || "(none)";
+        console.log(`[stripNumPr] #${matched} text=${JSON.stringify(text.slice(0, 50))} pPr=${pPrSnippet.replace(/\s+/g, " ").trim().slice(0, 160)}`);
+      }
 
       const indent = syntheticIndent(text);
       let cleaned = inner;
       let hadPPr = false;
-      cleaned = cleaned.replace(/<w:pPr>([\s\S]*?)<\/w:pPr>/, (ppr, pprInner) => {
+      // Match w:pPr with or without attributes (e.g. w:rsRDefault) and enforce OOXML element order:
+      // spec order is ... pBdr, shd, tabs, ..., spacing, ind, contextualSpacing, ..., jc, ..., rPr, sectPr
+      // Inserting w:ind at the end (after rPr) is ignored by renderers for hanging.
+      cleaned = cleaned.replace(/<w:pPr(?:\s[^>]*)?>([\s\S]*?)<\/w:pPr>/, (ppr, pprInner) => {
         hadPPr = true;
         let stripped = pprInner.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/g, "");
         stripped = stripped.replace(/<w:ind\b[^>]*\/>/g, "");
         stripped = stripped.replace(/<w:ind\b[^>]*>[\s\S]*?<\/w:ind>/g, "");
-        stripped = stripped + `<w:ind w:left="${indent}" w:hanging="${indent}"/>`;
+        const indTag = `<w:ind w:left="${indent}" w:hanging="${indent}"/>`;
+        // Insert before jc / rPr / sectPr / pPrChange if present, otherwise append
+        const jcIdx = stripped.search(/<w:jc\b/);
+        const rPrIdx = stripped.search(/<w:rPr\b/);
+        const sectIdx = stripped.search(/<w:sectPr\b/);
+        const changeIdx = stripped.search(/<w:pPrChange\b/);
+        let insertAt = -1;
+        const candidates = [jcIdx, rPrIdx, sectIdx, changeIdx].filter((v) => v !== -1);
+        if (candidates.length) insertAt = Math.min(...candidates);
+        if (insertAt !== -1) {
+          stripped = stripped.slice(0, insertAt) + indTag + stripped.slice(insertAt);
+        } else {
+          stripped = stripped + indTag;
+        }
+        hadInd++;
         return stripped.trim() ? `<w:pPr>${stripped}</w:pPr>` : `<w:pPr><w:ind w:left="${indent}" w:hanging="${indent}"/></w:pPr>`;
       });
       if (!hadPPr) {
         cleaned = `<w:pPr><w:ind w:left="${indent}" w:hanging="${indent}"/></w:pPr>` + cleaned;
+        hadInd++;
       }
       return `<w:p${attrs || ""}>${cleaned}</w:p>`;
     });
-    if (out === body) return buffer;
+    if (out === body) { console.log("[stripNumPr] no synthetic prefixes found in body"); return buffer; }
     docXml = head + out + tail;
     zip.deleteFile("word/document.xml");
     zip.addFile("word/document.xml", Buffer.from(docXml, "utf8"));
-    return zip.toBuffer();
+    const result = zip.toBuffer();
+    console.log(`[stripNumPr] done: matched=${matched} indInserted=${hadInd} in=${buffer.length} out=${result.length}`);
+    return result;
   } catch (err) {
     console.error("[document-converter] stripNumPrAndEnforceHanging error:", err?.message);
     return buffer;
@@ -182,4 +209,3 @@ async function convertDocxBufferToPdf(buffer) {
 module.exports = {
   convertDocxBufferToPdf,
 };
-
