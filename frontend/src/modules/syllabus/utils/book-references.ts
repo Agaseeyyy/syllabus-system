@@ -49,7 +49,14 @@ function parseIndividualAuthor(str: string): ParsedAuthor {
   const trimmed = str.trim();
   if (trimmed.includes(",")) {
     const [last, ...rest] = trimmed.split(",");
-    return { lastName: last.trim(), given: rest.join(",").trim() };
+    const given = rest.join(",").trim();
+    // "Last, F." form is only valid when what follows the comma is bare
+    // initials ("Knuth, D. E."). Otherwise this is a given-style name that
+    // merely contains a comma ("Cormen, Charles E. Leiserson" after a bad
+    // upstream split) — treat the whole string as given-style instead.
+    if (looksLikeInitialsPiece(given)) {
+      return { lastName: last.trim(), given };
+    }
   }
   const parts = trimmed.split(/\s+/);
   if (parts.length === 1) return { lastName: parts[0], given: "" };
@@ -67,6 +74,22 @@ function extractInitials(given: string): string {
     .split(/\s+/)
     .filter(Boolean);
   return parts.map((p) => `${p[0]?.toUpperCase()}.`).join(" ");
+}
+
+/**
+ * True when a comma-piece looks like bare initials following a "Last," —
+ * e.g. "D. E." or "J. R. R." — which is what "Last, F." author lists emit.
+ * Distinguishes genuine "Last, F." pairs from the "First M. Last, First M. Last"
+ * given-name format (where the piece after a comma is a full name).
+ */
+function looksLikeInitialsPiece(piece: string): boolean {
+  const trimmed = piece.trim().replace(/^and\s+/i, "").replace(/&\s*/, "");
+  if (!trimmed) return false;
+  // Initials piece: only short tokens, each either a single capital + optional
+  // dot ("D.", "E.") or a hyphenated initial ("Jean-Marc" is NOT initials).
+  const tokens = trimmed.split(/\s+/);
+  if (tokens.length > 4) return false;
+  return tokens.every((t) => /^[A-Z]\.?$/.test(t.replace(/\.$/, "") + (t.endsWith(".") ? "." : "")) || /^[A-Z]\.$/.test(t));
 }
 
 export function parseAuthors(
@@ -91,13 +114,25 @@ export function parseAuthors(
       .split(",")
       .map((p) => p.trim())
       .filter(Boolean);
-    if (commaParts.length > 2) {
+    // "Last, F., Last2, F2." pair mode: only when the piece after the first
+    // comma looks like bare initials. Otherwise the commas separate full
+    // given-style names ("First M. Last, First M. Last") and each comma part
+    // is parsed individually.
+    if (commaParts.length > 2 && looksLikeInitialsPiece(commaParts[1])) {
       for (let i = 0; i < commaParts.length; i += 2) {
         if (i + 1 < commaParts.length) {
           result.push({ lastName: commaParts[i], given: commaParts[i + 1] });
         } else {
           result.push(parseIndividualAuthor(commaParts[i]));
         }
+      }
+    } else if (commaParts.length > 1 && commaParts.every((p) => !looksLikeInitialsPiece(p))) {
+      // Given-style names joined by commas: each comma part is one author
+      // ("Thomas H. Cormen", "Charles E. Leiserson", ...). A single
+      // "Rivest, R. L." pair does NOT enter this branch — every part must
+      // be a full name, not bare initials.
+      for (const part of commaParts) {
+        result.push(parseIndividualAuthor(part));
       }
     } else {
       result.push(parseIndividualAuthor(piece));
