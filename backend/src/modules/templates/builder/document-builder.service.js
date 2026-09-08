@@ -726,8 +726,11 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
 // Builds a paragraph with a clean pPr: no inherited numbering or list styles.
 function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   var newP = Api.CreateParagraph();
-  var jcToSet = (pData && pData.jc) || jcValue;
-  if (jcToSet && jcToSet !== "both") {
+  // pData.jc comes from parsed user HTML — always explicit intent, including
+  // "both" (justify). jcValue is the template-inherited default; skip that
+  // when "both" so inherited justify doesn't fight left-aligned templates.
+  var jcToSet = (pData && pData.jc) || (jcValue && jcValue !== "both" ? jcValue : null);
+  if (jcToSet) {
     try { newP.SetJc(jcToSet); } catch(e) {}
   }
   try { if (newP.SetContextualSpacing) newP.SetContextualSpacing(false); } catch(e) {}
@@ -843,8 +846,8 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       if (pIdx === 0) {
         // First paragraph: modify 'p' in place so all original template properties (e.g. centering, styles) are preserved
         if (p.RemoveAllElements) p.RemoveAllElements();
-        var targetJc = (pData && pData.jc) || jcValue;
-        if (targetJc && targetJc !== "both") {
+        var targetJc = (pData && pData.jc) || (jcValue && jcValue !== "both" ? jcValue : null);
+        if (targetJc) {
           try { if (p.SetJc) p.SetJc(targetJc); } catch(eJ0) {}
         }
         var indentLeft0 = pData && pData.indentLeft ? pData.indentLeft : 0;
