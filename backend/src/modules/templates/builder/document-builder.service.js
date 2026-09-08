@@ -59,6 +59,23 @@ function parseHtmlToRuns(html) {
 }
 
 /**
+ * Table columns are narrow, so body-list indents (left = level*720 + 1440)
+ * render as heavy over-indentation inside cells. The template's own in-cell
+ * lists use a compact model (numId 45: left = level*720, hanging 360) —
+ * number sits at (level-1)*720 + 360 twips. Rewrite paragraph indents to
+ * that model, in place.
+ */
+function scaleIndentsForTableCells(blocks) {
+  for (const blk of blocks) {
+    if (!blk || typeof blk !== "object" || !blk.indentLeft) continue;
+    const level = Math.max(1, Math.round((blk.indentLeft - 1440) / 720) + 1);
+    blk.indentLeft = level * 720;
+    blk.hangIndent = 360;
+  }
+  return blocks;
+}
+
+/**
  * Parses HTML block structures (paragraphs, lists, tables) into an array of
  * paragraph run lists.
  */
@@ -1594,7 +1611,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
           paragraphVariables.push({
             paragraphIndex: paragraphBlockIndex(sourceBlockId),
             endParagraphIndex: sourceEndBlockId?.startsWith("p_") ? paragraphBlockIndex(sourceEndBlockId) : undefined,
-            paragraphs: parseHtmlToParagraphs(userValue),
+            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(userValue)),
           });
         }
       }
@@ -1616,7 +1633,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
             rowIndex: v.source.rowIndex,
             cellIndex: v.source.cellIndex,
             cellEndIndex: v.source.cellEndIndex,
-            paragraphs: parseHtmlToParagraphs(userValue),
+            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(userValue)),
           });
         }
       }
@@ -1637,7 +1654,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
             rowIndex: lf.source.rowIndex,
             cellIndex: lf.source.cellIndex,
             cellEndIndex: lf.source.cellEndIndex,
-            paragraphs: parseHtmlToParagraphs(userValue),
+            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(userValue)),
           });
         }
       }
@@ -1692,7 +1709,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
         if (rowItem.show_care_week || rowItem.row_type === "care_week" || String(rowItem.course_contents).trim() === "CARE WEEK") {
           cells.push({
             colIdx: 0,
-            paragraphs: parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK"),
+            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK")),
           });
           cells.push({
             colIdx: 1,
@@ -1708,7 +1725,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
             const rawCellValue = rowItem[field.name] ?? "";
             cells.push({
               colIdx,
-              paragraphs: parseHtmlToParagraphs(rawCellValue),
+              paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(rawCellValue)),
             });
           }
         }
