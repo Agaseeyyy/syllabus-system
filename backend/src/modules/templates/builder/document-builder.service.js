@@ -103,18 +103,22 @@ function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
+  // Synthetic manual numbering ("1. ", "2.1 " typed as text) gets the same
+  // indent model as Word lists: left = levels*360 + 360 with a constant 360
+  // hanging, so deeper numbers sit visibly indented and wraps align under text.
+  const SYNTHETIC_HANG = 360;
   function syntheticIndentForText(t) {
     const s = String(t || "").trimStart();
-    // Match manual numbering with or without trailing dot: "1. ", "2.1 ", "2.1. ", "2.1.1 "
-    // Levels = numeric segments; indent 360 per level so hanging wraps under text, not under number.
     const m = s.match(/^(\d+(?:\.\d+)*\.?)\s/);
     if (m) {
       const prefix = m[1];
       const levels = prefix.split(".").filter(Boolean).length;
-      if (levels >= 1 && levels <= 6) return levels * 360;
+      if (levels >= 1 && levels <= 6) {
+        return { indentLeft: levels * 360 + SYNTHETIC_HANG, hangIndent: SYNTHETIC_HANG };
+      }
     }
-    if (/^[•◦▪–✓]\s/.test(s)) return 360;
-    return 0;
+    if (/^[•◦▪–✓]\s/.test(s)) return { indentLeft: 720, hangIndent: SYNTHETIC_HANG };
+    return null;
   }
 
   const hasBlockTags = /<\/?(p|h[1-6]|li|div|blockquote|pre|tr|table|ul|ol)\b/i.test(clean);
@@ -128,8 +132,10 @@ function parseHtmlToParagraphs(html) {
       .map((line) => {
         const runs = parseHtmlToRuns(line);
         const text = runs.map((r) => r.text || "").join("");
-        const indentLeft = syntheticIndentForText(text);
-        return { runs, indentLeft };
+        const synth = syntheticIndentForText(text);
+        return synth
+          ? { runs, indentLeft: synth.indentLeft, hangIndent: synth.hangIndent }
+          : { runs, indentLeft: 0 };
       });
   }
 
@@ -512,8 +518,11 @@ function parseHtmlToParagraphs(html) {
   for (const blk of blocks) {
     if (!blk.type && Array.isArray(blk.runs) && (!blk.indentLeft || blk.indentLeft === 0)) {
       const t = blk.runs.map((r) => r.text || "").join("");
-      const s = syntheticIndentForText(t);
-      if (s) blk.indentLeft = s;
+      const synth = syntheticIndentForText(t);
+      if (synth) {
+        blk.indentLeft = synth.indentLeft;
+        blk.hangIndent = synth.hangIndent;
+      }
     }
   }
   return blocks.length ? blocks : [{ runs: [{ text: "" }], indentLeft: 0 }];
@@ -697,9 +706,10 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   }
   try { if (newP.SetContextualSpacing) newP.SetContextualSpacing(false); } catch(e) {}
   var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
+  var hang = pData && pData.hangIndent ? pData.hangIndent : indentLeft;
   if (indentLeft > 0) {
     try { if (newP.SetIndLeft) newP.SetIndLeft(indentLeft); } catch(e) {}
-    try { if (newP.SetIndFirstLine) newP.SetIndFirstLine(-indentLeft); } catch(e) {}
+    try { if (newP.SetIndFirstLine) newP.SetIndFirstLine(-hang); } catch(e) {}
   }
   if (prefixText) {
     var prefixRun = Api.CreateRun();
@@ -812,9 +822,10 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
           try { if (p.SetJc) p.SetJc(targetJc); } catch(eJ0) {}
         }
         var indentLeft0 = pData && pData.indentLeft ? pData.indentLeft : 0;
+        var hang0 = pData && pData.hangIndent ? pData.hangIndent : indentLeft0;
         if (indentLeft0 > 0) {
           try { if (p.SetIndLeft) p.SetIndLeft(indentLeft0); } catch(eIL0) {}
-          try { if (p.SetIndFirstLine) p.SetIndFirstLine(-indentLeft0); } catch(eIL0b) {}
+          try { if (p.SetIndFirstLine) p.SetIndFirstLine(-hang0); } catch(eIL0b) {}
         }
         if (prefix) {
           var prefixRun0 = Api.CreateRun();
@@ -882,9 +893,10 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       lastPara = targetP;
     }
     var pIndentLeft = pd && pd.indentLeft ? pd.indentLeft : 0;
+    var pHang = pd && pd.hangIndent ? pd.hangIndent : pIndentLeft;
     if (pIndentLeft > 0) {
       try { if (targetP.SetIndLeft) targetP.SetIndLeft(pIndentLeft); } catch(eIL) {}
-      try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-pIndentLeft); } catch(eILb) {}
+      try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-pHang); } catch(eILb) {}
     }
     // AddText("") writes a zero-width run that x2t collapses, which would turn an
     // intentional blank line into nothing. Emitting a single space keeps the line.
@@ -1012,9 +1024,10 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     var cellJcToSet = (pData && pData.jc) || jcValue || "left";
     try { fresh.SetJc(cellJcToSet); } catch(eJ2) {}
     var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
+    var cellHang = pData && pData.hangIndent ? pData.hangIndent : indentLeft;
     if (indentLeft > 0) {
       try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
-      try { if (fresh.SetIndFirstLine) fresh.SetIndFirstLine(-indentLeft); } catch(eILb) {}
+      try { if (fresh.SetIndFirstLine) fresh.SetIndFirstLine(-cellHang); } catch(eILb) {}
     }
     var cellParaRuns = Array.isArray(pData) ? pData : (pData && pData.runs ? pData.runs : []);
     // Same x2t zero-width-run collapse as setParagraphContent: a blank cell block
@@ -1056,8 +1069,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       try { if (targetP.SetNumbering) targetP.SetNumbering(null); } catch(eNum) {}
       try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
       if (indentLeft > 0) {
+        var cellHang2 = pData && pData.hangIndent ? pData.hangIndent : indentLeft;
         try { if (targetP.SetIndLeft) targetP.SetIndLeft(indentLeft); } catch(eIL2) {}
-        try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-indentLeft); } catch(eIL2b) {}
+        try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-cellHang2); } catch(eIL2b) {}
       }
       // In-place fallback needs the same space-run guard so blank lines survive.
       if (isBlankRuns(pData)) {
