@@ -667,6 +667,7 @@ function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
   if (indentLeft > 0) {
     try { if (newP.SetIndLeft) newP.SetIndLeft(indentLeft); } catch(e) {}
+    try { if (newP.SetIndFirstLine) newP.SetIndFirstLine(-indentLeft); } catch(e) {}
   }
   if (prefixText) {
     var prefixRun = Api.CreateRun();
@@ -781,6 +782,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
         var indentLeft0 = pData && pData.indentLeft ? pData.indentLeft : 0;
         if (indentLeft0 > 0) {
           try { if (p.SetIndLeft) p.SetIndLeft(indentLeft0); } catch(eIL0) {}
+          try { if (p.SetIndFirstLine) p.SetIndFirstLine(-indentLeft0); } catch(eIL0b) {}
         }
         if (prefix) {
           var prefixRun0 = Api.CreateRun();
@@ -850,6 +852,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
     var pIndentLeft = pd && pd.indentLeft ? pd.indentLeft : 0;
     if (pIndentLeft > 0) {
       try { if (targetP.SetIndLeft) targetP.SetIndLeft(pIndentLeft); } catch(eIL) {}
+      try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-pIndentLeft); } catch(eILb) {}
     }
     // AddText("") writes a zero-width run that x2t collapses, which would turn an
     // intentional blank line into nothing. Emitting a single space keeps the line.
@@ -979,6 +982,7 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
     var indentLeft = pData && pData.indentLeft ? pData.indentLeft : 0;
     if (indentLeft > 0) {
       try { if (fresh.SetIndLeft) fresh.SetIndLeft(indentLeft); } catch(eIL) {}
+      try { if (fresh.SetIndFirstLine) fresh.SetIndFirstLine(-indentLeft); } catch(eILb) {}
     }
     var cellParaRuns = Array.isArray(pData) ? pData : (pData && pData.runs ? pData.runs : []);
     // Same x2t zero-width-run collapse as setParagraphContent: a blank cell block
@@ -1021,6 +1025,7 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
       try { if (jcValue && targetP.SetJc) targetP.SetJc(jcValue); } catch(e4) {}
       if (indentLeft > 0) {
         try { if (targetP.SetIndLeft) targetP.SetIndLeft(indentLeft); } catch(eIL2) {}
+        try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-indentLeft); } catch(eIL2b) {}
       }
       // In-place fallback needs the same space-run guard so blank lines survive.
       if (isBlankRuns(pData)) {
