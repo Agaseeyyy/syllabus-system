@@ -137,7 +137,7 @@ function hasUpgradeCandidateUrls(sourceUrls = []) {
 // Recall for pre-fix thin rows: re-fetch source URLs for books whose chunks
 // never got past abstract scale. Requires a description safety net so a
 // failed fetch can only reproduce the status quo, never downgrade.
-async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags = null } = {}) {
+async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags = null, concurrency = 4 } = {}) {
   let upgraded = 0;
   let skip = 0;
 
@@ -159,31 +159,40 @@ async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags =
     });
     if (books.length === 0) break;
 
-    for (const book of books) {
+    const candidates = books.filter((book) => {
       const totalTokens = book.chunks.reduce((a, c) => a + (c.tokenCount || 0), 0);
       const desc = typeof book.description === "string" ? book.description.trim() : "";
       const raw = book.rawData && typeof book.rawData === "object" ? book.rawData : {};
-      if (totalTokens >= maxTokens) continue;
-      if (desc.length < DESCRIPTION_FIRST_MIN_CHARS) continue;
-      if (raw.upgradeAttemptedAt) continue;
-      if (!hasUpgradeCandidateUrls(book.sourceUrls)) continue;
+      if (totalTokens >= maxTokens) return false;
+      if (desc.length < DESCRIPTION_FIRST_MIN_CHARS) return false;
+      if (raw.upgradeAttemptedAt) return false;
+      if (!hasUpgradeCandidateUrls(book.sourceUrls)) return false;
+      return true;
+    });
 
-      try {
-        const result = await ingestBookContent(book.id, book.sourceUrls || [], book.description, {
-          forceFetch: true,
-        });
-        await prisma.book.update({
-          where: { id: book.id },
-          data: { rawData: { ...raw, upgradeAttemptedAt: new Date().toISOString() } },
-        });
-        if (result.chunksCreated > 0) {
-          upgraded += 1;
-          console.log(`[bookSync] Upgraded "${book.title}" → ${result.chunksCreated} chunks`);
+    await runBatched(
+      candidates,
+      async (book) => {
+        const raw = book.rawData && typeof book.rawData === "object" ? book.rawData : {};
+        try {
+          const result = await ingestBookContent(book.id, book.sourceUrls || [], book.description, {
+            forceFetch: true,
+          });
+          await prisma.book.update({
+            where: { id: book.id },
+            data: { rawData: { ...raw, upgradeAttemptedAt: new Date().toISOString() } },
+          });
+          if (result.chunksCreated > 0) {
+            upgraded += 1;
+            console.log(`[bookSync] Upgraded "${book.title}" → ${result.chunksCreated} chunks`);
+          }
+        } catch (err) {
+          console.warn(`[bookSync] Upgrade failed for "${book.title}":`, err.message);
         }
-      } catch (err) {
-        console.warn(`[bookSync] Upgrade failed for "${book.title}":`, err.message);
-      }
-    }
+      },
+      { concurrency },
+    );
+
     skip += books.length;
   }
 

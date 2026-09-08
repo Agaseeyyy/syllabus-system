@@ -43,9 +43,18 @@ async function embedTexts(texts) {
   const BATCH_SIZE = 32;
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
     const batch = texts.slice(i, i + BATCH_SIZE);
-    for (const text of batch) {
-      const output = await ext(text, { pooling: "mean", normalize: true });
-      embeddings.push(Array.from(output.data));
+    try {
+      const output = await ext(batch, { pooling: "mean", normalize: true });
+      const dims = output.dims || [];
+      const dim = dims.length > 1 ? dims[dims.length - 1] : Math.round(output.data.length / batch.length);
+      for (let j = 0; j < batch.length; j++) {
+        embeddings.push(Array.from(output.data.subarray(j * dim, (j + 1) * dim)));
+      }
+    } catch (_) {
+      for (const text of batch) {
+        const output = await ext(text, { pooling: "mean", normalize: true });
+        embeddings.push(Array.from(output.data));
+      }
     }
   }
 
