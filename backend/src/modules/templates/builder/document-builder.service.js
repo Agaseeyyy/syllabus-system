@@ -1068,7 +1068,11 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
         var rData = cellParaRuns[rIdx];
         var run = Api.CreateRun();
         if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
-        if (rData.bold) run.SetBold(true);
+        // Explicit mark OFF for non-bold runs: the cell's table style may
+        // apply conditional bold (e.g. firstCol in "Grid Table" styles), which
+        // otherwise bleeds through and makes whole-cell text bold and
+        // impossible to partially unbold. SetBold(false) emits w:b w:val=0.
+        run.SetBold(rData.bold ? true : false);
         if (rData.italic) run.SetItalic(true);
         if (rData.underline) run.SetUnderline(true);
         if (rData.strikeout) run.SetStrikeout(true);
@@ -1111,7 +1115,8 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
         var rData2 = cellParaRuns[rIdx2];
         var run2 = Api.CreateRun();
         if (defaultFontFamily) run2.SetFontFamily(defaultFontFamily);
-        if (rData2.bold) run2.SetBold(true);
+        // Same bold-off override as the fresh-paragraph path above.
+        run2.SetBold(rData2.bold ? true : false);
         if (rData2.italic) run2.SetItalic(true);
         if (rData2.underline) run2.SetUnderline(true);
         if (rData2.strikeout) run2.SetStrikeout(true);
