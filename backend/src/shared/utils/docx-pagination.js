@@ -170,8 +170,9 @@ function patchRow(rowXml, { isFirstRow = false, isLastRow = false } = {}) {
 }
 
 function patchTable(tblXml) {
-  const rows = distinctFragments(splitTopLevel(tblXml, "w:tr")).sort((a, b) => a.start - b.start);
-  let out = tblXml;
+  // Remove floating table properties so tables flow sequentially and do not pull following sections into their side margins
+  let out = tblXml.replace(/<w:tblpPr\b[^>]*\/>/g, "");
+  const rows = distinctFragments(splitTopLevel(out, "w:tr")).sort((a, b) => a.start - b.start);
   for (const row of rows.reverse()) {
     const patched = patchRow(row.xml, {
       isFirstRow: row === rows[rows.length - 1],
@@ -237,12 +238,6 @@ function applyKeepTogetherPagination(buffer) {
         // never touch or stack onto the bottom table border.
         if (isHeading || (prevWasTable && hasText)) {
           patched = ensureParagraphSpacing(patched, 240, 120);
-        }
-
-        // 2. Course Assessment Measures (Rubrics): ensure pageBreakBefore so rubrics
-        // start cleanly on a new page instead of colliding with floating formula text boxes.
-        if (isRubricHeading && !patched.includes("<w:pageBreakBefore")) {
-          patched = addPageBreakBefore(patched);
         }
 
         // Apply keepNext only to paragraphs with anchored elements.
