@@ -94,16 +94,13 @@ export function DraftNavigationFooter({
                   </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent
-                sideOffset={8}
-                className="max-w-72 border border-border bg-popover text-popover-foreground shadow-md"
-              >
+              <TooltipContent sideOffset={8} className="max-w-64">
                 {overallProgress === 100 ? (
                   "Submit syllabus to the program chair for review."
                 ) : incompleteSections.length > 0 ? (
                   <span>
                     <span className="font-medium">Finish these sections before submitting:</span>
-                    <span className="mt-1 block text-muted-foreground">
+                    <span className="mt-1 block">
                       {incompleteSections.slice(0, 6).join(", ")}
                       {incompleteSections.length > 6
                         ? ` and ${incompleteSections.length - 6} more`
