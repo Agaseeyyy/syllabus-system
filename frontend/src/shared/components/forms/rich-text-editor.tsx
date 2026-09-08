@@ -169,6 +169,25 @@ export function RichTextEditor({
       activeEditorCtxRef.current?.setActiveEditor(editor, fieldLabel);
     },
     onBlur({ editor }) {
+      // When showToolbar="external", the shared ribbon operates on this
+      // editor after focus has moved to it (Radix dropdowns grab focus on
+      // open by design). Closing the host cell on blur would unmount the
+      // editor mid-interaction, so the blur callback is deferred: it only
+      // runs when focus settles somewhere that is NOT the ribbon.
+      if (showToolbar === "external") {
+        window.setTimeout(() => {
+          const active = document.activeElement;
+          const ribbonHasFocus =
+            active instanceof Element &&
+            !!active.closest("[data-word-ribbon-toolbar]");
+          // A Radix dropdown/popper open from the ribbon counts as ribbon
+          // interaction even though focus sits in the portal content.
+          const popperOpen = !!document.querySelector("[data-radix-popper-content-wrapper]");
+          if (ribbonHasFocus || popperOpen) return;
+          onBlur?.();
+        }, 0);
+        return;
+      }
       onBlur?.();
     },
   });

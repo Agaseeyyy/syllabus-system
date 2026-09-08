@@ -155,6 +155,7 @@ export function WordRibbonToolbar({
       // which click-to-edit cells treat as "close the editor", unmounting it
       // before a dropdown option can be chosen.
       onMouseDown={(e) => e.preventDefault()}
+      data-word-ribbon-toolbar=""
     >
       {/* Left Group: MS Word Style Formatting Tools */}
       <div
