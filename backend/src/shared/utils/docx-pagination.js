@@ -147,20 +147,14 @@ function patchRow(rowXml, { isFirstRow = false, isLastRow = false } = {}) {
   out = addTrPrChild(out, "<w:cantSplit/>", { afterOpen: true });
   if (isFirstRow) {
     out = addTrPrChild(out, "<w:tblHeader/>", { beforeClose: true });
-  }
-  // keepNext on cell paragraphs binds a row to the next row.
-  // x2t ignores cantSplit, but honors keepNext.
-  // Chaining non-final rows forces page breaks between rows instead of inside cells.
-  // Renderers still split chained tables that exceed page height.
-  if (!isLastRow) {
+    // Bind the header row to the first data row so it never appears alone at the bottom of a page
     const cellParas = distinctFragments(splitTopLevel(out, "w:p")).sort((a, b) => a.start - b.start);
     for (const cp of cellParas.reverse()) {
-      const patched = addKeepProps(cp.xml);
+      const patched = addKeepProps(cp.xml, { keepNext: true });
       if (patched !== cp.xml) out = out.slice(0, cp.start) + patched + out.slice(cp.end);
     }
   } else {
-    // The final row cannot chain forward.
-    // keepLines prevents mid-paragraph splits in cell content.
+    // Data rows: keepLines prevents mid-cell paragraph splits, but allow natural pagination between rows
     const cellParas = distinctFragments(splitTopLevel(out, "w:p")).sort((a, b) => a.start - b.start);
     for (const cp of cellParas.reverse()) {
       const patched = addKeepProps(cp.xml, { keepNext: false });
@@ -231,6 +225,8 @@ function applyKeepTogetherPagination(buffer) {
       } else {
         const isHeading = isHeadingParagraph(patched);
         const hasText = /<w:t(?:\s[^>]*)?>\s*[^<\s]/.test(patched);
+        const nextChild = children[i + 1];
+        const nextIsTable = nextChild && nextChild.xml.startsWith("<w:tbl");
 
         // Spacing after tables: if a paragraph follows a table, or is a section heading,
         // ensure it has at least 12pt (240 dxa) space before and 6pt (120 dxa) space after
@@ -239,10 +235,16 @@ function applyKeepTogetherPagination(buffer) {
           patched = ensureParagraphSpacing(patched, 240, 120);
         }
 
-        // Apply keepNext only to paragraphs with anchored elements.
-        // Do not bind arbitrary headings to tables, because x2t causes cascade layout shifts.
+        // Prevent orphan headings: if a section heading is immediately followed by a table,
+        // bind the heading to the table so the heading never appears stranded alone at the bottom of a page.
+        if (isHeading && nextIsTable) {
+          patched = addKeepProps(patched, { keepNext: true });
+        }
+
+        // Apply keepLines to paragraphs with anchored drawings to prevent mid-paragraph splits.
+        // Keep keepNext false so headings and floating sections do not push preceding pages into early page breaks.
         if (child.xml.includes("<mc:AlternateContent") || child.xml.includes("<wp:anchor")) {
-          patched = addKeepProps(child.xml);
+          patched = addKeepProps(child.xml, { keepNext: false });
         }
         // Text box tables nested in this paragraph must stay on one page.
         const nestedTables = splitTopLevel(patched, "w:tbl");
