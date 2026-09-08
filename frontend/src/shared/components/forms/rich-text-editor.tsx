@@ -113,10 +113,12 @@ export function RichTextEditor({
         maxIndent: 8,
         minIndent: 0,
       }),
-      // Applies text-align to table cells and other non-paragraph nodes;
-      // paragraphs are handled by IndentParagraph's own textAlign attribute.
+      // Applies text-align to paragraphs (IndentParagraph keeps name
+      // "paragraph") and table cells/headers. Its setTextAlign command is
+      // the single command for all aligned nodes — do not declare another
+      // one on IndentParagraph or they shadow each other.
       TextAlign.configure({
-        types: ["tableCell", "tableHeader", "heading"],
+        types: ["paragraph", "tableCell", "tableHeader", "heading"],
       }),
       Table.configure({
         resizable: true,

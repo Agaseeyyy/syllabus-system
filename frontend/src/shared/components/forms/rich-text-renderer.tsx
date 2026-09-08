@@ -52,7 +52,7 @@ export function RichTextRenderer({
         minIndent: 0,
       }),
       TextAlign.configure({
-        types: ["tableCell", "tableHeader", "heading"],
+        types: ["paragraph", "tableCell", "tableHeader", "heading"],
       }),
       Table.configure({
         resizable: true,
