@@ -115,18 +115,19 @@ function ensureParagraphSpacing(pXml, minBeforeDxa = 240, afterDxa = 120) {
   return pXml.slice(0, afterOpen) + `<w:pPr><w:spacing w:before="${minBeforeDxa}" w:after="${afterDxa}"/></w:pPr>` + pXml.slice(afterOpen);
 }
 
-function addPageBreakBefore(pXml) {
-  const pOpen = /<w:p(?:\s[^>]*)?>/.exec(pXml);
-  if (!pOpen) return pXml;
-  const afterOpen = pOpen.index + pOpen[0].length;
-  if (pXml.includes("<w:pageBreakBefore")) return pXml;
-
-  if (pXml.startsWith("<w:pPr>", afterOpen)) {
-    const pprStart = afterOpen + 7;
-    return pXml.slice(0, pprStart) + "<w:pageBreakBefore/>" + pXml.slice(pprStart);
+function isHeadingParagraph(pXml) {
+  // 1. Standard Word heading or title paragraph styles
+  if (/<w:pStyle\b[^>]*w:val="[^"]*(?:heading|title)[^"]*"/i.test(pXml)) return true;
+  // 2. Explicit Word outline levels (level 0 to 2)
+  if (/<w:outlineLvl\b[^>]*w:val="[0-2]"/i.test(pXml)) return true;
+  // 3. Numbered section headings: Roman numerals, numeric, or letter prefixes (I., II., 1., A., Section X)
+  const textMatches = [...pXml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)];
+  if (textMatches.length > 0) {
+    const text = textMatches.map((m) => m[1]).join("").trim();
+    if (/^(?:[IVXLCDM]+|\d+|[A-Z])[\.\):]\s+[A-Za-z]/i.test(text)) return true;
+    if (/^(?:SECTION|PART|MODULE|UNIT)\b/i.test(text)) return true;
   }
-
-  return pXml.slice(0, afterOpen) + "<w:pPr><w:pageBreakBefore/></w:pPr>" + pXml.slice(afterOpen);
+  return false;
 }
 
 function addTrPrChild(trXml, element, { afterOpen, beforeClose }) {
@@ -228,14 +229,12 @@ function applyKeepTogetherPagination(buffer) {
         patched = patchTable(child.xml);
         prevWasTable = true;
       } else {
-        const isHeading = /(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\.\s+[A-Z]/i.test(patched);
+        const isHeading = isHeadingParagraph(patched);
         const hasText = /<w:t(?:\s[^>]*)?>\s*[^<\s]/.test(patched);
-        const isRubricHeading = /COURSE ASSESSMENT MEASURES/i.test(patched);
 
-        // 1. Spacing after tables: if a paragraph immediately follows a table,
-        // or is a major Roman-numeral section heading, ensure it has at least
-        // 12pt (240 dxa) space before and 6pt (120 dxa) space after so headings
-        // never touch or stack onto the bottom table border.
+        // Spacing after tables: if a paragraph follows a table, or is a section heading,
+        // ensure it has at least 12pt (240 dxa) space before and 6pt (120 dxa) space after
+        // so headings and text never touch or stack onto the bottom table border.
         if (isHeading || (prevWasTable && hasText)) {
           patched = ensureParagraphSpacing(patched, 240, 120);
         }
