@@ -144,6 +144,7 @@ function parseHtmlToParagraphs(html) {
   let currentBlock = null;
   let liPendingPrefix = null;
   let liPendingIndent = 0;
+  let liPendingHang = 0;
   let activeHeading = false;
 
   let bold = false;
@@ -245,6 +246,7 @@ function parseHtmlToParagraphs(html) {
           currentBlock.runs.push({ text: liPendingPrefix.trimEnd(), bold, italic, underline, strikeout, superscript, subscript });
         }
         currentBlock.indentLeft = liPendingIndent;
+        currentBlock.hangIndent = liPendingHang;
         liPendingPrefix = null;
       }
       if (activeHeading) {
@@ -260,6 +262,7 @@ function parseHtmlToParagraphs(html) {
       blocks.push({
         runs: [{ text: liPendingPrefix.trimEnd(), bold, italic, underline, strikeout, superscript, subscript }],
         indentLeft: liPendingIndent,
+        hangIndent: liPendingHang,
       });
       liPendingPrefix = null;
     }
@@ -434,6 +437,7 @@ function parseHtmlToParagraphs(html) {
           bold, italic, underline, strikeout, superscript, subscript,
         });
         currentBlock.indentLeft = liPendingIndent;
+        currentBlock.hangIndent = liPendingHang;
         liPendingPrefix = null;
       } else {
         currentBlock.runs.push({
@@ -469,7 +473,10 @@ function parseHtmlToParagraphs(html) {
         liPendingPrefix = currentList.isOrdered
           ? getOrderedPrefix(depth, currentList.style)
           : getUnorderedPrefix(depth, currentList.style);
-        liPendingIndent = (depth + 1) * 360;
+        // Word-style model: number sits at (depth+1)*360, wraps align one
+        // 360-twip step deeper — matches syntheticIndentForText.
+        liPendingIndent = (depth + 1) * 360 + 360;
+        liPendingHang = 360;
       }
       continue;
     }

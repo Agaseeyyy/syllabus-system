@@ -418,6 +418,18 @@ ol.list-style-outline > li::marker {
   margin: 0 !important;
 }
 
+/* Hanging indent for indented paragraphs — mirrors the backend's
+ * document model (left = level*360+360, hanging = 360 twips) so the
+ * editor and rendered previews show wrapped lines aligned under the
+ * text, the same way the exported DOCX/PDF renders them. The inline
+ * padding-left (level * 20px from IndentParagraph) is kept as the
+ * block indent; text-indent outdents the first line (the number). */
+.tiptap p[style*="padding-left"],
+.ProseMirror p[style*="padding-left"],
+.rich-text-content p[style*="padding-left"] {
+  text-indent: -1.25rem;
+}
+
 /* Rich text sub and sup */
 .tiptap sup, .ProseMirror sup {
   vertical-align: super;
