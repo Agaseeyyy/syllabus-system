@@ -83,7 +83,7 @@ function addKeepProps(pXml, { keepNext = true } = {}) {
   return pXml.slice(0, afterOpen) + `<w:pPr>${props}</w:pPr>` + pXml.slice(afterOpen);
 }
 
-function ensureParagraphSpacing(pXml, minBeforeDxa = 240, afterDxa = 120) {
+function ensureParagraphSpacing(pXml, minBeforeDxa = 140, afterDxa = 40) {
   const pOpen = /<w:p(?:\s[^>]*)?>/.exec(pXml);
   if (!pOpen) return pXml;
   const afterOpen = pOpen.index + pOpen[0].length;
@@ -229,10 +229,10 @@ function applyKeepTogetherPagination(buffer) {
         const nextIsTable = nextChild && nextChild.xml.startsWith("<w:tbl");
 
         // Spacing after tables: if a paragraph follows a table, or is a section heading,
-        // ensure it has at least 12pt (240 dxa) space before and 6pt (120 dxa) space after
-        // so headings and text never touch or stack onto the bottom table border.
+        // provide a clean, moderate breathing room (7pt / 140 dxa space before and 2pt / 40 dxa space after)
+        // so headings never touch table borders without leaving excessive white space.
         if (isHeading || (prevWasTable && hasText)) {
-          patched = ensureParagraphSpacing(patched, 240, 120);
+          patched = ensureParagraphSpacing(patched, 140, 40);
         }
 
         // Prevent orphan headings: if a section heading is immediately followed by a table,
