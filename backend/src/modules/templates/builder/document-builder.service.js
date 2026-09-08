@@ -103,10 +103,12 @@ function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
-  // Synthetic manual numbering ("1. ", "2.1 " typed as text) gets the same
-  // indent model as Word lists: left = levels*360 + 360 with a constant 360
-  // hanging, so deeper numbers sit visibly indented and wraps align under text.
+  // Synthetic manual numbering ("1. ", "2.1 " typed as text) mirrors the
+  // template's native numbering (numId 101): level 0 = left 1440, hanging 360,
+  // deeper levels step 720 twips (1440/2160/2880/...). With hang 360 the
+  // number sits at left-360: level 1 → margin+54pt, wrap margin+72pt.
   const SYNTHETIC_HANG = 360;
+  const SYNTHETIC_BASE = 1440; // level 1 left = 1440 like numId 101 ilvl 0
   function syntheticIndentForText(t) {
     const s = String(t || "").trimStart();
     const m = s.match(/^(\d+(?:\.\d+)*\.?)\s/);
@@ -114,10 +116,10 @@ function parseHtmlToParagraphs(html) {
       const prefix = m[1];
       const levels = prefix.split(".").filter(Boolean).length;
       if (levels >= 1 && levels <= 6) {
-        return { indentLeft: levels * 360 + SYNTHETIC_HANG, hangIndent: SYNTHETIC_HANG };
+        return { indentLeft: (levels - 1) * 720 + SYNTHETIC_BASE, hangIndent: SYNTHETIC_HANG };
       }
     }
-    if (/^[•◦▪–✓]\s/.test(s)) return { indentLeft: 720, hangIndent: SYNTHETIC_HANG };
+    if (/^[•◦▪–✓]\s/.test(s)) return { indentLeft: SYNTHETIC_BASE, hangIndent: SYNTHETIC_HANG };
     return null;
   }
 
@@ -473,9 +475,9 @@ function parseHtmlToParagraphs(html) {
         liPendingPrefix = currentList.isOrdered
           ? getOrderedPrefix(depth, currentList.style)
           : getUnorderedPrefix(depth, currentList.style);
-        // Word-style model: number sits at (depth+1)*360, wraps align one
-        // 360-twip step deeper — matches syntheticIndentForText.
-        liPendingIndent = (depth + 1) * 360 + 360;
+        // Native numbering model: level 1 left = 1440, deeper steps 720,
+        // hang 360 — matches syntheticIndentForText.
+        liPendingIndent = depth * 720 + 1440;
         liPendingHang = 360;
       }
       continue;
