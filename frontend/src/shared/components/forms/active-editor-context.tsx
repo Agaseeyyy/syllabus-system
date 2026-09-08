@@ -148,6 +148,13 @@ export function WordRibbonToolbar({
         isDisabled ? "opacity-75" : "opacity-100",
         className,
       )}
+      // Keep the active editor focused while interacting with the ribbon.
+      // Without this, mousedown on any ribbon control (especially Radix
+      // dropdown triggers, which cannot use the per-button onMouseDown
+      // preventDefault) moves focus out of the editor, firing tiptap blur —
+      // which click-to-edit cells treat as "close the editor", unmounting it
+      // before a dropdown option can be chosen.
+      onMouseDown={(e) => e.preventDefault()}
     >
       {/* Left Group: MS Word Style Formatting Tools */}
       <div
