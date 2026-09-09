@@ -178,7 +178,6 @@ export function DraftSyllabusLayout({
     form,
     syllabi.id,
     normalizeContentsForTemplate,
-    4000,
     readOnly || isCurrentSectionLocked,
     activeSection?.id,
   );

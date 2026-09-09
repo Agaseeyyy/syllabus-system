@@ -10,7 +10,6 @@ export function useAutoSave(
   form: UseFormReturn<SyllabusDraftFormValues>,
   syllabusId: string,
   normalizeContents: (contents: SyllabusContents) => SyllabusContents,
-  delayMs = 4000,
   disabled = false,
   activeFieldKey?: string | null,
 ) {
