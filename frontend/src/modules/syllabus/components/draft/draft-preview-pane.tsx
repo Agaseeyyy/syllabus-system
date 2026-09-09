@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { EyeOff, RefreshCw, AlertCircle, FileText } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { EyeOff, RefreshCw, AlertCircle, FileText, Maximize2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PdfViewer } from "@/shared/components/pdf-viewer";
+import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview-modal";
 import { cn } from "@/shared/utils/utils";
 
 export interface DraftPreviewPaneProps {
@@ -24,6 +25,7 @@ export function DraftPreviewPane({
   onClose,
   className,
 }: DraftPreviewPaneProps) {
+  const [enlarged, setEnlarged] = useState(false);
   // Auto-generate preview if opened and no previewUrl exists yet
   useEffect(() => {
     if (!previewUrl && !isPreviewing && !error) {
@@ -58,6 +60,18 @@ export function DraftPreviewPane({
             title="Refresh preview"
           >
             <RefreshCw className={cn("size-3.5", isPreviewing && "animate-spin")} />
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setEnlarged(true)}
+            disabled={!previewUrl || isPreviewing}
+            className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+            title="Enlarge preview"
+          >
+            <Maximize2 className="size-3.5" />
           </Button>
 
           <Button
@@ -121,6 +135,14 @@ export function DraftPreviewPane({
           </div>
         )}
       </div>
+
+      <DocPreviewModal
+        open={enlarged}
+        onOpenChange={setEnlarged}
+        fileUrl={previewUrl}
+        loading={isPreviewing}
+        error={error}
+      />
     </aside>
   );
 }

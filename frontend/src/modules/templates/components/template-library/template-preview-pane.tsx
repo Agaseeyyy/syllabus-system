@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, EyeOff, Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, Minus, Plus, Maximize2 } from "lucide-react";
 
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -16,6 +16,7 @@ import {
   PdfViewer,
   type PdfViewerHandle,
 } from "@/shared/components/pdf-viewer";
+import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview-modal";
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
@@ -63,6 +64,7 @@ export function TemplatePreviewPane({
   const [sampleLoading, setSampleLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
+  const [enlarged, setEnlarged] = useState(false);
 
   const handleSetVisible = (next: boolean) => {
     if (!isControlled) {
@@ -267,6 +269,17 @@ export function TemplatePreviewPane({
               >
                 <Plus className="size-3.5" />
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => setEnlarged(true)}
+                aria-label="Enlarge preview"
+                title="Enlarge preview"
+              >
+                <Maximize2 className="size-3.5" />
+              </Button>
             </ButtonGroup>
           ) : null}
         </span>
@@ -295,6 +308,15 @@ export function TemplatePreviewPane({
           </PhantomSkeleton>
         )}
       </div>
+
+      <DocPreviewModal
+        open={enlarged}
+        onOpenChange={setEnlarged}
+        fileUrl={fileUrl}
+        loading={loading}
+        error={error}
+        title={mode === "sample" ? "Filled Sample Preview" : "Template Preview"}
+      />
     </div>
   );
 }

@@ -16,7 +16,8 @@ import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 import { Button } from "@/shared/components/ui/button";
-import { FileWarning } from "lucide-react";
+import { FileWarning, Maximize2 } from "lucide-react";
+import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview-modal";
 import type { SyllabusDraft } from "@/shared/types/syllabus";
 import type { ActivityLog, CommentAnchor, PdfComment } from "@/shared/types/approval";
 import type { DraftComment } from "@/modules/review/types/workspace";
@@ -90,6 +91,7 @@ export function WorkspaceLayout({
     useState<DownloadFormat | null>(null);
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const viewerRef = useRef<PdfViewerHandle>(null);
+  const [enlarged, setEnlarged] = useState(false);
 
   useEffect(() => {
     if (!step) return;
@@ -200,8 +202,21 @@ export function WorkspaceLayout({
 
         <div
           id="print-preview"
-          className="flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
+          className="relative flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
         >
+          {buffer && !loading ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setEnlarged(true)}
+              aria-label="Enlarge preview"
+              title="Enlarge preview"
+              className="absolute right-3 top-3 z-10 size-8 cursor-pointer bg-background/90 backdrop-blur"
+            >
+              <Maximize2 className="size-4" />
+            </Button>
+          ) : null}
           {loading && !buffer ? (
             <PdfPaneSkeleton />
           ) : buffer ? (
@@ -249,6 +264,15 @@ export function WorkspaceLayout({
       {renderFooter ? (
         <div className="shrink-0 print:hidden">{footer}</div>
       ) : null}
+
+      <DocPreviewModal
+        open={enlarged}
+        onOpenChange={setEnlarged}
+        buffer={buffer}
+        loading={loading}
+        error={previewError}
+        title="Syllabus Preview"
+      />
     </div>
   );
 }
