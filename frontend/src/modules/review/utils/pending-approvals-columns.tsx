@@ -33,6 +33,8 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
         <PersonAvatar
           initials={row.original.facultyInitials}
           title={row.original.facultyName}
+          src={row.original.facultyImage}
+          name={row.original.facultyName}
           className="size-8 shrink-0"
         />
         <div className="min-w-0">

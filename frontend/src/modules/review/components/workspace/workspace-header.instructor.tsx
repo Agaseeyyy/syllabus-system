@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
-import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
 import {
   Popover,
@@ -38,7 +38,7 @@ interface InstructorWorkspaceHeaderProps extends PanelContentProps {
   courseTitle?: string;
   submittedBy?: string;
   draftVersion?: string;
-  instructors?: { id: string; name: string }[];
+  instructors?: { id: string; name: string; image?: string | null }[];
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
   onPrint?: () => void;
   onDownload?: (format: DownloadFormat) => void;
@@ -185,6 +185,9 @@ export function InstructorWorkspaceHeader({
                   <Tooltip key={inst.id}>
                     <TooltipTrigger asChild>
                       <Avatar className="size-8 -ml-2 first:ml-0 border border-background">
+                        {inst.image ? (
+                          <AvatarImage src={inst.image} alt={inst.name} />
+                        ) : null}
                         <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                           {initials}
                         </AvatarFallback>

@@ -9,6 +9,7 @@ export type DeanStaffQueueItem = {
   courseTitle: string;
   facultyName: string;
   facultyInitials: string;
+  facultyImage?: string | null;
   program: string;
   approvalDate: string;
   checkStatus: DeanStaffCheckStatus;

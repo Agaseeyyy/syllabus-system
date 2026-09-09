@@ -54,6 +54,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
         select: {
           id: true,
           name: true,
+          image: true,
         },
       },
     },
@@ -399,6 +400,7 @@ async function findSyllabusById(id, user) {
         select: {
           id: true,
           name: true,
+          image: true,
         },
       },
     },

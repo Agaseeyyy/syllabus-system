@@ -10,6 +10,7 @@ export interface ReviewQueueItem {
   facultyName: string;
   facultyPosition?: string;
   facultyInitials: string;
+  facultyImage?: string | null;
   courseCode: string;
   courseTitle: string;
   submissionDate: string;

@@ -166,7 +166,7 @@ async function deanStaffDashboard() {
             },
           },
           instructors: {
-            select: { name: true },
+            select: { name: true, image: true },
             take: 1,
           },
           curriculum: {
@@ -202,6 +202,7 @@ async function deanStaffDashboard() {
         courseTitle: syllabus.courses.title,
         facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
         facultyInitials: getFacultyInitials(syllabus.instructors[0]?.name),
+        facultyImage: syllabus.instructors[0]?.image ?? null,
         program: syllabus.curriculum?.program?.name ?? "",
         approvalDate,
         checkStatus: syllabus.checkedAt ? "Checked" : "Awaiting Check",

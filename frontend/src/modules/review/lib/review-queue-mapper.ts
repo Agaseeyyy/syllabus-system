@@ -17,7 +17,7 @@ export type RawSyllabus = {
   status: string;
   updatedAt: string;
   courses?: { courseCode?: string; title?: string } | null;
-  instructors?: { id: string; name: string }[];
+  instructors?: { id: string; name: string; image?: string | null }[];
 };
 
 const dateFmt = new Intl.DateTimeFormat("en-US", {
@@ -40,6 +40,7 @@ export function mapToQueueItem(s: RawSyllabus): ReviewQueueItem {
     facultyName: name,
     facultyPosition: undefined,
     facultyInitials: getInitials(name),
+    facultyImage: s.instructors?.[0]?.image ?? null,
     courseCode: s.courses?.courseCode ?? "",
     courseTitle: s.courses?.title ?? "",
     submissionDate: dateFmt.format(updated),
