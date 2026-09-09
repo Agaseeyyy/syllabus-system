@@ -143,8 +143,14 @@ export function SyllabiDataTable({
 
   const syllabusHandlers = useMemo(
     () => ({
-      onEditOrView: (syllabus: InstructorSyllabus) =>
+      onView: (syllabus: InstructorSyllabus) =>
         router.push(`/instructors/syllabi-list/${syllabus.id}`),
+      onEdit: (syllabus: InstructorSyllabus) =>
+        router.push(`/instructors/syllabi-list/${syllabus.id}?mode=edit`),
+      onEditOrView: (syllabus: InstructorSyllabus) =>
+        syllabus.status === "DRAFT" || syllabus.status === "REVISION"
+          ? router.push(`/instructors/syllabi-list/${syllabus.id}?mode=edit`)
+          : router.push(`/instructors/syllabi-list/${syllabus.id}`),
       onSharePublic: (syllabus: InstructorSyllabus) =>
         copySyllabusPublicShareLink(syllabus.id),
       onArchiveClick: handleArchiveClick,

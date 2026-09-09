@@ -44,6 +44,8 @@ export async function copySyllabusPublicShareLink(syllabusId: string) {
 
 export type SyllabusActionHandlers = {
   onEditOrView: (syllabus: InstructorSyllabus) => void;
+  onView?: (syllabus: InstructorSyllabus) => void;
+  onEdit?: (syllabus: InstructorSyllabus) => void;
   onSharePublic: (syllabus: InstructorSyllabus) => Promise<void>;
   onArchiveClick: (id: string) => void;
   onDeleteClick: (id: string) => void;
@@ -55,21 +57,27 @@ export function getSyllabusActionItems(
 ): import("@/shared/components/ui/action-menu").ActionMenuItem[] {
   const uiStatus = toUiSyllabusStatus(item.status);
   const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
-  const primaryLabel =
-    uiStatus === "Draft"
-      ? "Edit"
-      : uiStatus === "Revision Needed"
-        ? "Revise"
-        : "View";
+  const editLabel = uiStatus === "Revision Needed" ? "Revise" : "Edit";
   const isApproved = item.status === "APPROVED";
 
-  return [
+  const items: import("@/shared/components/ui/action-menu").ActionMenuItem[] = [
     {
       type: "item",
-      label: primaryLabel,
-      icon: editable ? Pencil : Eye,
-      onClick: () => handlers.onEditOrView(item),
+      label: "View",
+      icon: Eye,
+      onClick: () =>
+        (handlers.onView ?? handlers.onEditOrView)(item),
     },
+  ];
+  if (editable) {
+    items.push({
+      type: "item",
+      label: editLabel,
+      icon: Pencil,
+      onClick: () => (handlers.onEdit ?? handlers.onEditOrView)(item),
+    });
+  }
+  items.push(
     {
       type: "item",
       label: "Copy Public Link",
@@ -100,7 +108,9 @@ export function getSyllabusActionItems(
       variant: "destructive",
       onClick: () => handlers.onDeleteClick(item.id),
     },
-  ];
+  );
+
+  return items;
 }
 
 export function useSyllabiColumns({
