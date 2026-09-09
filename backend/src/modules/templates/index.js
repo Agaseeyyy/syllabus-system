@@ -38,6 +38,7 @@ const {
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
   applyCourseMetadataToContents,
+  validateTemplateData,
 } = require("./structure");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
@@ -74,6 +75,7 @@ module.exports = {
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
   applyCourseMetadataToContents,
+  validateTemplateData,
   findProgramOutcomesInLockedFields,
   // DOCX semantic structure extraction (used by syllabus import)
   extractSemanticStructure,
