@@ -111,7 +111,11 @@ export function useSyllabiColumns({
 
   const handlers: SyllabusActionHandlers = {
     onEditOrView: (syllabus) =>
-      router.push(`/instructors/syllabi-list/${syllabus.id}`),
+      router.push(
+        syllabus.status === "DRAFT" || syllabus.status === "REVISION"
+          ? `/instructors/syllabi-list/${syllabus.id}?mode=edit`
+          : `/instructors/syllabi-list/${syllabus.id}`,
+      ),
     onSharePublic: (syllabus) => copySyllabusPublicShareLink(syllabus.id),
     onArchiveClick,
     onDeleteClick,

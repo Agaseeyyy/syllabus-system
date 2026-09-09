@@ -20,7 +20,7 @@ export function useSyllabiMenuItems(status: SyllabiCard["status"], id: string): 
       type: "item",
       label: "Edit",
       icon: FileEdit,
-      onClick: () => router.push(`/instructors/syllabi-list/${id}`),
+      onClick: () => router.push(`/instructors/syllabi-list/${id}?mode=edit`),
     },
   ];
 
@@ -29,7 +29,7 @@ export function useSyllabiMenuItems(status: SyllabiCard["status"], id: string): 
       type: "item",
       label: "Revise",
       icon: RotateCcw,
-      onClick: () => router.push(`/instructors/syllabi-list/${id}`),
+      onClick: () => router.push(`/instructors/syllabi-list/${id}?mode=edit`),
     });
   }
 

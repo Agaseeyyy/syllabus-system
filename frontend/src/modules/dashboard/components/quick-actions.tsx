@@ -67,7 +67,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
       {lastDraft && (
         <div>
           <Link
-            href={`/instructors/syllabi-list/${lastDraft.id}`}
+            href={`/instructors/syllabi-list/${lastDraft.id}?mode=edit`}
             className="group block h-full"
           >
             <InteractiveCard hoverY={-3} hoverScale={1.02}>

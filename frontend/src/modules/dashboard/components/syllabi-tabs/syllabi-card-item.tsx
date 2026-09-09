@@ -27,12 +27,12 @@ function getCardAction(
 ): { label: string; href: string } {
   switch (status) {
     case "Draft":
-      return { label: "Continue", href: `/instructors/syllabi-list/${id}` };
+      return { label: "Continue", href: `/instructors/syllabi-list/${id}?mode=edit` };
     case "Pending Review":
     case "Approved":
       return { label: "View", href: `/instructors/syllabi-list/${id}` };
     case "Revision Needed":
-      return { label: "Revise", href: `/instructors/draft-syllabus/${id}` };
+      return { label: "Revise", href: `/instructors/syllabi-list/${id}?mode=edit` };
   }
 }
 
