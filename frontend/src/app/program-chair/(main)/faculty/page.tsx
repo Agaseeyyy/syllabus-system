@@ -11,6 +11,7 @@ import {
 
 import { FacultyManagementView } from "@/modules/dashboard/components/faculty-management-view";
 import { getFaculty } from "@/modules/dashboard/data/get-faculty";
+import { requireUser } from "@/modules/auth";
 
 export const metadata: Metadata = {
   title: "Faculty Management | Program Chair",
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function FacultyManagementPage() {
+  const session = await requireUser();
   const result = await getFaculty();
 
   if (!result.ok) {
@@ -39,7 +41,7 @@ export default async function FacultyManagementPage() {
 
   return (
     <AppPageShell>
-      <FacultyManagementView faculty={result.data} />
+      <FacultyManagementView faculty={result.data} viewerRole={session.user.role} />
     </AppPageShell>
   );
 }

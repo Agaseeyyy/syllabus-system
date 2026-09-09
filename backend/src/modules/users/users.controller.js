@@ -5,7 +5,12 @@ const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 async function listUsers(req, res, next) {
   try {
     const { role } = req.query;
-    const users = await usersService.listUsers(role);
+    // Non-admin viewers must not see admin accounts.
+    const isAdminViewer = req.user.role === ROLES.ADMIN;
+    if (!isAdminViewer && role === ROLES.ADMIN) {
+      return res.json({ users: [] });
+    }
+    const users = await usersService.listUsers(role, { includeAdmins: isAdminViewer });
     res.json({ users });
   } catch (err) {
     next(err);
@@ -19,7 +24,9 @@ async function updateUserRole(req, res, next) {
     if (role === ROLES.ADMIN && req.user.role !== ROLES.ADMIN) {
       return res.status(403).json({ error: "Forbidden: cannot assign admin role" });
     }
-    const user = await usersService.updateUserRole(id, role);
+    const user = await usersService.updateUserRole(id, role, {
+      actorRole: req.user.role,
+    });
     recordAudit({
       actorId: req.user.id,
       action: AUDIT_ACTIONS.USER_ROLE_CHANGED,

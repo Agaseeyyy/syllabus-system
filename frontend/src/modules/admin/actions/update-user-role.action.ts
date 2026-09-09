@@ -26,7 +26,7 @@ export async function updateUserRole(userId: string, role: string): Promise<Upda
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      return { ok: false, error: data.error || `Could not update role (${res.status}). Try again.` };
+      return { ok: false, error: data.message || data.error || `Could not update role (${res.status}). Try again.` };
     }
 
     return { ok: true };

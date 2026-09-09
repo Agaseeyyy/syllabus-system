@@ -8,21 +8,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { ROLES, ROLE_LABELS } from "@/shared/constants/roles";
+import { ROLES, ROLE_LABELS, ROLE_RANK, type Role } from "@/shared/constants/roles";
 import { updateUserRole } from "@/modules/dashboard/actions/update-user-role.action";
-
-const ROLE_OPTIONS = [ROLES.ADMIN, ROLES.PC, ROLES.STAFF, ROLES.INSTRUCTOR];
 
 export function RoleSelect({
   userId,
   currentRole,
+  viewerRole,
 }: {
   userId: string;
   currentRole: string;
+  viewerRole: string;
 }) {
   const [role, setRole] = useState(currentRole);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  const viewerRank = ROLE_RANK[viewerRole as Role];
+  // Only offer roles strictly below the viewer's own level.
+  const assignable = Object.values(ROLES).filter(
+    (r) => ROLE_RANK[r] < viewerRank && r !== ROLES.ADMIN,
+  );
 
   function handleChange(next: string) {
     setRole(next);
@@ -43,7 +49,7 @@ export function RoleSelect({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {ROLE_OPTIONS.map((option) => (
+          {assignable.map((option) => (
             <SelectItem key={option} value={option}>
               {ROLE_LABELS[option]}
             </SelectItem>

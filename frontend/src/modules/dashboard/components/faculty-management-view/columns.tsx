@@ -5,8 +5,42 @@ import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/modules/dashboard/components/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/program-chair-submission-progress";
 import { RoleSelect } from "./role-select";
+import { ROLES, ROLE_LABELS } from "@/shared/constants/roles";
 import type { FacultyMember } from "@/shared/types/faculty";
+import type { Row } from "@tanstack/react-table";
 import Link from "next/link";
+
+function FacultyRoleCell({
+  row,
+  viewerRole,
+}: {
+  row: Row<FacultyMember>;
+  viewerRole?: string;
+}) {
+  const role = row.original.role;
+  // Only program chairs (and admins) may change roles, and only for
+  // accounts below their own level. Everyone else sees a read-only badge.
+  if (
+    (viewerRole === ROLES.PC || viewerRole === ROLES.ADMIN) &&
+    role !== ROLES.ADMIN
+  ) {
+    return (
+      <RoleSelect
+        userId={row.original.id}
+        currentRole={role}
+        viewerRole={viewerRole ?? ROLES.PC}
+      />
+    );
+  }
+  return (
+    <Badge
+      variant="outline"
+      className="border-border/70 bg-muted/60 text-muted-foreground"
+    >
+      {ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role}
+    </Badge>
+  );
+}
 
 function FacultyCourses({
   assignedCourses,
@@ -52,10 +86,10 @@ export const columns: ColumnDef<FacultyMember>[] = [
       {
         accessorKey: "role",
         header: "Role",
-        cell: ({ row }) => (
-          <RoleSelect
-            userId={row.original.id}
-            currentRole={row.original.role}
+        cell: ({ row, table }) => (
+          <FacultyRoleCell
+            row={row}
+            viewerRole={table.options.meta?.viewerRole as string | undefined}
           />
         ),
       },

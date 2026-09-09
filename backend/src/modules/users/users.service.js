@@ -1,13 +1,16 @@
 const { prisma } = require("../../shared/lib/db");
-const { ROLES } = require("../../shared/constants/roles");
+const { ROLES, ROLE_RANK } = require("../../shared/constants/roles");
 
-async function listUsers(role) {
+async function listUsers(role, { includeAdmins = true } = {}) {
   if (role === "INSTRUCTOR") {
     return listInstructorsWithStats();
   }
 
   return prisma.user.findMany({
-    where: role ? { role } : undefined,
+    where: {
+      ...(role ? { role } : {}),
+      ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
+    },
     select: { id: true, name: true, email: true, role: true },
     orderBy: { name: "asc" },
   });
@@ -92,13 +95,42 @@ async function listInstructorsWithStats() {
   });
 }
 
-async function updateUserRole(id, role) {
+async function updateUserRole(id, role, { actorRole } = {}) {
   const validRoles = Object.values(ROLES);
   if (!validRoles.includes(role)) {
     const error = new Error("Invalid role");
     error.status = 400;
     throw error;
   }
+
+  const actorRank = ROLE_RANK[actorRole];
+  if (!actorRank) {
+    const error = new Error("Forbidden: missing actor role");
+    error.status = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true },
+  });
+  if (!target) {
+    const error = new Error("User not found");
+    error.status = 404;
+    throw error;
+  }
+
+  if (actorRole !== ROLES.ADMIN) {
+    // Cannot modify peers or superiors (e.g. dean-staff editing an admin),
+    // and cannot grant a role at or above the actor's own level (no
+    // self-escalation, e.g. dean-staff promoting themselves to program chair).
+    if (ROLE_RANK[target.role] >= actorRank || ROLE_RANK[role] >= actorRank) {
+      const error = new Error("Forbidden: cannot assign this role");
+      error.status = 403;
+      throw error;
+    }
+  }
+
   return prisma.user.update({
     where: { id },
     data: { role },

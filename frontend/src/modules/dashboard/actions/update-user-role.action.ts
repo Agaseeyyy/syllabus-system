@@ -4,13 +4,17 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export async function updateUserRole(
   userId: string,
   role: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await requireUser();
+    const session = await requireUser();
+    if (session.user.role !== ROLES.PC && session.user.role !== ROLES.ADMIN) {
+      return { ok: false, error: "Only program chairs can change user roles." };
+    }
     const headerList = await headers();
     const cookieHeader = headerList.get("cookie") ?? "";
 
@@ -24,8 +28,14 @@ export async function updateUserRole(
     });
 
     if (!res.ok) {
-      const text = await res.text();
-      return { ok: false, error: text || `API Error: ${res.statusText}` };
+      let message = "";
+      try {
+        const data = (await res.json()) as { message?: string; error?: string };
+        message = data.message ?? data.error ?? "";
+      } catch {
+        message = await res.text();
+      }
+      return { ok: false, error: message || `API Error: ${res.statusText}` };
     }
 
     revalidatePath("/program-chair/faculty");
