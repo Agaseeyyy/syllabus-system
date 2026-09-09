@@ -237,13 +237,17 @@ export function WorkspaceHeader({
           {extraActions}
 
           {/* Save Button */}
+          {/* NOTE: do not gate on hasChanges — autosave resets the dirty
+              baseline on blur/every few seconds, so hasChanges is almost
+              always false here and the button would be permanently
+              disabled. Manual save is idempotent, matching the footer. */}
           {saveState && !readOnly && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={saveState.onSave}
-              disabled={saveState.isSaving || !saveState.hasChanges}
+              disabled={saveState.isSaving}
               className="h-8 px-2.5 sm:px-3 text-xs font-semibold cursor-pointer gap-1.5"
             >
               {saveState.isSaving ? (
