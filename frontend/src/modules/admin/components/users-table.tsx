@@ -27,6 +27,8 @@ import { toast } from "sonner";
 import { updateUserRole } from "@/modules/admin/actions/update-user-role.action";
 import type { AdminUser } from "@/modules/admin/data/get-users";
 import { ROLE_LABELS, ROLES, type Role } from "@/shared/constants/roles";
+import { PersonAvatar } from "@/shared/components/branding/person-avatar";
+import { getInitials } from "@/shared/utils/initials";
 import type { ColumnDef } from "@tanstack/react-table";
 
 function RoleSelect({ user }: { user: AdminUser }) {
@@ -71,9 +73,19 @@ const columns: ColumnDef<AdminUser>[] = [
     accessorKey: "name",
     header: "Name",
     cell: ({ row }) => (
-      <span className="font-medium text-sm text-foreground">
-        {row.getValue("name")}
-      </span>
+      <div className="flex items-center gap-2.5">
+        <PersonAvatar
+          initials={getInitials(row.original.name)}
+          title={row.original.name}
+          src={row.original.image}
+          name={row.original.name}
+          className="size-8 shrink-0"
+          fallbackClassName="bg-muted text-xs font-semibold text-muted-foreground"
+        />
+        <span className="font-medium text-sm text-foreground">
+          {row.getValue("name")}
+        </span>
+      </div>
     ),
   },
   {
