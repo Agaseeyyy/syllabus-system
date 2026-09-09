@@ -12,8 +12,12 @@ export async function updateUserRole(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const session = await requireUser();
-    if (session.user.role !== ROLES.PC && session.user.role !== ROLES.ADMIN) {
-      return { ok: false, error: "Only program chairs can change user roles." };
+    if (
+      session.user.role !== ROLES.PC &&
+      session.user.role !== ROLES.STAFF &&
+      session.user.role !== ROLES.ADMIN
+    ) {
+      return { ok: false, error: "Only program chairs and dean staff can change user roles." };
     }
     const headerList = await headers();
     const cookieHeader = headerList.get("cookie") ?? "";

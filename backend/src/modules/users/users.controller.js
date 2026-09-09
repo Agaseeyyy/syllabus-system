@@ -25,6 +25,7 @@ async function updateUserRole(req, res, next) {
       return res.status(403).json({ error: "Forbidden: cannot assign admin role" });
     }
     const user = await usersService.updateUserRole(id, role, {
+      actorId: req.user.id,
       actorRole: req.user.role,
     });
     recordAudit({

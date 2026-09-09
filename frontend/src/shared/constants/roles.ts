@@ -13,11 +13,3 @@ export const ROLE_LABELS: Record<Role, string> = {
   PC: "Program Chair",
   STAFF: "Dean Staff",
 };
-
-// Higher number = more authority. Mirrors backend ROLE_RANK.
-export const ROLE_RANK: Record<Role, number> = {
-  INSTRUCTOR: 1,
-  STAFF: 2,
-  PC: 3,
-  ADMIN: 4,
-};

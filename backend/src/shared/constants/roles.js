@@ -17,12 +17,4 @@ const ROLE_LABELS = Object.freeze({
   [ROLES.STAFF]: "Dean Staff",
 });
 
-// Higher number = more authority. Used for privilege-escalation checks.
-const ROLE_RANK = Object.freeze({
-  [ROLES.INSTRUCTOR]: 1,
-  [ROLES.STAFF]: 2,
-  [ROLES.PC]: 3,
-  [ROLES.ADMIN]: 4,
-});
-
-module.exports = { ROLES, ROLE_LABELS, ROLE_RANK };
+module.exports = { ROLES, ROLE_LABELS };

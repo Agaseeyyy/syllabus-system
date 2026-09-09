@@ -17,6 +17,7 @@ type RawUser = {
   name: string;
   email: string;
   role: string;
+  image?: string | null;
   title?: string | null;
   assignedCourses?: string[];
   totalCourses?: number;
@@ -31,6 +32,7 @@ function mapToFacultyMember(user: RawUser): FacultyMember {
     name: user.name,
     email: user.email,
     role: user.title ?? user.role,
+    image: user.image ?? null,
     assignedCourses: user.assignedCourses ?? [],
     completedCourses: user.approvedCount ?? 0,
     totalCourses: user.totalCourses ?? 0,

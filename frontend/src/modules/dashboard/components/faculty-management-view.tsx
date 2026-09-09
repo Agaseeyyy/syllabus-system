@@ -38,11 +38,8 @@ type SortMode = "none" | "name-asc" | "name-desc";
 
 export function FacultyManagementView({
   faculty,
-  viewerRole,
 }: {
   faculty: FacultyMember[];
-  /** When absent, the role column renders read-only. */
-  viewerRole?: string;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -200,7 +197,6 @@ export function FacultyManagementView({
           <DataTable
             columns={columns}
             data={filteredFaculty}
-            tableMeta={{ viewerRole }}
             pageSize={5}
             pagination={pagination}
             onPaginationChange={setPagination}

@@ -4,6 +4,7 @@ export type FacultyMember = {
   name: string;
   email: string;
   role: string;
+  image?: string | null;
   assignedCourses: string[];
   hiddenCourseCount?: number;
   completedCourses: number;

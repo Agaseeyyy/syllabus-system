@@ -12,7 +12,6 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type SortingState,
-  type TableMeta,
   type VisibilityState,
 } from "@tanstack/react-table";
 
@@ -57,8 +56,6 @@ export interface DataTableProps<TData> {
   onRowClick?: (row: Row<TData>, event: React.MouseEvent) => void;
   /** Right-click context menu content renderer for each row */
   renderRowContextMenu?: (row: Row<TData>) => React.ReactNode;
-  /** Arbitrary metadata passed down to column cells via table.options.meta */
-  tableMeta?: TableMeta<TData>;
 }
 
 export function DataTable<TData>({
@@ -75,7 +72,6 @@ export function DataTable<TData>({
   onRowSelectionChange,
   onRowClick,
   renderRowContextMenu,
-  tableMeta,
 }: DataTableProps<TData>) {
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({});
@@ -100,7 +96,6 @@ export function DataTable<TData>({
   const table = useReactTable({
     data,
     columns,
-    meta: tableMeta,
     state: {
       sorting,
       columnVisibility,

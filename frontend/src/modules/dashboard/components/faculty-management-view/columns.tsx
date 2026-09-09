@@ -1,4 +1,4 @@
-import { type ColumnDef } from "@tanstack/react-table";
+import { type ColumnDef, type Row } from "@tanstack/react-table";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -7,40 +7,7 @@ import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/p
 import { RoleSelect } from "./role-select";
 import { ROLES, ROLE_LABELS } from "@/shared/constants/roles";
 import type { FacultyMember } from "@/shared/types/faculty";
-import type { Row } from "@tanstack/react-table";
 import Link from "next/link";
-
-function FacultyRoleCell({
-  row,
-  viewerRole,
-}: {
-  row: Row<FacultyMember>;
-  viewerRole?: string;
-}) {
-  const role = row.original.role;
-  // Only program chairs (and admins) may change roles, and only for
-  // accounts below their own level. Everyone else sees a read-only badge.
-  if (
-    (viewerRole === ROLES.PC || viewerRole === ROLES.ADMIN) &&
-    role !== ROLES.ADMIN
-  ) {
-    return (
-      <RoleSelect
-        userId={row.original.id}
-        currentRole={role}
-        viewerRole={viewerRole ?? ROLES.PC}
-      />
-    );
-  }
-  return (
-    <Badge
-      variant="outline"
-      className="border-border/70 bg-muted/60 text-muted-foreground"
-    >
-      {ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role}
-    </Badge>
-  );
-}
 
 function FacultyCourses({
   assignedCourses,
@@ -69,6 +36,23 @@ function FacultyCourses({
   );
 }
 
+function FacultyRoleCell({ row }: { row: Row<FacultyMember> }) {
+  const role = row.original.role;
+  // Admin accounts are managed from the admin users table; non-admin
+  // viewers get a read-only badge there.
+  if (role === ROLES.ADMIN) {
+    return (
+      <Badge
+        variant="outline"
+        className="border-border/70 bg-muted/60 text-muted-foreground"
+      >
+        {ROLE_LABELS[role]}
+      </Badge>
+    );
+  }
+  return <RoleSelect userId={row.original.id} currentRole={role} />;
+}
+
 export const columns: ColumnDef<FacultyMember>[] = [
   {
     id: "facultyMember",
@@ -78,21 +62,17 @@ export const columns: ColumnDef<FacultyMember>[] = [
         initials={row.original.initials}
         name={row.original.name}
         secondaryText={row.original.email}
+        image={row.original.image}
         avatarClassName="size-11 border border-border/60 bg-muted/60"
         nameClassName="font-semibold"
       />
     ),
   },
-      {
-        accessorKey: "role",
-        header: "Role",
-        cell: ({ row, table }) => (
-          <FacultyRoleCell
-            row={row}
-            viewerRole={table.options.meta?.viewerRole as string | undefined}
-          />
-        ),
-      },
+  {
+    accessorKey: "role",
+    header: "Role",
+    cell: ({ row }) => <FacultyRoleCell row={row} />,
+  },
   {
     id: "assignedCourses",
     header: "Assigned Courses",

@@ -1,5 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
-const { ROLES, ROLE_RANK } = require("../../shared/constants/roles");
+const { ROLES } = require("../../shared/constants/roles");
 
 async function listUsers(role, { includeAdmins = true } = {}) {
   if (role === "INSTRUCTOR") {
@@ -11,7 +11,7 @@ async function listUsers(role, { includeAdmins = true } = {}) {
       ...(role ? { role } : {}),
       ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
     },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, image: true, role: true },
     orderBy: { name: "asc" },
   });
 }
@@ -24,6 +24,7 @@ async function listInstructorsWithStats() {
       name: true,
       email: true,
       role: true,
+      image: true,
       title: true,
       curriculumCourseAssignments: {
         select: {
@@ -86,6 +87,7 @@ async function listInstructorsWithStats() {
       name: instructor.name,
       email: instructor.email,
       role: instructor.role,
+      image: instructor.image,
       title: instructor.title,
       assignedCourses,
       totalCourses,
@@ -95,7 +97,7 @@ async function listInstructorsWithStats() {
   });
 }
 
-async function updateUserRole(id, role, { actorRole } = {}) {
+async function updateUserRole(id, role, { actorId, actorRole } = {}) {
   const validRoles = Object.values(ROLES);
   if (!validRoles.includes(role)) {
     const error = new Error("Invalid role");
@@ -103,8 +105,7 @@ async function updateUserRole(id, role, { actorRole } = {}) {
     throw error;
   }
 
-  const actorRank = ROLE_RANK[actorRole];
-  if (!actorRank) {
+  if (!actorRole) {
     const error = new Error("Forbidden: missing actor role");
     error.status = 403;
     throw error;
@@ -120,12 +121,18 @@ async function updateUserRole(id, role, { actorRole } = {}) {
     throw error;
   }
 
+  // No one may change their own role through this endpoint.
+  if (target.id === actorId) {
+    const error = new Error("Forbidden: cannot change your own role");
+    error.status = 403;
+    throw error;
+  }
+
+  // Admin accounts are out of bounds for everyone except other admins,
+  // and admins are the only ones who may grant the ADMIN role.
   if (actorRole !== ROLES.ADMIN) {
-    // Cannot modify peers or superiors (e.g. dean-staff editing an admin),
-    // and cannot grant a role at or above the actor's own level (no
-    // self-escalation, e.g. dean-staff promoting themselves to program chair).
-    if (ROLE_RANK[target.role] >= actorRank || ROLE_RANK[role] >= actorRank) {
-      const error = new Error("Forbidden: cannot assign this role");
+    if (target.role === ROLES.ADMIN || role === ROLES.ADMIN) {
+      const error = new Error("Forbidden: admin accounts can only be managed by admins");
       error.status = 403;
       throw error;
     }
