@@ -408,7 +408,9 @@ export function DraftSyllabusLayout({
             title={syllabi.course?.title || "Draft Syllabus"}
             metadata={
               <span className="hidden lg:inline-flex text-xs text-muted-foreground font-medium">
-                {syllabi.academicYear} · {syllabi.semester} Sem · {getOrdinalSuffix(syllabi.yearLevel)} Year
+                {syllabi.academicYear} · {syllabi.semester} ·{" "}
+                {syllabi.yearLevel}
+                {getOrdinalSuffix(syllabi.yearLevel)} Year
               </span>
             }
             isPreviewOpen={isSplitPreviewOpen}
