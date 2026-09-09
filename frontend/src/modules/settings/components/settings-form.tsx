@@ -640,15 +640,19 @@ export function SettingsForm({
                     <CardTitle className="text-base font-semibold">Institutional AI Policy</CardTitle>
                   </div>
                   <CardDescription>
-                    Compliance guidelines for generative curriculum assistance.
+                    How AI assistance works in the syllabus workflow.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
                   <p>
-                    AI assistance in the CSPC Syllabus System serves as an accelerator for faculty, generating initial course descriptions, syllabus section drafts, and instructional suggestions.
+                    AI assistance helps draft syllabus sections and instructional
+                    suggestions from the course information already defined by
+                    faculty and program chairs.
                   </p>
                   <p>
-                    Faculty members and Program Chairs retain authoritative editorial oversight to approve, revise, or override any generated section before final review and print approval.
+                    Everything it produces is a starting point only. Faculty
+                    members and Program Chairs review, edit, and approve every
+                    section before final review and print approval.
                   </p>
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border mt-1">
                     <Info className="size-4 text-primary shrink-0 mt-0.5" />
