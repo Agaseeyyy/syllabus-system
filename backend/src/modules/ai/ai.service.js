@@ -34,6 +34,7 @@ const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./utils/llm-call");
 const { classifyInstruction } = require("./utils/instruction-guard");
+const { classifyPromptRelevance } = require("./utils/prompt-relevance");
 const { generateFullChunked } = require("./utils/generate-chunked");
 const { getCourseContext, getSyllabusContext } = require("./utils/generation-context");
 const {
@@ -258,6 +259,31 @@ async function runSyllabusSuggestion({
     } catch (_) {}
     console.warn(`[ai/instruction-guard] rejected (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
     throw new AppError(classification.message, 400);
+  }
+
+  // LLM pre-classification closes the remaining gap: short (<12 words)
+  // off-course prompts with no lexicon term (measured example: "create the
+  // references for cybersecurity" on Intro to Computing) cannot be separated
+  // from valid vague enhancement prompts by embedding similarity — the score
+  // bands overlap. A one-shot judge call blocks them before any generation
+  // work. Fail-open: relay errors or timeouts never block faculty.
+  if (String(instruction ?? "").trim()) {
+    const relevance = await classifyPromptRelevance({
+      instruction,
+      course: {
+        title: course?.title,
+        code: course?.courseCode,
+        description: effectiveCourseDescription,
+      },
+    });
+    if (relevance.evaluated && relevance.offSubject) {
+      const message = `This instruction is about a different subject than "${course?.title ?? "the selected course"}"${relevance.reason ? ` — ${relevance.reason}` : "."} Please align the instruction with the course subject and generate again.`;
+      try {
+        onEvent?.("guard_rejected", message);
+      } catch (_) {}
+      console.warn(`[ai/prompt-relevance] rejected off-subject instruction: "${String(instruction).slice(0, 120)}"`);
+      throw new AppError(message, 400);
+    }
   }
 
   // Instructors can edit the course description. Unchecked descriptions
