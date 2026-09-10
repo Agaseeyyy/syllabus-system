@@ -343,7 +343,7 @@ function buildLearningPlanGuardBlock(structure, lockedFields) {
     ? ` Institutional toolkit hints: ${toolkitHints.slice(0, 2).join(" | ").slice(0, 400)}.`
     : "";
   const perLoop = loops.map((loop) => `- "${loop.name}":`).join("\n");
-  return `\nLEARNING PLAN TOOL-NOUN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list ≥2 distinct teaching methods/tools per row from the institutional toolkit. Use varied methods: Lecture, LeOnS, Turnitin, Buzz Session, Real-Time Consultation, Case Analysis, Hands-on, Group Discussion, Cooperative Learning, Interactive, Brainstorming, Peer Review, Laboratory, Simulation, Workshop, etc. — avoid repeating the same 2 methods across rows.${toolkitContext}\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- TLA cells must be 3-5 newline-separated short labels (2-5 words each) naming concrete tools/methods; vary combinations across rows.`;
+  return `\nLEARNING PLAN TOOL-NOUN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list at least one teaching method/tool per row from the institutional toolkit. Simple rows may carry one method. Vary the methods across rows. Institutional toolkit: Lecture, LeOnS, Turnitin, Buzz Session, Real-Time Consultation, Case Analysis, Hands-on, Group Discussion, Cooperative Learning, Interactive, Brainstorming, Peer Review, Laboratory, Simulation, Workshop.${toolkitContext}\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- TLA cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label such as "Interactive discussion". Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
 }
 
 function buildRubricProseBlock(structure) {
@@ -355,7 +355,7 @@ function buildRubricProseBlock(structure) {
         (l) => isAiEnabledLoop(l) && /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
       ));
   if (!hasRubricSignal) return "";
-  return `\nRUBRIC PROSE FENCE (STRICT):\n- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands (e.g., 18-20 / 14-17 / 10-13 / 0-9).\n- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). COUNT YOUR WORDS — each descriptor MUST be at least 15 words (15-30 words, target 18-22 for richness). Example GOOD (18 words): "18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis." BAD (12 words — FAILS 15w floor): "14-17: Submits documentation mostly complete with minor formatting errors and adequate explanations." BAD: "18-20" alone.\n- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.`;
+  return `\nRUBRIC PROSE FENCE (STRICT):\n- Follow the rubric style shown in TEMPLATE EXAMPLE ROWS for the course assessment measures section: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template examples, use 4-5 criterion rows and descending point bands.\n- EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level, in addition to the numbers. Match the descriptor length of TEMPLATE EXAMPLE ROWS. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n- Criteria must be observable and measurable.`;
 }
 
 function isOutlineLoop(loop) {
@@ -401,7 +401,11 @@ function getSystemPrompt({
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
   const selectedPOCount = Array.isArray(selectedPO) ? selectedPO.length : 0;
-  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
+  // Mid-term CARE week. ceil matches both institutional templates.
+// The template PDFs place CARE at Week 9 on an 18-week term.
+// They place it at Week 10 on a 19-week term. floor() gave Week 9 on a
+// 19-week term. That is off by one.
+const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
 
   return `You are an expert OBE curriculum designer for ${programNames}, Year ${mock_curriculum.yearLevel}.
 
@@ -424,7 +428,7 @@ CRITICAL OUTPUT RULES:
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
 - Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
-- CO format: "CO1: [Bloom's verb + outcome]" — do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
+- CO format: "CO<number>" followed by the outcome text. Use the prefix punctuation shown in TEMPLATE EXAMPLE ROWS (the template may write "CO1." or "CO1:"). Do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
 - Use measured Bloom's verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
 - COs must describe competencies and concepts — NOT specific tools, software, equipment, or frameworks.
   WRONG: "Apply [named tool/software]" → RIGHT: "Apply appropriate methods to accomplish tasks"
@@ -441,7 +445,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: The first weekly block (Week 1) MUST be reserved for Course Orientation. Include orientation content (grading policies, classroom rules, VMG) alongside the first introductory topic for the course.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
-- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to institutional care week description. These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements.
+- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
 
 LEARNING OBJECTIVES (multi-line text fields):
@@ -459,11 +463,10 @@ TOPICS / COURSE CONTENT (multi-line text fields):
 
 ASSESSMENTS & REQUIREMENTS:
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. This applies to grading period names AND to grading criteria/component labels — criteria are assessment components (Quizzes, Lab Exercises, Major Exams, Project), never period names ("Prelim Grade" is invalid).
-- The TLM assessment column MUST include both "Midterm Project" and "Midterm Examination" as items in the row covering the midterm period.
-- The TLM assessment column MUST include both "Final Project" and "Final Examination" as items in the last instructional row before finals.
-- Course Requirements time frames MUST align with the TLM weeks where these projects appear.
-- TLM Assessment column entries must be 2-4 newline-separated short labels per row (2-4 words each, no sentences). Reuse the same short set across most rows rather than varying per row. Add exam or project labels only when the row is an exam/project milestone. Do NOT add descriptions, explanations, or sentences.
-- TLM TLA (Onsite/Offsite) column entries must be 3-5 newline-separated short labels per row for Onsite (2-5 words each, no sentences — e.g., "Lecture", "Group Discussion", "Hands-on Activity", "Q&A Session"). Vary the combination across rows. Offsite can be 0-2 labels (can be left empty for some rows). Do NOT write descriptive sentences.
+- The TLM assessment column uses the task style shown in TEMPLATE EXAMPLE ROWS. When the template's rows name defense-style milestones (e.g. "Oral Examination (Pre-Oral Defense)"), reuse that style at the matching rows. When TEMPLATE EXAMPLE ROWS is absent, include both "Midterm Project" and "Midterm Examination" at the midterm row, and both "Final Project" and "Final Examination" at the last instructional row before finals.
+- Course Requirements time frames use the same style as TEMPLATE EXAMPLE ROWS (week ranges like "Weeks 5-8", or month ranges like "August to October" when the template shows months). Without examples, use week ranges that align with the TLM rows.
+- TLM Assessment column entries must be 1-4 newline-separated short labels per row (2-4 words each, no sentences). Many template rows carry exactly one label; follow TEMPLATE EXAMPLE ROWS. Add exam or project labels only when the row is an exam/project milestone. Do NOT add descriptions, explanations, or sentences.
+- TLM TLA column entries must be 1-6 newline-separated short labels per row (2-5 words each, no sentences). Simple weeks may carry a single label such as "Interactive discussion"; busier rows carry more. Follow TEMPLATE EXAMPLE ROWS. Vary the combination across rows. Do NOT write descriptive sentences.
 - Course Requirements describe the PROJECT output per grading period. Exam is described separately (if applicable).
 - Course Requirement format for the project: "[Project Name] – [Sentence 1]. [Sentence 2]."
 - If the course has a SEPARATE written examination (not folded into the project), add a new line below the project:
@@ -486,12 +489,12 @@ ${
 - COPY each cited entry VERBATIM from the tool results: author names, year, title, and publisher must appear EXACTLY as given — use the EXACT 'Year:' value printed for each book (never substitute ${currentYear}), never alter editions or publishers, and never invent ISBNs/DOIs/URLs that were not returned.
 - Aim to fill the loop's row range shown in OUTPUT JSON SHAPE and format every entry consistently.
 - Each tool result line carries labeled fields (Title | authors | Year | Publisher | URL | DOI). When a URL or DOI is present, append it to that citation. Cite each distinct title exactly once — no repeated works within or across sections.
-- Format each as an ACM-style citation: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
+- Format each entry the way TEMPLATE EXAMPLE ROWS and the template's reference section show it. Full author names, year, title, then publisher. Without template examples, use: 'Author, A., and Author, B. 2025. Book Title. Publisher.'
 - If publisher is not shown, omit it. Never write the literal word "Publisher".
 - IMPORTANT: Once you have gathered enough references, stop calling the \`lookupBook\` tool and produce the final JSON output immediately. Do NOT make unnecessary additional tool calls.`
     : `REFERENCES / RESOURCES LOOPS:
 - CRITICAL HONESTY RULE: if no \`lookupBook\` tool is available in this session, LEAVE every references/resources array EMPTY — never write entries from memory, even well-known textbooks. An empty references section is correct and accepted; a fabricated one is not.
-- When tool results ARE present, use ACM-style citation strings: 'Author, A., and Author, B. 2025. Book Title. Publisher.' Prefer ${currentYear - 5}\u2013${currentYear} sources; copy entries from the results, never from recall.
+- When tool results ARE present, format each entry with full author names, year, title, publisher. Prefer ${currentYear - 5}\u2013${currentYear} sources; copy entries from the results, never from recall.
 - Never invent ISBNs, DOIs, URLs, publishers, or books. If you are not confident a source is real, omit it — a shorter list is correct; an invented entry is not.`
 }
 
@@ -559,7 +562,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     );
   const outcomeStatementBlock = hasOutcomeSignal
     ? ("\nOUTCOME STATEMENTS (STRICT OBE STANDARDS):\n" +
-        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement (e.g. \"CO1: Apply ...\"), measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize).\n" +
+        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement, measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize). Use the outcome-code punctuation shown in TEMPLATE EXAMPLE ROWS.\n" +
         "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
     : "";
 
@@ -575,13 +578,11 @@ function getAcademicQualityBlock(structure, extra = {}) {
           isAiEnabledLoop(l) &&
           /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
       ));
-  const genericExample = " Example GOOD cell (20 words): \"18-20: All programs pass 100% of lab test cases and the final machine problem is submitted with complete documentation and correct outputs.\"";
-  const rubricExampleTail = genericExample;
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
-        "- Each rubric table MUST contain 4-5 criterion rows and DESCENDING NUMERIC point bands per performance level: Excellent (highest band, max..min points), then Good, Satisfactory, Needs Improvement \u2014 highest band first, explicit numeric ranges in every cell (e.g. 18-20 / 14-17 / 10-13 / 0-9).\n" +
-        "- In addition to numbers, EVERY band cell MUST contain a 15-30 word observable behavior sentence describing what the learner does at that level (not just numbers). COUNT YOUR WORDS — each descriptor MUST be at least 15 words (15-30 words, target 18-22 for richness). Example GOOD cell (18 words): \"18-20: All algorithms run without errors and produce correct outputs for 100% of test cases demonstrating mastery of complexity analysis.\"" + rubricExampleTail + " BAD (12 words — FAILS 15w floor): \"14-17: Submits documentation mostly complete with minor formatting errors and adequate explanations.\" BAD: \"18-20\" alone.\n" +
+        "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
+        "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
         "- Do NOT use deliverable or milestone terms absent from Course Title/Description or template locked content — use only terminology grounded in those sources. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content.\n")
@@ -772,7 +773,10 @@ function getSyllabusPrompt({
   mandatoryBookQueries,
 }) {
   const programNames = getProgramNames(mock_curriculum);
-  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
+  // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
+// (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
+// CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
+const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   // Flag from the instruction classifier.
@@ -835,7 +839,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -858,7 +862,10 @@ function getRevisionPrompt({
   lockedFields,
 }) {
   const programNames = getProgramNames(mock_curriculum);
-  const midtermWeek = Math.floor(mock_curriculum.weeks / 2);
+  // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
+// (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
+// CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
+const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   // Flag from the instruction classifier.
@@ -918,7 +925,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.
 
 REVISION RULES:
 - Use the OLD APPROVED SYLLABUS as base; preserve its structure and intent.

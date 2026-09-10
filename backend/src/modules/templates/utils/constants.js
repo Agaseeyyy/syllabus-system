@@ -2,7 +2,8 @@ const TEMPLATE_DEFAULT_MIN_ROWS = 1;
 const TEMPLATE_DEFAULT_MAX_ROWS = 40;
 
 const TERM_WEEKS = Number(process.env.TERM_WEEKS) || 18;
-const MIDTERM_WEEK = Math.floor(TERM_WEEKS / 2);
+// Mid-term CARE week: ceil matches both institutional templates (18w -> 9, 19w -> 10).
+const MIDTERM_WEEK = Math.ceil(TERM_WEEKS / 2);
 
 const CARE_WEEK_ROW_TYPE = "care_week";
 const NORMAL_WEEK_ROW_TYPE = "normal";

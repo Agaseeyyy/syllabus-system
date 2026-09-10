@@ -697,6 +697,16 @@ async function runSyllabusSuggestion({
     } catch (verifyErr) {
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
+    // Humanize author spans for parity with the chunked path
+    // (generate-chunked runs the same step after repair). Runs outside the
+    // verify try so an outage never ships raw MARC author soup. Only author
+    // spans change; titles, years, and URLs stay as verified.
+    const { humanizeReferenceEntries } = require("./references/reference-humanizer");
+    for (const key of referenceKeys) {
+      if (typeof result[key] === "string") {
+        result[key] = humanizeReferenceEntries(result[key]);
+      }
+    }
   }
   // Catalog honesty backstop: reference entries written with zero parseable
   // catalog entries across every lookupBook result (tool absent, outage,

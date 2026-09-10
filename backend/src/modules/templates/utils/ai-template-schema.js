@@ -80,13 +80,19 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: fixed, maxItems: fixed };
   }
 
-  // Course outcomes typically range between 2 to 8 outcomes per syllabus
+  // Course outcomes typically range between 2 and 8 outcomes per syllabus.
+  // The template rowSpan is authoritative when present. CSPC-F-COL-13 defines
+  // CO1 to CO12. The old 8-item clamp rejected that honest output.
   const isCoLoop =
     (typeof loopName === "string" &&
       (loopName.includes("course_outcome") ||
         loopName.includes("course_alignment"))) ||
     loop?.binding === "course_outcomes";
   if (isCoLoop) {
+    const rowSpan = Number(loop?.source?.rowSpan);
+    if (Number.isInteger(rowSpan) && rowSpan >= 2) {
+      return { minItems: Math.min(2, rowSpan), maxItems: rowSpan };
+    }
     return { minItems: 2, maxItems: 8 };
   }
 
@@ -244,6 +250,9 @@ function editableLoops(structure, locked) {
           ? [...editableFields, { name: ROW_TYPE_FIELD, label: ROW_TYPE_FIELD }]
           : editableFields,
         supportsCareWeek: supportsCareWeekRows(loop),
+        // Row-count derivation (getLoopArrayBounds) reads source.rowSpan —
+        // the template's own row count must survive this mapping.
+        source: loop.source,
       },
     ];
   });
