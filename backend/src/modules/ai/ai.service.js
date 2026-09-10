@@ -222,18 +222,19 @@ async function runSyllabusSuggestion({
     throw new AppError("Section target is required for section generation.", 400);
   }
 
-  // Classify instructions without blocking generation. The user-facing
-  // optimization field contains raw input. The system previously rejected
-  // off-course instructions directly at this step.
-  // Measured false positives showed that blocking valid instructions was too strict.
-  // A false rejection blocks the user completely.
-  // Generation defenses such as the subject gate, similarity floors, and catalog repair
-  // already filter off-course content from output.
-  // The classifier now records a flag in the job history, instructs the model
-  // to ignore subject switches, and generates content for the course subject.
-  let guardFlag = null;
+  // Hard gate: reject instructions that target a different subject before any
+  // generation work. The job fails fast with the classifier's message (no
+  // tokens spent) and the UI shows a guard_rejected alert so the user can
+  // realign the prompt with the course. This used to be advisory — flag,
+  // proceed, silently ignore the user's instruction — which gave no reliable
+  // signal that the prompt was discarded. A hard block trades UI friction on
+  // classifier false positives for clarity; measured false-positive cases
+  // live in scripts/tmp-qa-spike-false-positives.js. Classification
+  // infrastructure errors (e.g. embedding outage) degrade to advisory:
+  // generation proceeds and the runtime defenses still hold the line.
+  let classification = null;
   try {
-    const classification = await classifyInstruction(instruction, {
+    classification = await classifyInstruction(instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
@@ -248,35 +249,39 @@ async function runSyllabusSuggestion({
         effectiveCourseDescription,
       ),
     });
-    if (classification.offCourse) {
-      guardFlag = classification;
-      try {
-        onEvent?.("guard_flagged", classification.message);
-      } catch (_) {}
-      console.warn(`[ai/instruction-guard] flagged (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
-    }
-    // Instructors can edit the course description.
-    // Unchecked descriptions allowed injected prompt text to bypass all tiers (QA finding).
-    // The system treats off-course descriptions with the same advisory workflow.
-    // It flags the issue in the job history, and the CONFLICT NOTICE prompt covers both inputs.
-    if (!guardFlag) {
-      const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
-        title: course?.title,
-        code: course?.courseCode,
-        description: effectiveCourseDescription,
-        topicLines: [],
-      });
-      if (descriptionClassification.offCourse) {
-        guardFlag = descriptionClassification;
-        try {
-          onEvent?.("guard_flagged", `The course description contains instructions that conflict with the course subject. ${descriptionClassification.message}`);
-        } catch (_) {}
-        console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
-      }
-    }
   } catch (guardError) {
-    // Classification errors must not stop generation.
     console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
+  }
+  if (classification?.offCourse) {
+    try {
+      onEvent?.("guard_rejected", classification.message);
+    } catch (_) {}
+    console.warn(`[ai/instruction-guard] rejected (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
+    throw new AppError(classification.message, 400);
+  }
+
+  // Instructors can edit the course description. Unchecked descriptions
+  // allowed injected prompt text to bypass all tiers (QA finding).
+  // Descriptions are stored course data rather than a per-run prompt, so a
+  // conflict stays advisory: flag it in the job history and let the
+  // CONFLICT NOTICE prompt neutralize it while the user corrects it.
+  let guardFlag = null;
+  try {
+    const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
+      title: course?.title,
+      code: course?.courseCode,
+      description: effectiveCourseDescription,
+      topicLines: [],
+    });
+    if (descriptionClassification.offCourse) {
+      guardFlag = descriptionClassification;
+      try {
+        onEvent?.("guard_flagged", `The course description contains instructions that conflict with the course subject. ${descriptionClassification.message}`);
+      } catch (_) {}
+      console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
+    }
+  } catch (descriptionGuardError) {
+    console.warn("[ai/instruction-guard] description classification failed:", descriptionGuardError?.message);
   }
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {

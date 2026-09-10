@@ -4,13 +4,15 @@
 // The classifier identifies instructions that specify a different subject
 // from the course and flags them.
 // Callers choose how to handle flags.
-// Production runs record a warning event and continue generation.
+// Production rejects off-course instructions before generation starts
+// (guard_rejected event + 400) so the user can realign the prompt; nothing
+// is generated for a mismatched subject.
 // Generation defenses (subject gate, search floor, repair relevance floor,
-// and empty-catalog backstops) protect output content.
-// A classifier false positive must not block valid user instructions
-// (QA-measured false positives: a grading instruction at 0.09 similarity,
-// and a calculus course asking for "Stewart's Calculus").
-// The classifier flags also notify the prompt to ignore subject changes.
+// and empty-catalog backstops) remain as defense in depth.
+// A classifier false positive now blocks a valid user instruction; that is
+// the accepted trade-off of the hard gate. QA-measured false positives
+// (a grading instruction at 0.09 similarity, "Stewart's Calculus" on a real
+// calculus course) are tracked in scripts/tmp-qa-spike-false-positives.js.
 //
 // Three conservative tiers:
 //
@@ -147,7 +149,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 1,
-        message: `This instruction appears to target a ${lexicon.subject} course, but the syllabus is for "${courseContext?.title ?? "the selected course"}" (matched terms: ${JSON.stringify(hits.slice(0, 3))}). Generating content for the course subject instead.`,
+        message: `This instruction appears to target a ${lexicon.subject} course, but the syllabus is for "${courseContext?.title ?? "the selected course"}" (matched terms: ${JSON.stringify(hits.slice(0, 3))}). Please align the instruction with the course subject and generate again.`,
       };
     }
   }
@@ -167,7 +169,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 2,
-        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Generating content for the course subject instead.`,
+        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Please align the instruction with the course subject and generate again.`,
       };
     }
     // Tier 2b — max similarity to the course's own topic lines.
@@ -179,7 +181,7 @@ async function classifyInstruction(instruction, courseContext) {
         return {
           offCourse: true,
           tier: "2b",
-          message: `This instruction does not match any topic in "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Generating content for the course subject instead.`,
+          message: `This instruction does not match any topic in "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Please align the instruction with the course subject and generate again.`,
         };
       }
     }
