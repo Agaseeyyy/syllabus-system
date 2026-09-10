@@ -32,31 +32,37 @@ const RELEVANCE_RETRY_DELAY_MS = 1500;
 const RELEVANCE_SYSTEM_PROMPT = [
   "You are a relevance gate for a syllabus generation system.",
   "You get the course title, the course code, the course description, and one instruction from the user.",
-  "Decide if the instruction stays within the subject scope of this specific course.",
+  "Classify the instruction into one verdict.",
+  "",
+  "Verdicts:",
+  '- "relevant": the instruction stays within the subject scope of this specific course.',
+  '- "off_subject": the instruction targets a different subject than this course.',
+  '- "not_valid": the instruction is not readable text. Examples: random letters like "adsjabdsdhadh", one word repeated, or text with no real words.',
   "",
   "Rules:",
   "- An instruction about teaching approach, format, pacing, assessment style, grading, clarity, or length is always relevant.",
   "- An instruction that names topics from the course description is relevant.",
-  "- Flag an instruction whose subject belongs to a different course.",
-  "- A subfield of the same broad discipline can still belong to a different course. Flag it.",
+  "- Off_subject includes a subfield of the same broad discipline when that subfield belongs to a different course.",
   "- Example: the instruction 'create the references for cybersecurity' for an 'Introduction to Computing' course.",
-  "  Cybersecurity is a separate course in the curriculum. It is not part of this course. Flag it.",
+  "  Cybersecurity is a separate course in the curriculum. It is not part of this course. Verdict: off_subject.",
   "- Judge against the scope of the course description. Do not judge from the discipline name only.",
   "- Do not judge if the instruction is a good idea. Judge only the subject scope.",
   "",
-  'Respond with only a JSON object: {"offSubject": true or false, "reason": "<one short sentence>"}',
+  'Respond with only a JSON object: {"verdict": "relevant" or "off_subject" or "not_valid", "reason": "<one short sentence>"}',
 ].join("\n");
 
 /**
- * Judge whether a user instruction targets a different subject than the course.
- * Never throws: any failure degrades to evaluated:false (fail-open).
+ * Judge a user instruction against the course for this run.
+ * Verdicts: "relevant", "off_subject", "not_valid" (gibberish or unreadable
+ * text). evaluated:false means the judge did not run; generation proceeds
+ * (fail-open). Never throws.
  * @param {{instruction: string, course: {title?: string|null, code?: string|null, description?: string|null}}} params
- * @returns {Promise<{evaluated: boolean, offSubject: boolean, reason: string}>}
+ * @returns {Promise<{evaluated: boolean, verdict: string, offSubject: boolean, reason: string}>}
  */
 async function classifyPromptRelevance({ instruction, course }) {
   const text = String(instruction ?? "").trim();
   if (text.length < 3) {
-    return { evaluated: false, offSubject: false, reason: "empty instruction" };
+    return { evaluated: false, verdict: "relevant", offSubject: false, reason: "empty instruction" };
   }
   const title = course?.title ?? "the course";
   const code = course?.code ? ` (${course.code})` : "";
@@ -67,7 +73,7 @@ async function classifyPromptRelevance({ instruction, course }) {
     "",
     `User instruction: ${text.slice(0, 500)}`,
     "",
-    "Is this instruction about a different subject than the course? Respond with JSON only.",
+    "Does this instruction belong to this course? Answer with the verdict. Respond with JSON only.",
   ].join("\n");
   let lastError = null;
   for (let attempt = 0; attempt < RELEVANCE_ATTEMPTS; attempt += 1) {
@@ -89,9 +95,19 @@ async function classifyPromptRelevance({ instruction, course }) {
         return { evaluated: false, offSubject: false, reason: "unparseable judge output" };
       }
       const parsed = JSON.parse(raw.substring(firstBrace, lastBrace + 1));
+      // Accept the verdict field; fall back to the earlier offSubject boolean
+      // shape for a cached or relay-cached response.
+      let verdict = String(parsed?.verdict ?? "").toLowerCase();
+      if (!verdict && parsed?.offSubject !== undefined) {
+        verdict = parsed.offSubject === true ? "off_subject" : "relevant";
+      }
+      if (!["relevant", "off_subject", "not_valid"].includes(verdict)) {
+        return { evaluated: false, verdict: "relevant", offSubject: false, reason: "unknown judge verdict" };
+      }
       return {
         evaluated: true,
-        offSubject: parsed?.offSubject === true,
+        verdict,
+        offSubject: verdict === "off_subject",
         reason: String(parsed?.reason ?? "").slice(0, 200),
       };
     } catch (err) {
@@ -105,6 +121,7 @@ async function classifyPromptRelevance({ instruction, course }) {
   }
   return {
     evaluated: false,
+    verdict: "relevant",
     offSubject: false,
     reason: `judge error: ${lastError?.message?.slice(0, 100) ?? "unknown"}`,
   };

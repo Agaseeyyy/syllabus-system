@@ -276,14 +276,16 @@ async function runSyllabusSuggestion({
         description: effectiveCourseDescription,
       },
     });
-    if (relevance.evaluated && relevance.offSubject) {
-      // The user-facing string is a fixed template. The judge's reason stays
-      // out of the UI: it is model-generated text and not controlled language.
-      const message = `This instruction is about a different subject than "${course?.title ?? "the selected course"}". Align the instruction with the course subject. Then generate again.`;
+    if (relevance.evaluated && relevance.verdict !== "relevant") {
+      // Fixed template per verdict. The judge's reason stays in the server
+      // log only.
+      const message = relevance.verdict === "not_valid"
+        ? "This instruction is not readable text. Enter a clear instruction about the course subject. Then generate again."
+        : `This instruction is about a different subject than "${course?.title ?? "the selected course"}". Align the instruction with the course subject. Then generate again.`;
       try {
         onEvent?.("guard_rejected", message);
       } catch (_) {}
-      console.warn(`[ai/prompt-relevance] rejected off-subject instruction: "${String(instruction).slice(0, 120)}" (judge reason: ${relevance.reason})`);
+      console.warn(`[ai/prompt-relevance] rejected (verdict ${relevance.verdict}) instruction: "${String(instruction).slice(0, 120)}" (judge reason: ${relevance.reason})`);
       throw new AppError(message, 400);
     }
   }
