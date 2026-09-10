@@ -326,6 +326,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
                 code: basePromptArgs.courseCode ?? null,
                 description: basePromptArgs.courseDescription ?? null,
               },
+              entryByName,
             );
             if (repaired) {
               if (repaired.cleared) {

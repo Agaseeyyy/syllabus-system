@@ -23,6 +23,7 @@ const {
   extractCatalogLinkId,
   parseCatalogEntries,
 } = require("./citation-matching");
+const { isBookCitationLine } = require("./reference-verification");
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
@@ -216,7 +217,7 @@ function findGroundedCatalogEntry(line, catalogEntries) {
  *   Set to null to disable (for example, legacy callers).
  * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
-async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null) {
+async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null, entryByName = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
   if (catalogEntries.length === 0 && topicEntries.length === 0) {
@@ -292,6 +293,14 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
 
   for (const key of chunk.keys) {
     if (typeof result[key] !== "string") continue;
+    // Variables carrying template example content hold institutional entries
+    // (websites, organizations, databases, tools) copied verbatim from the
+    // template. Those lines are not book citations; keep them untouched and
+    // repair only the book-shaped lines.
+    const variableEntry = entryByName?.get(key) ?? null;
+    const keepNonBookLines = Boolean(
+      variableEntry && typeof variableEntry.exampleContent === "string" && variableEntry.exampleContent.trim().length >= 40,
+    );
     const lines = result[key].split("\n").map((line) => line.trim()).filter((line) => line.length > 20);
     const groundedLines = [];
     const matchedEntries = new Set();
@@ -299,6 +308,10 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     let normalizedMetadata = 0;
     let droppedDuplicates = 0;
     for (const line of lines) {
+      if (keepNonBookLines && !isBookCitationLine(line)) {
+        groundedLines.push(line);
+        continue;
+      }
       const groundedEntry = findGroundedCatalogEntry(line, catalogEntries);
       // Grounded but off-topic (real book, wrong field) counts as unverifiable
       // for this course — dropping it beats shipping a poisoned reference list.

@@ -49,6 +49,31 @@ function catalogLookupMaps(toolTexts) {
   return { titlesByNormalized, isKohaByLinkId };
 }
 
+// A citation line that names a book (author-year-title shape). Institutional
+// entries copied from template example content — websites, organizations,
+// databases, tools ("Commission on Higher Education. (n.d.). …", "Zotero.
+// https://…") — are not books and are exempt from the fabricated-citation
+// and source-balance checks.
+const YEAR_RE = /\b(1[89]\d{2}|20\d{2})\b/;
+// Institutional sites that appear in template reference sections: government
+// and academic portals, indexes, and writing tools. Their links do not
+// indicate a book entry.
+const NON_BOOK_LINK_RE = /(?:\.gov\b|\.gov\.|\.edu\/|doaj\.org|eric\.ed\.gov|semanticscholar\.org|tandfonline\.com|onlinelibrary\.wiley\.com|zotero\.org|endnote\.com|grammarly\.com|turnitin\.com|publicationethics\.org|ched\.gov\.ph|privacy\.gov\.ph)/i;
+// Words that mark a database/tool entry rather than a book.
+const NON_BOOK_WORDS_RE = /\b(database|portal|writing tool|reference manager|plagiarism|similarity index|standards and guidelines|guidelines)\b/i;
+
+function isBookCitationLine(line) {
+  if (!YEAR_RE.test(line)) return false;
+  if (NON_BOOK_LINK_RE.test(line)) return false;
+  if (NON_BOOK_WORDS_RE.test(line)) return false;
+  // A catalog link or DOI implies a book entry.
+  if (/biblionumber=\d+|doi\.org/i.test(line)) return true;
+  // No link: a book citation carries a multi-word title after the year.
+  // Tool entries are typically "Name. https://…" or single words.
+  const afterYear = line.split(YEAR_RE).slice(1).join(" ");
+  return afterYear.replace(/[^\w\s]/g, " ").trim().split(/\s+/).filter(Boolean).length >= 3;
+}
+
 // Classify citation lines by catalog matches and source balance.
 // Priority order: exact link ID, then title substring match.
 function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLinkId }) {
@@ -56,6 +81,7 @@ function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLink
   let supplementaryCitations = 0;
   const fabricatedLines = [];
   for (const line of citationLines) {
+    if (!isBookCitationLine(line)) continue;
     const linkId = extractCatalogLinkId(line);
     const linkMatch = linkId !== null ? isKohaByLinkId.get(linkId) : undefined;
     if (linkMatch !== undefined) {
@@ -209,5 +235,6 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
 module.exports = {
   citationLinesFrom,
   isAcademicTopic,
+  isBookCitationLine,
   verifyReferencesCoverage,
 };

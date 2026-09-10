@@ -615,6 +615,9 @@ async function runSyllabusSuggestion({
   const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
+  const entryByName = new Map(
+    [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => [entry?.name, entry]),
+  );
   if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
     const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? contextSections ?? null, course, effectiveCourseDescription);
     const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
@@ -664,6 +667,7 @@ async function runSyllabusSuggestion({
             uncoveredTopics,
             outlineTopics,
             repairSubject,
+            entryByName,
           );
           if (repaired) {
             if (repaired.cleared) {
@@ -690,6 +694,7 @@ async function runSyllabusSuggestion({
         [],
         outlineTopics,
         repairSubject,
+        entryByName,
       );
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
