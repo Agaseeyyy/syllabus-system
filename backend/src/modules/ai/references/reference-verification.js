@@ -54,7 +54,7 @@ function catalogLookupMaps(toolTexts) {
 // databases, tools ("Commission on Higher Education. (n.d.). …", "Zotero.
 // https://…") — are not books and are exempt from the fabricated-citation
 // and source-balance checks.
-const YEAR_RE = /\b(1[89]\d{2}|20\d{2})\b/;
+const YEAR_RE = /\b(1[89]\d{2}|20\d{2})\b|\(unknown year\)/;
 // Institutional sites that appear in template reference sections: government
 // and academic portals, indexes, and writing tools. Their links do not
 // indicate a book entry.

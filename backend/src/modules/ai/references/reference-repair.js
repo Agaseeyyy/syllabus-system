@@ -301,16 +301,106 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     const keepNonBookLines = Boolean(
       variableEntry && typeof variableEntry.exampleContent === "string" && variableEntry.exampleContent.trim().length >= 40,
     );
-    const lines = result[key].split("\n").map((line) => line.trim()).filter((line) => line.length > 20);
+    // HTML-structured sections (categorized tools/books lists) are flattened
+    // to one <li> per line before the book/institutional discrimination, and
+    // re-grouped on assembly. Splitting on newlines alone sees a one-line
+    // HTML document and the per-<li> logic never runs.
+    let htmlPreserved = false;
+    let sectionHtml = null;
+    if (keepNonBookLines && /<ul|<ol|<li|<h[1-6]/i.test(result[key])) {
+      htmlPreserved = true;
+      sectionHtml = result[key];
+    }
+    // htmlLines carry a group tag: 'H:<heading text>' for headings,
+    // 'L:<text>' for bullets. Built by a tiny sequential scan of the HTML.
+    let htmlLines = null;
+    if (htmlPreserved) {
+      htmlLines = [];
+      const tokenRe = /<h([1-6])[^>]*>([\s\S]*?)<\/h\1>|<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let m;
+      while ((m = tokenRe.exec(sectionHtml)) !== null) {
+        if (m[2] !== undefined) {
+          const text = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          if (text) htmlLines.push(`H:${text}`);
+        } else {
+          const text = m[3].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          if (text) htmlLines.push(`L:${text}`);
+        }
+      }
+    }
+    const lines = (htmlLines ?? result[key].split("\n"))
+      .map((line) => (htmlLines ? line : line.trim()))
+      .filter((line) => line.length > (htmlLines ? 1 : 20));
     const groundedLines = [];
     const matchedEntries = new Set();
     let droppedOffTopic = 0;
     let normalizedMetadata = 0;
     let droppedDuplicates = 0;
-    for (const line of lines) {
+    let movedBookLines = 0;
+    let keptToolLines = 0;
+    for (const rawLine of lines) {
+      const isHeading = htmlPreserved && rawLine.startsWith("H:");
+      const line = htmlPreserved ? rawLine.replace(/^[HL]:/, "") : rawLine;
+      if (isHeading) continue; // group labels re-derive on assembly
       if (keepNonBookLines && !isBookCitationLine(line)) {
         groundedLines.push(line);
+        keptToolLines += 1;
         continue;
+      }
+      // Fused bullet: tool text followed by a book citation in one line.
+      // The citation starts at the sentence holding the first year token
+      // (the author-year pair). The leading text stays as the tool bullet.
+      if (keepNonBookLines) {
+        // Fused bullet: tool text followed by a book citation. The citation
+        // starts a few words before the first year (the author-year pair).
+        // The leading words stay as the tool bullet. The split is
+        // approximate; the citation half is replaced by the catalog line
+        // when grounded.
+        const yearMatch = line.match(/\b(?:19|20)\d{2}\b|\(unknown year\)/);
+        if (yearMatch && yearMatch.index > 20 && line.includes("biblionumber=")) {
+          const words = line.slice(0, yearMatch.index).trim().split(/\s+/);
+          if (words.length >= 5) {
+            const authorStart = Math.max(0, words.length - 3);
+            let toolText = words.slice(0, authorStart).join(" ").replace(/[.,]+$/, "") + ".";
+            let citationText = words.slice(authorStart).join(" ") + " " + line.slice(yearMatch.index).trim();
+            // Trim leading tool words from the citation: the true citation
+            // starts at the author-year span. Walk the citation head back to
+            // the last sentence start before the year that still has <= 12
+            // words (an author list), so 'modules et al.' style glue drops.
+            const headWords = citationText.split(/\s+/);
+            const yearInCitation = citationText.search(/\b(?:19|20)\d{2}\b|\(unknown year\)/);
+            if (yearInCitation > 0) {
+              const beforeYearC = citationText.slice(0, yearInCitation).trim();
+              const headParts = beforeYearC.split(/(?<=[.]\s)/);
+              const lastSentence = headParts.filter(Boolean).pop() ?? "";
+              const lastWords = lastSentence.split(/\s+/);
+              if (lastWords.length <= 12) {
+                // Tool bullet keeps its role phrase: cut at the last role
+                // preposition so 'LeOnS as the campus LMS for' stays whole
+                // instead of truncating mid-phrase.
+                const prepositionRe = /\b(?:for|with|using|via|through)\b/i;
+                let cutWords = words.slice(0, Math.max(0, authorStart - lastWords.length));
+                const joined = cutWords.join(" ");
+                const prepMatch = joined.match(prepositionRe);
+                if (prepMatch) {
+                  const afterPrep = joined.slice(prepMatch.index + prepMatch[0].length).trim();
+                  if (afterPrep.length >= 6) {
+                    cutWords = joined.slice(0, prepMatch.index + prepMatch[0].length).split(/\s+/);
+                  }
+                }
+                toolText = (cutWords.join(" ").replace(/[.,]+$/, "") + ".") || toolText;
+                citationText = lastSentence + " " + citationText.slice(yearInCitation);
+              }
+            }
+            if (toolText.length >= 12 && isBookCitationLine(citationText)) {
+              groundedLines.push(toolText);
+              keptToolLines += 1;
+              groundedLines.push(`BOOK_LINE::${citationText}`);
+              movedBookLines += 1;
+              continue;
+            }
+          }
+        }
       }
       const groundedEntry = findGroundedCatalogEntry(line, catalogEntries);
       // Grounded but off-topic (real book, wrong field) counts as unverifiable
@@ -334,7 +424,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       // QA-measured: incorrect year, invented edition, and fake publisher
       // shipped unchanged with a real title.
       // Database fields form the catalog citation.
-      groundedLines.push(groundedEntry.citation || line);
+      groundedLines.push(htmlPreserved ? `BOOK_LINE::${groundedEntry.citation || line}` : groundedEntry.citation || line);
       if (groundedEntry.citation) normalizedMetadata += 1;
       matchedEntries.add(groundedEntry);
       usedTitles.add(normalizeTitle(groundedEntry.title));
@@ -438,13 +528,16 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // campus books lost slots to the cap).
     const totalNeeded = Math.max(REFERENCE_TOTAL_ENTRIES - kept, kohaNeeded);
     const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
-    const restoredLines = [
+    const restoredRawLines = [
       ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
       ...takeFrom(kohaPool, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
       // KOHA pool short of the floor (thin campus coverage): fill from supp.
       ...takeFrom(supplementaryPool, kohaNeeded),
     ].slice(0, totalNeeded);
+    const restoredLines = htmlPreserved
+      ? restoredRawLines.map((line) => `BOOK_LINE::${line}`)
+      : restoredRawLines;
     if (kept === 0 && restoredLines.length === 0) {
       // Nothing on-topic is verifiable: with a relevance floor in force the
       // honest outcome is an EMPTY section, not the model's off-topic or
@@ -472,6 +565,28 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         ? (console.warn(`[ai/references] capped grounded lines ${groundedLines.length} -> ${REFERENCE_TOTAL_ENTRIES}`),
           groundedLines.slice(0, REFERENCE_TOTAL_ENTRIES))
         : groundedLines;
+    // HTML-preserved sections reassemble with their group structure: tool
+    // bullets under their original heading, book lines under a References
+    // heading. Flat sections keep the flat join.
+    if (htmlPreserved) {
+      const toolLines = [];
+      const bookLines = [];
+      let currentIsTools = true;
+      for (const line of groundedLines) {
+        if (/\bReference\b/i.test(line)) { currentIsTools = false; continue; }
+        if (line.startsWith("BOOK_LINE::")) bookLines.push(line.slice("BOOK_LINE::".length));
+        else if (currentIsTools) toolLines.push(line);
+        else bookLines.push(line);
+      }
+      const toolsHtml = toolLines.length > 0
+        ? `<h4>Tools</h4><ul>${toolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
+        : "";
+      const booksHtml = bookLines.length > 0
+        ? `<h4>References</h4><ul>${bookLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
+        : "";
+      result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
+      return { kept: cappedGroundedLines.length, restored: restoredLines.length };
+    }
     result[key] = [...cappedGroundedLines, ...restoredLines].join("\n");
     return { kept: cappedGroundedLines.length, restored: restoredLines.length };
   }
