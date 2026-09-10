@@ -102,7 +102,7 @@ async function classifyPromptRelevance({ instruction, course }) {
         return { evaluated: false, offSubject: false, reason: "unparseable judge output" };
       }
       const parsed = JSON.parse(raw.substring(firstBrace, lastBrace + 1));
-      // Accept the verdict field; fall back to the earlier offSubject boolean
+      // Accept the verdict field. Fall back to the earlier offSubject boolean
       // shape for a cached or relay-cached response.
       let verdict = String(parsed?.verdict ?? "").toLowerCase();
       if (!verdict && parsed?.offSubject !== undefined) {
