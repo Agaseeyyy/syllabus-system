@@ -277,17 +277,13 @@ async function runSyllabusSuggestion({
       },
     });
     if (relevance.evaluated && relevance.offSubject) {
-      const reason = relevance.reason.replace(/\s+$/, "");
-      const reasonSentence = reason ? `${reason}${/[.!?]$/.test(reason) ? "" : "."}` : "";
-      const message = [
-        `This instruction is about a different subject than "${course?.title ?? "the selected course"}".`,
-        reasonSentence,
-        "Align the instruction with the course subject. Then generate again.",
-      ].filter(Boolean).join(" ");
+      // The user-facing string is a fixed template. The judge's reason stays
+      // out of the UI: it is model-generated text and not controlled language.
+      const message = `This instruction is about a different subject than "${course?.title ?? "the selected course"}". Align the instruction with the course subject. Then generate again.`;
       try {
         onEvent?.("guard_rejected", message);
       } catch (_) {}
-      console.warn(`[ai/prompt-relevance] rejected off-subject instruction: "${String(instruction).slice(0, 120)}"`);
+      console.warn(`[ai/prompt-relevance] rejected off-subject instruction: "${String(instruction).slice(0, 120)}" (judge reason: ${relevance.reason})`);
       throw new AppError(message, 400);
     }
   }
