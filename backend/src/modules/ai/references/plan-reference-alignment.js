@@ -12,6 +12,7 @@ const { prisma } = require("../../../shared/lib/db");
 const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { isAcademicTopic } = require("./reference-verification");
 const { isCitationForTitle } = require("./citation-matching");
+const { humanizeReferenceEntries } = require("./reference-humanizer");
 
 // Resolve citation lines to book pairs.
 // Keep pairs intact to avoid repeated fuzzy title matching.
@@ -80,15 +81,6 @@ function citationLinesFromReferenceText(referenceText) {
     .filter((line) => line.length > 25);
 }
 
-// "Patt, Yale N. 2020. Introduction to computing systems. McGraw Hill..." →
-// "Patt 2020" — short author-year form for the tight references cells.
-function shortAuthorYear(citationLine) {
-  const year = citationLine.match(/\b(19|20)\d{2}\b/)?.[0];
-  const firstAuthor = citationLine.split(/[.,]/)[0]?.trim();
-  if (!firstAuthor) return null;
-  return year ? `${firstAuthor} ${year}` : firstAuthor;
-}
-
 /**
  * Rewrite each learning-plan row's references cell to cite the best-matching
  * book from the verified reference list. Mutates the plan loop array in
@@ -144,17 +136,19 @@ async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicF
     }
     // The pairing carries the citation line — no second fuzzy lookup.
     const pair = pairForBookTitle(citedMatch.bookTitle);
-    const short = shortAuthorYear(pair.citationLine) ?? pair.book.title;
+    // Humanize to the shared author style; the raw catalog line keeps
+    // MARC-mangled author soup that no faculty member would write.
+    const citation = humanizeReferenceEntries(pair.citationLine).trim() || pair.book.title;
     // Evidence anchor: the chunk that grounded this week's citation. The UI
     // (or an auditor) can show the exact book passage instead of trusting a
     // book-level label. Stored on the row as structured metadata — template
     // rendering ignores unknown cells.
     const current = row[referencesField];
-    if (typeof current === "string" && current.trim() === short) {
+    if (typeof current === "string" && current.trim() === citation) {
       summary.aligned += 1; // already aligned (idempotent re-runs)
       continue;
     }
-    row[referencesField] = short;
+    row[referencesField] = citation;
     row.referenceEvidence = {
       bookTitle: citedMatch.bookTitle,
       chunkId: citedMatch.id,
