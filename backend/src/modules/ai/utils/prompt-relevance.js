@@ -2,17 +2,17 @@
 
 // LLM-based relevance pre-classification for user optimization prompts.
 //
-// Closes the coverage gap the deterministic classifier cannot: short (<12
-// words) off-course prompts with no lexicon term score similarity values that
-// overlap with legitimate vague enhancement prompts (measured 2026-09-10:
-// "make the topics more engaging" scores -0.045 course similarity while an
-// off-course astronomy prompt scores 0.118 — no threshold separates them).
-// A one-shot LLM judge evaluates subject relevance instead, before any
-// generation work runs.
+// The deterministic classifier cannot catch every off-course prompt. Short
+// prompts (under 12 words) with no lexicon term are the gap. Their similarity
+// scores overlap with the scores of valid vague prompts. Measured 2026-09-10:
+// "make the topics more engaging" scores -0.045 course similarity, and an
+// off-course astronomy prompt scores 0.118. No threshold separates the two
+// groups. A one-shot LLM judge evaluates subject relevance instead, before
+// any generation work runs.
 //
-// Failure policy is fail-open: relay errors, timeouts, or unparseable output
-// return evaluated:false and generation proceeds. Infrastructure flakiness
-// must never block faculty; the deterministic tiers plus runtime floors
+// Failure policy is fail-open. Relay errors, timeouts, and unparseable output
+// return evaluated:false, and generation proceeds. Infrastructure flakiness
+// must never block faculty. The deterministic tiers plus runtime floors
 // remain as defense in depth.
 
 const { generateText } = require("ai");
@@ -22,29 +22,29 @@ const { isTransientProviderError, sleep } = require("./retry");
 const RELEVANCE_TIMEOUT_MS = Number(process.env.AI_RELEVANCE_TIMEOUT_MS) || 30_000;
 // The relay rejects well-formed calls outright at busy times (measured:
 // Chinese-language "fixed provider unavailable" bodies in ~1s). One extra
-// attempt recovers most of those; abort/timeout errors are NOT retried so
-// worst-case added latency stays near one judge round-trip.
+// attempt recovers most of those. Abort and timeout errors are NOT retried.
+// Worst-case added latency stays near one judge round-trip.
 const RELEVANCE_ATTEMPTS = 2;
-// Single short backoff between the two attempts: the failure mode being
-// retried is a fast relay rejection, not congestion queueing.
+// Single short backoff between the two attempts. The retried failure mode is
+// a fast relay rejection, not congestion queueing.
 const RELEVANCE_RETRY_DELAY_MS = 1500;
 
 const RELEVANCE_SYSTEM_PROMPT = [
   "You are a relevance gate for a syllabus generation system.",
-  "Given a course (title, code, description) and the user's instruction for that syllabus,",
-  "decide whether the instruction stays within the course's specific subject scope.",
+  "You get the course title, the course code, the course description, and one instruction from the user.",
+  "Decide if the instruction stays within the subject scope of this specific course.",
   "",
   "Rules:",
-  "- Instructions about teaching approach, format, pacing, assessment style, grading, clarity, or length are ALWAYS relevant.",
-  "- Requests naming topics from the course description are relevant.",
-  "- FLAG instructions whose subject matter belongs to a DIFFERENT course,",
-  "  even when it is a subfield of the same broad discipline.",
-  "  Example: cybersecurity or networking references for an 'Introduction to Computing' course:",
-  "  those are separate courses in the curriculum, not this course's scope.",
-  "- Judge against the course description's specific scope, not the discipline's name.",
-  "- Never judge whether the instruction is a good idea — only whether it targets this course's subject scope.",
+  "- An instruction about teaching approach, format, pacing, assessment style, grading, clarity, or length is always relevant.",
+  "- An instruction that names topics from the course description is relevant.",
+  "- Flag an instruction whose subject belongs to a different course.",
+  "- A subfield of the same broad discipline can still belong to a different course. Flag it.",
+  "- Example: the instruction 'create the references for cybersecurity' for an 'Introduction to Computing' course.",
+  "  Cybersecurity is a separate course in the curriculum. It is not part of this course. Flag it.",
+  "- Judge against the scope of the course description. Do not judge from the discipline name only.",
+  "- Do not judge if the instruction is a good idea. Judge only the subject scope.",
   "",
-  'Respond with ONLY a JSON object: {"offSubject": true or false, "reason": "<one short sentence>"}',
+  'Respond with only a JSON object: {"offSubject": true or false, "reason": "<one short sentence>"}',
 ].join("\n");
 
 /**

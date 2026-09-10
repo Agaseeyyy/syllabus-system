@@ -277,7 +277,13 @@ async function runSyllabusSuggestion({
       },
     });
     if (relevance.evaluated && relevance.offSubject) {
-      const message = `This instruction is about a different subject than "${course?.title ?? "the selected course"}"${relevance.reason ? ` — ${relevance.reason}` : "."} Please align the instruction with the course subject and generate again.`;
+      const reason = relevance.reason.replace(/\s+$/, "");
+      const reasonSentence = reason ? `${reason}${/[.!?]$/.test(reason) ? "" : "."}` : "";
+      const message = [
+        `This instruction is about a different subject than "${course?.title ?? "the selected course"}".`,
+        reasonSentence,
+        "Align the instruction with the course subject. Then generate again.",
+      ].filter(Boolean).join(" ");
       try {
         onEvent?.("guard_rejected", message);
       } catch (_) {}

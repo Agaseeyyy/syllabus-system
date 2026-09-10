@@ -5,14 +5,14 @@
 // from the course and flags them.
 // Callers choose how to handle flags.
 // Production rejects off-course instructions before generation starts
-// (guard_rejected event + 400) so the user can realign the prompt; nothing
-// is generated for a mismatched subject.
+// (guard_rejected event + 400) so the user can realign the prompt. The
+// system generates nothing for a mismatched subject.
 // Generation defenses (subject gate, search floor, repair relevance floor,
 // and empty-catalog backstops) remain as defense in depth.
-// A classifier false positive now blocks a valid user instruction; that is
-// the accepted trade-off of the hard gate. QA-measured false positives
-// (a grading instruction at 0.09 similarity, "Stewart's Calculus" on a real
-// calculus course) are tracked in scripts/tmp-qa-spike-false-positives.js.
+// A classifier false positive now blocks a valid user instruction. That is
+// the accepted trade-off of the hard gate. QA measured these false positives:
+// a grading instruction at 0.09 similarity, and "Stewart's Calculus" on a real
+// calculus course. The tracking suite is scripts/tmp-qa-spike-false-positives.js.
 //
 // Three conservative tiers:
 //
@@ -106,9 +106,11 @@ function lowercase(text) {
 }
 
 /**
- * Classify an optimization instruction against the course being generated.
- * Non-blocking: returns flags the caller records/uses; never throws for a
- * classification, and an embedding outage degrades to tier-1 only.
+ * Classify an optimization instruction against the course for this run.
+ * Non-blocking. The function returns a flag object. It never throws for a
+ * classification result. An embedding outage degrades the check to tier 1.
+ * Callers decide how to handle a flag. The service hard-rejects
+ * off-course instructions (see ai.service.js).
  * @param {string} instruction - the user's optimization instruction
  * @param {{title?: string|null, description?: string|null, code?: string|null, topicLines?: string[]}} courseContext
  * @returns {Promise<{offCourse: boolean, tier: 1|2|2b|null, message: string}>}
@@ -149,7 +151,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 1,
-        message: `This instruction appears to target a ${lexicon.subject} course, but the syllabus is for "${courseContext?.title ?? "the selected course"}" (matched terms: ${JSON.stringify(hits.slice(0, 3))}). Please align the instruction with the course subject and generate again.`,
+        message: `This instruction appears to target a ${lexicon.subject} course, but the syllabus is for "${courseContext?.title ?? "the selected course"}" (matched terms: ${JSON.stringify(hits.slice(0, 3))}). Align the instruction with the course subject. Then generate again.`,
       };
     }
   }
@@ -169,7 +171,7 @@ async function classifyInstruction(instruction, courseContext) {
       return {
         offCourse: true,
         tier: 2,
-        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Please align the instruction with the course subject and generate again.`,
+        message: `This instruction does not appear related to "${courseContext?.title ?? "the selected course"}" (relevance ${similarity.toFixed(2)}). Align the instruction with the course subject. Then generate again.`,
       };
     }
     // Tier 2b — max similarity to the course's own topic lines.
@@ -181,7 +183,7 @@ async function classifyInstruction(instruction, courseContext) {
         return {
           offCourse: true,
           tier: "2b",
-          message: `This instruction does not match any topic in "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Please align the instruction with the course subject and generate again.`,
+          message: `This instruction does not match any topic in "${courseContext?.title ?? "the selected course"}" (best topic relevance ${bestTopic.toFixed(2)}). Align the instruction with the course subject. Then generate again.`,
         };
       }
     }
