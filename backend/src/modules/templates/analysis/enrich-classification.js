@@ -72,6 +72,10 @@ function cleanupLockedText(value) {
     .trim();
 }
 
+// Cap on example rows kept per loop. Rubric-style tables can run 60 rows;
+// a dozen rows already carries the format, and prompt size stays bounded.
+const EXAMPLE_ROWS_MAX = 12;
+
 function normalizedAiKey(name) {
   return String(name ?? "").toLowerCase().replace(/[\s_-]/g, "");
 }
@@ -674,6 +678,13 @@ function hydrateLoopDefaults(result, semanticStructure) {
       }
       return item;
     }).filter((row) => Object.keys(row).length > 0);
+
+    // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not
+    // only locked ones. Generation prompts render these so the model matches
+    // the template's per-row format, tone, and level of detail. Locked loops
+    // carry their full rows in lockedFields; unlocked loops would otherwise
+    // reach the model as bare field names with no format reference.
+    loop.exampleRows = rows.slice(0, EXAMPLE_ROWS_MAX);
 
     if (rows.length > 0) {
       lockedByName.set(loop.name, { name: loop.name, value: rows });

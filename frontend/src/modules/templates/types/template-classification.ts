@@ -43,6 +43,8 @@ export type TemplateClassification = {
       labelRegions: Array<{ col: number; rowStart: number; rowEnd: number; text: string }>;
       colDrift?: boolean;
     } | null;
+    /** Sample rows hydrated from the template's table content at analysis time. */
+    exampleRows?: Record<string, string>[];
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;

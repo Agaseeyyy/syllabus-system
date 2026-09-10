@@ -152,6 +152,7 @@ export function mergeEditedStructureIntoClassification(
               richText: (f as unknown as { richText?: boolean }).richText,
             })),
             aiConfig: (loop as unknown as { aiConfig?: unknown }).aiConfig,
+            exampleRows: (loop as unknown as { exampleRows?: Record<string, string>[] }).exampleRows,
           },
         ];
       }
@@ -168,6 +169,9 @@ export function mergeEditedStructureIntoClassification(
           maxRows: loop.maxRows ?? original.maxRows ?? 40,
           defaultOnly: loop.defaultOnly ?? original.defaultOnly,
           rendering: loop.rendering ?? original.rendering,
+          exampleRows:
+            (loop as unknown as { exampleRows?: Record<string, string>[] }).exampleRows ??
+            original.exampleRows,
           fields: (loop.fields ?? []).flatMap((field) => {
             const originalField = originalFields.get(field.name);
             return [

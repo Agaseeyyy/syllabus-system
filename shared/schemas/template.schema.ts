@@ -54,6 +54,11 @@ export const TemplateStructureSchema = z.object({
         .optional(),
       protectedColIndices: z.array(z.number()).optional(),
       geometry: z.unknown().optional(),
+      // Sample rows lifted from the template's own table content at analysis
+      // time. Generation prompts render them so the model matches the
+      // template's per-row format for unlocked loops (locked loops carry
+      // their rows in lockedFields instead).
+      exampleRows: z.array(z.record(z.string(), z.string())).optional(),
       fields: z.array(
         z.object({
           name: z.string(),

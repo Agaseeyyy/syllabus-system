@@ -68,6 +68,7 @@ export function classificationToStructureWithDefaults(
       protectedColIndices: loop.protectedColIndices,
       geometry: loop.geometry ?? null,
       aiConfig: loop.aiConfig,
+      exampleRows: loop.exampleRows,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
         label: f.label,

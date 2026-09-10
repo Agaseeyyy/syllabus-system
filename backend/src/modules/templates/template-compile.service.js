@@ -36,6 +36,10 @@ function generateTaggedStructure(classification) {
       .map((loop) => ({
         name: loop.name,
         label: loop.label,
+        // Template's own sample rows (hydrated at analysis) travel with the
+        // structure so generation prompts can show the model the template's
+        // per-row format.
+        exampleRows: Array.isArray(loop.exampleRows) ? loop.exampleRows : undefined,
         removable: Boolean(loop.removable),
         aiConfig: loop.aiConfig,
                 protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,

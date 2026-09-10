@@ -37,6 +37,8 @@ export interface TemplateLoop {
   };
   protectedColIndices?: number[];
   geometry?: unknown;
+  /** Sample rows from the template's own table; shown to AI generation prompts. */
+  exampleRows?: Record<string, string>[];
   fields?: TemplateField[];
   aiConfig?: AiConfig;
 }

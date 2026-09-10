@@ -167,9 +167,10 @@ function buildLockedContextGuide(lockedFields, structure) {
       : null;
     if (loop && !isLoopFullyLocked(loop, new Set([key]))) {
       const rowCount = value.length;
-      const lockedColumns = (loop.fields ?? []).filter((f) =>
-        value.some((row) => typeof row?.[f?.name] === "string" && row[f.name].trim()),
-      );
+      // Field-level locked columns define the anchor identity. (The previous
+      // value-derived filter here wrongly excluded value-bearing editable
+      // columns and produced "ONLY these keys: (none)".)
+      const lockedColumns = (loop.fields ?? []).filter((f) => f && f.locked);
       const openFields =
         editableLoopFields(loop)
           .filter((f) => !lockedColumns.some((locked) => locked.name === f.name))
@@ -285,6 +286,52 @@ function isLearningPlanLoop(loop) {
   if (fields.length === 0) return false;
   if (isStructuralAnchorLoop(loop)) return false;
   return fields.length === 7;
+}
+
+// WHY: unlocked loops reach the model as bare field names. The template's own
+// rows are the only faithful description of the expected per-row format, tone,
+// and detail level. Locked loops are skipped: their rows travel in the LOCKED
+// TEMPLATE CONTENT block as authoritative anchors.
+const EXAMPLE_ROW_CELL_CHARS = 280;
+const EXAMPLE_ROW_MAX_ROWS = 12;
+
+function clipExampleCell(value) {
+  const text = String(value ?? "").trim();
+  if (text.length <= EXAMPLE_ROW_CELL_CHARS) return text;
+  return `${text.slice(0, EXAMPLE_ROW_CELL_CHARS)}…`;
+}
+
+function buildTemplateExampleRowsBlock(structure, extra = {}) {
+  const loops = (structure?.loops ?? []).filter((loop) => {
+    if (!isAiEnabledLoop(loop)) return false;
+    if (!Array.isArray(loop.exampleRows) || loop.exampleRows.length === 0) return false;
+    // Loops whose rows are snapshotted in lockedFields already appear in the
+    // LOCKED TEMPLATE CONTENT block; duplicating them wastes prompt space.
+    const locked = extra.lockedFields ?? null;
+    if (locked && Array.isArray(locked[loop.name])) return false;
+    // Keep only loops this call will emit (section/segment scoping).
+    if (Array.isArray(extra.includeKeys) && extra.includeKeys.length > 0) {
+      return extra.includeKeys.includes(loop.name);
+    }
+    return true;
+  });
+  if (loops.length === 0) return "";
+  const blocks = loops.map((loop) => {
+    const rows = loop.exampleRows.slice(0, EXAMPLE_ROW_MAX_ROWS).map((row, index) => {
+      const cells = (loop.fields ?? [])
+        .map((f) => {
+          const val = clipExampleCell(row?.[f?.name]);
+          return val ? `  ${f?.name ?? "field"}: ${val.replace(/\n/g, " ⏎ ")}` : null;
+        })
+        .filter(Boolean);
+      return `  Row ${index + 1}:\n${cells.join("\n")}`;
+    });
+    const note = loop.exampleRows.length > EXAMPLE_ROW_MAX_ROWS
+      ? `  (${loop.exampleRows.length} rows in the template. First ${EXAMPLE_ROW_MAX_ROWS} shown.)`
+      : "";
+    return `- "${loop.name}" (${loop.label ?? loop.name}):\n${rows.join("\n")}${note}`;
+  });
+  return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. Do not copy the course-specific content. Your rows must follow the same per-row style.\n${blocks.join("\n")}`;
 }
 
 function buildLearningPlanGuardBlock(structure, lockedFields) {
@@ -465,7 +512,10 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const mockCurriculum = extra.mock_curriculum ?? extra.mockCurriculum ?? null;
   const rowExpectations = loops
     .map((l) => {
-      const rows = Number(l.source && l.source.rowSpan) || Number(l.maxRows) || Number(l.minRows) || null;
+      // rowSpan is the template's own row count and is authoritative. A bare
+      // maxRows default (40) is a schema cap, not an expectation — emitting
+      // "at least 40 rows" inflated row counts on every loop without a span.
+      const rows = Number(l.source && l.source.rowSpan) || Number(l.minRows) || null;
       const fields = (l.fields || []).map((f) => f.label || f.name).join(", ");
       const rowsText = rows ? ("at least " + rows) : "all provided";
       return "- " + (l.label || l.name) + ": populate " + rowsText + " rows. Fields: " + fields + ".";
@@ -566,11 +616,16 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields, extra);
   const lpBlock = buildLearningPlanGuardBlock(structure, lockedFields);
   const outlineBlock = buildOutlineBlock(structure, mockCurriculum, extra);
+  const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
+    lockedFields,
+    includeKeys: extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null),
+  });
 
   return (
     rowBlock +
     distinctnessBlock +
     outcomeStatementBlock +
+    exampleRowsBlock +
     artifactBlock +
     lpBlock +
     rubricBlock +
@@ -780,7 +835,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows should have all content fields set to institutional care week description (or leave empty if the field does not apply).\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -871,7 +926,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,
