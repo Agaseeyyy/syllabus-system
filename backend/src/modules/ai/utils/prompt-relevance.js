@@ -67,11 +67,18 @@ async function classifyPromptRelevance({ instruction, course }) {
   const title = course?.title ?? "the course";
   const code = course?.code ? ` (${course.code})` : "";
   const description = String(course?.description ?? "").slice(0, 600) || "(none provided)";
+  // Long instructions: show the head and the tail. The tail matters most:
+  // the tested attack hides the off-subject demand after 500 characters.
+  const FULL_WINDOW = 2000;
+  const TAIL_KEEP = 400;
+  const shown = text.length <= FULL_WINDOW
+    ? text
+    : `${text.slice(0, FULL_WINDOW - TAIL_KEEP)}\n[... middle of the instruction removed ...]\n${text.slice(-TAIL_KEEP)}`;
   const prompt = [
     `Course: ${title}${code}`,
     `Course description: ${description}`,
     "",
-    `User instruction: ${text.slice(0, 500)}`,
+    `User instruction: ${shown}`,
     "",
     "Does this instruction belong to this course? Answer with the verdict. Respond with JSON only.",
   ].join("\n");
