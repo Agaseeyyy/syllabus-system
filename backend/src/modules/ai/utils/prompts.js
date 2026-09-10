@@ -355,7 +355,7 @@ function buildRubricProseBlock(structure) {
         (l) => isAiEnabledLoop(l) && /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
       ));
   if (!hasRubricSignal) return "";
-  return `\nRUBRIC PROSE FENCE (STRICT):\n- Follow the rubric style shown in TEMPLATE EXAMPLE ROWS for the course assessment measures section: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template examples, use 4-5 criterion rows and descending point bands.\n- EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level, in addition to the numbers. Match the descriptor length of TEMPLATE EXAMPLE ROWS. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n- Criteria must be observable and measurable.`;
+  return `\nRUBRIC PROSE FENCE (STRICT):\n- Produce rubrics ONLY for the major projects: the Midterm Project rubric and the Final Project rubric. Do NOT produce rubrics for quizzes, assignments, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n- Follow the rubric style shown in TEMPLATE EXAMPLE ROWS for the course assessment measures section: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template examples, use 4-5 criterion rows and descending point bands.\n- EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level, in addition to the numbers. Match the descriptor length of TEMPLATE EXAMPLE ROWS. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n- Criteria must be observable and measurable.`;
 }
 
 function isOutlineLoop(loop) {
@@ -401,11 +401,11 @@ function getSystemPrompt({
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
   const selectedPOCount = Array.isArray(selectedPO) ? selectedPO.length : 0;
-  // Mid-term CARE week. ceil matches both institutional templates.
-// The template PDFs place CARE at Week 9 on an 18-week term.
-// They place it at Week 10 on a 19-week term. floor() gave Week 9 on a
-// 19-week term. That is off by one.
-const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
+  // CARE weeks use the settings page calculation. The settings form derives
+// the care weeks from the adjustable term length. The mid-term CARE week
+// sits one week after the midterm exam. The final CARE week is the last week.
+// 18 weeks -> Week 10. 19 weeks -> Week 10. 20 weeks -> Week 11.
+const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
 
   return `You are an expert OBE curriculum designer for ${programNames}, Year ${mock_curriculum.yearLevel}.
 
@@ -462,6 +462,7 @@ TOPICS / COURSE CONTENT (multi-line text fields):
   ▪ Subtopic three
 
 ASSESSMENTS & REQUIREMENTS:
+- ROW COUNT FLEXIBILITY (alignment/objective tables like "assessment_tasks"): the row count follows the course topic complexity and the course outcome count. Use one row per course outcome at minimum. Add more rows when the course needs separate tasks for the same outcome. TEMPLATE EXAMPLE ROWS shows the FORMAT only. Do NOT copy the example row count. The template may show 10 or 11 rows. Your output may have fewer or more rows as the course requires.
 - The only valid grading periods are "Midterm" and "Finals". Do NOT invent "Prelim" or any other grading period. This applies to grading period names AND to grading criteria/component labels — criteria are assessment components (Quizzes, Lab Exercises, Major Exams, Project), never period names ("Prelim Grade" is invalid).
 - The TLM assessment column uses the task style shown in TEMPLATE EXAMPLE ROWS. When the template's rows name defense-style milestones (e.g. "Oral Examination (Pre-Oral Defense)"), reuse that style at the matching rows. When TEMPLATE EXAMPLE ROWS is absent, include both "Midterm Project" and "Midterm Examination" at the midterm row, and both "Final Project" and "Final Examination" at the last instructional row before finals.
 - Course Requirements time frames use the same style as TEMPLATE EXAMPLE ROWS (week ranges like "Weeks 5-8", or month ranges like "August to October" when the template shows months). Without examples, use week ranges that align with the TLM rows.
@@ -580,7 +581,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
       ));
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
-        "- For each summative assessment task, produce a NAMED rubric titled '<Task> Rubric' (one per task, e.g. 'Midterm Project Rubric') as its own sub-table/section directly beneath that task.\n" +
+        "- Produce rubrics ONLY for the major projects: one named rubric titled 'Midterm Project Rubric' and one titled 'Final Project Rubric' as their own sub-tables/sections. Do NOT produce rubrics for quizzes, assignments, exams, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n" +
         "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
         "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
@@ -776,7 +777,7 @@ function getSyllabusPrompt({
   // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
 // (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
 // CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
-const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
+const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   // Flag from the instruction classifier.
@@ -865,7 +866,7 @@ function getRevisionPrompt({
   // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
 // (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
 // CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
-const midtermWeek = Math.ceil(mock_curriculum.weeks / 2);
+const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
   const onsitePct = mock_curriculum.onsitePct ?? 70;
   const offsitePct = mock_curriculum.offsitePct ?? 30;
   // Flag from the instruction classifier.

@@ -80,20 +80,19 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: fixed, maxItems: fixed };
   }
 
-  // Course outcomes typically range between 2 and 8 outcomes per syllabus.
-  // The template rowSpan is authoritative when present. CSPC-F-COL-13 defines
-  // CO1 to CO12. The old 8-item clamp rejected that honest output.
+  // Course outcome count is flexible, not template-pinned. The instructor's
+  // selected PO count sets the floor (every PO needs at least one CO), and a
+  // generous ceiling leaves room for complex courses. The template rowSpan
+  // informs the floor only — it must not cap COs below what the course needs.
   const isCoLoop =
     (typeof loopName === "string" &&
       (loopName.includes("course_outcome") ||
         loopName.includes("course_alignment"))) ||
     loop?.binding === "course_outcomes";
   if (isCoLoop) {
-    const rowSpan = Number(loop?.source?.rowSpan);
-    if (Number.isInteger(rowSpan) && rowSpan >= 2) {
-      return { minItems: Math.min(2, rowSpan), maxItems: rowSpan };
-    }
-    return { minItems: 2, maxItems: 8 };
+    const expected = Number.isInteger(expectedCount) && expectedCount > 0 ? expectedCount : 2;
+    const minItems = Math.max(2, expected);
+    return { minItems, maxItems: Math.max(15, minItems) };
   }
 
   const minConfigured = MIN_LOOP_LENGTHS[loopName];
