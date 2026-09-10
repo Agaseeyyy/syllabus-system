@@ -19,6 +19,8 @@ export type TemplateClassification = {
     source?: unknown;
     defaultOnly?: boolean;
     richText?: boolean;
+    /** Sample text hydrated from the template's paragraphs/tables at analysis time. */
+    exampleContent?: string;
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;

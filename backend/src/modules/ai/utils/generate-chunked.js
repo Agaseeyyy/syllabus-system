@@ -352,6 +352,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // closed: ship an honest empty section instead of fabricated citations.
     if (chunk.name === CHUNK_NAMES.REFERENCES && parseCatalogEntries(chunkToolTexts).length === 0) {
       for (const key of chunk.keys) {
+        // Variables carrying template example content hold institutional
+        // entries (websites, organizations, tools) copied verbatim from the
+        // template. They are not catalog citations; an outage must not wipe
+        // them.
+        const entry = entryByName.get(key);
+        if (typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40) continue;
         const value = result[key];
         const hasContent =
           typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;

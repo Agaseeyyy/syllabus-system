@@ -711,11 +711,17 @@ async function runSyllabusSuggestion({
   // Catalog honesty backstop: reference entries written with zero parseable
   // catalog entries across every lookupBook result (tool absent, outage,
   // errors, empty results) are unverifiable memory output — fail closed to
-  // an honest empty section instead.
+  // an honest empty section instead. Variables carrying template example
+  // content are exempt: their website/organization/tool entries are
+  // institutional content copied verbatim from the template, not catalog
+  // citations, and an outage must not wipe them.
+  const hasTemplateExampleContent = (entry) =>
+    typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
   if (parseCatalogEntries(toolTexts).length === 0) {
     for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
       const key = entry?.name;
       if (!key || !isReferenceLikeEntry(entry)) continue;
+      if (hasTemplateExampleContent(entry)) continue;
       const value = result[key];
       const hasContent =
         typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;

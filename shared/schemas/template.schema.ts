@@ -34,6 +34,10 @@ export const TemplateStructureSchema = z.object({
       source: z.unknown().optional(),
       defaultOnly: z.boolean().optional(),
       richText: z.boolean().optional(),
+      // Sample text lifted from the template's own paragraphs/tables at
+      // analysis time. Generation prompts render it so the model matches the
+      // template's format for rich sections.
+      exampleContent: z.string().optional(),
       aiConfig: AiConfigSchema.optional(),
     }),
   ),

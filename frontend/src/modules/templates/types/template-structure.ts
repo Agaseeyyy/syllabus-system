@@ -51,5 +51,7 @@ export interface TemplateVariable {
   source?: unknown;
   defaultOnly?: boolean;
   richText?: boolean;
+  /** Sample text from the template's own paragraphs/tables; shown to AI prompts. */
+  exampleContent?: string;
   aiConfig?: AiConfig;
 }

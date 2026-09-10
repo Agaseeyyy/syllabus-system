@@ -50,6 +50,7 @@ export function classificationToStructureWithDefaults(
         defaultOnly: v.defaultOnly,
         richText: Boolean(v.richText),
         aiConfig: v.aiConfig,
+        exampleContent: v.exampleContent,
       })),
       ...extraLockedFields.map((lf) => ({
         name: lf.name,

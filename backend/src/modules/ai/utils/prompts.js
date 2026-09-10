@@ -209,8 +209,11 @@ function buildReferenceEntryRules(structure, extra = {}) {
     /reference/i.test(`${v?.name ?? ""} ${v?.label ?? ""}`),
   );
   for (const v of refVariables) {
+    const hasTemplateExample = typeof v?.exampleContent === "string" && v.exampleContent.trim().length >= 40;
     lines.push(
-      `- "${v.name}": provide EXACTLY ~${REFERENCE_MIN_ENTRIES} entries (never more than 16), ONE PER LINE. COMPOSE EACH LINE BY COPYING the "Citation:" line of a book from the lookupBook results VERBATIM — do not rephrase, reorder words, abbreviate, merge, or substitute any part of it. Every entry MUST end with the URL or DOI exactly as given in that book's tool result — an entry without its URL/DOI is invalid and will be rejected. Never write entries from memory and NEVER invent books, authors, or publishers (there is no "CSPC Library Press"; campus books appear only via lookupBook results). Use the EXACT year given per book. Never repeat the same work twice. AT LEAST 10 entries must be CSPC_LIBRARY (campus library) books; at most 5 may be supplementary.`,
+      hasTemplateExample
+        ? `- "${v.name}": KEEP the categorized structure shown in TEMPLATE EXAMPLE CONTENT. Use the same group headings in the same order. The website, organization, database, and tool entries are INSTITUTIONAL CONTENT. Copy them from TEMPLATE EXAMPLE CONTENT verbatim, one per bullet, unchanged. Rebuild ONLY the "Books" group: fill it with ~${REFERENCE_MIN_ENTRIES} entries (never more than 16). Compose each book entry by COPYING the "Citation:" line of a book from the lookupBook results VERBATIM. Do not rephrase, reorder words, abbreviate, merge, or substitute any part of it. Every book entry MUST end with the URL or DOI exactly as given in that book's tool result. An entry without its URL/DOI is invalid and will be rejected. Never write book entries from memory and NEVER invent books, authors, or publishers. Use the EXACT year given per book. Never repeat the same work twice. AT LEAST 10 book entries must be CSPC_LIBRARY (campus library) books. At most 5 may be supplementary.`
+        : `- "${v.name}": provide EXACTLY ~${REFERENCE_MIN_ENTRIES} entries (never more than 16), ONE PER LINE. COMPOSE EACH LINE BY COPYING the "Citation:" line of a book from the lookupBook results VERBATIM — do not rephrase, reorder words, abbreviate, merge, or substitute any part of it. Every entry MUST end with the URL or DOI exactly as given in that book's tool result — an entry without its URL/DOI is invalid and will be rejected. Never write entries from memory and NEVER invent books, authors, or publishers (there is no "CSPC Library Press"; campus books appear only via lookupBook results). Use the EXACT year given per book. Never repeat the same work twice. AT LEAST 10 entries must be CSPC_LIBRARY (campus library) books; at most 5 may be supplementary.`,
     );
   }
   if (lines.length === 0) return "";
@@ -332,6 +335,37 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
     return `- "${loop.name}" (${loop.label ?? loop.name}):\n${rows.join("\n")}${note}`;
   });
   return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. Do not copy the course-specific content. Your rows must follow the same per-row style.\n${blocks.join("\n")}`;
+}
+
+// WHY: rich-text variables (categorized reference sections, rubric regions)
+// reach the model with a one-line promptHint only. The template's own text is
+// the format contract. Locked variables are skipped: their values travel in
+// the LOCKED TEMPLATE CONTENT block.
+const EXAMPLE_CONTENT_MAX_CHARS = 2800;
+
+function clipExampleContent(text) {
+  const value = String(text ?? "");
+  if (value.length <= EXAMPLE_CONTENT_MAX_CHARS) return value;
+  return `${value.slice(0, EXAMPLE_CONTENT_MAX_CHARS)}…(truncated)`;
+}
+
+function buildTemplateExampleContentBlock(structure, extra = {}) {
+  const variables = (structure?.variables ?? []).filter((variable) => {
+    if (!isAiEnabledVariable(variable)) return false;
+    if (typeof variable.exampleContent !== "string" || variable.exampleContent.trim().length < 40) return false;
+    const locked = extra.lockedFields ?? null;
+    if (locked && typeof locked[variable.name] === "string" && locked[variable.name].trim()) return false;
+    if (Array.isArray(extra.includeKeys) && extra.includeKeys.length > 0) {
+      return extra.includeKeys.includes(variable.name);
+    }
+    return true;
+  });
+  if (variables.length === 0) return "";
+  const blocks = variables.map((variable) => {
+    const label = variable.label ?? variable.name;
+    return `- "${variable.name}" (${label}):\n"""${clipExampleContent(variable.exampleContent)}"""`;
+  });
+  return `\nTEMPLATE EXAMPLE CONTENT (from the uploaded template). This shows the section's FORMAT and STRUCTURE. Keep the same headings, grouping, and entry style. Do not copy the course-specific content.\n${blocks.join("\n")}`;
 }
 
 function buildLearningPlanGuardBlock(structure, lockedFields) {
@@ -618,9 +652,14 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields, extra);
   const lpBlock = buildLearningPlanGuardBlock(structure, lockedFields);
   const outlineBlock = buildOutlineBlock(structure, mockCurriculum, extra);
+  const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
   const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
     lockedFields,
-    includeKeys: extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null),
+    includeKeys: scopedKeys,
+  });
+  const exampleContentBlock = buildTemplateExampleContentBlock(structure, {
+    lockedFields,
+    includeKeys: scopedKeys,
   });
 
   return (
@@ -628,6 +667,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     distinctnessBlock +
     outcomeStatementBlock +
     exampleRowsBlock +
+    exampleContentBlock +
     artifactBlock +
     lpBlock +
     rubricBlock +

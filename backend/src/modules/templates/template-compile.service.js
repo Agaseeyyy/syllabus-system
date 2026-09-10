@@ -30,6 +30,10 @@ function generateTaggedStructure(classification) {
         richText: variable.richText,
         aiConfig: variable.aiConfig,
         autoNumbered: Boolean(variable.autoNumbered),
+        // Template's own sample text (hydrated at analysis) travels with the
+        // structure so generation prompts can show the model the template's
+        // format for rich sections.
+        exampleContent: typeof variable.exampleContent === "string" ? variable.exampleContent : undefined,
       })),
     loops: (classification.loops ?? [])
       .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))

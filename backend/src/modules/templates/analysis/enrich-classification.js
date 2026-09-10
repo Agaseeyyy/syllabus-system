@@ -162,9 +162,75 @@ function enrichClassification(result, semanticStructure) {
   propagateSectionTitlesWithinBlocks(result);
   mergeRegionVariablesByAnchor(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
+  hydrateVariableExampleContent(result, semanticStructure);
   deriveSectionOrderAndSections(result, semanticStructure);
 
   return result;
+}
+
+// Cap on example content kept per variable. Rubric regions can span pages;
+// 4000 characters carries the format without bloating prompts.
+const VARIABLE_EXAMPLE_MAX_CHARS = 4000;
+
+function serializeTableRowsAsText(table) {
+  const lines = [];
+  for (const row of table.fullRows ?? []) {
+    const cells = row.map((cell) => String(cell ?? "").trim().replace(/\n+/g, " / ")).filter(Boolean);
+    if (cells.length > 0) lines.push(cells.join(" | "));
+  }
+  return lines.join("\n");
+}
+
+// TEMPLATE EXAMPLE CONTENT: keep a sample of each variable's original text so
+// generation prompts can show the template's own format for rich sections
+// (categorized reference lists, rubric regions). Paragraph variables take
+// their span text; region variables take their tables serialized. Capped per
+// variable to keep prompt size bounded.
+function hydrateVariableExampleContent(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const sectionById = new Map(sections.map((s) => [s.blockId, s]));
+
+  for (const variable of result.variables ?? []) {
+    if (variable?.locked || variable?.defaultOnly) continue;
+    if (variable.exampleContent) continue;
+    const source = variable.source ?? {};
+    let content = "";
+
+    const regionTables = Array.isArray(source.regionTables) ? source.regionTables : [];
+    if (regionTables.length > 0) {
+      const parts = [];
+      for (const tableId of regionTables) {
+        const table = sectionById.get(tableId);
+        if (table?.type !== "table") continue;
+        const heading = String(sections.find((s) => s.id === (table.fullRows?.[0]?.[0] ?? ""))?.fullText ?? "").trim();
+        if (heading) parts.push(heading);
+        parts.push(serializeTableRowsAsText(table));
+      }
+      content = parts.filter(Boolean).join("\n\n");
+    } else if (source.blockId?.startsWith("p_")) {
+      const startBlock = sectionById.get(source.blockId);
+      const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
+      if (startBlock?.type !== "paragraph") continue;
+      const startIndex = sections.indexOf(startBlock);
+      const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
+      if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) continue;
+      const texts = [];
+      for (let i = startIndex; i <= Math.min(endIndex, startIndex + 40); i++) {
+        const s = sections[i];
+        if (s?.type === "paragraph" && s.fullText?.trim()) texts.push(s.fullText.trim());
+        // A nested table inside the span contributes its rows too.
+        if (s?.type === "table") texts.push(serializeTableRowsAsText(s));
+      }
+      content = texts.join("\n");
+    }
+
+    content = cleanupLockedText(content);
+    if (content.length >= 40) {
+      variable.exampleContent = content.length > VARIABLE_EXAMPLE_MAX_CHARS
+        ? content.slice(0, VARIABLE_EXAMPLE_MAX_CHARS) + "…(truncated)"
+        : content;
+    }
+  }
 }
 
 function pruneDuplicateLoops(result) {
