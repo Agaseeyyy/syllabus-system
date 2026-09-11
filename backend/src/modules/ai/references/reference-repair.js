@@ -1,14 +1,14 @@
 "use strict";
 
-// Deterministic repair when model fabrication persists after retries.
-// Keep only citation lines that match tool results.
-// Fill the remaining required entries with verified catalog books (KOHA first, then supplementary).
-// Real catalog records replace unverified model output.
+// Deterministic repair for when model fabrication survives retries.
+// Keep only citation lines grounded in tool results, then refill required
+// entries from verified catalog books (KOHA first, supplementary last), so
+// real catalog records replace unverified model output.
 //
-// The restore pool is topic-driven:
-// The repair queries the chunk store for each uncovered topic and restores matching books.
-// Raw tool results backfill remaining positions only when they match plan topics.
-// This prevents unrelated catalog titles from entering the final reference list.
+// The restore pool is topic-driven: for each uncovered topic the repair
+// restores matching books from the chunk store. Raw tool results backfill
+// remaining slots only when they match plan topics, so unrelated catalog
+// titles never enter the final list.
 
 const {
   KOHA_TAG,
@@ -26,13 +26,10 @@ const {
 const { isBookCitationLine } = require("./reference-verification");
 const { humanizeReferenceEntries } = require("./reference-humanizer");
 
-// Resolve [RefId:XXX] selection bullets into full catalog citations.
-// The model picks books by RefId (stable KOHA link ids); this function
-// replaces each bullet with that book's humanized citation from the parsed
-// catalog entries. Selection flow makes transcription errors structurally
-// impossible: the model outputs only ids, the code writes the text.
-// Returns the resolved HTML string, or null when the text carries no
-// selection bullets.
+// Resolve [RefId:XXX] bullets into full catalog citations.
+// The model picks books by RefId (stable KOHA link ids); the code writes the
+// citation text, so transcription errors are structurally impossible.
+// Returns the resolved HTML string, or null when no selection bullets exist.
 function resolveRefIdSelection(referenceText, catalogEntries) {
   const text = String(referenceText ?? "");
   if (!/\[RefId:[^\]]+\]/i.test(text)) return null;
@@ -65,16 +62,11 @@ function resolveRefIdSelection(referenceText, catalogEntries) {
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
-// Subject floor for catalog entries.
-// Drop a book when its title does not anchor to the course subject (title or description),
-// even if its content matches a plan topic.
-// Content matching alone allows adjacent-domain books to enter results.
-// For example, "Introduction to Nursing Informatics" shares IT vocabulary with an IT course.
-// Measured: the wrong-books test shipped 5 nursing titles through the section-path repair
-// because every title matched computing content.
-// Comparing titles against course text prevents false positives.
-// A course's own books anchor titles to that course
-// (measured bands: 0.27-0.66 for in-course books versus 0.02-0.24 for wrong-domain books).
+// Subject floor: drop a book whose title does not anchor to the course
+// subject, even when its content matches a plan topic. Content matching
+// alone lets adjacent-domain books through. Measured: the wrong-books test
+// shipped 5 nursing titles through an IT-course repair. Title-vs-course
+// bands: 0.27-0.66 in-course, 0.02-0.24 wrong-domain.
 const SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY = 0.20;
 
 function cosine(a, b) {
@@ -152,10 +144,10 @@ async function findTopicDrivenEntries(uncoveredTopics) {
       for (const book of books) {
         if (seenIds.has(book.id)) continue;
         seenIds.add(book.id);
-        // KOHA titles include the statement of responsibility ("Title / Author Name").
-        // This MARC field is authoritative.
-        // Prefer the statement of responsibility over the relational table author records.
-        // Strip the author suffix from the title to prevent duplicate author display.
+        // KOHA titles carry the MARC statement of responsibility
+        // ("Title / Author Name"), which is authoritative. Prefer it over
+        // relational author records; strip the suffix so the author does not
+        // display twice.
         const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
         const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
         const authors = sorMatch
@@ -184,15 +176,14 @@ async function findTopicDrivenEntries(uncoveredTopics) {
   return entries;
 }
 
-// Find catalog titles whose content matches at least one plan topic.
-// This forms the relevance floor for kept lines and restored tool entries.
-// Catalog searches can occasionally return unrelated books from other domains.
-// This filter excludes off-topic titles from the restored set.
+// Catalog titles whose content matches at least one plan topic. This is the
+// relevance floor for kept lines and restored entries; catalog searches can
+// return unrelated books, and this filter keeps them out of the restore set.
 async function findRelevantCatalogTitles(planTopics) {
   const titles = [];
   for (const topicEntry of planTopics ?? []) {
     // collectPlanTopics entries carry { text, rowType }; plain strings are
-    // older callers — same shape handling as the verifier's findUncoveredTopics.
+    // older callers. Same handling as the verifier's findUncoveredTopics.
     const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
     if (!topicText) continue;
     try {
@@ -317,10 +308,9 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     return [...usedTitles].some(
       (used) =>
         used === normalizedTitle ||
-        // Fuzzy: KOHA carries variant records (editions, subtitle splits)
-        // whose exact titles differ — containment catches "Pratt, Adamski…"
-        // duplicating an already-used "Concepts of database management"
-        // variant (observed: same book restored 4× in one repair).
+        // Fuzzy: KOHA variant records (editions, subtitle splits) differ in
+        // exact title. Containment caught the same book restoring 4x in one
+        // repair.
         (used.length > 0 &&
           (used.includes(normalizedTitle.slice(0, 40)) ||
             normalizedTitle.slice(0, 40).includes(used.slice(0, 40)))),
@@ -398,13 +388,10 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       }
       // Fused bullet: tool text followed by a book citation in one line.
       // The citation starts at the sentence holding the first year token
-      // (the author-year pair). The leading text stays as the tool bullet.
+      // (the author-year pair); the split is approximate. The leading text
+      // stays as the tool bullet; the citation half is replaced by the
+      // catalog line when grounded.
       if (keepNonBookLines) {
-        // Fused bullet: tool text followed by a book citation. The citation
-        // starts a few words before the first year (the author-year pair).
-        // The leading words stay as the tool bullet. The split is
-        // approximate; the citation half is replaced by the catalog line
-        // when grounded.
         const yearMatch = line.match(/\b(?:19|20)\d{2}\b|\(unknown year\)/);
         if (yearMatch && yearMatch.index > 20 && line.includes("biblionumber=")) {
           const words = line.slice(0, yearMatch.index).trim().split(/\s+/);
@@ -475,11 +462,9 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         droppedOffTopic += 1;
         continue;
       }
-      // Keep only one line per book.
-      // The model can repeat a book with title or edition variations.
-      // QA-measured: the same title was kept 5 times without checks
-      // because deduplication protected only the restoration pool.
-      // Matched entries also serve as the deduplication set.
+      // One line per book. The model repeats books with title or edition
+      // variations; QA measured the same title kept 5 times when dedup only
+      // covered the restore pool. matchedEntries is the dedup set.
       if (matchedEntries.has(groundedEntry)) {
         droppedDuplicates += 1;
         continue;
@@ -616,9 +601,8 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       : restoredRawLines;
     if (kept === 0 && restoredLines.length === 0) {
       // Nothing on-topic is verifiable: with a relevance floor in force the
-      // honest outcome is an EMPTY section, not the model's off-topic or
-      // unverifiable output. Without plan topics (legacy callers), keep the
-      // first output untouched.
+      // honest outcome is an EMPTY section. Without plan topics (legacy
+      // callers), keep the first output untouched.
       if (relevantTitles !== null || droppedOffTopic > 0) {
         if (droppedOffTopic > 0) {
           console.warn(`[ai/references] repair dropped ${droppedOffTopic} grounded-but-off-topic lines`);
@@ -685,9 +669,8 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
           // entry cannot be verified.
           continue;
         }
-        // Role sentences truncate to the tool name: 'LeOnS as the campus
-        // learning management system for modules' -> 'LeOnS'. Cut at the
-        // first role preposition.
+        // Role sentences truncate to the tool name at the first role
+        // preposition.
         const roleCut = line.match(/^(.{2,60}?)\s+(?:as|for|with|via|through|to)\s+.*$/i);
         let candidate = roleCut ? roleCut[1].replace(/\s*(?:as|for|with|via|through)$/i, "").replace(/[.,]+$/, "") : line;
         // Fused remnant: the model glued a citation fragment onto a tool

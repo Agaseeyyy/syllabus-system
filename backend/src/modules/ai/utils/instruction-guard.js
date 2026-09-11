@@ -1,37 +1,28 @@
 "use strict";
 
-// Classify instructions in the user optimization field.
-// The classifier identifies instructions that specify a different subject
-// from the course and flags them.
-// Callers choose how to handle flags.
-// Production rejects off-course instructions before generation starts
-// (guard_rejected event + 400) so the user can realign the prompt. The
-// system generates nothing for a mismatched subject.
-// Generation defenses (subject gate, search floor, repair relevance floor,
-// and empty-catalog backstops) remain as defense in depth.
-// A classifier false positive now blocks a valid user instruction. That is
-// the accepted trade-off of the hard gate. QA measured these false positives:
-// a grading instruction at 0.09 similarity, and "Stewart's Calculus" on a real
-// calculus course. The tracking suite is scripts/tmp-qa-spike-false-positives.js.
+// Classify user optimization instructions; flag those that specify a
+// different subject. Production rejects off-course instructions before
+// generation starts (guard_rejected event + 400). Generation defenses
+// (subject gate, search floor, repair floors, empty-catalog backstops) stay
+// as defense in depth.
+//
+// False positives block valid instructions; that is the accepted hard-gate
+// trade-off. QA-measured false positives: a grading instruction at 0.09
+// similarity, and "Stewart's Calculus" on a real calculus course. Tracking
+// suite: scripts/tmp-qa-spike-false-positives.js.
 //
 // Three conservative tiers:
+//   1. Subject-lexicon collision: instruction vocabulary from another
+//      subject, absent from the course context. Deterministic and fast.
+//   2. Embedding distance against course text (long content instructions
+//      only): low similarity indicates an unrelated subject.
+//   2b. Embedding distance against course topic lines (max over lines):
+//      catches academic prompts that share generic words with the
+//      description but not the topics.
 //
-//   Tier 1: Subject-lexicon collision.
-//   The instruction contains vocabulary from a different subject,
-//   and none of those terms appear in the course context.
-//   This check is deterministic and fast for configured subjects.
-//
-//   Tier 2: Embedding distance against course text (long content instructions only).
-//   Low similarity to course text indicates an unrelated subject.
-//
-//   Tier 2b: Embedding distance against course topic lines (maximum over lines).
-//   This tier identifies academic prompts that share generic words with
-//   the description but do not match course topics.
-//
-// Non-content instructions (tone, grading, formatting) skip embedding tiers.
-// They address presentation rather than subject matter.
-// Similarity to course text provides no useful signal for these instructions
-// (rumble-measured: a valid grading instruction scored 0.09 against course text).
+// Non-content instructions (tone, grading, formatting) skip the embedding
+// tiers: course-text similarity carries no signal there (rumble-measured: a
+// valid grading instruction scored 0.09).
 
 const { embedOne } = require("../../book-lookup");
 

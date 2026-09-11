@@ -147,12 +147,9 @@ function collectPlanTopics(accumulatedContext) {
   const planLoops = loopEntries.filter(
     ([loopName, rows]) =>
       /outline|learning_plan|schedule|week/i.test(loopName) &&
-      // Field names differ across templates. The active template outline column is
-      // "topics" (plural). Other templates use "content_area" or "topic".
-      // The parser accepts all three names.
-      // Missing a variant reduces topic coverage and limits the subject gate
-      // to description matching only.
-      // QA finding: "topics" was missing, and the system dropped all outline topics.
+      // Template vocabulary varies: "topics", "content_area", "topic".
+      // Missing a variant drops all outline topics (QA finding) and limits
+      // the subject gate to description matching.
       rows.some(
         (row) =>
           typeof row?.content_area === "string" ||
@@ -179,15 +176,12 @@ function collectPlanTopics(accumulatedContext) {
 }
 
 // Institutional (non-academic) plan rows that must never become catalog
-// search queries. Row_type marker is authoritative (the template's own
-// institutional-week vocabulary); the regex is the fallback for rows
-// without a marker. Same concept as isAcademicTopic in the references
-// domain — kept inline here rather than imported: the verifier EXEMPTS
-// these from coverage checks, and the sampler must EXCLUDE them from
-// searches, or the search lands in nursing/education literature
-// ("Assessment, Reflection, Engagement" is clinical-education vocabulary
-// — measured: the CARE-week query returned nurse-educator and
-// formative-assessment books). The two rules must change together.
+// search queries. row_type marker is authoritative; the regex is the
+// fallback. Keep inline (do not import the references isAcademicTopic): the
+// verifier EXEMPTS these from coverage checks and the sampler EXCLUDES them
+// from searches, or the search lands in nursing/education literature
+// (measured: the CARE-week query returned nurse-educator books). The two
+// rules must change together.
 const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
 
 function isInstitutionalTopic(topicEntry) {

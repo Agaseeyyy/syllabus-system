@@ -32,43 +32,34 @@ const {
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 
-// Parallel attempts get a shorter TTFB deadline than solo calls: they exist
-// to save wall-clock time, and a sibling-hang means the relay queues
-// concurrent requests — degrade instead of waiting.
+// Parallel attempts get a shorter TTFB deadline: a sibling-hang means the
+// relay queues concurrent requests, so degrade instead of waiting.
 const PARALLEL_TTFB_MS = Number(process.env.AI_PARALLEL_TTFB_MS) || 60000;
 
-// Token clamps per chunk: enough room for big rubric tables, bounded enough
-// to keep provider latency sane.
+// Token clamps: room for big rubric tables, bounded for latency.
 const MIN_CHUNK_TOKENS = 4000;
 const MAX_CHUNK_TOKENS = 16000;
 
-// Scope the book-lookup tool to chunks that actually carry reference-like
-// keys. The shared system prompt otherwise orders "multiple subtopic
-// searches" on every chunk, and a slow provider burns minutes in the tool
-// loop (up to 15 steps) before emitting JSON — or emits chatter instead.
+// Scope the book-lookup tool to chunks carrying reference-like keys. The
+// shared prompt otherwise orders searches on every chunk, and a slow
+// provider burns minutes in the tool loop before emitting JSON.
 function chunkNeedsToolsFor(chunk, entryByName, tools) {
   if (Object.keys(tools ?? {}).length === 0) return false;
   return chunk.keys.some((key) => {
     const entry = entryByName.get(key);
-    // Binding first: a revised template's semantic binding is authoritative;
-    // the name/label regex remains the fallback for templates without one.
+    // A revised template's semantic binding is authoritative; the name/label
+    // regex is the fallback for templates without one.
     if (entry?.binding === "references") return true;
     return /reference|resource/i.test(`${key} ${entry?.label ?? ""}`);
   });
 }
 
-// Selective reasoning: outcomes carries the enforceable rules (CI style,
-// CO-PO alignment) where thinking measurably helps the model weigh
-// instruction-vs-rule conflicts (the Prelim case followed the rule with
-// thinking on after failing twice off). The bulk creative chunks
-// (learning_plan, assessment) showed no quality gain for their 5x token
-// cost, and references is transcription — selection over generation beats
-// reasoning there by design. Metadata is NOT in the set: the chunk planner
-// drops AI-disabled scalars before classification, so on current templates
-// the metadata chunk typically doesn't exist; when one does exist (a
-// template with AI-enabled scalars), it is fill-in-from-context work that
-// showed no rule-following gain. Override with AI_THINKING_CHUNKS (comma-
-// separated chunk names, e.g. "outcomes"; "none" disables).
+// Selective reasoning: only outcomes thinks. It carries the enforceable
+// rules (CO style, CO-PO alignment) where thinking measurably helps; the
+// bulk creative chunks showed no quality gain for 5x token cost, and
+// references is transcription. Metadata chunks are fill-in-from-context
+// work. Override with AI_THINKING_CHUNKS (comma-separated names; "none"
+// disables).
 const DEFAULT_THINKING_CHUNKS = [CHUNK_NAMES.OUTCOMES];
 function resolveThinkingChunks() {
   const raw = process.env.AI_THINKING_CHUNKS;
@@ -197,10 +188,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     });
     const chunkTools = needsTools
       ? (subjectTopicLines && lookupSubject && tools.lookupBook
-          // References chunk: rebuild the tool with the actual weekly topics
-          // (the plan chunk has merged by now) as extra subject-gate lines —
-          // max-over-lines similarity is what separates on-course subtopics
-          // from off-course queries cleanly (measured 0.50 vs 0.25).
+          // Rebuild the tool with the actual weekly topics (plan merged by
+          // now) as extra gate lines. Max-over-lines similarity separates
+          // on-course from off-course queries (measured 0.50 vs 0.25).
           ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }) }
           : tools)
       : {};
@@ -289,20 +279,18 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             result[key] = retryResult[key];
           }
         }
-        // Retry may have fixed grounding defects the row checks can't see —
-        // accept its reference text wholesale when the first pass was flagged,
-        // then deterministically repair: keep grounded lines, replace the
-        // rest with verified catalog books (the lockedFields principle —
-        // real data wins over model memory when the provider won't obey
-        // citation rules).
+        // Retry may have fixed grounding defects the row checks cannot see.
+        // Accept its reference text wholesale when the first pass was
+        // flagged, then repair deterministically: keep grounded lines,
+        // replace the rest with verified catalog books (real data wins over
+        // model memory).
         if (refFeedback) {
           for (const key of chunk.keys) {
             if (retryResult[key] !== undefined) result[key] = retryResult[key];
           }
-          // postCheck + uncoveredTopics: the final check reports gaps, and
-          // hands the repair the uncovered topic list so its restore pool is
-          // topic-driven (content-matched books) instead of trusting whatever
-          // the model's queries happened to fetch.
+          // The final check hands the repair the uncovered-topic list so its
+          // restore pool is topic-driven instead of trusting the model's
+          // queries.
           let uncoveredTopicsAfterRetry = [];
           const postCheck = await verifyReferencesCoverage(chunk, result, {
             seedTopics: verifyTopics ?? seedTopics,
@@ -456,11 +444,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
   };
 
-  // References are excluded from both tiers: they run once, last, seeded
-  // with the actual weekly topics (below). Slicing them into tier2 made
-  // every full draft generate references twice — an unseeded pass racing
-  // the plan, then the seeded pass (measured: two "references" chunk_done
-  // events per run, ~70-250s each).
+  // References run once, last, seeded with the actual weekly topics.
+  // Slicing them into tier2 generated references twice: an unseeded pass
+  // racing the plan, then the seeded pass (measured: two chunk_done events,
+  // ~70-250s each).
   const nonReferenceChunks = chunks.filter((chunk) => chunk.name !== CHUNK_NAMES.REFERENCES);
   const tier2Start = nonReferenceChunks.findIndex(
     (chunk) => chunk.name === CHUNK_NAMES.LEARNING_PLAN || chunk.name === CHUNK_NAMES.ASSESSMENT,
@@ -546,9 +533,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const hasTemplateExample = typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
       return !hasTemplateExample && !/<h[1-6]|<li/i.test(mergedResult[key]);
     }) ?? referencesChunk.keys.find((key) => typeof mergedResult[key] === "string" && !/<h[1-6]|<li/i.test(mergedResult[key]));
-    // Locate the plan loop by row SHAPE (content_area + references cells) —
-    // a key-name regex alone matched course_outline_weeks first, whose rows
-    // have no references cells, so the alignment silently did nothing.
+    // Locate the plan loop by row SHAPE (content_area + references cells).
+    // A key-name regex alone matched course_outline_weeks first, whose rows
+    // have no references cells, so alignment silently did nothing.
     const planLoopKey = Object.keys(mergedResult).find(
       (key) =>
         Array.isArray(mergedResult[key]) &&
@@ -646,10 +633,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
   }
   // Grading dedupe: the model sometimes emits the same component rows twice
-  // (Midterm set + an unlabeled Finals copy — measured: Quizzes/Lab/Project/
-  // Exam duplicated in one run). The approved syllabi list each component
-  // ONCE with its weight; the Midterm/Finals split lives in the formula
-  // text, not repeated rows.
+  // (a Midterm set plus an unlabeled Finals copy — measured). Approved
+  // syllabi list each component once; the Midterm/Finals split lives in the
+  // formula text, not repeated rows.
   const gradingRows = Object.keys(mergedResult).find(
     (key) => Array.isArray(mergedResult[key]) && /grading/i.test(key),
   );
@@ -667,12 +653,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       mergedResult[gradingRows] = deduped;
     }
   }
-  // Remove instruction bleed without a subject lexicon.
-  // QA evaluation showed off-course instruction words surviving as metaphor sub-bullets
-  // in valid weeks ("Stellar analogy: data as cosmic dust forming stars"
-  // anchors at 0.21+ because it reuses in-course words).
-  // The filter strips distinctive instruction words absent from course text from topic text.
-  // The system removes sub-bullets line by line so one invalid bullet does not remove a week.
+  // Instruction-bleed filter, no subject lexicon. QA: off-course instruction
+  // words survived as metaphor sub-bullets because they reuse in-course
+  // words (0.21+ anchors). Strip distinctive instruction words absent from
+  // course text, line by line, so one bad bullet does not remove a week.
   const instructionText = String(basePromptArgs.instruction ?? "");
   if (instructionText.trim()) {
     const courseTextLower = [basePromptArgs.courseTitle, basePromptArgs.courseCode, basePromptArgs.courseDescription]

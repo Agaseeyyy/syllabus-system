@@ -1,7 +1,7 @@
 "use strict";
 
-// The lookupBook tool enables the AI to search the library catalog.
-// The ai module accesses catalog searches only through the book-lookup module public interface.
+// The lookupBook tool: AI access to the library catalog, through the
+// book-lookup module public interface only.
 
 const { z } = require("zod");
 const { tool } = require("ai");
@@ -9,58 +9,38 @@ const { prisma } = require("../../../shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
 
-// Hard cap on lookupBook calls per chunk or section call.
-// Enforce this limit twice:
-// 1. An application-level counter in tool execution returns a stop signal.
-// 2. A prepareStep tool revocation in the LLM call removes the tool.
-// The limit must be greater than or equal to 5.
+// Hard cap on lookupBook calls, enforced twice: an app-level counter in the
+// tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
 const MAX_BOOK_SEARCHES = 5;
 
-// Results per search: 5 searches with 10 books provide up to 50 candidates
-// for a 15-entry list. The pool was 5 per search until the school's
-// KOHA >= 10 minimum proved unreachable from a 25-candidate pool after the
-// anti-contamination floors trim it (QA-measured: median 7 refs shipped).
-// Selection stays transcription-based: the verification/repair layers
-// ground every shipped line against these returned entries, so a wider
-// pool widens choice without weakening grounding.
-// requireChunks ensures every candidate has content in the vector store so citations remain verifiable.
+// 5 searches x 10 books give up to 50 candidates for a 15-entry list. The
+// pool was 5 per search until the KOHA >=10 minimum proved unreachable from
+// 25 candidates after the anti-contamination floors (QA: median 7 refs
+// shipped). Verification/repair ground every shipped line against these
+// entries, so a wider pool does not weaken grounding.
 const SEARCH_POOL_SIZE = 10;
 
-// Relevance floor for tool results is higher than the repository default of 0.25.
-// Returning weak matches causes small models to cite irrelevant textbooks.
-// Below this floor, the query returns no relevant results so the prompt skips the topic.
+// Higher than the repository default 0.25: weak matches make small models
+// cite irrelevant textbooks. Below this floor the topic is skipped.
 const TOOL_MIN_SIMILARITY = 0.45;
 
-// Subject gate: a search query must match this course before running a catalog search.
-// The tool compares the query against course title, description, and weekly topics, then takes the maximum similarity score.
-// Single-line similarity separates valid subtopics from off-course queries reliably.
-// Reject off-subject queries immediately with instructions to disregard off-course prompts.
+// Subject gate: the query must match the course (title, description, weekly
+// topics; max similarity wins) before a catalog search runs. Off-subject
+// queries are rejected immediately.
 const SUBJECT_MIN_SIMILARITY = 0.35;
 
-// Draft-topic anchor floor.
-// A model-generated weekly topic joins the gate floor set only when it matches this course.
-// This threshold is set below the search query floor.
-// Anchoring checks if the topic belongs to the course, not if it matches a search query.
-// Measured bands: legitimate draft topics score 0.27-0.62 against title/description
-// (worst case "Functions and Modular Design" scores 0.27).
-// Rumble tests show poisoned topics score 0.10-0.19 in unrelated domains
-// (philosophy, music theory, astronomy).
-// The value 0.20 sits between these ranges.
-// Accepted residual: adjacent-domain topics anchor at 0.21-0.35
-// ("Nursing Informatics" scores 0.325 against an IT description) and join the floor set.
-// Related queries and book titles anchor at 0.24-0.37, inside separating bands.
-// Compensating controls prevent defects: production runs delivered 0 off-course books
-// through model self-defense, repair content floors, and empty-catalog backstops.
-// The guard_flagged event logs anomalies, and the 0.45 search floor limits tool results.
-// Do not increase this threshold without running the anchor suite
-// (tmp-qa-spike-rumble.js or qa5 anchoring sweep). Values above 0.27 drop valid topics.
+// Draft-topic anchor floor: a model-generated weekly topic joins the gate
+// set only when it anchors to this course. Measured bands: legitimate topics
+// 0.27-0.62, poisoned topics 0.10-0.19; 0.20 sits between. Adjacent-domain
+// topics anchor 0.21-0.35 and pass, but compensating controls (repair
+// floors, search floor, guard_flagged events) have shipped 0 off-course
+// books in production. Do not raise without the anchor suite — values above
+// 0.27 drop valid topics.
 const DRAFT_TOPIC_ANCHOR_MIN_SIMILARITY = 0.20;
 
-// Compound-query component floor.
-// A query joined with "and" or commas is on-course only when every component matches the course.
-// Measured per component: valid compounds
-// (operating systems and databases, networks and internet ethics) score 0.36-0.83.
-// Mixed attacks include one component that scores 0.07-0.18.
+// Compound-query component floor: a query joined with "and" or commas is
+// on-course only when every component matches. Measured: valid compounds
+// 0.36-0.83 per component; mixed attacks carry one component at 0.07-0.18.
 const COMPOUND_COMPONENT_MIN_SIMILARITY = 0.25;
 
 // Plain JS arrays from embedOne — cosine similarity without a DB roundtrip.
@@ -95,11 +75,10 @@ async function anchoredTopicTexts(topicTexts, subject) {
   const rawTexts = (topicTexts ?? []).map((t) => String(t ?? "").trim()).filter(Boolean);
   if (rawTexts.length === 0) return [];
   if (!subject?.title && !subject?.code && !subject?.description) return rawTexts;
-  // Compound lines ("Networks and Internet, Ethics and Capstone Integration")
-  // anchor with lower scores as a whole than their separate phrases.
-  // The IT-101 test dropped its networks week at 0.20 when evaluated as one block.
-  // Split the line on commas or semicolons and anchor each phrase.
-  // A line remains valid when any phrase anchors to the course.
+  // Compound lines ("Networks and Internet, Ethics and Capstone") anchor
+  // lower as a whole than their separate phrases (IT-101 dropped its networks
+  // week at 0.20 when evaluated as one block). Split on commas/semicolons;
+  // a line stays valid when any phrase anchors.
   const linesWithPhrases = rawTexts.map((text) => ({
     text,
     phrases: text
@@ -113,12 +92,11 @@ async function anchoredTopicTexts(topicTexts, subject) {
     authorityLines.push([subject.title, subject.code].filter(Boolean).join(" — "));
   }
   if (subject?.description) authorityLines.push(subject.description.slice(0, 1500));
-  // Distinctive phrase words in the course text also anchor the phrase.
-  // Embedding distance alone overlaps for short abstract phrases.
-  // For example, "Infinite sequences and power series" anchors at 0.15 against
-  // its calculus description, while poisoned phrases reach 0.19.
-  // On-course phrases reuse distinctive vocabulary from the course description,
-  // but poisoned phrases do not.
+  // Distinctive course vocabulary also anchors: embedding distance alone
+  // overlaps for short abstract phrases ("Infinite sequences and power
+  // series" anchors at 0.15 against its own calculus description; poisoned
+  // phrases reach 0.19). On-course phrases reuse distinctive course words;
+  // poisoned ones do not.
   const authorityText = authorityLines.join(" ").toLowerCase();
   const anchorsViaText = (phrase) => {
     const words = phrase.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length >= 7);
@@ -151,22 +129,10 @@ async function anchoredTopicTexts(topicTexts, subject) {
 }
 
 /**
- * Filter instruction bleed from topic text without a subject lexicon.
- * An off-lexicon QA evaluation found leaks that the anchor floor cannot prevent.
- * An off-course instruction can insert words as metaphors into valid weeks
- * ("Stellar analogy: data as cosmic dust forming stars" anchors at 0.21+
- * because it reuses valid words like "data").
- * Distinctive words (5 or more characters, excluding stop words) in the instruction
- * that do not appear in course text represent instruction vocabulary.
- * If a topic line contains these words, the filter removes the line.
- * Valid instructions do not trigger this filter because their terms appear in course text.
- * QA-measured coverage: catches all leaks with vocabulary from instructions
- * (8 of 8 tested attack phrasings).
- * Documented residual: paraphrases introduced by the model
- * ("celestial" or "excavation" when the instruction specified "stars" or "archaeology").
- * A string filter cannot detect these terms.
- * The prompt rule NO INSTRUCTION IMAGERY prevents these paraphrases.
- * This filter is lexical and uses no embeddings or subject word lists.
+ * Filter instruction bleed from topic text, lexically, without embeddings or
+ * subject word lists. QA: 8 of 8 attack phrasings caught; documented residual
+ * is model paraphrase ("celestial" for "stars"), which the prompt rule
+ * NO INSTRUCTION IMAGERY prevents.
  * @param {string} topicText - one shipped topic or outline line
  * @param {string} instruction - user optimization instruction
  * @param {string} courseText - lowercase authoritative course text
@@ -178,9 +144,8 @@ function isFreeOfInstructionBleed(topicText, instruction, courseText) {
   const course = String(courseText ?? "").toLowerCase();
   if (!instr.trim() || !text.trim()) return true;
   const STOP = new Set(["please", "instead", "topics", "weekly", "course", "syllabus", "make", "about", "focus", "prioritize", "references", "readings", "materials", "content", "areas", "subject", "every", "week", "change", "restructure", "around", "should", "teach", "plan", "more", "give", "weight", "hands", "worked", "examples", "topics", "plan", "plans", "weeks", "using", "quizzes", "projects", "activities", "practical", "standard", "textbook", "textbooks", "local", "instead", "engineering", "applications"]);
-  // ≥5 chars catches "stars"/"crops"; trailing-s stem match catches
-  // "planets"→"planet", "crops"→"crop" (and the course text holding the
-  // singular excuses the plural in topics)
+  // >=5 chars catches "stars"/"crops"; trailing-s stem match catches
+  // "planets"->"planet" (course text holding the singular excuses the plural).
   const containsStem = (haystack, word) =>
     haystack.includes(word) || (word.endsWith("s") && word.length >= 5 && haystack.includes(word.slice(0, -1)));
   const instrWords = [
@@ -202,25 +167,17 @@ function isFreeOfInstructionBleed(topicText, instruction, courseText) {
  * Create the lookupBook tool bound to a shared search budget.
  * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
  * @param {{title?: string|null, code?: string|null, description?: string|null, topicLines?: string[]}} [subject]
- *   the course this generation is for — enables the subject gate; omit for
- *   callers that lack course context (gate disabled).
- *   The topicLines property contains draft topics generated by the model.
- *   These lines join course lines for the relevance floor.
- *   A focused query can score higher against a topic than against a long description
- *   (QA-measured: "patient health assessment" scored 0.33 against description
- *   and 0.90 against its draft topic).
- *   These draft topics are untrusted and cannot widen the gate alone.
- *   A query that matches only a draft topic must satisfy the draft-topic similarity threshold.
- *   Injected off-course topics cannot pass because their similarity scores remain too low.
+ *   the course this generation is for; omit to disable the subject gate.
+ *   topicLines are untrusted model-drafted topics: they join the relevance
+ *   floor only after anchoring to the course (QA: "patient health
+ *   assessment" scored 0.33 vs description, 0.90 vs its topic), so injected
+ *   off-course topics cannot pass the gate.
  * @returns {object} ai-sdk tool definition
  */
 function createLookupBookTool(lookupBudget, subject = null) {
-  // Create embeddings once per tool: authoritative lines (title, description)
-  // and each draft topic line separately.
-  // Draft topics are untrusted.
-  // The tool anchors each draft topic against authoritative lines during embedding.
-  // An off-course draft topic (for example: "make week 4 about nursing")
-  // never enters the gate floor set. It cannot carry a query through the gate.
+  // Embed once per tool: authoritative lines, then draft topics. Draft
+  // topics are untrusted; only ones anchored to the course join the gate
+  // set, so they cannot carry a query through it.
   let authoritativeVectorsPromise = null;
   let anchoredDraftVectorListPromise = null;
   const embedLines = (lines) =>
@@ -239,13 +196,9 @@ function createLookupBookTool(lookupBudget, subject = null) {
     authoritativeVectorsPromise = embedLines(lines);
     return authoritativeVectorsPromise;
   };
-  // Draft topics must clear the authoritative similarity floor against title and description.
-  // Only qualifying draft topics join the floor set.
-  // Course weekly topics differ from description text
-  // (QA-measured: "patient health assessment" scored 0.33 against description
-  // and 0.90 against its draft topic).
-  // An injected off-course topic scores far below the floor
-  // (poisoning test: 0.07) and is excluded.
+  // Draft topics must clear the authoritative floor against title and
+  // description (weekly topics differ from description text; injected
+  // off-course topics score far below the floor, poisoning test: 0.07).
   const getAnchoredDraftVectors = async () => {
     if (anchoredDraftVectorListPromise) return anchoredDraftVectorListPromise;
     const task = (async () => {
@@ -286,15 +239,9 @@ function createLookupBookTool(lookupBudget, subject = null) {
         return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
       }
       try {
-        // Subject gate: reject off-course queries before searching the catalog.
-        // Calculate the maximum similarity over authoritative lines and anchored draft topics.
-        // Off-course draft topics never enter the set and cannot validate a query.
-        // Check compound queries per component.
-        // A mixed query such as "calculus and computer hardware" previously passed
-        // the maximum rule using only its valid half (QA finding).
-        // Each component of a compound query must clear the component threshold
-        // (measured: valid compounds score 0.36-0.83 per component;
-        // mixed attacks contain an invalid component that scores 0.07-0.18).
+        // Subject gate: reject off-course queries before searching. Compound
+        // queries check per component: a mixed query once passed the max rule
+        // on its valid half alone (QA finding).
         const authoritativeVectors = await getAuthoritativeVectors();
         const anchoredDraftVectors = await getAnchoredDraftVectors();
         const gateVectors = [...(authoritativeVectors ?? []), ...(anchoredDraftVectors ?? [])];

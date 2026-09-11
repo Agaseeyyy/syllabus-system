@@ -1,13 +1,11 @@
 "use strict";
 
-// Single streamText invocation and retry strategy for LLM calls.
-// Handles SSE transport, tool calls, JSON extraction, and schema validation.
-// Implements backoff for busy providers, parallel degradation, and tool budget limits.
+// One streamText call plus retry strategy.
 //
-// streamText is used instead of generateText because relays send keep-alive frames.
-// SDK single-shot JSON parsers fail on long calls that receive keep-alive pings.
-// In live tests, 4k-token chunks failed consistently with generateText but completed in 11 seconds when streamed.
-// Streaming also enables accurate time-to-first-byte measurements.
+// Use streamText, not generateText: relays send keep-alive frames that break
+// the SDK single-shot JSON parser. Measured: 4k-token chunks failed with
+// generateText but finished in 11s when streamed. Streaming also gives
+// accurate time-to-first-byte.
 
 const { streamText, stepCountIs } = require("ai");
 const {
@@ -70,10 +68,9 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
       ? {
           tools,
           stopWhen: stepCountIs(MAX_TOOL_STEPS),
-          // Hard enforcement behind the prompt guidance: once the model has
-          // made MAX_BOOK_SEARCHES tool calls, revoke tools for all remaining
-          // steps so it MUST produce text. The app-level counter in the tool
-          // execute is the backstop; this is the lock.
+          // Lock behind the prompt guidance: after MAX_BOOK_SEARCHES tool
+          // calls, revoke tools so the model must emit text. The tool's own
+          // counter is the backstop; this is the lock.
           prepareStep: async ({ steps }) => {
             const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []).length;
             return calls >= MAX_BOOK_SEARCHES ? { toolChoice: "none" } : {};
@@ -84,14 +81,11 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
     // run greedy; creative chunks keep the default.
     temperature,
     maxOutputTokens: effectiveMaxTokens,
-    // WHY zero: the ai-sdk wraps every model call in its own retry ladder
-    // (default maxRetries=2, 2s/4s backoff + relay retry-after headers).
-    // When our stall watchdog fails a stream, the SDK silently re-fetches —
-    // each re-fetch can stall again — and the whole sequence surfaced as ONE
-    // 736s "attempt 0" (watchdog fired at 45s). Retry ownership lives in
-    // generateChunkWithRetry, which understands validation feedback, busy
-    // backoff, and parallel-strike; the SDK's hidden retries only multiply
-    // the wall-clock cost of a dead upstream pick.
+    // Keep SDK retries off. The ai-sdk retries 2x by default; when our stall
+    // watchdog fails a stream, the SDK silently re-fetches and each re-fetch
+    // can stall again. Measured: one 736s "attempt 0" with a 45s watchdog.
+    // Retry ownership lives in generateChunkWithRetry, which knows about
+    // validation feedback, busy backoff, and parallel-strike.
     maxRetries: 0,
   });
   // Await the aggregated stream result — everything below consumes the same
@@ -143,12 +137,10 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
 
 /**
  * Generate one chunk with the retry ladder. Validation rejections feed the
- * Zod message back to the model verbatim (it names the exact required row
- * count); provider-busy errors back off longer; a TTFB timeout while a
- * sibling request is in flight flips parallelStrike (the scheduler degrades
- * to sequential — retrying the same 2-wide pattern can never succeed while
- * the relay's concurrency limit binds); tool-budget exhaustion finalizes
- * once without tools, feeding back the books already collected.
+ * Zod message back verbatim (it names the exact required row count);
+ * provider-busy errors back off longer; a TTFB timeout with a sibling in
+ * flight flips parallelStrike; tool-budget exhaustion finalizes once without
+ * tools using the books already collected.
  * @param {object} options - generateOnce options plus attempt policy
  * @param {{hit: boolean}|null} [options.parallelStrike] - shared degrade signal
  * @returns {Promise<object>} validated chunk result
@@ -184,19 +176,17 @@ async function generateChunkWithRetry(options) {
         validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED — ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
       }
       // Provider concurrency ceiling: a TTFB timeout while a sibling request
-      // is in flight means the relay queues concurrent calls instead of
-      // serving them (measured: single-stream chunks always succeed,
-      // parallel pairs hang headerless 100% of the time on two different
-      // free relays). Retrying the same 2-wide pattern can never succeed
-      // while the limit binds, so tell the scheduler to degrade to
-      // sequential immediately and rethrow without burning the busy ladder.
+      // is in flight means the relay queues concurrent calls. Measured:
+      // single-stream chunks always succeed; parallel pairs hang headerless
+      // every time on two different free relays. Retrying the same 2-wide
+      // pattern cannot succeed while the limit binds, so degrade to
+      // sequential now and rethrow without burning the busy ladder.
       if (parallelStrike && TTFB_TIMEOUT_ERR.test(String(err?.message))) {
         parallelStrike.hit = true;
         throw err;
       }
-      // Tool-budget exhaustion: don't burn another full agent loop —
-      // finalize WITHOUT tools, feeding back the books already collected.
-      // One shot.
+      // Tool-budget exhaustion: don't burn another agent loop. Finalize once
+      // without tools, feeding back the books already collected.
       if (err?.status === "AI_TOOL_BUDGET_EXHAUSTED" && !triedForcedFinal) {
         triedForcedFinal = true;
         attemptTools = {};
