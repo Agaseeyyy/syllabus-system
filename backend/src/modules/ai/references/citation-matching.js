@@ -80,8 +80,10 @@ function parseCatalogEntry(toolLine) {
   if (!title) return null;
   const sourceTags = line.match(/SOURCE:\s*([A-Z_+|]+?)\s*\|/)?.[1] || "";
   const yearToken = line.match(/\bYear:\s*(\d{4})\b/)?.[1];
+  const refId = line.match(/\| RefId: (\S+)/)?.[1]?.trim() ?? null;
   return {
     title,
+    refId,
     citation: line.match(/\| Citation: ([^|]+)/)?.[1]?.trim() ?? null,
     link: line.match(/\| URL: (\S+)/)?.[1] || line.match(/\| DOI: (\S+)/)?.[1] || null,
     isKoha: new RegExp(KOHA_TAG, "i").test(sourceTags),

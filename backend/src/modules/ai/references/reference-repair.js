@@ -25,6 +25,43 @@ const {
 } = require("./citation-matching");
 const { isBookCitationLine } = require("./reference-verification");
 const { humanizeReferenceEntries } = require("./reference-humanizer");
+
+// Resolve [RefId:XXX] selection bullets into full catalog citations.
+// The model picks books by RefId (stable KOHA link ids); this function
+// replaces each bullet with that book's humanized citation from the parsed
+// catalog entries. Selection flow makes transcription errors structurally
+// impossible: the model outputs only ids, the code writes the text.
+// Returns the resolved HTML string, or null when the text carries no
+// selection bullets.
+function resolveRefIdSelection(referenceText, catalogEntries) {
+  const text = String(referenceText ?? "");
+  if (!/\[RefId:[^\]]+\]/i.test(text)) return null;
+  const entryByRefId = new Map();
+  for (const entry of catalogEntries) {
+    if (entry.refId) entryByRefId.set(String(entry.refId).toUpperCase(), entry);
+  }
+  let unknownIds = 0;
+  const resolved = text.replace(
+    /\[RefId:\s*([^\]]+)\]/gi,
+    (match, rawId) => {
+      const id = String(rawId).trim().toUpperCase();
+      const entry = entryByRefId.get(id);
+      if (!entry) {
+        unknownIds += 1;
+        return "";
+      }
+      return entry.citation || entry.title || "";
+    },
+  );
+  if (unknownIds > 0) {
+    console.warn(`[ai/references] selection resolver: ${unknownIds} unknown RefId(s) dropped`);
+  }
+  // Clean artifacts: empty <li></li> pairs left by unknown ids, and
+  // duplicated blank bullets.
+  return resolved
+    .replace(/<li>\s*<\/li>/gi, "")
+    .replace(/<li>\s*<br\s*\/?>\s*<\/li>/gi, "");
+}
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
@@ -220,6 +257,16 @@ function findGroundedCatalogEntry(line, catalogEntries) {
  */
 async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null, entryByName = null) {
   const catalogEntries = parseCatalogEntries(toolTexts);
+  // Selection flow: [RefId:...] bullets resolve to full catalog citations
+  // before any verification or repair logic runs.
+  for (const key of chunk.keys ?? []) {
+    if (typeof result[key] !== "string") continue;
+    const resolvedSelection = resolveRefIdSelection(result[key], catalogEntries);
+    if (resolvedSelection !== null) {
+      result[key] = resolvedSelection;
+      console.warn(`[ai/references] selection flow (${key}): RefId bullets resolved to catalog citations`);
+    }
+  }
   const topicEntries = uncoveredTopics.length > 0 ? await findTopicDrivenEntries(uncoveredTopics) : [];
   if (catalogEntries.length === 0 && topicEntries.length === 0) {
     // No verifiable entries exist to use for repair.
@@ -639,4 +686,5 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
 
 module.exports = {
   repairReferencesFromCatalog,
+  resolveRefIdSelection,
 };

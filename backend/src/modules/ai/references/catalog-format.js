@@ -42,6 +42,12 @@ function formatCatalogBooks(books) {
         `SOURCE: ${tags.length > 0 ? tags.join("+") : "UNKNOWN"}`,
         `${index + 1}. Title: ${book.title || "(untitled)"}`,
       ];
+      // RefId: the stable KOHA link id when one exists, else a per-call
+      // running id. The selection flow keys chosen books on this value so
+      // the model never has to transcribe citation text.
+      const linkId = url ? url.match(/biblionumber=(\d+)/)?.[1] : null;
+      const refId = linkId ? `K${linkId}` : `B${index + 1}`;
+      parts.push(`RefId: ${refId}`);
       if (authors) parts.push(`Authors: ${authors}`);
       parts.push(`Year: ${year ?? "(unknown)"}`);
       if (book.publisher) parts.push(`Publisher: ${book.publisher}`);
