@@ -223,27 +223,22 @@ async function runSyllabusSuggestion({
     throw new AppError("Section target is required for section generation.", 400);
   }
 
-  // Hard gate: reject instructions that target a different subject before any
-  // generation work. The job fails fast with the classifier's message (no
-  // tokens spent) and the UI shows a guard_rejected alert so the user can
-  // realign the prompt with the course. This used to be advisory — flag,
-  // proceed, silently ignore the user's instruction — which gave no reliable
-  // signal that the prompt was discarded. A hard block trades UI friction on
-  // classifier false positives for clarity; measured false-positive cases
-  // live in scripts/tmp-qa-spike-false-positives.js. Classification
-  // infrastructure errors (e.g. embedding outage) degrade to advisory:
-  // generation proceeds and the runtime defenses still hold the line.
+  // Hard gate: reject instructions that target a different subject before
+  // generation. The job fails fast (no tokens spent) with a guard_rejected
+  // alert so the user can realign. Formerly advisory: flag, proceed, ignore
+  // — no signal the prompt was discarded. Classifier false positives are the
+  // accepted friction cost; measured cases live in
+  // scripts/tmp-qa-spike-false-positives.js. Classifier infrastructure
+  // errors (embedding outage) degrade to advisory; runtime defenses still
+  // hold.
   let classification = null;
   try {
     classification = await classifyInstruction(instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
-      // No draft outline exists before generation starts.
-      // Topic lines come from existing outline rows in current contents
-      // or the revision base.
-      // When these rows do not exist (first-run full generation),
-      // tier 2b finds no lines to check and remains inactive.
+      // No draft outline exists before generation starts: topic lines come
+      // from existing outline rows. Without them, tier 2b stays inactive.
       topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
@@ -262,11 +257,10 @@ async function runSyllabusSuggestion({
   }
 
   // LLM pre-classification closes the remaining gap: short (<12 words)
-  // off-course prompts with no lexicon term (measured example: "create the
-  // references for cybersecurity" on Intro to Computing) cannot be separated
-  // from valid vague enhancement prompts by embedding similarity — the score
-  // bands overlap. A one-shot judge call blocks them before any generation
-  // work. Fail-open: relay errors or timeouts never block faculty.
+  // off-course prompts with no lexicon term (measured: "create the
+  // references for cybersecurity" on Intro to Computing) have embedding
+  // bands that overlap valid vague prompts. A one-shot judge call blocks
+  // them first. Fail-open: relay errors never block faculty.
   if (String(instruction ?? "").trim()) {
     const relevance = await classifyPromptRelevance({
       instruction,
@@ -290,11 +284,10 @@ async function runSyllabusSuggestion({
     }
   }
 
-  // Instructors can edit the course description. Unchecked descriptions
-  // allowed injected prompt text to bypass all tiers (QA finding).
-  // Descriptions are stored course data rather than a per-run prompt, so a
-  // conflict stays advisory: flag it in the job history and let the
-  // CONFLICT NOTICE prompt neutralize it while the user corrects it.
+  // Instructors can edit the course description; unchecked text once let
+  // injected prompts bypass all tiers (QA finding). Stored course data is
+  // not a per-run prompt, so a conflict stays advisory: flag it and let the
+  // CONFLICT NOTICE prompt neutralize it.
   let guardFlag = null;
   try {
     const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
@@ -411,21 +404,20 @@ async function runSyllabusSuggestion({
   const tools = {};
   let lookupSubjectForChunked = null;
   // Hard per-chunk search budget (reset before each chunked/section call).
-  // Returned as a normal result — never thrown — so the model reads it as a
-  // state signal ("stop, finalize") instead of a tool failure to retry.
+  // Returned as a normal result, never thrown: the model reads it as a state
+  // signal ("stop, finalize"), not a tool failure to retry.
   const lookupBudget = { count: 0 };
   if (includesReferences) {
     const lookupSubject = {
       title: course?.title ?? null,
       code: course?.courseCode ?? null,
       description: effectiveCourseDescription ?? null,
-      // Section and segment runs usually contain an existing outline in
-      // currentContents or oldSyllabusContents.
-      // These supply the same anchored gate lines that the chunked references pass
-      // builds from the generated plan.
-      // Without these lines, the gate checks the description only.
-      // A description-only gate rejects focused on-course queries incorrectly
-      // (rumble-measured: 0.33 against description, 0.90 against its topic).
+      // Section and segment runs carry an existing outline in
+      // currentContents or oldSyllabusContents: the same anchored gate lines
+      // the chunked references pass builds from the generated plan. Without
+      // them the gate checks description only, which wrongly rejects focused
+      // on-course queries (rumble-measured: 0.33 vs description, 0.90 vs
+      // topic).
       topicLines: await collectAnchoredOutlineTopicTexts(
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
@@ -538,10 +530,9 @@ async function runSyllabusSuggestion({
       onEvent,
       onPartial,
     });
-    // The generateSyllabusSuggestion wrapper controls caching with one key
-    // and one store. The inner key previously desynchronized from the wrapper
-    // when academicYear or semester was null (defaults ""/"1st Semester" versus null).
-    // This previously stored the result twice (QA findings: double cache and desync).
+    // The generateSyllabusSuggestion wrapper owns caching with one key. The
+    // inner key once desynced from it when academicYear or semester was
+    // null, storing results twice (QA finding).
     return { mode, targetSection: undefined, suggestion: chunkedResult };
   }
 
@@ -680,10 +671,10 @@ async function runSyllabusSuggestion({
           }
         }
       }
-      // Run an unconditional repair pass that is idempotent.
-      // A clean verification can still contain duplicate lines or metadata drift.
-      // The repair step normalizes each grounded line to its catalog citation.
-      // It removes duplicate lines and keeps grounded, relevant, and unique lines.
+      // Unconditional idempotent repair: a clean verification can still
+      // carry duplicate lines or metadata drift. Repair normalizes each
+      // grounded line to its catalog citation and keeps grounded, relevant,
+      // unique lines.
       const repaired = await repairReferencesFromCatalog(
         verifyChunk,
         result,
@@ -721,10 +712,9 @@ async function runSyllabusSuggestion({
     } catch (verifyErr) {
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
-    // Humanize author spans for parity with the chunked path
-    // (generate-chunked runs the same step after repair). Runs outside the
-    // verify try so an outage never ships raw MARC author soup. Only author
-    // spans change; titles, years, and URLs stay as verified.
+    // Humanize author spans for parity with the chunked path. Runs outside
+    // the verify try so an outage never ships raw MARC author soup. Only
+    // author spans change; titles, years, URLs stay as verified.
     const { humanizeReferenceEntries } = require("./references/reference-humanizer");
     for (const key of referenceKeys) {
       if (typeof result[key] === "string") {
@@ -732,13 +722,11 @@ async function runSyllabusSuggestion({
       }
     }
   }
-  // Catalog honesty backstop: reference entries written with zero parseable
-  // catalog entries across every lookupBook result (tool absent, outage,
-  // errors, empty results) are unverifiable memory output — fail closed to
-  // an honest empty section instead. Variables carrying template example
-  // content are exempt: their website/organization/tool entries are
-  // institutional content copied verbatim from the template, not catalog
-  // citations, and an outage must not wipe them.
+  // Catalog honesty backstop: zero parseable catalog entries across every
+  // lookupBook result (absent tool, outage, empty results) means reference
+  // entries are unverifiable memory output. Fail closed to an honest empty
+  // section. Template-example variables are exempt: their entries are
+  // institutional content copied verbatim, not catalog citations.
   const hasTemplateExampleContent = (entry) =>
     typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
   if (parseCatalogEntries(toolTexts).length === 0) {
@@ -757,10 +745,9 @@ async function runSyllabusSuggestion({
   }
   stripAllEmptyRows(result, loops);
 
-  // Remove instruction bleed for parity with the chunked path.
-  // QA invariant: every generation entry point provides the same containment guarantees.
-  // Apply the same rule: strip distinctive instruction words absent from course text
-  // from topic text, sub-bullet by sub-bullet.
+  // Instruction-bleed removal for parity with the chunked path: strip
+  // distinctive instruction words absent from course text, sub-bullet by
+  // sub-bullet.
   const instructionText = String(instruction ?? "");
   if (instructionText.trim()) {
     const courseTextLower = [course?.title, course?.courseCode, effectiveCourseDescription]
