@@ -1040,8 +1040,5 @@ module.exports = {
   getSyllabusPrompt,
   getRevisionPrompt,
   pickFormulaHostKey,
-  buildFormulaHostRule,
   hasFormulaSignalKeys,
-  buildPassingThresholdSentence,
-  buildAcademicQualityBlock: getAcademicQualityBlock,
 };

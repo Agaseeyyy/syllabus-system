@@ -61,19 +61,7 @@ function stripAllEmptyRows(result, loops) {
 
 // WHY: prompt-only quality — regex retry gates were brittle (false positives on
 // legitimate prose, tool-dependent reference strings, and template variance).
-// Keep prompts as the sole enforcer; these helpers remain as stubs for
-// backward-compat but MUST NOT trigger retries.
-function verifyReferenceRows() { return { total: 0, unverified: 0 }; }
-function checkWeightConflicts() { return { conflict: false, totals: {} }; }
-function findVocabularyDefects() { return { orphans: [], bannedTokens: [] }; }
-function findDuplicateReferences() { return { count: 0, duplicates: [] }; }
-function findOutcomeVerbDuplicates() { return { count: 0, duplicates: [] }; }
-function findBareOutcomeCodes() { return { count: 0, samples: [] }; }
-function findIndicatorArtifactDefects() { return { count: 0, defects: [] }; }
-function findLearningPlanToolDefects() { return { count: 0, defects: [] }; }
-function findLearningPlanReferenceDefects() { return { count: 0, defects: [] }; }
-function findRubricProseDefects() { return { count: 0, defects: [] }; }
-function findOutlineCompletenessDefects() { return { count: 0, defects: [] }; }
+// Keep prompts as the sole enforcer.
 
 // WHY: only empty-row feedback survives; all other quality is prompt-driven.
 function buildQualityFeedback({ partialDefects = [] } = {}) {
@@ -98,16 +86,5 @@ module.exports = {
   activeLoopsFor,
   findPartialRowDefects,
   stripAllEmptyRows,
-  verifyReferenceRows,
-  checkWeightConflicts,
-  findVocabularyDefects,
-  findDuplicateReferences,
-  findOutcomeVerbDuplicates,
-  findBareOutcomeCodes,
-  findIndicatorArtifactDefects,
-  findLearningPlanToolDefects,
-  findLearningPlanReferenceDefects,
-  findRubricProseDefects,
-  findOutlineCompletenessDefects,
   buildQualityFeedback,
 };
