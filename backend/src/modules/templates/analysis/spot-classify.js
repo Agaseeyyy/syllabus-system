@@ -70,7 +70,7 @@ async function spotClassifyBlock({ blockId, tableData, semanticStructure }) {
         const s = sections[i];
         if (s.type === "paragraph" && String(s.fullText || "").trim().length > 0) {
           const txt = String(s.fullText).trim();
-          if (/^[IVXLCDM0-9]+[\.\)]/i.test(txt) || txt.length < 60) {
+          if (/^[IVXLCDM0-9]+[.)]/i.test(txt) || txt.length < 60) {
             surroundingHeading = txt;
             break;
           }

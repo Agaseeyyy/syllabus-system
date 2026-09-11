@@ -139,7 +139,7 @@ function sampleTextForField(name, label, index = 0) {
   }
 
   const cleanLabel = String(label ?? readableName(name))
-    .replace(/^[A-Z0-9IVXLCDM]+[\.\)]\s*/i, "")
+    .replace(/^[A-Z0-9IVXLCDM]+[.)]\s*/i, "")
     .trim();
   // No index suffix: appending " 2"/" 3" reads as duplicated numbering inside table cells
   return cleanLabel;
@@ -179,7 +179,6 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
   count = Math.max(count, 1);
 
   const outcomePrefix = String(loop.source?.outcomePrefix || "PO");
-  const indicatorPrefix = String(loop.source?.indicatorPrefix || "PI");
   const courseLevel = outcomePrefix === "CO";
 
   const rows = [];
@@ -205,7 +204,6 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
         const legacySecondHalf = rowSpan === 0 && index >= 12;
         const n = legacySecondHalf ? index - 11 : index + 1;
         const ocP = rowSpan > 0 ? outcomePrefix : legacySecondHalf ? "CO" : "PO";
-        const inP = rowSpan > 0 ? indicatorPrefix : legacySecondHalf ? "CI" : "PI";
         const courseText = rowSpan > 0 ? courseLevel : legacySecondHalf;
         row[field.name] = isIndicatorCol
           ? ocP === "CO"

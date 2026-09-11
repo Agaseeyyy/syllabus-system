@@ -67,7 +67,7 @@ async function update({ provider, model, baseUrl, apiKey }) {
     if (apiKey === "" || apiKey === null) data.apiKey = null;
     else data.apiKey = apiKey;
   }
-  const row = await prisma.aiConfig.upsert({
+  await prisma.aiConfig.upsert({
     where: { id: CONFIG_ID },
     update: data,
     create: { id: CONFIG_ID, ...data },
@@ -111,8 +111,8 @@ async function testConnection(candidate) {
     throw new Error(`Provider ${cfg.provider} test failed ${res.status}: ${body.slice(0, 500)}`);
   }
   const latencyMs = Date.now() - start;
-  let sample = "";
-  try { const j = await res.clone().json(); sample = j?.choices?.[0]?.message?.content?.slice(0,200) || "ok"; } catch { sample = "ok"; }
+  let sample = "ok";
+  try { const j = await res.clone().json(); sample = j?.choices?.[0]?.message?.content?.slice(0,200) || "ok"; } catch {}
   return { ok: true, provider: cfg.provider, model: cfg.model, latencyMs, sample };
 }
 

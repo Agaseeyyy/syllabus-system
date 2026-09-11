@@ -96,7 +96,7 @@ function parseHtmlToParagraphs(html) {
       const formatHeader = (k) =>
         k
           .replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/[_\-]+/g, " ")
+          .replace(/[_-]+/g, " ")
           .replace(/\b\w/g, (c) => c.toUpperCase());
       let tableHtml = "<table><thead><tr>";
       for (const k of allKeys) {
@@ -956,7 +956,7 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
       rn.AddText(rd.text || "");
       if (targetP && targetP.AddElement) targetP.AddElement(rn);
     }
-    try { if (targetP.GetJc && targetP.GetJc() === "both" && runs.length === 1 && runs[0].text && /^\d+\.|^\u2022/.test(runs[0].text.trim())) targetP.SetJc("left"); } catch(e) {}
+    try { if (targetP.GetJc && targetP.GetJc() === "both" && runs.length === 1 && runs[0].text && /^[0-9]+[.]|^\u2022/.test(runs[0].text.trim())) targetP.SetJc("left"); } catch (_e) {}
   }
 }
 
@@ -1530,8 +1530,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     throw new AppError("Template path is required for document generation", 400);
   }
 
-  let structure = {};
-  let data = {};
+  let structure;
+  let data;
 
   if (arg2 && (arg2.variables || arg2.loops || arg2.lockedFields)) {
     structure = arg2;
@@ -1765,7 +1765,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     let defaultFontFamily = "Arial";
     try {
       defaultFontFamily = (await getDocxDefaultFont(templatePath)) || "Arial";
-    } catch (e) {
+    } catch (_e) {
       defaultFontFamily = "Arial";
     }
 

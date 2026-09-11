@@ -1,18 +1,13 @@
 const { prisma } = require("../../shared/lib/db");
 const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
-const path = require("path");
 const { AppError } = require("../../shared/utils/AppError");
 const { ROLES } = require("../../shared/constants/roles");
-const {
-  reconcileExtractedStructureWithLockedFields,
-} = require("./structure/locked-fields");
 const {
   analyzeTemplate,
   analyzeTemplateById,
   compileTemplate,
   applyClassificationToTemplate,
-  generateTaggedStructure,
   spotClassifyTemplateBlock,
 } = require("./template-compile.service");
 const { generateTemplateDocument } = require("./template-export.service");

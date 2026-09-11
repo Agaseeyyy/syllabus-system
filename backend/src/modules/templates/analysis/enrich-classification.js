@@ -300,7 +300,7 @@ function sanitizeTableVariables(result, semanticStructure) {
     const hasColonInRow = row.some((c, i) => i >= cellIdx && String(c ?? "").trim() === ":");
     const isLabel =
       cellText.endsWith(":") ||
-      /^[A-Z0-9IVXLCDM]+[\.\)]\s+[A-Za-z]/i.test(cellText) ||
+      /^[A-Z0-9IVXLCDM]+[.)]\s+[A-Za-z]/i.test(cellText) ||
       (hasColonInRow && cellIdx === 0);
 
     if (isLabel) {
@@ -607,11 +607,11 @@ function isNumberedOutlineHeading(text) {
   const t = text.trim();
   let rest = null;
 
-  const roman = t.match(/^((?:M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))[\.\)\s]+)(.+)$/i);
-  if (roman && /^[IVXLCDM]+[\.\)]/i.test(roman[1].trim())) {
+  const roman = t.match(/^((?:M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))[.)\s]+)(.+)$/i);
+  if (roman && /^[IVXLCDM]+[.)]/i.test(roman[1].trim())) {
     rest = roman[2];
   } else {
-    const arabic = t.match(/^([0-9]+)[\.\)]\s+(.+)$/);
+    const arabic = t.match(/^([0-9]+)[.)]\s+(.+)$/);
     if (arabic) rest = arabic[2];
   }
 

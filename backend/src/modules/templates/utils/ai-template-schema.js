@@ -171,10 +171,6 @@ function loopFieldText(field) {
   return `${field?.name ?? ""} ${field?.label ?? ""}`;
 }
 
-function loopFieldTextLower(field) {
-  return loopFieldText(field).toLowerCase();
-}
-
 // Deprecated structural aliases — no field-name regex, purely locked-state
 function hasOutcomeField(loop) {
   return isAnchorBasedLoop(loop);

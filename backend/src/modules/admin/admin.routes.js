@@ -93,7 +93,7 @@ const { recordAudit: recordAuditAi, AUDIT_ACTIONS: AUDIT_ACTIONS_AI } = require(
 router.get("/ai-config", async (req, res, next) => {
   try {
     const data = await aiConfigService.get();
-    const { _rawApiKey, _row, ...publicData } = data;
+    const { _rawApiKey, _row, ...publicData } = data; // eslint-disable-line no-unused-vars -- rest-omission strips secrets
     res.json({ ok: true, data: publicData });
   } catch (err) { next(err); }
 });
@@ -101,7 +101,7 @@ router.put("/ai-config", async (req, res, next) => {
   try {
     const { provider, model, baseUrl, apiKey } = req.body || {};
     const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
-    const { _rawApiKey, _row, ...publicData } = data;
+    const { _rawApiKey, _row, ...publicData } = data; // eslint-disable-line no-unused-vars -- rest-omission strips secrets
     try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
     // shared audit (fire-and-forget, keys only — no secret values)
     try { await audit(req, "UPDATE_AI_CONFIG", "ai-config", "global", { keys: Object.keys(req.body || {}) }); } catch {}
@@ -112,12 +112,12 @@ router.patch("/ai-config", async (req, res, next) => {
   try {
     const { provider, model, baseUrl, apiKey } = req.body || {};
     const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
-    const { _rawApiKey, _row, ...publicData } = data;
+    const { _rawApiKey, _row, ...publicData } = data; // eslint-disable-line no-unused-vars -- rest-omission strips secrets
     try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
     res.json({ ok: true, data: publicData });
   } catch (err) { next(err); }
 });
-router.post("/ai-config/test", async (req, res, next) => {
+router.post("/ai-config/test", async (req, res) => {
   try {
     const candidate = req.body || {};
     const hasCandidate = candidate.provider || candidate.model || candidate.baseUrl || candidate.apiKey;

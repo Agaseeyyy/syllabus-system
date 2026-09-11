@@ -124,7 +124,7 @@ function isHeadingParagraph(pXml) {
   const textMatches = [...pXml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)];
   if (textMatches.length > 0) {
     const text = textMatches.map((m) => m[1]).join("").trim();
-    if (/^(?:[IVXLCDM]+|\d+|[A-Z])[\.\):]\s+[A-Za-z]/i.test(text)) return true;
+    if (/^(?:[IVXLCDM]+|\d+|[A-Z])[.):]\s+[A-Za-z]/i.test(text)) return true;
     if (/^(?:SECTION|PART|MODULE|UNIT)\b/i.test(text)) return true;
   }
   return false;
@@ -142,7 +142,7 @@ function addTrPrChild(trXml, element, { afterOpen, beforeClose }) {
   return trXml.slice(0, at) + `<w:trPr>${afterOpen ? element : ""}${beforeClose && !afterOpen ? element : ""}</w:trPr>` + trXml.slice(at);
 }
 
-function patchRow(rowXml, { isFirstRow = false, isLastRow = false } = {}) {
+function patchRow(rowXml, { isFirstRow = false, isLastRow: _isLastRow = false } = {}) {
   let out = rowXml;
   out = addTrPrChild(out, "<w:cantSplit/>", { afterOpen: true });
   if (isFirstRow) {

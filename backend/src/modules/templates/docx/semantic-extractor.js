@@ -45,7 +45,7 @@ for (var i = 0; i < count; i++) {
       paragraphCount++;
       var pId = "p_" + paragraphCount;
       // Detect Word auto-numbering: paragraph text starts with a number followed by tab/period (from numPr)
-      var hasListFormat = /^\d+[\.\)]\t/.test(trimmed) || /^•\t/.test(trimmed);
+      var hasListFormat = /^[0-9]+[.)]\t/.test(trimmed) || /^•\t/.test(trimmed);
       sections.push({
         id: pId,
         blockId: pId,

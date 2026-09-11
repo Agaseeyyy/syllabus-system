@@ -11,7 +11,6 @@ const {
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
   initializeSyllabusContent,
-  prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
   applyCourseMetadataToContents,
 } = require("../../templates");
@@ -271,7 +270,7 @@ async function createImportedDraftFromContents(payload) {
   const semester = latestMeta.semester;
   const yearLevel = latestMeta.yearLevel;
 
-  let existing = null;
+  let existing;
   if (curriculumId) {
     existing = await prisma.syllabus.findUnique({
       where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } },

@@ -266,7 +266,7 @@ async function compileTemplate(id, classification) {
     throw new AppError("Template has no associated file path.", 400);
   }
 
-  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(e) {} /* DEBUG_COMPILE_LOG */
+  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(_e) {} /* DEBUG_COMPILE_LOG */
   const expectedStructure = generateTaggedStructure(classification);
   const lockedFields = buildLockedFields(classification);
 

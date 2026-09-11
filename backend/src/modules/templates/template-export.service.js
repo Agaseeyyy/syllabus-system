@@ -1,5 +1,3 @@
-const fs = require("fs");
-const path = require("path");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const {

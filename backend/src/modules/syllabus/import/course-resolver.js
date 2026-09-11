@@ -142,13 +142,13 @@ function extractCandidateCourseDetails(extractedText) {
   const candidateCode = codes[0] || "";
 
   let candidateTitle = "";
-  const titleMatch = extractedText.match(/(?:course\s*title|descriptive\s*title|course\s*name)\s*[:\-]?\s*([^\n\r]+)/i);
+  const titleMatch = extractedText.match(/(?:course\s*title|descriptive\s*title|course\s*name)\s*[:-]?\s*([^\n\r]+)/i);
   if (titleMatch && titleMatch[1]) {
     candidateTitle = titleMatch[1].trim().replace(/^[:\-\s]+/, "").slice(0, 100);
   }
 
   let candidateUnits = 3;
-  const unitsMatch = extractedText.match(/(?:credit\s*units?|units?|credits?)\s*[:\-]?\s*(\d+)/i);
+  const unitsMatch = extractedText.match(/(?:credit\s*units?|units?|credits?)\s*[:-]?\s*(\d+)/i);
   if (unitsMatch && unitsMatch[1]) {
     candidateUnits = parseInt(unitsMatch[1], 10) || 3;
   }
@@ -160,7 +160,7 @@ function extractCandidateCourseDetails(extractedText) {
   };
 }
 
-async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user }) {
+async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user: _user }) {
   if (courseId && curriculumId) return { courseId, curriculumId, courseNotFound: false };
 
   let detectedCourseId = courseId;
