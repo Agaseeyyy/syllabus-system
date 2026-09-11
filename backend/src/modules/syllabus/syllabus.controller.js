@@ -1,4 +1,5 @@
 const syllabusService = require("./syllabus.service");
+const { prisma } = require("../../shared/lib/db");
 function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
 const syllabusImportService = require("./services/syllabus-import.service");
 const approvalService = require("./services/approval.service");

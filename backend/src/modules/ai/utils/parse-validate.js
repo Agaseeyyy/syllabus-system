@@ -92,6 +92,7 @@ function parseJsonLeniently(cleanText, rawText) {
     return JSON.parse(cleanText);
   } catch (_) {
     try {
+      // eslint-disable-next-line no-control-regex -- intentional: strip raw control characters the LLM emits
       const sanitized = cleanText.replace(/[\u0000-\u001F]+/g, (match) => {
         if (match === "\n") return "\\n";
         if (match === "\r") return "\\r";

@@ -11,19 +11,6 @@ const REFERENCE_MIN_ENTRIES = 15;
 // WHY: fences are template-driven — deliverable/milestone/artifact types must come from template locked content and course description.
 // Generic rule: follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types.
 
-function collectTemplateSignalText(structure, lockedFields) {
-  const parts = [];
-  for (const v of structure?.variables ?? []) parts.push(v?.name, v?.label, v?.aiConfig?.promptHint);
-  for (const loop of structure?.loops ?? []) {
-    parts.push(loop?.name, loop?.label, loop?.aiConfig?.promptHint);
-    for (const f of loop?.fields ?? []) parts.push(typeof f === "string" ? f : f?.name, f?.label);
-  }
-  for (const [key, val] of Object.entries(lockedFields ?? {})) {
-    try { parts.push(key, JSON.stringify(val)); } catch (_) { parts.push(key, String(val)); }
-  }
-  return parts.filter((p) => typeof p === "string" && p.trim()).join(" ");
-}
-
 function extractOutlineExamples(structure, lockedFields, outlineLoops) {
   const examples = [];
   const pushIfUseful = (val) => {
@@ -90,23 +77,6 @@ function formatSelectedPO(selectedPO) {
   }
 
   return String(selectedPO);
-}
-
-function collectTemplateOutcomeText(structure) {
-  const parts = [];
-  for (const variable of structure?.variables ?? []) {
-    parts.push(variable?.name, variable?.label, variable?.aiConfig?.promptHint);
-  }
-  for (const loop of structure?.loops ?? []) {
-    parts.push(loop?.name, loop?.label, loop?.aiConfig?.promptHint);
-    for (const field of loop?.fields ?? []) {
-      parts.push(typeof field === "string" ? field : field?.name, field?.label);
-    }
-  }
-  for (const section of structure?.sections ?? []) {
-    parts.push(section?.id, section?.label);
-  }
-  return parts.filter((part) => typeof part === "string").join(" ");
 }
 
 function programOutcomeIdentifiers(selectedPO) {
@@ -196,7 +166,7 @@ function buildLockedContextGuide(lockedFields, structure) {
   return `\nLOCKED TEMPLATE CONTENT (authoritative institutional values — reuse their exact wording, weights, thresholds, and definitions where relevant):\n${lines.join("\n")}`;
 }
 
-function buildReferenceEntryRules(structure, extra = {}) {
+function buildReferenceEntryRules(structure) {
   const refLoops = (structure?.loops ?? []).filter((loop) =>
     /reference/i.test(`${loop?.name ?? ""} ${loop?.label ?? ""}`),
   );
@@ -240,7 +210,7 @@ function isStructuralAnchorLoop(loop) {
   return lockedCount > 0 && unlockedCount > 0;
 }
 
-function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
+function buildArtifactAnchorBlock(structure, lockedFields) {
   const loops = (structure?.loops ?? []);
   const artifactLoops = loops.filter((loop) => isStructuralAnchorLoop(loop));
   if (artifactLoops.length === 0) return "";
@@ -368,7 +338,7 @@ function buildTemplateExampleContentBlock(structure, extra = {}) {
   return `\nTEMPLATE EXAMPLE CONTENT (from the uploaded template). This shows the section's FORMAT and STRUCTURE. Keep the same headings, grouping, and entry style. Do not copy the course-specific content.\n${blocks.join("\n")}`;
 }
 
-function buildLearningPlanGuardBlock(structure, lockedFields) {
+function buildLearningPlanGuardBlock(structure) {
   const loops = (structure?.loops ?? []).filter(isLearningPlanLoop);
   if (loops.length === 0) return "";
   const perLoop = loops.map((loop) => `- "${loop.name}":`).join("\n");
@@ -377,18 +347,6 @@ function buildLearningPlanGuardBlock(structure, lockedFields) {
   // No hardcoded tool list — a second institution's template carries its
   // own toolkit the same way.
   return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
-}
-
-function buildRubricProseBlock(structure) {
-  const hasRubricSignal =
-    ((structure.variables ?? []).some(
-      (v) => isAiEnabledVariable(v) && /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
-    ) ||
-      (structure.loops ?? []).some(
-        (l) => isAiEnabledLoop(l) && /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
-      ));
-  if (!hasRubricSignal) return "";
-  return `\nRUBRIC PROSE FENCE (STRICT):\n- Produce rubrics ONLY for the major projects: the Midterm Project rubric and the Final Project rubric. Do NOT produce rubrics for quizzes, assignments, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n- Follow the rubric style shown in TEMPLATE EXAMPLE ROWS for the course assessment measures section: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template examples, use 4-5 criterion rows and descending point bands.\n- EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level, in addition to the numbers. Match the descriptor length of TEMPLATE EXAMPLE ROWS. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n- Criteria must be observable and measurable.`;
 }
 
 function isOutlineLoop(loop) {
@@ -427,9 +385,6 @@ function getSystemPrompt({
   structure,
   useToolLookup = false,
   lockedFields,
-  courseTitle,
-  courseCode,
-  courseDescription,
 }) {
   const programNames = getProgramNames(mock_curriculum);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -649,8 +604,8 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- Each numbered measure is ONE actionable sentence.\n")
     : "";
 
-  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields, extra);
-  const lpBlock = buildLearningPlanGuardBlock(structure, lockedFields);
+  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
+  const lpBlock = buildLearningPlanGuardBlock(structure);
   const outlineBlock = buildOutlineBlock(structure, mockCurriculum, extra);
   const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
   const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
@@ -763,7 +718,7 @@ function extractKnownCourseOutcomes(contextSections, currentContents) {
           .replace(/<[^>]+>/g, "\n")
           .split(/\r?\n/)
           .map((l) => l.trim())
-          .filter((l) => /^CO\d+[\:\.]/i.test(l));
+          .filter((l) => /^CO\d+[:.]/i.test(l));
         for (const line of lines) outcomes.push(line);
       }
       if (outcomes.length > 0) break;

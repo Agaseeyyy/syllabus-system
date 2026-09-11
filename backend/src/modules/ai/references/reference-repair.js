@@ -384,8 +384,6 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     let droppedOffTopic = 0;
     let normalizedMetadata = 0;
     let droppedDuplicates = 0;
-    let movedBookLines = 0;
-    let keptToolLines = 0;
     for (const rawLine of lines) {
       const isHeading = htmlPreserved && rawLine.startsWith("H:");
       const line = htmlPreserved ? rawLine.replace(/^[HL]:/, "") : rawLine;
@@ -396,7 +394,6 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       }
       if (keepNonBookLines && !isBookCitationLine(line)) {
         groundedLines.push(line);
-        keptToolLines += 1;
         continue;
       }
       // Fused bullet: tool text followed by a book citation in one line.
@@ -419,7 +416,6 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
             // starts at the author-year span. Walk the citation head back to
             // the last sentence start before the year that still has <= 12
             // words (an author list), so 'modules et al.' style glue drops.
-            const headWords = citationText.split(/\s+/);
             const yearInCitation = citationText.search(/\b(?:19|20)\d{2}\b|\(unknown year\)/);
             if (yearInCitation > 0) {
               const beforeYearC = citationText.slice(0, yearInCitation).trim();
@@ -452,7 +448,6 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
             const templateLine = preLines.find((l) => l.slice(0, 24) === line.slice(0, 24));
             if (templateLine) {
               groundedLines.push(templateLine);
-              keptToolLines += 1;
               // The moved citation is normalized to its catalog entry when
               // one matches (title match), so References gets the clean
               // citation; unmatchable moves are dropped as unverifiable.
@@ -461,15 +456,12 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
                 groundedLines.push(`BOOK_LINE::${movedEntry.citation || citationText}`);
                 matchedEntries.add(movedEntry);
                 usedTitles.add(normalizeTitle(movedEntry.title));
-                movedBookLines += 1;
               }
               continue;
             }
             if (toolText.length >= 12 && isBookCitationLine(citationText)) {
               groundedLines.push(toolText);
-              keptToolLines += 1;
               groundedLines.push(`BOOK_LINE::${citationText}`);
-              movedBookLines += 1;
               continue;
             }
           }

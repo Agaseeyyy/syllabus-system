@@ -22,7 +22,6 @@ const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoop
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
 const {
-  MAX_BOOK_SEARCHES,
   createLookupBookTool,
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
@@ -195,9 +194,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       structure,
       useToolLookup: needsTools,
       lockedFields,
-      courseTitle: basePromptArgs.courseTitle,
-      courseCode: basePromptArgs.courseCode,
-      courseDescription: basePromptArgs.courseDescription,
     });
     const chunkTools = needsTools
       ? (subjectTopicLines && lookupSubject && tools.lookupBook
@@ -630,7 +626,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (typeof mergedResult[key] !== "string") continue;
       const entry = entryByName.get(key);
       if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
-      const text = mergedResult[key];
       // Enforce whenever the References group heading is missing: the model
       // fused tools and books into one list (measured live), and the repair
       // regroup separates them.
