@@ -233,7 +233,6 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
 }
 
 module.exports = {
-  citationLinesFrom,
   isAcademicTopic,
   isBookCitationLine,
   verifyReferencesCoverage,
