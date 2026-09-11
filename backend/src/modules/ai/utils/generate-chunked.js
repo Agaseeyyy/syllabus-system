@@ -25,10 +25,10 @@ const {
   createLookupBookTool,
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
-  parseCatalogEntries,
   anchoredTopicTexts,
 } = require("../references");
 const { scrubInstructionBleed } = require("./instruction-scrub");
+const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage } = require("./reference-postprocess");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 
@@ -337,23 +337,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // empty results) cannot have any verifiable citation — memory-written
     // references are the measured fabrication surface under fault. Fail
     // closed: ship an honest empty section instead of fabricated citations.
-    if (chunk.name === CHUNK_NAMES.REFERENCES && parseCatalogEntries(chunkToolTexts).length === 0) {
-      for (const key of chunk.keys) {
-        // Variables carrying template example content hold institutional
-        // entries (websites, organizations, tools) copied verbatim from the
-        // template. They are not catalog citations; an outage must not wipe
-        // them.
-        const entry = entryByName.get(key);
-        if (typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40) continue;
-        const value = result[key];
-        const hasContent =
-          typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
-        if (!hasContent) continue;
-        console.warn(`[ai/generate-chunked] catalog delivered 0 entries across ${chunkToolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
-        emitEvent("grounding_gap", "Library catalog search was unavailable. The references list was left empty to prevent unverified entries.");
-        result[key] = typeof value === "string" ? "" : [];
-      }
-    }
+    clearUnverifiableReferencesOnOutage(
+      chunk.keys.map((key) => ({ name: key, isReferenceLike: true, exampleContent: entryByName.get(key)?.exampleContent })),
+      result,
+      { toolTexts: chunkToolTexts, logLabel: "ai/generate-chunked", onEvent: emitEvent },
+    );
     stripAllEmptyRowsFrom(result);
     const remainingDefects = defectsIn(result).filter((d) => d.rowIndex >= 0);
     if (remainingDefects.length > 0) {
@@ -609,28 +597,19 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // (measured live). Rebuild the References group from the catalog pool
     // the references chunk collected. repairReferencesFromCatalog's HTML
     // branch appends a References group to the existing Tools markup.
-    for (const key of referencesChunk.keys) {
-      if (typeof mergedResult[key] !== "string") continue;
-      const entry = entryByName.get(key);
-      if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
-      // Enforce whenever the References group heading is missing: the model
-      // fused tools and books into one list (measured live), and the repair
-      // regroup separates them.
-      const referenceChunkToolTexts = toolTextsByChunk[CHUNK_NAMES.REFERENCES] ?? [];
-      await repairReferencesFromCatalog(
-        { keys: [key], name: "references" },
-        mergedResult,
-        referenceChunkToolTexts,
-        [],
-        allPlanTopics?.map((t) => t.text) ?? [],
-        {
-          title: basePromptArgs.courseTitle ?? null,
-          code: basePromptArgs.courseCode ?? null,
-          description: basePromptArgs.courseDescription ?? null,
-        },
-        entryByName,
-      );
-    }
+    const referenceChunkToolTexts = toolTextsByChunk[CHUNK_NAMES.REFERENCES] ?? [];
+    await rebuildCategorizedReferenceGroups(
+      referencesChunk.keys.filter((key) => typeof mergedResult[key] === "string"),
+      entryByName,
+      mergedResult,
+      referenceChunkToolTexts,
+      allPlanTopics?.map((t) => t.text) ?? [],
+      {
+        title: basePromptArgs.courseTitle ?? null,
+        code: basePromptArgs.courseCode ?? null,
+        description: basePromptArgs.courseDescription ?? null,
+      },
+    );
   }
   // Grading dedupe: the model sometimes emits the same component rows twice
   // (a Midterm set plus an unlabeled Finals copy — measured). Approved

@@ -51,6 +51,12 @@ const {
 } = require("./references");
 const { scrubInstructionBleed } = require("./utils/instruction-scrub");
 const {
+  repairNormalizingReferences,
+  rebuildCategorizedReferenceGroups,
+  humanizeReferenceKeys,
+  clearUnverifiableReferencesOnOutage,
+} = require("./utils/reference-postprocess");
+const {
   activeLoopsFor,
   findPartialRowDefects,
   stripAllEmptyRows,
@@ -675,74 +681,30 @@ async function runSyllabusSuggestion({
       // carry duplicate lines or metadata drift. Repair normalizes each
       // grounded line to its catalog citation and keeps grounded, relevant,
       // unique lines.
-      const repaired = await repairReferencesFromCatalog(
-        verifyChunk,
-        result,
-        toolTexts,
-        [],
-        outlineTopics,
-        repairSubject,
-        entryByName,
-      );
+      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName);
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
       }
-      // Categorized reference variables (tools + References groups): the
-      // model sometimes emits only the Tools group or a placeholder
-      // References sentence. Rebuild the References group from the catalog
-      // pool; repairReferencesFromCatalog's HTML branch appends it to the
-      // existing Tools markup and regroups misplaced book bullets.
-      for (const key of referenceKeys) {
-        const entry = [...(structure.variables ?? []), ...(structure.loops ?? [])].find((e) => e?.name === key);
-        if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
-        if (typeof result[key] !== "string") continue;
-        const bookCount = (result[key].match(/biblionumber=\d+/g) ?? []).length;
-        const hasGroups = /<h[1-6]/i.test(result[key]);
-        if (bookCount >= 10 && hasGroups) continue;
-        await repairReferencesFromCatalog(
-          { keys: [key], name: "references" },
-          result,
-          toolTexts,
-          [],
-          outlineTopics,
-          repairSubject,
-          entryByName,
-        );
-      }
+      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject);
     } catch (verifyErr) {
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
     // Humanize author spans for parity with the chunked path. Runs outside
     // the verify try so an outage never ships raw MARC author soup. Only
     // author spans change; titles, years, URLs stay as verified.
-    const { humanizeReferenceEntries } = require("./references/reference-humanizer");
-    for (const key of referenceKeys) {
-      if (typeof result[key] === "string") {
-        result[key] = humanizeReferenceEntries(result[key]);
-      }
-    }
+    humanizeReferenceKeys(referenceKeys, result);
   }
   // Catalog honesty backstop: zero parseable catalog entries across every
   // lookupBook result (absent tool, outage, empty results) means reference
   // entries are unverifiable memory output. Fail closed to an honest empty
   // section. Template-example variables are exempt: their entries are
   // institutional content copied verbatim, not catalog citations.
-  const hasTemplateExampleContent = (entry) =>
-    typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
-  if (parseCatalogEntries(toolTexts).length === 0) {
-    for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
-      const key = entry?.name;
-      if (!key || !isReferenceLikeEntry(entry)) continue;
-      if (hasTemplateExampleContent(entry)) continue;
-      const value = result[key];
-      const hasContent =
-        typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
-      if (!hasContent) continue;
-      console.warn(`[ai.service] catalog delivered 0 entries across ${toolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
-      result[key] = typeof value === "string" ? "" : [];
-      result.__referencesClearedByOutage = true;
-    }
-  }
+  const referenceEntries = [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => ({
+    name: entry?.name,
+    isReferenceLike: isReferenceLikeEntry(entry),
+    exampleContent: entry?.exampleContent,
+  }));
+  clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
   stripAllEmptyRows(result, loops);
 
   // Instruction-bleed removal for parity with the chunked path: strip
