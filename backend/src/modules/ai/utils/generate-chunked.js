@@ -27,7 +27,7 @@ const {
   repairReferencesFromCatalog,
   anchoredTopicTexts,
 } = require("../references");
-const { scrubInstructionBleed } = require("./instruction-scrub");
+const { scrubInstructionBleed } = require("../guard/instruction-scrub");
 const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage } = require("./reference-postprocess");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");

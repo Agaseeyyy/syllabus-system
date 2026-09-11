@@ -33,8 +33,8 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
-const { classifyInstruction } = require("./utils/instruction-guard");
-const { classifyPromptRelevance } = require("./utils/prompt-relevance");
+const { classifyInstruction } = require("./guard/instruction-guard");
+const { classifyPromptRelevance } = require("./guard/prompt-relevance");
 const { generateFullChunked } = require("./utils/generate-chunked");
 const { getCourseContext, getSyllabusContext } = require("./utils/generation-context");
 const {
@@ -49,7 +49,7 @@ const {
   verifyReferencesCoverage,
   repairReferencesFromCatalog,
 } = require("./references");
-const { scrubInstructionBleed } = require("./utils/instruction-scrub");
+const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   repairNormalizingReferences,
   rebuildCategorizedReferenceGroups,
