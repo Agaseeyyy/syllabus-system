@@ -72,6 +72,7 @@ interface ClassificationLoop {
   maxRows?: number;
   defaultOnly?: boolean;
   rendering?: unknown;
+  exampleRows?: Record<string, string>[];
   aiConfig?: unknown;
 }
 
