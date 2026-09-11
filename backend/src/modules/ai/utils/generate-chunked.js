@@ -14,8 +14,8 @@
 // queues concurrent calls (measured on free relays), so every remaining
 // tier degrades to sequential for the rest of the job.
 
-const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("./prompts");
-const { generateChunkWithRetry } = require("./llm-call");
+const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("../llm/prompts");
+const { generateChunkWithRetry } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
 const { activeLoopsFor, findPartialRowDefects, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames } = require("../../templates");

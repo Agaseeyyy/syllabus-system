@@ -7,13 +7,13 @@ const {
   getRevisionPrompt,
   pickFormulaHostKey,
   hasFormulaSignalKeys,
-} = require("./utils/prompts");
+} = require("./llm/prompts");
 const {
   withRetry,
   isProviderBusyError,
   isTransientProviderError,
   sleep,
-} = require("./utils/retry");
+} = require("./llm/retry");
 const {
   buildGeminiResponseSchema,
   buildJsonShapeGuide,
@@ -32,7 +32,7 @@ const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
-const { generateOnce } = require("./utils/llm-call");
+const { generateOnce } = require("./llm/llm-call");
 const { classifyInstruction } = require("./utils/instruction-guard");
 const { classifyPromptRelevance } = require("./utils/prompt-relevance");
 const { generateFullChunked } = require("./utils/generate-chunked");

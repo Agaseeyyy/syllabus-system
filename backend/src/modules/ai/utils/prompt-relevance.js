@@ -17,7 +17,7 @@
 
 const { generateText } = require("ai");
 const { getVercelModel } = require("../../../shared/lib/llm-client");
-const { isTransientProviderError, sleep } = require("./retry");
+const { isTransientProviderError, sleep } = require("../llm/retry");
 
 const RELEVANCE_TIMEOUT_MS = Number(process.env.AI_RELEVANCE_TIMEOUT_MS) || 30_000;
 // The relay rejects well-formed calls outright at busy times (measured:
