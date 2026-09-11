@@ -341,7 +341,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     for (const rawLine of lines) {
       const isHeading = htmlPreserved && rawLine.startsWith("H:");
       const line = htmlPreserved ? rawLine.replace(/^[HL]:/, "") : rawLine;
-      if (isHeading) continue; // group labels re-derive on assembly
+      if (isHeading) {
+        // Flip the group context for the assembly pass.
+        groundedLines.push(/^reference/i.test(line.trim()) ? "H:References" : "H:Tools");
+        continue;
+      }
       if (keepNonBookLines && !isBookCitationLine(line)) {
         groundedLines.push(line);
         keptToolLines += 1;
@@ -527,10 +531,21 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // with many kept lines, totalNeeded shrank BELOW kohaNeeded and the
     // campus books lost slots to the cap).
     const totalNeeded = Math.max(REFERENCE_TOTAL_ENTRIES - kept, kohaNeeded);
-    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
+    let supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
+    let kohaPoolForFill = kohaPool;
+    // Thin-pool fallback: when the relevance floor empties both pools, fall
+    // back to the unfiltered catalog so the References group still fills
+    // (the suggested-references section is a general list; per-topic
+    // grounding lives in the weekly plan).
+    const kohaPoolBeforeFallback = catalogEntries.filter((entry) => entry.isKoha);
+    if (kohaPool.length === 0 && supplementaryPool.length === 0 && kohaPoolBeforeFallback.length > 0) {
+      console.warn('[ai/references] relevance floor emptied the restore pools; falling back to the unfiltered campus pool');
+      kohaPoolForFill = kohaPoolBeforeFallback;
+      supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
+    }
     const restoredRawLines = [
       ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
-      ...takeFrom(kohaPool, kohaNeeded),
+      ...takeFrom(kohaPoolForFill, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
       // KOHA pool short of the floor (thin campus coverage): fill from supp.
       ...takeFrom(supplementaryPool, kohaNeeded),
@@ -572,11 +587,14 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       const toolLines = [];
       const bookLines = [];
       let currentIsTools = true;
-      for (const line of groundedLines) {
-        if (/\bReference\b/i.test(line)) { currentIsTools = false; continue; }
+      for (const line of [...groundedLines, ...restoredLines]) {
+        if (/^H:/.test(line)) { currentIsTools = !/^H:References$/i.test(line); continue; }
         if (line.startsWith("BOOK_LINE::")) bookLines.push(line.slice("BOOK_LINE::".length));
         else if (currentIsTools) toolLines.push(line);
-        else bookLines.push(line);
+        // Under References, non-book lines are placeholder sentences
+        // ("will be finalized...") — the restored catalog lines replace
+        // them, so drop the text.
+        continue;
       }
       const toolsHtml = toolLines.length > 0
         ? `<h4>Tools</h4><ul>${toolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`

@@ -143,7 +143,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       onProgress?.({ steps: stepNames, done: stepNames.filter((name) => doneSet.has(name)), current, total: chunks.length });
     } catch (_) {}
   };
-  const entryByName = new Map(
+  const toolTextsByChunk = {};
+    const entryByName = new Map(
     [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((entry) => [entry?.name, entry]),
   );
 
@@ -159,6 +160,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // 3 lookups appeared on outcomes). Sequential jobs still accumulate
     // cross-chunk book context via the merged result, not this log.
     const chunkToolTexts = [];
+    toolTextsByChunk[chunk.name] = chunkToolTexts;
     const chunkUsage = [];
     if (lookupBudget) lookupBudget.count = 0;
 
@@ -537,7 +539,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // "Kurose and Ross 2021" for a list carrying no such book). Rewrite
     // each week's cell to the best-matching CITED book — deterministic, no
     // extra LLM calls.
-    const referencesTextKey = referencesChunk.keys.find((key) => typeof mergedResult[key] === "string");
+    // Pick the plan-alignment source: a plain-text references entry, NOT an
+    // example-carrying variable. The categorized references section is HTML
+    // (one line); aligning per-week cells against it copied the whole HTML
+    // block into every plan row (measured: 6 rows carried the identical
+    // 479-char section).
+    const referencesTextKey = referencesChunk.keys.find((key) => {
+      if (typeof mergedResult[key] !== "string") return false;
+      const entry = entryByName.get(key);
+      const hasTemplateExample = typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
+      return !hasTemplateExample && !/<h[1-6]|<li/i.test(mergedResult[key]);
+    }) ?? referencesChunk.keys.find((key) => typeof mergedResult[key] === "string" && !/<h[1-6]|<li/i.test(mergedResult[key]));
     // Locate the plan loop by row SHAPE (content_area + references cells) —
     // a key-name regex alone matched course_outline_weeks first, whose rows
     // have no references cells, so the alignment silently did nothing.
@@ -567,6 +579,29 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
         }
       }
+    } else if (planLoopKey && referencesChunk) {
+      // No plain-text reference source (the only reference-like key is the
+      // categorized HTML variable). Align plan rows against the catalog
+      // books the references chunk actually returned: build the source from
+      // the chunk's own toolTexts Citation lines.
+      const citationText = (toolTextsByChunk[CHUNK_NAMES.REFERENCES] ?? [])
+        .map((t) => t.match(/Citation: ([^|]+)/)?.[1]?.trim())
+        .filter(Boolean)
+        .join("\n");
+      if (citationText) {
+        const alignment = await alignPlanReferencesToCitedBooks(
+          mergedResult[planLoopKey],
+          citationText,
+        );
+        if (alignment) {
+          console.warn(
+            `[ai/generate-chunked] plan references aligned to cited books (from catalog): ${alignment.aligned} aligned, ${alignment.kept} kept as-is`,
+          );
+          if (alignment.unmatched.length > 0) {
+            console.warn(`[ai/generate-chunked] plan weeks with no cited-book match: ${alignment.unmatched.join("; ").slice(0, 300)}`);
+          }
+        }
+      }
     } else if (referencesTextKey) {
       // LOUD fallback: the plan-loop resolver found nothing (a revised
       // template can rename loops or change cell fields). Silent skip is
@@ -585,6 +620,36 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // with verification (only author spans change; titles/URLs untouched).
     if (referencesTextKey) {
       mergedResult[referencesTextKey] = humanizeReferenceEntries(mergedResult[referencesTextKey]);
+    }
+    // Categorized reference variables (tools + References groups): the model
+    // sometimes emits only the Tools group and skips the ~15 book entries
+    // (measured live). Rebuild the References group from the catalog pool
+    // the references chunk collected. repairReferencesFromCatalog's HTML
+    // branch appends a References group to the existing Tools markup.
+    for (const key of referencesChunk.keys) {
+      if (typeof mergedResult[key] !== "string") continue;
+      const entry = entryByName.get(key);
+      if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
+      const text = mergedResult[key];
+      // Enforce when the References group is missing OR nearly empty (the
+      // model sometimes writes a placeholder sentence instead of entries).
+      const bookCount = (text.match(/biblionumber=\d+/g) ?? []).length;
+      if (bookCount >= 10) continue;
+      const referenceChunkToolTexts = toolTextsByChunk[CHUNK_NAMES.REFERENCES] ?? [];
+      console.warn(`[ai/generate-chunked] References-group enforcement (${key}): bookCount < 10, toolTexts=${referenceChunkToolTexts.length}, restoring from catalog`);
+      await repairReferencesFromCatalog(
+        { keys: [key], name: "references" },
+        mergedResult,
+        referenceChunkToolTexts,
+        [],
+        allPlanTopics?.map((t) => t.text) ?? [],
+        {
+          title: basePromptArgs.courseTitle ?? null,
+          code: basePromptArgs.courseCode ?? null,
+          description: basePromptArgs.courseDescription ?? null,
+        },
+        entryByName,
+      );
     }
   }
   // Grading dedupe: the model sometimes emits the same component rows twice

@@ -78,7 +78,10 @@ function citationLinesFromReferenceText(referenceText) {
   return String(referenceText ?? "")
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 25);
+    // HTML lines (categorized reference sections carry <h4>/<li> markup)
+    // are not citation lines: aligning against them copied the whole block
+    // into plan rows. Plain bibliographic lines only.
+    .filter((line) => line.length > 25 && !new RegExp("<h[1-6]|<li|<ul|<p[ >]").test(line));
 }
 
 /**
