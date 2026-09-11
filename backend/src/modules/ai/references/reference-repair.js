@@ -444,6 +444,27 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
                 citationText = lastSentence + " " + citationText.slice(yearInCitation);
               }
             }
+            // Template-entry restore inside the split: when the original
+            // line matches a template exampleContent line, push the FULL
+            // template line as the tool bullet — the citation half is
+            // dropped (the catalog copy in References covers the book).
+            const preLines = String(variableEntry?.exampleContent ?? "").split("\n").map((l) => l.replace(/^[•\-*\s]+/, "").trim()).filter((l) => l.length >= 12);
+            const templateLine = preLines.find((l) => l.slice(0, 24) === line.slice(0, 24));
+            if (templateLine) {
+              groundedLines.push(templateLine);
+              keptToolLines += 1;
+              // The moved citation is normalized to its catalog entry when
+              // one matches (title match), so References gets the clean
+              // citation; unmatchable moves are dropped as unverifiable.
+              const movedEntry = findGroundedCatalogEntry(citationText, catalogEntries);
+              if (movedEntry) {
+                groundedLines.push(`BOOK_LINE::${movedEntry.citation || citationText}`);
+                matchedEntries.add(movedEntry);
+                usedTitles.add(normalizeTitle(movedEntry.title));
+                movedBookLines += 1;
+              }
+              continue;
+            }
             if (toolText.length >= 12 && isBookCitationLine(citationText)) {
               groundedLines.push(toolText);
               keptToolLines += 1;
@@ -650,7 +671,16 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       // role sentence is truncated to the tool name.
       const exampleContentText = String(variableEntry?.exampleContent ?? "");
       const cleanedToolLines = [];
+      const exampleLines = String(variableEntry?.exampleContent ?? "").split("\n").map((l) => l.replace(/^[•\-*\s]+/, "").trim()).filter((l) => l.length >= 12);
       for (const line of toolLines) {
+        // Template-entry restore first: when the bullet matches the start of
+        // a template exampleContent line, the model glued a citation onto an
+        // institutional entry. Restore the full template line and trust it.
+        const matchLine = exampleLines.find((l) => l.slice(0, 24) === line.slice(0, 24));
+        if (matchLine) {
+          cleanedToolLines.push(matchLine);
+          continue;
+        }
         const soupLeak = line.length >= 60 && exampleContentText.includes(line.replace(/\s+/g, " ").slice(0, 60));
         // Author-list pattern: several ', Word' pairs typical of MARC soup,
         // or a glued 'da.References' style fragment.
@@ -667,7 +697,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         // learning management system for modules' -> 'LeOnS'. Cut at the
         // first role preposition.
         const roleCut = line.match(/^(.{2,60}?)\s+(?:as|for|with|via|through|to)\s+.*$/i);
-        cleanedToolLines.push(roleCut ? roleCut[1].replace(/\s*(?:as|for|with|via|through)$/i, "").replace(/[.,]+$/, "") : line);
+        let candidate = roleCut ? roleCut[1].replace(/\s*(?:as|for|with|via|through)$/i, "").replace(/[.,]+$/, "") : line;
+        // Fused remnant: the model glued a citation fragment onto a tool
+        // label. Anything still carrying a year marker is not a tool.
+        if (/\b(?:19|20)\d{2}\b|\(unknown year\)/i.test(candidate)) continue;
+        cleanedToolLines.push(candidate);
       }
       const toolsHtml = cleanedToolLines.length > 0
         ? `<h4>Tools</h4><ul>${cleanedToolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`

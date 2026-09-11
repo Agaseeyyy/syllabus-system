@@ -631,12 +631,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const entry = entryByName.get(key);
       if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
       const text = mergedResult[key];
-      // Enforce when the References group is missing OR nearly empty (the
-      // model sometimes writes a placeholder sentence instead of entries).
-      const bookCount = (text.match(/biblionumber=\d+/g) ?? []).length;
-      if (bookCount >= 10) continue;
+      // Enforce whenever the References group heading is missing: the model
+      // fused tools and books into one list (measured live), and the repair
+      // regroup separates them.
       const referenceChunkToolTexts = toolTextsByChunk[CHUNK_NAMES.REFERENCES] ?? [];
-      console.warn(`[ai/generate-chunked] References-group enforcement (${key}): bookCount < 10, toolTexts=${referenceChunkToolTexts.length}, restoring from catalog`);
       await repairReferencesFromCatalog(
         { keys: [key], name: "references" },
         mergedResult,

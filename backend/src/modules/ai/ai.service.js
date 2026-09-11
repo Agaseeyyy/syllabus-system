@@ -699,6 +699,28 @@ async function runSyllabusSuggestion({
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
       }
+      // Categorized reference variables (tools + References groups): the
+      // model sometimes emits only the Tools group or a placeholder
+      // References sentence. Rebuild the References group from the catalog
+      // pool; repairReferencesFromCatalog's HTML branch appends it to the
+      // existing Tools markup and regroups misplaced book bullets.
+      for (const key of referenceKeys) {
+        const entry = [...(structure.variables ?? []), ...(structure.loops ?? [])].find((e) => e?.name === key);
+        if (typeof entry?.exampleContent !== "string" || entry.exampleContent.trim().length < 40) continue;
+        if (typeof result[key] !== "string") continue;
+        const bookCount = (result[key].match(/biblionumber=\d+/g) ?? []).length;
+        const hasGroups = /<h[1-6]/i.test(result[key]);
+        if (bookCount >= 10 && hasGroups) continue;
+        await repairReferencesFromCatalog(
+          { keys: [key], name: "references" },
+          result,
+          toolTexts,
+          [],
+          outlineTopics,
+          repairSubject,
+          entryByName,
+        );
+      }
     } catch (verifyErr) {
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
