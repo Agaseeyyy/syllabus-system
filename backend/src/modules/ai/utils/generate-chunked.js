@@ -27,8 +27,8 @@ const {
   repairReferencesFromCatalog,
   parseCatalogEntries,
   anchoredTopicTexts,
-  isFreeOfInstructionBleed,
 } = require("../references");
+const { scrubInstructionBleed } = require("./instruction-scrub");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 
@@ -657,42 +657,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // words survived as metaphor sub-bullets because they reuse in-course
   // words (0.21+ anchors). Strip distinctive instruction words absent from
   // course text, line by line, so one bad bullet does not remove a week.
-  const instructionText = String(basePromptArgs.instruction ?? "");
-  if (instructionText.trim()) {
-    const courseTextLower = [basePromptArgs.courseTitle, basePromptArgs.courseCode, basePromptArgs.courseDescription]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    const TOPIC_FIELD = /^(topics?|content_area|content_areas?|desired_learning_outcomes|week|title)$/i;
-    for (const [key, rows] of Object.entries(mergedResult)) {
-      if (!Array.isArray(rows) || /outcome|grading|assessment|requirement|measure/i.test(key)) continue;
-      let bled = 0;
-      mergedResult[key] = rows
-        .map((row) => {
-          if (!row || typeof row !== "object") return row;
-          const next = { ...row };
-          for (const [field, value] of Object.entries(row)) {
-            if (typeof value !== "string" || !TOPIC_FIELD.test(field)) continue;
-            const lines = value.split(/\n+/);
-            const kept = lines.filter((line) => isFreeOfInstructionBleed(line, instructionText, courseTextLower));
-            if (kept.length !== lines.length) {
-              bled += lines.length - kept.length;
-              next[field] = kept.join("\n");
-            }
-          }
-          return next;
-        })
-        // Remove rows where all scrubbed topic fields are empty.
-        .filter((row) =>
-          row && typeof row === "object"
-            ? Object.values(row).some((v) => (typeof v === "string" ? v.trim() !== "" : v != null))
-            : true,
-        );
-      if (bled > 0) {
-        console.warn(`[ai/generate-chunked] instruction-bleed scrub: removed ${bled} sub-bullet(s) with instruction-only vocabulary from ${key}`);
-      }
-    }
-  }
+  const courseTextLower = [basePromptArgs.courseTitle, basePromptArgs.courseCode, basePromptArgs.courseDescription]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked");
   return mergedResult;
 }
 
