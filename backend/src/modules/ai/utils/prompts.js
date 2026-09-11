@@ -273,7 +273,7 @@ function buildArtifactAnchorBlock(structure, lockedFields, extra = {}) {
   const perLoop = artifactLoops.map((loop) => {
     const indicatorField = (loop.fields ?? []).find((f) => f && !f.locked);
     const label = indicatorField?.label ?? indicatorField?.name ?? "indicator";
-    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact (e.g., lab exercise, machine problem, programming output, project output, exam, quiz). Every indicator MUST name the observable behavior and its artifact. Do NOT invent numeric thresholds (no "90% of quiz questions", no "100% pass") — describe what the student does, plainly, the way a faculty member writes it. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types.${templateDerivedLine}`;
+    return `- "${loop.name}" → "${label}": anchor each indicator to a verifiable, course-appropriate artifact (e.g., lab exercise, machine problem, programming output, project output, exam, quiz). Every indicator MUST name the observable behavior and its artifact. Do NOT invent numeric thresholds (no "90% of quiz questions", no "100% pass") — describe what the student does, plainly, the way a faculty member writes it. Use only deliverable, milestone, and artifact terminology present in TEMPLATE EXAMPLE ROWS, the Course Title/Description, or template locked content. Do not invent new types.${templateDerivedLine}`;
   }).join("\n");
   // Human-written indicators describe observable behavior in plain prose
   // ("System design follows specific software engineering principles") —
@@ -371,13 +371,12 @@ function buildTemplateExampleContentBlock(structure, extra = {}) {
 function buildLearningPlanGuardBlock(structure, lockedFields) {
   const loops = (structure?.loops ?? []).filter(isLearningPlanLoop);
   if (loops.length === 0) return "";
-  const hintText = collectPromptHintText(structure, lockedFields);
-  const toolkitHints = hintText.match(/[^|]{0,120}(?:LeOnS|Turnitin|Buzz Session|Real-Time Consultation|Case Analysis|Hands-on|Cooperative Learning|Group Dynamics)[^|]{0,120}/gi);
-  const toolkitContext = toolkitHints && toolkitHints.length > 0
-    ? ` Institutional toolkit hints: ${toolkitHints.slice(0, 2).join(" | ").slice(0, 400)}.`
-    : "";
   const perLoop = loops.map((loop) => `- "${loop.name}":`).join("\n");
-  return `\nLEARNING PLAN TOOL-NOUN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list at least one teaching method/tool per row from the institutional toolkit. Simple rows may carry one method. Vary the methods across rows. Institutional toolkit: Lecture, LeOnS, Turnitin, Buzz Session, Real-Time Consultation, Case Analysis, Hands-on, Group Discussion, Cooperative Learning, Interactive, Brainstorming, Peer Review, Laboratory, Simulation, Workshop.${toolkitContext}\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- TLA cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label such as "Interactive discussion". Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
+  // The toolkit is the template's own: TLA and resources cells from
+  // TEMPLATE EXAMPLE ROWS name the institution's real methods and tools.
+  // No hardcoded tool list — a second institution's template carries its
+  // own toolkit the same way.
+  return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
 }
 
 function buildRubricProseBlock(structure) {
@@ -621,7 +620,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
         "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
-        "- Do NOT use deliverable or milestone terms absent from Course Title/Description or template locked content — use only terminology grounded in those sources. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content.\n")
+        "- Use only deliverable, milestone, and artifact terminology present in TEMPLATE EXAMPLE ROWS, the Course Title/Description, or template locked content. Do not invent new types.\n")
     : "";
 
   // WHY: single formula prevents contradictory weights across sections.
@@ -864,7 +863,7 @@ const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1)
     Array.isArray(mandatoryBookQueries) && mandatoryBookQueries.length > 0
       ? `\n\nMANDATORY CATALOG SEARCHES (STRICT): Before writing any reference entries you MUST call lookupBook with EACH of these exact queries (they come from this syllabus's own weekly topics):\n${mandatoryBookQueries.map((q, i) => `${i + 1}. "${q}"`).join("\n")}\nThe tool results include a ready-made "Citation:" line per book. Your reference list is a SELECTION task, not a writing task: pick ~15 Citation lines (AT LEAST 10 CSPC_LIBRARY-tagged, at most 5 supplementary), output them verbatim one per line, and change NOTHING — no rephrasing, no dropped URLs. Every line you output must be a copy of a Citation line from the results.`
       : "";
-  const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Do NOT use deliverable, milestone, or artifact terms that are not present in the Course Title/Description or the template's locked content and outline rows. Use only terminology grounded in those sources — e.g., "Midterm/Final Project", "machine problem", "lab exercise" where appropriate. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content.`;
+  const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Use only deliverable, milestone, and artifact terminology grounded in the Course Title/Description and the template's locked content and outline rows — follow the types the template shows, do not invent new ones.`;
   return `Design an OBE syllabus for:
 
 Program: ${programNames}
@@ -950,7 +949,7 @@ const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1)
       : "";
 
   const effectiveCourseCodeRev = courseCode ?? mock_curriculum?.courseCode ?? "";
-  const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Do NOT use deliverable, milestone, or artifact terms that are not present in the Course Title/Description or the template's locked content and outline rows. Use only terminology grounded in those sources — e.g., "Midterm/Final Project", "machine problem", "lab exercise" where appropriate. Follow the deliverable/milestone/artifact types exactly as they appear in the template's locked content and course description — do not invent new types. Do NOT invent deliverable/milestone terms not present in Course Title/Description or template locked content.`;
+  const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Use only deliverable, milestone, and artifact terminology grounded in the Course Title/Description and the template's locked content and outline rows — follow the types the template shows, do not invent new ones.`;
   return `REVISE (not regenerate) an OBE syllabus for:
 
 Program: ${programNames}
