@@ -24,6 +24,7 @@ const {
   parseCatalogEntries,
 } = require("./citation-matching");
 const { isBookCitationLine } = require("./reference-verification");
+const { humanizeReferenceEntries } = require("./reference-humanizer");
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 
@@ -596,11 +597,36 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         // them, so drop the text.
         continue;
       }
-      const toolsHtml = toolLines.length > 0
-        ? `<h4>Tools</h4><ul>${toolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
+      // Tool bullets are TOOL NAMES ONLY. Strip fused citations and
+      // description tails: any bullet carrying a catalog link is a book that
+      // slipped into the Tools group — move it. Any 'as the ... for ...'
+      // role sentence is truncated to the tool name.
+      const exampleContentText = String(variableEntry?.exampleContent ?? "");
+      const cleanedToolLines = [];
+      for (const line of toolLines) {
+        const soupLeak = line.length >= 60 && exampleContentText.includes(line.replace(/\s+/g, " ").slice(0, 60));
+        // Author-list pattern: several ', Word' pairs typical of MARC soup,
+        // or a glued 'da.References' style fragment.
+        const authorListLeak = (line.match(/,\s+[A-Z][a-z]+/g) ?? []).length >= 3 || /\.[A-Z][a-z]+\.[A-Z]/.test(line);
+        if (/biblionumber=\d+|doi\.org/i.test(line) || isBookCitationLine(line) || soupLeak || authorListLeak) {
+          // The soup variant of a book already cited (link present) is
+          // dropped: the grounded catalog copy in References covers it.
+          // Ungrounded soup without any link is dropped too — it is the
+          // fused remnant of a citation whose catalog copy exists or whose
+          // entry cannot be verified.
+          continue;
+        }
+        // Role sentences truncate to the tool name: 'LeOnS as the campus
+        // learning management system for modules' -> 'LeOnS'. Cut at the
+        // first role preposition.
+        const roleCut = line.match(/^(.{2,60}?)\s+(?:as|for|with|via|through|to)\s+.*$/i);
+        cleanedToolLines.push(roleCut ? roleCut[1].replace(/\s*(?:as|for|with|via|through)$/i, "").replace(/[.,]+$/, "") : line);
+      }
+      const toolsHtml = cleanedToolLines.length > 0
+        ? `<h4>Tools</h4><ul>${cleanedToolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
         : "";
       const booksHtml = bookLines.length > 0
-        ? `<h4>References</h4><ul>${bookLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
+        ? `<h4>References</h4><ul>${bookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
         : "";
       result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
       return { kept: cappedGroundedLines.length, restored: restoredLines.length };
