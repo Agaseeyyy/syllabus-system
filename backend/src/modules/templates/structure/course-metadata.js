@@ -333,5 +333,4 @@ module.exports = {
   applyCourseMetadataToContents,
   buildExactCourseMetadataValues,
   inferCourseMetadataByVariableName,
-  isCourseMetadataVariable,
 };

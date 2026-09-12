@@ -7,7 +7,7 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
-const { analyzeTemplateStructure } = require("./analysis/template-ai.integration");
+const { analyzeTemplateStructure } = require("./analysis/structure-classifier");
 const { spotClassifyBlock } = require("./analysis/spot-classify");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { getTemplateSourcePath } = require("./utils/template-paths");
@@ -201,7 +201,5 @@ module.exports = {
   analyzeTemplate,
   analyzeTemplateById,
   findTemplateById,
-  carryOverAiConfig,
-  carryOverLocksAndSavedValues,
   spotClassifyTemplateBlock,
 };

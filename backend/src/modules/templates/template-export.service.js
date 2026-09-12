@@ -5,7 +5,7 @@ const {
 } = require("./structure/rendering");
 const { validateTemplateData } = require("./structure/validator");
 const { getTemplateActivePath, resolveTemplateFilePath } = require("./utils/template-paths");
-const { buildDocumentWithDocbuilder } = require("./builder/document-builder.service");
+const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 
 async function generateTemplateDocument(id, data, options = {}) {
