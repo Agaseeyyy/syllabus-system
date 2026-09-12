@@ -210,11 +210,8 @@ function isStructuralAnchorLoop(loop) {
   return lockedCount > 0 && unlockedCount > 0;
 }
 
-function buildArtifactAnchorBlock(structure, lockedFields) {
-  const loops = (structure?.loops ?? []);
-  const artifactLoops = loops.filter((loop) => isStructuralAnchorLoop(loop));
-  if (artifactLoops.length === 0) return "";
-  const hintText = collectPromptHintText(structure, lockedFields);
+// Up to three artifact-like strings from locked anchor-loop rows.
+function collectLockedArtifactExamples(artifactLoops, lockedFields) {
   const artifactExamples = [];
   for (const loop of artifactLoops) {
     const rows = lockedFields?.[loop.name];
@@ -230,6 +227,15 @@ function buildArtifactAnchorBlock(structure, lockedFields) {
       if (artifactExamples.length >= 3) break;
     }
   }
+  return artifactExamples;
+}
+
+function buildArtifactAnchorBlock(structure, lockedFields) {
+  const loops = (structure?.loops ?? []);
+  const artifactLoops = loops.filter((loop) => isStructuralAnchorLoop(loop));
+  if (artifactLoops.length === 0) return "";
+  const hintText = collectPromptHintText(structure, lockedFields);
+  const artifactExamples = collectLockedArtifactExamples(artifactLoops, lockedFields);
   const artifactHintMatches = hintText.match(/[^|]{0,120}(?:Chapter|client|SMART|artifact|deliverable|milestone|manuscript|benchmark|publication|project)[^|]{0,120}/gi);
   const collectedHints = artifactExamples.length > 0
     ? artifactExamples
