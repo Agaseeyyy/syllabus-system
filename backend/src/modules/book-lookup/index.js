@@ -34,7 +34,6 @@ const {
 const { chunkText, splitIntoChunks } = require("./utils/text-chunker");
 const {
   DEFAULT_EMBEDDING_MODEL,
-  EMBEDDING_DIMENSIONS,
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
   CHUNK_SIZE,
@@ -67,7 +66,6 @@ module.exports = {
   chunkText,
   splitIntoChunks,
   DEFAULT_EMBEDDING_MODEL,
-  EMBEDDING_DIMENSIONS,
   DEFAULT_MAX_RESULTS,
   MAX_MAX_RESULTS,
   CHUNK_SIZE,
