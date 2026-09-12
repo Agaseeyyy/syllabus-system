@@ -6,17 +6,13 @@ const {
   validateTemplateData,
   prefillSelectedProgramOutcomesInContents,
   applyCourseMetadataToContents,
-} = require("../templates");
-const {
   normalizeCurriculumPoCoContents,
+  templateService,
+  fillEmptyWithPlaceholders,
 } = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
-const { templateService } = require("../templates");
-const {
-  fillEmptyWithPlaceholders,
-} = require("../templates");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
