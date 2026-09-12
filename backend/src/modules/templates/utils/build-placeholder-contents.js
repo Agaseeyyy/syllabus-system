@@ -175,7 +175,5 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
 module.exports = {
   buildPlaceholderContents,
   fillEmptyWithPlaceholders,
-  placeholderText,
-  placeholderLabel,
 };
 

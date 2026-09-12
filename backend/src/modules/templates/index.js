@@ -15,14 +15,12 @@ const {
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
   getLoopArrayBounds,
-  richTextVariableNames,
   isAiEnabledVariable,
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
-  isLearningPlanStructuralLoop,
 } = require("./utils/ai-template-schema");
 const { poAnchorText } = require("./structure/program-outcomes");
 const {
@@ -54,14 +52,12 @@ module.exports = {
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
   getLoopArrayBounds,
-  richTextVariableNames,
   isAiEnabledVariable,
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
-  isLearningPlanStructuralLoop,
   // Outcome anchoring
   poAnchorText,
   isAnchorBasedLoop,

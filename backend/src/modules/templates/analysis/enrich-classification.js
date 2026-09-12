@@ -792,7 +792,5 @@ function deriveSectionOrderAndSections(result, semanticStructure) {
 
 module.exports = {
   enrichClassification,
-  normalizeName,
-  uniqueFieldName,
   cleanupLockedText,
 };

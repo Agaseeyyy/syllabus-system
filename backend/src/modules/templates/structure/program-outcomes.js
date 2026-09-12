@@ -44,23 +44,6 @@ function poAnchorText(po, index) {
   return text ? `${code}: ${text}` : code;
 }
 
-function isPartiallyLockedLoop(loop) {
-  const fields = loop?.fields ?? [];
-  return fields.some((field) => field && field.locked) && getEditableContentFields(fields).length > 0;
-}
-
-function findOutcomeAnchorField(loop) {
-  return findAnchorField(loop);
-}
-
-function isPoAnchoredLoop(loop) {
-  return isAnchorBasedLoop(loop);
-}
-
-function findPoAnchorField(loop) {
-  return findAnchorField(loop);
-}
-
 function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = []) {
   const fieldNames = (loop.fields ?? []).filter((field) => field && field.name).map((field) => field.name);
   return selectedProgramOutcomes.map((po, index) => {
@@ -280,8 +263,4 @@ module.exports = {
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
   poAnchorText,
-  isPoAnchoredLoop,
-  findPoAnchorField,
-  isPartiallyLockedLoop,
-  findOutcomeAnchorField,
 };

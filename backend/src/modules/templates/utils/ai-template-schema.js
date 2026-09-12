@@ -2,10 +2,9 @@ const { z } = require("zod");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
-} = require("./constants");
-const {
   CARE_WEEK_ROW_TYPE,
   NORMAL_WEEK_ROW_TYPE,
+  ROW_TYPE_FIELD,
 } = require("./constants");
 const {
   isCurriculumPoCoMatrixLoop,
@@ -28,7 +27,6 @@ const DEFAULT_LOOP_MAX = TEMPLATE_DEFAULT_MAX_ROWS;
 // Reference loops/scalars must always request a credible bibliography size.
 const REFERENCE_LOOP_MIN = 15;
 const REFERENCE_LOOP_MAX = 25;
-const ROW_TYPE_FIELD = "row_type";
 const NORMAL_ROW_TYPE = NORMAL_WEEK_ROW_TYPE;
 
 function loopFieldNames(loop) {
@@ -164,24 +162,6 @@ function isLoopFullyLocked(loop, locked) {
   const lockedNames = locked ?? new Set();
   if (!loop?.name || !lockedNames.has(loop.name)) return false;
   return editableLoopFields(loop).length === 0;
-}
-
-function loopFieldText(field) {
-  if (typeof field === "string") return field;
-  return `${field?.name ?? ""} ${field?.label ?? ""}`;
-}
-
-// Deprecated structural aliases — no field-name regex, purely locked-state
-function hasOutcomeField(loop) {
-  return isAnchorBasedLoop(loop);
-}
-
-function hasIndicatorField(loop) {
-  return isAnchorBasedLoop(loop);
-}
-
-function hasAssessmentField(loop) {
-  return isAnchorBasedLoop(loop);
 }
 
 // Structural: learning-plan / TLM weekly matrix fingerprint.
@@ -446,9 +426,6 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
 }
 
 module.exports = {
-  ROW_TYPE_FIELD,
-  NORMAL_ROW_TYPE,
-  CARE_WEEK_ROW_TYPE,
   lockedFieldNames,
   editableVariableNames,
   editableLoops,
@@ -458,16 +435,10 @@ module.exports = {
   assertSchemaNotEmpty,
   coerceAiStringsFromStructure,
   getLoopArrayBounds,
-  richTextVariableNames,
   isAiEnabledVariable,
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
-  isLearningPlanStructuralLoop,
-  hasOutcomeField,
-  hasIndicatorField,
-  hasAssessmentField,
-  loopFieldText,
 };

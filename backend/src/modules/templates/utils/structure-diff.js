@@ -129,4 +129,4 @@ function compareStructures(prevStructure, nextStructure) {
   return { matched, added, removed };
 }
 
-module.exports = { compareStructures, variableAnchor, loopAnchor };
+module.exports = { compareStructures };

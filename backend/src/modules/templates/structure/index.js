@@ -3,17 +3,7 @@ const {
 } = require("./content-initializer");
 const {
   applyCourseMetadataToContents,
-  buildExactCourseMetadataValues,
-  inferCourseMetadataByVariableName,
-  isCourseMetadataVariable,
 } = require("./course-metadata");
-const {
-  getEditableContentFields,
-  isTemplateControlField,
-} = require("./field-helpers");
-const {
-  reconcileExtractedStructureWithLockedFields,
-} = require("./locked-fields");
 const {
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
@@ -22,16 +12,13 @@ const {
   validateTemplateData,
 } = require("./validator");
 
+// Public structure-layer surface consumed through the templates module
+// barrel. Symbols used only inside structure/ (field-helpers, locked-fields,
+// course-metadata helpers) are intentionally not re-exported here.
 module.exports = {
   applyCourseMetadataToContents,
-  buildExactCourseMetadataValues,
-  getEditableContentFields,
-  inferCourseMetadataByVariableName,
   initializeSyllabusContent,
-  isCourseMetadataVariable,
-  isTemplateControlField,
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,
-  reconcileExtractedStructureWithLockedFields,
   validateTemplateData,
 };

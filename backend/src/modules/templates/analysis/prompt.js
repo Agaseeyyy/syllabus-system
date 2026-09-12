@@ -198,6 +198,5 @@ module.exports = {
   FORM_METADATA_SYSTEM_PROMPT,
   buildTemplateAnalysisPrompt,
   buildFormMetadataPrompt,
-  compactForMacroPrompt,
   extractFormAndSignatureSections,
 };

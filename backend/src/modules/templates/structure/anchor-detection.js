@@ -18,29 +18,10 @@ function findAnchorField(loop) {
   return fields.find((f) => f && f.locked && f.name) || null;
 }
 
-// Backward compat aliases
-function isPoAnchoredLoop(loop) {
-  return isAnchorBasedLoop(loop);
-}
-function findPoAnchorField(loop) {
-  return findAnchorField(loop);
-}
-
 const PO_ANCHOR_VALUE_PATTERN = /PO\s*\d+\s*:/i;
-
-function getLockedUnlockedCounts(loop) {
-  const fields = loop?.fields ?? [];
-  return {
-    lockedCount: fields.filter((f) => f && f.locked).length,
-    unlockedCount: fields.filter((f) => f && !f.locked && !isTemplateControlField(f.name)).length,
-  };
-}
 
 module.exports = {
   PO_ANCHOR_VALUE_PATTERN,
-  getLockedUnlockedCounts,
   isAnchorBasedLoop,
-  isPoAnchoredLoop,
   findAnchorField,
-  findPoAnchorField,
 };

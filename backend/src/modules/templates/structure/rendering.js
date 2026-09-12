@@ -139,10 +139,8 @@ function withStructureRenderingMetadata(structure) {
 }
 
 module.exports = {
-  collapseCurriculumPoCoLoopRows,
   isCurriculumPoCoMatrixLoop,
   isTableInstructionLoop,
   normalizeCurriculumPoCoContents,
-  withLoopRenderingMetadata,
   withStructureRenderingMetadata,
 };
