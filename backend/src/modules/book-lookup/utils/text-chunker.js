@@ -80,8 +80,5 @@ function chunkText(text, options = {}) {
 }
 
 module.exports = {
-  splitIntoChunks,
   chunkText,
-  CHUNK_SIZE,
-  CHUNK_OVERLAP,
 };

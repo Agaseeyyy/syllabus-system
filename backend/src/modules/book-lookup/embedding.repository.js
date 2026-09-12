@@ -54,22 +54,6 @@ async function updateBookEmbedding(bookId, vector, model) {
 }
 
 
-async function updateAuthorEmbedding(authorId, vector, model) {
-  const vecStr = vectorToString(vector);
-
-  await prisma.$executeRaw(
-    Prisma.sql`
-      UPDATE author
-      SET
-        embedding        = ${vecStr}::vector,
-        "embeddingModel"   = ${model},
-        "embeddedAt"       = NOW()
-      WHERE id = ${authorId}
-    `
-  );
-}
-
-
 async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity, sourceTag, requireChunks = false } = {}) {
   const safeLimit = Math.max(1, Math.min(limit, 100));
   // Default similarity floor keeps lookupBook results relevant; override with
@@ -114,7 +98,5 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
 module.exports = {
   findBooksMissingEmbeddings,
   updateBookEmbedding,
-  updateAuthorEmbedding,
   findBooksByVectorSimilarity,
-  vectorToString,
 };

@@ -281,11 +281,4 @@ function formatBookForTool(book) {
 module.exports = {
   searchBooks,
   getBookById,
-  normalizeQuery,
-  formatBookForTool,
-  queryDatabase,
-  vectorSearch,
-  hybridSearch,
-
-  LruCache,
 };

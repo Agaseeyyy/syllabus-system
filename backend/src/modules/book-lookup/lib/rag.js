@@ -212,20 +212,7 @@ async function searchChunks(query, { limit = 5, minSimilarity = 0.3, sourceTag, 
   return fused;
 }
 
-async function getBookChunks(bookId) {
-  return prisma.bookChunk.findMany({
-    where: { bookId },
-    orderBy: { chunkIndex: "asc" },
-  });
-}
-
-async function deleteBookChunks(bookId) {
-  return prisma.bookChunk.deleteMany({ where: { bookId } });
-}
-
 module.exports = {
   ingestBookContent,
   searchChunks,
-  getBookChunks,
-  deleteBookChunks,
 };

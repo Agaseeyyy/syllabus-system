@@ -1,10 +1,6 @@
-const pdfParse = require("pdf-parse");
 const TurndownService = require("turndown");
 const {
   FETCH_TIMEOUT_MS,
-  MAX_PDF_SIZE_MB,
-  MAX_PAGES,
-  MAX_HTML_SIZE_MB,
   WALLED_HOSTS,
 } = require("../utils/constants");
 
@@ -51,36 +47,6 @@ async function fetchWithTimeout(url, { timeout = FETCH_TIMEOUT_MS, headers = {} 
   return response;
 }
 
-async function downloadPdf(url) {
-  const response = await fetchWithTimeout(url);
-
-  const contentType = response.headers.get("content-type") || "";
-  if (!contentType.includes("application/pdf") && !contentType.includes("octet-stream")) {
-    throw new Error(`Not a PDF: ${contentType} for ${url}`);
-  }
-
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (buffer.length > MAX_PDF_SIZE_MB * 1024 * 1024) {
-    throw new Error(`PDF too large: ${buffer.length} bytes`);
-  }
-
-  return buffer;
-}
-
-async function extractTextFromPdf(pdfBuffer) {
-  const result = await pdfParse(pdfBuffer, {
-    max: MAX_PAGES,
-  });
-
-  return {
-    text: result.text || "",
-    numPages: result.numpages || 0,
-    title: result.info?.Title || null,
-    author: result.info?.Author || null,
-    type: "pdf",
-  };
-}
-
 async function extractTextFromHtml(html, url) {
   const markdown = turndown.turndown(html);
 
@@ -97,54 +63,6 @@ async function extractTextFromHtml(html, url) {
     type: "html",
     sourceUrl: url,
   };
-}
-
-async function extractTextFromUrl(url) {
-  if (!url) return null;
-
-  if (url.includes("handle.net")) {
-    return null;
-  }
-
-  if (isWalledHost(url)) {
-    console.log(`[contentExtractor] Skipping walled host: ${url}`);
-    return null;
-  }
-
-  try {
-    const response = await fetchWithTimeout(url);
-    const contentType = response.headers.get("content-type") || "";
-
-    if (contentType.includes("text/html") || contentType.includes("text/plain")) {
-      const html = await response.text();
-      if (html.length > MAX_HTML_SIZE_MB * 1024 * 1024) {
-        console.warn(`[contentExtractor] HTML too large: ${url}`);
-        return null;
-      }
-
-      if (isBotChallenge(html, "")) {
-        console.log(`[contentExtractor] Bot challenge detected, skipping: ${url}`);
-        return null;
-      }
-
-      return await extractTextFromHtml(html, url);
-    }
-
-    if (contentType.includes("application/pdf") || contentType.includes("octet-stream")) {
-      const buffer = Buffer.from(await response.arrayBuffer());
-      if (buffer.length > MAX_PDF_SIZE_MB * 1024 * 1024) {
-        console.warn(`[contentExtractor] PDF too large: ${url}`);
-        return null;
-      }
-      return await extractTextFromPdf(buffer);
-    }
-
-    console.warn(`[contentExtractor] Unsupported content-type: ${contentType} for ${url}`);
-    return null;
-  } catch (err) {
-    console.warn(`[contentExtractor] Fetch failed for ${url}: ${err.message}`);
-    return null;
-  }
 }
 
 function extractDescriptionFromHtml(html) {
@@ -206,10 +124,7 @@ function extractDescriptionFromHtml(html) {
 }
 
 module.exports = {
-  downloadPdf,
-  extractTextFromPdf,
   extractTextFromHtml,
-  extractTextFromUrl,
   extractDescriptionFromHtml,
   isBotChallenge,
   isWalledHost,
