@@ -110,7 +110,13 @@ async function main() {
   // catalog punctuation the model normalizes away).
   const refKeys = expectedVars.filter((k) => /reference|resource/i.test(k));
   const refText = refKeys.map((k) => suggestion[k]).filter((v) => typeof v === "string").join("\n");
-  const refLines = refText.split("\n").filter((l) => l.trim().length > 20);
+  // Output is HTML list items on one line, not newline citations. Split <li>
+  // entries into lines so the counters below measure real entries (QA
+  // finding: HTML output counted as 1 entry and hid the KOHA floor check).
+  const refLines = refText
+    .replace(/<li>/gi, "\n")
+    .split("\n")
+    .filter((l) => l.trim().length > 20);
   let kohaCites = 0;
   let dbCites = 0;
   let unmatchedCites = 0;
