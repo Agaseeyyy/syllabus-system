@@ -27,7 +27,7 @@ async function runNightlySync() {
 
 /**
  * Boot hook — registers the DB-driven schedule (env ENABLE_BOOK_SYNC as
- * bootstrap default). Kept for backward compatibility with app.js.
+ * bootstrap default). Exported through the module barrel for app wiring.
  */
 function startBookSyncJob() {
   bootSchedule().catch((err) => console.error("[book-sync] boot schedule failed:", err?.message));
