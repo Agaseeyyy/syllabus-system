@@ -17,6 +17,7 @@ const { templateService } = require("../templates");
 const {
   fillEmptyWithPlaceholders,
 } = require("../templates");
+const { applyStoredDefaultsToContents } = require("./import/mapper");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
@@ -253,29 +254,6 @@ async function createDraft(data, options = {}) {
   });
 
   return syllabus;
-}
-
-function applyStoredDefaultsToContents(contents, structure, lockedFields) {
-  const next = { ...contents };
-  const variableNames = new Set(
-    (structure?.variables ?? []).map((variable) => variable?.name),
-  );
-  const loopNames = new Set(
-    (structure?.loops ?? []).map((loop) => loop?.name),
-  );
-
-  for (const [key, value] of Object.entries(lockedFields ?? {})) {
-    if (variableNames.has(key) && next[key] === "") {
-      next[key] = value;
-      continue;
-    }
-
-    if (loopNames.has(key) && Array.isArray(value)) {
-      next[key] = value;
-    }
-  }
-
-  return next;
 }
 
 async function updateDraft(id, data, options = {}) {
