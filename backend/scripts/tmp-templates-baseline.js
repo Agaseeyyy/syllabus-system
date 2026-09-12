@@ -62,7 +62,7 @@ async function main() {
   } = templatesPublic;
   const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
   const { buildPlaceholderContents } = require("../src/modules/templates/utils/build-placeholder-contents");
-  const { buildDocumentWithDocbuilder } = require("../src/modules/templates/builder/document-builder.service");
+  const { buildDocumentWithDocbuilder } = require("../src/modules/templates/builder/docbuilder");
   const { normalizeCurriculumPoCoContents } = require("../src/modules/templates/structure/rendering");
   const { convertDocxBufferToPdf } = require("../src/shared/lib/document-converter");
   const analysis = require("../src/modules/templates/template-analysis.service");

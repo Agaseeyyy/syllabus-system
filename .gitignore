@@ -11,6 +11,9 @@ CLAUDE.md
 .mimocode
 frontend/public/pdfjs
 .next/
+.repowise
+.vscode
+.mcp.json
 
 skills-lock.json
 .kimchi
