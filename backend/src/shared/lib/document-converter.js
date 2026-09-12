@@ -5,7 +5,6 @@ const os = require("os");
 const path = require("path");
 const AdmZip = require("adm-zip");
 const { AppError } = require("../utils/AppError");
-const { normalizeDocxForLibreOffice } = require("../utils/docx-normalizer");
 const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
 
 /**
@@ -63,30 +62,11 @@ function stripNumPr(buffer) {
 
 const execFileAsync = promisify(execFile);
 
-// Reuse one LibreOffice user profile across conversions.
-// This prevents soffice from repeating first-start setup on each call (#2).
-const profileDir = path.join(os.tmpdir(), "syllabus-lo-profile");
-
-// Run conversions in series.
-// soffice does not run two instances with the same profile simultaneously (#4).
-let conversionChain = Promise.resolve();
-function withConversionLock(fn) {
-  const run = conversionChain.catch(() => {}).then(() => fn());
-  conversionChain = run.catch(() => {});
-  return run;
-}
-
+// OnlyOffice x2t is the DOCX→PDF converter. The previous LibreOffice path
+// (soffice) is removed: the binary is not installed in any environment, so
+// the fallback could never succeed and only masked x2t failures.
 const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";
 const X2T_LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
-
-async function hasX2tConverter() {
-  try {
-    await fs.access(X2T_PATH);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 async function convertViaX2t(buffer) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-x2t-"));
@@ -105,62 +85,16 @@ async function convertViaX2t(buffer) {
   }
 }
 
-async function convertViaSoffice(buffer) {
-  return withConversionLock(async () => {
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-"));
-    const docxPath = path.join(tempDir, "preview.docx");
-    const pdfPath = path.join(tempDir, "preview.pdf");
-
-    try {
-      await fs.mkdir(profileDir, { recursive: true });
-      const normalizedBuffer = normalizeDocxForLibreOffice(buffer);
-      await fs.writeFile(docxPath, normalizedBuffer);
-
-      await execFileAsync(
-        "soffice",
-        [
-          "--headless",
-          "--invisible",
-          "--norestore",
-          "--nologo",
-          "--nolockcheck",
-          "--nodefault",
-          "--nofirststartwizard",
-          `-env:UserInstallation=file://${profileDir}`,
-          "--convert-to",
-          "pdf",
-          "--outdir",
-          tempDir,
-          docxPath,
-        ],
-        { maxBuffer: 50 * 1024 * 1024 },
-      );
-
-      return await fs.readFile(pdfPath);
-    } finally {
-      await fs.rm(tempDir, { recursive: true, force: true });
-    }
-  });
-}
-
 async function convertDocxBufferToPdf(buffer) {
   try {
-    // Keep-together pagination applies to both converters.
-    // The properties are standard OOXML and work across renderers.
+    // Keep-together pagination: the properties are standard OOXML and x2t
+    // honors them.
     const paginated = applyKeepTogetherPagination(buffer);
     const cleaned = stripNumPr(paginated);
-    if (await hasX2tConverter()) {
-      try {
-        return await convertViaX2t(cleaned);
-      } catch (x2tErr) {
-        console.warn("[document-converter] x2t conversion failed. Falling back to soffice:", x2tErr.message);
-        return await convertViaSoffice(cleaned);
-      }
-    }
-    return await convertViaSoffice(cleaned);
+    return await convertViaX2t(cleaned);
   } catch (err) {
     throw new AppError(
-      `Failed to convert DOCX to PDF. ${err?.message ?? ""}`,
+      `Failed to convert DOCX to PDF with OnlyOffice x2t. ${err?.message ?? ""}`,
       500,
     );
   }

@@ -2,10 +2,10 @@ const AdmZip = require("adm-zip");
 
 /**
  * Add standard OOXML keep-together pagination properties to a filled DOCX.
- * These properties match the measured behavior of both renderers:
+ * These properties match the measured behavior of the x2t renderer:
  *
- * - <w:cantSplit/> on every table row. LibreOffice keeps rows intact.
- *   x2t ignores this tag for tall rows, which preserves natural row splits.
+ * - <w:cantSplit/> on every table row. x2t ignores this tag for tall rows,
+ *   which preserves natural row splits.
  * - <w:tblHeader/> on first rows. Multi-page tables repeat the header row.
  * - <w:keepNext/> only on paragraphs with anchored drawings and first-row cells.
  *   Anchored blocks stay with their section. Header rows do not appear alone at page bottoms.
