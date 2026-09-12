@@ -1,4 +1,5 @@
 const JSZip = require("jszip");
+const { splitTopLevel } = require("../../../shared/utils/xml-fragment");
 
 function decodeXmlEntities(value) {
   return String(value ?? "")
@@ -22,51 +23,6 @@ function textOfFragment(fragment) {
 }
 
 // Split fragment into top-level <tag>...</tag> chunks (depth-aware).
-function splitTopLevel(fragment, tag) {
-  const open = `<${tag}`;
-  const close = `</${tag}>`;
-  const out = [];
-  let i = 0;
-  while (i < fragment.length) {
-    const start = fragment.indexOf(open, i);
-    if (start === -1) break;
-    // must be a real tag boundary (<w:tr> vs <w:trPr>)
-    const after = fragment[start + open.length];
-    if (after !== ">" && after !== " " && after !== "/") {
-      i = start + open.length;
-      continue;
-    }
-    if (fragment.startsWith("<w:tbl", start) && tag === "w:tc") {
-      // nested tables inside cells are handled by recursion below
-    }
-    let depth = 0;
-    let j = start;
-    let end = -1;
-    while (j < fragment.length) {
-      const o = fragment.indexOf(open, j);
-      const c = fragment.indexOf(close, j);
-      if (c === -1) break;
-      const oValid =
-        o !== -1 && o < c && (fragment[o + open.length] === ">" || fragment[o + open.length] === " ");
-      if (oValid) {
-        depth += 1;
-        j = o + open.length;
-      } else {
-        depth -= 1;
-        j = c + close.length;
-        if (depth === 0) {
-          end = j;
-          break;
-        }
-      }
-    }
-    if (end === -1) break;
-    out.push({ start, end, xml: fragment.slice(start, end) });
-    i = end;
-  }
-  return out;
-}
-
 function parseNumPr(paragraphXml) {
   const m = /<w:numPr>([\s\S]*?)<\/w:numPr>/.exec(paragraphXml);
   if (!m) return null;
@@ -224,7 +180,7 @@ function parseParagraphs(bodyXml) {
 }
 
 async function extractDocxGeometry(filePath) {
-  const { readFile } = require("fs").promises;
+const { readFile } = require("fs").promises;
   const content = await readFile(filePath);
   const data = await JSZip.loadAsync(content);
   const docXml = data.file("word/document.xml");

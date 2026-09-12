@@ -9,10 +9,11 @@
 
 const { prisma } = require("../src/shared/lib/db");
 const { extractSemanticStructure } = require("../src/modules/templates/docx/semantic-extractor");
-const { cleanupLockedText } = require("../src/modules/templates/analysis/enrich-classification");
-
-const EXAMPLE_ROWS_MAX = 12;
-const VARIABLE_EXAMPLE_MAX_CHARS = 4000;
+const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("../src/modules/templates/analysis/enrich/normalize");
+const {
+  serializeTableRowsAsText,
+  VARIABLE_EXAMPLE_MAX_CHARS,
+} = require("../src/modules/templates/analysis/enrich/sections");
 
 function hydrateExamples(loop, semanticStructure) {
   const table = (semanticStructure.sections ?? []).find(
@@ -42,15 +43,6 @@ function hydrateExamples(loop, semanticStructure) {
     })
     .filter((row) => Object.keys(row).length > 0)
     .slice(0, EXAMPLE_ROWS_MAX);
-}
-
-function serializeTableRowsAsText(table) {
-  const lines = [];
-  for (const row of table.fullRows ?? []) {
-    const cells = row.map((cell) => String(cell ?? "").trim().replace(/\n+/g, " / ")).filter(Boolean);
-    if (cells.length > 0) lines.push(cells.join(" | "));
-  }
-  return lines.join("\n");
 }
 
 function hydrateVariableContent(variable, semanticStructure) {

@@ -1,4 +1,5 @@
 const AdmZip = require("adm-zip");
+const { splitTopLevel, distinctFragments } = require("./xml-fragment");
 
 /**
  * Add standard OOXML keep-together pagination properties to a filled DOCX.
@@ -16,52 +17,6 @@ const AdmZip = require("adm-zip");
  *
  * This function is idempotent. Existing properties are not duplicated.
  */
-
-function splitTopLevel(fragment, tag) {
-  const open = `<${tag}`;
-  const close = `</${tag}>`;
-  const out = [];
-  let i = 0;
-  while (i < fragment.length) {
-    const start = fragment.indexOf(open, i);
-    if (start === -1) break;
-    const after = fragment[start + open.length];
-    if (after !== ">" && after !== " " && after !== "/") {
-      i = start + open.length;
-      continue;
-    }
-    let depth = 0;
-    let j = start;
-    let end = -1;
-    while (j < fragment.length) {
-      const o = fragment.indexOf(open, j);
-      const c = fragment.indexOf(close, j);
-      if (c === -1) break;
-      const oValid = o !== -1 && o < c && (fragment[o + open.length] === ">" || fragment[o + open.length] === " ");
-      if (oValid) {
-        depth += 1;
-        j = o + open.length;
-      } else {
-        depth -= 1;
-        j = c + close.length;
-        if (depth === 0) {
-          end = j;
-          break;
-        }
-      }
-    }
-    if (end === -1) break;
-    out.push({ start, end, xml: fragment.slice(start, end) });
-    i = end;
-  }
-  return out;
-}
-
-// Ancestor fragments contain nested tables.
-// Processing both would cause overlapping edits and corrupt the document.
-function distinctFragments(frags) {
-  return frags.filter((f) => !frags.some((g) => g !== f && g.start <= f.start && g.end >= f.end));
-}
 
 // keepNext binds a paragraph to the next paragraph.
 // keepLines prevents a wrapped cell paragraph from splitting across pages.

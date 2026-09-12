@@ -255,6 +255,8 @@ function deriveSectionOrderAndSections(result, semanticStructure) {
 }
 
 module.exports = {
+  serializeTableRowsAsText,
+  VARIABLE_EXAMPLE_MAX_CHARS,
   hydrateVariableExampleContent,
   attachCanonicalSectionTitles,
   propagateSectionTitlesWithinBlocks,
