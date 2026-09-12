@@ -19,6 +19,7 @@ const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
 const { buildGenerationPlan } = require("./generation/generation-plan");
+const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -29,22 +30,11 @@ const {
 } = require("./generation/suggestion-cache");
 const {
   createLookupBookTool,
-  isReferenceLikeEntry,
-  parseCatalogEntries,
-  verifyReferencesCoverage,
-  repairReferencesFromCatalog,
 } = require("./references");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
-  repairNormalizingReferences,
-  rebuildCategorizedReferenceGroups,
-  humanizeReferenceKeys,
-  clearUnverifiableReferencesOnOutage,
-} = require("./generation/reference-postprocess");
-const {
   activeLoopsFor,
   findPartialRowDefects,
-  stripAllEmptyRows,
   buildQualityFeedback,
 } = require("./generation/output-quality");
 
@@ -357,111 +347,20 @@ async function runSyllabusSuggestion({
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
   }
-  // Verify and repair references for parity with the chunked path.
-  // QA invariant #28: every generation entry point provides the same grounding guarantees.
-  // This step runs only when this call generated a reference section.
-  // It applies the same sequence as the chunked references pass:
-  // verify coverage with retry feedback, then perform deterministic catalog repair.
-  const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
-    .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
-    .map((entry) => entry.name);
-  const entryByName = new Map(
-    [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => [entry?.name, entry]),
-  );
-  if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
-    const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? contextSections ?? null, course, effectiveCourseDescription);
-    const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
-    const verifyChunk = { keys: referenceKeys, name: "references" };
-    try {
-      const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
-        seedTopics: outlineTopics,
-        toolTexts,
-      });
-      if (refFeedback) {
-        console.warn(`[ai.service] references grounding gaps (section path): ${refFeedback.slice(0, 240)}`);
-        try {
-          const retried = await aiQueue.enqueue({
-            fn: () =>
-              withRetry(() =>
-                generateOnce({
-                  llmModel,
-                  systemPrompt,
-                  syllabusPrompt: syllabusPrompt + `\n\n${refFeedback}`,
-                  zodSchema,
-                  structure,
-                  schemaOptions,
-                  tools,
-                  toolCollector: toolTexts,
-                }),
-              ),
-          });
-          for (const key of referenceKeys) {
-            if (retried[key] !== undefined) result[key] = retried[key];
-          }
-        } catch (retryErr) {
-          console.warn("[ai.service] references retry failed; keeping initial output:", retryErr?.message);
-        }
-        let uncoveredTopics = [];
-        const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
-          seedTopics: outlineTopics,
-          toolTexts,
-          final: true,
-          onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
-        });
-        if (postCheck) {
-          console.warn(`[ai.service] references grounding gaps remain (section path): ${postCheck.slice(0, 240)}`);
-          const repaired = await repairReferencesFromCatalog(
-            verifyChunk,
-            result,
-            toolTexts,
-            uncoveredTopics,
-            outlineTopics,
-            repairSubject,
-            entryByName,
-          );
-          if (repaired) {
-            if (repaired.cleared) {
-              for (const key of referenceKeys) {
-                if (typeof result[key] === "string") result[key] = "";
-              }
-              result.__referencesClearedByOutage = true;
-              try { onEvent?.("grounding_gap", "No matching library books were available for course topics. The reference list was left empty."); } catch (_) {}
-            } else {
-              console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
-              try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books to the reference list.`); } catch (_) {}
-            }
-          }
-        }
-      }
-      // Unconditional idempotent repair: a clean verification can still
-      // carry duplicate lines or metadata drift. Repair normalizes each
-      // grounded line to its catalog citation and keeps grounded, relevant,
-      // unique lines.
-      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName);
-      if (repaired && !repaired.cleared) {
-        try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
-      }
-      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject);
-    } catch (verifyErr) {
-      console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
-    }
-    // Humanize author spans for parity with the chunked path. Runs outside
-    // the verify try so an outage never ships raw MARC author soup. Only
-    // author spans change; titles, years, URLs stay as verified.
-    humanizeReferenceKeys(referenceKeys, result);
-  }
-  // Catalog honesty backstop: zero parseable catalog entries across every
-  // lookupBook result (absent tool, outage, empty results) means reference
-  // entries are unverifiable memory output. Fail closed to an honest empty
-  // section. Template-example variables are exempt: their entries are
-  // institutional content copied verbatim, not catalog citations.
-  const referenceEntries = [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => ({
-    name: entry?.name,
-    isReferenceLike: isReferenceLikeEntry(entry),
-    exampleContent: entry?.exampleContent,
-  }));
-  clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
-  stripAllEmptyRows(result, loops);
+  await postProcessSectionReferences({
+    result,
+    structure,
+    toolTexts,
+    llmCallArgs: { llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools },
+    collectAnchoredOutlineTopicTexts,
+    course,
+    effectiveCourseDescription,
+    currentContents,
+    oldSyllabusContents,
+    contextSections,
+    loops,
+    onEvent,
+  });
 
   // Instruction-bleed removal for parity with the chunked path: strip
   // distinctive instruction words absent from course text, sub-bullet by
