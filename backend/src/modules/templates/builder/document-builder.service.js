@@ -1,3 +1,10 @@
+// DOCX rendering through the ONLYOFFICE document builder (documentbuilder
+// binary). The node side pre-computes block/run lists from HTML values
+// (see ./html-parse), assembles one .docbuilder script that opens the
+// template DOCX, applies variables/loops/removals through the Api.* API,
+// and saves the filled DOCX. Callers convert the result to PDF via x2t
+// (shared/lib/document-converter).
+
 const { execFile } = require("child_process");
 const { promisify } = require("util");
 const fs = require("fs/promises");
@@ -1273,8 +1280,4 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
 
 module.exports = {
   buildDocumentWithDocbuilder,
-  parseHtmlToParagraphs,
-  parseHtmlToRuns,
-  parseHtmlTableRows,
-  tableBlockIndex,
 };
