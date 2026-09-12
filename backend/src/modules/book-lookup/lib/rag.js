@@ -3,7 +3,7 @@ const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { embedTexts } = require("./embedding.model");
 const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("./content-scraper");
 const { chunkText } = require("../utils/text-chunker");
-const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS, RRF_K } = require("../utils/constants");
+const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS, RRF_K, RAG_MAX_HTML_BYTES, RAG_MAX_PDF_BYTES, RAG_MAX_PDF_PAGES } = require("../utils/constants");
 const crypto = require("crypto");
 
 async function extractTextFast(url) {
@@ -15,7 +15,7 @@ async function extractTextFast(url) {
 
     if (contentType.includes("text/html") || contentType.includes("text/plain")) {
       const html = await response.text();
-      if (html.length > 10 * 1024 * 1024) return null;
+      if (html.length > RAG_MAX_HTML_BYTES) return null;
       // Never ingest challenge pages (e.g. 200-with-challenge like JSTOR).
       if (isBotChallenge(html, "")) return null;
       return await extractTextFromHtml(html, url);
@@ -24,8 +24,8 @@ async function extractTextFast(url) {
     if (contentType.includes("application/pdf") || contentType.includes("octet-stream")) {
       const pdfParse = require("pdf-parse");
       const buffer = Buffer.from(await response.arrayBuffer());
-      if (buffer.length > 50 * 1024 * 1024) return null;
-      const result = await pdfParse(buffer, { max: 200 });
+      if (buffer.length > RAG_MAX_PDF_BYTES) return null;
+      const result = await pdfParse(buffer, { max: RAG_MAX_PDF_PAGES });
       return { text: result.text || "", type: "pdf" };
     }
   } catch (_) {}
