@@ -36,7 +36,8 @@ const { generateOnce } = require("./llm/llm-call");
 const { classifyInstruction } = require("./guard/instruction-guard");
 const { classifyPromptRelevance } = require("./guard/prompt-relevance");
 const { generateFullChunked } = require("./generation/generate-chunked");
-const { getCourseContext, getSyllabusContext } = require("./generation/generation-context");
+// context loading moved to generation/generation-context-gate.js
+const { loadGenerationContext } = require("./generation/generation-context-gate");
 const {
   finalSuggestionKey,
   getCachedFinalSuggestion,
@@ -197,37 +198,17 @@ async function runSyllabusSuggestion({
   onPartial = null,
 }) {
   const currentYear = new Date().getFullYear();
-  const context = syllabusId
-    ? await getSyllabusContext(syllabusId)
-    : await getCourseContext({
-        courseId,
-        courseDescription,
-        yearLevel,
-        selectedPO,
-      });
-  const { course, template, effectiveCourseDescription, effectiveSelectedPO } =
-    context;
-
-  if (!course) {
-    throw new AppError("Course not found.", 404);
-  }
-
-  if (!effectiveCourseDescription?.trim()) {
-    throw new AppError("Course description is required for AI generation.", 400);
-  }
-
-  if (!Array.isArray(effectiveSelectedPO) || effectiveSelectedPO.length === 0) {
-    throw new AppError("Select at least one Program Outcome first.", 400);
-  }
-
-  const structure = template?.structure;
-  if (!structure || typeof structure !== "object") {
-    throw new AppError("Syllabus template structure is required for AI generation.", 400);
-  }
-
-  if (mode === "section" && !targetSection?.trim()) {
-    throw new AppError("Section target is required for section generation.", 400);
-  }
+  const gate = await loadGenerationContext({
+    syllabusId,
+    mode,
+    targetSection,
+    courseId,
+    courseDescription,
+    yearLevel,
+    selectedPO,
+  });
+  const { course, template, effectiveCourseDescription, effectiveSelectedPO, structure } = gate;
+  const context = gate.context;
 
   // Hard gate: reject instructions that target a different subject before
   // generation. The job fails fast (no tokens spent) with a guard_rejected
