@@ -24,6 +24,71 @@ const {
 const { stripAllEmptyRows } = require("./output-quality");
 
 /**
+ * Verify grounded references, retry once with gap feedback, then repair
+ * deterministically from the catalog when gaps remain. Mutates result.
+ */
+async function verifyAndRetryReferences(p, plan) {
+  const { result, toolTexts, llmCallArgs, onEvent } = p;
+  const { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName } = plan;
+
+  const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
+    seedTopics: outlineTopics,
+    toolTexts,
+  });
+  if (!refFeedback) return;
+
+  console.warn(`[ai.service] references grounding gaps (section path): ${refFeedback.slice(0, 240)}`);
+  try {
+    const retried = await aiQueue.enqueue({
+      fn: () =>
+        withRetry(() =>
+          generateOnce({
+            ...llmCallArgs,
+            syllabusPrompt: llmCallArgs.syllabusPrompt + `\n\n${refFeedback}`,
+            toolCollector: toolTexts,
+          }),
+        ),
+    });
+    for (const key of referenceKeys) {
+      if (retried[key] !== undefined) result[key] = retried[key];
+    }
+  } catch (retryErr) {
+    console.warn("[ai.service] references retry failed; keeping initial output:", retryErr?.message);
+  }
+
+  let uncoveredTopics = [];
+  const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
+    seedTopics: outlineTopics,
+    toolTexts,
+    final: true,
+    onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
+  });
+  if (!postCheck) return;
+
+  console.warn(`[ai.service] references grounding gaps remain (section path): ${postCheck.slice(0, 240)}`);
+  const repaired = await repairReferencesFromCatalog(
+    verifyChunk,
+    result,
+    toolTexts,
+    uncoveredTopics,
+    outlineTopics,
+    repairSubject,
+    entryByName,
+  );
+  if (!repaired) return;
+  if (repaired.cleared) {
+    for (const key of referenceKeys) {
+      if (typeof result[key] === "string") result[key] = "";
+    }
+    result.__referencesClearedByOutage = true;
+    try { onEvent?.("grounding_gap", "No matching library books were available for course topics. The reference list was left empty."); } catch (_) {}
+  } else {
+    console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
+    try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books to the reference list.`); } catch (_) {}
+  }
+}
+
+/**
  * Apply the full reference grounding sequence to a single-call result.
  * @param {object} p
  * @param {object} p.result generation result (mutated in place)
@@ -44,7 +109,6 @@ async function postProcessSectionReferences(p) {
     result,
     structure,
     toolTexts,
-    llmCallArgs,
     collectAnchoredOutlineTopicTexts,
     course,
     effectiveCourseDescription,
@@ -65,62 +129,9 @@ async function postProcessSectionReferences(p) {
     const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? contextSections ?? null, course, effectiveCourseDescription);
     const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
     const verifyChunk = { keys: referenceKeys, name: "references" };
+    const plan = { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName };
     try {
-      const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
-        seedTopics: outlineTopics,
-        toolTexts,
-      });
-      if (refFeedback) {
-        console.warn(`[ai.service] references grounding gaps (section path): ${refFeedback.slice(0, 240)}`);
-        try {
-          const retried = await aiQueue.enqueue({
-            fn: () =>
-              withRetry(() =>
-                generateOnce({
-                  ...llmCallArgs,
-                  syllabusPrompt: llmCallArgs.syllabusPrompt + `\n\n${refFeedback}`,
-                  toolCollector: toolTexts,
-                }),
-              ),
-          });
-          for (const key of referenceKeys) {
-            if (retried[key] !== undefined) result[key] = retried[key];
-          }
-        } catch (retryErr) {
-          console.warn("[ai.service] references retry failed; keeping initial output:", retryErr?.message);
-        }
-        let uncoveredTopics = [];
-        const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
-          seedTopics: outlineTopics,
-          toolTexts,
-          final: true,
-          onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
-        });
-        if (postCheck) {
-          console.warn(`[ai.service] references grounding gaps remain (section path): ${postCheck.slice(0, 240)}`);
-          const repaired = await repairReferencesFromCatalog(
-            verifyChunk,
-            result,
-            toolTexts,
-            uncoveredTopics,
-            outlineTopics,
-            repairSubject,
-            entryByName,
-          );
-          if (repaired) {
-            if (repaired.cleared) {
-              for (const key of referenceKeys) {
-                if (typeof result[key] === "string") result[key] = "";
-              }
-              result.__referencesClearedByOutage = true;
-              try { onEvent?.("grounding_gap", "No matching library books were available for course topics. The reference list was left empty."); } catch (_) {}
-            } else {
-              console.warn(`[ai.service] references repaired from catalog (section path): kept ${repaired.kept}, restored ${repaired.restored}`);
-              try { onEvent?.("repaired", `Restored ${repaired.restored} verified library books to the reference list.`); } catch (_) {}
-            }
-          }
-        }
-      }
+      await verifyAndRetryReferences(p, plan);
       // Unconditional idempotent repair: a clean verification can still
       // carry duplicate lines or metadata drift. Repair normalizes each
       // grounded line to its catalog citation and keeps grounded, relevant,
