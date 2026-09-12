@@ -1,14 +1,8 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
-const { templateService } = require("../templates");
+const { templateService, fillEmptyWithPlaceholders, normalizeCurriculumPoCoContents } = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
-const {
-  fillEmptyWithPlaceholders,
-} = require("../templates");
-const {
-  normalizeCurriculumPoCoContents,
-} = require("../templates");
 
 const REPOSITORY_SELECT = {
   id: true,
