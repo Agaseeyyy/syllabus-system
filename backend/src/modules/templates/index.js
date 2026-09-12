@@ -30,7 +30,15 @@ const {
 const { TERM_WEEKS } = require("./utils/constants");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 const { normalizeCurriculumPoCoContents } = require("./structure/rendering");
-const templateService = require("./template.service");
+const templateCrudService = require("./template.service");
+const templateAnalysisService = require("./template-analysis.service");
+const templateCompileService = require("./template-compile.service");
+const { generateTemplateDocument } = require("./template-export.service");
+
+// Public template-management facade: CRUD + previews (template.service),
+// analysis (template-analysis.service), compile (template-compile.service),
+// and document export (template-export.service). Consumers use the named
+// templateService object; each function stays in its owning service.
 const {
   initializeSyllabusContent,
   prefillSelectedProgramOutcomesInContents,
@@ -75,6 +83,19 @@ module.exports = {
   findProgramOutcomesInLockedFields,
   // DOCX semantic structure extraction (used by syllabus import)
   extractSemanticStructure,
-  // Template management
-  templateService,
 };
+
+// Assemble the template-management facade at the public boundary. Each
+// member stays defined in its owning service file.
+const templateService = {
+  ...templateCrudService,
+  analyzeTemplate: templateAnalysisService.analyzeTemplate,
+  analyzeTemplateById: templateAnalysisService.analyzeTemplateById,
+  spotClassifyTemplateBlock: templateAnalysisService.spotClassifyTemplateBlock,
+  compileTemplate: templateCompileService.compileTemplate,
+  applyClassificationToTemplate: templateCompileService.applyClassificationToTemplate,
+  generateTemplateDocument,
+};
+
+module.exports.templateService = templateService;
+

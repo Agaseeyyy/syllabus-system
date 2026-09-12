@@ -3,13 +3,6 @@ const { Template } = require("@syllabus-system/shared");
 const fs = require("fs");
 const { AppError } = require("../../shared/utils/AppError");
 const { ROLES } = require("../../shared/constants/roles");
-const {
-  analyzeTemplate,
-  analyzeTemplateById,
-  compileTemplate,
-  applyClassificationToTemplate,
-  spotClassifyTemplateBlock,
-} = require("./template-compile.service");
 const { generateTemplateDocument } = require("./template-export.service");
 const {
   getTemplateActivePath,
@@ -333,7 +326,6 @@ module.exports = {
   createTemplate,
   updateTemplate,
   deleteTemplate,
-  generateTemplateDocument,
   findLockedFields,
   findStructureAndLockedFields,
   configureStructure,
@@ -341,12 +333,7 @@ module.exports = {
   previewSampleTemplate,
   previewPlaceholderTemplate,
   previewCompiledTemplate,
-  analyzeTemplate,
-  analyzeTemplateById,
-  compileTemplate,
-  applyClassificationToTemplate,
   getTemplateDefaultFont,
-  spotClassifyTemplateBlock,
 };
 
 async function getTemplateDefaultFont(id) {

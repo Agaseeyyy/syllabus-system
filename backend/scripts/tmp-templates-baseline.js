@@ -65,6 +65,7 @@ async function main() {
   const { buildDocumentWithDocbuilder } = require("../src/modules/templates/builder/document-builder.service");
   const { normalizeCurriculumPoCoContents } = require("../src/modules/templates/structure/rendering");
   const { convertDocxBufferToPdf } = require("../src/shared/lib/document-converter");
+  const analysis = require("../src/modules/templates/template-analysis.service");
   const compile = require("../src/modules/templates/template-compile.service");
   const structureDiff = require("../src/modules/templates/utils/structure-diff");
   const parseProgramOutcomes = require("../src/modules/templates/utils/parse-program-outcomes");
@@ -301,10 +302,10 @@ async function main() {
   // ===== 7. LLM analyzation name-overlap (informational) =====
   let llmOverlap = null;
   try {
-    const analysis = await compile.analyzeTemplate(DOCX_PATH);
+    const analysisResult = await analysis.analyzeTemplate(DOCX_PATH);
     const freshNames = new Set([
-      ...(analysis.classification.variables || []).map((v) => v.name),
-      ...(analysis.classification.loops || []).map((l) => l.name),
+      ...(analysisResult.classification.variables || []).map((v) => v.name),
+      ...(analysisResult.classification.loops || []).map((l) => l.name),
     ]);
     const storedNames = new Set([
       ...(stored.variables || []).map((v) => v.name),
