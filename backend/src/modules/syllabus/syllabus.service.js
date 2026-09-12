@@ -14,6 +14,7 @@ const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter"
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
+const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
@@ -582,18 +583,11 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
-  const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
-  const selectedIds = new Set(
-    (data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [])
-      .map((po) => (typeof po === "string" ? po : po?.id))
-      .filter(Boolean)
+  const resolvedPOs = resolveSelectedProgramOutcomes(
+    data.selectedProgramOutcomes,
+    source.selectedProgramOutcomes,
+    availablePOs,
   );
-  const selectedOrder = (data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [])
-    .map((po) => (typeof po === "string" ? po : po?.id))
-    .filter(Boolean);
-  const resolvedPOs = selectedIds.size > 0
-    ? selectedOrder.map((id) => availableMap.get(id)).filter(Boolean)
-    : data.selectedProgramOutcomes ?? source.selectedProgramOutcomes ?? [];
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     prefilledContents,
