@@ -75,6 +75,133 @@ function pickSection(suggestion, targetSection) {
   return { [targetSection]: suggestion[targetSection] };
 }
 
+// Revision base contents: caller-provided, else the source syllabus row.
+// Fetch failures fall back to normal generation (best effort).
+async function loadRevisionBaseContents(oldSyllabusContents, revisionSourceId) {
+  if (oldSyllabusContents || !revisionSourceId) return oldSyllabusContents;
+  try {
+    const source = await prisma.syllabus.findUnique({
+      where: { id: revisionSourceId },
+      select: { contents: true, archived: true },
+    });
+    if (source?.contents) return source.contents;
+  } catch (_) {
+    // ignore fetch errors, fallback to normal generation
+  }
+  return null;
+}
+
+// Build the user prompt: revision prompt when a revision base exists, else
+// the fresh-draft prompt. Both branches share every other argument.
+function buildSyllabusPrompt(args) {
+  const {
+    shouldUseRevision,
+    curriculumContext,
+    course,
+    effectiveCourseDescription,
+    revisionBaseContents,
+    currentContents,
+    instruction,
+    guardConflict,
+    contextSections,
+    mode,
+    targetSection,
+    includeKeys,
+    structure,
+    semesterContext,
+    effectiveSelectedPO,
+    formulaHostKey,
+    resolvedLockedFields,
+  } = args;
+  const promptArgs = {
+    curriculumContext,
+    courseTitle: course.title,
+    courseDescription: effectiveCourseDescription,
+    courseCode: course?.courseCode ?? curriculumContext.courseCode,
+    currentContents,
+    instruction,
+    guardConflict,
+    contextSections,
+    targetSection: mode === "section" ? targetSection : undefined,
+    includeKeys: mode === "segment" ? includeKeys : undefined,
+    structure,
+    semesterContext,
+    selectedPO: effectiveSelectedPO,
+    formulaHostKey,
+    lockedFields: resolvedLockedFields,
+  };
+  return shouldUseRevision
+    ? getRevisionPrompt({ ...promptArgs, oldSyllabusContents: revisionBaseContents || currentContents })
+    : getSyllabusPrompt(promptArgs);
+}
+
+// Single-call generation with the structural quality retry. Only structural
+// empty-row defects retry; all style/artifact/rubric/outline checks are
+// prompt fences (parity with the chunked path).
+async function generateSingleCallWithQualityRetry({
+  llmModel,
+  systemPrompt,
+  syllabusPrompt,
+  zodSchema,
+  structure,
+  schemaOptions,
+  tools,
+  toolTexts,
+  loops,
+}) {
+  let result = await aiQueue.enqueue({
+    fn: () =>
+      withRetry(() =>
+        generateOnce({
+          llmModel,
+          systemPrompt,
+          syllabusPrompt,
+          zodSchema,
+          structure,
+          schemaOptions,
+          tools,
+          toolCollector: toolTexts,
+        }),
+      ),
+  });
+
+  const partialDefects = findPartialRowDefects(result, loops);
+  if (partialDefects.length > 0) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects });
+    try {
+      const retried = await aiQueue.enqueue({
+        fn: () =>
+          withRetry(() =>
+            generateOnce({
+              llmModel,
+              systemPrompt,
+              syllabusPrompt: retryPrompt,
+              zodSchema,
+              structure,
+              schemaOptions,
+              tools,
+              toolCollector: toolTexts,
+            }),
+          ),
+      });
+      const problemKeys = new Set(partialDefects.map((d) => d.key));
+      for (const key of problemKeys) {
+        if (retried[key] === undefined) continue;
+        const improved =
+          findPartialRowDefects({ [key]: retried[key] }, loops).length <=
+          findPartialRowDefects({ [key]: result[key] }, loops).length;
+        if (improved) result[key] = retried[key];
+      }
+      result = retried;
+    } catch (retryErr) {
+      console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
+    }
+    const leftover = findPartialRowDefects(result, loops);
+    if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
+  }
+  return result;
+}
+
 async function runSyllabusSuggestion({
   syllabusId,
   mode = "full",
@@ -164,56 +291,28 @@ async function runSyllabusSuggestion({
     useToolLookup: includesReferences,
   });
 
-  let revisionBaseContents = oldSyllabusContents;
-  if (!revisionBaseContents && revisionSourceId) {
-    try {
-      const source = await prisma.syllabus.findUnique({
-        where: { id: revisionSourceId },
-        select: { contents: true, archived: true },
-      });
-      if (source?.contents) revisionBaseContents = source.contents;
-    } catch (_) {
-      // ignore fetch errors, fallback to normal generation
-    }
-  }
+  const revisionBaseContents = await loadRevisionBaseContents(oldSyllabusContents, revisionSourceId);
   const shouldUseRevision = isRevision || !!revisionBaseContents || !!revisionSourceId;
 
-  const syllabusPrompt = shouldUseRevision
-    ? getRevisionPrompt({
-        curriculumContext,
-        courseTitle: course.title,
-        courseDescription: effectiveCourseDescription,
-        courseCode: course?.courseCode ?? curriculumContext.courseCode,
-        oldSyllabusContents: revisionBaseContents || currentContents,
-        currentContents,
-        instruction,
-        guardConflict: !!guardFlag?.offCourse,
-        contextSections,
-        targetSection: mode === "section" ? targetSection : undefined,
-        includeKeys: mode === "segment" ? includeKeys : undefined,
-        structure,
-        semesterContext,
-        selectedPO: effectiveSelectedPO,
-        formulaHostKey,
-        lockedFields: resolvedLockedFields,
-      })
-    : getSyllabusPrompt({
-        curriculumContext,
-        courseTitle: course.title,
-        courseDescription: effectiveCourseDescription,
-        courseCode: course?.courseCode ?? curriculumContext.courseCode,
-        currentContents,
-        instruction,
-        guardConflict: !!guardFlag?.offCourse,
-        contextSections,
-        targetSection: mode === "section" ? targetSection : undefined,
-        includeKeys: mode === "segment" ? includeKeys : undefined,
-        structure,
-        semesterContext,
-        selectedPO: effectiveSelectedPO,
-        formulaHostKey,
-        lockedFields: resolvedLockedFields,
-      });
+  const syllabusPrompt = buildSyllabusPrompt({
+    shouldUseRevision,
+    curriculumContext,
+    course,
+    effectiveCourseDescription,
+    revisionBaseContents,
+    currentContents,
+    instruction,
+    guardConflict: !!guardFlag?.offCourse,
+    contextSections,
+    mode,
+    targetSection,
+    includeKeys,
+    structure,
+    semesterContext,
+    effectiveSelectedPO,
+    formulaHostKey,
+    resolvedLockedFields,
+  });
 
   const llmModel = getVercelModel();
 
@@ -294,59 +393,18 @@ async function runSyllabusSuggestion({
   try {
     onProgress?.({ steps: ["section"], done: [], current: "section", total: 1 });
   } catch (_) {}
-  let result = await aiQueue.enqueue({
-    fn: () =>
-      withRetry(() =>
-        generateOnce({
-          llmModel,
-          systemPrompt,
-          syllabusPrompt,
-          zodSchema,
-          structure,
-          schemaOptions,
-          tools,
-          toolCollector: toolTexts,
-        }),
-      ),
-  });
-
-  // Only structural empty-row defects retry; all style/artifact/rubric/outline
-  // checks are prompt fences.
   const loops = activeLoopsFor(structure, schemaOptions);
-  const partialDefects = findPartialRowDefects(result, loops);
-  if (partialDefects.length > 0) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects });
-    try {
-      const retried = await aiQueue.enqueue({
-        fn: () =>
-          withRetry(() =>
-            generateOnce({
-              llmModel,
-              systemPrompt,
-              syllabusPrompt: retryPrompt,
-              zodSchema,
-              structure,
-              schemaOptions,
-              tools,
-              toolCollector: toolTexts,
-            }),
-          ),
-      });
-      const problemKeys = new Set(partialDefects.map((d) => d.key));
-      for (const key of problemKeys) {
-        if (retried[key] === undefined) continue;
-        const improved =
-          findPartialRowDefects({ [key]: retried[key] }, loops).length <=
-          findPartialRowDefects({ [key]: result[key] }, loops).length;
-        if (improved) result[key] = retried[key];
-      }
-      result = retried;
-    } catch (retryErr) {
-      console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
-    }
-    const leftover = findPartialRowDefects(result, loops);
-    if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
-  }
+  let result = await generateSingleCallWithQualityRetry({
+    llmModel,
+    systemPrompt,
+    syllabusPrompt,
+    zodSchema,
+    structure,
+    schemaOptions,
+    tools,
+    toolTexts,
+    loops,
+  });
   await postProcessSectionReferences({
     result,
     structure,
@@ -392,16 +450,15 @@ function referenceSectionsClearedByOutage(result) {
   return Boolean(result?.__referencesClearedByOutage);
 }
 
-async function generateSyllabusSuggestion(params) {
-  // Settings affect generated content (semester/AY header, week ranges), so
-  // they must be part of the cache key. Fetched once per request.
+// Resolve the cache identity: settings, course title, template and curriculum
+// IDs. Each affects generated output and must be part of the cache key.
+// Lookups are best effort: a failed lookup degrades to a narrower key, never
+// an error (QA findings on stale cross-boundary caches).
+async function resolveCacheKeyInputs(params) {
   let settings = null;
   try {
     settings = await require("../settings").getSettings();
   } catch (_) {}
-  // Resolve courseTitle with one lookup for the cache key.
-  // Generated output includes the course title.
-  // A renamed course with an unchanged ID and description must not serve old cached suggestions.
   let courseTitle = null;
   try {
     if (params?.courseId) {
@@ -419,11 +476,7 @@ async function generateSyllabusSuggestion(params) {
     }
   } catch (_) {}
   // Preserve caller-provided title when no ID resolved one.
-  // QA finding: the object spread previously overwrote params.courseTitle with null.
   courseTitle = courseTitle ?? params?.courseTitle ?? null;
-  // Include template and curriculum identity in the cache key.
-  // A revised template or different curriculum changes output structure and wording.
-  // Cached results must not cross these boundaries (QA finding).
   let templateId = params?.templateId ?? null;
   let curriculumId = params?.curriculumId ?? null;
   try {
@@ -439,6 +492,11 @@ async function generateSyllabusSuggestion(params) {
       }
     }
   } catch (_) {}
+  return { settings, courseTitle, templateId, curriculumId };
+}
+
+async function generateSyllabusSuggestion(params) {
+  const { settings, courseTitle, templateId, curriculumId } = await resolveCacheKeyInputs(params);
   const cacheKey = finalSuggestionKey({
     ...params,
     courseTitle,
