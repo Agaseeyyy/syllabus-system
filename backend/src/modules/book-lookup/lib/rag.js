@@ -10,7 +10,7 @@ async function extractTextFast(url) {
   if (!url || url.includes("handle.net")) return null;
 
   try {
-    const response = await fetchWithTimeout(url, { timeout: 15000 });
+    const response = await fetchWithTimeout(url);
     const contentType = response.headers.get("content-type") || "";
 
     if (contentType.includes("text/html") || contentType.includes("text/plain")) {
