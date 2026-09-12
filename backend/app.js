@@ -13,7 +13,7 @@ const {
 } = require("./src/shared/middlewares/auth");
 const errorHandler = require("./src/shared/middlewares/error");
 require("./src/shared/lib/log-buffer");
-const { startBookSyncJob } = require("./src/modules/book-sync/book-sync.job");
+const { startBookSyncJob } = require("./src/modules/book-sync");
 
 const app = express();
 
