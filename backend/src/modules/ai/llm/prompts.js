@@ -499,22 +499,101 @@ ${jsonShapeGuide}
 `;
 }
 
-function getAcademicQualityBlock(structure, extra = {}) {
-  const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
-  const lockedFields = extra.lockedFields ?? null;
-  const curriculumContext = extra.curriculumContext ?? extra.curriculumContext ?? null;
+// Row-count expectations per loop. rowSpan is the template's own row count
+// and is authoritative; a bare maxRows default (40) is a schema cap, not an
+// expectation ("at least 40 rows" inflated row counts on span-less loops).
+function buildRowExpectationsBlock(loops) {
   const rowExpectations = loops
     .map((l) => {
-      // rowSpan is the template's own row count and is authoritative. A bare
-      // maxRows default (40) is a schema cap, not an expectation — emitting
-      // "at least 40 rows" inflated row counts on every loop without a span.
       const rows = Number(l.source && l.source.rowSpan) || Number(l.minRows) || null;
       const fields = (l.fields || []).map((f) => f.label || f.name).join(", ");
       const rowsText = rows ? ("at least " + rows) : "all provided";
       return "- " + (l.label || l.name) + ": populate " + rowsText + " rows. Fields: " + fields + ".";
     })
     .join("\n");
-  const rowBlock = rowExpectations ? ("\nSECTION ROW EXPECTATIONS:\n" + rowExpectations + "\n") : "";
+  return rowExpectations ? ("\nSECTION ROW EXPECTATIONS:\n" + rowExpectations + "\n") : "";
+}
+
+// Outcome-statement and rubric blocks. WHY: bare CO codes fail Bloom verb
+// and alignment checks; 15-30w rubric descriptors mirror human benchmark
+// rubrics (the prompt is the sole enforcer).
+function buildOutcomeAndRubricBlocks(structure, loops) {
+  const hasOutcomeSignal =
+    (structure.variables ?? []).some(
+      (v) =>
+        isAiEnabledVariable(v) &&
+        /outcome|alignment/i.test(`${v.name ?? ""} ${v.label ?? ""}`),
+    ) ||
+    loops.some(
+      (l) =>
+        isAiEnabledLoop(l) &&
+        (/outcome|alignment/i.test(`${l.name ?? ""} ${l.label ?? ""}`) ||
+          (l.fields ?? []).some((f) => /outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`))),
+    );
+  const outcomeStatementBlock = hasOutcomeSignal
+    ? ("\nOUTCOME STATEMENTS (STRICT OBE STANDARDS):\n" +
+        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement, measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize). Use the outcome-code punctuation shown in TEMPLATE EXAMPLE ROWS.\n" +
+        "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
+    : "";
+
+  const hasRubricSignal =
+    ((structure.variables ?? []).some(
+      (v) =>
+        isAiEnabledVariable(v) &&
+        /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
+    ) ||
+    loops.some(
+      (l) =>
+        isAiEnabledLoop(l) &&
+        /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
+      ));
+  const rubricBlock = hasRubricSignal
+    ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
+        "- Produce rubrics ONLY for the major projects: one named rubric titled 'Midterm Project Rubric' and one titled 'Final Project Rubric' as their own sub-tables/sections. Do NOT produce rubrics for quizzes, assignments, exams, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n" +
+        "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
+        "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
+        "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
+        "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
+        "- Use only deliverable, milestone, and artifact terminology present in TEMPLATE EXAMPLE ROWS, the Course Title/Description, or template locked content. Do not invent new types.\n")
+    : "";
+  return { outcomeStatementBlock, rubricBlock };
+}
+
+// Grade-formula and numbered-measures blocks. WHY: a single formula prevents
+// contradictory weights across sections; numbered single-sentence measures
+// are machine-verifiable vs free-form prose.
+function buildGradingAndCqiBlocks(structure, loops) {
+  const gradingSignalText = (name, label) =>
+    /grading|assessment/i.test(`${name ?? ""} ${label ?? ""}`);
+  const hasGradingSignal =
+    (structure.variables ?? []).some((v) => gradingSignalText(v.name, v.label)) ||
+    loops.some((l) => gradingSignalText(l.name, l.label));
+  const gradeFormulaBlock = hasGradingSignal
+    ? ("\nFINAL GRADE FORMULA (STRICT):\n" +
+        "- State the final-grade computation EXACTLY ONCE as an explicit formula built from the emitted component weights, pattern: FG = <Component1>(w1) + <Component2>(w2) + ... where the weights sum to exactly 100%.\n" +
+        "- Use ONLY the components and percentages present in the provided template context (including LOCKED TEMPLATE CONTENT); never invent or alter percentages that contradict the grading rows.\n" +
+        "- State the institution's passing threshold ONLY IF it appears in the provided context (prompt hints or locked content); otherwise make no threshold claim.\n" +
+        "- Every assessment-measures section MUST reuse THE SAME component taxonomy and weights as the grading distribution.\n")
+    : "";
+
+  const cqiSignalText = (name, label) =>
+    /quality|improvement/i.test(`${name ?? ""} ${label ?? ""}`);
+  const hasCqiSignal =
+    (structure.variables ?? []).some((v) => cqiSignalText(v.name, v.label)) ||
+    loops.some((l) => cqiSignalText(l.name, l.label));
+  const numberedMeasuresBlock = hasCqiSignal
+    ? ("\nQUALITY IMPROVEMENT MEASURES (FORMAT):\n" +
+        "- Emit quality-improvement content as explicitly numbered measures: \"1. ... 2. ... 3. ...\".\n" +
+        "- Each numbered measure is ONE actionable sentence.\n")
+    : "";
+  return { gradeFormulaBlock, numberedMeasuresBlock };
+}
+
+function getAcademicQualityBlock(structure, extra = {}) {
+  const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
+  const lockedFields = extra.lockedFields ?? null;
+  const curriculumContext = extra.curriculumContext ?? extra.mock_curriculum ?? null;
+  const rowBlock = buildRowExpectationsBlock(loops);
 
   // WHY: indicator must be independently verifiable evidence — prevents tautology where indicator parrots outcome.
   const distinctnessRules = loops
@@ -537,72 +616,9 @@ function getAcademicQualityBlock(structure, extra = {}) {
     ? ("\nOUTCOME / INDICATOR DISTINCTNESS:\n" + distinctnessRules + "\n")
     : "";
 
-  // WHY: bare CO codes fail Bloom verb and alignment checks — prompt demands full statement.
-  const hasOutcomeSignal =
-    (structure.variables ?? []).some(
-      (v) =>
-        isAiEnabledVariable(v) &&
-        /outcome|alignment/i.test(`${v.name ?? ""} ${v.label ?? ""}`),
-    ) ||
-    loops.some(
-      (l) =>
-        isAiEnabledLoop(l) &&
-        (/outcome|alignment/i.test(`${l.name ?? ""} ${l.label ?? ""}`) ||
-          (l.fields ?? []).some((f) => /outcome/i.test(`${f?.name ?? ""} ${f?.label ?? ""}`))),
-    );
-  const outcomeStatementBlock = hasOutcomeSignal
-    ? ("\nOUTCOME STATEMENTS (STRICT OBE STANDARDS):\n" +
-        "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement, measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize). Use the outcome-code punctuation shown in TEMPLATE EXAMPLE ROWS.\n" +
-        "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
-    : "";
+  const { outcomeStatementBlock, rubricBlock } = buildOutcomeAndRubricBlocks(structure, loops);
 
-  // WHY: 15-30w mirrors human benchmark rubrics (20-30w behavioral sentences) — prompt is sole enforcer now.
-  const hasRubricSignal =
-    ((structure.variables ?? []).some(
-      (v) =>
-        isAiEnabledVariable(v) &&
-        /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
-    ) ||
-      loops.some(
-        (l) =>
-          isAiEnabledLoop(l) &&
-          /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
-      ));
-  const rubricBlock = hasRubricSignal
-    ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
-        "- Produce rubrics ONLY for the major projects: one named rubric titled 'Midterm Project Rubric' and one titled 'Final Project Rubric' as their own sub-tables/sections. Do NOT produce rubrics for quizzes, assignments, exams, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n" +
-        "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
-        "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
-        "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
-        "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
-        "- Use only deliverable, milestone, and artifact terminology present in TEMPLATE EXAMPLE ROWS, the Course Title/Description, or template locked content. Do not invent new types.\n")
-    : "";
-
-  // WHY: single formula prevents contradictory weights across sections.
-  const gradingSignalText = (name, label) =>
-    /grading|assessment/i.test(`${name ?? ""} ${label ?? ""}`);
-  const hasGradingSignal =
-    (structure.variables ?? []).some((v) => gradingSignalText(v.name, v.label)) ||
-    loops.some((l) => gradingSignalText(l.name, l.label));
-  const gradeFormulaBlock = hasGradingSignal
-    ? ("\nFINAL GRADE FORMULA (STRICT):\n" +
-        "- State the final-grade computation EXACTLY ONCE as an explicit formula built from the emitted component weights, pattern: FG = <Component1>(w1) + <Component2>(w2) + ... where the weights sum to exactly 100%.\n" +
-        "- Use ONLY the components and percentages present in the provided template context (including LOCKED TEMPLATE CONTENT); never invent or alter percentages that contradict the grading rows.\n" +
-        "- State the institution's passing threshold ONLY IF it appears in the provided context (prompt hints or locked content); otherwise make no threshold claim.\n" +
-        "- Every assessment-measures section MUST reuse THE SAME component taxonomy and weights as the grading distribution.\n")
-    : "";
-
-  // WHY: numbered single-sentence measures are machine-verifiable vs free-form prose.
-  const cqiSignalText = (name, label) =>
-    /quality|improvement/i.test(`${name ?? ""} ${label ?? ""}`);
-  const hasCqiSignal =
-    (structure.variables ?? []).some((v) => cqiSignalText(v.name, v.label)) ||
-    loops.some((l) => cqiSignalText(l.name, l.label));
-  const numberedMeasuresBlock = hasCqiSignal
-    ? ("\nQUALITY IMPROVEMENT MEASURES (FORMAT):\n" +
-        "- Emit quality-improvement content as explicitly numbered measures: \"1. ... 2. ... 3. ...\".\n" +
-        "- Each numbered measure is ONE actionable sentence.\n")
-    : "";
+  const { gradeFormulaBlock, numberedMeasuresBlock } = buildGradingAndCqiBlocks(structure, loops);
 
   const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
   const lpBlock = buildLearningPlanGuardBlock(structure);
