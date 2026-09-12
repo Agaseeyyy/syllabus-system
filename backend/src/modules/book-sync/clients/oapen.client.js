@@ -142,11 +142,9 @@ function mapOapenMetadata(meta, bitstreams = []) {
 }
 
 module.exports = {
-  oapenFetch,
   findItemsBySubject,
   getItemMetadata,
   getItemBitstreams,
-  getCollections,
   getItemByHandle,
   mapOapenMetadata,
 };

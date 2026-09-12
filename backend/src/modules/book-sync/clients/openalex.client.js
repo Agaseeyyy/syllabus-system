@@ -165,7 +165,4 @@ async function searchOpenAlex(query, { limit = 10, publicationYear = null } = {}
 
 module.exports = {
   searchOpenAlex,
-  mapOpenAlexWork,
-  reconstructAbstract,
-  olFetch,
 };

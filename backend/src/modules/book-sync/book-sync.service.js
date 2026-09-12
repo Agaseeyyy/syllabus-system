@@ -132,7 +132,6 @@ module.exports = {
   BACKFILL_PHASES,
   backfillEmbeddings,
   backfillDescriptions,
-  purgeStaleBooks,
   ingestContentForBooks,
   rechunkBooksWithShortContent,
   upgradeThinBooks,
