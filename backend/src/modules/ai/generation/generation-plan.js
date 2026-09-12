@@ -106,7 +106,7 @@ async function buildGenerationPlan(params) {
   let semesterContext = semesterLabel;
   if (academicYearLabel) semesterContext = semesterContext + ", AY " + academicYearLabel;
 
-  const mock_curriculum = {
+  const curriculumContext = {
     weeks: termWeeks,
     semester: semesterContext,
     programs: programs.map((program) => ({
@@ -134,7 +134,7 @@ async function buildGenerationPlan(params) {
     jsonShapeGuide,
     selectedSectionHint,
     semesterContext,
-    mock_curriculum,
+    curriculumContext,
     includesReferences,
   };
 }

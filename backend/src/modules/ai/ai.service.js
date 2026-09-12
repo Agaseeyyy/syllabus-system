@@ -147,12 +147,12 @@ async function runSyllabusSuggestion({
     jsonShapeGuide,
     selectedSectionHint,
     semesterContext,
-    mock_curriculum,
+    curriculumContext,
     includesReferences,
   } = plan;
 
   const systemPrompt = getSystemPrompt({
-    mock_curriculum,
+    curriculumContext,
     currentYear,
     selectedPO: effectiveSelectedPO,
     structure,
@@ -180,10 +180,10 @@ async function runSyllabusSuggestion({
 
   const syllabusPrompt = shouldUseRevision
     ? getRevisionPrompt({
-        mock_curriculum,
+        curriculumContext,
         courseTitle: course.title,
         courseDescription: effectiveCourseDescription,
-        courseCode: course?.courseCode ?? mock_curriculum.courseCode,
+        courseCode: course?.courseCode ?? curriculumContext.courseCode,
         oldSyllabusContents: revisionBaseContents || currentContents,
         currentContents,
         instruction,
@@ -198,10 +198,10 @@ async function runSyllabusSuggestion({
         lockedFields: resolvedLockedFields,
       })
     : getSyllabusPrompt({
-        mock_curriculum,
+        curriculumContext,
         courseTitle: course.title,
         courseDescription: effectiveCourseDescription,
-        courseCode: course?.courseCode ?? mock_curriculum.courseCode,
+        courseCode: course?.courseCode ?? curriculumContext.courseCode,
         currentContents,
         instruction,
         guardConflict: !!guardFlag?.offCourse,
@@ -255,10 +255,10 @@ async function runSyllabusSuggestion({
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
   if (mode === "full" && enabledCount > 3) {
     const basePromptArgs = {
-      mock_curriculum,
+      curriculumContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
       courseDescription: effectiveCourseDescription,
-      courseCode: course?.courseCode ?? mock_curriculum.courseCode,
+      courseCode: course?.courseCode ?? curriculumContext.courseCode,
       currentContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,

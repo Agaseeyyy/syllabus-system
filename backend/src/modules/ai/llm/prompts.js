@@ -52,8 +52,8 @@ function formatTemplateExamples(examples) {
   return examples.map((e) => `"${e.replace(/"/g, "'")}"`).join(", ");
 }
 
-function getProgramNames(mock_curriculum) {
-  return mock_curriculum.programs.map((program) => program.name).join(", ");
+function getProgramNames(curriculumContext) {
+  return curriculumContext.programs.map((program) => program.name).join(", ");
 }
 
 function formatSelectedPO(selectedPO) {
@@ -361,7 +361,7 @@ function collectOutlineLoopFallback(loops) {
   });
 }
 
-function buildOutlineBlock(structure, mockCurriculum, extra = {}) {
+function buildOutlineBlock(structure, curriculumContext, extra = {}) {
   const lockedFields = extra.lockedFields ?? null;
   const loops = (structure?.loops ?? []);
   let outlineLoops = loops.filter(isOutlineLoop);
@@ -369,7 +369,7 @@ function buildOutlineBlock(structure, mockCurriculum, extra = {}) {
     outlineLoops = loops.filter((l) => (l.fields ?? []).some((f) => /time_frame/i.test(String(f?.name ?? ""))));
   }
   if (outlineLoops.length === 0) return "";
-  const finalWeek = Number(mockCurriculum?.weeks) || Number(loops.find((l) => Number(l.source?.rowSpan))?.source?.rowSpan) || 18;
+  const finalWeek = Number(curriculumContext?.weeks) || Number(loops.find((l) => Number(l.source?.rowSpan))?.source?.rowSpan) || 18;
   const templateExamples = extractOutlineExamples(structure, lockedFields, outlineLoops);
   const exampleSnippet = templateExamples.length > 0
     ? ` Template-derived deliverable examples: ${formatTemplateExamples(templateExamples)}.`
@@ -378,7 +378,7 @@ function buildOutlineBlock(structure, mockCurriculum, extra = {}) {
 }
 
 function getSystemPrompt({
-  mock_curriculum,
+  curriculumContext,
   currentYear,
   selectedPO,
   jsonShapeGuide,
@@ -386,18 +386,18 @@ function getSystemPrompt({
   useToolLookup = false,
   lockedFields,
 }) {
-  const programNames = getProgramNames(mock_curriculum);
+  const programNames = getProgramNames(curriculumContext);
   const selectedPOText = formatSelectedPO(selectedPO);
   const selectedPOCount = Array.isArray(selectedPO) ? selectedPO.length : 0;
   // CARE weeks use the settings page calculation. The settings form derives
 // the care weeks from the adjustable term length. The mid-term CARE week
 // sits one week after the midterm exam. The final CARE week is the last week.
 // 18 weeks -> Week 10. 19 weeks -> Week 10. 20 weeks -> Week 11.
-const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
+const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
 
-  return `You are an expert OBE curriculum designer for ${programNames}, Year ${mock_curriculum.yearLevel}.
+  return `You are an expert OBE curriculum designer for ${programNames}, Year ${curriculumContext.yearLevel}.
 
-Generate a ${mock_curriculum.weeks}-week syllabus with these rules:
+Generate a ${curriculumContext.weeks}-week syllabus with these rules:
 
 CRITICAL OUTPUT RULES:
 - Return only one raw JSON object.
@@ -428,12 +428,12 @@ CURRICULUM FRAMEWORK TABLES:
 
 WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
-- You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${mock_curriculum.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. Single-week rows are acceptable when a topic requires focused depth (e.g., standalone labs or exams), but avoid excessive fragmentation. Remember that Week ${midtermWeek} and Week ${mock_curriculum.weeks} are care-week rows, so plan instructional rows around them.
+- You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${curriculumContext.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. Single-week rows are acceptable when a topic requires focused depth (e.g., standalone labs or exams), but avoid excessive fragmentation. Remember that Week ${midtermWeek} and Week ${curriculumContext.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
 - CRITICAL: The first weekly block (Week 1) MUST be reserved for Course Orientation. Include orientation content (grading policies, classroom rules, VMG) alongside the first introductory topic for the course.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 - If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
-- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${mock_curriculum.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${mock_curriculum.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.
+- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${curriculumContext.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${curriculumContext.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.
 - Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
 
 LEARNING OBJECTIVES (multi-line text fields):
@@ -502,7 +502,7 @@ ${jsonShapeGuide}
 function getAcademicQualityBlock(structure, extra = {}) {
   const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
   const lockedFields = extra.lockedFields ?? null;
-  const mockCurriculum = extra.mock_curriculum ?? extra.mockCurriculum ?? null;
+  const curriculumContext = extra.curriculumContext ?? extra.curriculumContext ?? null;
   const rowExpectations = loops
     .map((l) => {
       // rowSpan is the template's own row count and is authoritative. A bare
@@ -606,7 +606,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
 
   const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
   const lpBlock = buildLearningPlanGuardBlock(structure);
-  const outlineBlock = buildOutlineBlock(structure, mockCurriculum, extra);
+  const outlineBlock = buildOutlineBlock(structure, curriculumContext, extra);
   const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
   const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
     lockedFields,
@@ -751,7 +751,7 @@ function buildCourseOutcomeAlignmentBlock({
 }
 
 function getSyllabusPrompt({
-  mock_curriculum,
+  curriculumContext,
   courseTitle,
   courseDescription,
   courseCode,
@@ -768,13 +768,13 @@ function getSyllabusPrompt({
   lockedFields,
   mandatoryBookQueries,
 }) {
-  const programNames = getProgramNames(mock_curriculum);
+  const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
 // (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
 // CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
-const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
-  const onsitePct = mock_curriculum.onsitePct ?? 70;
-  const offsitePct = mock_curriculum.offsitePct ?? 30;
+const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
+  const onsitePct = curriculumContext.onsitePct ?? 70;
+  const offsitePct = curriculumContext.offsitePct ?? 30;
   // Flag from the instruction classifier.
   // The prompt provides an explicit ignore directive when the classifier
   // detects an off-course subject change.
@@ -811,7 +811,7 @@ const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1)
 - Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
-  const effectiveCourseCode = courseCode ?? mock_curriculum?.courseCode ?? "";
+  const effectiveCourseCode = courseCode ?? curriculumContext?.courseCode ?? "";
   // Mandatory catalog queries (references chunk): seeded from the actual
   // learning-plan topics so citations cover what the course teaches.
   const mandatoryQueriesBlock =
@@ -822,8 +822,8 @@ const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1)
   return `Design an OBE syllabus for:
 
 Program: ${programNames}
-Year Level: Year ${mock_curriculum.yearLevel}
-Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
+Year Level: Year ${curriculumContext.yearLevel}
+Term: ${curriculumContext.weeks} weeks\nSemester / Academic Year: ${semesterContext || curriculumContext.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || curriculumContext.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${syllabusCourseGuard}${mandatoryQueriesBlock}
@@ -835,12 +835,12 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
 function getRevisionPrompt({
-  mock_curriculum,
+  curriculumContext,
   courseTitle,
   courseDescription,
   courseCode,
@@ -857,13 +857,13 @@ function getRevisionPrompt({
   formulaHostKey,
   lockedFields,
 }) {
-  const programNames = getProgramNames(mock_curriculum);
+  const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
 // (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
 // CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
-const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1) + 1;
-  const onsitePct = mock_curriculum.onsitePct ?? 70;
-  const offsitePct = mock_curriculum.offsitePct ?? 30;
+const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
+  const onsitePct = curriculumContext.onsitePct ?? 70;
+  const offsitePct = curriculumContext.offsitePct ?? 30;
   // Flag from the instruction classifier.
   // The prompt provides an explicit ignore directive when the classifier
   // detects an off-course subject change.
@@ -903,13 +903,13 @@ const midtermWeek = Math.max(2, Math.floor((mock_curriculum.weeks - 2) / 2) + 1)
 - Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
       : "";
 
-  const effectiveCourseCodeRev = courseCode ?? mock_curriculum?.courseCode ?? "";
+  const effectiveCourseCodeRev = courseCode ?? curriculumContext?.courseCode ?? "";
   const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Use only deliverable, milestone, and artifact terminology grounded in the Course Title/Description and the template's locked content and outline rows — follow the types the template shows, do not invent new ones.`;
   return `REVISE (not regenerate) an OBE syllabus for:
 
 Program: ${programNames}
-Year Level: Year ${mock_curriculum.yearLevel}
-Term: ${mock_curriculum.weeks} weeks\nSemester / Academic Year: ${semesterContext || mock_curriculum.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || mock_curriculum.semester || "1st Semester"}"
+Year Level: Year ${curriculumContext.yearLevel}
+Term: ${curriculumContext.weeks} weeks\nSemester / Academic Year: ${semesterContext || curriculumContext.semester || "(not set)"}\nIMPORTANT: the semester/AY header field MUST be filled with exactly: "${semesterContext || curriculumContext.semester || "1st Semester"}"
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${revisionCourseGuard}
@@ -921,7 +921,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${mock_curriculum.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.
+CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.
 
 REVISION RULES:
 - Use the OLD APPROVED SYLLABUS as base; preserve its structure and intent.
@@ -929,7 +929,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure, { lockedFields, mock_curriculum, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,

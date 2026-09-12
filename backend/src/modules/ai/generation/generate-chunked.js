@@ -178,7 +178,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const chunkZodSchema = buildZodSchema(structure, chunkSchemaOptions);
     const needsTools = chunkNeedsToolsFor(chunk, entryByName, tools);
     const chunkSystemPrompt = getSystemPrompt({
-      mock_curriculum: basePromptArgs.mock_curriculum,
+      curriculumContext: basePromptArgs.curriculumContext,
       currentYear: new Date().getFullYear(),
       selectedPO: basePromptArgs.selectedPO,
       jsonShapeGuide: buildJsonShapeGuide(structure, chunkSchemaOptions),
