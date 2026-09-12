@@ -5,7 +5,7 @@
 const { config } = require("dotenv");
 config({ path: require("path").resolve(__dirname, "../.env") });
 const { embedOne } = require("../src/modules/book-lookup");
-const { rejectOffCourseInstruction } = require("../src/modules/ai/utils/instruction-guard");
+const { rejectOffCourseInstruction } = require("../src/modules/ai/guard/instruction-guard");
 
 const cos = (a, b) =>
   a.reduce((d, v, i) => d + v * b[i], 0) /
@@ -149,7 +149,7 @@ const ADJACENT = {
   console.log("RUMBLE COMPLETE");
 })().catch((e) => { console.error("RUMBLE ERROR:", e?.message); process.exit(1); });
 // (appended) TIER-2B recheck: long fresh-subject instructions WITH topic lines wired.
-const { rejectOffCourseInstruction: guard2 } = require("../src/modules/ai/utils/instruction-guard");
+const { rejectOffCourseInstruction: guard2 } = require("../src/modules/ai/guard/instruction-guard");
 setTimeout(async () => {
   console.log("\n=== PART 5: TIER-2B RERUN (topic lines wired) ===");
   const guardCtx = {

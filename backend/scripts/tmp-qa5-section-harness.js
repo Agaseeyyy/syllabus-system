@@ -18,13 +18,13 @@ const fs = require("fs");
 const path = require("path");
 
 // Disable suggestion cache for audit runs to prevent replay
-const suggestionCache = require("../src/modules/ai/utils/suggestion-cache");
+const suggestionCache = require("../src/modules/ai/generation/suggestion-cache");
 suggestionCache.getCachedFinalSuggestion = () => undefined;
 
 const aiService = require("../src/modules/ai");
 const { prisma } = require("../src/shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity } = require("../src/modules/book-lookup");
-const { collectPlanTopics } = require("../src/modules/ai/utils/chunk-planner");
+const { collectPlanTopics } = require("../src/modules/ai/generation/chunk-planner");
 const { anchoredTopicTexts } = require("../src/modules/ai/references");
 
 const RESULTS_DIR = "/tmp/qa5-results";

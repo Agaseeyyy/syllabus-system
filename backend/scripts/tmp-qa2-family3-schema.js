@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, "../src");
 const fs = require("fs");
 const { prisma } = require(`${ROOT}/shared/lib/db`);
 const { buildZodSchema } = require(`${ROOT}/modules/templates`);
-const { parseAndValidate } = require(`${ROOT}/modules/ai/utils/parse-validate`);
+const { parseAndValidate } = require(`${ROOT}/modules/ai/llm/parse-validate`);
 
 // pickSection extracted from ai.service.js:159-170 for deterministic unit testing
 function pickSection(suggestion, targetSection) {

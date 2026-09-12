@@ -5,7 +5,7 @@ config({ path: require("path").resolve(__dirname, "../.env") });
 const ROOT = require("path").resolve(__dirname, "../src");
 const { prisma } = require(`${ROOT}/shared/lib/db`);
 const { createLookupBookTool } = require(`${ROOT}/modules/ai/references/catalog-search-tool`);
-const { rejectOffCourseInstruction } = require(`${ROOT}/modules/ai/utils/instruction-guard`);
+const { rejectOffCourseInstruction } = require(`${ROOT}/modules/ai/guard/instruction-guard`);
 const { repairReferencesFromCatalog } = require(`${ROOT}/modules/ai/references/reference-repair`);
 const { formatCatalogBooks } = require(`${ROOT}/modules/ai/references/catalog-format`);
 

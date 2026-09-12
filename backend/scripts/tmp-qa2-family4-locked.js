@@ -15,7 +15,7 @@ const {
   editableLoops,
   lockedFieldNames,
 } = require(`${ROOT}/modules/templates`);
-const { parseAndValidate } = require(`${ROOT}/modules/ai/utils/parse-validate`);
+const { parseAndValidate } = require(`${ROOT}/modules/ai/llm/parse-validate`);
 
 async function runFamily4Tests() {
   const results = {
@@ -202,12 +202,12 @@ async function runFamily4Tests() {
     },
     {
       layer: "3. Prompt Guard",
-      location: "backend/src/modules/ai/utils/prompts.js:160-200",
+      location: "backend/src/modules/ai/llm/prompts.js:160-200",
       description: "getSystemPrompt & getSyllabusPrompt instruct model to treat locked fields as immutable institutional data.",
     },
     {
       layer: "4. Post-Parse Stripping",
-      location: "backend/src/modules/ai/utils/parse-validate.js:31-40, 191",
+      location: "backend/src/modules/ai/llm/parse-validate.js:31-40, 191",
       description: "stripLockedKeys unconditionally deletes every key in lockedFields from the validated output object, providing defense-in-depth even if the LLM hallucinates locked keys.",
     },
     {

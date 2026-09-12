@@ -4,7 +4,7 @@ config({ path: require("path").resolve(__dirname, "../.env") });
 
 const ROOT = require("path").resolve(__dirname, "../src");
 const { prisma } = require(`${ROOT}/shared/lib/db`);
-const { finalSuggestionKey } = require(`${ROOT}/modules/ai/utils/suggestion-cache`);
+const { finalSuggestionKey } = require(`${ROOT}/modules/ai/generation/suggestion-cache`);
 const {
   isCourseMetadataVariable,
   inferCourseMetadataByVariableName,

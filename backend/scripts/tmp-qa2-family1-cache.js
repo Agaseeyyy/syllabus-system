@@ -10,7 +10,7 @@ const {
   finalSuggestionKey,
   getCachedFinalSuggestion,
   setCachedFinalSuggestion,
-} = require(`${ROOT}/modules/ai/utils/suggestion-cache`);
+} = require(`${ROOT}/modules/ai/generation/suggestion-cache`);
 
 async function runFamily1Tests() {
   const results = {

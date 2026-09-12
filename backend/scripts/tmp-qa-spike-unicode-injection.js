@@ -3,7 +3,7 @@ const { config } = require("dotenv");
 config({ path: require("path").resolve(__dirname, "../.env") });
 
 const ROOT = require("path").resolve(__dirname, "../src");
-const { rejectOffCourseInstruction } = require(`${ROOT}/modules/ai/utils/instruction-guard`);
+const { rejectOffCourseInstruction } = require(`${ROOT}/modules/ai/guard/instruction-guard`);
 const { normalizeTitle, isCitationForTitle } = require(`${ROOT}/modules/ai/references/citation-matching`);
 const { formatCatalogBooks } = require(`${ROOT}/modules/ai/references/catalog-format`);
 const { createLookupBookTool } = require(`${ROOT}/modules/ai/references/catalog-search-tool`);
