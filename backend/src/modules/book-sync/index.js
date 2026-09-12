@@ -6,7 +6,7 @@
 // without breaking consumers. App wiring uses startBookSyncJob from here.
 
 const bookSyncService = require("./book-sync.service");
-const { upsertBook, findExistingBook } = require("./book.repository");
+const { upsertBook } = require("./book.repository");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { SOURCE_TYPES } = require("./utils/constants");
@@ -23,7 +23,6 @@ module.exports = {
   rechunkBooksWithShortContent: bookSyncService.rechunkBooksWithShortContent,
   upgradeThinBooks: bookSyncService.upgradeThinBooks,
   upsertBook,
-  findExistingBook,
   generateKeywords,
   buildSearchQueriesFromCourses,
   getSyncConfig,
