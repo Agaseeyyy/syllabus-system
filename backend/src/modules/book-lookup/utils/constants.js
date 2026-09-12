@@ -10,8 +10,10 @@ const RRF_K = 60;
 const FETCH_TIMEOUT_MS = 15000;
 
 // Rag extraction limits (extractTextFast in lib/rag.js). Kept separate from
-// scraper limits — the fast path trades precision for speed.
-const RAG_MAX_HTML_BYTES = 10 * 1024 * 1024;
+// scraper limits — the fast path trades precision for speed. HTML limit is
+// in JS string length units (UTF-16 code units), matching html.length; the
+// PDF limit is in bytes, matching buffer.length.
+const RAG_MAX_HTML_CHARS = 10 * 1024 * 1024;
 const RAG_MAX_PDF_BYTES = 50 * 1024 * 1024;
 const RAG_MAX_PDF_PAGES = 200;
 
@@ -48,7 +50,7 @@ module.exports = {
   DEFAULT_EMBEDDING_MODEL,
   RRF_K,
   FETCH_TIMEOUT_MS,
-  RAG_MAX_HTML_BYTES,
+  RAG_MAX_HTML_CHARS,
   RAG_MAX_PDF_BYTES,
   RAG_MAX_PDF_PAGES,
   CHUNK_SIZE,

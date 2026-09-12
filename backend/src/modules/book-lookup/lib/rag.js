@@ -3,7 +3,7 @@ const { Prisma } = require("../../../shared/lib/db/generated/prisma");
 const { embedTexts } = require("./embedding.model");
 const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("./content-scraper");
 const { chunkText } = require("../utils/text-chunker");
-const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS, RRF_K, RAG_MAX_HTML_BYTES, RAG_MAX_PDF_BYTES, RAG_MAX_PDF_PAGES } = require("../utils/constants");
+const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS, RRF_K, RAG_MAX_HTML_CHARS, RAG_MAX_PDF_BYTES, RAG_MAX_PDF_PAGES } = require("../utils/constants");
 const crypto = require("crypto");
 
 async function extractTextFast(url) {
@@ -15,7 +15,7 @@ async function extractTextFast(url) {
 
     if (contentType.includes("text/html") || contentType.includes("text/plain")) {
       const html = await response.text();
-      if (html.length > RAG_MAX_HTML_BYTES) return null;
+      if (html.length > RAG_MAX_HTML_CHARS) return null;
       // Never ingest challenge pages (e.g. 200-with-challenge like JSTOR).
       if (isBotChallenge(html, "")) return null;
       return await extractTextFromHtml(html, url);
