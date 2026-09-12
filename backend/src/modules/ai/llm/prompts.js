@@ -696,46 +696,55 @@ function buildGradingAlignmentBlock({ contextSections, currentContents }) {
   );
 }
 
-function extractKnownCourseOutcomes(contextSections, currentContents) {
-  const sources = [contextSections, currentContents];
-  const outcomes = [];
+// Outcome rows from one array-valued CO loop: string rows directly, object
+// rows via the first populated statement field.
+function collectOutcomeRows(val, outcomes) {
+  for (const row of val) {
+    if (!row) continue;
+    if (typeof row === "string" && row.trim().length > 5) {
+      outcomes.push(row.trim());
+    } else if (typeof row === "object") {
+      const text =
+        row.course_outcome ||
+        row.outcome ||
+        row.course_outcomes ||
+        row.co ||
+        row.statement ||
+        "";
+      if (typeof text === "string" && text.trim().length > 5) {
+        outcomes.push(text.trim());
+      }
+    }
+  }
+}
 
-  for (const src of sources) {
+// CO-prefixed lines from one rich-text string (HTML tags stripped).
+function collectOutcomeLines(val, outcomes) {
+  const lines = val
+    .replace(/<[^>]+>/g, "\n")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^CO\d+[:.]/i.test(l));
+  for (const line of lines) outcomes.push(line);
+}
+
+// First source wins: scan contextSections then currentContents, stop at the
+// first source that yields any outcome (QA: mixed sources duplicated COs).
+function extractKnownCourseOutcomes(contextSections, currentContents) {
+  const outcomes = [];
+  for (const src of [contextSections, currentContents]) {
     if (!src || typeof src !== "object") continue;
     for (const [key, val] of Object.entries(src)) {
       if (Array.isArray(val) && val.length > 0) {
-        const isCoLoop =
-          /course_outcome|course_alignment|alignment_matrix|outcome/i.test(key);
-        if (isCoLoop) {
-          for (const row of val) {
-            if (!row) continue;
-            if (typeof row === "string" && row.trim().length > 5) {
-              outcomes.push(row.trim());
-            } else if (typeof row === "object") {
-              const text =
-                row.course_outcome ||
-                row.outcome ||
-                row.course_outcomes ||
-                row.co ||
-                row.statement ||
-                "";
-              if (typeof text === "string" && text.trim().length > 5) {
-                outcomes.push(text.trim());
-              }
-            }
-          }
+        if (/course_outcome|course_alignment|alignment_matrix|outcome/i.test(key)) {
+          collectOutcomeRows(val, outcomes);
         }
       } else if (
         typeof val === "string" &&
         /course_outcome/i.test(key) &&
         val.trim().length > 10
       ) {
-        const lines = val
-          .replace(/<[^>]+>/g, "\n")
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter((l) => /^CO\d+[:.]/i.test(l));
-        for (const line of lines) outcomes.push(line);
+        collectOutcomeLines(val, outcomes);
       }
       if (outcomes.length > 0) break;
     }
