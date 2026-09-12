@@ -4,7 +4,7 @@
 // anchors, schema options, formula host, zod/schema artifacts, academic
 // settings, mock curriculum. Extracted verbatim from runSyllabusSuggestion.
 
-const AppError = require("../../../shared/utils/AppError");
+const { AppError } = require("../../../shared/utils/AppError");
 const {
   isAiEnabledVariable,
   isAiEnabledLoop,

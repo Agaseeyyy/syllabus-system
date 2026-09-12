@@ -4,7 +4,7 @@
 // classification, LLM relevance judging, and the advisory course-description
 // conflict flag. Extracted verbatim from runSyllabusSuggestion.
 
-const AppError = require("../../../shared/utils/AppError");
+const { AppError } = require("../../../shared/utils/AppError");
 const { classifyInstruction } = require("./instruction-guard");
 const { classifyPromptRelevance } = require("./prompt-relevance");
 
