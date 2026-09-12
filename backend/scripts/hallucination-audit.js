@@ -149,7 +149,7 @@ function classifyToolfail(c, record) {
 }
 
 // Disable suggestion cache for audit runs to prevent replay
-const suggestionCache = require("../src/modules/ai/generation/suggestion-cache");
+const suggestionCache = require("../src/modules/ai/utils/suggestion-cache");
 suggestionCache.getCachedFinalSuggestion = () => undefined;
 
 const bookLookup = require("../src/modules/book-lookup");
