@@ -658,6 +658,71 @@ function findParagraphBeforeTable(doc, targetTableIdx) {
   return targetTableIdx >= 0 && targetTableIdx < __docTablePrecedingP.length ? __docTablePrecedingP[targetTableIdx] : null;
 }
 
+function findAbsIndexOfParagraphByText(doc, txt) {
+  var cnt = doc.GetElementsCount ? doc.GetElementsCount() : 0;
+  for (var k = 0; k < cnt; k++) {
+    var el = doc.GetElement(k);
+    if (el && el.GetClassType && el.GetClassType() === "paragraph") {
+      var t = el.GetText ? el.GetText() : "";
+      if (t.indexOf(txt) >= 0) return k;
+    }
+  }
+  return -1;
+}
+
+function buildRichTable(rows, defaultFontFamily, colPercentages) {
+  if (!rows || !rows.length) return null;
+  var nRows = rows.length;
+  var nCols = 1;
+  for (var i = 0; i < nRows; i++) {
+    if (rows[i] && rows[i].length > nCols) nCols = rows[i].length;
+  }
+  var tbl = Api.CreateTable(nCols, nRows);
+  try { tbl.SetWidth("percent", 100); } catch(eW) {}
+  ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function(side) {
+    try { tbl["SetTableBorder" + side]("single", 4, 0, 0, 0, 0); } catch(eB) {}
+  });
+
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colPcts = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colPcts = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colPcts.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
+  var totalTableTwips = 9360;
+  var colWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalTableTwips * (pct / 100))); });
+
+  for (var r = 0; r < nRows; r++) {
+    var rowData = rows[r] || [];
+    var isHeader = r === 0;
+    for (var c = 0; c < nCols; c++) {
+      var cellVal = rowData[c] || [{ text: "" }];
+      var rowEl = tbl.GetRow(r);
+      if (!rowEl) continue;
+      var cellEl = rowEl.GetCell(c);
+      if (!cellEl) continue;
+      try { cellEl.SetWidth("twips", colWidthsTwips[c]); } catch(eW2) {}
+      var content = cellEl.GetContent ? cellEl.GetContent() : null;
+      if (!content) continue;
+      var p0 = content.GetElement(0);
+      if (p0 && p0.RemoveAllElements) p0.RemoveAllElements();
+      var cellRuns = Object.prototype.toString.call(cellVal) === "[object Array]" ? cellVal : [{ text: String(cellVal) }];
+      for (var cr = 0; cr < cellRuns.length; cr++) {
+        var cv = cellRuns[cr] || {};
+        var run = Api.CreateRun();
+        if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
+        if (cv.bold || isHeader) run.SetBold(true);
+        if (cv.italic) run.SetItalic(true);
+        run.AddText(cv.text || "");
+        if (p0 && p0.AddElement) p0.AddElement(run);
+      }
+    }
+  }
+  return tbl;
+}
 // Builds a paragraph with a clean pPr: no inherited numbering or list styles.
 function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
   var newP = Api.CreateParagraph();
