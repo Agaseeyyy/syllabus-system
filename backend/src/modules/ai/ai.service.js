@@ -35,13 +35,13 @@ const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
 const { classifyInstruction } = require("./guard/instruction-guard");
 const { classifyPromptRelevance } = require("./guard/prompt-relevance");
-const { generateFullChunked } = require("./utils/generate-chunked");
-const { getCourseContext, getSyllabusContext } = require("./utils/generation-context");
+const { generateFullChunked } = require("./generation/generate-chunked");
+const { getCourseContext, getSyllabusContext } = require("./generation/generation-context");
 const {
   finalSuggestionKey,
   getCachedFinalSuggestion,
   setCachedFinalSuggestion,
-} = require("./utils/suggestion-cache");
+} = require("./generation/suggestion-cache");
 const {
   createLookupBookTool,
   isReferenceLikeEntry,
@@ -55,13 +55,13 @@ const {
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
-} = require("./utils/reference-postprocess");
+} = require("./generation/reference-postprocess");
 const {
   activeLoopsFor,
   findPartialRowDefects,
   stripAllEmptyRows,
   buildQualityFeedback,
-} = require("./utils/output-quality");
+} = require("./generation/output-quality");
 
 function isEmptyRow(row) {
   if (!row || typeof row !== "object" || Array.isArray(row)) return true;
@@ -147,7 +147,7 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
 // citation authority (measured escape: 3 nursing books restored into an IT syllabus
 // via one unanchored saved topic).
 async function collectAnchoredOutlineTopicTexts(contents, course, description) {
-  const { collectPlanTopics } = require("./utils/chunk-planner");
+  const { collectPlanTopics } = require("./generation/chunk-planner");
   const { anchoredTopicTexts } = require("./references");
   try {
     const texts = (collectPlanTopics(contents) ?? [])
