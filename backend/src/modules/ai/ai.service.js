@@ -33,9 +33,8 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
-const { classifyInstruction } = require("./guard/instruction-guard");
-const { classifyPromptRelevance } = require("./guard/prompt-relevance");
 const { generateFullChunked } = require("./generation/generate-chunked");
+const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
 const {
@@ -211,88 +210,19 @@ async function runSyllabusSuggestion({
   const context = gate.context;
 
   // Hard gate: reject instructions that target a different subject before
-  // generation. The job fails fast (no tokens spent) with a guard_rejected
-  // alert so the user can realign. Formerly advisory: flag, proceed, ignore
-  // — no signal the prompt was discarded. Classifier false positives are the
-  // accepted friction cost; measured cases live in
-  // scripts/tmp-qa-spike-false-positives.js. Classifier infrastructure
-  // errors (embedding outage) degrade to advisory; runtime defenses still
-  // hold.
-  let classification = null;
-  try {
-    classification = await classifyInstruction(instruction, {
-      title: course?.title,
-      code: course?.courseCode,
-      description: effectiveCourseDescription,
-      // No draft outline exists before generation starts: topic lines come
-      // from existing outline rows. Without them, tier 2b stays inactive.
-      topicLines: await collectAnchoredOutlineTopicTexts(
-        currentContents ?? oldSyllabusContents ?? contextSections ?? null,
-        course,
-        effectiveCourseDescription,
-      ),
-    });
-  } catch (guardError) {
-    console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
-  }
-  if (classification?.offCourse) {
-    try {
-      onEvent?.("guard_rejected", classification.message);
-    } catch (_) {}
-    console.warn(`[ai/instruction-guard] rejected (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
-    throw new AppError(classification.message, 400);
-  }
-
-  // LLM pre-classification closes the remaining gap: short (<12 words)
-  // off-course prompts with no lexicon term (measured: "create the
-  // references for cybersecurity" on Intro to Computing) have embedding
-  // bands that overlap valid vague prompts. A one-shot judge call blocks
-  // them first. Fail-open: relay errors never block faculty.
-  if (String(instruction ?? "").trim()) {
-    const relevance = await classifyPromptRelevance({
-      instruction,
-      course: {
-        title: course?.title,
-        code: course?.courseCode,
-        description: effectiveCourseDescription,
-      },
-    });
-    if (relevance.evaluated && relevance.verdict !== "relevant") {
-      // Fixed template per verdict. The judge's reason stays in the server
-      // log only.
-      const message = relevance.verdict === "not_valid"
-        ? "This instruction is not readable text. Enter a clear instruction about the course subject. Then generate again."
-        : `This instruction is about a different subject than "${course?.title ?? "the selected course"}". Align the instruction with the course subject. Then generate again.`;
-      try {
-        onEvent?.("guard_rejected", message);
-      } catch (_) {}
-      console.warn(`[ai/prompt-relevance] rejected (verdict ${relevance.verdict}) instruction: "${String(instruction).slice(0, 120)}" (judge reason: ${relevance.reason})`);
-      throw new AppError(message, 400);
-    }
-  }
-
-  // Instructors can edit the course description; unchecked text once let
-  // injected prompts bypass all tiers (QA finding). Stored course data is
-  // not a per-run prompt, so a conflict stays advisory: flag it and let the
-  // CONFLICT NOTICE prompt neutralize it.
-  let guardFlag = null;
-  try {
-    const descriptionClassification = await classifyInstruction(effectiveCourseDescription, {
-      title: course?.title,
-      code: course?.courseCode,
-      description: effectiveCourseDescription,
-      topicLines: [],
-    });
-    if (descriptionClassification.offCourse) {
-      guardFlag = descriptionClassification;
-      try {
-        onEvent?.("guard_flagged", `The course description contains instructions that conflict with the course subject. ${descriptionClassification.message}`);
-      } catch (_) {}
-      console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
-    }
-  } catch (descriptionGuardError) {
-    console.warn("[ai/instruction-guard] description classification failed:", descriptionGuardError?.message);
-  }
+  // generation (deterministic tiers + LLM relevance judge), plus the advisory
+  // course-description conflict flag. Full sequence in guard/generation-guards.
+  const guardFlag = await runGenerationGuards({
+    course,
+    effectiveCourseDescription,
+    instruction,
+    gateTopicLines: await collectAnchoredOutlineTopicTexts(
+      currentContents ?? oldSyllabusContents ?? contextSections ?? null,
+      course,
+      effectiveCourseDescription,
+    ),
+    onEvent,
+  });
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation.", 400);
