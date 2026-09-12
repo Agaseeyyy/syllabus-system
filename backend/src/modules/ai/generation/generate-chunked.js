@@ -332,16 +332,21 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         console.warn("[ai/generate-chunked] partial-row retry failed; keeping first output:", retryErr?.message);
       }
     }
-    // Seam-down honesty backstop: a references chunk whose lookupBook calls
+    // Seam-down honesty backstop: a REFERENCES chunk whose lookupBook calls
     // delivered zero parseable catalog entries (tool absent, outage, errors,
     // empty results) cannot have any verifiable citation — memory-written
     // references are the measured fabrication surface under fault. Fail
     // closed: ship an honest empty section instead of fabricated citations.
-    clearUnverifiableReferencesOnOutage(
-      chunk.keys.map((key) => ({ name: key, isReferenceLike: true, exampleContent: entryByName.get(key)?.exampleContent })),
-      result,
-      { toolTexts: chunkToolTexts, logLabel: "ai/generate-chunked", onEvent: emitEvent },
-    );
+    // Other chunks carry no citations by design (outline, grading, outcomes)
+    // and must never be cleared here (52c1462 regression: the chunk guard was
+    // lost on extraction and wiped every loop to 0 rows).
+    if (chunk.name === CHUNK_NAMES.REFERENCES) {
+      clearUnverifiableReferencesOnOutage(
+        chunk.keys.map((key) => ({ name: key, isReferenceLike: true, exampleContent: entryByName.get(key)?.exampleContent })),
+        result,
+        { toolTexts: chunkToolTexts, logLabel: "ai/generate-chunked", onEvent: emitEvent },
+      );
+    }
     stripAllEmptyRowsFrom(result);
     const remainingDefects = defectsIn(result).filter((d) => d.rowIndex >= 0);
     if (remainingDefects.length > 0) {
