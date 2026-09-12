@@ -1,0 +1,264 @@
+"use strict";
+
+const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
+
+// Cap on example content kept per variable. Rubric regions can span pages;
+// 4000 characters carries the format without bloating prompts.
+const VARIABLE_EXAMPLE_MAX_CHARS = 4000;
+
+function serializeTableRowsAsText(table) {
+  const lines = [];
+  for (const row of table.fullRows ?? []) {
+    const cells = row.map((cell) => String(cell ?? "").trim().replace(/\n+/g, " / ")).filter(Boolean);
+    if (cells.length > 0) lines.push(cells.join(" | "));
+  }
+  return lines.join("\n");
+}
+
+// TEMPLATE EXAMPLE CONTENT: keep a sample of each variable's original text so
+// generation prompts can show the template's own format for rich sections
+// (categorized reference lists, rubric regions). Paragraph variables take
+// their span text; region variables take their tables serialized. Capped per
+// variable to keep prompt size bounded.
+function hydrateVariableExampleContent(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const sectionById = new Map(sections.map((s) => [s.blockId, s]));
+
+  for (const variable of result.variables ?? []) {
+    if (variable?.locked || variable?.defaultOnly) continue;
+    if (variable.exampleContent) continue;
+    const source = variable.source ?? {};
+    let content = "";
+
+    const regionTables = Array.isArray(source.regionTables) ? source.regionTables : [];
+    if (regionTables.length > 0) {
+      const parts = [];
+      for (const tableId of regionTables) {
+        const table = sectionById.get(tableId);
+        if (table?.type !== "table") continue;
+        const heading = String(sections.find((s) => s.id === (table.fullRows?.[0]?.[0] ?? ""))?.fullText ?? "").trim();
+        if (heading) parts.push(heading);
+        parts.push(serializeTableRowsAsText(table));
+      }
+      content = parts.filter(Boolean).join("\n\n");
+    } else if (source.blockId?.startsWith("p_")) {
+      const startBlock = sectionById.get(source.blockId);
+      const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
+      if (startBlock?.type !== "paragraph") continue;
+      const startIndex = sections.indexOf(startBlock);
+      const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
+      if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) continue;
+      const texts = [];
+      for (let i = startIndex; i <= Math.min(endIndex, startIndex + 40); i++) {
+        const s = sections[i];
+        if (s?.type === "paragraph" && s.fullText?.trim()) texts.push(s.fullText.trim());
+        // A nested table inside the span contributes its rows too.
+        if (s?.type === "table") texts.push(serializeTableRowsAsText(s));
+      }
+      content = texts.join("\n");
+    }
+
+    content = cleanupLockedText(content);
+    if (content.length >= 40) {
+      variable.exampleContent = content.length > VARIABLE_EXAMPLE_MAX_CHARS
+        ? content.slice(0, VARIABLE_EXAMPLE_MAX_CHARS) + "…(truncated)"
+        : content;
+    }
+  }
+}
+function isNumberedOutlineHeading(text) {
+  if (!text) return false;
+  const t = text.trim();
+  let rest = null;
+
+  const roman = t.match(/^((?:M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))[.)\s]+)(.+)$/i);
+  if (roman && /^[IVXLCDM]+[.)]/i.test(roman[1].trim())) {
+    rest = roman[2];
+  } else {
+    const arabic = t.match(/^([0-9]+)[.)]\s+(.+)$/);
+    if (arabic) rest = arabic[2];
+  }
+
+  if (rest == null || !rest.trim()) return false;
+  if (rest.length > 80) return false;
+  if (/[.]$/.test(rest.trim())) return false;
+  return true;
+}
+
+function attachCanonicalSectionTitles(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+  const posOf = (source) => {
+    const ids = [source?.blockId, source?.endBlockId, source?.tableBlockId];
+    let best = Number.MAX_SAFE_INTEGER;
+    for (const id of ids) {
+      if (id == null) continue;
+      const i = orderIndex.get(id);
+      if (i != null && i < best) best = i;
+    }
+    return best;
+  };
+
+  const headings = [];
+  for (let i = 0; i < sections.length; i += 1) {
+    const s = sections[i];
+    if (s?.type !== "paragraph") continue;
+    const txt = String(s.fullText ?? s.text ?? "").trim();
+    if (isNumberedOutlineHeading(txt)) headings.push({ i, text: txt });
+  }
+
+  const headingAt = (pos) => {
+    let best = null;
+    for (const h of headings) {
+      if (h.i <= pos) best = h;
+      else break;
+    }
+    return best;
+  };
+
+  const apply = (item) => {
+    const pos = posOf(item.source);
+    if (pos === Number.MAX_SAFE_INTEGER) return;
+    const h = headingAt(pos);
+    if (h) item.source = { ...(item.source ?? {}), sectionTitle: h.text };
+  };
+
+  for (const v of result.variables ?? []) apply(v);
+  for (const l of result.loops ?? []) apply(l);
+}
+
+function propagateSectionTitlesWithinBlocks(result) {
+  const byBlock = new Map();
+  for (const v of result.variables ?? []) {
+    const bid = v.source?.blockId;
+    if (!bid) continue;
+    if (!byBlock.has(bid)) byBlock.set(bid, []);
+    byBlock.get(bid).push(v);
+  }
+  for (const group of byBlock.values()) {
+    const titled = group.find((v) => v.source?.sectionTitle);
+    if (!titled) continue;
+    for (const v of group) {
+      if (!v.source?.sectionTitle) v.source = { ...(v.source ?? {}), sectionTitle: titled.source.sectionTitle };
+    }
+  }
+}
+
+function mergeRegionVariablesByAnchor(result, semanticStructure) {
+  const vars = result.variables ?? [];
+  const byAnchor = new Map();
+  vars.forEach((v, i) => {
+    if (Array.isArray(v.source?.regionTables) && v.source.regionTables.length > 0) {
+      const anchor = v.source.blockId;
+      if (!byAnchor.has(anchor)) byAnchor.set(anchor, []);
+      byAnchor.get(anchor).push(i);
+    }
+  });
+  const drop = new Set();
+  for (const idxs of byAnchor.values()) {
+    if (idxs.length <= 1) continue;
+    idxs.sort((a, b) => a - b);
+    const keep = vars[idxs[0]];
+    for (let k = 1; k < idxs.length; k += 1) {
+      const other = vars[idxs[k]];
+      keep.source.regionTables = [...new Set([...(keep.source.regionTables ?? []), ...(other.source?.regionTables ?? [])])];
+      keep.source.replacedParagraphs = [...new Set([...(keep.source.replacedParagraphs ?? []), ...(other.source?.replacedParagraphs ?? [])])];
+      drop.add(idxs[k]);
+    }
+    const heading = (semanticStructure?.sections ?? []).find((s) => s.blockId === keep.source.blockId);
+    const headingText = String(heading?.fullText ?? heading?.text ?? "").trim();
+    if (headingText) {
+      keep.label = headingText;
+      keep.source.sectionTitle = headingText;
+      const slug = headingText.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      const taken = new Set((result.variables ?? []).filter((v) => !drop.has(result.variables.indexOf(v))).map((v) => v.name));
+      if (!taken.has(slug)) keep.name = slug;
+    }
+  }
+  if (drop.size > 0) result.variables = vars.filter((_, i) => !drop.has(i));
+}
+
+function hydrateLoopDefaults(result, semanticStructure) {
+  const lockedByName = new Map(
+    (result.lockedFields ?? []).map((f) => [f.name, f]),
+  );
+
+  for (const loop of result.loops ?? []) {
+    const table = (semanticStructure.sections ?? []).find(
+      (s) => s.blockId === loop.source?.tableBlockId,
+    );
+    if (!Array.isArray(table?.fullRows)) continue;
+
+    const startIndex = Number.isInteger(loop.source.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : 0;
+
+    const span =
+      Number.isInteger(loop.source.rowSpan) && loop.source.rowSpan > 0
+        ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
+        : table.fullRows.length - startIndex;
+
+    const rows = table.fullRows.slice(startIndex, startIndex + span).map((row) => {
+      const item = {};
+      for (const field of loop.fields ?? []) {
+        if (field?.name && Number.isInteger(field.cellIndex)) {
+          const val = cleanupLockedText(row[field.cellIndex]);
+          if (val) item[field.name] = val;
+        }
+      }
+      return item;
+    }).filter((row) => Object.keys(row).length > 0);
+
+    // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not
+    // only locked ones. Generation prompts render these so the model matches
+    // the template's per-row format, tone, and level of detail. Locked loops
+    // carry their full rows in lockedFields; unlocked loops would otherwise
+    // reach the model as bare field names with no format reference.
+    loop.exampleRows = rows.slice(0, EXAMPLE_ROWS_MAX);
+
+    if (rows.length > 0) {
+      lockedByName.set(loop.name, { name: loop.name, value: rows });
+    }
+  }
+
+  result.lockedFields = Array.from(lockedByName.values());
+}
+
+function deriveSectionOrderAndSections(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
+  const posOf = (source) => {
+    const ids = [source?.blockId, source?.endBlockId, source?.tableBlockId];
+    let best = Number.MAX_SAFE_INTEGER;
+    for (const id of ids) {
+      if (id == null) continue;
+      const i = orderIndex.get(id);
+      if (i != null && i < best) best = i;
+    }
+    return best;
+  };
+  const byPos = (a, b) => posOf(a.source) - posOf(b.source);
+  result.variables = [...(result.variables ?? [])].sort(byPos);
+  result.loops = [...(result.loops ?? [])].sort(byPos);
+
+  const entries = [
+    ...(result.variables ?? []).map((v) => ({ kind: "variable", name: v.name, label: v.label, pos: posOf(v.source), sectionTitle: v.source?.sectionTitle, aiConfig: v.aiConfig })),
+    ...(result.loops ?? []).map((l) => ({ kind: "loop", name: l.name, label: l.label, pos: posOf(l.source), sectionTitle: l.source?.sectionTitle ?? l.label, aiConfig: l.aiConfig })),
+  ].sort((a, b) => a.pos - b.pos);
+  result.sectionOrder = entries.map((e) => e.name);
+  result.sections = entries.map((e) => ({
+    id: e.name,
+    label: e.sectionTitle || e.label || e.name,
+    kind: e.kind,
+    aiConfig: e.aiConfig ?? { enabled: true },
+  }));
+}
+
+module.exports = {
+  hydrateVariableExampleContent,
+  attachCanonicalSectionTitles,
+  propagateSectionTitlesWithinBlocks,
+  mergeRegionVariablesByAnchor,
+  hydrateLoopDefaults,
+  deriveSectionOrderAndSections,
+};
