@@ -181,18 +181,11 @@ async function createDraft(data, options = {}) {
 
   const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
-  const availableMap = new Map(availablePOs.map((po) => [po.id, po]));
-  const selectedIds = new Set(
-    (parsedData.data.selectedProgramOutcomes ?? [])
-      .map((po) => (typeof po === "string" ? po : po?.id))
-      .filter(Boolean),
+  const rawResolvedPOs = resolveSelectedProgramOutcomes(
+    parsedData.data.selectedProgramOutcomes,
+    undefined,
+    availablePOs,
   );
-  const selectedOrder = (parsedData.data.selectedProgramOutcomes ?? [])
-    .map((po) => (typeof po === "string" ? po : po?.id))
-    .filter(Boolean);
-  const rawResolvedPOs = selectedIds.size > 0
-    ? selectedOrder.map((id) => availableMap.get(id)).filter(Boolean)
-    : parsedData.data.selectedProgramOutcomes ?? [];
 
   const resolvedPOs = rawResolvedPOs.map((po, index) => {
     const rawText =

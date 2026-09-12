@@ -53,6 +53,13 @@ test("falls back to source selections when data has none", () => {
   assert.deepEqual(result, [AVAILABLE[1]]);
 });
 
+test("keeps duplicate selections in order (no dedupe)", () => {
+  // Matches the original inline code, which iterated the raw selection
+  // list and did not deduplicate repeated ids.
+  const result = resolveSelectedProgramOutcomes(["po1", "po1", "po2"], undefined, AVAILABLE);
+  assert.deepEqual(result, [AVAILABLE[0], AVAILABLE[0], AVAILABLE[1]]);
+});
+
 test("explicit empty data selection wins over source selections", () => {
   // Mirrors the original ?? chain: only null/undefined falls through to
   // the source list, so an explicit [] from the caller is kept.
