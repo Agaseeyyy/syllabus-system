@@ -95,6 +95,8 @@ export function isAiCopilotEligibleSection(
   if (!section) return false;
   if (section.aiConfig?.enabled === false) return false;
   if (section.kind === "variable" && section.field.locked) return false;
+  // Sign-off fields carry the author's identity; the copilot must not offer them.
+  if (section.kind === "variable" && section.field.binding === "sign_off") return false;
   return !isDraftLandingExcludedSection(section);
 }
 

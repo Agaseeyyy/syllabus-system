@@ -86,8 +86,10 @@ function carryOverAiConfig(fresh, previous) {
     (previous.loops ?? []).map((l) => [l.name, l]),
   );
 
+  // The user's saved toggles win over the fresh LLM guess: the classifier
+  // emits aiConfig defaults (enabled) that must not silently re-enable
+  // entries the instructor turned off.
   for (const v of fresh.variables ?? []) {
-    if (v.aiConfig) continue;
     const prev =
       (previous.variables ?? []).find(
         (p) => varKey(p) === varKey(v) && p.aiConfig,
@@ -95,7 +97,6 @@ function carryOverAiConfig(fresh, previous) {
     if (prev?.aiConfig) v.aiConfig = prev.aiConfig;
   }
   for (const l of fresh.loops ?? []) {
-    if (l.aiConfig) continue;
     const prev =
       (previous.loops ?? []).find(
         (p) => loopKey(p) === loopKey(l) && p.aiConfig,

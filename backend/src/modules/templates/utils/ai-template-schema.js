@@ -134,8 +134,14 @@ function getLoopArrayBounds(loop, options = {}) {
   return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
 }
 
+// Sign-off bindings carry the author's identity. The model must never write
+// them; it can only invent a name. Toggling AI on cannot override this.
+const NEVER_AI_BINDINGS = new Set(["sign_off"]);
+
 function isAiEnabledVariable(variable) {
-  return Boolean(variable && !variable.locked && variable.aiConfig?.enabled !== false);
+  if (!variable) return false;
+  if (variable.binding && NEVER_AI_BINDINGS.has(variable.binding)) return false;
+  return Boolean(!variable.locked && variable.aiConfig?.enabled !== false);
 }
 
 function isAiEnabledLoop(loop) {
