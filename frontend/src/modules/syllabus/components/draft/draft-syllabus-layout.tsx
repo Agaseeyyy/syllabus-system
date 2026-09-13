@@ -20,6 +20,7 @@ import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
+import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedSheet } from "./import-unmapped-sheet";
 import { Button } from "@/shared/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
@@ -181,11 +182,13 @@ export function DraftSyllabusLayout({
     readOnly || isCurrentSectionLocked,
     activeSection?.id,
   );
+  const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,
     syllabi.id,
     normalizeContentsForTemplate,
     incompleteSections,
+    setSubmitConfirm,
   );
 
   const handleSectionBlur = async (fieldKey: string) => {
@@ -403,6 +406,34 @@ export function DraftSyllabusLayout({
             </AlertDialogContent>
           </AlertDialog>
 
+          <AlertDialog
+            open={submitConfirm !== null}
+            onOpenChange={(open) => {
+              if (!open) setSubmitConfirm(null);
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{submitConfirm?.title ?? ""}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {submitConfirm?.description ?? ""}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel type="button">Keep Editing</AlertDialogCancel>
+                <AlertDialogAction
+                  type="button"
+                  onClick={() => {
+                    submitConfirm?.onConfirm();
+                    setSubmitConfirm(null);
+                  }}
+                >
+                  Submit Anyway
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
           <WorkspaceHeader
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
@@ -445,15 +476,7 @@ export function DraftSyllabusLayout({
               isSubmitting,
               onSubmit: handleSubmit,
               label: "Submit for Review",
-              disabled: readOnly || incompleteSections.length > 0,
-              disabledReason:
-                incompleteSections.length > 0
-                  ? `Finish these sections before submitting: ${incompleteSections.slice(0, 5).join(", ")}${
-                      incompleteSections.length > 5
-                        ? ` and ${incompleteSections.length - 5} more`
-                        : ""
-                    }`
-                  : undefined,
+              disabled: readOnly,
             }}
             readOnly={readOnly}
           />
