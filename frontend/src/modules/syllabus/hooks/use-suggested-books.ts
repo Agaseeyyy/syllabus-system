@@ -8,7 +8,6 @@ import { searchBooks } from "@/modules/syllabus/data/search-books";
 import {
   formatBookReference,
   resolveReferenceFieldKey,
-  type CitationStyle,
 } from "@/modules/syllabus/utils/book-references";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
@@ -47,11 +46,7 @@ export function useSuggestedBooks(
   }, []);
 
   const addBookToReferences = useCallback(
-    (
-      book: BookSearchResult,
-      style: CitationStyle = "acm",
-      activeSectionId?: string,
-    ) => {
+    (book: BookSearchResult, activeSectionId?: string) => {
       const current = (form.getValues("contents") || {}) as Record<string, unknown>;
       const targetKey = resolveReferenceFieldKey(current, sections, activeSectionId);
       const refs = current[targetKey];
@@ -64,12 +59,12 @@ export function useSuggestedBooks(
       }
 
       let index: number | undefined;
-      if (typeof refs === "string" && (style === "acm" || style === "ieee")) {
+      if (typeof refs === "string") {
         const matches = refs.match(/\[(\d+)\]/g);
         index = matches ? matches.length + 1 : 1;
       }
 
-      const refStr = formatBookReference(book, style, index);
+      const refStr = formatBookReference(book, index);
       const updatedRef =
         typeof refs === "string" && refs.trim()
           ? `${refs}\n${refStr}`
@@ -83,9 +78,7 @@ export function useSuggestedBooks(
 
       const targetLabel =
         sections?.find((s) => s.id === targetKey)?.label || "references";
-      toast.success(
-        `Added "${book.title}" to ${targetLabel} (${style.toUpperCase()})`,
-      );
+      toast.success(`Added "${book.title}" to ${targetLabel}`);
     },
     [form, sections],
   );

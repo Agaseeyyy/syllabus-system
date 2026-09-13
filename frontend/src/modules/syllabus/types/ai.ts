@@ -37,7 +37,6 @@ export type AICopilotPanelProps = {
   onSearchBooks?: () => void;
   onAddBookToReferences?: (
     book: BookSearchResult,
-    style?: import("@/modules/syllabus/utils/book-references").CitationStyle,
   ) => void;
 };
 
