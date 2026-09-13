@@ -14,6 +14,7 @@ jobs:
   deploy:
     name: Deploy to VPS
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Deploy application via SSH
