@@ -5,11 +5,9 @@ import { Plus, Search, BookOpen, GraduationCap, Users, LayoutGrid, List } from "
 
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable } from "@/modules/courses/components/course-table";
-import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
 import { useCourseFilters } from "@/modules/courses/hooks/use-course-filters";
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
-import type { ProgramOption } from "@/modules/courses/types";
 import { StatCard } from "@/shared/components/data-display/stat-card";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -25,13 +23,11 @@ type Props = {
   courses: AdminCourse[];
   curricula: CurriculumOption[];
   instructors: InstructorOption[];
-  programs: ProgramOption[];
 };
 
-export function AdminCoursesView({ courses, curricula, instructors, programs }: Props) {
+export function AdminCoursesView({ courses, curricula, instructors }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
-  const [curriculumDialogOpen, setCurriculumDialogOpen] = useState(false);
   const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
 
   const {
@@ -145,14 +141,6 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
 
           <Button
             type="button"
-            variant="outline"
-            onClick={() => setCurriculumDialogOpen(true)}
-            className="h-9"
-          >
-            <Plus className="mr-2 size-4" /> New Curriculum
-          </Button>
-          <Button
-            type="button"
             onClick={() => setCreateOpen(true)}
             className="h-9"
           >
@@ -183,12 +171,6 @@ export function AdminCoursesView({ courses, curricula, instructors, programs }: 
         }}
         course={editTarget ?? undefined}
         curricula={sortedCurricula}
-      />
-      <CurriculumCreateDialog
-        open={curriculumDialogOpen}
-        onOpenChange={setCurriculumDialogOpen}
-        courses={courses}
-        programs={programs}
       />
 
       {assignTarget ? (

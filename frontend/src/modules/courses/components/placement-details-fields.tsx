@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusIcon, Settings2, X } from "lucide-react";
+import { PlusIcon, X } from "lucide-react";
 import type { Control, FieldValues, Path } from "react-hook-form";
 
 import type { InstructorOption } from "@/modules/courses/types/curriculum";
@@ -50,13 +50,11 @@ type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;
   /** react-hook-form path prefix, e.g. "curriculumEntries.0" or "courses.0". */
   namePrefix: string;
-  /** Whether the collapsible prerequisites/description section is open. */
-  expanded: boolean;
-  /** Toggles the collapsible section (drawer variant renders the toggle). */
-  onToggle?: () => void;
+  /** Board variant only: whether the collapsible prerequisites/description block is open. */
+  expanded?: boolean;
   /**
-   * "drawer" mirrors CourseFormDrawer (year/semester grid plus a collapsible
-   * prerequisites/description block). "board" mirrors CurriculumCreateDialog's
+   * "drawer" mirrors CourseFormDrawer (year/semester grid plus always-visible
+   * prerequisites/description). "board" mirrors CurriculumCreateDialog's
    * compact row details (prerequisites/description only, no grid: year and
    * semester are chosen by the board, not per-row inputs).
    */
@@ -68,7 +66,6 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   control,
   namePrefix,
   expanded,
-  onToggle,
   variant = "drawer",
   instructors,
 }: PlacementDetailsFieldsProps<TFieldValues>) {
@@ -278,25 +275,8 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       {grid}
       {instructorsField && <div className="mt-2">{instructorsField}</div>}
       <div className="flex flex-col gap-3 mt-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onToggle}
-          className="w-fit text-xs text-muted-foreground hover:text-foreground h-8 px-2 rounded-lg gap-1 border border-transparent hover:border-border"
-        >
-          <Settings2 className="size-3.5" />
-          <span>
-            {expanded ? "Hide Details" : "Configure Prerequisites & Description"}
-          </span>
-        </Button>
-
-        {expanded && (
-          <div className="flex flex-col gap-3 pt-2 border-t border-border/50 animate-in fade-in duration-200">
-            {prerequisitesField}
-            {courseDescriptionField}
-          </div>
-        )}
+        {prerequisitesField}
+        {courseDescriptionField}
       </div>
     </>
   );

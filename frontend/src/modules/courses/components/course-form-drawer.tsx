@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, BookOpen, Check, Layers, PlusIcon, Trash2 } from "lucide-react";
+import { AlertCircle, Check, PlusIcon, Trash2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
@@ -48,13 +48,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/shared/components/ui/command";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/utils/utils";
 
 type Props = {
@@ -84,8 +77,6 @@ export function CourseFormDrawer({
       curriculumEntries: [],
     },
   });
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("general");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -99,8 +90,6 @@ export function CourseFormDrawer({
 
   useEffect(() => {
     if (!open) return;
-    setEditingIndex(null);
-    setActiveTab("general");
     setError(null);
     setSubmitting(false);
     if (mode === "edit" && course) {
@@ -156,7 +145,7 @@ export function CourseFormDrawer({
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
           <DrawerDescription>
-            Define a course and configure the curricula placements it belongs to.
+            Define the course details and the curricula placements it belongs to.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -174,36 +163,12 @@ export function CourseFormDrawer({
               </div>
             )}
 
-            {/* Tabbed Layout for zero-scroll navigation */}
-            <Tabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              className="flex-1 flex flex-col min-h-0"
-            >
-              {/* Tab Selector Headers */}
-              <div className="px-6 py-3 border-b bg-muted/10 shrink-0">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="general" className="text-xs font-semibold gap-1.5">
-                    <BookOpen className="size-3.5" />
-                    General Info
-                  </TabsTrigger>
-                  <TabsTrigger value="placements" className="text-xs font-semibold gap-1.5">
-                    <Layers className="size-3.5" />
-                    Placements
-                    {watchedEntries.length > 0 && (
-                      <span className="ml-1 size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
-                        {watchedEntries.length}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+            <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 min-h-0">
+              <section className="flex flex-col gap-4">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Course Information
+                </h3>
 
-              {/* Tab Content 1: General Details */}
-              <TabsContent
-                value="general"
-                className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-5 min-h-0 data-[state=inactive]:hidden"
-              >
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={control}
@@ -246,17 +211,21 @@ export function CourseFormDrawer({
                     </FormItem>
                   )}
                 />
-              </TabsContent>
+              </section>
 
-              {/* Tab Content 2: Placements Checklist & Grid */}
-              <TabsContent
-                value="placements"
-                className="flex-1 overflow-hidden px-6 py-4 flex flex-col gap-4 min-h-0 data-[state=inactive]:hidden"
-              >
-                <div className="flex items-center justify-between shrink-0">
-                  <FormLabel className="text-sm font-semibold text-foreground">Curriculum Mappings</FormLabel>
-                  
-                  {/* Curricula Checklist Popover Trigger */}
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Curriculum Placements
+                    </h3>
+                    {watchedEntries.length > 0 && (
+                      <span className="size-4 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-bold font-mono">
+                        {watchedEntries.length}
+                      </span>
+                    )}
+                  </div>
+
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -288,7 +257,6 @@ export function CourseFormDrawer({
                                     if (isSelected) {
                                       const index = fields.findIndex((e) => e.curriculumId === c.id);
                                       if (index !== -1) {
-                                        if (editingIndex === index) setEditingIndex(null);
                                         remove(index);
                                       }
                                     } else {
@@ -320,66 +288,50 @@ export function CourseFormDrawer({
                   </Popover>
                 </div>
 
-                {/* Placements Scroll container */}
-                <ScrollArea className="flex-1 min-h-0">
-                  <div className="pr-3 flex flex-col gap-3">
-                    {fields.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
-                        <p className="text-xs text-muted-foreground">
-                          Click “Add Placements” to assign this course to curricula.
-                        </p>
-                      </div>
-                    ) : (
-                      fields.map((row, index) => {
-                        const isExpanded = editingIndex === index;
-                        const currInfo = curricula.find((c) => c.id === row.curriculumId);
-
-                        return (
-                          <div
-                            key={row.id}
-                            className={cn(
-                              "flex flex-col gap-3 rounded-xl border p-4 bg-muted/10 transition-colors",
-                              "hover:bg-muted/15"
-                            )}
-                          >
-                            {/* Compact row header */}
-                            <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                              <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
-                                {currInfo?.name ?? "Curriculum"}
-                              </span>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  if (editingIndex === index) setEditingIndex(null);
-                                  remove(index);
-                                }}
-                                className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
-                              >
-                                <Trash2 className="size-4" />
-                              </Button>
-                            </div>
-
-                            <PlacementDetailsFields
-                              control={control}
-                              namePrefix={`curriculumEntries.${index}`}
-                              expanded={isExpanded}
-                              instructors={instructors}
-                              onToggle={() =>
-                                setEditingIndex(isExpanded ? null : index)
-                              }
-                            />
-                          </div>
-                        );
-                      })
-                    )}
+                {fields.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
+                    <p className="text-xs text-muted-foreground">
+                      Click “Add Placements” to assign this course to curricula.
+                    </p>
                   </div>
-                </ScrollArea>
-              </TabsContent>
-            </Tabs>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {fields.map((row, index) => {
+                      const currInfo = curricula.find((c) => c.id === row.curriculumId);
 
-            {/* Validation errors indicator or form actions */}
+                      return (
+                        <div
+                          key={row.id}
+                          className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/10"
+                        >
+                          <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                            <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
+                              {currInfo?.name ?? "Curriculum"}
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => remove(index)}
+                              className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          </div>
+
+                          <PlacementDetailsFields
+                            control={control}
+                            namePrefix={`curriculumEntries.${index}`}
+                            instructors={instructors}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+
             {form.formState.errors.curriculumEntries && (
               <p className="text-destructive text-xs px-6 py-1">
                 {form.formState.errors.curriculumEntries.message}
