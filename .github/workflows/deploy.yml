@@ -23,22 +23,25 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
+          port: 22
           passphrase: ${{ secrets.VPS_PASSPHRASE }}
           script_stop: true
-          script:
-            - export NVM_DIR="$HOME/.nvm"
-            - '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"'
-            - export PATH="$HOME/.local/share/pnpm:$PATH"
-            - cd /home/ubuntu/projects/syllabus-system
-            - git reset --hard HEAD
-            - git fetch origin main
-            - git checkout main
-            - git reset --hard origin/main
-            - pnpm install
-            - pnpm --filter shared build
-            - pnpm --filter backend exec prisma generate
-            - pnpm --filter backend exec prisma db push
-            - pnpm --filter frontend build
-            - pm2 restart syllabus-system || pm2 start pnpm --name syllabus-system -- start
-            - pm2 save
+          script: |
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            export PATH="$HOME/.local/share/pnpm:$PATH"
+
+            cd /home/ubuntu/projects/syllabus-system
+
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            pnpm install
+            pnpm --filter shared build
+            pnpm --filter backend exec prisma generate
+            pnpm --filter backend exec prisma db push
+            pnpm --filter frontend build
+
+            pm2 restart syllabus-system || pm2 start pnpm --name syllabus-system -- start
+            pm2 save
