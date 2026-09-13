@@ -4,7 +4,7 @@ This repository includes an automated CI/CD pipeline using GitHub Actions to dep
 
 ## GitHub Repository Secrets
 
-Configure the following secrets in GitHub under **Settings > Secrets and variables > Actions**:
+Configure the following secrets in GitHub under **Settings > Secrets and variables > Actions** under the **Secrets** tab (click **New repository secret**, do not use the Variables tab):
 
 | Secret Name | Required | Description | Example / Default |
 |-------------|----------|-------------|-------------------|
