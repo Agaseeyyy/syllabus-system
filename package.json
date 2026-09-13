@@ -9,9 +9,9 @@
     "shared"
   ],
   "scripts": {
-    "dev": "nub run --parallel --filter frontend --filter backend dev",
-    "build": "nub run --parallel --filter frontend --filter shared build",
-    "start": "nub run --parallel --filter frontend --filter backend start"
+    "dev": "pnpm run --parallel --filter frontend --filter backend dev",
+    "build": "pnpm --filter shared build && pnpm --filter frontend build",
+    "start": "pnpm run --parallel --filter frontend --filter backend start"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

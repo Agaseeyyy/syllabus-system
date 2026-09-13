@@ -3,7 +3,6 @@ node_modules/
 shared/dist
 shared/dist/schemas
 .codex
-.github
 .cursor
 .agents
 .rtk
@@ -52,3 +51,4 @@ TEMPLATE_CONFIGURATION.md
 
 # Local agent scratch outputs
 .jcode-scratch/
+.zcode/

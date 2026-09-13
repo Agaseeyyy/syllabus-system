@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "nub server.js",
+    "start": "node server.js",
     "dev": "node --watch-path=src --watch-path=server.js --watch server.js",
     "lint": "eslint",
     "test": "node --test \"tests/*.test.js\""
