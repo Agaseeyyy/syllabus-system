@@ -93,6 +93,28 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
   }));
 }
 
+// The curriculum row decides semester, year level, description, prerequisites,
+// and the assigned instructor list for a course placed in a program curriculum.
+function getCurriculumCourse(curriculumId, courseId) {
+  return prisma.curriculumCourse.findUnique({
+    where: { curriculumId_courseId: { curriculumId, courseId } },
+    select: {
+      semester: true,
+      yearLevel: true,
+      courseDescription: true,
+      prerequisites: true,
+      instructors: { select: { id: true, name: true, email: true, title: true } },
+      curriculum: {
+        select: {
+          id: true,
+          name: true,
+          program: { select: { id: true, name: true } },
+        },
+      },
+    },
+  });
+}
+
 async function createDraft(data, options = {}) {
   const parsedData = Syllabus.safeParse(data);
   if (!parsedData.success) {
@@ -144,25 +166,7 @@ async function createDraft(data, options = {}) {
   });
   if (!course) throw new AppError("Course not found.", 404);
 
-  const curriculumCourse = await prisma.curriculumCourse.findUnique({
-    where: {
-      curriculumId_courseId: { curriculumId, courseId },
-    },
-    select: {
-      semester: true,
-      yearLevel: true,
-      courseDescription: true,
-      prerequisites: true,
-      instructors: { select: { id: true, name: true, email: true, title: true } },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: { select: { id: true, name: true } },
-        },
-      },
-    },
-  });
+  const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
 
   const assignedInstructorIds =
     curriculumCourse?.instructors?.map((i) => i.id) ?? [];
@@ -539,23 +543,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   });
   if (!course) throw new AppError("Course not found", 404);
 
-  const curriculumCourse = await prisma.curriculumCourse.findUnique({
-    where: { curriculumId_courseId: { curriculumId, courseId } },
-    select: {
-      semester: true,
-      yearLevel: true,
-      courseDescription: true,
-      prerequisites: true,
-      instructors: { select: { id: true, name: true, email: true, title: true } },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: { select: { id: true, name: true } },
-        },
-      },
-    },
-  });
+  const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
 
   const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [creatorId];

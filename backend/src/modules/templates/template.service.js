@@ -185,29 +185,39 @@ async function configureStructure(id, { structure, lockedFields }) {
     data: { structure, lockedFields: mergedLockedFields },
   });
 }
+// Client-supplied structure wins; otherwise fall back to the compiled one.
+function resolvePreviewStructure(template, clientStructure) {
+  return hasTemplateStructure(clientStructure)
+    ? clientStructure
+    : hasTemplateStructure(template.structure)
+      ? template.structure
+      : null;
+}
+
+// No compiled structure: render the uploaded DOCX directly. Returns null when
+// the source file is gone so callers raise their own error.
+async function renderRawTemplatePdf(template, suffix) {
+  const rawPath = template.originalPath || template.path;
+  if (!rawPath) return null;
+  const sourcePath = resolveTemplateFilePath(rawPath);
+  if (!fs.existsSync(sourcePath)) return null;
+  const rawBuffer = fs.readFileSync(sourcePath);
+  return {
+    buffer: await convertDocxBufferToPdf(rawBuffer),
+    filename: `${template.name.replace(/\s+/g, "_")}-${suffix}.pdf`,
+  };
+}
+
 async function previewSampleTemplate(
   id,
   { lockedFields, defaultFields, structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
-  const structure = hasTemplateStructure(clientStructure)
-    ? clientStructure
-    : hasTemplateStructure(template.structure)
-      ? template.structure
-      : null;
+  const structure = resolvePreviewStructure(template, clientStructure);
 
   if (!hasTemplateStructure(structure)) {
-    const rawPath = template.originalPath || template.path;
-    if (rawPath) {
-      const sourcePath = resolveTemplateFilePath(rawPath);
-      if (fs.existsSync(sourcePath)) {
-        const rawBuffer = fs.readFileSync(sourcePath);
-        return {
-          buffer: await convertDocxBufferToPdf(rawBuffer),
-          filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
-        };
-      }
-    }
+    const raw = await renderRawTemplatePdf(template, "sample");
+    if (raw) return raw;
     throw new AppError("Template has no structure to preview.", 400);
   }
 
@@ -237,24 +247,11 @@ async function previewSampleTemplate(
 // "[<LABEL>]" markers instead of real or sample values.
 async function previewPlaceholderTemplate(id, { structure: clientStructure } = {}) {
   const template = await findTemplateById(id);
-  const structure = hasTemplateStructure(clientStructure)
-    ? clientStructure
-    : hasTemplateStructure(template.structure)
-      ? template.structure
-      : null;
+  const structure = resolvePreviewStructure(template, clientStructure);
 
   if (!hasTemplateStructure(structure)) {
-    const rawPath = template.originalPath || template.path;
-    if (rawPath) {
-      const sourcePath = resolveTemplateFilePath(rawPath);
-      if (fs.existsSync(sourcePath)) {
-        const rawBuffer = fs.readFileSync(sourcePath);
-        return {
-          buffer: await convertDocxBufferToPdf(rawBuffer),
-          filename: `${template.name.replace(/\s+/g, "_")}-template.pdf`,
-        };
-      }
-    }
+    const raw = await renderRawTemplatePdf(template, "template");
+    if (raw) return raw;
     throw new AppError("Template has no structure to preview", 400);
   }
 
@@ -277,11 +274,7 @@ async function previewCompiledTemplate(
   { structure: clientStructure } = {},
 ) {
   const template = await findTemplateById(id);
-  const structure = hasTemplateStructure(clientStructure)
-    ? clientStructure
-    : hasTemplateStructure(template.structure)
-      ? template.structure
-      : null;
+  const structure = resolvePreviewStructure(template, clientStructure);
 
   if (structure) {
     const { buffer } = await generateTemplateDocument(

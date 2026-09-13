@@ -15,6 +15,43 @@ function serializeTableRowsAsText(table) {
   return lines.join("\n");
 }
 
+// One variable's raw example text: region tables serialized, or the paragraph
+// span text. Empty string when the source has no usable content.
+function collectVariableSourceText(source, sections) {
+  const sectionById = new Map(sections.map((s) => [s.blockId, s]));
+  let content = "";
+
+  const regionTables = Array.isArray(source.regionTables) ? source.regionTables : [];
+  if (regionTables.length > 0) {
+    const parts = [];
+    for (const tableId of regionTables) {
+      const table = sectionById.get(tableId);
+      if (table?.type !== "table") continue;
+      const heading = String(sections.find((s) => s.id === (table.fullRows?.[0]?.[0] ?? ""))?.fullText ?? "").trim();
+      if (heading) parts.push(heading);
+      parts.push(serializeTableRowsAsText(table));
+    }
+    content = parts.filter(Boolean).join("\n\n");
+  } else if (source.blockId?.startsWith("p_")) {
+    const startBlock = sectionById.get(source.blockId);
+    const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
+    if (startBlock?.type !== "paragraph") return "";
+    const startIndex = sections.indexOf(startBlock);
+    const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
+    if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return "";
+    const texts = [];
+    for (let i = startIndex; i <= Math.min(endIndex, startIndex + 40); i++) {
+      const s = sections[i];
+      if (s?.type === "paragraph" && s.fullText?.trim()) texts.push(s.fullText.trim());
+      // A nested table inside the span contributes its rows too.
+      if (s?.type === "table") texts.push(serializeTableRowsAsText(s));
+    }
+    content = texts.join("\n");
+  }
+
+  return cleanupLockedText(content);
+}
+
 // TEMPLATE EXAMPLE CONTENT: keep a sample of each variable's original text so
 // generation prompts can show the template's own format for rich sections
 // (categorized reference lists, rubric regions). Paragraph variables take
@@ -22,43 +59,10 @@ function serializeTableRowsAsText(table) {
 // variable to keep prompt size bounded.
 function hydrateVariableExampleContent(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
-  const sectionById = new Map(sections.map((s) => [s.blockId, s]));
-
   for (const variable of result.variables ?? []) {
     if (variable?.locked || variable?.defaultOnly) continue;
     if (variable.exampleContent) continue;
-    const source = variable.source ?? {};
-    let content = "";
-
-    const regionTables = Array.isArray(source.regionTables) ? source.regionTables : [];
-    if (regionTables.length > 0) {
-      const parts = [];
-      for (const tableId of regionTables) {
-        const table = sectionById.get(tableId);
-        if (table?.type !== "table") continue;
-        const heading = String(sections.find((s) => s.id === (table.fullRows?.[0]?.[0] ?? ""))?.fullText ?? "").trim();
-        if (heading) parts.push(heading);
-        parts.push(serializeTableRowsAsText(table));
-      }
-      content = parts.filter(Boolean).join("\n\n");
-    } else if (source.blockId?.startsWith("p_")) {
-      const startBlock = sectionById.get(source.blockId);
-      const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
-      if (startBlock?.type !== "paragraph") continue;
-      const startIndex = sections.indexOf(startBlock);
-      const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
-      if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) continue;
-      const texts = [];
-      for (let i = startIndex; i <= Math.min(endIndex, startIndex + 40); i++) {
-        const s = sections[i];
-        if (s?.type === "paragraph" && s.fullText?.trim()) texts.push(s.fullText.trim());
-        // A nested table inside the span contributes its rows too.
-        if (s?.type === "table") texts.push(serializeTableRowsAsText(s));
-      }
-      content = texts.join("\n");
-    }
-
-    content = cleanupLockedText(content);
+    const content = collectVariableSourceText(variable.source ?? {}, sections);
     if (content.length >= 40) {
       variable.exampleContent = content.length > VARIABLE_EXAMPLE_MAX_CHARS
         ? content.slice(0, VARIABLE_EXAMPLE_MAX_CHARS) + "…(truncated)"
@@ -85,7 +89,9 @@ function isNumberedOutlineHeading(text) {
   return true;
 }
 
-function attachCanonicalSectionTitles(result, semanticStructure) {
+// Document-order lookup for semantic sections; enrich phases sort extracted
+// units by their position in the source document.
+function buildSectionOrderIndex(semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
   const posOf = (source) => {
@@ -98,6 +104,11 @@ function attachCanonicalSectionTitles(result, semanticStructure) {
     }
     return best;
   };
+  return { sections, orderIndex, posOf };
+}
+
+function attachCanonicalSectionTitles(result, semanticStructure) {
+  const { sections, posOf } = buildSectionOrderIndex(semanticStructure);
 
   const headings = [];
   for (let i = 0; i < sections.length; i += 1) {
@@ -178,6 +189,24 @@ function mergeRegionVariablesByAnchor(result, semanticStructure) {
   if (drop.size > 0) result.variables = vars.filter((_, i) => !drop.has(i));
 }
 
+// Materialize one loop's example rows from its template table, cells mapped
+// by the loop's fields. Drops all-empty rows.
+function mapLoopExampleRows(table, startIndex, span, fields) {
+  return table.fullRows
+    .slice(startIndex, startIndex + span)
+    .map((row) => {
+      const item = {};
+      for (const field of fields ?? []) {
+        if (field?.name && Number.isInteger(field.cellIndex)) {
+          const val = cleanupLockedText(row[field.cellIndex]);
+          if (val) item[field.name] = val;
+        }
+      }
+      return item;
+    })
+    .filter((row) => Object.keys(row).length > 0);
+}
+
 function hydrateLoopDefaults(result, semanticStructure) {
   const lockedByName = new Map(
     (result.lockedFields ?? []).map((f) => [f.name, f]),
@@ -198,16 +227,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
         ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
         : table.fullRows.length - startIndex;
 
-    const rows = table.fullRows.slice(startIndex, startIndex + span).map((row) => {
-      const item = {};
-      for (const field of loop.fields ?? []) {
-        if (field?.name && Number.isInteger(field.cellIndex)) {
-          const val = cleanupLockedText(row[field.cellIndex]);
-          if (val) item[field.name] = val;
-        }
-      }
-      return item;
-    }).filter((row) => Object.keys(row).length > 0);
+    const rows = mapLoopExampleRows(table, startIndex, span, loop.fields);
 
     // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not
     // only locked ones. Generation prompts render these so the model matches
@@ -225,18 +245,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
 }
 
 function deriveSectionOrderAndSections(result, semanticStructure) {
-  const sections = semanticStructure?.sections ?? [];
-  const orderIndex = new Map(sections.map((s, i) => [s.blockId, i]));
-  const posOf = (source) => {
-    const ids = [source?.blockId, source?.endBlockId, source?.tableBlockId];
-    let best = Number.MAX_SAFE_INTEGER;
-    for (const id of ids) {
-      if (id == null) continue;
-      const i = orderIndex.get(id);
-      if (i != null && i < best) best = i;
-    }
-    return best;
-  };
+  const { sections, posOf } = buildSectionOrderIndex(semanticStructure);
   const byPos = (a, b) => posOf(a.source) - posOf(b.source);
   result.variables = [...(result.variables ?? [])].sort(byPos);
   result.loops = [...(result.loops ?? [])].sort(byPos);
@@ -257,6 +266,8 @@ function deriveSectionOrderAndSections(result, semanticStructure) {
 module.exports = {
   serializeTableRowsAsText,
   VARIABLE_EXAMPLE_MAX_CHARS,
+  collectVariableSourceText,
+  mapLoopExampleRows,
   hydrateVariableExampleContent,
   attachCanonicalSectionTitles,
   propagateSectionTitlesWithinBlocks,

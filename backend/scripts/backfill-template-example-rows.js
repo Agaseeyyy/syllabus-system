@@ -13,6 +13,8 @@ const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("../src/modules/template
 const {
   serializeTableRowsAsText,
   VARIABLE_EXAMPLE_MAX_CHARS,
+  collectVariableSourceText,
+  mapLoopExampleRows,
 } = require("../src/modules/templates/analysis/enrich/sections");
 
 function hydrateExamples(loop, semanticStructure) {
@@ -29,58 +31,12 @@ function hydrateExamples(loop, semanticStructure) {
       ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
       : table.fullRows.length - startIndex;
 
-  return table.fullRows
-    .slice(startIndex, startIndex + span)
-    .map((row) => {
-      const item = {};
-      for (const field of loop.fields ?? []) {
-        if (field?.name && Number.isInteger(field.cellIndex)) {
-          const val = cleanupLockedText(row[field.cellIndex]);
-          if (val) item[field.name] = val;
-        }
-      }
-      return item;
-    })
-    .filter((row) => Object.keys(row).length > 0)
-    .slice(0, EXAMPLE_ROWS_MAX);
+  return mapLoopExampleRows(table, startIndex, span, loop.fields).slice(0, EXAMPLE_ROWS_MAX);
 }
 
 function hydrateVariableContent(variable, semanticStructure) {
   const sections = semanticStructure.sections ?? [];
-  const sectionById = new Map(sections.map((s) => [s.blockId, s]));
-  const source = variable.source ?? {};
-  let content = "";
-
-  const regionTables = Array.isArray(source.regionTables) ? source.regionTables : [];
-  if (regionTables.length > 0) {
-    const parts = [];
-    for (const tableId of regionTables) {
-      const table = sectionById.get(tableId);
-      if (table?.type !== "table") continue;
-      const heading = String(sections.find((s) => s.id === (table.fullRows?.[0]?.[0] ?? ""))?.fullText ?? "").trim();
-      if (heading) parts.push(heading);
-      parts.push(serializeTableRowsAsText(table));
-    }
-    content = parts.filter(Boolean).join("\n\n");
-  } else if (typeof source.blockId === "string" && source.blockId.startsWith("p_")) {
-    const startBlock = sectionById.get(source.blockId);
-    const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
-    if (startBlock?.type !== "paragraph") return null;
-    const startIndex = sections.indexOf(startBlock);
-    const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
-    if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return null;
-    const texts = [];
-    for (let i = startIndex; i <= Math.min(endIndex, startIndex + 40); i++) {
-      const s = sections[i];
-      if (s?.type === "paragraph" && s.fullText?.trim()) texts.push(s.fullText.trim());
-      if (s?.type === "table") texts.push(serializeTableRowsAsText(s));
-    }
-    content = texts.join("\n");
-  } else {
-    return null;
-  }
-
-  content = cleanupLockedText(content);
+  const content = collectVariableSourceText(variable.source ?? {}, sections);
   if (content.length < 40) return null;
   return content.length > VARIABLE_EXAMPLE_MAX_CHARS
     ? content.slice(0, VARIABLE_EXAMPLE_MAX_CHARS) + "…(truncated)"
