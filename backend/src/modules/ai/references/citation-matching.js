@@ -111,6 +111,5 @@ module.exports = {
   normalizeTitle,
   isCitationForTitle,
   extractCatalogLinkId,
-  parseCatalogEntry,
   parseCatalogEntries,
 };

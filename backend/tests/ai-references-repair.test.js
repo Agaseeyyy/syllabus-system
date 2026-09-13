@@ -6,11 +6,9 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("path");
 
-const repairPath = path.resolve(__dirname, "..", "src", "modules", "ai", "references");
-const { repairReferencesFromCatalog, parseCatalogEntries } = require(path.join(repairPath, "index.js"));
-const { resolveRefIdSelection } = require(path.join(repairPath, "reference-repair.js"));
+const { repairReferencesFromCatalog, parseCatalogEntries } = require("../src/modules/ai/references/index.js");
+const { resolveRefIdSelection } = require("../src/modules/ai/references/reference-repair.js");
 
 const KOHA_TOOL_LINE =
   "1. Title: Concepts of Database Management | Year: 2021 | Citation: Pratt. 2021. Concepts of Database Management. Cengage. | SOURCE: KOHA_CSPC_LIBRARY | URL: https://lib.local/biblionumber=777 | RefId: K777";

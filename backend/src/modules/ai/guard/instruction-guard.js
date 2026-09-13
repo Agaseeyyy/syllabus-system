@@ -175,23 +175,6 @@ async function classifyInstruction(instruction, courseContext) {
   return empty;
 }
 
-/**
- * Backward-compatible blocking wrapper for the classifier.
- * Preserved for callers that require hard-rejection behavior
- * (used by test suites and optional workflows).
- * @param {string} instruction
- * @param {object} courseContext
- * @returns {Promise<void>}
- * @throws {AppError} 400 when the classifier flags the instruction
- */
-async function rejectOffCourseInstruction(instruction, courseContext) {
-  const flag = await classifyInstruction(instruction, courseContext);
-  if (!flag.offCourse) return;
-  const { AppError } = require("../../../shared/utils/AppError");
-  throw new AppError(flag.message, 400);
-}
-
 module.exports = {
   classifyInstruction,
-  rejectOffCourseInstruction,
 };

@@ -42,6 +42,7 @@ function applySyncSchedule({ enabled, cronExpression, timezone }) {
     async () => {
       console.log("[book-sync] scheduled tick started");
       try {
+        // fallow-ignore-next-line circular-dependency — deferred require breaks the load-time cycle: the job needs the schedule at boot, the schedule only needs the job at tick time
         const { runNightlySync } = require("./book-sync.job");
         await runNightlySync();
         console.log("[book-sync] scheduled tick completed");
