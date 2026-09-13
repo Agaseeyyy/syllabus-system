@@ -116,27 +116,16 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
 const COURSE_CODE_PATTERN = /\b([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)\b/g;
 
 function extractCourseCodeCandidates(extractedText) {
-  const candidates = [];
+  // Only the first code-like occurrence may bind. Later codes come from
+  // prerequisite lines and would bind the wrong course.
   const upperText = extractedText.toUpperCase();
-  let m;
-  const pattern = new RegExp(COURSE_CODE_PATTERN.source, "g");
-  while ((m = pattern.exec(upperText)) !== null) {
-    const raw = `${m[1]} ${m[2]}`.replace(/\s+/g, " ").trim();
-    const compact = `${m[1]}${m[2]}`.replace(/\s+/g, "");
-    candidates.push(raw, compact);
-    if (candidates.length > 10) break;
-  }
-  return [...new Set(candidates)];
+  const m = new RegExp(COURSE_CODE_PATTERN.source).exec(upperText);
+  if (!m) return [];
+  const raw = `${m[1]} ${m[2]}`.replace(/\s+/g, " ").trim();
+  const compact = `${m[1]}${m[2]}`.replace(/\s+/g, "");
+  return [...new Set([raw, compact])];
 }
 
-/**
- * Auto-detect the target course/curriculum for an import when the client did
- * not provide both. Course-code candidates are matched case-insensitively in
- * both "IT 3111" and "IT3111" forms before falling back to the user's first
- * instructor assignment, then to the first course in the DB.
- *
- * @returns {Promise<{courseId: string|null, curriculumId: string|null}>}
- */
 function extractCandidateCourseDetails(extractedText) {
   const codes = extractCourseCodeCandidates(extractedText);
   const candidateCode = codes[0] || "";
@@ -160,6 +149,10 @@ function extractCandidateCourseDetails(extractedText) {
   };
 }
 
+/**
+ * Resolve the import target from the document's own course code. Returns
+ * courseNotFound when no DB course matches, so the user is prompted.
+ */
 async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user: _user }) {
   if (courseId && curriculumId) return { courseId, curriculumId, courseNotFound: false };
 
@@ -167,6 +160,7 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
   let detectedCurriculumId = curriculumId;
 
   if (!detectedCourseId) {
+    // Candidates are both spacing forms of the document's own course code.
     for (const c of extractCourseCodeCandidates(extractedText)) {
       try {
         const course = await prisma.courses.findFirst({
@@ -176,17 +170,6 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
         if (course) {
           detectedCourseId = course.id;
           break;
-        }
-        const alt = c.includes(" ") ? c.replace(/\s/g, "") : c.replace(/([A-Z]+)(\d)/, "$1 $2");
-        if (alt !== c) {
-          const altCourse = await prisma.courses.findFirst({
-            where: { courseCode: { equals: alt, mode: "insensitive" } },
-            select: { id: true, courseCode: true },
-          });
-          if (altCourse) {
-            detectedCourseId = altCourse.id;
-            break;
-          }
         }
       } catch (_) {}
     }

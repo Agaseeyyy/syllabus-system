@@ -176,8 +176,6 @@ export function CreateSyllabusWizard({
             <ImportSyllabusDialog
               triggerLabel="Import from File"
               variant="secondary"
-              courseId={selectedCourseId ?? undefined}
-              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
               templateId={template || undefined}
             />
             <ReviseFromRepositoryDialog
