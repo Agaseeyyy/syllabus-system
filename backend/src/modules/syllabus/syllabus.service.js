@@ -360,6 +360,7 @@ async function findSyllabusById(id, user) {
         select: {
           id: true,
           structure: true,
+          lockedFields: true,
         },
       },
       creator: {
