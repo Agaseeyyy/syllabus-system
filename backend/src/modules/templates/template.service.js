@@ -70,8 +70,7 @@ async function createTemplate(data) {
   return template;
 }
 
-async function updateTemplate(id, data) {
-  const existing = await prisma.template.findUnique({ where: { id } });
+async function updateTemplate(id, data) {  const existing = await prisma.template.findUnique({ where: { id } });
   if (!existing) {
     throw new AppError("Existing template not found", 404);
   }
@@ -172,8 +171,7 @@ async function findStructureAndLockedFields(id) {
   };
 }
 
-async function configureStructure(id, { structure, lockedFields }) {
-  const template = await prisma.template.findUnique({ where: { id } });
+async function configureStructure(id, { structure, lockedFields }) {  const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
   // Preserve wizard-managed locked keys (e.g. program_outcomes) that the
