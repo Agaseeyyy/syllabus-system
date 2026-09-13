@@ -178,7 +178,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
               value={(inputField.value as string | null | undefined) ?? ""}
               className={cn(
                 "text-xs",
-                isDrawer ? "min-h-[60px]" : "min-h-[44px] px-2 py-1",
+                isDrawer ? "[field-sizing:fixed]! min-h-[60px]" : "min-h-[44px] px-2 py-1",
               )}
             />
           </FormControl>
