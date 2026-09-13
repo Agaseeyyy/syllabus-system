@@ -12,6 +12,7 @@ import type { SyllabusContents, SyllabusDraftFormValues } from "@/modules/syllab
 export type SubmitConfirm = {
   title: string;
   description: string;
+  confirmLabel: string;
   onConfirm: () => void;
 };
 
@@ -47,24 +48,44 @@ export function useSubmitSyllabus(
   }
 
   async function handleSubmit() {
+    if (!requestSubmitConfirm) {
+      if (incompleteSections.length > 0) {
+        const listing = `${incompleteSections.slice(0, 5).join(", ")}${
+          incompleteSections.length > 5 ? ` and ${incompleteSections.length - 5} more` : ""
+        }`;
+        toast.error(`These sections have empty fields: ${listing}. Fill them before you submit.`);
+        return;
+      }
+      await performSubmit();
+      return;
+    }
+
     if (incompleteSections.length > 0) {
       const listing = `${incompleteSections.slice(0, 5).join(", ")}${
         incompleteSections.length > 5 ? ` and ${incompleteSections.length - 5} more` : ""
       }`;
-      if (requestSubmitConfirm) {
-        requestSubmitConfirm({
-          title: "Submit with incomplete sections?",
-          description: `These sections still have unfilled fields: ${listing}. Not every template row needs content (e.g. indicator rows beyond the selected outcomes). You can submit now — reviewers may send it back if something important is missing.`,
-          onConfirm: () => {
-            void performSubmit();
-          },
-        });
-        return;
-      }
-      toast.error(`Finish these sections before submitting: ${listing}`);
+      requestSubmitConfirm({
+        title: "Submit with incomplete sections?",
+        description:
+          `These sections have empty fields: ${listing}. ` +
+          "Some rows do not need content. For example, the template can have more indicator rows than the selected outcomes. " +
+          "You can submit now. The reviewer can send the syllabus back if a required part is missing.",
+        confirmLabel: "Submit Anyway",
+        onConfirm: () => {
+          void performSubmit();
+        },
+      });
       return;
     }
-    await performSubmit();
+
+    requestSubmitConfirm({
+      title: "Submit for review?",
+      description: "This will send the syllabus to the reviewer.",
+      confirmLabel: "Submit",
+      onConfirm: () => {
+        void performSubmit();
+      },
+    });
   }
 
   return { handleSubmit, isSubmitting };

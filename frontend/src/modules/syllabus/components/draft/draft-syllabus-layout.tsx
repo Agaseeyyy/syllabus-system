@@ -428,7 +428,7 @@ export function DraftSyllabusLayout({
                     setSubmitConfirm(null);
                   }}
                 >
-                  Submit Anyway
+                  {submitConfirm?.confirmLabel ?? "Submit"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
