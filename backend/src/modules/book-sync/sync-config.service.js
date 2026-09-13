@@ -127,4 +127,4 @@ async function updateSyncConfig(input) {
   return { ...(await getSyncConfig()), source: "db" };
 }
 
-module.exports = { getSyncConfig, updateSyncConfig, bootSchedule, applySyncSchedule };
+module.exports = { getSyncConfig, updateSyncConfig, bootSchedule };

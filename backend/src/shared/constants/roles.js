@@ -10,11 +10,4 @@ const ROLES = Object.freeze({
   STAFF: "STAFF",
 });
 
-const ROLE_LABELS = Object.freeze({
-  [ROLES.ADMIN]: "Admin",
-  [ROLES.INSTRUCTOR]: "Instructor",
-  [ROLES.PC]: "Program Chair",
-  [ROLES.STAFF]: "Dean Staff",
-});
-
-module.exports = { ROLES, ROLE_LABELS };
+module.exports = { ROLES };

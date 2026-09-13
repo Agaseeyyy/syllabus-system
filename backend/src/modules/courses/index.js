@@ -8,10 +8,5 @@
 const coursesService = require("./courses.service");
 
 module.exports = {
-  findCourses: coursesService.findCourses,
-  findCoursesAsLookup: coursesService.findCoursesAsLookup,
   createCourse: coursesService.createCourse,
-  updateCourse: coursesService.updateCourse,
-  deleteCourse: coursesService.deleteCourse,
-  assignInstructors: coursesService.assignInstructors,
 };

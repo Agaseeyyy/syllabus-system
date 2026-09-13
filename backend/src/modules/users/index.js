@@ -8,5 +8,4 @@ const { listUsers, updateUserRole } = require("./users.service");
 
 module.exports = {
   listUsers,
-  updateUserRole,
 };

@@ -12,4 +12,4 @@ function getNextUserAgent() {
   uaIndex = (uaIndex + 1) % USER_AGENTS.length;
   return ua;
 }
-module.exports = { USER_AGENTS, getNextUserAgent };
+module.exports = { getNextUserAgent };

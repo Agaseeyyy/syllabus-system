@@ -94,7 +94,6 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
 }
 
 module.exports = {
-  hasTemplateExampleContent,
   repairNormalizingReferences,
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,

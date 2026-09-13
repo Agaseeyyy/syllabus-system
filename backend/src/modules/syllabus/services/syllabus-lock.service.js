@@ -278,9 +278,7 @@ async function subscribeSse(req, res) {
 module.exports = {
   acquireOrRenewFieldLock,
   releaseFieldLock,
-  releaseAllUserFieldLocks,
   verifyFieldLockForSave,
-  getActiveFieldLocks,
   acquireOrRenewLock,
   releaseLock,
   verifyLockForSave,

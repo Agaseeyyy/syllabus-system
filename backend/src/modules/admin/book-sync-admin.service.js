@@ -12,10 +12,6 @@ const { recordAudit } = require("./audit.service");
 let manualRunInFlight = false;
 let manualRunPhase = null;
 
-function isRunning() {
-  return manualRunInFlight;
-}
-
 function getSchedule() {
   return getSyncConfig();
 }
@@ -192,4 +188,4 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, acto
   return { started: true, sourceTypes: selected, skipEnrichment };
 }
 
-module.exports = { getOverview, listJobs, triggerSync, getSchedule, updateSchedule, isRunning, BACKFILL_PHASES, runBackfillPhases };
+module.exports = { getOverview, listJobs, triggerSync, getSchedule, updateSchedule };

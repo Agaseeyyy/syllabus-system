@@ -89,6 +89,5 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
 }
 
 module.exports = {
-  isEmptyRow,
   deriveCreationAnchors,
 };

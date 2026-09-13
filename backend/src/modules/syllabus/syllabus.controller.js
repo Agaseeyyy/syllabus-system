@@ -499,7 +499,6 @@ module.exports = {
   listComments,
   checkSyllabus,
   returnForRevision,
-  importSyllabusDraft,
   importSyllabusCommit,
   importPreviewPdf,
   importSyllabus,

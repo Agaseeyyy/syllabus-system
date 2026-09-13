@@ -70,6 +70,5 @@ async function isAuthenticated(req, res, next) {
 
 module.exports = {
   betterAuthMiddleware,
-  getAuth,
   isAuthenticated,
 };
