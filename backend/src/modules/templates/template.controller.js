@@ -1,6 +1,6 @@
 const { AppError } = require("../../shared/utils/AppError");
 function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
-const templateService = require("./template.service");
+const { templateService } = require("./index.js");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
