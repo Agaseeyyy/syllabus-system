@@ -207,6 +207,41 @@ function mapLoopExampleRows(table, startIndex, span, fields) {
     .filter((row) => Object.keys(row).length > 0);
 }
 
+// Column keys compared without case, spacing, or punctuation: "Program
+// Outcome(s)" and "program_outcome" must land on the same key.
+function columnHeaderKey(text) {
+  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// The classifier assigns each field its cellIndex, and a misassignment maps
+// every example row onto an empty column, which the row filter then drops.
+// The table's own header row is ground truth: reassign a field's column when
+// its current column is empty across the span and exactly one header column
+// names that field.
+function remapFieldCellsFromHeader(loop, table, startIndex, span) {
+  const headers = (table.headerTexts ?? []).map(columnHeaderKey);
+  if (headers.length === 0) return;
+  const spanRows = table.fullRows.slice(startIndex, startIndex + span);
+  for (const field of loop.fields ?? []) {
+    if (!field?.name || !Number.isInteger(field.cellIndex)) continue;
+    const columnHasContent = spanRows.some(
+      (row) => String(row[field.cellIndex] ?? "").trim() !== "",
+    );
+    if (columnHasContent) continue;
+    const keys = [columnHeaderKey(field.name), columnHeaderKey(field.label)].filter(Boolean);
+    const matches = headers.reduce(
+      (acc, header, index) =>
+        header && keys.some((key) => key && (header === key || header.includes(key) || key.includes(header)))
+          ? acc.concat(index)
+          : acc,
+      [],
+    );
+    if (matches.length === 1 && matches[0] !== field.cellIndex) {
+      field.cellIndex = matches[0];
+    }
+  }
+}
+
 function hydrateLoopDefaults(result, semanticStructure) {
   const lockedByName = new Map(
     (result.lockedFields ?? []).map((f) => [f.name, f]),
@@ -227,6 +262,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
         ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
         : table.fullRows.length - startIndex;
 
+    remapFieldCellsFromHeader(loop, table, startIndex, span);
     const rows = mapLoopExampleRows(table, startIndex, span, loop.fields);
 
     // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not

@@ -70,8 +70,39 @@ async function analyzeTemplateById(id) {
       // Non-fatal: keep analysis even if diff fails
       console.warn("[analyzeTemplateById] lock retention diff failed:", e?.message);
     }
+    // Example rows/content describe the same DOCX, so the previous analysis's
+    // copy is valid for a fresh structure whose own hydration came up empty.
+    carryOverExampleContent(result.classification, template.structure);
   }
   return result;
+}
+
+// Re-analysis hydrates examples from the fresh classification; a run whose
+// table/cell assignments mismatch leaves them empty. Carry the previous
+// structure's examples for matched entries instead of losing them.
+function carryOverExampleContent(fresh, previous) {
+  const prevVarsByName = new Map(
+    (previous.variables ?? []).map((v) => [v.name, v]),
+  );
+  const prevLoopsByName = new Map(
+    (previous.loops ?? []).map((l) => [l.name, l]),
+  );
+  const loopKey = (l) =>
+    [l.source?.tableBlockId, l.source?.templateRowIndex].join(":");
+
+  for (const v of fresh.variables ?? []) {
+    if (v.exampleContent) continue;
+    const prev = prevVarsByName.get(v.name);
+    if (prev?.exampleContent) v.exampleContent = prev.exampleContent;
+  }
+  for (const l of fresh.loops ?? []) {
+    if ((l.exampleRows ?? []).length > 0) continue;
+    const prev =
+      (previous.loops ?? []).find(
+        (p) => loopKey(p) === loopKey(l) && (p.exampleRows ?? []).length > 0,
+      ) ?? prevLoopsByName.get(l.name);
+    if ((prev?.exampleRows ?? []).length > 0) l.exampleRows = prev.exampleRows;
+  }
 }
 
 function carryOverAiConfig(fresh, previous) {
@@ -203,4 +234,5 @@ module.exports = {
   analyzeTemplateById,
   findTemplateById,
   spotClassifyTemplateBlock,
+  carryOverExampleContent,
 };
