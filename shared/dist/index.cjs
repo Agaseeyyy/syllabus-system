@@ -190,6 +190,10 @@ var TemplateStructureSchema = import_zod4.z.object({
       source: import_zod4.z.unknown().optional(),
       defaultOnly: import_zod4.z.boolean().optional(),
       richText: import_zod4.z.boolean().optional(),
+      // Sample text lifted from the template's own paragraphs/tables at
+      // analysis time. Generation prompts render it so the model matches the
+      // template's format for rich sections.
+      exampleContent: import_zod4.z.string().optional(),
       aiConfig: AiConfigSchema.optional()
     })
   ),
@@ -208,6 +212,11 @@ var TemplateStructureSchema = import_zod4.z.object({
       }).optional(),
       protectedColIndices: import_zod4.z.array(import_zod4.z.number()).optional(),
       geometry: import_zod4.z.unknown().optional(),
+      // Sample rows lifted from the template's own table content at analysis
+      // time. Generation prompts render them so the model matches the
+      // template's per-row format for unlocked loops (locked loops carry
+      // their rows in lockedFields instead).
+      exampleRows: import_zod4.z.array(import_zod4.z.record(import_zod4.z.string(), import_zod4.z.string())).optional(),
       fields: import_zod4.z.array(
         import_zod4.z.object({
           name: import_zod4.z.string(),

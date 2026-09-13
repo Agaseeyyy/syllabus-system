@@ -164,6 +164,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         source: z.ZodOptional<z.ZodUnknown>;
         defaultOnly: z.ZodOptional<z.ZodBoolean>;
         richText: z.ZodOptional<z.ZodBoolean>;
+        exampleContent: z.ZodOptional<z.ZodString>;
         aiConfig: z.ZodOptional<z.ZodObject<{
             enabled: z.ZodOptional<z.ZodBoolean>;
             promptHint: z.ZodOptional<z.ZodString>;
@@ -187,6 +188,7 @@ declare const TemplateStructureSchema: z.ZodObject<{
         }, z.core.$strip>>;
         protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
         geometry: z.ZodOptional<z.ZodUnknown>;
+        exampleRows: z.ZodOptional<z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>>;
         fields: z.ZodArray<z.ZodObject<{
             name: z.ZodString;
             label: z.ZodOptional<z.ZodString>;
@@ -226,6 +228,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             source: z.ZodOptional<z.ZodUnknown>;
             defaultOnly: z.ZodOptional<z.ZodBoolean>;
             richText: z.ZodOptional<z.ZodBoolean>;
+            exampleContent: z.ZodOptional<z.ZodString>;
             aiConfig: z.ZodOptional<z.ZodObject<{
                 enabled: z.ZodOptional<z.ZodBoolean>;
                 promptHint: z.ZodOptional<z.ZodString>;
@@ -249,6 +252,7 @@ declare const TemplateConfigurationSchema: z.ZodObject<{
             }, z.core.$strip>>;
             protectedColIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
             geometry: z.ZodOptional<z.ZodUnknown>;
+            exampleRows: z.ZodOptional<z.ZodArray<z.ZodRecord<z.ZodString, z.ZodString>>>;
             fields: z.ZodArray<z.ZodObject<{
                 name: z.ZodString;
                 label: z.ZodOptional<z.ZodString>;

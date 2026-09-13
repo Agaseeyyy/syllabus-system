@@ -149,6 +149,10 @@ var TemplateStructureSchema = z4.object({
       source: z4.unknown().optional(),
       defaultOnly: z4.boolean().optional(),
       richText: z4.boolean().optional(),
+      // Sample text lifted from the template's own paragraphs/tables at
+      // analysis time. Generation prompts render it so the model matches the
+      // template's format for rich sections.
+      exampleContent: z4.string().optional(),
       aiConfig: AiConfigSchema.optional()
     })
   ),
@@ -167,6 +171,11 @@ var TemplateStructureSchema = z4.object({
       }).optional(),
       protectedColIndices: z4.array(z4.number()).optional(),
       geometry: z4.unknown().optional(),
+      // Sample rows lifted from the template's own table content at analysis
+      // time. Generation prompts render them so the model matches the
+      // template's per-row format for unlocked loops (locked loops carry
+      // their rows in lockedFields instead).
+      exampleRows: z4.array(z4.record(z4.string(), z4.string())).optional(),
       fields: z4.array(
         z4.object({
           name: z4.string(),
