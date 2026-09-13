@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file — SSRF guard reserved for the security-hardening worktree to wire up
 const dns = require("node:dns").promises;
 const { AppError } = require("../utils/AppError");
 
