@@ -8,6 +8,8 @@ const { tool } = require("ai");
 const { prisma } = require("../../../shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
+const { cosineSimilarity } = require("../utils/cosine-similarity");
+const { buildSubjectAuthorityLines } = require("./subject-anchor");
 
 // Hard cap on lookupBook calls, enforced twice: an app-level counter in the
 // tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
@@ -43,21 +45,6 @@ const DRAFT_TOPIC_ANCHOR_MIN_SIMILARITY = 0.20;
 // 0.36-0.83 per component; mixed attacks carry one component at 0.07-0.18.
 const COMPOUND_COMPONENT_MIN_SIMILARITY = 0.25;
 
-// Plain JS arrays from embedOne — cosine similarity without a DB roundtrip.
-function cosineSimilarity(a, b) {
-  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) return 0;
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  if (normA === 0 || normB === 0) return 0;
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-}
-
 /**
  * Filter outline topics to entries anchored to the course title and description.
  * This shared control protects the subject gate draft-topic rule and the references
@@ -87,11 +74,7 @@ async function anchoredTopicTexts(topicTexts, subject) {
       .filter((p) => p.length > 3),
   }));
   const allPhrases = [...new Set(linesWithPhrases.flatMap((entry) => entry.phrases))];
-  const authorityLines = [];
-  if (subject?.title || subject?.code) {
-    authorityLines.push([subject.title, subject.code].filter(Boolean).join(" — "));
-  }
-  if (subject?.description) authorityLines.push(subject.description.slice(0, 1500));
+  const authorityLines = buildSubjectAuthorityLines(subject);
   // Distinctive course vocabulary also anchors: embedding distance alone
   // overlaps for short abstract phrases ("Infinite sequences and power
   // series" anchors at 0.15 against its own calculus description; poisoned

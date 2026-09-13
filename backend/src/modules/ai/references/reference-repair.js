@@ -61,6 +61,8 @@ function resolveRefIdSelection(referenceText, catalogEntries) {
 }
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
+const { cosineSimilarity } = require("../utils/cosine-similarity");
+const { buildSubjectAuthorityLines } = require("./subject-anchor");
 
 // Subject floor: drop a book whose title does not anchor to the course
 // subject, even when its content matches a plan topic. Content matching
@@ -69,30 +71,12 @@ const { prisma } = require("../../../shared/lib/db");
 // bands: 0.27-0.66 in-course, 0.02-0.24 wrong-domain.
 const SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY = 0.20;
 
-function cosine(a, b) {
-  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) return 0;
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  if (normA === 0 || normB === 0) return 0;
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-}
-
 // Find unique titles that anchor to the course subject.
 // Compute this set once per repair.
 // Titles absent from this set are off-course for this syllabus.
 async function findSubjectAnchoredTitles(titles, courseSubject) {
   if (!courseSubject?.title && !courseSubject?.description) return null; // no subject data: filter disabled
-  const authorityLines = [];
-  if (courseSubject?.title || courseSubject?.code) {
-    authorityLines.push([courseSubject.title, courseSubject.code].filter(Boolean).join(" — "));
-  }
-  if (courseSubject?.description) authorityLines.push(String(courseSubject.description).slice(0, 1500));
+  const authorityLines = buildSubjectAuthorityLines(courseSubject);
   const unique = [...new Set(titles.filter(Boolean))];
   if (unique.length === 0) return null;
   try {
@@ -102,7 +86,7 @@ async function findSubjectAnchoredTitles(titles, courseSubject) {
     ]);
     const anchored = new Set(
       unique.filter((_, index) =>
-        Math.max(...authorityVectors.map((av) => cosine(titleVectors[index], av))) >=
+        Math.max(...authorityVectors.map((av) => cosineSimilarity(titleVectors[index], av))) >=
         SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY,
       ),
     );
@@ -122,6 +106,46 @@ async function findSubjectAnchoredTitles(titles, courseSubject) {
 // Each entry is tagged with the topic it grounds; ordered so topic 1's
 // books come first. One entry per topic is guaranteed into the final list
 // by the repair regardless of count arithmetic.
+// KOHA titles carry the MARC statement of responsibility
+// ("Title / Author Name"), which is authoritative. Prefer it over
+// relational author records; strip the suffix so the author does not
+// display twice.
+function splitTitleAuthors(book) {
+  const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
+  const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
+  const authors = sorMatch
+    ? sorMatch[1].trim()
+    : (book.authors ?? []).map((author) => author?.name ?? author).filter(Boolean).join(", ");
+  return { title, authors };
+}
+
+// One citation line in the catalog format every shipped reference must keep.
+function buildCitationLine({ authors, publisher, year, title, url }) {
+  return [
+    authors || publisher || "(no author)",
+    year ?? "(unknown year)",
+    title,
+    publisher ?? "",
+    url ?? "",
+  ]
+    .filter((part) => part !== "")
+    .join(". ")
+    .replace(/\.\./g, ".")
+    .replace(/[.,;:]+$/, "")
+    .concat(".");
+}
+
+// Fetch books preserving the search result order that ranked them.
+async function fetchBooksInIdsOrder(bookIds) {
+  const books = await prisma.book.findMany({
+    where: { id: { in: bookIds } },
+    include: { authors: true },
+  });
+  const orderById = new Map(bookIds.map((id, index) => [id, index]));
+  books.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+  return books;
+}
+
 async function findTopicDrivenEntries(uncoveredTopics) {
   const entries = [];
   const seenIds = new Set();
@@ -135,37 +159,19 @@ async function findTopicDrivenEntries(uncoveredTopics) {
       });
       const bookIds = matches.map((match) => match.bookId).filter(Boolean);
       if (bookIds.length === 0) continue;
-      const books = await prisma.book.findMany({
-        where: { id: { in: bookIds } },
-        include: { authors: true },
-      });
-      const orderById = new Map(bookIds.map((id, index) => [id, index]));
-      books.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+      const books = await fetchBooksInIdsOrder(bookIds);
       for (const book of books) {
         if (seenIds.has(book.id)) continue;
         seenIds.add(book.id);
-        // KOHA titles carry the MARC statement of responsibility
-        // ("Title / Author Name"), which is authoritative. Prefer it over
-        // relational author records; strip the suffix so the author does not
-        // display twice.
-        const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
-        const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
-        const authors = sorMatch
-          ? sorMatch[1].trim()
-          : (book.authors ?? []).map((author) => author?.name ?? author).filter(Boolean).join(", ");
+        const { title, authors } = splitTitleAuthors(book);
         const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
-        const citation = [
-          authors || book.publisher || "(no author)",
-          book.publishYear ?? "(unknown year)",
+        const citation = buildCitationLine({
+          authors,
+          publisher: book.publisher,
+          year: book.publishYear,
           title,
-          book.publisher ?? "",
-          url ?? "",
-        ]
-          .filter((part) => part !== "")
-          .join(". ")
-          .replace(/\.\./g, ".")
-          .replace(/[.,;:]+$/, "")
-          .concat(".");
+          url,
+        });
         topicMatches.push({ title, citation, link: url ?? null, isKoha: true, topic });
       }
     } catch (err) {
@@ -520,32 +526,18 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         });
         if (dbMatches.length > 0) {
           const bookIds = dbMatches.map((b) => b.id).filter(Boolean);
-          const books = await prisma.book.findMany({
-            where: { id: { in: bookIds } },
-            include: { authors: true },
-          });
-          const orderById = new Map(bookIds.map((id, index) => [id, index]));
-          books.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+          const books = await fetchBooksInIdsOrder(bookIds);
           for (const book of books) {
-            const sorMatch = /\s+\/\s+(.+)$/.exec(book.title ?? "");
-            const title = sorMatch ? book.title.slice(0, sorMatch.index) : book.title;
+            const { title, authors } = splitTitleAuthors(book);
             if (isTitleUsed(title) || kohaPool.some((e) => e.title === title)) continue;
-            const authors = sorMatch
-              ? sorMatch[1].trim()
-              : (book.authors ?? []).map((a) => a?.name ?? a).filter(Boolean).join(", ");
             const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
-            const citation = [
-              authors || book.publisher || "(no author)",
-              book.publishYear ?? "(unknown year)",
+            const citation = buildCitationLine({
+              authors,
+              publisher: book.publisher,
+              year: book.publishYear,
               title,
-              book.publisher ?? "",
-              url ?? "",
-            ]
-              .filter((part) => part !== "")
-              .join(". ")
-              .replace(/\.\./g, ".")
-              .replace(/[.,;:]+$/, "")
-              .concat(".");
+              url,
+            });
             kohaPool.push({
               title,
               citation,

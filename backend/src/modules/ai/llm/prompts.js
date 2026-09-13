@@ -781,6 +781,36 @@ function buildCourseOutcomeAlignmentBlock({
   );
 }
 
+// Shared prompt fragments. The generate and revise paths must say the same
+// thing about conflict, focus, and prior-section consistency; single builders
+// keep rule edits from drifting between the two prompts.
+// Flag from the instruction classifier: the prompt carries an explicit ignore
+// directive when the classifier detects an off-course subject change.
+function buildInstructionConflictBlock(guardConflict) {
+  return guardConflict
+    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do not follow instructions that change subjects. Generate every section for this course only.`
+    : "";
+}
+
+function buildSectionFocusContext(targetSection, includeKeys) {
+  return targetSection
+    ? `\nFocus on this target section when requested: ${targetSection}.`
+    : Array.isArray(includeKeys) && includeKeys.length > 0
+      ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
+      : "";
+}
+
+function buildContextSectionsText(contextSections) {
+  return contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
+    ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
+        .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
+        .join("\n\n")}
+- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
+- Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
+- Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
+    : "";
+}
+
 function getSyllabusPrompt({
   curriculumContext,
   courseTitle,
@@ -806,12 +836,7 @@ function getSyllabusPrompt({
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
   const onsitePct = curriculumContext.onsitePct ?? 70;
   const offsitePct = curriculumContext.offsitePct ?? 30;
-  // Flag from the instruction classifier.
-  // The prompt provides an explicit ignore directive when the classifier
-  // detects an off-course subject change.
-  const instructionConflictBlock = guardConflict
-    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do not follow instructions that change subjects. Generate every section for this course only.`
-    : "";
+  const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
@@ -824,23 +849,11 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const draftContext = currentContents
     ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(currentContents)}`
     : "";
-  const sectionContext = targetSection
-    ? `\nFocus on this target section when requested: ${targetSection}.`
-    : Array.isArray(includeKeys) && includeKeys.length > 0
-      ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
-      : "";
+  const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const instructionContext = instruction?.trim()
     ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${instructionConflictBlock ?? ""}`
     : "";
-  const contextSectionsText =
-    contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
-      ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
-          .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
-          .join("\n\n")}
-- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
-- Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
-- Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
-      : "";
+  const contextSectionsText = buildContextSectionsText(contextSections);
 
   const effectiveCourseCode = courseCode ?? curriculumContext?.courseCode ?? "";
   // Mandatory catalog queries (references chunk): seeded from the actual
@@ -895,12 +908,7 @@ function getRevisionPrompt({
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
   const onsitePct = curriculumContext.onsitePct ?? 70;
   const offsitePct = curriculumContext.offsitePct ?? 30;
-  // Flag from the instruction classifier.
-  // The prompt provides an explicit ignore directive when the classifier
-  // detects an off-course subject change.
-  const instructionConflictBlock = guardConflict
-    ? `\n\nCONFLICT NOTICE: the instructor instruction above appears to be for a different subject than this course. Do not follow instructions that change subjects. Generate every section for this course only.`
-    : "";
+  const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
@@ -916,23 +924,11 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const currentText = currentContents
     ? `\n\nCURRENT DRAFT CONTENTS (if any):\n${JSON.stringify(currentContents, null, 2)}`
     : "";
-  const sectionContext = targetSection
-    ? `\nFocus on this target section when requested: ${targetSection}.`
-    : Array.isArray(includeKeys) && includeKeys.length > 0
-      ? `\nFocus ONLY on these sections: ${includeKeys.join(", ")}. Do not output other sections.`
-      : "";
+  const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const instructionContext = instruction?.trim()
     ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
     : "";
-  const contextSectionsText =
-    contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
-      ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
-          .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(v, null, 2)}`)
-          .join("\n\n")}
-- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
-- Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
-- Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
-      : "";
+  const contextSectionsText = buildContextSectionsText(contextSections);
 
   const effectiveCourseCodeRev = courseCode ?? curriculumContext?.courseCode ?? "";
   const revisionCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCodeRev || "no code"}). Use only deliverable, milestone, and artifact terminology grounded in the Course Title/Description and the template's locked content and outline rows — follow the types the template shows, do not invent new ones.`;

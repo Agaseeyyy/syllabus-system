@@ -9,7 +9,7 @@
 // False positives block valid instructions; that is the accepted hard-gate
 // trade-off. QA-measured false positives: a grading instruction at 0.09
 // similarity, and "Stewart's Calculus" on a real calculus course. Tracking
-// suite: scripts/tmp-qa-spike-false-positives.js.
+// suite: scripts/hallucination-audit.js.
 //
 // Three conservative tiers:
 //   1. Subject-lexicon collision: instruction vocabulary from another
@@ -25,6 +25,7 @@
 // valid grading instruction scored 0.09).
 
 const { embedOne } = require("../../book-lookup");
+const { cosineSimilarity } = require("../utils/cosine-similarity");
 
 // Subject lexicons: distinctive vocabulary that belongs to OTHER subjects.
 // A term only counts when absent from the course's own context — a
@@ -79,18 +80,6 @@ const TIER2B_MIN_TOPIC_SIMILARITY = 0.25;
 // Only instructions that modify course content can switch subjects.
 // Tone, grading, and formatting instructions address presentation and skip both tiers.
 const TARGETS_CONTENT_PATTERN = /\b(topics?|readings?|references?|materials?|weekly plan|content areas?|subjects?)\b/i;
-
-function cosine(a, b) {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
-}
 
 function lowercase(text) {
   return String(text ?? "").toLowerCase();
@@ -157,7 +146,7 @@ async function classifyInstruction(instruction, courseContext) {
       embedOne(text),
       embedOne(courseText || "course syllabus"),
     ]);
-    const similarity = cosine(instructionVector, courseVector);
+    const similarity = cosineSimilarity(instructionVector, courseVector);
     if (similarity < TIER2_MAX_SIMILARITY) {
       return {
         offCourse: true,
@@ -169,7 +158,7 @@ async function classifyInstruction(instruction, courseContext) {
     const topicLines = (courseContext?.topicLines ?? []).filter(Boolean);
     if (topicLines.length > 0) {
       const topicVectors = await Promise.all(topicLines.map((line) => embedOne(String(line).slice(0, 200))));
-      const bestTopic = Math.max(...topicVectors.map((vector) => cosine(instructionVector, vector)));
+      const bestTopic = Math.max(...topicVectors.map((vector) => cosineSimilarity(instructionVector, vector)));
       if (bestTopic < TIER2B_MIN_TOPIC_SIMILARITY) {
         return {
           offCourse: true,
