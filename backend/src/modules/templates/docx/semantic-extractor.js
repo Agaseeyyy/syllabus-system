@@ -214,10 +214,11 @@ async function attachGeometry(result, absolutePath) {
       };
     }
 
-    const paragraphFlags = alignParagraphNumbering(dbParagraphs, geometry.paragraphs);
+    const paragraphMeta = alignParagraphNumbering(dbParagraphs, geometry.paragraphs);
     for (let i = 0; i < dbParagraphs.length; i += 1) {
-      dbParagraphs[i].autoNumbered = Boolean(paragraphFlags[i]);
-      dbParagraphs[i].numPr = paragraphFlags[i] ?? null;
+      dbParagraphs[i].autoNumbered = Boolean(paragraphMeta[i]?.numPr);
+      dbParagraphs[i].numPr = paragraphMeta[i]?.numPr ?? null;
+      dbParagraphs[i].align = paragraphMeta[i]?.align ?? null;
     }
 
     result.geometryVersion = 1;

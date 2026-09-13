@@ -175,7 +175,13 @@ function parseParagraphs(bodyXml) {
     .filter((child) => child.kind === "p")
     .map((child) => {
       const numPr = parseNumPr(child.xml);
-      return { text: textOfFragment(child.xml).trim(), autoNumbered: Boolean(numPr), numPr };
+      const jc = /<w:jc[^>]*w:val="([^"]+)"/.exec(child.xml);
+      return {
+        text: textOfFragment(child.xml).trim(),
+        autoNumbered: Boolean(numPr),
+        numPr,
+        align: jc ? jc[1] : null,
+      };
     });
 }
 
@@ -245,7 +251,8 @@ function alignTableGeometry(dbSections, xmlTables) {
   });
 }
 
-// Attach numbering flags to ordered docbuilder paragraph sections by text match.
+// Attach numbering flags and justification to ordered docbuilder paragraph
+// sections by text match.
 function alignParagraphNumbering(dbParagraphs, xmlParagraphs) {
   let xi = 0;
   return dbParagraphs.map((sec) => {
@@ -256,7 +263,7 @@ function alignParagraphNumbering(dbParagraphs, xmlParagraphs) {
       if (!cand) continue;
       if (cand === target || (target.length > 20 && (cand.includes(target) || target.includes(cand)))) {
         xi = k + 1;
-        return xmlParagraphs[k].autoNumbered ? xmlParagraphs[k].numPr : null;
+        return { numPr: xmlParagraphs[k].autoNumbered ? xmlParagraphs[k].numPr : null, align: xmlParagraphs[k].align ?? null };
       }
     }
     return null;

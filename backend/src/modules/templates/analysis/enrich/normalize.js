@@ -74,8 +74,9 @@ function isCourseInfoVariableName(name) {
   const key = normalizedAiKey(name);
   const fixedExact = new Set([
     "coursetitle", "title", "coursecode", "code", "units", "semester",
-    "academicyear", "yearlevel", "programname", "curriculumname",
-    "instructorname", "institutionname", "departmentname",
+    "semesteray", "semesteracademicyear", "semesterandacademicyear",
+    "semestersy", "academicyear", "yearlevel", "programname",
+    "curriculumname", "instructorname", "institutionname", "departmentname",
     "laboratorysupervisor",
   ]);
   if (fixedExact.has(key)) return true;

@@ -19,6 +19,7 @@ Rules:
 - A variable is a single field that should be replaced by one value.
 - A loop is a repeating table row block.
 - Preserve complex static formatted blocks in the DOCX by default. Institutional Front Matter (Vision, Mission, Quality Policy, Core Values, College Goals, General Objectives) is permanent static boilerplate.
+- TITLE-PAGE FIELDS: In the centered title block before the first section heading, each short standalone paragraph whose entire text is a per-instance value — the course title line, the term/semester and academic year line — is ONE replaceable variable with "source": {"blockId": "<paragraphBlockId>"}, and its "sectionTitle" is the title block's main heading line text verbatim (the document-type heading above them). Fixed document-type words (e.g. the document kind heading and connecting words) and long institutional prose stay static even when centered.
 - MULTI-PARAGRAPH CONTENT SECTIONS: For any major section consisting of text paragraphs or bulleted/numbered lists (such as Suggested Additional References, Continuous Quality Improvement Measures, Course Resources, Classroom Policies, Grading Policies), emit a variable with "source": {"blockId": "<firstParagraphBlockId>", "endBlockId": "<lastParagraphBlockIdInThisSection>"} spanning the entire section body up to the next heading or table.
 - Standard structured syllabus tables — such as Teaching-Learning Matrix, Course Outline/Timeframe, Course Requirements, and Grading System (Criteria, Percentage, Grade Source) — MUST be emitted as LOOPS in the "loops" array with their prototype data rows.
 - REPLACEABLE REGIONS: When a section contains complex custom scoring rubrics (e.g. detailed analytic rubrics with 4-level performance descriptor grids, thesis defense criteria) that instructors rewrite per course as freeform tables, group them into "replaceableRegions":
@@ -40,6 +41,9 @@ Rules:
   - field names and labels derived from each group's own label text
   - same "protectedColIndices" for every group loop of that table
 - SEMANTIC BINDINGS: When a variable or loop clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""):
+  - "course_title": for the course title or course name line
+  - "semester": for the term/semester line, including when combined with the academic year
+  - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
   - "program_outcomes": for program outcomes, student outcomes, program educational objectives
   - "course_description": for course description, course overview, course rationale
@@ -117,6 +121,7 @@ function compactForMacroPrompt(semanticStructure) {
         if (section.type === "paragraph") {
           const text = String(section.text ?? section.fullText ?? "").trim();
           compacted.text = text.length > 120 ? `${text.substring(0, 120)}...` : text;
+          if (section.align === "center") compacted.align = "center";
         } else if (section.type === "table") {
           compacted.rows = section.rows;
           compacted.cols = section.cols;
