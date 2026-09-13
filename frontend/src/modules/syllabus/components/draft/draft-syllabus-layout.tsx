@@ -188,6 +188,11 @@ export function DraftSyllabusLayout({
     incompleteSections,
   );
 
+  const handleSectionBlur = async (fieldKey: string) => {
+    await flushSave(fieldKey);
+    unlockField(fieldKey);
+  };
+
   const copilotProps = {
     activeSection,
     selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
@@ -542,7 +547,7 @@ export function DraftSyllabusLayout({
                 isFieldLockedByOther={isFieldLockedByOther}
                 getFieldLockedByName={getFieldLockedByName}
                 onSectionFocus={lockField}
-                onSectionBlur={flushSave}
+                onSectionBlur={handleSectionBlur}
                 initialComments={initialComments}
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
