@@ -30,10 +30,18 @@ When commits are pushed to the `main` branch (or triggered manually via `workflo
 
 ## Manual Deployment
 
-You can also run deployments manually on the VPS by running:
+To run deployment manually on the VPS:
 
 ```bash
-./scripts/deploy.sh
+cd /home/ubuntu/projects/syllabus-system
+git pull origin main
+pnpm install
+pnpm --filter shared build
+pnpm --filter backend exec prisma generate
+pnpm --filter backend exec prisma db push
+pnpm --filter frontend build
+pm2 restart syllabus-system
+pm2 save
 ```
 
 ## Troubleshooting
