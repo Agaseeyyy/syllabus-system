@@ -70,8 +70,14 @@ function hydrateVariableExampleContent(result, semanticStructure) {
     }
   }
 }
-function isNumberedOutlineHeading(text) {
-  if (!text) return false;
+// Normalizes text to one key so comparisons ignore case, spacing, and punctuation.
+function normalizeTextKey(text) {
+  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// Returns the body after the number in a heading like "X. COURSE OUTLINE". Returns null otherwise.
+function numberedOutlineHeadingBody(text) {
+  if (!text) return null;
   const t = text.trim();
   let rest = null;
 
@@ -83,10 +89,10 @@ function isNumberedOutlineHeading(text) {
     if (arabic) rest = arabic[2];
   }
 
-  if (rest == null || !rest.trim()) return false;
-  if (rest.length > 80) return false;
-  if (/[.]$/.test(rest.trim())) return false;
-  return true;
+  if (rest == null || !rest.trim()) return null;
+  if (rest.length > 80) return null;
+  if (/[.]$/.test(rest.trim())) return null;
+  return rest.trim();
 }
 
 // Document-order lookup for semantic sections; enrich phases sort extracted
@@ -115,7 +121,8 @@ function attachCanonicalSectionTitles(result, semanticStructure) {
     const s = sections[i];
     if (s?.type !== "paragraph") continue;
     const txt = String(s.fullText ?? s.text ?? "").trim();
-    if (isNumberedOutlineHeading(txt)) headings.push({ i, text: txt });
+    const body = numberedOutlineHeadingBody(txt);
+    if (body != null) headings.push({ i, text: txt, fullKey: normalizeTextKey(txt), bodyKey: normalizeTextKey(body) });
   }
 
   const headingAt = (pos) => {
@@ -127,9 +134,19 @@ function attachCanonicalSectionTitles(result, semanticStructure) {
     return best;
   };
 
+  // An LLM title that matches no heading is a synthetic group the model made, such as "Signatures".
+  // Keep its label instead of snapping it to the previous numbered heading.
+  const isHeadingVariant = (title) =>
+    headings.some((h) => {
+      const key = normalizeTextKey(title);
+      return key !== "" && (key === h.fullKey || key === h.bodyKey);
+    });
+
   const apply = (item) => {
     const pos = posOf(item.source);
     if (pos === Number.MAX_SAFE_INTEGER) return;
+    const existing = String(item.source?.sectionTitle ?? "").trim();
+    if (existing && !isHeadingVariant(existing)) return;
     const h = headingAt(pos);
     if (h) item.source = { ...(item.source ?? {}), sectionTitle: h.text };
   };
@@ -207,19 +224,13 @@ function mapLoopExampleRows(table, startIndex, span, fields) {
     .filter((row) => Object.keys(row).length > 0);
 }
 
-// Column keys compared without case, spacing, or punctuation: "Program
-// Outcome(s)" and "program_outcome" must land on the same key.
-function columnHeaderKey(text) {
-  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
 // The classifier assigns each field its cellIndex, and a misassignment maps
 // every example row onto an empty column, which the row filter then drops.
 // The table's own header row is ground truth: reassign a field's column when
 // its current column is empty across the span and exactly one header column
 // names that field.
 function remapFieldCellsFromHeader(loop, table, startIndex, span) {
-  const headers = (table.headerTexts ?? []).map(columnHeaderKey);
+  const headers = (table.headerTexts ?? []).map(normalizeTextKey);
   if (headers.length === 0) return;
   const spanRows = table.fullRows.slice(startIndex, startIndex + span);
   for (const field of loop.fields ?? []) {
@@ -228,7 +239,7 @@ function remapFieldCellsFromHeader(loop, table, startIndex, span) {
       (row) => String(row[field.cellIndex] ?? "").trim() !== "",
     );
     if (columnHasContent) continue;
-    const keys = [columnHeaderKey(field.name), columnHeaderKey(field.label)].filter(Boolean);
+    const keys = [normalizeTextKey(field.name), normalizeTextKey(field.label)].filter(Boolean);
     const matches = headers.reduce(
       (acc, header, index) =>
         header && keys.some((key) => key && (header === key || header.includes(key) || key.includes(header)))
