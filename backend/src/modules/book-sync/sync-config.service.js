@@ -24,7 +24,7 @@ async function getSyncConfig() {
   };
 }
 
-/** Persist the nightly Koha sweep cursor (next page to scan). */
+/** Persist the manual Koha sweep cursor (next page to scan). */
 async function setKohaSweepPage(page) {
   const safe = Math.max(1, Number(page) || 1);
   await prisma.syncConfig.upsert({
@@ -131,7 +131,7 @@ async function updateSyncConfig(input) {
     }
     next.timezone = tz;
   }
-  // Manual sweep-cursor override: set the page the next nightly Koha sweep
+  // Manual sweep-cursor override: set the page the next manual Koha full scan
   // resumes from (e.g. skip past a region already walked after a restart).
   if (input.kohaSweepPage !== undefined && input.kohaSweepPage !== null) {
     const page = Math.floor(Number(input.kohaSweepPage));

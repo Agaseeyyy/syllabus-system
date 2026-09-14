@@ -118,8 +118,8 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
  * Fire-and-forget sync trigger. Returns immediately; monitor via job rows.
  * Pass `phases` (subset of BACKFILL_PHASES) for a backfill-only run with no
  * external fetching — enrichment runs against stored books scoped to the
- * selected source tags. `fullSync` disables Koha's incremental early-stop so
- * the run walks the entire catalog.
+ * selected source tags. `fullSync` switches Koha to the resumable cursor
+ * sweep (no early-stop, no time budget — Stop resumes from the saved page).
  * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[], fullSync?: boolean}} opts
  */
 async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSync = false }, actor) {

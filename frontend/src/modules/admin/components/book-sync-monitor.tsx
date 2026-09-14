@@ -511,7 +511,7 @@ export function BookSyncMonitor({
                 <span className="text-xs text-muted-foreground">of ~450 catalog pages</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                The nightly Koha sweep resumes from this page. Adjust to skip ahead or restart a pass.
+                The manual full catalog scan resumes from this page. Adjust to skip ahead or restart a pass.
               </p>
             </div>
             <Button
@@ -692,8 +692,9 @@ export function BookSyncMonitor({
                     The run continues in the background and appears in the job history below.
                     {fullScan && (
                       <span className="font-medium">
-                        {" "}Full catalog scan reads every Koha page (~45,000 items) and can run for
-                        hours — it stops when the catalog ends, or use Stop to end it at any point.
+                        {" "}Full catalog scan resumes the Koha sweep from the saved start page and
+                        walks the ~45,000-item catalog page by page — it can run for hours. Use Stop
+                        to end it at any point; the next scan continues where this one left off.
                       </span>
                     )}
                   </AlertDialogDescription>
