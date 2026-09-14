@@ -23,8 +23,10 @@ const KOHA_CATALOG_MAX_PAGES = 500;
 
 // Adaptive MARC-fetch concurrency: optimistic start (server handles bursts),
 // halving toward the floor on failures (it drops connections ~6 concurrent
-// under sustained load), +1 after this many clean successes.
-const KOHA_CONCURRENCY_MAX = 10;
+// under sustained load), +1 after this many clean successes. Raised 10 -> 16
+// after the 2026-09-15 full scan held 10-wide across 40+ fetch-heavy pages
+// with zero failures; AIMD self-corrects if the server disagrees.
+const KOHA_CONCURRENCY_MAX = 16;
 const KOHA_CONCURRENCY_MIN = 3;
 const KOHA_CONCURRENCY_STEP_UP_AFTER = 25;
 
