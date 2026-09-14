@@ -11,7 +11,7 @@ const OAPEN_BASE_URL = "https://library.oapen.org/rest";
 
 const MAX_BOOK_AGE_YEARS = 5;
 
-const KOHA_MIN_YEAR = 2015;
+const KOHA_MIN_YEAR = 2020;
 const SUPPLEMENTARY_MAX_PER_COURSE = 8;
 
 // Nightly Koha sweep: walk the catalog from the persisted cursor for at most

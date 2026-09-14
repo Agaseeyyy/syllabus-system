@@ -10,7 +10,7 @@
 // This script re-fetches MARC per biblioId and writes the parsed year.
 // It runs OFFLINE of the sync schedule: re-run after any KOHA sync.
 //
-// Safety: KOHA_MIN_YEAR floor (2015) applies — anything older is still
+// Safety: KOHA_MIN_YEAR floor (2020) applies — anything older is still
 // stored verbatim (never fabricated), but flagged in the log; records whose
 // MARC year is unparseable keep null (never guessed from call numbers:
 // accession dates masquerade as years there — measured: "UTH BHS M194p 2026"
@@ -61,8 +61,8 @@ async function main() {
       }
       await prisma.book.update({ where: { id: row.id }, data: { publishYear: marc.publishYear } });
       updated++;
-      if (marc.publishYear < 2015) {
-        console.warn(`[koha-year-backfill] pre-2015 year kept verbatim: ${row.title?.slice(0, 50)} (${marc.publishYear})`);
+      if (marc.publishYear < 2020) {
+        console.warn(`[koha-year-backfill] pre-2020 year kept verbatim: ${row.title?.slice(0, 50)} (${marc.publishYear})`);
       }
     }
     console.log(`[koha-year-backfill] processed ${processed} | updated ${updated} | no-MARC ${noMarc}`);
