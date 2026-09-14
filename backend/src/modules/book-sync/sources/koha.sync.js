@@ -1,5 +1,6 @@
 const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/book-sync.utils");
+const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, updateSyncJobProgress, finishSyncJob } = require("../sync-job.repository");
@@ -43,6 +44,9 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   let hadFetchError = null;
   let consecutiveEmptyPages = 0;
   let consecutiveFetchFailures = 0;
+  // One gate per run so degradation carries across pages (the server degrades
+  // under a sustained scan, not per page).
+  const marcGate = createAdaptiveConcurrencyGate();
   const skippedPages = [];
   const marcFailures = [];
   const books = [];
@@ -90,42 +94,41 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       });
 
       let pageNewBooksCount = 0;
-      // 3 concurrent MARC fetches: the server drops connections at 6 under a
-      // sustained full scan, so we trade a little throughput for far fewer
-      // "fetch failed" retries.
-      const MARC_CONCURRENCY = 3;
       const pageMarcFailures = [];
 
-      let _idx = 0;
-      async function _processOne() {
-        while (_idx < filtered.length) {
-          const raw = filtered[_idx++];
-          try {
-            const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
-            const existing = await findExistingBook(raw);
-            const hasFullDescription = existing?.description && existing.description.length > 50;
-            if (!hasFullDescription && biblioId) {
-              const detail = await source.getBiblioMarc(biblioId);
-              if (detail) {
-                mergeMarcDetail(raw, detail);
-              } else {
-                pageMarcFailures.push({ raw, biblioId });
-              }
-            }
-            const { created: isNew } = await upsertBook(raw);
-            if (isNew) {
-              created += 1;
-              pageNewBooksCount += 1;
+      await Promise.all(filtered.map(async (raw) => {
+        await marcGate.acquire();
+        // A page of books that all have stored descriptions releases "ok"
+        // without touching Koha; the gate can only over-ramp, and the first
+        // real fetch failure halves it again.
+        let marcOutcome = "ok";
+        try {
+          const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
+          const existing = await findExistingBook(raw);
+          const hasFullDescription = existing?.description && existing.description.length > 50;
+          if (!hasFullDescription && biblioId) {
+            const detail = await source.getBiblioMarc(biblioId);
+            marcOutcome = detail ? "ok" : "fail";
+            if (detail) {
+              mergeMarcDetail(raw, detail);
             } else {
-              updated += 1;
+              pageMarcFailures.push({ raw, biblioId });
             }
-            books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
-          } catch {
-            failed += 1;
           }
+          const { created: isNew } = await upsertBook(raw);
+          if (isNew) {
+            created += 1;
+            pageNewBooksCount += 1;
+          } else {
+            updated += 1;
+          }
+          books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
+        } catch {
+          failed += 1;
+        } finally {
+          marcGate.release(marcOutcome);
         }
-      }
-      await Promise.all(Array.from({ length: Math.min(MARC_CONCURRENCY, filtered.length) }, () => _processOne()));
+      }));
       marcFailures.push(...pageMarcFailures);
 
       console.log(

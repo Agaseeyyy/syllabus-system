@@ -21,6 +21,13 @@ const KOHA_SWEEP_TIME_BUDGET_MS = 75 * 60 * 1000;
 // Upper bound on catalog pages (45k items / 100 per page ≈ 450).
 const KOHA_CATALOG_MAX_PAGES = 500;
 
+// Adaptive MARC-fetch concurrency: optimistic start (server handles bursts),
+// halving toward the floor on failures (it drops connections ~6 concurrent
+// under sustained load), +1 after this many clean successes.
+const KOHA_CONCURRENCY_MAX = 10;
+const KOHA_CONCURRENCY_MIN = 3;
+const KOHA_CONCURRENCY_STEP_UP_AFTER = 25;
+
 module.exports = {
   SOURCE_TYPES,
   OPENALEX_BASE_URL,
@@ -30,5 +37,8 @@ module.exports = {
   KOHA_MIN_YEAR,
   KOHA_SWEEP_TIME_BUDGET_MS,
   KOHA_CATALOG_MAX_PAGES,
+  KOHA_CONCURRENCY_MAX,
+  KOHA_CONCURRENCY_MIN,
+  KOHA_CONCURRENCY_STEP_UP_AFTER,
   SUPPLEMENTARY_MAX_PER_COURSE,
 };
