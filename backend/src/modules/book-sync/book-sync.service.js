@@ -73,10 +73,18 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
 
     try {
       finalQueries = await generateKeywords(courses);
-      console.log(`[bookSync] Generated ${finalQueries.length} search keywords from ${courses.length} courses`);
+      if (finalQueries.length > 0) {
+        console.log(`[bookSync] Generated ${finalQueries.length} search keywords from ${courses.length} courses`);
+      }
     } catch (err) {
       console.warn(`[bookSync] AI keyword generation failed, falling back to course titles:`, err?.message);
+      finalQueries = [];
+    }
+    // generateKeywords returns [] on unparsable/truncated output without
+    // throwing — fall back so OpenAlex never syncs with zero queries.
+    if (finalQueries.length === 0) {
       finalQueries = buildSearchQueriesFromCourses(courses);
+      console.log(`[bookSync] Using ${finalQueries.length} course-title fallback queries`);
     }
   }
 
