@@ -2,7 +2,21 @@ const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/book-sync.utils");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
-const { createSyncJob, finishSyncJob } = require("../sync-job.repository");
+const { createSyncJob, updateSyncJobProgress, finishSyncJob } = require("../sync-job.repository");
+
+// Fold MARC detail into a catalog-page record without overwriting what the
+// biblio embed already provided. Detail is null when the fetch exhausted
+// retries; callers must check before merging.
+function mergeMarcDetail(raw, detail) {
+  if (!detail) return;
+  if (detail.description && !raw.description) raw.description = detail.description;
+  if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
+  if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
+  if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
+  if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
+  if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
+  if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
+}
 
 async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true } = {}) {
   const source = resolveOfficialLibrarySource();
@@ -22,6 +36,9 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   let failed = 0;
   let hadFetchError = null;
   let consecutiveEmptyPages = 0;
+  let consecutiveFetchFailures = 0;
+  const skippedPages = [];
+  const marcFailures = [];
   const books = [];
 
   try {
@@ -32,11 +49,24 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
         batch = await source.fetchCatalogBatch({ page, perPage });
         if (!batch.books || batch.books.length === 0) break;
       } catch (err) {
+        // A page whose MARC data trips Koha's API returns a persistent 500
+        // (confirmed live: pages 7 and 30). Skip it and keep paginating so one
+        // bad record can't abort the remaining catalog; abort only after 5
+        // consecutive failures, which means the server is genuinely down.
         hadFetchError = err;
-        console.error(`[bookSync] Koha catalog batch page ${page} failed:`, err?.message);
-        break;
+        consecutiveFetchFailures += 1;
+        skippedPages.push(page);
+        console.error(
+          `[bookSync] Koha catalog batch page ${page} failed (${consecutiveFetchFailures}/5 consecutive):`,
+          err?.message,
+        );
+        if (consecutiveFetchFailures >= 5) {
+          console.error(`[bookSync] 5 consecutive page failures, aborting Koha pagination.`);
+          break;
+        }
+        continue;
       }
-
+      consecutiveFetchFailures = 0;
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
       const filtered = deduped.filter((book) => {
@@ -45,7 +75,11 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       });
 
       let pageNewBooksCount = 0;
-      const MARC_CONCURRENCY = 6;
+      // 3 concurrent MARC fetches: the server drops connections at 6 under a
+      // sustained full scan, so we trade a little throughput for far fewer
+      // "fetch failed" retries.
+      const MARC_CONCURRENCY = 3;
+      const pageMarcFailures = [];
 
       let _idx = 0;
       async function _processOne() {
@@ -56,18 +90,12 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
             const existing = await findExistingBook(raw);
             const hasFullDescription = existing?.description && existing.description.length > 50;
             if (!hasFullDescription && biblioId) {
-              try {
-                const detail = await source.getBiblioMarc(biblioId);
-                if (detail) {
-                  if (detail.description && !raw.description) raw.description = detail.description;
-                  if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
-                  if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
-                  if (detail.publishYear && !raw.publishYear) raw.publishYear = detail.publishYear;
-                  if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
-                  if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
-                  if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
-                }
-              } catch (_) {}
+              const detail = await source.getBiblioMarc(biblioId);
+              if (detail) {
+                mergeMarcDetail(raw, detail);
+              } else {
+                pageMarcFailures.push({ raw, biblioId });
+              }
             }
             const { created: isNew } = await upsertBook(raw);
             if (isNew) {
@@ -83,6 +111,17 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
         }
       }
       await Promise.all(Array.from({ length: Math.min(MARC_CONCURRENCY, filtered.length) }, () => _processOne()));
+      marcFailures.push(...pageMarcFailures);
+
+      console.log(
+        `[bookSync] Koha page ${page}: ${batch.books.length} items, ${filtered.length} in-range, +${pageNewBooksCount} new (fetched ${fetched}, created ${created}, updated ${updated})`,
+      );
+      await updateSyncJobProgress(job.id, {
+        recordsFetched: fetched,
+        recordsCreated: created,
+        recordsUpdated: updated,
+        recordsFailed: failed,
+      });
 
       if (batch.books.length < perPage) break;
 
@@ -98,6 +137,22 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       }
     }
 
+    // Repair pass: MARC fetches that exhausted all retries were upserted
+    // thin. Now that catalog paging is done, the server is no longer under
+    // sustained load — retry them serially before reporting completion.
+    if (marcFailures.length > 0) {
+      console.log(`[bookSync] Retrying ${marcFailures.length} failed MARC enrichments...`);
+      let repaired = 0;
+      for (const { raw, biblioId } of marcFailures) {
+        const detail = await source.getBiblioMarc(biblioId);
+        if (!detail) continue;
+        mergeMarcDetail(raw, detail);
+        await upsertBook(raw);
+        repaired += 1;
+      }
+      console.log(`[bookSync] MARC repair pass: ${repaired}/${marcFailures.length} recovered.`);
+    }
+
     const finalStatus = hadFetchError && fetched === 0 ? "FAILED" : "COMPLETED";
     const finalError = hadFetchError && fetched === 0 ? hadFetchError.message : null;
     await finishSyncJob(job.id, {
@@ -106,6 +161,9 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       recordsCreated: created,
       recordsUpdated: updated,
       recordsFailed: failed,
+      ...(skippedPages.length > 0
+        ? { metadata: { skippedPages, skippedPagesNote: `Koha pages skipped after persistent errors: ${skippedPages.join(", ")}` } }
+        : {}),
       ...(finalError ? { errorMessage: finalError } : {}),
     });
   } catch (err) {
