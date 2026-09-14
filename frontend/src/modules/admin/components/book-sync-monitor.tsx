@@ -605,6 +605,15 @@ export function BookSyncMonitor({
               <p className="text-xs text-muted-foreground">
                 No selection runs the default sources.
               </p>
+              <label htmlFor="sync-full-scan" className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  id="sync-full-scan"
+                  checked={fullScan}
+                  onCheckedChange={(checked) => setFullScan(checked === true)}
+                  disabled={isRunning}
+                />
+                Full catalog scan (Koha)
+              </label>
             </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -625,6 +634,12 @@ export function BookSyncMonitor({
                       .join(", ")}
                     , then enriches descriptions, search fields, and embeddings.
                     The run continues in the background and appears in the job history below.
+                    {fullScan && (
+                      <span className="font-medium">
+                        {" "}Full catalog scan reads every Koha page (~45,000 items) and can run
+                        for an hour or more.
+                      </span>
+                    )}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
