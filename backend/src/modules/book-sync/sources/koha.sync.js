@@ -3,7 +3,7 @@ const { deduplicateBooks } = require("../utils/book-sync.utils");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { upsertBook, findExistingBook } = require("../book.repository");
-const { createSyncJob, updateSyncJobProgress, finishSyncJob } = require("../sync-job.repository");
+const { createSyncJob, updateSyncJobProgress, finishSyncJob, isCancelRequested } = require("../sync-job.repository");
 
 // Fold MARC detail into a catalog-page record without overwriting what the
 // biblio embed already provided. Detail is null when the fetch exhausted
@@ -54,8 +54,17 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   try {
     const deadline = deadlineMs ? Date.now() + deadlineMs : null;
     let reachedCatalogEnd = false;
+    let cancelled = false;
     // Paginate through Koha REST API catalog batches
     for (let page = startPage; page <= maxPages; page++) {
+      // Cooperative cancel: an admin flipped this job to CANCEL_REQUESTED.
+      // Stop at the page boundary — the sweep cursor was already persisted
+      // for the next page, so restarting after a cancel resumes here.
+      if (await isCancelRequested(job.id)) {
+        console.log(`[bookSync] Koha scan cancelled at page ${page} by admin request.`);
+        cancelled = true;
+        break;
+      }
       if (deadline && Date.now() >= deadline) {
         console.log(`[bookSync] Koha sweep time budget reached at page ${page}, resuming next run.`);
         break;
@@ -163,7 +172,8 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
     // Repair pass: MARC fetches that exhausted all retries were upserted
     // thin. Now that catalog paging is done, the server is no longer under
     // sustained load — retry them serially before reporting completion.
-    if (marcFailures.length > 0) {
+    // Skipped on cancel so an aborted run does no further Koha work.
+    if (marcFailures.length > 0 && !cancelled) {
       console.log(`[bookSync] Retrying ${marcFailures.length} failed MARC enrichments...`);
       let repaired = 0;
       for (const { raw, biblioId } of marcFailures) {
@@ -176,7 +186,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       console.log(`[bookSync] MARC repair pass: ${repaired}/${marcFailures.length} recovered.`);
     }
 
-    const finalStatus = hadFetchError && fetched === 0 ? "FAILED" : "COMPLETED";
+    const finalStatus = cancelled ? "CANCELLED" : hadFetchError && fetched === 0 ? "FAILED" : "COMPLETED";
     const finalError = hadFetchError && fetched === 0 ? hadFetchError.message : null;
     await finishSyncJob(job.id, {
       status: finalStatus,
@@ -201,7 +211,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
     throw err;
   }
 
-  return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd };
+  return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd, cancelled };
 }
 
 module.exports = { syncBooksFromKoha };

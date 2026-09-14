@@ -121,6 +121,12 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
     }
   }
 
+  // An admin cancelled a source run — stop before enrichment so the manual
+  // run releases its in-flight flag instead of grinding through backfills.
+  if (results.some((r) => r?.cancelled)) {
+    return { syncResults: results, cancelled: true };
+  }
+
   if (skipEnrichment) {
     return { syncResults: results, skippedEnrichment: true };
   }

@@ -24,6 +24,7 @@ export type SyncSchedule = {
   cron: string | null;
   cronExpression: string;
   timezone: string;
+  kohaSweepPage: number;
   source: "db" | "env";
   updatedAt: string | null;
   description: string;

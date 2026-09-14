@@ -51,6 +51,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { getSyncMonitor, type SyncMonitorSnapshot } from "@/modules/admin/actions/get-sync-monitor.action";
 import { triggerBookSync } from "@/modules/admin/actions/trigger-book-sync.action";
+import { cancelBookSyncJob } from "@/modules/admin/actions/cancel-book-sync-job.action";
 import { updateBookSyncSchedule } from "@/modules/admin/actions/update-book-sync-schedule.action";
 import { getSyncLogs, type SyncLogLine } from "@/modules/admin/actions/get-sync-logs.action";
 import type { SyncJobWithDuration } from "@/modules/admin/data/get-book-sync-jobs";
@@ -121,7 +122,7 @@ function jobStatusVariant(status: string): "info" | "success" | "error" | "warni
   if (status === "RUNNING") return "info";
   if (status === "FAILED" || status === "ERROR") return "error";
   if (status === "SUCCESS" || status === "COMPLETED") return "success";
-  if (status === "INTERRUPTED") return "warning";
+  if (status === "INTERRUPTED" || status === "CANCEL_REQUESTED" || status === "CANCELLED") return "warning";
   return "default";
 }
 
@@ -223,7 +224,9 @@ export function BookSyncMonitor({
   const [customCron, setCustomCron] = useState(_initial.custom);
   const cronValue = frequency === "custom" ? customCron : toCron(frequency, timeValue, weekdayValue, monthDayValue, customCron);
   const [enabledValue, setEnabledValue] = useState(initialSnapshot?.overview.schedule.enabled ?? false);
+  const [sweepPageValue, setSweepPageValue] = useState(String(initialSnapshot?.overview.schedule.kohaSweepPage ?? 1));
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
   const [logQuery, setLogQuery] = useState("");
   const [showAllLogs, setShowAllLogs] = useState(true);
@@ -259,7 +262,8 @@ export function BookSyncMonitor({
     setMonthDayValue(parsed.monthDay);
     setCustomCron(parsed.custom);
     setEnabledValue(snapshot.overview.schedule.enabled);
-  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled]);
+    setSweepPageValue(String(snapshot.overview.schedule.kohaSweepPage ?? 1));
+  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled, snapshot?.overview.schedule.kohaSweepPage]);
 
   const isRunning =
     snapshot?.overview.stats.manualRunInFlight ||
@@ -314,6 +318,7 @@ export function BookSyncMonitor({
       const result = await updateBookSyncSchedule({
         enabled: enabledValue,
         cronExpression: cronValue,
+        kohaSweepPage: Number(sweepPageValue) || 1,
       });
       if (result.ok) {
         toast.success(
@@ -327,6 +332,23 @@ export function BookSyncMonitor({
       }
     } finally {
       setIsSavingSchedule(false);
+    }
+  }
+
+  async function handleCancelJob(jobId: string) {
+    setIsCancelling(true);
+    try {
+      const result = await cancelBookSyncJob(jobId);
+      if (!result.ok) {
+        toast.error(result.error);
+      } else if (result.cancelled) {
+        toast.success("Stop requested. The scan will stop at the next page boundary.");
+      } else {
+        toast.info(result.reason ?? "Job finished before the cancel landed.");
+      }
+      await refresh();
+    } finally {
+      setIsCancelling(false);
     }
   }
 
@@ -474,12 +496,32 @@ export function BookSyncMonitor({
               </p>
               {frequency !== "custom" && <p className="text-xs font-mono text-muted-foreground">cron: {cronValue}</p>}
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="koha-start-page" className="text-sm">Koha sweep start page</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="koha-start-page"
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={sweepPageValue}
+                  onChange={(e) => setSweepPageValue(e.target.value)}
+                  className="w-24"
+                />
+                <span className="text-xs text-muted-foreground">of ~450 catalog pages</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                The nightly Koha sweep resumes from this page. Adjust to skip ahead or restart a pass.
+              </p>
+            </div>
             <Button
               size="sm"
               onClick={() => void handleSaveSchedule()}
               disabled={
                 isSavingSchedule ||
-                (enabledValue === schedule.enabled && cronValue === schedule.cronExpression)
+                (enabledValue === schedule.enabled &&
+                  cronValue === schedule.cronExpression &&
+                  (Number(sweepPageValue) || 1) === schedule.kohaSweepPage)
               }
             >
               {isSavingSchedule ? "Saving..." : "Save Schedule"}
@@ -492,10 +534,24 @@ export function BookSyncMonitor({
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Now</span>
               {runningJob ? (
-                <Status variant="info">
-                  <StatusIndicator />
-                  <StatusLabel>RUNNING · {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}</StatusLabel>
-                </Status>
+                <div className="flex items-center gap-2">
+                  <Status variant={runningJob.status === "CANCEL_REQUESTED" ? "warning" : "info"}>
+                    <StatusIndicator />
+                    <StatusLabel>
+                      {runningJob.status === "CANCEL_REQUESTED" ? "STOPPING" : "RUNNING"} · {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}
+                    </StatusLabel>
+                  </Status>
+                  {runningJob.sourceType === "CSPC_LIBRARY" && runningJob.status === "RUNNING" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleCancelJob(runningJob.id)}
+                      disabled={isCancelling}
+                    >
+                      {isCancelling ? "Stopping…" : "Stop"}
+                    </Button>
+                  )}
+                </div>
               ) : isRunning ? (
                 <Status variant="info">
                   <StatusIndicator />

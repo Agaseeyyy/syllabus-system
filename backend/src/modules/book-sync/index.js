@@ -7,6 +7,7 @@
 
 const bookSyncService = require("./book-sync.service");
 const { upsertBook } = require("./book.repository");
+const { requestCancelJob } = require("./sync-job.repository");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { SOURCE_TYPES } = require("./utils/constants");
@@ -24,6 +25,7 @@ module.exports = {
   rechunkBooksWithShortContent: bookSyncService.rechunkBooksWithShortContent,
   upgradeThinBooks: bookSyncService.upgradeThinBooks,
   upsertBook,
+  requestCancelJob,
   generateKeywords,
   buildSearchQueriesFromCourses,
   getSyncConfig,

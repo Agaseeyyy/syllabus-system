@@ -181,6 +181,12 @@ router.post("/book-sync/trigger", async (req, res, next) => {
     res.json({ ok: true, data: result });
   } catch (err) { next(err); }
 });
+router.post("/book-sync/jobs/:id/cancel", async (req, res, next) => {
+  try {
+    const result = await bookSyncAdmin.cancelJob(req.params.id, { id: req.user?.id || "system", ip: req.ip });
+    res.json({ ok: true, data: result });
+  } catch (err) { next(err); }
+});
 router.get("/book-sync/schedule", async (req, res, next) => {
   try {
     const data = await bookSyncAdmin.getSchedule();

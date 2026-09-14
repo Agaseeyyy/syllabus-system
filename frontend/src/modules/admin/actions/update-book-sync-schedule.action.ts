@@ -9,6 +9,7 @@ export type UpdateScheduleInput = {
   enabled?: boolean;
   cronExpression?: string;
   timezone?: string;
+  kohaSweepPage?: number;
 };
 
 export type UpdateScheduleResult =
@@ -23,7 +24,7 @@ export async function updateBookSyncSchedule(input: UpdateScheduleInput): Promis
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/schedule`, {
-      method: "PATCH",
+      method: "PUT",
       headers: {
         "Content-Type": "application/json",
         Cookie: (await headers()).get("cookie") ?? "",

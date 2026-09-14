@@ -6,6 +6,7 @@ const {
   SOURCE_TYPES,
   getSyncConfig,
   updateSyncConfig,
+  requestCancelJob,
 } = require("../book-sync");
 const { recordAudit } = require("./audit.service");
 
@@ -41,11 +42,16 @@ async function getOverview() {
       prisma.author.count(),
       prisma.book.count({ where: { embeddedAt: { not: null } } }),
       prisma.bookSyncJob.findFirst({
-        where: { status: "RUNNING", startedAt: { gte: freshCutoff } },
+        // CANCEL_REQUESTED still counts as running: the owning worker has
+        // not finalized it yet (it stops at the next page boundary).
+        where: { status: { in: ["RUNNING", "CANCEL_REQUESTED"] }, startedAt: { gte: freshCutoff } },
         orderBy: { startedAt: "desc" },
       }),
       prisma.bookSyncJob.findMany({ take: 10, orderBy: { startedAt: "desc" } }),
-      prisma.bookSyncJob.findFirst({ where: { status: { not: "RUNNING" } }, orderBy: { finishedAt: "desc" } }),
+      prisma.bookSyncJob.findFirst({
+        where: { status: { notIn: ["RUNNING", "CANCEL_REQUESTED"] } },
+        orderBy: { finishedAt: "desc" },
+      }),
       getSchedule(),
     ]);
 
@@ -68,6 +74,7 @@ async function getOverview() {
       cron: cfg.enabled ? cfg.cronExpression : null,
       cronExpression: cfg.cronExpression,
       timezone: cfg.timezone,
+      kohaSweepPage: cfg.kohaSweepPage,
       source: cfg.source,
       updatedAt: cfg.updatedAt,
       description: cfg.enabled
@@ -195,4 +202,33 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSy
   return { started: true, sourceTypes: selected, skipEnrichment };
 }
 
-module.exports = { getOverview, listJobs, triggerSync, getSchedule, updateSchedule };
+/**
+ * Ask a running Koha scan to stop at its next page boundary (cooperative —
+ * the worker finishes the job as CANCELLED itself). Only Koha jobs poll for
+ * cancel; other sources run short enough that mid-run cancel isn't wired.
+ */
+async function cancelJob(jobId, actor) {
+  const job = await prisma.bookSyncJob.findUnique({
+    where: { id: jobId },
+    select: { status: true, sourceType: true },
+  });
+  if (!job) return { cancelled: false, reason: "Job not found." };
+  if (job.status !== "RUNNING") return { cancelled: false, reason: "Job is no longer running." };
+  if (job.sourceType !== SOURCE_TYPES.CSPC_LIBRARY) {
+    return { cancelled: false, reason: "Only Koha catalog scans can be cancelled mid-run." };
+  }
+
+  const cancelled = await requestCancelJob(jobId);
+  if (cancelled) {
+    recordAudit({
+      actorId: actor.id,
+      action: "BOOK_SYNC_CANCELLED",
+      entityType: "book_sync",
+      entityId: jobId,
+      ip: actor.ip,
+    });
+  }
+  return { cancelled, reason: cancelled ? null : "Job finished before the cancel landed." };
+}
+
+module.exports = { getOverview, listJobs, triggerSync, cancelJob, getSchedule, updateSchedule };

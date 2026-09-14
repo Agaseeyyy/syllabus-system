@@ -73,10 +73,11 @@ function applySyncSchedule({ enabled, cronExpression, timezone }) {
 async function bootSchedule() {
   // Jobs still RUNNING from a previous process can never finish — the
   // process that owned them is gone. Mark them INTERRUPTED so history
-  // and gating stay truthful.
+  // and gating stay truthful. CANCEL_REQUESTED counts too: the owning
+  // worker was supposed to finish it as CANCELLED.
   try {
     const swept = await prisma.bookSyncJob.updateMany({
-      where: { status: "RUNNING" },
+      where: { status: { in: ["RUNNING", "CANCEL_REQUESTED"] } },
       data: { status: "INTERRUPTED", errorMessage: "Server restarted before this job finished" },
     });
     if (swept.count > 0) console.log(`[book-sync] marked ${swept.count} stale job(s) as INTERRUPTED`);
@@ -105,7 +106,7 @@ function validateTimezone(tz) {
 
 /**
  * Validate + persist + live-apply a new schedule.
- * @param {{enabled?: boolean, cronExpression?: string, timezone?: string}} input
+ * @param {{enabled?: boolean, cronExpression?: string, timezone?: string, kohaSweepPage?: number}} input
  */
 async function updateSyncConfig(input) {
   const current = await getSyncConfig();
@@ -130,12 +131,24 @@ async function updateSyncConfig(input) {
     }
     next.timezone = tz;
   }
+  // Manual sweep-cursor override: set the page the next nightly Koha sweep
+  // resumes from (e.g. skip past a region already walked after a restart).
+  if (input.kohaSweepPage !== undefined && input.kohaSweepPage !== null) {
+    const page = Math.floor(Number(input.kohaSweepPage));
+    const { KOHA_CATALOG_MAX_PAGES } = require("./utils/constants");
+    if (!Number.isFinite(page) || page < 1 || page > KOHA_CATALOG_MAX_PAGES) {
+      throw new Error(`Koha start page must be between 1 and ${KOHA_CATALOG_MAX_PAGES}.`);
+    }
+    next.kohaSweepPage = page;
+  }
 
+  const { kohaSweepPage, ...scheduleFields } = next;
   await prisma.syncConfig.upsert({
     where: { id: CONFIG_ID },
-    update: next,
-    create: { id: CONFIG_ID, ...next },
+    update: scheduleFields,
+    create: { id: CONFIG_ID, ...scheduleFields },
   });
+  if (kohaSweepPage !== undefined) await setKohaSweepPage(kohaSweepPage);
 
   applySyncSchedule(next);
 
