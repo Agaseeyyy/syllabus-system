@@ -20,11 +20,12 @@ function mergeMarcDetail(raw, detail) {
 }
 
 /**
- * startPage/onPageDone enable the resumable manual sweep: startPage resumes
- * from the persisted cursor, and onPageDone(page) is awaited after each fully
- * processed page so the caller can persist page+1.
+ * startPage/deadlineMs/onPageDone enable the resumable nightly sweep:
+ * startPage resumes from the persisted cursor, deadlineMs stops the scan
+ * cleanly when the time budget runs out, and onPageDone(page) is awaited
+ * after each fully processed page so the caller can persist page+1.
  */
-async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true, startPage = 1, onPageDone = null } = {}) {
+async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true, startPage = 1, deadlineMs = null, onPageDone = null } = {}) {
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
 
@@ -51,6 +52,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   const books = [];
 
   try {
+    const deadline = deadlineMs ? Date.now() + deadlineMs : null;
     let reachedCatalogEnd = false;
     let cancelled = false;
     // Paginate through Koha REST API catalog batches
@@ -61,6 +63,10 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
       if (await isCancelRequested(job.id)) {
         console.log(`[bookSync] Koha scan cancelled at page ${page} by admin request.`);
         cancelled = true;
+        break;
+      }
+      if (deadline && Date.now() >= deadline) {
+        console.log(`[bookSync] Koha sweep time budget reached at page ${page}, resuming next run.`);
         break;
       }
       let batch;

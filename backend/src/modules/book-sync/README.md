@@ -121,9 +121,7 @@ The file [`book-sync.job.js`](./book-sync.job.js) schedules the background job:
 - **Execution**:
   1. Purges stale books exceeding `MAX_BOOK_AGE_YEARS`.
   2. Generates keywords from active curricula.
-  3. Ingests books from OpenAlex and OAPEN. Koha is manual-only — the admin
-     "Full catalog scan" is a resumable cursor sweep, and the cron never
-     competes with a running scan for the library server.
+  3. Ingests books from all enabled sources.
   4. Enriches descriptions and generates vector embeddings.
 
 ---

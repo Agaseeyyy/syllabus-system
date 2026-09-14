@@ -11,6 +11,8 @@ export type TriggerBookSyncInput = {
   phases?: string[];
   /** Disable Koha's incremental early-stop and walk the entire catalog (~45k items). */
   fullSync?: boolean;
+  /** Catalog page (1–500) a manual Koha scan starts on. Defaults to 1. */
+  kohaStartPage?: number;
 };
 
 export type TriggerBookSyncResult =

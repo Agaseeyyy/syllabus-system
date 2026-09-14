@@ -224,7 +224,11 @@ export function BookSyncMonitor({
   const [customCron, setCustomCron] = useState(_initial.custom);
   const cronValue = frequency === "custom" ? customCron : toCron(frequency, timeValue, weekdayValue, monthDayValue, customCron);
   const [enabledValue, setEnabledValue] = useState(initialSnapshot?.overview.schedule.enabled ?? false);
-  const [sweepPageValue, setSweepPageValue] = useState(String(initialSnapshot?.overview.schedule.kohaSweepPage ?? 1));
+  // Manual Koha scans start here; defaults to the nightly sweep cursor so a
+  // manual run continues where the last scheduled pass left off.
+  const [startPageValue, setStartPageValue] = useState(
+    String(initialSnapshot?.overview.schedule.kohaSweepPage ?? 1)
+  );
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
@@ -262,8 +266,9 @@ export function BookSyncMonitor({
     setMonthDayValue(parsed.monthDay);
     setCustomCron(parsed.custom);
     setEnabledValue(snapshot.overview.schedule.enabled);
-    setSweepPageValue(String(snapshot.overview.schedule.kohaSweepPage ?? 1));
-  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled, snapshot?.overview.schedule.kohaSweepPage]);
+    // startPageValue is intentionally not re-synced: it's a per-run manual
+    // input, and the nightly cursor advances while the page is open.
+  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled]);
 
   const isRunning =
     snapshot?.overview.stats.manualRunInFlight ||
@@ -318,7 +323,6 @@ export function BookSyncMonitor({
       const result = await updateBookSyncSchedule({
         enabled: enabledValue,
         cronExpression: cronValue,
-        kohaSweepPage: Number(sweepPageValue) || 1,
       });
       if (result.ok) {
         toast.success(
@@ -359,6 +363,7 @@ export function BookSyncMonitor({
         sourceTypes: selectedSources,
         skipEnrichment: false,
         fullSync: fullScan,
+        kohaStartPage: Number(startPageValue) || 1,
       });
       if (result.ok) {
         toast.success("Sync started. Monitoring progress…");
@@ -496,33 +501,10 @@ export function BookSyncMonitor({
               </p>
               {frequency !== "custom" && <p className="text-xs font-mono text-muted-foreground">cron: {cronValue}</p>}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="koha-start-page" className="text-sm">Koha sweep start page</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="koha-start-page"
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={sweepPageValue}
-                  onChange={(e) => setSweepPageValue(e.target.value)}
-                  className="w-24"
-                />
-                <span className="text-xs text-muted-foreground">of ~450 catalog pages</span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                The manual full catalog scan resumes from this page. Adjust to skip ahead or restart a pass.
-              </p>
-            </div>
             <Button
               size="sm"
               onClick={() => void handleSaveSchedule()}
-              disabled={
-                isSavingSchedule ||
-                (enabledValue === schedule.enabled &&
-                  cronValue === schedule.cronExpression &&
-                  (Number(sweepPageValue) || 1) === schedule.kohaSweepPage)
-              }
+              disabled={isSavingSchedule || (enabledValue === schedule.enabled && cronValue === schedule.cronExpression)}
             >
               {isSavingSchedule ? "Saving..." : "Save Schedule"}
             </Button>
@@ -670,6 +652,26 @@ export function BookSyncMonitor({
                 />
                 Full catalog scan (Koha)
               </label>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="koha-start-page" className="text-sm">Koha start page</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="koha-start-page"
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={startPageValue}
+                    onChange={(e) => setStartPageValue(e.target.value)}
+                    disabled={isRunning}
+                    className="w-24"
+                  />
+                  <span className="text-xs text-muted-foreground">of ~450 catalog pages</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  This scan begins reading the Koha catalog from this page. Defaults to where the
+                  nightly sweep left off.
+                </p>
+              </div>
             </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -692,9 +694,9 @@ export function BookSyncMonitor({
                     The run continues in the background and appears in the job history below.
                     {fullScan && (
                       <span className="font-medium">
-                        {" "}Full catalog scan resumes the Koha sweep from the saved start page and
-                        walks the ~45,000-item catalog page by page — it can run for hours. Use Stop
-                        to end it at any point; the next scan continues where this one left off.
+                        {" "}Full catalog scan reads the ~45,000-item Koha catalog page by page from
+                        page {Number(startPageValue) || 1} — it can run for hours. Use Stop to end it
+                        at any point.
                       </span>
                     )}
                   </AlertDialogDescription>

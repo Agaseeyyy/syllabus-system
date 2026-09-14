@@ -7,6 +7,7 @@ const {
   getSyncConfig,
   updateSyncConfig,
   requestCancelJob,
+  KOHA_CATALOG_MAX_PAGES,
 } = require("../book-sync");
 const { recordAudit } = require("./audit.service");
 
@@ -118,17 +119,27 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
  * Fire-and-forget sync trigger. Returns immediately; monitor via job rows.
  * Pass `phases` (subset of BACKFILL_PHASES) for a backfill-only run with no
  * external fetching — enrichment runs against stored books scoped to the
- * selected source tags. `fullSync` switches Koha to the resumable cursor
- * sweep (no early-stop, no time budget — Stop resumes from the saved page).
- * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[], fullSync?: boolean}} opts
+ * selected source tags. `fullSync` disables Koha's incremental early-stop so
+ * the run walks the entire catalog. `kohaStartPage` (1–500) picks which
+ * catalog page a manual Koha run begins on.
+ * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[], fullSync?: boolean, kohaStartPage?: number}} opts
  */
-async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSync = false }, actor) {
+async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSync = false, kohaStartPage }, actor) {
   if (manualRunInFlight) {
     return { started: false, reason: "A manual sync is currently running." };
   }
 
   const validSources = Object.values(SOURCE_TYPES);
   let selected = sourceTypes?.filter((s) => validSources.includes(s));
+
+  let startPage = 1;
+  if (kohaStartPage !== undefined && kohaStartPage !== null) {
+    const page = Math.floor(Number(kohaStartPage));
+    if (!Number.isFinite(page) || page < 1 || page > KOHA_CATALOG_MAX_PAGES) {
+      return { started: false, reason: `Koha start page must be between 1 and ${KOHA_CATALOG_MAX_PAGES}.` };
+    }
+    startPage = page;
+  }
 
   const wanted = Array.isArray(phases)
     ? [...new Set(phases)].filter((p) => BACKFILL_PHASES.includes(p))
@@ -189,7 +200,7 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSy
     sourceTypes: selected,
     skipEnrichment,
     fullSync,
-    kohaOptions: { earlyStopOnExisting: !fullSync },
+    kohaOptions: { earlyStopOnExisting: !fullSync, startPage },
     onPhase,
   })
     .then(done.ok)

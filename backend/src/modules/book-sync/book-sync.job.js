@@ -1,4 +1,4 @@
-const { runBookSync, runBackfillPhases } = require("./book-sync.service");
+const { runBookSync, runBackfillPhases, sweepKohaCatalog } = require("./book-sync.service");
 const { bootSchedule } = require("./sync-config.service");
 
 let inFlight = null;
@@ -12,19 +12,24 @@ async function runNightlySync() {
   inFlight = (async () => {
     try {
       const { SOURCE_TYPES } = require("./utils/constants");
-      // Koha is not part of the nightly run: its catalog scan is a manual,
-      // resumable cursor sweep (admin "Full catalog scan"), so the cron never
-      // competes with it for the library server.
       const web = await runBookSync({
         sourceTypes: [SOURCE_TYPES.OPEN_ALEX, SOURCE_TYPES.OAPEN],
         skipEnrichment: true,
       });
 
-      // Enrich last so any new books are in scope. Same phases the
+      // Koha runs as a resumable cursor-based sweep instead of the head-only
+      // early-stop scan, so successive nights keep walking deeper into the
+      // ~45k-item catalog where the early-stop used to cut every run off.
+      let koha = null;
+      if (process.env.OFFICIAL_LIBRARY_URL) {
+        koha = await sweepKohaCatalog();
+      }
+
+      // Enrich last so sweep-created books are in scope. Same phases the
       // inline runBookSync enrichment ran, across all sources.
       const enrichment = await runBackfillPhases(["descriptions", "rechunk", "embeddings", "content"], null);
 
-      return { web, enrichment };
+      return { web, koha, enrichment };
     } finally {
       inFlight = null;
     }

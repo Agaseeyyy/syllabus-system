@@ -176,7 +176,7 @@ router.get("/book-sync/logs", async (req, res) => {
 });
 router.post("/book-sync/trigger", async (req, res, next) => {
   try {
-    const result = await bookSyncAdmin.triggerSync({ sourceTypes: req.body?.sourceTypes, skipEnrichment: req.body?.skipEnrichment, phases: req.body?.phases, fullSync: req.body?.fullSync === true }, { id: req.user?.id || "system", ip: req.ip });
+    const result = await bookSyncAdmin.triggerSync({ sourceTypes: req.body?.sourceTypes, skipEnrichment: req.body?.skipEnrichment, phases: req.body?.phases, fullSync: req.body?.fullSync === true, kohaStartPage: req.body?.kohaStartPage }, { id: req.user?.id || "system", ip: req.ip });
     try { await audit(req, "TRIGGER_BOOK_SYNC", "book-sync", "manual", { sourceTypes: req.body?.sourceTypes || null, skipEnrichment: !!req.body?.skipEnrichment, phases: req.body?.phases || null }); } catch {}
     res.json({ ok: true, data: result });
   } catch (err) { next(err); }

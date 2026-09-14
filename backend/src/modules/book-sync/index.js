@@ -10,7 +10,7 @@ const { upsertBook } = require("./book.repository");
 const { requestCancelJob } = require("./sync-job.repository");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
-const { SOURCE_TYPES } = require("./utils/constants");
+const { SOURCE_TYPES, KOHA_CATALOG_MAX_PAGES } = require("./utils/constants");
 const { getSyncConfig, updateSyncConfig, setKohaSweepPage } = require("./sync-config.service");
 const { startBookSyncJob } = require("./book-sync.job");
 
@@ -33,4 +33,5 @@ module.exports = {
   setKohaSweepPage,
   startBookSyncJob,
   SOURCE_TYPES,
+  KOHA_CATALOG_MAX_PAGES,
 };
