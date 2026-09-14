@@ -1,5 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
-const { SOURCE_TYPES } = require("./utils/constants");
+const { SOURCE_TYPES, KOHA_SWEEP_TIME_BUDGET_MS, KOHA_CATALOG_MAX_PAGES } = require("./utils/constants");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { purgeStaleBooks } = require("./book.repository");
@@ -140,9 +140,41 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   return { syncResults: results, descResult, rechunkResult, embeddingResult, contentResult };
 }
 
+/**
+ * Resumable nightly Koha sweep: walks the catalog forward from the stored
+ * cursor under a time budget instead of scanning all ~450 pages in one run.
+ * Early-stop is deliberately off — with the cursor mid-catalog, three
+ * already-known pages are the normal state, and stopping there would
+ * livelock the sweep on the same pages every night. The cursor + deadline
+ * replace early-stop as the termination strategy; once a pass reaches the
+ * catalog end the cursor rewinds and subsequent passes re-walk the whole
+ * catalog warm (known books skip MARC fetches).
+ */
+async function sweepKohaCatalog({ timeBudgetMs = KOHA_SWEEP_TIME_BUDGET_MS } = {}) {
+  const { getSyncConfig, setKohaSweepPage } = require("./sync-config.service");
+  const cfg = await getSyncConfig();
+
+  const startPage = cfg.kohaSweepPage ?? 1;
+  console.log(`[bookSync] Koha sweep starting at page ${startPage}, budget ${Math.round(timeBudgetMs / 60000)}min`);
+  const result = await syncBooksFromKoha({
+    maxPages: KOHA_CATALOG_MAX_PAGES,
+    startPage,
+    deadlineMs: timeBudgetMs,
+    earlyStopOnExisting: false,
+    onPageDone: (nextPage) => setKohaSweepPage(nextPage),
+  });
+
+  if (result.endReached) {
+    await setKohaSweepPage(1);
+    console.log(`[bookSync] Koha sweep reached catalog end; cursor reset to page 1.`);
+  }
+  return result;
+}
+
 module.exports = {
   runBookSync,
   runBackfillPhases,
+  sweepKohaCatalog,
   BACKFILL_PHASES,
   backfillEmbeddings,
   backfillDescriptions,

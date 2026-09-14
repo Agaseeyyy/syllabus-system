@@ -18,7 +18,13 @@ function mergeMarcDetail(raw, detail) {
   if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
 }
 
-async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true } = {}) {
+/**
+ * startPage/deadlineMs/onPageDone enable the resumable nightly sweep:
+ * startPage resumes from the persisted cursor, deadlineMs stops the scan
+ * cleanly when the time budget runs out, and onPageDone(page) is awaited
+ * after each fully processed page so the caller can persist page+1.
+ */
+async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true, startPage = 1, deadlineMs = null, onPageDone = null } = {}) {
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(SOURCE_TYPES.CSPC_LIBRARY);
 
@@ -42,12 +48,21 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   const books = [];
 
   try {
+    const deadline = deadlineMs ? Date.now() + deadlineMs : null;
+    let reachedCatalogEnd = false;
     // Paginate through Koha REST API catalog batches
-    for (let page = 1; page <= maxPages; page++) {
+    for (let page = startPage; page <= maxPages; page++) {
+      if (deadline && Date.now() >= deadline) {
+        console.log(`[bookSync] Koha sweep time budget reached at page ${page}, resuming next run.`);
+        break;
+      }
       let batch;
       try {
         batch = await source.fetchCatalogBatch({ page, perPage });
-        if (!batch.books || batch.books.length === 0) break;
+        if (!batch.books || batch.books.length === 0) {
+          reachedCatalogEnd = true;
+          break;
+        }
       } catch (err) {
         // A page whose MARC data trips Koha's API returns a persistent 500
         // (confirmed live: pages 7 and 30). Skip it and keep paginating so one
@@ -123,7 +138,12 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
         recordsFailed: failed,
       });
 
-      if (batch.books.length < perPage) break;
+      if (onPageDone) await onPageDone(page + 1);
+
+      if (batch.books.length < perPage) {
+        reachedCatalogEnd = true;
+        break;
+      }
 
       // Early stop: require 3 consecutive empty pages to avoid false stop when the 2015-2020 tail is deeper than page 1.
       if (earlyStopOnExisting && pageNewBooksCount === 0 && filtered.length > 0) {
@@ -178,7 +198,7 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
     throw err;
   }
 
-  return { jobId: job.id, fetched, created, updated, failed, books };
+  return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd };
 }
 
 module.exports = { syncBooksFromKoha };

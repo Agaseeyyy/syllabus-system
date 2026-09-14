@@ -10,12 +10,13 @@ const { upsertBook } = require("./book.repository");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { SOURCE_TYPES } = require("./utils/constants");
-const { getSyncConfig, updateSyncConfig } = require("./sync-config.service");
+const { getSyncConfig, updateSyncConfig, setKohaSweepPage } = require("./sync-config.service");
 const { startBookSyncJob } = require("./book-sync.job");
 
 module.exports = {
   runBookSync: bookSyncService.runBookSync,
   runBackfillPhases: bookSyncService.runBackfillPhases,
+  sweepKohaCatalog: bookSyncService.sweepKohaCatalog,
   BACKFILL_PHASES: bookSyncService.BACKFILL_PHASES,
   backfillEmbeddings: bookSyncService.backfillEmbeddings,
   backfillDescriptions: bookSyncService.backfillDescriptions,
@@ -27,6 +28,7 @@ module.exports = {
   buildSearchQueriesFromCourses,
   getSyncConfig,
   updateSyncConfig,
+  setKohaSweepPage,
   startBookSyncJob,
   SOURCE_TYPES,
 };

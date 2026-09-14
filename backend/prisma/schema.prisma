@@ -103,6 +103,9 @@ model SyncConfig {
   enabled        Boolean  @default(false)
   cronExpression String   @default("0 3 * * *")
   timezone       String   @default("Asia/Manila")
+  // Nightly Koha sweep cursor: next catalog page to scan. Wraps to 1 at the
+  // end, so the full catalog is re-walked on a rolling multi-night cycle.
+  kohaSweepPage  Int      @default(1)
   updatedAt      DateTime @updatedAt
 
   @@map("sync_config")

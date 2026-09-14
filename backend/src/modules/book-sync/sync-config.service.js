@@ -18,9 +18,23 @@ async function getSyncConfig() {
     enabled: row ? row.enabled : envEnabled,
     cronExpression: row?.cronExpression || "0 3 * * *",
     timezone: row?.timezone || DEFAULT_TIMEZONE,
+    kohaSweepPage: row?.kohaSweepPage ?? 1,
     source: row ? "db" : "env",
     updatedAt: row?.updatedAt ?? null,
   };
+}
+
+/** Persist the nightly Koha sweep cursor (next page to scan). */
+async function setKohaSweepPage(page) {
+  const safe = Math.max(1, Number(page) || 1);
+  await prisma.syncConfig.upsert({
+    where: { id: CONFIG_ID },
+    update: { kohaSweepPage: safe },
+    // First write materializes the row; keep the env bootstrap value for
+    // `enabled` so the sweep can't silently switch the schedule off on a
+    // fresh DB. Cron/timezone defaults match getSyncConfig's fallbacks.
+    create: { id: CONFIG_ID, enabled: process.env.ENABLE_BOOK_SYNC === "true", kohaSweepPage: safe },
+  });
 }
 
 function stopCurrentTask() {
@@ -128,4 +142,4 @@ async function updateSyncConfig(input) {
   return { ...(await getSyncConfig()), source: "db" };
 }
 
-module.exports = { getSyncConfig, updateSyncConfig, bootSchedule };
+module.exports = { getSyncConfig, updateSyncConfig, setKohaSweepPage, bootSchedule };
