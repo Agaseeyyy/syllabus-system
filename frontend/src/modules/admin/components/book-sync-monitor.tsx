@@ -692,8 +692,8 @@ export function BookSyncMonitor({
                     The run continues in the background and appears in the job history below.
                     {fullScan && (
                       <span className="font-medium">
-                        {" "}Full catalog scan reads every Koha page (~45,000 items) and can run
-                        for an hour or more.
+                        {" "}Full catalog scan reads every Koha page (~45,000 items) and can run for
+                        hours — it stops when the catalog ends, or use Stop to end it at any point.
                       </span>
                     )}
                   </AlertDialogDescription>

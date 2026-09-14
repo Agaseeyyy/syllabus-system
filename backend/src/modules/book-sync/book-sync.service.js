@@ -92,28 +92,33 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   for (const sourceType of sourceTypes) {
     try {
       // Koha's catalog is large (45k+ items) and each new book may need an
-      // extra MARC detail fetch — 15 min for incremental, 2 h for a full scan;
-      // the others keep 10.
+      // extra MARC detail fetch — 15 min for a manual incremental scan; the
+      // others keep 10. A manual full scan runs uncapped to the catalog end:
+      // the race can't stop the worker anyway (it would orphan a RUNNING scan),
+      // and the admin Stop button finalizes it as CANCELLED at a page boundary.
       const timeoutMs =
         sourceType === SOURCE_TYPES.CSPC_LIBRARY
           ? fullSync
-            ? 7_200_000
+            ? null
             : 900_000
           : 600_000;
-      const result = await Promise.race([
-        (async () => {
-          if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
-            return await syncBooksFromOpenAlex({ queries: finalQueries });
-          } else if (sourceType === SOURCE_TYPES.OAPEN) {
-            return await syncBooksFromOapen();
-          } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
-            return await syncBooksFromKoha(kohaOptions);
-          }
-        })(),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error(`${sourceType} timed out after ${timeoutMs / 1000}s`)), timeoutMs),
-        ),
-      ]);
+      const runSource = async () => {
+        if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
+          return await syncBooksFromOpenAlex({ queries: finalQueries });
+        } else if (sourceType === SOURCE_TYPES.OAPEN) {
+          return await syncBooksFromOapen();
+        } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
+          return await syncBooksFromKoha(kohaOptions);
+        }
+      };
+      const result = timeoutMs
+        ? await Promise.race([
+            runSource(),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error(`${sourceType} timed out after ${timeoutMs / 1000}s`)), timeoutMs),
+            ),
+          ])
+        : await runSource();
       results.push(result);
     } catch (err) {
       console.error(`[bookSync] ${sourceType} failed:`, err?.message);
