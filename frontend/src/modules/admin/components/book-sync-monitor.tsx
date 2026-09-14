@@ -208,6 +208,7 @@ export function BookSyncMonitor({
 }) {
   const [snapshot, setSnapshot] = useState<SyncMonitorSnapshot | null>(initialSnapshot);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [fullScan, setFullScan] = useState(false);
   const [isTriggering, setIsTriggering] = useState(false);
   const [selectedPhases, setSelectedPhases] = useState<string[]>(
     BACKFILL_PHASES.map((p) => p.value)
@@ -335,6 +336,7 @@ export function BookSyncMonitor({
       const result = await triggerBookSync({
         sourceTypes: selectedSources,
         skipEnrichment: false,
+        fullSync: fullScan,
       });
       if (result.ok) {
         toast.success("Sync started. Monitoring progress…");

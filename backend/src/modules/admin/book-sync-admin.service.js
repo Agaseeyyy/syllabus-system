@@ -111,10 +111,11 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
  * Fire-and-forget sync trigger. Returns immediately; monitor via job rows.
  * Pass `phases` (subset of BACKFILL_PHASES) for a backfill-only run with no
  * external fetching — enrichment runs against stored books scoped to the
- * selected source tags.
- * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[]}} opts
+ * selected source tags. `fullSync` disables Koha's incremental early-stop so
+ * the run walks the entire catalog.
+ * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[], fullSync?: boolean}} opts
  */
-async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, actor) {
+async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSync = false }, actor) {
   if (manualRunInFlight) {
     return { started: false, reason: "A manual sync is currently running." };
   }
@@ -171,13 +172,19 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases }, acto
     actorId: actor.id,
     action: "BOOK_SYNC_TRIGGERED",
     entityType: "book_sync",
-    metadata: { sourceTypes: selected, skipEnrichment },
+    metadata: { sourceTypes: selected, skipEnrichment, fullSync },
   });
 
   manualRunPhase = "sync";
   // Detached — the HTTP request returns right away.
   const done = settle("sync");
-  runBookSync({ sourceTypes: selected, skipEnrichment, onPhase })
+  runBookSync({
+    sourceTypes: selected,
+    skipEnrichment,
+    fullSync,
+    kohaOptions: { earlyStopOnExisting: !fullSync },
+    onPhase,
+  })
     .then(done.ok)
     .catch(done.fail)
     .finally(() => {

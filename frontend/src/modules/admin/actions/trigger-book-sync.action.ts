@@ -9,6 +9,8 @@ export type TriggerBookSyncInput = {
   skipEnrichment?: boolean;
   /** Backfill-only run: enrichment phases against stored books, no external fetching. */
   phases?: string[];
+  /** Disable Koha's incremental early-stop and walk the entire catalog (~45k items). */
+  fullSync?: boolean;
 };
 
 export type TriggerBookSyncResult =

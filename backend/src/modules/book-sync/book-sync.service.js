@@ -42,7 +42,7 @@ async function runBackfillPhases(phases, allowedTags, onPhase) {
   return results;
 }
 
-async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {}, onPhase } = {}) {
+async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, skipEnrichment = false, kohaOptions = {}, fullSync = false, onPhase } = {}) {
   await purgeStaleBooks();
 
   let finalQueries = queries;
@@ -84,8 +84,14 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   for (const sourceType of sourceTypes) {
     try {
       // Koha's catalog is large (45k+ items) and each new book may need an
-      // extra MARC detail fetch — give it 15 min; the others keep 10.
-      const timeoutMs = sourceType === SOURCE_TYPES.CSPC_LIBRARY ? 900_000 : 600_000;
+      // extra MARC detail fetch — 15 min for incremental, 2 h for a full scan;
+      // the others keep 10.
+      const timeoutMs =
+        sourceType === SOURCE_TYPES.CSPC_LIBRARY
+          ? fullSync
+            ? 7_200_000
+            : 900_000
+          : 600_000;
       const result = await Promise.race([
         (async () => {
           if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
