@@ -55,17 +55,18 @@ export function CourseStep({
 
   return (
     <WizardStepCard
-      icon={<ClipboardList className="size-5" />}
+      icon={<ClipboardList className="size-4 sm:size-5" />}
       title="Select Course"
       description="Select the syllabus template. Then select the course for this syllabus."
       className="flex h-full min-h-0 flex-col border-border"
-      contentClassName="flex min-h-0 flex-1 flex-col gap-4"
+      contentClassName="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4"
     >
       {/* Template */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
+        className="shrink-0"
       >
         <TemplatePicker
           template={template}
@@ -79,25 +80,27 @@ export function CourseStep({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: "easeOut", delay: 0.05 }}
+        className="shrink-0"
       >
         <InputGroup>
           <InputGroupAddon>
             <InputGroupText>
-              <Search className="size-4" />
+              <Search className="size-3.5 sm:size-4" />
             </InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search course code or title…"
+            className="text-xs sm:text-sm h-9 sm:h-10"
           />
         </InputGroup>
       </motion.div>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-4 pb-1">
+      <ScrollArea className="min-h-[160px] sm:min-h-0 flex-1">
+        <div className="flex flex-col gap-3 sm:gap-4 pb-2 pr-2">
           {selectableCourses.length === 1 ? (
-            <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-foreground">
+            <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs sm:text-sm text-foreground">
               <span className="font-medium">1 course</span> available for this
               academic period. Select the course below to continue.
             </p>
@@ -111,10 +114,10 @@ export function CourseStep({
             />
           </AnimatePresence>
 
-          <Alert className="border-primary/25 bg-primary/8">
-            <CircleAlert className="size-4 text-primary" />
-            <AlertTitle>Note</AlertTitle>
-            <AlertDescription>
+          <Alert className="border-primary/25 bg-primary/8 py-2.5 sm:py-3">
+            <CircleAlert className="size-4 text-primary shrink-0" />
+            <AlertTitle className="text-xs sm:text-sm font-semibold">Note</AlertTitle>
+            <AlertDescription className="text-xs text-muted-foreground">
               If your course is not listed, verify the selected template or
               contact the office of the Dean.
             </AlertDescription>
@@ -139,7 +142,7 @@ function CourseGrid({
   return (
     <motion.div
       key={query}
-      className="grid gap-3 md:grid-cols-3"
+      className="grid gap-2.5 sm:gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
       variants={staggerContainer}
       initial="hidden"
       animate="visible"

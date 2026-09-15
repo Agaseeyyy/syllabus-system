@@ -24,10 +24,10 @@ export function CourseCard({
         interactive={!course.locked}
         title={
           <>
-            <span className="mb-2 text-xs font-mono text-muted-foreground block">
+            <span className="mb-1 text-xs font-mono text-muted-foreground block">
               {course.code + ""}
             </span>
-            <span className="mb-2 text-base font-bold leading-snug text-foreground">
+            <span className="mb-1 text-sm sm:text-base font-bold leading-snug text-foreground block">
               {course.title}
             </span>
           </>
@@ -35,16 +35,16 @@ export function CourseCard({
         description={[course.units, course.classes].filter(Boolean).join(" • ")}
         badge={
           course.locked ? (
-            <Lock className="size-4 text-muted-foreground/60" />
+            <Lock className="size-3.5 sm:size-4 text-muted-foreground/60 shrink-0" />
           ) : active ? (
-            <span className="flex items-center gap-1 text-xs font-semibold text-primary">
-              <Check className="size-4 shrink-0" aria-hidden />
+            <span className="flex items-center gap-1 text-xs font-semibold text-primary shrink-0">
+              <Check className="size-3.5 sm:size-4 shrink-0" aria-hidden />
               Selected
             </span>
           ) : undefined
         }
         className={cn(
-          "text-left",
+          "text-left p-3 sm:p-4",
           course.locked && "cursor-not-allowed opacity-50",
         )}
         onSelect={!course.locked ? () => onSelectCourse(course.id) : undefined}

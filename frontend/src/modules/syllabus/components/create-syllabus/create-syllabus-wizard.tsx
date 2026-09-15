@@ -140,6 +140,7 @@ export function CreateSyllabusWizard({
         initial={{ x: -40, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
+        className="hidden md:flex shrink-0"
       >
         <DraftSummary
           step={step}
@@ -150,42 +151,42 @@ export function CreateSyllabusWizard({
       </motion.div>
 
       <motion.div
-        className="flex flex-col flex-1 overflow-hidden"
+        className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
         initial={{ x: 40, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.35, ease: "easeOut", delay: 0.05 }}
       >
-        <div className="flex items-center justify-between px-8 py-5 border-b border-border shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 border-b border-border shrink-0 bg-background">
           <Button
             variant="ghost"
             onClick={handleBack}
-            className="px-0 text-xl font-bold text-foreground hover:text-primary"
+            className="px-0 text-lg sm:text-xl font-bold text-foreground hover:text-primary gap-2"
           >
-            <ArrowLeft data-icon="inline-start" className="size-5" />
+            <ArrowLeft data-icon="inline-start" className="size-4 sm:size-5" />
             Create Syllabus
           </Button>
           <StatusBadge status="Draft" shape="pill" />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 py-6">
-          <div className="flex items-center justify-between gap-4 mb-4">
-          <div className="text-sm text-muted-foreground">
-            To start from an approved syllabus, select Revise from Repository to pre-fill content.
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-5 px-4 sm:px-8 py-3 sm:py-5 overflow-y-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 rounded-xl border border-border/70 bg-muted/30 p-3 sm:p-3.5 shrink-0">
+            <div className="text-xs sm:text-sm text-muted-foreground leading-snug">
+              To start from an approved syllabus, select Revise from Repository to pre-fill content.
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <ImportSyllabusDialog
+                triggerLabel="Import from File"
+                variant="secondary"
+                templateId={template || undefined}
+              />
+              <ReviseFromRepositoryDialog
+                triggerLabel="Revise from Repository"
+                variant="outline"
+                courseId={selectedCourseId ?? undefined}
+                curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+              />
+            </div>
           </div>
-          <div className="flex gap-2">
-            <ImportSyllabusDialog
-              triggerLabel="Import from File"
-              variant="secondary"
-              templateId={template || undefined}
-            />
-            <ReviseFromRepositoryDialog
-              triggerLabel="Revise from Repository"
-              variant="outline"
-              courseId={selectedCourseId ?? undefined}
-              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
-            />
-          </div>
-        </div>
           <Stepper step={step} />
 
           <AnimatePresence mode="wait" custom={direction}>
@@ -195,7 +196,7 @@ export function CreateSyllabusWizard({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="min-h-0 flex-1"
+              className="min-h-0 flex-1 flex flex-col"
             >
               {step === 1 && (
                 <CourseStep
@@ -219,14 +220,14 @@ export function CreateSyllabusWizard({
         </div>
 
         <motion.div
-          className="shrink-0 border-t border-border px-8 py-4 flex items-center justify-between bg-background"
+          className="shrink-0 border-t border-border px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between bg-background"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
         >
-          <Button variant="outline" onClick={handleBack}>
+          <Button variant="outline" onClick={handleBack} className="text-xs sm:text-sm">
             {step > 1 && (
-              <ArrowLeft data-icon="inline-start" className="size-4" />
+              <ArrowLeft data-icon="inline-start" className="size-3.5 sm:size-4" />
             )}
             {backLabel}
           </Button>
@@ -236,9 +237,9 @@ export function CreateSyllabusWizard({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">
-                    <Button disabled className="gap-1.5 opacity-60">
+                    <Button disabled className="gap-1.5 opacity-60 text-xs sm:text-sm">
                       {nextLabel}
-                      <ArrowRight data-icon="inline-end" className="size-4" />
+                      <ArrowRight data-icon="inline-end" className="size-3.5 sm:size-4" />
                     </Button>
                   </span>
                 </TooltipTrigger>
@@ -251,9 +252,9 @@ export function CreateSyllabusWizard({
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <Button onClick={handleNext}>
+              <Button onClick={handleNext} className="gap-1.5 text-xs sm:text-sm">
                 {nextLabel}
-                <ArrowRight data-icon="inline-end" className="size-4" />
+                <ArrowRight data-icon="inline-end" className="size-3.5 sm:size-4" />
               </Button>
             )
           ) : (
