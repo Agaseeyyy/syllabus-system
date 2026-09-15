@@ -74,10 +74,10 @@ export function ReviseFromRepositoryDialog({
       return;
     }
     setLoading(true);
-    fetch("/api/v1/repository", { cache: "no-store" })
+    fetch("/api/v1/repository?paginate=false", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        const list: RepositoryItem[] = Array.isArray(data) ? data : data?.resources ?? data?.data ?? [];
+        const list: RepositoryItem[] = Array.isArray(data) ? data : data?.items ?? data?.resources ?? data?.data ?? [];
         setItems(list);
 
         // Auto-select matching course if provided, otherwise first item

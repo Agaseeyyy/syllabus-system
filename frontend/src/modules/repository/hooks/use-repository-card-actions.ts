@@ -9,7 +9,11 @@ import type { RepositoryItem } from "@/modules/repository/types/repository";
 import type { ActionMenuItem } from "@/shared/components/ui/action-menu";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 
-export function useRepositoryCardActions(item: RepositoryItem, basePrefix: string) {
+export function useRepositoryCardActions(
+  item: RepositoryItem,
+  basePrefix: string,
+  onDeleted?: (id: string) => void,
+) {
   const router = useRouter();
   const [compareOpen, setCompareOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -22,7 +26,11 @@ export function useRepositoryCardActions(item: RepositoryItem, basePrefix: strin
   useActionFeedback({
     state,
     successMessage: "Repository deleted.",
-    onSuccess: () => setDeleteOpen(false),
+    onSuccess: () => {
+      setDeleteOpen(false);
+      onDeleted?.(item.id);
+      router.refresh();
+    },
   });
 
   const menuItems = useMemo<ActionMenuItem[]>(

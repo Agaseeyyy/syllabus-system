@@ -4,13 +4,22 @@ import { RepositoryGrid } from "@/modules/repository/components/repository-grid"
 import { getRepositoryItems } from "@/modules/repository/data/get-repository-items";
 
 export const metadata: Metadata = {
-  title: "Repository | Program Chair",
+  title: "Repository",
   description: "View all past syllabi for reference",
 };
 
 export default async function RepositoryPage() {
-  const result = await getRepositoryItems();
-  const items = result.ok ? result.data.items : [];
+  const result = await getRepositoryItems({ page: 1, limit: 12 });
+  const pagination = result.ok
+    ? result.data.pagination
+    : {
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 12,
+        totalPages: 1,
+        hasMore: false,
+      };
   const academicYears = result.ok ? result.data.academicYears : ["All Years"];
   const programs = result.ok ? result.data.programs : ["All Programs"];
   const instructors = result.ok
@@ -24,7 +33,7 @@ export default async function RepositoryPage() {
   return (
     <AppPageShell>
       <RepositoryGrid
-        items={items}
+        initialPagination={pagination}
         academicYears={academicYears}
         programs={programs}
         instructors={instructors}

@@ -17,7 +17,7 @@ type RepositoryWorkspaceProps = {
   compareConfig?: {
     currentId: string;
     currentCourseCode?: string;
-    candidates: CompareCandidate[];
+    candidates?: CompareCandidate[];
   };
 };
 
@@ -54,6 +54,7 @@ export function RepositoryWorkspace({
           <RepositoryDocumentViewer
             bufferData={bufferData}
             compareBufferData={compareBufferData}
+            compare={Boolean(compareWith)}
             isLoading={loading}
             error={error}
             viewerRef={viewerRef}

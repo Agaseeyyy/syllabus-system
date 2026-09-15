@@ -62,7 +62,7 @@ async function RepositoryWorkspaceData({
   }
 
   const repository = repositoryResult.data;
-  const candidates = candidatesResult.data;
+  const candidates = candidatesResult.data.items;
 
   return (
     <RepositoryWorkspace

@@ -4,26 +4,56 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { Repository } from "@/modules/repository/types/repository";
+import type {
+  PaginatedRepositoryResult,
+  Repository,
+  RepositoryQueryParams,
+} from "@/modules/repository/types/repository";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 export type GetRepositoriesResult =
-  | { ok: true; data: Repository[] }
+  | { ok: true; data: PaginatedRepositoryResult }
   | { ok: false; error: string };
 
 /**
- * Lists every archived syllabus in the repository. Used to power the
- * repository browser and the compare-candidate picker on the repository page.
+ * Lists archived syllabi in the repository with optional server-side
+ * pagination, search, and facet filters.
  */
 export const getRepositories = cache(
-  async (): Promise<GetRepositoriesResult> => {
+  async (params?: RepositoryQueryParams): Promise<GetRepositoriesResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/v1/repository`, {
+      const query = new URLSearchParams();
+      if (params?.page) query.set("page", String(params.page));
+      if (params?.limit) query.set("limit", String(params.limit));
+      if (params?.search?.trim()) query.set("search", params.search.trim());
+      if (params?.academicYear && params.academicYear !== "All Years") {
+        query.set("academicYear", params.academicYear);
+      }
+      if (params?.program && params.program !== "All Programs") {
+        query.set("program", params.program);
+      }
+      if (params?.instructor && params.instructor !== "All Instructors") {
+        query.set("instructor", params.instructor);
+      }
+      if (params?.sortBy) query.set("sortBy", params.sortBy);
+      if (params?.courseCode?.trim()) query.set("courseCode", params.courseCode.trim());
+      if (params?.excludeId) query.set("excludeId", params.excludeId);
+      if (params?.paginate !== undefined) {
+        query.set("paginate", String(params.paginate));
+      }
+
+      const queryString = query.toString();
+      const url = queryString
+        ? `${API_BASE_URL}/v1/repository?${queryString}`
+        : `${API_BASE_URL}/v1/repository`;
+
+      const response = await fetch(url, {
         headers: { Cookie: (await headers()).get("cookie") ?? "" },
         cache: "no-store",
+        next: { tags: ["repository"] },
       });
 
       if (!response.ok) {
@@ -33,8 +63,33 @@ export const getRepositories = cache(
         };
       }
 
-      const data = (await response.json()) as Repository[];
-      return { ok: true, data };
+      const raw = await response.json();
+      if (Array.isArray(raw)) {
+        return {
+          ok: true,
+          data: {
+            items: raw as Repository[],
+            total: raw.length,
+            page: 1,
+            limit: raw.length,
+            totalPages: 1,
+            hasMore: false,
+          },
+        };
+      }
+
+      const paginated = raw as PaginatedRepositoryResult;
+      return {
+        ok: true,
+        data: {
+          items: paginated.items ?? [],
+          total: paginated.total ?? 0,
+          page: paginated.page ?? 1,
+          limit: paginated.limit ?? 12,
+          totalPages: paginated.totalPages ?? 1,
+          hasMore: paginated.hasMore ?? false,
+        },
+      };
     } catch (err) {
       console.error(err);
       return {

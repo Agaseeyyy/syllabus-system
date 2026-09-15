@@ -41,7 +41,7 @@ type RepositoryWorkspaceHeaderProps = {
   compareConfig?: {
     currentId: string;
     currentCourseCode?: string;
-    candidates: CompareCandidate[];
+    candidates?: CompareCandidate[];
   };
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
 };

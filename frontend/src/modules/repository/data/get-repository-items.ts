@@ -3,16 +3,19 @@ import "server-only";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-
-import type { RepositoryItem } from "@/modules/repository/types/repository";
+import type {
+  PaginatedRepositoryItemsResult,
+  RepositoryQueryParams,
+} from "@/modules/repository/types/repository";
 import { getRepositories } from "./get-repositories";
-import { toRepositoryItem, buildAcademicYears, buildPrograms, buildInstructors } from "@/modules/repository/utils/repository-items";
+import { getRepositoryFacets } from "./get-repository-facets";
+import { toRepositoryItem } from "@/modules/repository/utils/repository-items";
 
 export type GetRepositoryItemsResult =
   | {
       ok: true;
       data: {
-        items: RepositoryItem[];
+        pagination: PaginatedRepositoryItemsResult;
         academicYears: string[];
         programs: string[];
         instructors: string[];
@@ -21,28 +24,46 @@ export type GetRepositoryItemsResult =
   | { ok: false; error: string };
 
 /**
- * Aggregates the raw repositories list into the shape consumed by the
- * repository browser (items plus filter facet lists).
+ * Aggregates initial repository page items and server-side facets.
  */
 export const getRepositoryItems = cache(
-  async (): Promise<GetRepositoryItemsResult> => {
+  async (params?: RepositoryQueryParams): Promise<GetRepositoryItemsResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
-    const res = await getRepositories();
-    if (!res.ok) return res;
+    const [reposRes, facetsRes] = await Promise.all([
+      getRepositories(params),
+      getRepositoryFacets(),
+    ]);
 
-    const repos = res.data;
+    if (!reposRes.ok) return reposRes;
 
-    const items: RepositoryItem[] = repos.map(toRepositoryItem);
+    const items = reposRes.data.items.map(toRepositoryItem);
+    const pagination: PaginatedRepositoryItemsResult = {
+      items,
+      total: reposRes.data.total,
+      page: reposRes.data.page,
+      limit: reposRes.data.limit,
+      totalPages: reposRes.data.totalPages,
+      hasMore: reposRes.data.hasMore,
+    };
 
-    const academicYears = buildAcademicYears(items);
-    const programs = buildPrograms(items);
-    const instructors = buildInstructors(items);
+    const facets = facetsRes.ok
+      ? facetsRes.data
+      : {
+          academicYears: ["All Years"],
+          programs: ["All Programs"],
+          instructors: ["All Instructors"],
+        };
 
     return {
       ok: true,
-      data: { items, academicYears, programs, instructors },
+      data: {
+        pagination,
+        academicYears: facets.academicYears,
+        programs: facets.programs,
+        instructors: facets.instructors,
+      },
     };
   },
 );

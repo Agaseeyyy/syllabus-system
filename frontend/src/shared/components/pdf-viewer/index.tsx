@@ -27,4 +27,4 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(
   },
 );
 
-export type { PdfViewerHandle } from "./pdf-viewer";
+export type { PdfViewerHandle, PdfViewerProps } from "./pdf-viewer";

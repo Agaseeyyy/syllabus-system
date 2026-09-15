@@ -36,8 +36,29 @@ import {
 } from "@/shared/components/ui/sheet";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
 import { Switch } from "@/shared/components/ui/switch";
-import { RefreshCwIcon, TimerIcon, ScrollTextIcon, Copy } from "lucide-react";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/components/ui/tabs";
+import {
+  Activity,
+  BookOpen,
+  Calendar,
+  CloudDownload,
+  Copy,
+  Cpu,
+  Layers,
+  Play,
+  RefreshCwIcon,
+  ScrollTextIcon,
+  Square,
+  TimerIcon,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/shared/utils/utils";
 
 import { DashboardCard } from "@/shared/components/cards/dashboard-card";
 import { DataTable } from "@/shared/components/data-display/data-table";
@@ -84,7 +105,7 @@ type ScheduleFrequency = "daily" | "weekly" | "monthly" | "custom";
 function parseCron(cron: string): { frequency: ScheduleFrequency; time: string; weekday: string; monthDay: string; custom: string } {
   const parts = cron.trim().split(/\s+/);
   if (parts.length !== 5) return { frequency: "custom", time: "03:00", weekday: "1", monthDay: "1", custom: cron };
-  const [min, hour, dom, mon, dow] = parts;
+  const [min, hour, dom, , dow] = parts;
   const time = `${hour.padStart(2,"0")}:${min.padStart(2,"0")}`;
   if (dow !== "*" && dom === "*") return { frequency: "weekly", time, weekday: dow, monthDay: "1", custom: cron };
   if (dom !== "*" && dow === "*") return { frequency: "monthly", time, weekday: "1", monthDay: dom, custom: cron };
@@ -257,18 +278,21 @@ export function BookSyncMonitor({
     }
   }, [logs]);
 
+  const cronExpression = snapshot?.overview.schedule.cronExpression;
+  const scheduleEnabled = snapshot?.overview.schedule.enabled;
+
   useEffect(() => {
-    if (!snapshot) return;
-    const parsed = parseCron(snapshot.overview.schedule.cronExpression);
+    if (!cronExpression) return;
+    const parsed = parseCron(cronExpression);
     setFrequency(parsed.frequency);
     setTimeValue(parsed.time);
     setWeekdayValue(parsed.weekday);
     setMonthDayValue(parsed.monthDay);
     setCustomCron(parsed.custom);
-    setEnabledValue(snapshot.overview.schedule.enabled);
+    setEnabledValue(scheduleEnabled ?? false);
     // startPageValue is intentionally not re-synced: it's a per-run manual
     // input, and the nightly cursor advances while the page is open.
-  }, [snapshot?.overview.schedule.cronExpression, snapshot?.overview.schedule.enabled]);
+  }, [cronExpression, scheduleEnabled]);
 
   const isRunning =
     snapshot?.overview.stats.manualRunInFlight ||
@@ -401,26 +425,43 @@ export function BookSyncMonitor({
   const { stats, schedule, runningJob, lastCompletedJob } = snapshot.overview;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardCard title="Books Stored">
+        <DashboardCard
+          title="Books Stored"
+          description="Total indexed repository items"
+          action={<BookOpen className="size-4 text-muted-foreground" />}
+        >
           <span className="text-3xl font-semibold tracking-tight tabular-nums">
             {stats.totalBooks.toLocaleString()}
           </span>
         </DashboardCard>
-        <DashboardCard title="Text Chunks">
+
+        <DashboardCard
+          title="Text Chunks"
+          description="Searchable content segments"
+          action={<Layers className="size-4 text-muted-foreground" />}
+        >
           <span className="text-3xl font-semibold tracking-tight tabular-nums">
             {stats.totalChunks.toLocaleString()}
           </span>
         </DashboardCard>
-        <DashboardCard title="Authors Indexed">
+
+        <DashboardCard
+          title="Authors Indexed"
+          description="Unique book contributors"
+          action={<Users className="size-4 text-muted-foreground" />}
+        >
           <span className="text-3xl font-semibold tracking-tight tabular-nums">
             {stats.totalAuthors.toLocaleString()}
           </span>
         </DashboardCard>
+
         <DashboardCard
           title="Embedding Coverage"
           description={`${stats.booksWithEmbedding.toLocaleString()} of ${stats.totalBooks.toLocaleString()} books`}
+          action={<Cpu className="size-4 text-muted-foreground" />}
         >
           <div className="flex flex-col gap-2">
             <span className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -431,297 +472,471 @@ export function BookSyncMonitor({
         </DashboardCard>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <DashboardCard
-          size="sm"
-          title="Schedule"
-          description={schedule.description}
-          action={
-            <Switch
-              id="sync-enabled"
-              checked={enabledValue}
-              onCheckedChange={setEnabledValue}
-              aria-label="Run automatically"
-            />
-          }
-        >
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-col gap-2">
-                <Select value={frequency} onValueChange={(v) => setFrequency(v as ScheduleFrequency)}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Frequency" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="custom">Custom (cron)</SelectItem>
-                  </SelectContent>
-                </Select>
-                {frequency === "daily" && (
-                  <div className="flex items-center gap-2">
-                    <Label className="text-xs text-muted-foreground shrink-0">Time</Label>
-                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
-                    <span className="text-xs text-muted-foreground">{schedule.timezone}</span>
-                  </div>
-                )}
-                {frequency === "weekly" && (
-                  <div className="flex items-center gap-2">
-                    <Select value={weekdayValue} onValueChange={setWeekdayValue}>
-                      <SelectTrigger className="flex-1"><SelectValue placeholder="Day" /></SelectTrigger>
-                      <SelectContent>{WEEKDAYS.map((d) => (<SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>))}</SelectContent>
-                    </Select>
-                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
-                  </div>
-                )}
-                {frequency === "monthly" && (
-                  <div className="flex items-center gap-2">
-                    <Label className="text-xs text-muted-foreground shrink-0">Day</Label>
-                    <Input type="number" min={1} max={31} value={monthDayValue} onChange={(e) => setMonthDayValue(e.target.value)} className="w-20" />
-                    <Input type="time" value={timeValue} onChange={(e) => setTimeValue(e.target.value)} className="flex-1" />
-                  </div>
-                )}
-                {frequency === "custom" && (
-                  <div className="flex items-center gap-2">
-                    <Input value={customCron} onChange={(e) => setCustomCron(e.target.value)} placeholder="0 3 * * *" className="font-mono text-xs flex-1" />
-                    <span className="text-xs text-muted-foreground">cron</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {frequency !== "custom" ? `Runs ${frequency} at ${timeValue} · ` : `Custom: `}
-                <span className="font-mono">{cronValue}</span>
-                {` · ${schedule.timezone} · no restart needed${schedule.source === "db" ? " · saved in DB" : ""}`}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              onClick={() => void handleSaveSchedule()}
-              disabled={isSavingSchedule || (enabledValue === schedule.enabled && cronValue === schedule.cronExpression)}
-            >
-              {isSavingSchedule ? "Saving..." : "Save Schedule"}
-            </Button>
-          </div>
-        </DashboardCard>
-
-        <DashboardCard size="sm" title="Current State" description="Live sync status">
-          <div className="flex flex-col gap-3 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Now</span>
-              {runningJob ? (
-                <div className="flex items-center gap-2">
-                  <Status variant={runningJob.status === "CANCEL_REQUESTED" ? "warning" : "info"}>
-                    <StatusIndicator />
-                    <StatusLabel>
-                      {runningJob.status === "CANCEL_REQUESTED" ? "STOPPING" : "RUNNING"} · {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}
-                    </StatusLabel>
-                  </Status>
-                  {runningJob.sourceType === "CSPC_LIBRARY" && runningJob.status === "RUNNING" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleCancelJob(runningJob.id)}
-                      disabled={isCancelling}
-                    >
-                      {isCancelling ? "Stopping…" : "Stop"}
-                    </Button>
-                  )}
-                </div>
+      {/* Main Operations Grid: Left (Status + Schedule) & Right (Manual Operations) */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Left Column: Status & Schedule */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          {/* Status Card */}
+          <DashboardCard
+            size="sm"
+            title="Sync Engine Status"
+            description="Real-time worker and system status"
+            action={
+              runningJob ? (
+                <Status variant={runningJob.status === "CANCEL_REQUESTED" ? "warning" : "info"}>
+                  <StatusIndicator />
+                  <StatusLabel>{runningJob.status === "CANCEL_REQUESTED" ? "STOPPING" : "RUNNING"}</StatusLabel>
+                </Status>
               ) : isRunning ? (
                 <Status variant="info">
                   <StatusIndicator />
-                  <StatusLabel>Enriching{ snapshot?.overview.stats.manualRunPhase ? ` · ${snapshot.overview.stats.manualRunPhase}` : "…"}</StatusLabel>
+                  <StatusLabel>ENRICHING</StatusLabel>
                 </Status>
               ) : (
-                <Badge variant="secondary">Idle</Badge>
+                <Status variant="default">
+                  <StatusIndicator />
+                  <StatusLabel>IDLE</StatusLabel>
+                </Status>
+              )
+            }
+          >
+            <div className="flex flex-col gap-3.5">
+              {runningJob ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="text-xs font-semibold text-foreground">
+                      Active Job: {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}
+                    </span>
+                    <span className="text-xs text-muted-foreground truncate">
+                      Started {relativeTime(runningJob.startedAt)}
+                    </span>
+                  </div>
+                  {runningJob.sourceType === "CSPC_LIBRARY" && runningJob.status === "RUNNING" && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => void handleCancelJob(runningJob.id)}
+                      disabled={isCancelling}
+                      className="shrink-0 h-8"
+                    >
+                      <Square className="size-3 mr-1.5 fill-current" />
+                      {isCancelling ? "Stopping…" : "Stop Job"}
+                    </Button>
+                  )}
+                </div>
+              ) : isRunning && snapshot?.overview.stats.manualRunPhase ? (
+                <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+                  Enriching catalog records ·{" "}
+                  <span className="font-semibold text-foreground">{snapshot.overview.stats.manualRunPhase}</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>Last completed run</span>
+                  <span className="font-medium text-foreground text-right truncate">
+                    {lastCompletedJob
+                      ? `${SOURCE_LABELS[lastCompletedJob.sourceType] ?? lastCompletedJob.sourceType} · ${relativeTime(lastCompletedJob.finishedAt ?? lastCompletedJob.startedAt)}`
+                      : "Never"}
+                  </span>
+                </div>
               )}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Last completed</span>
-              <span className="truncate text-right">
-                {lastCompletedJob
-                  ? `${SOURCE_LABELS[lastCompletedJob.sourceType] ?? lastCompletedJob.sourceType}, ${relativeTime(lastCompletedJob.finishedAt ?? lastCompletedJob.startedAt)}`
-                  : "Never"}
-              </span>
-            </div>
-            <Sheet open={logsOpen} onOpenChange={setLogsOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full">
-                  <ScrollTextIcon className="size-4" />
-                  View logs
-                  {errorCount > 0 ? (
-                    <Badge variant="destructive" className="ml-1">
-                      {errorCount}
-                    </Badge>
-                  ) : null}
-                </Button>
-              </SheetTrigger>
-              <SheetContent className="flex w-full flex-col gap-3 data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-4xl">
-                <SheetHeader>
-                  <SheetTitle>Live Server Logs</SheetTitle>
-                  <SheetDescription>
-                    {isRunning
-                      ? "Streaming while sync runs — errors in red"
-                      : "Recent sync-related server output — errors in red"}
-                  </SheetDescription>
-                </SheetHeader>
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={logQuery}
-                    onChange={(e) => setLogQuery(e.target.value)}
-                    placeholder="Filter log lines..."
-                    className="h-8 font-mono text-xs"
-                  />
-                  <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                    <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
-                    All
-                  </label>
-                  <Button variant="ghost" size="icon" onClick={() => void refreshLogs()} aria-label="Refresh logs">
-                    <RefreshCwIcon className="size-4" />
-                  </Button>
-                </div>
-                <div
-                  ref={logBoxRef}
-                  className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-xs leading-relaxed text-[#c9d1d9]"
-                >
-                  {(() => {
-                    const visible = logQuery
-                      ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
-                      : logs;
-                    if (visible.length === 0) {
-                      return <p className="text-[#8b949e]">No matching log lines.</p>;
-                    }
-                    return visible.map((l, i) => (
-                      <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
-                        <span className="shrink-0 text-[#8b949e]">
-                          {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
-                        </span>
-                        <span
-                          className={
-                            l.level === "error"
-                              ? "text-[#f85149]"
-                              : l.level === "warn"
-                                ? "text-[#d29922]"
-                                : "text-[#c9d1d9]"
-                          }
-                        >
-                          {l.text}
-                        </span>
-                      </div>
-                    ));
-                  })()}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Toggle "All" to see every server line, not just sync activity.
-                </p>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </DashboardCard>
 
-        <DashboardCard size="sm" title="Manual Trigger" description="Run a sync for selected sources now">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              {Object.entries(SOURCE_LABELS).map(([value, label]) => (
-                <label key={value} htmlFor={`sync-source-${value}`} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    id={`sync-source-${value}`}
-                    checked={selectedSources.includes(value)}
-                    onCheckedChange={() => toggleSource(value)}
-                    disabled={isRunning}
-                  />
-                  {label}
-                </label>
-              ))}
-              <p className="text-xs text-muted-foreground">
-                No selection runs the default sources.
-              </p>
-              <label htmlFor="sync-full-scan" className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  id="sync-full-scan"
-                  checked={fullScan}
-                  onCheckedChange={(checked) => setFullScan(checked === true)}
-                  disabled={isRunning}
-                />
-                Full catalog scan (Koha)
-              </label>
-              <div className="flex items-center gap-2">
-                <Label htmlFor="koha-start-page" className="text-sm whitespace-nowrap">Koha start page</Label>
-                <Input
-                  id="koha-start-page"
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={startPageValue}
-                  onChange={(e) => setStartPageValue(e.target.value)}
-                  disabled={isRunning}
-                  className="w-20"
-                />
-                <span className="text-xs text-muted-foreground">of ~450 · nightly cursor: {snapshot?.overview.schedule.kohaSweepPage ?? 1}</span>
-              </div>
-            </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button size="sm" disabled={isRunning || isTriggering}>
-                  {isRunning ? "Sync in progress..." : "Start sync"}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Start book sync?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This fetches books from{" "}
-                    {(selectedSources.length > 0
-                      ? selectedSources
-                      : schedule.sources
-                    )
-                      .map((s) => SOURCE_LABELS[s] ?? s)
-                      .join(", ")}
-                    , then enriches descriptions, search fields, and embeddings.
-                    The run continues in the background and appears in the job history below.
-                    {fullScan && (
-                      <span className="font-medium">
-                        {" "}Full catalog scan reads the ~45,000-item Koha catalog page by page from
-                        page {Number(startPageValue) || 1} — it can run for hours. Use Stop to end it
-                        at any point.
-                      </span>
+              <Sheet open={logsOpen} onOpenChange={setLogsOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm" className="w-full justify-center gap-2">
+                    <ScrollTextIcon className="size-4" />
+                    <span>View Server Logs</span>
+                    {errorCount > 0 && (
+                      <Badge variant="destructive" className="ml-1 px-1.5 py-0 text-[10px]">
+                        {errorCount}
+                      </Badge>
                     )}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => void handleTrigger()}>
-                    Start sync
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <div className="flex flex-col gap-2 border-t pt-3">
-              <span className="text-sm font-medium">Backfill only</span>
-              <p className="text-xs text-muted-foreground">
-                Re-run enrichment on stored books without fetching. Uses the source selection above (or all stored books if unselected).
-              </p>
-              {BACKFILL_PHASES.map((phase) => (
-                <label key={phase.value} htmlFor={`backfill-phase-${phase.value}`} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    id={`backfill-phase-${phase.value}`}
-                    checked={selectedPhases.includes(phase.value)}
-                    onCheckedChange={() => togglePhase(phase.value)}
-                    disabled={isRunning}
-                  />
-                  {phase.label}
-                </label>
-              ))}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className="flex w-full flex-col gap-3 data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-4xl">
+                  <SheetHeader>
+                    <SheetTitle>Live Server Logs</SheetTitle>
+                    <SheetDescription>
+                      {isRunning
+                        ? "Streaming live sync and server output — errors highlighted in red"
+                        : "Recent sync-related server output — errors highlighted in red"}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={logQuery}
+                      onChange={(e) => setLogQuery(e.target.value)}
+                      placeholder="Filter log lines..."
+                      className="h-8 font-mono text-xs"
+                    />
+                    <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                      <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
+                      All logs
+                    </label>
+                    <Button variant="ghost" size="icon" onClick={() => void refreshLogs()} aria-label="Refresh logs">
+                      <RefreshCwIcon className="size-4" />
+                    </Button>
+                  </div>
+                  <div
+                    ref={logBoxRef}
+                    className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-xs leading-relaxed text-[#c9d1d9]"
+                  >
+                    {(() => {
+                      const visible = logQuery
+                        ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
+                        : logs;
+                      if (visible.length === 0) {
+                        return <p className="text-[#8b949e]">No matching log lines.</p>;
+                      }
+                      return visible.map((l, i) => (
+                        <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
+                          <span className="shrink-0 text-[#8b949e]">
+                            {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
+                          </span>
+                          <span
+                            className={
+                              l.level === "error"
+                                ? "text-[#f85149]"
+                                : l.level === "warn"
+                                  ? "text-[#d29922]"
+                                  : "text-[#c9d1d9]"
+                            }
+                          >
+                            {l.text}
+                          </span>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Toggle &quot;All logs&quot; to inspect un-filtered server lines.
+                  </p>
+                </SheetContent>
+              </Sheet>
+            </div>
+          </DashboardCard>
+
+          {/* Schedule Card */}
+          <DashboardCard
+            size="sm"
+            title="Automated Schedule"
+            description="Cron-based automated nightly sync"
+            action={
+              <div className="flex items-center gap-2">
+                <Label htmlFor="sync-enabled" className="text-xs font-normal text-muted-foreground cursor-pointer">
+                  {enabledValue ? "Enabled" : "Disabled"}
+                </Label>
+                <Switch
+                  id="sync-enabled"
+                  checked={enabledValue}
+                  onCheckedChange={setEnabledValue}
+                  aria-label="Run automatically"
+                />
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
+                  <Select value={frequency} onValueChange={(v) => setFrequency(v as ScheduleFrequency)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Frequency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="weekly">Weekly</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="custom">Custom (cron)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {frequency === "daily" && (
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs text-muted-foreground shrink-0">Time</Label>
+                      <Input
+                        type="time"
+                        value={timeValue}
+                        onChange={(e) => setTimeValue(e.target.value)}
+                        className="flex-1"
+                      />
+                      <span className="text-xs text-muted-foreground shrink-0">{schedule.timezone}</span>
+                    </div>
+                  )}
+                  {frequency === "weekly" && (
+                    <div className="flex items-center gap-2">
+                      <Select value={weekdayValue} onValueChange={setWeekdayValue}>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Day" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {WEEKDAYS.map((d) => (
+                            <SelectItem key={d.value} value={d.value}>
+                              {d.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        type="time"
+                        value={timeValue}
+                        onChange={(e) => setTimeValue(e.target.value)}
+                        className="flex-1"
+                      />
+                    </div>
+                  )}
+                  {frequency === "monthly" && (
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs text-muted-foreground shrink-0">Day</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={31}
+                        value={monthDayValue}
+                        onChange={(e) => setMonthDayValue(e.target.value)}
+                        className="w-20"
+                      />
+                      <Input
+                        type="time"
+                        value={timeValue}
+                        onChange={(e) => setTimeValue(e.target.value)}
+                        className="flex-1"
+                      />
+                    </div>
+                  )}
+                  {frequency === "custom" && (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={customCron}
+                        onChange={(e) => setCustomCron(e.target.value)}
+                        placeholder="0 3 * * *"
+                        className="font-mono text-xs flex-1"
+                      />
+                      <span className="text-xs text-muted-foreground shrink-0">cron</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {frequency !== "custom" ? `Runs ${frequency} at ${timeValue} · ` : `Custom: `}
+                  <span className="font-mono text-foreground font-medium">{cronValue}</span>
+                  {` · ${schedule.timezone}`}
+                </p>
+              </div>
               <Button
                 size="sm"
-                variant="outline"
-                onClick={() => void handleBackfill()}
-                disabled={isRunning || isBackfilling || selectedPhases.length === 0}
+                onClick={() => void handleSaveSchedule()}
+                disabled={
+                  isSavingSchedule ||
+                  (enabledValue === schedule.enabled && cronValue === schedule.cronExpression)
+                }
+                className="w-full"
               >
-                {isRunning ? "Sync in progress..." : isBackfilling ? "Starting..." : "Start backfill"}
+                {isSavingSchedule ? "Saving..." : "Save Schedule"}
               </Button>
             </div>
-          </div>
-        </DashboardCard>
+          </DashboardCard>
+        </div>
+
+        {/* Right Column: Manual Operations with Tabs */}
+        <div className="lg:col-span-7">
+          <DashboardCard
+            size="sm"
+            title="Manual Operations"
+            description="Trigger targeted catalog ingestion or backfill data enrichment"
+          >
+            <Tabs defaultValue="sync" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="sync" className="gap-1.5 text-xs">
+                  <CloudDownload className="size-3.5" />
+                  Catalog Ingestion
+                </TabsTrigger>
+                <TabsTrigger value="backfill" className="gap-1.5 text-xs">
+                  <Cpu className="size-3.5" />
+                  Data Enrichment
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Tab 1: Catalog Sync */}
+              <TabsContent value="sync" className="flex flex-col gap-4 mt-0">
+                <div className="flex flex-col gap-2">
+                  <Label className="text-xs font-semibold text-foreground">Target Data Sources</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {Object.entries(SOURCE_LABELS).map(([value, label]) => {
+                      const isChecked = selectedSources.includes(value);
+                      return (
+                        <label
+                          key={value}
+                          htmlFor={`sync-source-${value}`}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-xs transition-colors",
+                            isChecked
+                              ? "border-primary bg-primary/5 text-foreground font-medium"
+                              : "border-border/60 hover:bg-muted/50 text-muted-foreground",
+                            isRunning && "opacity-50 cursor-not-allowed"
+                          )}
+                        >
+                          <Checkbox
+                            id={`sync-source-${value}`}
+                            checked={isChecked}
+                            onCheckedChange={() => toggleSource(value)}
+                            disabled={isRunning}
+                          />
+                          <span className="truncate">{label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {selectedSources.length === 0
+                      ? "No source selected — will scan all default configured sources."
+                      : `Selected: ${selectedSources.map((s) => SOURCE_LABELS[s] ?? s).join(", ")}`}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="sync-full-scan" className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                      <Checkbox
+                        id="sync-full-scan"
+                        checked={fullScan}
+                        onCheckedChange={(checked) => setFullScan(checked === true)}
+                        disabled={isRunning}
+                      />
+                      Full Koha Catalog Sweep
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Label htmlFor="koha-start-page" className="text-xs text-muted-foreground whitespace-nowrap">
+                      Start from page:
+                    </Label>
+                    <Input
+                      id="koha-start-page"
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={startPageValue}
+                      onChange={(e) => setStartPageValue(e.target.value)}
+                      disabled={isRunning}
+                      className="w-20 h-8 text-xs"
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      of ~450 · Nightly cursor: page {snapshot?.overview.schedule.kohaSweepPage ?? 1}
+                    </span>
+                  </div>
+                </div>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="sm" disabled={isRunning || isTriggering} className="w-full gap-2">
+                      <Play className="size-3.5 fill-current" />
+                      {isRunning ? "Sync in progress..." : "Start Catalog Ingestion"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Start book sync?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This fetches books from{" "}
+                        {(selectedSources.length > 0
+                          ? selectedSources
+                          : schedule.sources
+                        )
+                          .map((s) => SOURCE_LABELS[s] ?? s)
+                          .join(", ")}
+                        , then enriches descriptions, search fields, and embeddings.
+                        The run continues in the background and appears in the job history below.
+                        {fullScan && (
+                          <span className="mt-2 block font-medium text-foreground">
+                            Full catalog scan reads the ~45,000-item Koha catalog page by page from
+                            page {Number(startPageValue) || 1} — it can run for hours. Use Stop to end it
+                            at any point.
+                          </span>
+                        )}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => void handleTrigger()}>
+                        Start sync
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </TabsContent>
+
+              {/* Tab 2: Data Enrichment */}
+              <TabsContent value="backfill" className="flex flex-col gap-4 mt-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-0.5">
+                    <Label className="text-xs font-semibold text-foreground">Enrichment Phases</Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Re-run AI and text enrichment on stored records without re-fetching APIs.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPhases(BACKFILL_PHASES.map((p) => p.value))}
+                      className="text-primary hover:underline text-[11px]"
+                      disabled={isRunning}
+                    >
+                      Select all
+                    </button>
+                    <span className="text-muted-foreground/50">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPhases([])}
+                      className="text-muted-foreground hover:text-foreground text-[11px]"
+                      disabled={isRunning}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {BACKFILL_PHASES.map((phase) => {
+                    const isChecked = selectedPhases.includes(phase.value);
+                    return (
+                      <label
+                        key={phase.value}
+                        htmlFor={`backfill-phase-${phase.value}`}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-xs transition-colors",
+                          isChecked
+                            ? "border-primary bg-primary/5 text-foreground font-medium"
+                            : "border-border/60 hover:bg-muted/50 text-muted-foreground",
+                          isRunning && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        <Checkbox
+                          id={`backfill-phase-${phase.value}`}
+                          checked={isChecked}
+                          onCheckedChange={() => togglePhase(phase.value)}
+                          disabled={isRunning}
+                        />
+                        <span>{phase.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => void handleBackfill()}
+                  disabled={isRunning || isBackfilling || selectedPhases.length === 0}
+                  className="w-full gap-2"
+                >
+                  <Cpu className="size-3.5" />
+                  {isRunning
+                    ? "Sync in progress..."
+                    : isBackfilling
+                      ? "Starting..."
+                      : `Run Selected Phases (${selectedPhases.length})`}
+                </Button>
+              </TabsContent>
+            </Tabs>
+          </DashboardCard>
+        </div>
       </div>
 
       <DataTableCard

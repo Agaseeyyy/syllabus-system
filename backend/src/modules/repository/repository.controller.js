@@ -7,8 +7,17 @@ const {
 
 async function list(req, res, next) {
   try {
-    const repository = await repositoryService.listRepository();
+    const repository = await repositoryService.listRepository(req.query);
     res.json(repository);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function facets(req, res, next) {
+  try {
+    const data = await repositoryService.getRepositoryFacets();
+    res.json(data);
   } catch (err) {
     next(err);
   }
@@ -74,6 +83,7 @@ async function addToArchive(req, res, next) {
 
 module.exports = {
   list,
+  facets,
   findById,
   preview,
   destroy,

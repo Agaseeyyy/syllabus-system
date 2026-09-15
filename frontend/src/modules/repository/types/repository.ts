@@ -45,3 +45,40 @@ export type RepositoryItem = {
     instructorColor: "primary" | "chart-2" | "chart-3" | "chart-4";
   }[];
 };
+
+export type PaginatedRepositoryResult = {
+  items: Repository[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+};
+
+export type PaginatedRepositoryItemsResult = {
+  items: RepositoryItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+};
+
+export type RepositoryFacets = {
+  academicYears: string[];
+  programs: string[];
+  instructors: string[];
+};
+
+export type RepositoryQueryParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  academicYear?: string;
+  program?: string;
+  instructor?: string;
+  sortBy?: "newest" | "oldest";
+  courseCode?: string;
+  excludeId?: string;
+  paginate?: boolean;
+};

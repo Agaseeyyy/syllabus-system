@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { getBookSyncOverview } from "@/modules/admin/data/get-book-sync-overview";
 import {
   getSyncMonitor,
   type SyncMonitorSnapshot,

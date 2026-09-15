@@ -29,9 +29,10 @@ import {
 type RepositoryCardProps = {
   item: RepositoryItem;
   candidates: RepositoryItem[];
+  onDeleted?: (id: string) => void;
 };
 
-export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
+export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardProps) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -48,7 +49,7 @@ export function RepositoryCard({ item, candidates }: RepositoryCardProps) {
     deleteOpen,
     setDeleteOpen,
     formAction,
-  } = useRepositoryCardActions(item, basePrefix);
+  } = useRepositoryCardActions(item, basePrefix, onDeleted);
 
   return (
     <>
