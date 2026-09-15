@@ -90,7 +90,7 @@ export function CreateSyllabusWizard({
     successMessage: "Created syllabus draft.",
     errorMessage: "Could not create syllabus draft. Try again.",
     onSuccess: () => {
-      router.push(`/instructors/syllabi-list/${state?.syllabusId}`);
+      router.push(`/instructors/syllabi-list/${state?.syllabusId}?mode=edit`);
     },
   });
 

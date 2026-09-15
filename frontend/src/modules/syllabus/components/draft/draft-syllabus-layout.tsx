@@ -452,12 +452,16 @@ export function DraftSyllabusLayout({
             isPreviewOpen={isSplitPreviewOpen}
             onTogglePreview={() => {
               setIsSplitPreviewOpen((v) => !v);
+              setIsAiPanelOpen(false);
               if (!isSplitPreviewOpen && !previewUrl) {
                 handlePreview();
               }
             }}
             isAiOpen={isAiPanelOpen}
-            onToggleAi={() => setIsAiPanelOpen((v) => !v)}
+            onToggleAi={() => {
+              setIsAiPanelOpen((v) => !v);
+              setIsSplitPreviewOpen(false);
+            }}
             isAiGenerating={ai.isGenerating}
             hasPendingAi={ai.pendingSectionCount > 0}
             downloadMenu={
