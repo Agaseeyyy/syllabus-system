@@ -9,7 +9,7 @@ const router = Router();
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.list)
-  .patch(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.addToArchive);
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC), repositoryController.addToArchive);
 
 router
   .route("/:id")
