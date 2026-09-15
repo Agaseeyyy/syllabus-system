@@ -48,6 +48,12 @@ export function buildClassificationFromStructure(
       .filter(([, value]) => typeof value === "string" || Array.isArray(value))
       .map(([name, value]) => ({ name, value })),
     removeBlocks: structure.removeBlocks,
+    // Carry document-order grouping metadata through the save so the sidebar
+    // keeps sequential sections after refresh. Without it, compile persists
+    // empty arrays and the UI falls back to position-based ordering, which
+    // scrambles numbered sections when unnumbered ones sit between them.
+    sectionOrder: structure.sectionOrder,
+    sections: structure.sections,
   };
 }
 
