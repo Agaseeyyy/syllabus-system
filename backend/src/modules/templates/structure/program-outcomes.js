@@ -46,20 +46,35 @@ function poAnchorText(po, index) {
 
 function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = []) {
   const fieldNames = (loop.fields ?? []).filter((field) => field && field.name).map((field) => field.name);
-  return selectedProgramOutcomes.map((po, index) => {
+  const poCount = selectedProgramOutcomes.length;
+  const hasContent = (row) =>
+    row && typeof row === "object" &&
+    fieldNames.some((name) => name !== anchorField.name && String(row[name] ?? "").trim() !== "");
+  const existing = Array.isArray(existingRows) ? existingRows : [];
+  // Keep overflow rows that carry real content (e.g. AI generated 12 indicators
+  // for 7 selected POs): extra rows keep their indicator values with an EMPTY
+  // anchor — never dropped (preview truncates) and never renumbered/wrapped
+  // (editor shows stale POs). Purely-empty overflow is trimmed so fresh drafts
+  // still get exactly one row per selected PO.
+  let rowCount = poCount;
+  for (let i = poCount; i < existing.length; i += 1) {
+    if (hasContent(existing[i])) rowCount = i + 1;
+  }
+  return Array.from({ length: rowCount }, (_, index) => {
     const row = {};
     for (const name of fieldNames) row[name] = "";
-    row[anchorField.name] = poAnchorText(po, index);
+    row[anchorField.name] = index < poCount ? poAnchorText(selectedProgramOutcomes[index], index) : "";
 
     // Preserve non-anchor field values (e.g. program_indicator) from existing row matching this position or PO
     const existingMatch = Array.isArray(existingRows)
-      ? (existingRows[index] ?? existingRows.find((r) => {
+      ? (existingRows[index] ?? (index < poCount ? existingRows.find((r) => {
           if (!r || typeof r !== "object") return false;
           const text = String(r[anchorField.name] || "");
+          const po = selectedProgramOutcomes[index];
           const poText = typeof po === "string" ? po : po?.text || "";
           const poId = typeof po === "object" ? po?.id : `PO${index + 1}`;
           return (poId && text.includes(poId)) || (poText && poText.length > 5 && text.toLowerCase().includes(poText.slice(0, 20).toLowerCase()));
-        }))
+        }) : null))
       : null;
 
     if (existingMatch) {

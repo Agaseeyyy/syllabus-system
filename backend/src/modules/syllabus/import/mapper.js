@@ -181,6 +181,15 @@ function computeImportStats(structure, contents) {
   return { fields, matched, tables, rows };
 }
 
+function lockedFieldNamesForLoop(structure, loopName) {
+  const loop = (structure?.loops ?? []).find((l) => l?.name === loopName);
+  if (!loop) return null;
+  const names = (loop.fields ?? [])
+    .filter((f) => f?.name && f.locked)
+    .map((f) => f.name);
+  return names.length > 0 ? new Set(names) : null;
+}
+
 function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   const next = { ...contents };
   const variableNames = new Set(
@@ -197,7 +206,20 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
     }
 
     if (loopNames.has(key) && Array.isArray(value)) {
-      next[key] = value;
+      // Snapshots may carry example values for UNLOCKED columns too (analysis
+      // hydrates full template rows for preview/AI format reference). Only
+      // locked columns are authoritative for new syllabi; seeding the rest
+      // fills instructor-editable fields with the template's own text.
+      const lockedNames = lockedFieldNamesForLoop(structure, key);
+      if (!lockedNames) continue;
+      next[key] = value.map((row) => {
+        if (!row || typeof row !== "object") return row;
+        const filtered = {};
+        for (const name of lockedNames) {
+          if (name in row) filtered[name] = row[name];
+        }
+        return filtered;
+      });
     }
   }
 
