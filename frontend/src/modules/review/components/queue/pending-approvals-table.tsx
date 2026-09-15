@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CardTitle,
 } from "@/shared/components/ui/card";
@@ -26,47 +28,92 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@/shared/components/ui/context-menu";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { cn } from "@/shared/utils/utils";
 
-import { type ReviewQueueItem } from "@/modules/review/types/queue";
+import {
+  type ReviewQueueItem,
+  type ReviewQueueStatsData,
+} from "@/modules/review/types/queue";
 import { columns } from "@/modules/review/utils/pending-approvals-columns";
 
+const QUEUE_BASE_PATH = "/program-chair/review-queue";
+
+const STATUS_TABS = [
+  { value: "pending", label: "Pending" },
+  { value: "revision", label: "Revision Needed" },
+  { value: "approved", label: "Approved" },
+  { value: "all", label: "All" },
+] as const;
+
+type StatusFilter = (typeof STATUS_TABS)[number]["value"];
+
 interface PendingApprovalsTableProps {
-  items?: ReviewQueueItem[];
-  newCount?: number;
-  facultyFilter?: string | null;
+  items: ReviewQueueItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  statusFilter: StatusFilter;
+  query: string;
+  sort: "asc" | "desc";
+  facultyFilter: string | null;
+  stats: ReviewQueueStatsData;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function PendingApprovalsTable({
-  items = [],
-  newCount = 0,
-  facultyFilter = null,
+  items,
+  total,
+  page,
+  pageSize,
+  statusFilter,
+  query,
+  sort,
+  facultyFilter,
+  stats,
 }: PendingApprovalsTableProps) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [sortDesc, setSortDesc] = useState(false);
+  const [queryDraft, setQueryDraft] = useState(query);
 
-  const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let result = items;
-    if (q) {
-      result = items.filter(
-        (item) =>
-          item.facultyName.toLowerCase().includes(q) ||
-          item.courseCode.toLowerCase().includes(q) ||
-          item.courseTitle.toLowerCase().includes(q),
-      );
+  // All filters live in the URL; the server component refetches per page.
+  function buildHref(overrides: Record<string, string | undefined>) {
+    const params = new URLSearchParams();
+    const merged: Record<string, string | undefined> = {
+      status: statusFilter !== "pending" ? statusFilter : undefined,
+      q: query || undefined,
+      sort: sort !== "desc" ? sort : undefined,
+      faculty: facultyFilter ?? undefined,
+      ...overrides,
+    };
+    for (const [key, value] of Object.entries(merged)) {
+      if (value) params.set(key, value);
     }
-    if (sortDesc) {
-      result = [...result].sort(
-        (a, b) => b.submissionDate.localeCompare(a.submissionDate),
-      );
-    }
-    return result;
-  }, [items, query, sortDesc]);
+    const qs = params.toString();
+    return qs ? `${QUEUE_BASE_PATH}?${qs}` : QUEUE_BASE_PATH;
+  }
+
+  const pushHref = (overrides: Record<string, string | undefined>) =>
+    router.push(buildHref(overrides));
+
+  // Debounced search: push the q param once typing settles. Filter changes
+  // reset to page 1 by dropping the page param.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (queryDraft.trim() !== query) {
+        pushHref({ q: queryDraft.trim() || undefined });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryDraft]);
+
+  const tabCounts: Record<StatusFilter, number> = {
+    pending: stats.pendingCount,
+    revision: stats.underRevisionCount,
+    approved: stats.approvedYtdCount,
+    all:
+      stats.pendingCount + stats.underRevisionCount + stats.approvedYtdCount,
+  };
 
   return (
     <div>
@@ -78,12 +125,12 @@ export function PendingApprovalsTable({
                 <CardTitle className="text-base font-semibold text-foreground">
                   Pending Approvals
                 </CardTitle>
-                {items.length > 0 ? (
+                {stats.pendingCount > 0 ? (
                   <Badge
                     variant="outline"
                     className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3"
                   >
-                    {newCount} awaiting review
+                    {stats.pendingCount} awaiting review
                   </Badge>
                 ) : null}
               </div>
@@ -95,14 +142,18 @@ export function PendingApprovalsTable({
                       variant="ghost"
                       size="icon"
                       aria-label="Sort by submission date"
-                      onClick={() => setSortDesc((v) => !v)}
-                      className={sortDesc ? "text-primary" : undefined}
+                      onClick={() =>
+                        pushHref({
+                          sort: sort === "desc" ? "asc" : undefined,
+                        })
+                      }
+                      className={sort === "asc" ? "text-primary" : undefined}
                     >
                       <ArrowUpDown />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent sideOffset={8}>
-                    {sortDesc ? "Oldest first" : "Newest first"}
+                    {sort === "desc" ? "Oldest first" : "Newest first"}
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -120,6 +171,29 @@ export function PendingApprovalsTable({
                 </Tooltip>
               </div>
             </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/70 bg-card/50 p-1">
+              {STATUS_TABS.map((tab) => (
+                <Link
+                  key={tab.value}
+                  href={buildHref({
+                    status: tab.value !== "pending" ? tab.value : undefined,
+                  })}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    statusFilter === tab.value
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {tab.label}
+                  <span className="ml-1.5 text-xs opacity-70">
+                    {tabCounts[tab.value]}
+                  </span>
+                </Link>
+              ))}
+            </div>
+
             {facultyFilter ? (
               <div className="flex items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
                 <span className="text-foreground">
@@ -127,13 +201,14 @@ export function PendingApprovalsTable({
                   <span className="font-medium">{facultyFilter}</span>
                 </span>
                 <Link
-                  href="/program-chair/review-queue"
+                  href={QUEUE_BASE_PATH}
                   className="text-xs font-medium text-primary hover:text-primary/80"
                 >
                   Clear filter
                 </Link>
               </div>
             ) : null}
+
             <InputGroup className="w-full lg:w-80">
               <InputGroupAddon>
                 <InputGroupText>
@@ -143,8 +218,8 @@ export function PendingApprovalsTable({
               <InputGroupInput
                 placeholder="Search by faculty or course..."
                 aria-label="Search queue"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                value={queryDraft}
+                onChange={(e) => setQueryDraft(e.target.value)}
               />
             </InputGroup>
           </div>
@@ -152,9 +227,18 @@ export function PendingApprovalsTable({
       >
         <DataTable
           columns={columns}
-          data={filteredItems}
+          data={items}
           emptyLabel="No syllabi awaiting review."
-          pageSize={10}
+          manualPagination
+          rowCount={total}
+          pagination={{ pageIndex: page - 1, pageSize }}
+          onPaginationChange={(updater) => {
+            const next =
+              typeof updater === "function"
+                ? updater({ pageIndex: page - 1, pageSize })
+                : updater;
+            pushHref({ page: String(next.pageIndex + 1) });
+          }}
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
           onRowClick={(row) => {
             router.push(`/program-chair/review-queue/${row.original.id}`);

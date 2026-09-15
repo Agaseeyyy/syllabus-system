@@ -14,10 +14,21 @@ export const metadata: Metadata = {
     "Manage syllabus approvals and feedback from faculty submissions.",
 };
 
+const QUEUE_PAGE_SIZE = 10;
+const STATUS_FILTERS = ["pending", "revision", "approved", "all"] as const;
+
+type ReviewQueueSearchParams = {
+  faculty?: string;
+  status?: string;
+  q?: string;
+  sort?: string;
+  page?: string;
+};
+
 export default function ReviewQueuePage({
   searchParams,
 }: {
-  searchParams: Promise<{ faculty?: string }>;
+  searchParams: Promise<ReviewQueueSearchParams>;
 }) {
   return (
     <AppPageShell>
@@ -31,10 +42,26 @@ export default function ReviewQueuePage({
 async function ReviewQueueContent({
   searchParams,
 }: {
-  searchParams: Promise<{ faculty?: string }>;
+  searchParams: Promise<ReviewQueueSearchParams>;
 }) {
-  const { faculty } = await searchParams;
-  const result = await getReviewQueue();
+  const { faculty, status, q, sort, page } = await searchParams;
+  const statusFilter = (STATUS_FILTERS as readonly string[]).includes(
+    status ?? "",
+  )
+    ? (status as (typeof STATUS_FILTERS)[number])
+    : "pending";
+  const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
+
+  // Server-driven: the DB filters, sorts, and paginates; each visit loads one
+  // page of rows plus the status counts for the tabs and stat cards.
+  const result = await getReviewQueue({
+    status: statusFilter,
+    page: pageIndex,
+    pageSize: QUEUE_PAGE_SIZE,
+    q: q?.trim() || undefined,
+    faculty: faculty?.trim() || undefined,
+    sort: sort === "asc" ? "asc" : "desc",
+  });
 
   if (!result.ok) {
     return (
@@ -54,14 +81,7 @@ async function ReviewQueueContent({
     );
   }
 
-  const { items, stats } = result.data;
-
-  const facultyFilter = faculty?.trim() || null;
-  const filteredItems = facultyFilter
-    ? items.filter(
-        (item) => item.facultyName.toLowerCase() === facultyFilter.toLowerCase(),
-      )
-    : items;
+  const { items, total, pageSize, stats } = result.data;
 
   return (
     <ReviewQueueAnimatedLayout
@@ -73,9 +93,15 @@ async function ReviewQueueContent({
       }
       table={
         <PendingApprovalsTable
-          items={filteredItems}
-          newCount={filteredItems.length}
-          facultyFilter={facultyFilter}
+          items={items}
+          total={total}
+          page={pageIndex}
+          pageSize={pageSize}
+          statusFilter={statusFilter}
+          query={q?.trim() ?? ""}
+          sort={sort === "asc" ? "asc" : "desc"}
+          facultyFilter={faculty?.trim() || null}
+          stats={stats}
         />
       }
     />

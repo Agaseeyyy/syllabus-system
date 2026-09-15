@@ -7,7 +7,7 @@ type Props = {
 };
 
 export default async function RepositoryDetailLayout({ children }: Props) {
-  const queue = await getReviewQueue().catch(() => null);
+  const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
   const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
 
   return (

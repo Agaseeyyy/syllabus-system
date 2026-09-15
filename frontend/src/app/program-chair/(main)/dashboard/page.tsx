@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProgramChairDashboardPage() {
-  const queue = await getReviewQueue().catch(() => null);
+  const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
   return (
     <ProgramChairDashboard
       queueStats={queue?.ok ? queue.data.stats : null}

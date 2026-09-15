@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Printer } from "lucide-react";
 
+import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
@@ -19,66 +21,123 @@ import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 
+const QUEUE_BASE_PATH = "/dean-staff/print-queue";
+
 type FinalizationQueueTableProps = {
   items: DeanStaffQueueItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Global awaiting-check count for the toolbar badge. */
+  pendingCheck: number;
+  /** Program filter options across all approved syllabi. */
+  programs: string[];
+  query: string;
+  selectedProgram: string;
+  /** When set, the queue is pre-filtered to this faculty member (from
+   * ?faculty=); renders a banner with a clear-filter link. */
+  facultyFilter?: string | null;
 };
 
-export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
+export function FinalizationQueueTable({
+  items,
+  total,
+  page,
+  pageSize,
+  pendingCheck,
+  programs,
+  query,
+  selectedProgram,
+  facultyFilter = null,
+}: FinalizationQueueTableProps) {
   const router = useRouter();
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: 5,
-  });
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProgram, setSelectedProgram] = useState("all");
+  const [queryDraft, setQueryDraft] = useState(query);
+
+  // All filters live in the URL; the server component refetches per page.
+  function buildHref(overrides: Record<string, string | undefined>) {
+    const params = new URLSearchParams();
+    const merged: Record<string, string | undefined> = {
+      q: query || undefined,
+      program: selectedProgram !== "all" ? selectedProgram : undefined,
+      faculty: facultyFilter ?? undefined,
+      ...overrides,
+    };
+    for (const [key, value] of Object.entries(merged)) {
+      if (value) params.set(key, value);
+    }
+    const qs = params.toString();
+    return qs ? `${QUEUE_BASE_PATH}?${qs}` : QUEUE_BASE_PATH;
+  }
+
+  const pushHref = (overrides: Record<string, string | undefined>) =>
+    router.push(buildHref(overrides));
+
+  // Debounced search: push the q param once typing settles (resets to page 1).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (queryDraft.trim() !== query) {
+        pushHref({ q: queryDraft.trim() || undefined });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryDraft]);
 
   const columns = useMemo(() => createQueueColumns(), []);
 
-  const programs = useMemo(
-    () =>
-      Array.from(new Set(items.map((item) => item.program))).sort((a, b) =>
-        a.localeCompare(b),
-      ),
-    [items],
-  );
-
-  const filteredItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      const matchesProgram =
-        selectedProgram === "all" || item.program === selectedProgram;
-      const matchesQuery =
-        query === "" ||
-        item.courseCode.toLowerCase().includes(query) ||
-        item.courseTitle.toLowerCase().includes(query) ||
-        item.facultyName.toLowerCase().includes(query);
-      return matchesProgram && matchesQuery;
-    });
-  }, [items, searchQuery, selectedProgram]);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <section className="flex flex-col gap-4">
       <DataTableCard
         headerContent={
-          <QueueToolbar
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-            selectedProgram={selectedProgram}
-            onProgramChange={setSelectedProgram}
-            programs={programs}
-            pendingCount={items.length}
-          />
+          <div className="flex flex-col gap-3">
+            <QueueToolbar
+              searchQuery={queryDraft}
+              onSearchQueryChange={setQueryDraft}
+              selectedProgram={selectedProgram}
+              onProgramChange={(program) =>
+                pushHref({
+                  program: program !== "all" ? program : undefined,
+                })
+              }
+              programs={programs}
+              pendingCount={pendingCheck}
+            />
+            {facultyFilter ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+                <span className="text-foreground">
+                  Showing syllabi for{" "}
+                  <span className="font-medium">{facultyFilter}</span>
+                </span>
+                <Link
+                  href={QUEUE_BASE_PATH}
+                  className="text-xs font-medium text-primary hover:text-primary/80"
+                >
+                  Clear filter
+                </Link>
+              </div>
+            ) : null}
+          </div>
         }
       >
         <div className="hidden md:block">
           <DataTable
             columns={columns}
-            data={filteredItems}
+            data={items}
             emptyLabel="No syllabi awaiting check. Items approved by the Program Chair will appear here."
-            pagination={pagination}
-            onPaginationChange={setPagination}
-            paginationLabel={(start, end, total) =>
-              `Showing ${start}–${end} of ${total} entries`
+            manualPagination
+            rowCount={total}
+            pagination={{ pageIndex: page - 1, pageSize }}
+            onPaginationChange={(updater) => {
+              const next =
+                typeof updater === "function"
+                  ? updater({ pageIndex: page - 1, pageSize })
+                  : updater;
+              pushHref({ page: String(next.pageIndex + 1) });
+            }}
+            paginationLabel={(start, end, rowCount) =>
+              `Showing ${start}–${end} of ${rowCount} entries`
             }
             onRowClick={(row) => {
               router.push(
@@ -112,8 +171,8 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
         </div>
 
         <div className="flex flex-col gap-3 p-4 md:hidden">
-          {filteredItems.length ? (
-            filteredItems.map((item) => (
+          {items.length ? (
+            items.map((item) => (
               <div
                 key={item.id}
                 className="rounded-lg border border-border/70 bg-card p-4"
@@ -164,6 +223,34 @@ export function FinalizationQueueTable({ items }: FinalizationQueueTableProps) {
               will appear here.
             </div>
           )}
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-sm text-muted-foreground">
+                Page {page} of {totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => pushHref({ page: String(page - 1) })}
+                >
+                  <ChevronLeft className="size-4" />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => pushHref({ page: String(page + 1) })}
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </DataTableCard>
     </section>

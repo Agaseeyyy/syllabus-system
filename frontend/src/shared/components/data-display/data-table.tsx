@@ -43,7 +43,15 @@ export interface DataTableProps<TData> {
   pageSize?: number;
   /** Controlled pagination state – pass when you want to manage it externally */
   pagination?: { pageIndex: number; pageSize: number };
-  onPaginationChange?: (p: { pageIndex: number; pageSize: number }) => void;
+  /** Accepts plain state objects and react-table updater functions. */
+  onPaginationChange?: React.Dispatch<
+    React.SetStateAction<{ pageIndex: number; pageSize: number }>
+  >;
+  /** Server-driven pagination: the table stops slicing `data` (each `data`
+   * array is already one page) and paging controls navigate via callbacks. */
+  manualPagination?: boolean;
+  /** Total row count across all pages when manualPagination is on. */
+  rowCount?: number;
   /** Pagination summary text override (e.g. "Showing 1-4 of 12 templates") */
   paginationLabel?: (start: number, end: number, total: number) => string;
   /** Enable staggered motion entrance/exit animations on table rows */
@@ -66,6 +74,8 @@ export function DataTable<TData>({
   pageSize: pageSizeProp = 8,
   pagination: controlledPagination,
   onPaginationChange,
+  manualPagination = false,
+  rowCount,
   paginationLabel,
   animateRows = false,
   rowSelection: controlledRowSelection,
@@ -108,18 +118,24 @@ export function DataTable<TData>({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination as React.Dispatch<
-      React.SetStateAction<{ pageIndex: number; pageSize: number }>
-    >,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    getPaginationRowModel: manualPagination
+      ? undefined
+      : getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    manualPagination: false,
+    manualPagination,
+    // In manual mode the page count comes from the server-provided total,
+    // not from the length of the (already page-sized) data array.
+    pageCount:
+      manualPagination && rowCount !== undefined
+        ? Math.max(1, Math.ceil(rowCount / pagination.pageSize))
+        : undefined,
   });
 
   const { pageIndex, pageSize } = table.getState().pagination;
-  const totalRows = data.length;
+  const totalRows = manualPagination ? (rowCount ?? data.length) : data.length;
   const startRow = totalRows === 0 ? 0 : pageIndex * pageSize + 1;
   const endRow = Math.min((pageIndex + 1) * pageSize, totalRows);
 

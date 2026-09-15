@@ -1,4 +1,5 @@
 const syllabusService = require("./syllabus.service");
+const reviewQueueService = require("./services/review-queue.service");
 const { prisma } = require("../../shared/lib/db");
 function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
 const syllabusImportService = require("./services/syllabus-import.service");
@@ -18,6 +19,29 @@ async function listSyllabus(req, res, next) {
       academicYear: req.query.academicYear,
     });
     res.json(syllabus);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getReviewQueue(req, res, next) {
+  try {
+    if (req.query.nextOf) {
+      const nextId = await reviewQueueService.getReviewQueueNext(
+        String(req.query.nextOf),
+      );
+      return res.json({ nextId });
+    }
+
+    const result = await reviewQueueService.getReviewQueue({
+      status: req.query.status,
+      page: Number(req.query.page) || 1,
+      pageSize: Math.min(Number(req.query.pageSize) || 10, 100),
+      query: req.query.q,
+      faculty: req.query.faculty,
+      sort: req.query.sort,
+    });
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -485,6 +509,7 @@ const importSyllabus = importSyllabusDraft;
 
 module.exports = {
   listSyllabus,
+  getReviewQueue,
   createDraft,
   createRevisionDraft,
   reviseSyllabus,

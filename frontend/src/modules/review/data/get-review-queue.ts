@@ -7,46 +7,104 @@ import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import {
   mapToQueueItem,
-  REVIEW_STATUSES,
-  type RawSyllabus,
+  type RawQueueItem,
 } from "@/modules/review/lib/review-queue-mapper";
-import type { GetReviewQueueResult, ReviewQueueStatsData } from "@/modules/review/types/queue";
+import type {
+  GetReviewQueueResult,
+  ReviewQueueQuery,
+  ReviewQueueStatsData,
+} from "@/modules/review/types/queue";
 
-export const getReviewQueue = cache(async (): Promise<GetReviewQueueResult> => {
-  const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+type QueueResponseBody = {
+  items?: RawQueueItem[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  counts?: { pending?: number; revision?: number; approved?: number; draft?: number };
+};
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
+export const getReviewQueue = cache(
+  async (query: ReviewQueueQuery = {}): Promise<GetReviewQueueResult> => {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Unauthorized" };
 
-    if (!res.ok) {
+    const params = new URLSearchParams();
+    if (query.status) params.set("status", query.status);
+    if (query.page) params.set("page", String(query.page));
+    if (query.pageSize) params.set("pageSize", String(query.pageSize));
+    if (query.q?.trim()) params.set("q", query.q.trim());
+    if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
+    if (query.sort) params.set("sort", query.sort);
+
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/v1/syllabus/queue?${params.toString()}`,
+        {
+          headers: { Cookie: (await headers()).get("cookie") ?? "" },
+          cache: "no-store",
+        },
+      );
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Failed to load review queue: ${res.statusText}`,
+        };
+      }
+
+      const body = (await res.json()) as QueueResponseBody;
+      const counts = body.counts ?? {};
+
+      // Callers that only need stats (sidebar badges, dashboard cards) pass
+      // pageSize: 1; the items array is then a single throwaway row.
+      const stats: ReviewQueueStatsData = {
+        pendingCount: counts.pending ?? 0,
+        underRevisionCount: counts.revision ?? 0,
+        approvedYtdCount: counts.approved ?? 0,
+        draftCount: counts.draft ?? 0,
+      };
+
+      return {
+        ok: true,
+        data: {
+          items: (body.items ?? []).map(mapToQueueItem),
+          total: body.total ?? 0,
+          page: body.page ?? 1,
+          pageSize: body.pageSize ?? 10,
+          stats,
+        },
+      };
+    } catch (err) {
       return {
         ok: false,
-        error: `Failed to load review queue: ${res.statusText}`,
+        error: err instanceof Error ? err.message : "Network error",
       };
     }
+  },
+);
 
-    const syllabi = (await res.json()) as RawSyllabus[];
+/** Next syllabus awaiting review for the workspace "Next" button; null when
+ * the queue has no other pending item (or the lookup fails). */
+export const getReviewQueueNext = cache(
+  async (id: string): Promise<string | null> => {
+    const user = await requireUser();
+    if (!user) return null;
 
-    const items = syllabi
-      .filter((s) => REVIEW_STATUSES.has(s.status))
-      .map(mapToQueueItem);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/v1/syllabus/queue?nextOf=${encodeURIComponent(id)}`,
+        {
+          headers: { Cookie: (await headers()).get("cookie") ?? "" },
+          cache: "no-store",
+        },
+      );
+      if (!res.ok) return null;
 
-    const stats: ReviewQueueStatsData = {
-      pendingCount: syllabi.filter((s) => s.status === "PENDING").length,
-      underRevisionCount: syllabi.filter((s) => s.status === "REVISION").length,
-      approvedYtdCount: syllabi.filter((s) => s.status === "APPROVED").length,
-      draftCount: syllabi.filter((s) => s.status === "DRAFT").length,
-    };
-
-    return { ok: true, data: { items, stats } };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
-    };
-  }
-});
+      const body = (await res.json()) as { nextId?: string | null };
+      return body.nextId ?? null;
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  },
+);

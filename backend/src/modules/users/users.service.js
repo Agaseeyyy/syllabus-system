@@ -1,9 +1,16 @@
 const { prisma } = require("../../shared/lib/db");
 const { ROLES } = require("../../shared/constants/roles");
 
+// Roles that can teach: faculty management lists both with the same
+// assignment-based progress stats.
+const TEACHING_ROLES = ["INSTRUCTOR", "PC"];
+
 async function listUsers(role, { includeAdmins = true } = {}) {
-  if (role === "INSTRUCTOR") {
-    return listInstructorsWithStats();
+  const roles = role
+    ? role.split(",").map((r) => r.trim()).filter(Boolean)
+    : [];
+  if (roles.length > 0 && roles.every((r) => TEACHING_ROLES.includes(r))) {
+    return listTeachingUsersWithStats(roles);
   }
 
   return prisma.user.findMany({
@@ -16,9 +23,9 @@ async function listUsers(role, { includeAdmins = true } = {}) {
   });
 }
 
-async function listInstructorsWithStats() {
+async function listTeachingUsersWithStats(roles) {
   const instructors = await prisma.user.findMany({
-    where: { role: "INSTRUCTOR" },
+    where: { role: { in: roles } },
     select: {
       id: true,
       name: true,
@@ -58,6 +65,9 @@ async function listInstructorsWithStats() {
       status: "APPROVED",
       courseId: { in: courseIds },
       curriculumId: { in: curriculumIds },
+      // Archived approved rows must not count as completed progress —
+      // they are hidden everywhere else in the app.
+      OR: [{ archived: null }, { archived: false }],
     },
     select: { courseId: true, curriculumId: true },
   });

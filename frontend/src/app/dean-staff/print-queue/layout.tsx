@@ -7,11 +7,11 @@ type Props = {
 };
 
 export default async function PrintQueueWorkspaceLayout({ children }: Props) {
-  const queue = await getPrintQueue();
+  const queue = await getPrintQueue({ pageSize: 1 });
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.length : 0} />
+      <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.total : 0} />
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

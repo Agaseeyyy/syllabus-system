@@ -54,6 +54,11 @@ const { publicRateLimiter } = require("./services/public-syllabus.service");
 router.get("/public/:token/pdf", publicRateLimiter, syllabusController.getPublicSyllabusPdf);
 router.get("/public/:token", publicRateLimiter, syllabusController.getPublicSyllabus);
 
+// PC review queue: DB-side paginated + filtered list (must be before /:id)
+router
+  .route("/queue")
+  .get(requireRole(ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.getReviewQueue);
+
 router
   .route("/")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listSyllabus)

@@ -46,10 +46,16 @@ export const getFaculty = cache(async (): Promise<GetFacultyResult> => {
 
   try {
     const cookieHeader = (await headers()).get("cookie") ?? "";
-    const res = await fetch(`${API_BASE_URL}/v1/users?role=`, {
-      headers: { cookie: cookieHeader },
-      cache: "no-store",
-    });
+    // The comma-separated role list hits the stats branch of the users
+    // endpoint (assigned/approved course counts). PCs teach too, so they are
+    // listed alongside instructors.
+    const res = await fetch(
+      `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC")}`,
+      {
+        headers: { cookie: cookieHeader },
+        cache: "no-store",
+      },
+    );
 
     if (!res.ok) {
       return {

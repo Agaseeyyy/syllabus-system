@@ -22,7 +22,7 @@ export default async function DeanStaffLayout({ children }: Props) {
     redirect(redirectByRole(session.user.role));
   }
 
-  const queue = await getPrintQueue();
+  const queue = await getPrintQueue({ pageSize: 1 });
 
   return (
     <SidebarProvider
@@ -33,7 +33,7 @@ export default async function DeanStaffLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <DeanStaffSidebar variant="inset" printQueueCount={queue.ok ? queue.data.length : 0} />
+      <DeanStaffSidebar variant="inset" printQueueCount={queue.ok ? queue.data.total : 0} />
       <SidebarInset>
         <SiteHeader />
         {children}

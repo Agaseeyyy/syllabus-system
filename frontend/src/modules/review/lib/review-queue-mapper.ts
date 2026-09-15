@@ -4,20 +4,18 @@ import { getInitials } from "@/shared/utils/initials";
 /** Backend SyllabusStatus enum -> review-queue display label. */
 const STATUS_LABEL: Record<string, ReviewQueueStatus> = {
   PENDING: "Pending Review",
+  APPROVED: "Approved",
+  REVISION: "Revision Needed",
 };
 
-/** Statuses that belong in the PC review queue (need PC action).
- * REVISION is excluded: it means the instructor is actively revising and must
- * resubmit (status returns to PENDING) before the chair can act again.
- */
-export const REVIEW_STATUSES = new Set(["PENDING"]);
-
-export type RawSyllabus = {
+export type RawQueueItem = {
   id: string;
   status: string;
   updatedAt: string;
-  courses?: { courseCode?: string; title?: string } | null;
-  instructors?: { id: string; name: string; image?: string | null }[];
+  courseCode?: string;
+  courseTitle?: string;
+  facultyName?: string;
+  facultyImage?: string | null;
 };
 
 const dateFmt = new Intl.DateTimeFormat("en-US", {
@@ -32,17 +30,17 @@ const timeFmt = new Intl.DateTimeFormat("en-US", {
   hour12: true,
 });
 
-export function mapToQueueItem(s: RawSyllabus): ReviewQueueItem {
-  const name = s.instructors?.[0]?.name ?? "Unknown Faculty";
+export function mapToQueueItem(s: RawQueueItem): ReviewQueueItem {
+  const name = s.facultyName ?? "Unknown Faculty";
   const updated = new Date(s.updatedAt);
   return {
     id: s.id,
     facultyName: name,
     facultyPosition: undefined,
     facultyInitials: getInitials(name),
-    facultyImage: s.instructors?.[0]?.image ?? null,
-    courseCode: s.courses?.courseCode ?? "",
-    courseTitle: s.courses?.title ?? "",
+    facultyImage: s.facultyImage ?? null,
+    courseCode: s.courseCode ?? "",
+    courseTitle: s.courseTitle ?? "",
     submissionDate: dateFmt.format(updated),
     submissionTime: timeFmt.format(updated),
     status: STATUS_LABEL[s.status] ?? ("Pending Review" as ReviewQueueStatus),

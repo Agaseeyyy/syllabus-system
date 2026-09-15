@@ -12,5 +12,9 @@ router
 router
   .route('/dean-staff')
   .get(requireRole(ROLES.STAFF, ROLES.PC), dashboardController.deanStaffDashboard);
+// DB-side paginated print queue for the dean-staff queue page
+router
+  .route('/dean-staff/queue')
+  .get(requireRole(ROLES.STAFF, ROLES.PC), dashboardController.deanStaffQueue);
 
 module.exports = router;

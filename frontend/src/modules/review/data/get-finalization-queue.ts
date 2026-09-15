@@ -7,21 +7,56 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
 
+export type PrintQueueQuery = {
+  page?: number;
+  pageSize?: number;
+  /** Free-text search over course code/title/faculty name. */
+  q?: string;
+  /** Exact instructor-name filter (from ?faculty= links). */
+  faculty?: string;
+  /** Exact program-name filter. */
+  program?: string;
+};
+
 export type GetPrintQueueResult =
-  | { ok: true; data: DeanStaffQueueItem[] }
+  | {
+      ok: true;
+      data: {
+        items: DeanStaffQueueItem[];
+        total: number;
+        page: number;
+        pageSize: number;
+        /** Global awaiting-check count for the toolbar badge. */
+        pendingCheck: number;
+        /** Program filter options across all approved syllabi. */
+        programs: string[];
+      };
+    }
   | { ok: false; error: string };
 
 export const getPrintQueue = cache(
-  async (): Promise<GetPrintQueueResult> => {
+  async (query: PrintQueueQuery = {}): Promise<GetPrintQueueResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
+    const params = new URLSearchParams();
+    if (query.page) params.set("page", String(query.page));
+    if (query.pageSize) params.set("pageSize", String(query.pageSize));
+    if (query.q?.trim()) params.set("q", query.q.trim());
+    if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
+    if (query.program?.trim() && query.program !== "all") {
+      params.set("program", query.program.trim());
+    }
+
     try {
       const cookieHeader = (await headers()).get("cookie") ?? "";
-      const res = await fetch(`${API_BASE_URL}/v1/dashboard/dean-staff`, {
-        headers: { cookie: cookieHeader },
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `${API_BASE_URL}/v1/dashboard/dean-staff/queue?${params.toString()}`,
+        {
+          headers: { cookie: cookieHeader },
+          cache: "no-store",
+        },
+      );
 
       if (!res.ok) {
         return {
@@ -30,8 +65,26 @@ export const getPrintQueue = cache(
         };
       }
 
-      const body = (await res.json()) as { items?: DeanStaffQueueItem[] };
-      return { ok: true, data: body.items ?? [] };
+      const body = (await res.json()) as {
+        items?: DeanStaffQueueItem[];
+        total?: number;
+        page?: number;
+        pageSize?: number;
+        counts?: { pendingCheck?: number };
+        programs?: string[];
+      };
+
+      return {
+        ok: true,
+        data: {
+          items: body.items ?? [],
+          total: body.total ?? 0,
+          page: body.page ?? 1,
+          pageSize: body.pageSize ?? 5,
+          pendingCheck: body.counts?.pendingCheck ?? 0,
+          programs: body.programs ?? [],
+        },
+      };
     } catch (err) {
       console.error(err);
       return {

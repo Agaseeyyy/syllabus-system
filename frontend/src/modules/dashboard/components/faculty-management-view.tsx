@@ -31,8 +31,10 @@ import {
 } from "@/shared/components/ui/input-group";
 import { cn } from "@/shared/utils/utils";
 import type { FacultyMember } from "@/shared/types/faculty";
+import { authClient } from "@/shared/lib/auth/auth-client";
+import { ROLES } from "@/shared/constants/roles";
 
-import { columns } from "./faculty-management-view/columns";
+import { createFacultyColumns } from "./faculty-management-view/columns";
 
 type SortMode = "none" | "name-asc" | "name-desc";
 
@@ -42,6 +44,13 @@ export function FacultyManagementView({
   faculty: FacultyMember[];
 }) {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  // PC viewers land on the review queue; dean staff/admins on the print queue.
+  const queuePath =
+    session?.user?.role === ROLES.PC
+      ? "/program-chair/review-queue"
+      : "/dean-staff/print-queue";
+  const columns = useMemo(() => createFacultyColumns(queuePath), [queuePath]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("none");
@@ -206,7 +215,7 @@ export function FacultyManagementView({
             }
             onRowClick={(row) => {
               router.push(
-                `/program-chair/review-queue?faculty=${encodeURIComponent(row.original.name)}`,
+                `${queuePath}?faculty=${encodeURIComponent(row.original.name)}`,
               );
             }}
             renderRowContextMenu={(row) => (
@@ -214,7 +223,7 @@ export function FacultyManagementView({
                 <ContextMenuItem
                   onClick={() =>
                     router.push(
-                      `/program-chair/review-queue?faculty=${encodeURIComponent(row.original.name)}`,
+                      `${queuePath}?faculty=${encodeURIComponent(row.original.name)}`,
                     )
                   }
                 >

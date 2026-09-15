@@ -7,7 +7,7 @@ type Props = {
 };
 
 export default async function RepositoryDetailLayout({ children }: Props) {
-  const queue = await getPrintQueue();
+  const queue = await getPrintQueue({ pageSize: 1 });
 
   return (
     <SidebarProvider
@@ -20,7 +20,7 @@ export default async function RepositoryDetailLayout({ children }: Props) {
     >
       <DeanStaffSidebar
         variant="inset"
-        printQueueCount={queue.ok ? queue.data.length : 0}
+        printQueueCount={queue.ok ? queue.data.total : 0}
       />
       <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>

@@ -22,7 +22,22 @@ export function ReviewQueueSkeleton() {
     <PhantomSkeleton>
       <div className="flex flex-col gap-4">
         <ReviewQueueStats pendingCount={3} approvedYtdCount={1} />
-        <PendingApprovalsTable items={placeholderItems} newCount={3} />
+        <PendingApprovalsTable
+          items={placeholderItems}
+          total={placeholderItems.length}
+          page={1}
+          pageSize={10}
+          statusFilter="pending"
+          query=""
+          sort="desc"
+          facultyFilter={null}
+          stats={{
+            pendingCount: 3,
+            underRevisionCount: 0,
+            approvedYtdCount: 1,
+            draftCount: 0,
+          }}
+        />
       </div>
     </PhantomSkeleton>
   );

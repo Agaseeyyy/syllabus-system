@@ -32,8 +32,24 @@ async function deanStaffDashboard(req, res, next) {
   }
 }
 
+async function deanStaffQueue(req, res, next) {
+  try {
+    const queue = await dashboardService.deanStaffQueuePage({
+      page: Number(req.query.page) || 1,
+      pageSize: Math.min(Number(req.query.pageSize) || 5, 100),
+      query: req.query.q,
+      faculty: req.query.faculty,
+      program: req.query.program,
+    });
+    res.json(queue);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   instructorDashboard,
   programChairDashboard,
   deanStaffDashboard,
+  deanStaffQueue,
 };

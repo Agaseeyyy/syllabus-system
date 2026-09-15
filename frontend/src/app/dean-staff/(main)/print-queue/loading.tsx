@@ -23,7 +23,16 @@ export default function PrintQueueLoading() {
     <AppPageShell>
       <PhantomSkeleton>
         <div className="flex flex-col gap-6">
-          <FinalizationQueueTable items={placeholderItems} />
+          <FinalizationQueueTable
+            items={placeholderItems}
+            total={placeholderItems.length}
+            page={1}
+            pageSize={5}
+            pendingCheck={3}
+            programs={["BSIT"]}
+            query=""
+            selectedProgram="all"
+          />
           <FinalizationQueueNotes />
         </div>
       </PhantomSkeleton>
