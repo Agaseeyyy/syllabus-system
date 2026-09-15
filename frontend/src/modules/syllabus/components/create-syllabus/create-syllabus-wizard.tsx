@@ -182,7 +182,7 @@ export function CreateSyllabusWizard({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 px-4 sm:px-8 py-3 sm:py-4 overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 px-4 sm:px-8 py-3 sm:py-4 overflow-hidden">
           <Stepper step={step} />
 
           <AnimatePresence mode="wait" custom={direction}>
@@ -192,7 +192,7 @@ export function CreateSyllabusWizard({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="flex-1 flex flex-col"
+              className="flex-1 min-h-0 flex flex-col overflow-hidden"
             >
               {step === 1 && (
                 <CourseStep

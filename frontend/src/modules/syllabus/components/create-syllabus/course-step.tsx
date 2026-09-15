@@ -58,8 +58,8 @@ export function CourseStep({
       icon={<ClipboardList className="size-4 sm:size-5" />}
       title="Select Course"
       description="Select the syllabus template. Then select the course for this syllabus."
-      className="flex flex-col border-border"
-      contentClassName="flex flex-col gap-3 sm:gap-4"
+      className="flex h-full min-h-0 flex-col border-border"
+      contentClassName="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 overflow-hidden"
     >
       {/* Template */}
       <motion.div
@@ -97,7 +97,7 @@ export function CourseStep({
         </InputGroup>
       </motion.div>
 
-      <ScrollArea className="min-h-[220px] max-h-[420px] flex-1">
+      <ScrollArea className="flex-1 min-h-0">
         <div className="flex flex-col gap-3 sm:gap-4 pb-2 pr-2">
           {selectableCourses.length === 1 ? (
             <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs sm:text-sm text-foreground">

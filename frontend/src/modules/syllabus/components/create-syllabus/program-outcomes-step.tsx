@@ -41,8 +41,8 @@ export function ProgramOutcomesStep({
       icon={<Target className="size-4 sm:size-5" />}
       title="Select Program Outcomes"
       description="Select the program outcomes for this syllabus."
-      className="flex flex-col border-border"
-      contentClassName="flex flex-col gap-0 p-0"
+      className="flex h-full min-h-0 flex-col border-border"
+      contentClassName="flex min-h-0 flex-1 flex-col gap-0 p-0 overflow-hidden"
     >
       {availableOutcomes.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 sm:px-6 py-8 sm:py-10 text-center">
@@ -70,7 +70,7 @@ export function ProgramOutcomesStep({
               Select at least one outcome to continue.
             </p>
           </div>
-          <ScrollArea className="min-h-[220px] max-h-[420px] flex-1">
+          <ScrollArea className="flex-1 min-h-0">
             <FieldSet className="p-3 sm:p-4 pt-2 sm:pt-3">
               <FieldGroup data-slot="checkbox-group">
                 {availableOutcomes.map((outcome, index) => {
