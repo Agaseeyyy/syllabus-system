@@ -156,37 +156,33 @@ export function CreateSyllabusWizard({
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.35, ease: "easeOut", delay: 0.05 }}
       >
-        <div className="flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 border-b border-border shrink-0 bg-background">
+        <div className="flex items-center justify-between px-4 sm:px-8 py-2.5 sm:py-3 border-b border-border shrink-0 bg-background gap-3">
           <Button
             variant="ghost"
             onClick={handleBack}
-            className="px-0 text-lg sm:text-xl font-bold text-foreground hover:text-primary gap-2"
+            className="px-0 text-base sm:text-lg font-bold text-foreground hover:text-primary gap-2 shrink-0"
           >
             <ArrowLeft data-icon="inline-start" className="size-4 sm:size-5" />
             Create Syllabus
           </Button>
-          <StatusBadge status="Draft" shape="pill" />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <ImportSyllabusDialog
+              triggerLabel="Import from File"
+              variant="secondary"
+              templateId={template || undefined}
+            />
+            <ReviseFromRepositoryDialog
+              triggerLabel="Revise from Repository"
+              variant="outline"
+              courseId={selectedCourseId ?? undefined}
+              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+            />
+            <StatusBadge status="Draft" shape="pill" />
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-5 px-4 sm:px-8 py-3 sm:py-5 overflow-y-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 rounded-xl border border-border/70 bg-muted/30 p-3 sm:p-3.5 shrink-0">
-            <div className="text-xs sm:text-sm text-muted-foreground leading-snug">
-              To start from an approved syllabus, select Revise from Repository to pre-fill content.
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <ImportSyllabusDialog
-                triggerLabel="Import from File"
-                variant="secondary"
-                templateId={template || undefined}
-              />
-              <ReviseFromRepositoryDialog
-                triggerLabel="Revise from Repository"
-                variant="outline"
-                courseId={selectedCourseId ?? undefined}
-                curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
-              />
-            </div>
-          </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 px-4 sm:px-8 py-3 sm:py-4 overflow-y-auto">
           <Stepper step={step} />
 
           <AnimatePresence mode="wait" custom={direction}>
@@ -196,7 +192,7 @@ export function CreateSyllabusWizard({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="min-h-0 flex-1 flex flex-col"
+              className="flex-1 flex flex-col"
             >
               {step === 1 && (
                 <CourseStep
