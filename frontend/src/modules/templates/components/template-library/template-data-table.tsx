@@ -67,6 +67,13 @@ export function TemplateDataTable({
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [templateForReplace, setTemplateForReplace] =
     useState<Template | null>(null);
+  // Configure routes sit alongside this page under the current role area
+  // (e.g. `/program-chair/template-library/<id>/configure`), so target them
+  // via the current pathname rather than one role's hardcoded base.
+  const configureHref = useCallback(
+    (id: string) => `${pathname}/${id}/configure`,
+    [pathname],
+  );
   const deleteTemplateWithId = deleteTemplate.bind(
     null,
     selectedTemplate?.id ?? "",
@@ -104,7 +111,7 @@ export function TemplateDataTable({
       },
       onConfigure: (template: Template) => {
         setDetailOpen(false);
-        router.push(`/dean-staff/template-library/${template.id}/configure`);
+        router.push(configureHref(template.id));
       },
       onReplace: (template: Template) => {
         setDetailOpen(false);
@@ -117,7 +124,7 @@ export function TemplateDataTable({
         setDeleteOpen(true);
       },
     }),
-    [selectTemplate, router],
+    [selectTemplate, router, configureHref],
   );
 
   const templateColumns = useMemo(
@@ -158,9 +165,9 @@ export function TemplateDataTable({
 
   const handleUploadSuccess = useCallback(
     (uploadedTemplate: { id: string; name: string }) => {
-      router.push(`/dean-staff/template-library/${uploadedTemplate.id}/configure`);
+      router.push(configureHref(uploadedTemplate.id));
     },
-    [router],
+    [router, configureHref],
   );
 
   return (
@@ -223,9 +230,7 @@ export function TemplateDataTable({
           onConfigureClick={() => {
             setDetailOpen(false);
             setSelectedTemplate(null);
-            router.push(
-              `/dean-staff/template-library/${selectedTemplate.id}/configure`,
-            );
+            router.push(configureHref(selectedTemplate.id));
           }}
         />
       ) : null}
