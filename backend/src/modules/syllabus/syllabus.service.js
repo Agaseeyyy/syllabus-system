@@ -134,18 +134,19 @@ async function createDraft(data, options = {}) {
       academicYear,
       OR: [{ archived: null }, { archived: false }],
     },
-    include: {
-      instructors: { select: { id: true } },
-      courses: { select: { courseCode: true, title: true } },
-      curriculum: { select: { id: true, name: true } },
-    },
+    select: { id: true },
   });
 
   if (existing) {
-    return {
-      ...existing,
-      alreadyExists: true,
-    };
+    // WHY: returning the existing draft made the client show "created
+    // successfully" while silently redirecting. Block instead; the id rides
+    // along so the UI can offer an explicit "open existing" action.
+    const err = new AppError(
+      "A syllabus already exists for this course, curriculum, and academic year.",
+      409,
+    );
+    err.data = { existingSyllabusId: existing.id };
+    throw err;
   }
 
   const template = await prisma.template.findFirst({

@@ -17,6 +17,15 @@ export type CreateSyllabusActionState =
       };
     }
   | {
+      success: false;
+      duplicate: { message: string; existingSyllabusId: string };
+      formData: {
+        templateId: FormDataEntryValue | null;
+        courseId: FormDataEntryValue | null;
+        selectedProgramOutcomes: FormDataEntryValue | null;
+      };
+    }
+  | {
       success: true;
       contents: unknown;
     };
@@ -60,6 +69,19 @@ export async function createSyllabus(
     if (!res.ok) {
       const errorData = await res.json();
       console.error("API error:", errorData);
+      if (
+        res.status === 409 &&
+        typeof errorData?.data?.existingSyllabusId === "string"
+      ) {
+        return {
+          success: false,
+          duplicate: {
+            message: String(errorData.message ?? ""),
+            existingSyllabusId: errorData.data.existingSyllabusId,
+          },
+          formData: raw,
+        };
+      }
       return {
         success: false,
         errors: errorData.errors ||

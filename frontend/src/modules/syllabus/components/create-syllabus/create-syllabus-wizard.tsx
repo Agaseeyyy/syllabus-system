@@ -94,6 +94,8 @@ export function CreateSyllabusWizard({
     },
   });
 
+  const duplicate = state && !state.success && "duplicate" in state ? state.duplicate : null;
+
   const unlockedCourses = courses.filter((course) => !course.locked);
   if (step === 1 && unlockedCourses.length === 1 && !selectedCourseId) {
     setSelectedCourseId(unlockedCourses[0].id);
@@ -213,6 +215,33 @@ export function CreateSyllabusWizard({
               )}
             </motion.div>
           </AnimatePresence>
+
+          {duplicate && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              role="alert"
+              className="shrink-0 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="text-destructive font-medium">
+                {duplicate.message ||
+                  "A syllabus already exists for this course, curriculum, and academic year."}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-7 shrink-0"
+                onClick={() =>
+                  router.push(
+                    `/instructors/syllabi-list/${duplicate.existingSyllabusId}?mode=edit`,
+                  )
+                }
+              >
+                Open existing syllabus
+                <ArrowRight data-icon="inline-end" className="size-3.5" />
+              </Button>
+            </motion.div>
+          )}
         </div>
 
         <motion.div

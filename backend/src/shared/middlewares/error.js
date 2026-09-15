@@ -15,7 +15,9 @@ function errorHandler(err, req, res, _next) {
       err.stack?.split("\n")[0],
     );
   const message = status >= 500 ? "Internal Server Error" : err.message || "Internal Server Error";
-  return res.status(status).json({ success: false, message });
+  return res
+    .status(status)
+    .json({ success: false, message, ...(err.data ? { data: err.data } : {}) });
 }
 
 module.exports = errorHandler;
