@@ -431,30 +431,22 @@ export function BookSyncMonitor({
         </DashboardCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <DashboardCard
+          size="sm"
           title="Schedule"
           description={schedule.description}
           action={
-            <Status variant={schedule.enabled ? "success" : "default"}>
-              <StatusIndicator />
-              <StatusLabel>{schedule.enabled ? "Enabled" : "Disabled"}</StatusLabel>
-            </Status>
+            <Switch
+              id="sync-enabled"
+              checked={enabledValue}
+              onCheckedChange={setEnabledValue}
+              aria-label="Run automatically"
+            />
           }
         >
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="sync-enabled" className="text-sm">
-                Run automatically
-              </Label>
-              <Switch
-                id="sync-enabled"
-                checked={enabledValue}
-                onCheckedChange={setEnabledValue}
-              />
-            </div>
+          <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm">Schedule</Label>
               <div className="flex flex-col gap-2">
                 <Select value={frequency} onValueChange={(v) => setFrequency(v as ScheduleFrequency)}>
                   <SelectTrigger className="w-full"><SelectValue placeholder="Frequency" /></SelectTrigger>
@@ -496,10 +488,10 @@ export function BookSyncMonitor({
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {frequency !== "custom" ? `Runs ${frequency} at ${timeValue} ` : `Custom: ${cronValue} `}
-                {schedule.timezone} · no restart needed{schedule.source === "db" ? " · saved in DB" : ""}
+                {frequency !== "custom" ? `Runs ${frequency} at ${timeValue} · ` : `Custom: `}
+                <span className="font-mono">{cronValue}</span>
+                {` · ${schedule.timezone} · no restart needed${schedule.source === "db" ? " · saved in DB" : ""}`}
               </p>
-              {frequency !== "custom" && <p className="text-xs font-mono text-muted-foreground">cron: {cronValue}</p>}
             </div>
             <Button
               size="sm"
@@ -511,7 +503,7 @@ export function BookSyncMonitor({
           </div>
         </DashboardCard>
 
-        <DashboardCard title="Current State" description="Live sync status">
+        <DashboardCard size="sm" title="Current State" description="Live sync status">
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Now</span>
@@ -626,7 +618,7 @@ export function BookSyncMonitor({
           </div>
         </DashboardCard>
 
-        <DashboardCard title="Manual Trigger" description="Run a sync for selected sources now">
+        <DashboardCard size="sm" title="Manual Trigger" description="Run a sync for selected sources now">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
               {Object.entries(SOURCE_LABELS).map(([value, label]) => (
@@ -652,25 +644,19 @@ export function BookSyncMonitor({
                 />
                 Full catalog scan (Koha)
               </label>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="koha-start-page" className="text-sm">Koha start page</Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="koha-start-page"
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={startPageValue}
-                    onChange={(e) => setStartPageValue(e.target.value)}
-                    disabled={isRunning}
-                    className="w-24"
-                  />
-                  <span className="text-xs text-muted-foreground">of ~450 catalog pages</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  This scan begins reading the Koha catalog from this page. Defaults to where the
-                  nightly sweep left off.
-                </p>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="koha-start-page" className="text-sm whitespace-nowrap">Koha start page</Label>
+                <Input
+                  id="koha-start-page"
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={startPageValue}
+                  onChange={(e) => setStartPageValue(e.target.value)}
+                  disabled={isRunning}
+                  className="w-20"
+                />
+                <span className="text-xs text-muted-foreground">of ~450 · nightly cursor: {snapshot?.overview.schedule.kohaSweepPage ?? 1}</span>
               </div>
             </div>
             <AlertDialog>

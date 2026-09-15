@@ -20,6 +20,7 @@ interface DashboardCardProps {
   children: ReactNode;
   cardClassName?: string;
   contentClassName?: string;
+  size?: "default" | "sm";
   hoverY?: number;
   hoverScale?: number;
 }
@@ -31,14 +32,15 @@ export function DashboardCard({
   children,
   cardClassName,
   contentClassName,
+  size = "default",
   hoverY = -2,
   hoverScale = 1.005,
 }: DashboardCardProps) {
   return (
     <InteractiveCard hoverY={hoverY} hoverScale={hoverScale}>
-      <Card className={cn("flex h-full flex-col", cardClassName)}>
+      <Card size={size} className={cn("flex h-full flex-col", cardClassName)}>
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">
+          <CardTitle className={size === "sm" ? "text-sm font-semibold text-foreground" : "text-base font-semibold text-foreground"}>
             {title}
           </CardTitle>
           {description ? (
