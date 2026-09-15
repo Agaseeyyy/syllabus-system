@@ -326,13 +326,12 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
   });
 
   const academicYear = getCurrentAcademicYear();
-  const syllabus = await prisma.syllabus.findUnique({
+  const syllabus = await prisma.syllabus.findFirst({
     where: {
-      courseId_curriculumId_academicYear: {
-        courseId,
-        curriculumId,
-        academicYear,
-      },
+      courseId,
+      curriculumId,
+      academicYear,
+      OR: [{ archived: null }, { archived: false }],
     },
   });
 

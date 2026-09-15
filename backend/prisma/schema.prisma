@@ -215,7 +215,7 @@ model Syllabus {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  @@unique([courseId, curriculumId, academicYear])
+  @@index([courseId, curriculumId, academicYear])
   @@index([status, academicYear])
   @@index([publicShareToken])
   @@index([editLockExpiresAt])

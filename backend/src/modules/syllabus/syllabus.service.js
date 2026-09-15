@@ -127,13 +127,12 @@ async function createDraft(data, options = {}) {
   const settings = await settingsService.getSettings();
   const academicYear = parsedData.data.academicYear || settings.academicYear;
 
-  const existing = await prisma.syllabus.findUnique({
+  const existing = await prisma.syllabus.findFirst({
     where: {
-      courseId_curriculumId_academicYear: {
-        courseId,
-        curriculumId,
-        academicYear,
-      },
+      courseId,
+      curriculumId,
+      academicYear,
+      OR: [{ archived: null }, { archived: false }],
     },
     include: {
       instructors: { select: { id: true } },
@@ -514,13 +513,12 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
     throw new AppError("courseId and curriculumId are required.", 400);
   }
 
-  const existing = await prisma.syllabus.findUnique({
+  const existing = await prisma.syllabus.findFirst({
     where: {
-      courseId_curriculumId_academicYear: {
-        courseId,
-        curriculumId,
-        academicYear,
-      },
+      courseId,
+      curriculumId,
+      academicYear,
+      OR: [{ archived: null }, { archived: false }],
     },
   });
   if (existing) {

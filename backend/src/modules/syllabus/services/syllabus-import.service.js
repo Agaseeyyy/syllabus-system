@@ -272,12 +272,12 @@ async function createImportedDraftFromContents(payload) {
 
   let existing;
   if (curriculumId) {
-    existing = await prisma.syllabus.findUnique({
-      where: { courseId_curriculumId_academicYear: { courseId, curriculumId, academicYear } },
+    existing = await prisma.syllabus.findFirst({
+      where: { courseId, curriculumId, academicYear, OR: [{ archived: null }, { archived: false }] },
     });
   } else {
     existing = await prisma.syllabus.findFirst({
-      where: { courseId, academicYear },
+      where: { courseId, academicYear, OR: [{ archived: null }, { archived: false }] },
     });
   }
   if (existing) {
