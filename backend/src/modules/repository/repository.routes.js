@@ -14,7 +14,7 @@ router
 router
   .route("/:id")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.findById)
-  .delete(requireRole(ROLES.STAFF, ROLES.PC), repositoryController.destroy);
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC), repositoryController.destroy);
 
 router.route("/:id/preview").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.preview);
 
