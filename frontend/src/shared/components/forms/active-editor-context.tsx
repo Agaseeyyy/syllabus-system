@@ -23,6 +23,7 @@ import {
   Edit3,
   Type,
   ChevronDown,
+  SeparatorHorizontal,
 } from "lucide-react";
 import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
 import { Button } from "@/shared/components/ui/button";
@@ -674,6 +675,22 @@ export function WordRibbonToolbar({
             </div>
           )}
         </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          disabled={isDisabled}
+          aria-label="Insert Page Break"
+          title="Insert page break — in a table cell: above content starts the table on a new page, below content breaks after it"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            runEditorCommand((ed) => ed.chain().focus().setPageBreak().run());
+          }}
+          className="size-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <SeparatorHorizontal className="size-3.5" />
+        </Button>
       </div>
 
       {/* Right Group: Active Field Status & Extra Actions */}

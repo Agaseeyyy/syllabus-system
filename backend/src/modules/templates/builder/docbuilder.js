@@ -27,6 +27,28 @@ const {
 } = require("./html-parse");
 const { SCRIPT_RUNTIME } = require("./script-runtime");
 
+// Page-break markers inside table cells are invalid in Word and ignored by
+// the x2t PDF renderer: they are stripped from the cell content and honored as
+// a body-level break paragraph instead. The marker's position in the cell
+// decides the direction: FIRST block → break before the table; later block →
+// break after it. Returns { before, after }.
+function stripCellPageBreaks(cells) {
+  let before = false;
+  let after = false;
+  for (const cellData of cells) {
+    if (!Array.isArray(cellData.paragraphs)) continue;
+    const hasBreak = cellData.paragraphs.some((p) => p && p.type === "pageBreak");
+    if (!hasBreak) continue;
+    if (cellData.paragraphs[0] && cellData.paragraphs[0].type === "pageBreak") {
+      before = true;
+    } else {
+      after = true;
+    }
+    cellData.paragraphs = cellData.paragraphs.filter((p) => !(p && p.type === "pageBreak"));
+  }
+  return { before, after };
+}
+
 
 
 /**
@@ -115,6 +137,8 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
   if (cell) {
     setCellContent(cell, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
   }
+  ${cellVar.pbBefore ? `insertTablePageBreak(oDocument, ${tableIndex}, "before");` : ""}
+  ${cellVar.pbAfter ? `insertTablePageBreak(oDocument, ${tableIndex}, "after");` : ""}
 })();
 `);
   }
@@ -145,6 +169,7 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
 (function() {
   var tbl = findTableByIndex(oDocument, ${tblIdx});
   if (!tbl) return;
+  var pbMode = "";
 
   function removeRowAt(r) {
     var row = tbl.GetRow(r);
@@ -219,6 +244,11 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
           }
         }
       }
+
+      // Manual page break in a cell: "before" → table starts a new page,
+      // "after" → what follows the table starts a new page.
+      if (rowInfo.pbBefore) pbMode = "before";
+      else if (rowInfo.pbAfter && pbMode !== "before") pbMode = "after";
     }
 
     // 2. If payload has fewer rows than original template span, delete the excess rows in this segment backwards from the bottom
@@ -231,6 +261,8 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     // 3. Advance writeCursor for the next segment
     writeCursor = startForThisSeg + rowPayloads.length;
   }
+
+  if (pbMode) insertTablePageBreak(oDocument, ${tblIdx}, pbMode);
 })();
 `);
   }
@@ -548,12 +580,16 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
           Number.isInteger(v.source?.rowIndex) &&
           Number.isInteger(v.source?.cellIndex)
         ) {
+          const vParagraphs = scaleIndentsForTableCells(parseHtmlToParagraphs(userValue));
+          const vPbPos = stripCellPageBreaks([{ paragraphs: vParagraphs }]);
           tableCellVariables.push({
             tableIndex: tableBlockIndex(sourceBlockId),
             rowIndex: v.source.rowIndex,
             cellIndex: v.source.cellIndex,
             cellEndIndex: v.source.cellEndIndex,
-            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(userValue)),
+            paragraphs: vParagraphs,
+            pbBefore: vPbPos.before,
+            pbAfter: vPbPos.after,
           });
         }
       }
@@ -569,12 +605,16 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
           Number.isInteger(lf.source?.rowIndex) &&
           Number.isInteger(lf.source?.cellIndex)
         ) {
+          const lfParagraphs = scaleIndentsForTableCells(parseHtmlToParagraphs(userValue));
+          const lfPbPos = stripCellPageBreaks([{ paragraphs: lfParagraphs }]);
           tableCellVariables.push({
             tableIndex: tableBlockIndex(sourceBlockId),
             rowIndex: lf.source.rowIndex,
             cellIndex: lf.source.cellIndex,
             cellEndIndex: lf.source.cellEndIndex,
-            paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(userValue)),
+            paragraphs: lfParagraphs,
+            pbBefore: lfPbPos.before,
+            pbAfter: lfPbPos.after,
           });
         }
       }
@@ -650,7 +690,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
           }
         }
 
-        formattedRows.push({ cells });
+        const pbPos = stripCellPageBreaks(cells);
+        formattedRows.push({ cells, pbBefore: pbPos.before, pbAfter: pbPos.after });
       }
 
       tableLoops.push({

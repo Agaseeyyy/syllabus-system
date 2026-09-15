@@ -13,6 +13,7 @@ const SCRIPT_RUNTIME = `
 // inserts resolve to the WRONG tables (signatures landed in rubrics).
 var __docTables = [];
 var __docTablePrecedingP = [];
+var __docTableFollowingP = [];
 for (var __ti = 0; __ti < oDocument.GetElementsCount(); __ti++) {
   var __tel = oDocument.GetElement(__ti);
   if (__tel.GetClassType && __tel.GetClassType() === "table") {
@@ -26,6 +27,15 @@ for (var __ti = 0; __ti < oDocument.GetElementsCount(); __ti++) {
       }
     }
     __docTablePrecedingP.push(prevP);
+    var nextP = null;
+    for (var __nj = __ti + 1; __nj < oDocument.GetElementsCount(); __nj++) {
+      var nCandidate = oDocument.GetElement(__nj);
+      if (nCandidate && nCandidate.GetClassType && nCandidate.GetClassType() === "paragraph") {
+        nextP = nCandidate;
+        break;
+      }
+    }
+    __docTableFollowingP.push(nextP);
   }
 }
 function findTableByIndex(doc, targetIdx) {
@@ -42,6 +52,24 @@ function findParagraphBeforeTable(doc, targetTableIdx) {
   return targetTableIdx >= 0 && targetTableIdx < __docTablePrecedingP.length ? __docTablePrecedingP[targetTableIdx] : null;
 }
 
+function findParagraphAfterTable(doc, targetTableIdx) {
+  return targetTableIdx >= 0 && targetTableIdx < __docTableFollowingP.length ? __docTableFollowingP[targetTableIdx] : null;
+}
+
+// Body-level page break anchored at a table: mode "before" inserts the break
+// right after the table's preceding paragraph (table starts a new page);
+// mode "after" inserts it before the following paragraph (content after the
+// table starts a new page).
+function insertTablePageBreak(doc, targetTableIdx, mode) {
+  var anchor = mode === "after"
+    ? findParagraphAfterTable(doc, targetTableIdx)
+    : findParagraphBeforeTable(doc, targetTableIdx);
+  if (!anchor || !anchor.InsertParagraph) return;
+  var pbNewP = Api.CreateParagraph();
+  try { if (pbNewP.AddPageBreak) pbNewP.AddPageBreak(); } catch(eTPB) {}
+  try { anchor.InsertParagraph(pbNewP, mode === "after" ? "before" : "after", true); } catch(eTPI) {}
+}
+
 function findAbsIndexOfParagraphByText(doc, txt) {
   var cnt = doc.GetElementsCount ? doc.GetElementsCount() : 0;
   for (var k = 0; k < cnt; k++) {
@@ -53,6 +81,12 @@ function findAbsIndexOfParagraphByText(doc, txt) {
   }
   return -1;
 }
+
+// Page breaks cannot live inside table cells (x2t ignores both
+// w:pageBreakBefore on cell paragraphs and break runs in cells), so breaking
+// a table is done from the node side: a body-level break paragraph inserted
+// right before the table (after its preceding paragraph), or the table is
+// split into multiple tables at the marked rows during HTML parsing.
 
 function buildRichTable(rows, defaultFontFamily, colPercentages) {
   if (!rows || !rows.length) return null;
@@ -109,6 +143,12 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
 }
 // Builds a paragraph with a clean pPr: no inherited numbering or list styles.
 function buildFreshParagraph(pData, defaultFontFamily, jcValue, prefixText) {
+  // Manual page break: dedicated empty paragraph whose only run is the break.
+  if (pData && pData.type === "pageBreak") {
+    var pbP = Api.CreateParagraph();
+    try { if (pbP.AddPageBreak) pbP.AddPageBreak(); } catch(ePB0) {}
+    return pbP;
+  }
   var newP = Api.CreateParagraph();
   // pData.jc comes from parsed user HTML — always explicit intent, including
   // "both" (justify). jcValue is the template-inherited default; skip that
@@ -201,6 +241,15 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
     var anchor = p;
     for (var pIdx = 0; pIdx < paragraphsData.length; pIdx++) {
       var pData = paragraphsData[pIdx];
+      // Manual page break: insert a dedicated paragraph carrying AddPageBreak().
+      if (pData && pData.type === "pageBreak") {
+        var pbP2 = Api.CreateParagraph();
+        try { if (pbP2.AddPageBreak) pbP2.AddPageBreak(); } catch(ePB1) {}
+        var pbIns = null;
+        try { pbIns = anchor.InsertParagraph(pbP2, "after", true); } catch(ePB2) {}
+        if (pbIns) anchor = pbIns;
+        continue;
+      }
       // Rich <table> blocks become real tables after the current anchor
       if (pData && pData.type === "table" && pData.rows && pData.rows.length) {
         var markerText = "__PVT_" + pIdx + "__";
@@ -307,6 +356,11 @@ function setParagraphContent(p, paragraphsData, defaultFontFamily) {
     }
     var pIndentLeft = pd && pd.indentLeft ? pd.indentLeft : 0;
     var pHang = pd && pd.hangIndent ? pd.hangIndent : pIndentLeft;
+    // Manual page break: attach the break run to this paragraph.
+    if (pd && pd.type === "pageBreak") {
+      try { if (targetP.AddPageBreak) targetP.AddPageBreak(); } catch(ePB3) {}
+      continue;
+    }
     if (pIndentLeft > 0) {
       try { if (targetP.SetIndLeft) targetP.SetIndLeft(pIndentLeft); } catch(eIL) {}
       try { if (targetP.SetIndFirstLine) targetP.SetIndFirstLine(-pHang); } catch(eILb) {}

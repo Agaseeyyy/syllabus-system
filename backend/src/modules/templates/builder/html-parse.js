@@ -71,6 +71,47 @@ function scaleIndentsForTableCells(blocks) {
 }
 
 /**
+ * A page break cannot live inside a table cell — neither Word's renderer nor
+ * x2t honors w:pageBreakBefore on cell paragraphs or break runs in cells. The
+ * only reliable mechanism is a body-level page-break paragraph, so a table
+ * whose rows carry the editor's page-break marker is split into multiple
+ * tables with a break paragraph between them (seamless: same column widths).
+ * The marker's position inside the cell decides the direction: as the FIRST
+ * block it breaks before that row (first row ⇒ whole table pushed down); as
+ * a LATER block it breaks after that row (last row ⇒ break after the table).
+ */
+function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
+  const bounds = new Set();
+  for (const k of breakBefore || []) {
+    if (k >= 0 && k < rows.length) bounds.add(k);
+  }
+  for (const k of breakAfter || []) {
+    if (k >= 0 && k < rows.length) bounds.add(k + 1 <= rows.length ? k + 1 : k);
+  }
+  if (bounds.size === 0) {
+    return [{ type: "table", rows, colPercentages }];
+  }
+  const blocks = [];
+  let start = 0;
+  for (const b of [...bounds].sort((a, b) => a - b)) {
+    if (b === 0) {
+      blocks.push({ type: "pageBreak" });
+      continue;
+    }
+    if (b > start) blocks.push({ type: "table", rows: rows.slice(start, b), colPercentages });
+    blocks.push({ type: "pageBreak" });
+    start = b;
+  }
+  if (start < rows.length) {
+    blocks.push({ type: "table", rows: rows.slice(start), colPercentages });
+  }
+  if (!blocks.some((b) => b.type === "table")) {
+    blocks.push({ type: "table", rows, colPercentages });
+  }
+  return blocks;
+}
+
+/**
  * Parses HTML block structures (paragraphs, lists, tables) into an array of
  * paragraph run lists.
  */
@@ -288,15 +329,30 @@ function parseHtmlToParagraphs(html) {
     const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
     let trM;
     const rows = [];
+    // Rows whose cell HTML carries the editor's page-break marker split the
+    // table: marker as FIRST block in a cell → break before that row; as a
+    // later block → break after it.
+    const breakBefore = [];
+    const breakAfter = [];
     while ((trM = trRegex.exec(tblHtml)) !== null) {
       const tdRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
       let tdM;
       const cells = [];
+      let rowBreaksBefore = false;
+      let rowBreaksAfter = false;
       while ((tdM = tdRegex.exec(trM[1])) !== null) {
+        if (/data-page-break/i.test(tdM[1])) {
+          if (/^\s*<div[^>]*data-page-break/i.test(tdM[1])) rowBreaksBefore = true;
+          else rowBreaksAfter = true;
+        }
         const cellRuns = parseHtmlToRuns(tdM[1]).filter((r) => (r.text || "") !== "");
         cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
       }
-      if (cells.length) rows.push(cells);
+      if (cells.length) {
+        if (rowBreaksBefore) breakBefore.push(rows.length);
+        else if (rowBreaksAfter) breakAfter.push(rows.length);
+        rows.push(cells);
+      }
     }
 
     let nCols = 0;
@@ -409,7 +465,9 @@ function parseHtmlToParagraphs(html) {
     }
 
     const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
-    tablePlaceholders.push({ type: "table", rows, colPercentages });
+    tablePlaceholders.push(
+      tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter)
+    );
     return `<p>${placeholder}</p>`;
   });
 
@@ -433,8 +491,8 @@ function parseHtmlToParagraphs(html) {
       const tblMatch = decodedText.match(/__TBL_PH_(\d+)__/);
       if (tblMatch) {
         flushBlock();
-        const tblObj = tablePlaceholders[parseInt(tblMatch[1], 10)];
-        if (tblObj) blocks.push(tblObj);
+        const tblBlocks = tablePlaceholders[parseInt(tblMatch[1], 10)];
+        if (tblBlocks) blocks.push(...tblBlocks);
         continue;
       }
 
@@ -465,6 +523,14 @@ function parseHtmlToParagraphs(html) {
     if (!tagName) continue;
     const tag = tagName.toLowerCase();
     const closing = Boolean(isClose);
+
+    // Manual page break from the editor (Tiptap PageBreak node). Emitted as a
+    // dedicated block; the script runtime turns it into AddPageBreak().
+    if (!closing && (tag === "div" || tag === "br") && /data-page-break/i.test(attrs || "")) {
+      flushBlock();
+      blocks.push({ type: "pageBreak" });
+      continue;
+    }
 
     if (tag === "ul" || tag === "ol") {
       flushBlock();

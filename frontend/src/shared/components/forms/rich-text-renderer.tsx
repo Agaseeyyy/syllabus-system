@@ -10,6 +10,7 @@ import { TableHeader } from "@tiptap/extension-table-header";
 import { IndentParagraph } from "./tiptap-indent-extension";
 import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
+import { PageBreak } from "./tiptap-page-break";
 import {
   CustomBulletList,
   CustomOrderedList,
@@ -63,6 +64,7 @@ export function RichTextRenderer({
       TableRow,
       TableHeader,
       TableCell,
+      PageBreak,
     ],
     content: plainTextToHtml(value) || EMPTY_HTML,
     editable: false,

@@ -22,8 +22,10 @@ import {
   Table2,
   Trash2,
   UnderlineIcon,
+  SeparatorHorizontal,
 } from "lucide-react";
 import { IndentParagraph } from "./tiptap-indent-extension";
+import { PageBreak } from "./tiptap-page-break";
 import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import {
@@ -131,6 +133,7 @@ export function RichTextEditor({
       TableCell,
       Superscript,
       Subscript,
+      PageBreak,
       Placeholder.configure({
         placeholder,
       }),
@@ -570,6 +573,18 @@ export function RichTextEditor({
           title="Delete table"
         >
           <Trash2 data-icon="inline-start" />
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => editor.chain().focus().setPageBreak().run()}
+          disabled={disabled}
+          aria-label="Insert page break"
+          title="Insert page break (Ctrl+Shift+Enter) — in a table cell: above content starts the table on a new page, below content breaks after it"
+        >
+          <SeparatorHorizontal data-icon="inline-start" />
         </Button>
 
         <Separator orientation="vertical" className="h-6" />
