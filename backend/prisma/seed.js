@@ -53,7 +53,7 @@ const STARTER_COURSES = [
       { type: ClassType.LAB, hours: 3 },
     ],
     curriculumKey: "obe_2024",
-    instructors: ["usr_qa_instructor"],
+    instructors: ["usr_qa_instructor", "usr_qa_pc", "usr_qa_staff"],
     yearLevel: 1,
     semester: "1st Semester",
   },

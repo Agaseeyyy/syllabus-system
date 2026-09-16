@@ -15,6 +15,7 @@ export interface ReviewQueueItem {
   facultyImage?: string | null;
   courseCode: string;
   courseTitle: string;
+  program?: string;
   submissionDate: string;
   submissionTime: string;
   status: ReviewQueueStatus;
@@ -25,6 +26,13 @@ export type ReviewQueueStatsData = {
   underRevisionCount: number;
   approvedYtdCount: number;
   draftCount: number;
+};
+
+/** Queue scope: which programs the chair is entitled to see. */
+export type ReviewQueueScope = {
+  type: string;
+  unscoped: boolean;
+  programNames: string[];
 };
 
 /** One server-paginated page of the review queue plus global status counts
@@ -38,6 +46,7 @@ export type GetReviewQueueResult =
         page: number;
         pageSize: number;
         stats: ReviewQueueStatsData;
+        scope?: ReviewQueueScope;
       };
     }
   | { ok: false; error: string };
@@ -51,6 +60,8 @@ export type ReviewQueueQuery = {
   q?: string;
   /** Exact instructor-name filter (from ?faculty= links). */
   faculty?: string;
+  /** Exact program-name filter (from the Program toolbar select). */
+  program?: string;
   /** updatedAt sort direction, newest first by default. */
   sort?: "asc" | "desc";
 };

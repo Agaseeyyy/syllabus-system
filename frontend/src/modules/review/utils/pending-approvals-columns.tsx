@@ -63,6 +63,16 @@ export const columns: ColumnDef<ReviewQueueItem>[] = [
     ),
   },
   {
+    id: "program",
+    header: "Program",
+    cell: ({ row }) =>
+      row.original.program ? (
+        <p className="text-xs text-muted-foreground whitespace-nowrap">
+          {row.original.program}
+        </p>
+      ) : null,
+  },
+  {
     id: "submissionDate",
     header: "Submission Date",
     cell: ({ row }) => (

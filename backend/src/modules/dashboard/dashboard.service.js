@@ -1,6 +1,7 @@
 const { calculateContentCompletion } = require("./utils/completion");
 const { listUsers } = require("../users");
 const { prisma } = require("../../shared/lib/db");
+const programScopeService = require("../syllabus/services/program-scope.service");
 
 async function instructorDashboard({ userId }) {
   const recentSyllabus = await prisma.syllabus.findMany({
@@ -50,12 +51,23 @@ async function instructorDashboard({ userId }) {
   }));
 }
 
-async function programChairDashboard() {
-  const [faculty, recentRevisions] = await Promise.all([
+// Program chairs and dean staff are scoped to the programs they instruct.
+// An unscoped reviewer (no placements yet) falls back to all programs with an
+// `unscoped` flag so the dashboard never empties out on a fresh account.
+async function programChairDashboard(actor = null) {
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+
+  const [faculty, recentRevisions, programs] = await Promise.all([
+    // Instructors are filtered to the scope after listing when scoped,
+    // because listUsers aggregates stats across all programs.
     listUsers("INSTRUCTOR"),
     prisma.syllabus.findMany({
       where: {
-        OR: [{ archived: null }, { archived: false }],
+        AND: [
+          { OR: [{ archived: null }, { archived: false }] },
+          ...(scopeFilter ? [scopeFilter] : []),
+        ],
       },
       select: {
         id: true,
@@ -77,10 +89,21 @@ async function programChairDashboard() {
       },
       take: 8,
     }),
+    prisma.program.findMany({
+      where: programScopeService.programScopeFilter(scope) ?? {},
+      select: { name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
+  // Narrow the faculty list to instructors with a placement in scope.
+  const scopedFaculty =
+    scopeFilter === null
+      ? faculty
+      : await filterFacultyByPrograms(faculty, scope.programIds);
+
   return {
-    faculty,
+    faculty: scopedFaculty,
     recentRevisions: recentRevisions.map((syllabus) => ({
       id: syllabus.id,
       status: syllabus.status,
@@ -89,7 +112,31 @@ async function programChairDashboard() {
       facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
       updatedAt: syllabus.updatedAt.toISOString(),
     })),
+    scope: {
+      type: scope.type,
+      unscoped: scope.unscoped,
+      programNames: programs.map((p) => p.name),
+    },
   };
+}
+
+// Keeps the faculty list aligned with the program scope: an instructor is
+// listed when they have any curriculum placement in a scoped program.
+async function filterFacultyByPrograms(faculty, programIds) {
+  if (!programIds || programIds.size === 0) return [];
+  const rows = await prisma.user.findMany({
+    where: {
+      role: "INSTRUCTOR",
+      curriculumCourseAssignments: {
+        some: {
+          curriculum: { programId: { in: [...programIds] } },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  const inScope = new Set(rows.map((r) => r.id));
+  return faculty.filter((user) => inScope.has(user.id));
 }
 
 const FACULTY_TITLE_PREFIXES = new Set([
@@ -123,9 +170,20 @@ function formatApprovalDate(date) {
   }).format(date);
 }
 
-async function deanStaffDashboard() {
+async function deanStaffDashboard(actor = null) {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const notArchived = { OR: [{ archived: null }, { archived: false }] };
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+  const scoped = scopeFilter ? { AND: [scopeFilter] } : {};
+
+  const scopePrograms = scopeFilter
+    ? await prisma.program.findMany({
+        where: { id: { in: [...scope.programIds] } },
+        select: { name: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
 
   const [pendingCheck, checkedThisWeek, returnedThisWeek, syllabusRows] =
     await Promise.all([
@@ -134,12 +192,14 @@ async function deanStaffDashboard() {
           status: "APPROVED",
           checkedAt: null,
           ...notArchived,
+          ...scoped,
         },
       }),
       prisma.syllabus.count({
         where: {
           checkedAt: { gte: weekAgo },
           ...notArchived,
+          ...scoped,
         },
       }),
       prisma.activityLogs.groupBy({
@@ -155,6 +215,7 @@ async function deanStaffDashboard() {
         where: {
           status: "APPROVED",
           ...notArchived,
+          ...scoped,
         },
         select: {
           id: true,
@@ -226,6 +287,11 @@ async function deanStaffDashboard() {
       inPrintQueue: pendingCheck,
     },
     items,
+    scope: {
+      type: scope.type,
+      unscoped: scope.unscoped,
+      programNames: scopePrograms.map((p) => p.name),
+    },
   };
 }
 
@@ -234,13 +300,34 @@ async function deanStaffDashboard() {
 // Sorting note: approvalDate lives on the APPROVED activity log (not a
 // column), so rows are ordered by updatedAt desc — for awaiting-check items
 // that equals the approval time; checked items re-sort by their check time.
-async function deanStaffQueuePage({ page = 1, pageSize = 5, query, faculty, program } = {}) {
+async function deanStaffQueuePage(
+  { page = 1, pageSize = 5, query, faculty, program } = {},
+  actor = null,
+) {
   const notArchived = { OR: [{ archived: null }, { archived: false }] };
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+
+  // An explicit ?program= request is only honored when it sits inside the
+  // viewer's scope; otherwise the scope wins and the request is ignored.
+  const allowedPrograms = scopeFilter
+    ? await prisma.program.findMany({
+        where: { id: { in: [...scope.programIds] } },
+        select: { name: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
+  const scopeProgramNames = allowedPrograms.map((p) => p.name);
+  let requestedProgram = program;
+  if (requestedProgram && !scopeProgramNames.includes(requestedProgram)) {
+    requestedProgram = undefined;
+  }
 
   const where = {
     AND: [
       { status: "APPROVED" },
       notArchived,
+      ...(scopeFilter ? [scopeFilter] : []),
       ...(query
         ? [
             {
@@ -256,7 +343,7 @@ async function deanStaffQueuePage({ page = 1, pageSize = 5, query, faculty, prog
       ...(faculty
         ? [{ instructors: { some: { name: { equals: faculty, mode: "insensitive" } } } }]
         : []),
-      ...(program ? [{ curriculum: { program: { name: program } } }] : []),
+      ...(requestedProgram ? [{ curriculum: { program: { name: requestedProgram } } }] : []),
     ],
   };
 
@@ -297,19 +384,33 @@ async function deanStaffQueuePage({ page = 1, pageSize = 5, query, faculty, prog
       take: pageSize,
     }),
     prisma.syllabus.count({ where }),
-    // Global "awaiting check" count for the toolbar badge, not filter-scoped.
+    // Global "awaiting check" count for the toolbar badge, not filter-scoped,
+    // but still restricted to the viewer's program scope.
     prisma.syllabus.count({
-      where: { status: "APPROVED", checkedAt: null, ...notArchived },
+      where: {
+        status: "APPROVED",
+        checkedAt: null,
+        ...notArchived,
+        ...(scopeFilter ? { AND: [scopeFilter] } : {}),
+      },
     }),
   ]);
 
   // Program filter options come from all approved syllabi so the select
-  // stays stable while search narrows the visible rows.
+  // stays stable while search narrows the visible rows. Scoped viewers only
+  // ever see their own programs as options.
   const programRows = await prisma.program.findMany({
     where: {
-      curricula: {
-        some: { syllabi: { some: { status: "APPROVED", ...notArchived } } },
-      },
+      AND: [
+        {
+          curricula: {
+            some: { syllabi: { some: { status: "APPROVED", ...notArchived } } },
+          },
+        },
+        ...(programScopeService.programScopeFilter(scope)
+          ? [programScopeService.programScopeFilter(scope)]
+          : []),
+      ],
     },
     select: { name: true },
     orderBy: { name: "asc" },
@@ -341,6 +442,11 @@ async function deanStaffQueuePage({ page = 1, pageSize = 5, query, faculty, prog
     pageSize,
     counts: { pendingCheck },
     programs: programRows.map((program) => program.name),
+    scope: {
+      type: scope.type,
+      unscoped: scope.unscoped,
+      programNames: scopeProgramNames,
+    },
   };
 }
 

@@ -31,6 +31,7 @@ export function ReviewQueueSkeleton() {
           query=""
           sort="desc"
           facultyFilter={null}
+          programFilter={null}
           stats={{
             pendingCount: 3,
             underRevisionCount: 0,

@@ -16,6 +16,7 @@ export type RawQueueItem = {
   courseTitle?: string;
   facultyName?: string;
   facultyImage?: string | null;
+  program?: string;
 };
 
 const dateFmt = new Intl.DateTimeFormat("en-US", {
@@ -41,6 +42,7 @@ export function mapToQueueItem(s: RawQueueItem): ReviewQueueItem {
     facultyImage: s.facultyImage ?? null,
     courseCode: s.courseCode ?? "",
     courseTitle: s.courseTitle ?? "",
+    program: s.program ?? "",
     submissionDate: dateFmt.format(updated),
     submissionTime: timeFmt.format(updated),
     status: STATUS_LABEL[s.status] ?? ("Pending Review" as ReviewQueueStatus),

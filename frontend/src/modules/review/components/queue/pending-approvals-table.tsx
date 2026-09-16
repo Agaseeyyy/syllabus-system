@@ -20,7 +20,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { RefreshCw, CheckCircle, Eye } from "lucide-react";
+import { RefreshCw, CheckCircle, Eye, Info } from "lucide-react";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import {
@@ -28,15 +28,26 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@/shared/components/ui/context-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { cn } from "@/shared/utils/utils";
 
 import {
   type ReviewQueueItem,
+  type ReviewQueueScope,
   type ReviewQueueStatsData,
 } from "@/modules/review/types/queue";
 import { columns } from "@/modules/review/utils/pending-approvals-columns";
 
 const QUEUE_BASE_PATH = "/program-chair/review-queue";
+
+/** Sentinel select value for "no program filter". */
+const ALL_PROGRAMS = "__all__";
 
 const STATUS_TABS = [
   { value: "pending", label: "Pending" },
@@ -56,7 +67,9 @@ interface PendingApprovalsTableProps {
   query: string;
   sort: "asc" | "desc";
   facultyFilter: string | null;
+  programFilter?: string | null;
   stats: ReviewQueueStatsData;
+  scope?: ReviewQueueScope;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -70,7 +83,9 @@ export function PendingApprovalsTable({
   query,
   sort,
   facultyFilter,
+  programFilter,
   stats,
+  scope,
 }: PendingApprovalsTableProps) {
   const router = useRouter();
   const [queryDraft, setQueryDraft] = useState(query);
@@ -83,6 +98,7 @@ export function PendingApprovalsTable({
       q: query || undefined,
       sort: sort !== "desc" ? sort : undefined,
       faculty: facultyFilter ?? undefined,
+      program: programFilter ?? undefined,
       ...overrides,
     };
     for (const [key, value] of Object.entries(merged)) {
@@ -114,6 +130,8 @@ export function PendingApprovalsTable({
     all:
       stats.pendingCount + stats.underRevisionCount + stats.approvedYtdCount,
   };
+
+  const programOptions = scope?.programNames ?? [];
 
   return (
     <div>
@@ -209,19 +227,55 @@ export function PendingApprovalsTable({
               </div>
             ) : null}
 
-            <InputGroup className="w-full lg:w-80">
-              <InputGroupAddon>
-                <InputGroupText>
-                  <Search />
-                </InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                placeholder="Search by faculty or course..."
-                aria-label="Search queue"
-                value={queryDraft}
-                onChange={(e) => setQueryDraft(e.target.value)}
-              />
-            </InputGroup>
+            {scope?.unscoped ? (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Info className="size-3.5 shrink-0" />
+                Showing all programs. Assign yourself to a course placement to
+                scope this queue to your program.
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <InputGroup className="w-full min-w-0 sm:w-80">
+                <InputGroupAddon>
+                  <InputGroupText>
+                    <Search />
+                  </InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  placeholder="Search by faculty or course..."
+                  aria-label="Search queue"
+                  value={queryDraft}
+                  onChange={(e) => setQueryDraft(e.target.value)}
+                />
+              </InputGroup>
+
+              {programOptions.length ? (
+                <Select
+                  value={programFilter ?? ALL_PROGRAMS}
+                  onValueChange={(value) =>
+                    pushHref({
+                      program: value === ALL_PROGRAMS ? undefined : value,
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    aria-label="Filter by program"
+                    className="w-full min-w-0 sm:w-56"
+                  >
+                    <SelectValue placeholder="All Programs" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_PROGRAMS}>All Programs</SelectItem>
+                    {programOptions.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+            </div>
           </div>
         }
       >

@@ -14,7 +14,7 @@ async function instructorDashboard(req, res, next) {
 
 async function programChairDashboard(req, res, next) {
   try {
-    const dashboard = await dashboardService.programChairDashboard();
+    const dashboard = await dashboardService.programChairDashboard(req.user);
 
     res.json(dashboard);
   } catch (err) {
@@ -24,7 +24,7 @@ async function programChairDashboard(req, res, next) {
 
 async function deanStaffDashboard(req, res, next) {
   try {
-    const dashboard = await dashboardService.deanStaffDashboard();
+    const dashboard = await dashboardService.deanStaffDashboard(req.user);
 
     res.json(dashboard);
   } catch (err) {
@@ -40,7 +40,7 @@ async function deanStaffQueue(req, res, next) {
       query: req.query.q,
       faculty: req.query.faculty,
       program: req.query.program,
-    });
+    }, req.user);
     res.json(queue);
   } catch (err) {
     next(err);

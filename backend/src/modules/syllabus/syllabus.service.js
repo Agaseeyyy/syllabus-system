@@ -15,6 +15,7 @@ const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
+const programScopeService = require("./services/program-scope.service");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
@@ -32,6 +33,14 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
       curriculumId: p.curriculumId,
     }));
   }
+
+  // PC and Dean Staff are additionally scoped to the programs they instruct.
+  // ADMIN and an unscoped reviewer (no placements yet) stay unbounded.
+  const scopeFilter = (role === "PC" || role === "STAFF")
+    ? programScopeService.syllabusProgramScopeFilter(
+        await programScopeService.getUserProgramScope({ id: userId, role }),
+      )
+    : null;
 
   const syllabus = await prisma.syllabus.findMany({
     select: {
@@ -82,6 +91,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
               ],
             },
         { OR: [{ archived: null }, { archived: false }] },
+        ...(scopeFilter ? [scopeFilter] : []),
         ...(courseId ? [{ courseId }] : []),
         ...(curriculumId ? [{ curriculumId }] : []),
         ...(academicYear ? [{ academicYear }] : []),
@@ -350,9 +360,27 @@ async function isAssignedToSyllabus(syllabus, userId) {
 
 async function canViewSyllabus(syllabus, user) {
   if (!user) return false;
-  if (user.role === "ADMIN" || user.role === "PC" || user.role === "STAFF") {
-    return true;
+  if (user.role === "ADMIN") return true;
+
+  if (user.role === "PC" || user.role === "STAFF") {
+    const scope = await programScopeService.getUserProgramScope(user);
+    // An unscoped reviewer (no placements yet) keeps the historical all-access view.
+    if (!programScopeService.syllabusProgramScopeFilter(scope)) return true;
+
+    const programId =
+      syllabus.curriculum?.programId ??
+      (syllabus.curriculumId
+        ? (await prisma.curriculum.findUnique({
+            where: { id: syllabus.curriculumId },
+            select: { programId: true },
+          }))?.programId
+        : undefined);
+    if (programId && scope.programIds.has(programId)) return true;
+
+    // Out of their chair programs, but the reviewer may still teach this syllabus.
+    return isAssignedToSyllabus(syllabus, user.id);
   }
+
   if (syllabus.creatorId === user.id) return true;
   return isAssignedToSyllabus(syllabus, user.id);
 }

@@ -19,6 +19,7 @@ const STATUS_FILTERS = ["pending", "revision", "approved", "all"] as const;
 
 type ReviewQueueSearchParams = {
   faculty?: string;
+  program?: string;
   status?: string;
   q?: string;
   sort?: string;
@@ -44,7 +45,7 @@ async function ReviewQueueContent({
 }: {
   searchParams: Promise<ReviewQueueSearchParams>;
 }) {
-  const { faculty, status, q, sort, page } = await searchParams;
+  const { faculty, program, status, q, sort, page } = await searchParams;
   const statusFilter = (STATUS_FILTERS as readonly string[]).includes(
     status ?? "",
   )
@@ -60,6 +61,7 @@ async function ReviewQueueContent({
     pageSize: QUEUE_PAGE_SIZE,
     q: q?.trim() || undefined,
     faculty: faculty?.trim() || undefined,
+    program: program?.trim() || undefined,
     sort: sort === "asc" ? "asc" : "desc",
   });
 
@@ -81,7 +83,7 @@ async function ReviewQueueContent({
     );
   }
 
-  const { items, total, pageSize, stats } = result.data;
+  const { items, total, pageSize, stats, scope } = result.data;
 
   return (
     <ReviewQueueAnimatedLayout
@@ -101,7 +103,9 @@ async function ReviewQueueContent({
           query={q?.trim() ?? ""}
           sort={sort === "asc" ? "asc" : "desc"}
           facultyFilter={faculty?.trim() || null}
+          programFilter={program?.trim() || null}
           stats={stats}
+          scope={scope}
         />
       }
     />

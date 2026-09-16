@@ -3,6 +3,7 @@ const { prisma } = require("../../shared/lib/db");
 const { templateService, fillEmptyWithPlaceholders, normalizeCurriculumPoCoContents } = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
+const programScopeService = require("../syllabus/services/program-scope.service");
 
 const REPOSITORY_SELECT = {
   id: true,
@@ -34,15 +35,22 @@ const REPOSITORY_SELECT = {
   },
 };
 
-async function getRepositoryFacets() {
+async function getRepositoryFacets(actor = null) {
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+  const programFilter = programScopeService.programScopeFilter(scope);
+  const scopedProgramIds =
+    scope?.type === "programs" ? [...scope.programIds] : null;
+
   const [years, programs, instructors] = await Promise.all([
     prisma.syllabus.findMany({
-      where: { archived: true },
+      where: { archived: true, ...(scopeFilter ? { AND: [scopeFilter] } : {}) },
       select: { academicYear: true },
       distinct: ["academicYear"],
     }),
     prisma.program.findMany({
       where: {
+        ...(programFilter ? { AND: [programFilter] } : {}),
         curricula: {
           some: {
             syllabi: {
@@ -67,6 +75,17 @@ async function getRepositoryFacets() {
               some: { archived: true },
             },
           },
+          ...(scopedProgramIds
+            ? [
+                {
+                  curriculumCourseAssignments: {
+                    some: {
+                      curriculum: { programId: { in: scopedProgramIds } },
+                    },
+                  },
+                },
+              ]
+            : []),
         ],
       },
       select: { id: true, name: true },
@@ -103,6 +122,13 @@ async function listRepository(params = {}) {
   };
 
   const andConditions = [];
+
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(
+    await programScopeService.getUserProgramScope(params.actor ?? null),
+  );
+  if (scopeFilter) {
+    andConditions.push(scopeFilter);
+  }
 
   if (params.excludeId) {
     andConditions.push({ id: { not: params.excludeId } });

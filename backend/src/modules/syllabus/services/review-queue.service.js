@@ -1,4 +1,5 @@
 const { prisma } = require("../../../shared/lib/db");
+const programScopeService = require("./program-scope.service");
 
 const NOT_ARCHIVED = { OR: [{ archived: null }, { archived: false }] };
 
@@ -11,6 +12,9 @@ const QUEUE_SELECT = {
       courseCode: true,
       title: true,
     },
+  },
+  curriculum: {
+    select: { program: { select: { name: true } } },
   },
   instructors: {
     select: { id: true, name: true, image: true },
@@ -37,6 +41,7 @@ function mapReviewItem(syllabus) {
     courseTitle: syllabus.courses?.title ?? "",
     facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
     facultyImage: syllabus.instructors[0]?.image ?? null,
+    program: syllabus.curriculum?.program?.name ?? "",
   };
 }
 
@@ -56,14 +61,40 @@ async function getReviewQueue({
   pageSize = 10,
   query,
   faculty,
+  program,
   sort = "desc",
+  actor = null,
 } = {}) {
   const statusSet = REVIEW_STATUS_SETS[status] ?? REVIEW_STATUS_SETS.pending;
+
+  const scope = await programScopeService.getUserProgramScope(actor);
+  // null when the scope is unbounded (admin, instructor, or a reviewer with no
+  // placements yet) — nothing to join on in that case.
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+
+  // Program names the viewer is entitled to. The toolbar select only offers
+  // these, so an out-of-scope request (stale URL, hand-edited query) is
+  // dropped rather than silently returning an empty page.
+  const allowedPrograms = scopeFilter
+    ? await prisma.program.findMany({
+        where: { id: { in: [...scope.programIds] } },
+        select: { name: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
+  const scopeProgramNames = allowedPrograms.map((p) => p.name);
+  const requestedProgram =
+    program && scopeProgramNames.includes(program) ? program : undefined;
+  const programFilter = requestedProgram
+    ? { curriculum: { program: { name: requestedProgram } } }
+    : null;
 
   const where = {
     AND: [
       { status: { in: statusSet } },
       NOT_ARCHIVED,
+      ...(scopeFilter ? [scopeFilter] : []),
+      ...(programFilter ? [programFilter] : []),
       ...(query ? [buildTextFilter(query)] : []),
       ...(faculty
         ? [{ instructors: { some: { name: { equals: faculty, mode: "insensitive" } } } }]
@@ -88,6 +119,8 @@ async function getReviewQueue({
         AND: [
           { status: { in: ["PENDING", "REVISION", "APPROVED", "DRAFT"] } },
           NOT_ARCHIVED,
+          ...(scopeFilter ? [scopeFilter] : []),
+          ...(programFilter ? [programFilter] : []),
           ...(query ? [buildTextFilter(query)] : []),
           ...(faculty
             ? [{ instructors: { some: { name: { equals: faculty, mode: "insensitive" } } } }]
@@ -113,17 +146,26 @@ async function getReviewQueue({
       approved: counts.APPROVED ?? 0,
       draft: counts.DRAFT ?? 0,
     },
+    scope: {
+      type: scope.type,
+      unscoped: scope.unscoped,
+      programNames: scopeProgramNames,
+    },
   };
 }
 
 // "Next" navigation for the review workspace: the next syllabus awaiting
 // review (excluding the one currently open), without loading the full queue.
-async function getReviewQueueNext(nextOf) {
+async function getReviewQueueNext(nextOf, actor = null) {
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
+
   const next = await prisma.syllabus.findFirst({
     where: {
       AND: [
         { status: { in: REVIEW_STATUS_SETS.pending } },
         NOT_ARCHIVED,
+        ...(scopeFilter ? [scopeFilter] : []),
         { id: { not: nextOf } },
       ],
     },

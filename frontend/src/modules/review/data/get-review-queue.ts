@@ -12,6 +12,7 @@ import {
 import type {
   GetReviewQueueResult,
   ReviewQueueQuery,
+  ReviewQueueScope,
   ReviewQueueStatsData,
 } from "@/modules/review/types/queue";
 
@@ -21,6 +22,7 @@ type QueueResponseBody = {
   page?: number;
   pageSize?: number;
   counts?: { pending?: number; revision?: number; approved?: number; draft?: number };
+  scope?: { type?: string; unscoped?: boolean; programNames?: string[] };
 };
 
 export const getReviewQueue = cache(
@@ -34,6 +36,7 @@ export const getReviewQueue = cache(
     if (query.pageSize) params.set("pageSize", String(query.pageSize));
     if (query.q?.trim()) params.set("q", query.q.trim());
     if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
+    if (query.program?.trim()) params.set("program", query.program.trim());
     if (query.sort) params.set("sort", query.sort);
 
     try {
@@ -72,6 +75,13 @@ export const getReviewQueue = cache(
           page: body.page ?? 1,
           pageSize: body.pageSize ?? 10,
           stats,
+          scope: body.scope
+            ? {
+                type: body.scope.type ?? "",
+                unscoped: body.scope.unscoped ?? false,
+                programNames: body.scope.programNames ?? [],
+              }
+            : undefined,
         },
       };
     } catch (err) {

@@ -7,7 +7,10 @@ const {
 
 async function list(req, res, next) {
   try {
-    const repository = await repositoryService.listRepository(req.query);
+    const repository = await repositoryService.listRepository({
+      ...req.query,
+      actor: req.user,
+    });
     res.json(repository);
   } catch (err) {
     next(err);
@@ -16,7 +19,7 @@ async function list(req, res, next) {
 
 async function facets(req, res, next) {
   try {
-    const data = await repositoryService.getRepositoryFacets();
+    const data = await repositoryService.getRepositoryFacets(req.user);
     res.json(data);
   } catch (err) {
     next(err);

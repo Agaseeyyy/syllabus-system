@@ -29,6 +29,7 @@ async function getReviewQueue(req, res, next) {
     if (req.query.nextOf) {
       const nextId = await reviewQueueService.getReviewQueueNext(
         String(req.query.nextOf),
+        req.user,
       );
       return res.json({ nextId });
     }
@@ -39,7 +40,9 @@ async function getReviewQueue(req, res, next) {
       pageSize: Math.min(Number(req.query.pageSize) || 10, 100),
       query: req.query.q,
       faculty: req.query.faculty,
+      program: req.query.program,
       sort: req.query.sort,
+      actor: req.user,
     });
     res.json(result);
   } catch (err) {
