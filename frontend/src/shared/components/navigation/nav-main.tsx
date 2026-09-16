@@ -45,8 +45,7 @@ type Props = {
 export function NavMain({ items, groups }: Props) {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
-  // In icon mode the submenu can't be shown, so the parent navigates to its
-  // first child instead of toggling the (invisible) collapsible.
+  // Icon mode cannot show the submenu. The parent navigates to its first child.
   const iconMode = state === "collapsed" && !isMobile;
 
   const normalizedGroups: NavGroup[] = useMemo(() => {

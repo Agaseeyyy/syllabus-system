@@ -51,8 +51,7 @@ export const getInstructorCoursesForCreation = cache(
         title: course.title,
         code: course.courseCode,
         units: course.units + " units",
-        // Scope to a placement the instructor is actually assigned to;
-        // a course can exist in several curricula with different staff.
+        // Scope to the instructor's assigned placement. A course can exist in several curricula.
         curriculumId:
           course.curriculum?.find((entry) =>
             entry.instructors?.some((i) => i.id === user.user.id),

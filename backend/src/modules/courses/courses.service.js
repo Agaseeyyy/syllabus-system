@@ -325,11 +325,8 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
     },
   });
 
-  // Keep the syllabus instructor snapshot in sync for every unarchived
-  // syllabus of this placement, not just the current academic year. Access is
-  // derived from the placement itself, but the snapshot is still shown in the
-  // UI, so stale copies across older years would be misleading.
-  // (Relation writes aren't supported in updateMany, so update per row.)
+  // Copy the new instructor set to every unarchived syllabus of this placement. The UI shows the snapshot.
+  // Relation writes do not work in updateMany. Update each row.
   const syncedSyllabi = await prisma.syllabus.findMany({
     where: {
       courseId,

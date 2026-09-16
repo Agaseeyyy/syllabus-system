@@ -53,9 +53,7 @@ export const getProgramChairCoursesForCreation = cache(
         title: course.title,
         code: course.courseCode,
         units: course.units + " units",
-        // Prefer a placement the PC is themselves assigned to; a course can
-        // exist in several curricula with different staff. Fall back to the
-        // first placement for courses the PC is not assigned to.
+        // Prefer the PC's assigned placement. Fall back to the first placement.
         curriculumId:
           course.curriculum?.find((entry) =>
             entry.instructors?.some((i) => i.id === user.user.id),

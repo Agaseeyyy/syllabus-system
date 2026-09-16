@@ -20,9 +20,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
 
   // Placement assignments are the source of truth for access, so the list
-  // mirrors canViewSyllabus: an instructor also sees syllabi whose
-  // course+curriculum placement they are assigned to, even if the syllabus
-  // instructor snapshot is stale.
+  // Mirrors canViewSyllabus. An instructor also sees syllabi of their assigned placements.
   let placementFilter = [];
   if (!canViewAll && userId) {
     const placements = await prisma.curriculumCourse.findMany({
@@ -333,11 +331,8 @@ async function updateDraft(id, data, options = {}) {
 }
 
 /**
- * Checks whether a user is assigned to a syllabus. The creation-time
- * `syllabus.instructors` snapshot can go stale, so the instructor set on the
- * course's curriculum placement (`curriculum_course.instructors`) is treated
- * as the source of truth: anyone assigned to the placement can access
- * syllabi for that course+curriculum, regardless of academic year.
+ * Checks placement assignment for a syllabus. The syllabus instructor snapshot can go stale.
+ * The curriculum placement instructor set is the source of truth, for any academic year.
  */
 async function isAssignedToSyllabus(syllabus, userId) {
   if (syllabus.instructors?.some((i) => i.id === userId)) return true;
