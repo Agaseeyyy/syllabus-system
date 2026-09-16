@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Button } from "@/shared/components/ui/button";
 
 export type AssignableCourse = {
@@ -153,23 +154,23 @@ export function AssignInstructorsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-lg max-h-[90vh] flex flex-col p-4 sm:p-6 overflow-hidden">
+        <DialogHeader className="shrink-0 pb-1">
           <DialogTitle className="flex items-center gap-2">
-            <Users className="size-4 text-primary" />
-            <span>
+            <Users className="size-4 text-primary shrink-0" />
+            <span className="truncate">
               Assign Instructors to{" "}
-              <span className="font-mono font-semibold">{course.courseCode}</span>
+              <span className="font-mono font-semibold whitespace-nowrap">{course.courseCode}</span>
             </span>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">
             {course.title} — {course.units} {course.units === 1 ? "unit" : "units"}
           </DialogDescription>
         </DialogHeader>
 
-        <form action={assignAction} className="flex flex-col gap-4">
+        <form action={assignAction} className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5">
           {course.curriculum.length > 0 ? (
-            <fieldset className="flex flex-col gap-1.5">
+            <fieldset className="flex flex-col gap-1.5 min-w-0">
               <Label htmlFor="curriculum-select" className="text-xs font-semibold">
                 Curriculum Placement
               </Label>
@@ -202,75 +203,80 @@ export function AssignInstructorsDialog({
           )}
 
           {/* Instructor checklist */}
-          <fieldset className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold">
+          <fieldset className="flex flex-col gap-2 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <Label className="text-xs font-semibold shrink-0">
                 Faculty / Instructors ({selectedInstructorIds.length} selected)
               </Label>
               {instructors.length > 3 && (
-                <div className="relative w-44">
+                <div className="relative w-full sm:w-48">
                   <Search className="absolute left-2 top-2 size-3.5 text-muted-foreground" />
                   <Input
                     placeholder="Filter faculty..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="h-7 pl-7 text-xs"
+                    className="h-7 pl-7 text-xs w-full"
                   />
                 </div>
               )}
             </div>
 
-            <div className="max-h-60 overflow-y-auto rounded-lg border bg-card p-2 space-y-1">
-              {instructors.length === 0 ? (
-                <p className="text-muted-foreground py-6 text-center text-xs">
-                  No instructors found.
-                </p>
-              ) : filteredInstructors.length === 0 ? (
-                <p className="text-muted-foreground py-6 text-center text-xs">
-                  No faculty matching &ldquo;{search}&rdquo;.
-                </p>
-              ) : (
-                filteredInstructors.map((instructor) => {
-                  const isChecked = selectedInstructorIds.includes(instructor.id);
-                  return (
-                    <label
-                      key={instructor.id}
-                      className="flex cursor-pointer items-center justify-between gap-2.5 rounded-md px-2.5 py-2 text-xs hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Checkbox
-                          name="instructorIds"
-                          value={instructor.id}
-                          checked={isChecked}
-                          onCheckedChange={() => toggleInstructor(instructor.id)}
-                        />
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-medium text-foreground truncate">
-                            {instructor.name}
-                          </span>
-                          <span className="text-muted-foreground text-xs truncate">
-                            {instructor.email}
-                          </span>
-                        </div>
-                      </div>
-                      {isChecked && (
-                        <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
-                          Assigned
-                        </span>
-                      )}
-                    </label>
-                  );
-                })
-              )}
+            <div className="rounded-lg border bg-card overflow-hidden">
+              <ScrollArea className="h-56 w-full">
+                <div className="p-2 space-y-1">
+                  {instructors.length === 0 ? (
+                    <p className="text-muted-foreground py-6 text-center text-xs">
+                      No instructors found.
+                    </p>
+                  ) : filteredInstructors.length === 0 ? (
+                    <p className="text-muted-foreground py-6 text-center text-xs">
+                      No faculty matching &ldquo;{search}&rdquo;.
+                    </p>
+                  ) : (
+                    filteredInstructors.map((instructor) => {
+                      const isChecked = selectedInstructorIds.includes(instructor.id);
+                      return (
+                        <label
+                          key={instructor.id}
+                          className="flex cursor-pointer items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-xs hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <Checkbox
+                              name="instructorIds"
+                              value={instructor.id}
+                              checked={isChecked}
+                              onCheckedChange={() => toggleInstructor(instructor.id)}
+                              className="shrink-0"
+                            />
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-medium text-foreground truncate">
+                                {instructor.name}
+                              </span>
+                              <span className="text-muted-foreground text-[11px] truncate">
+                                {instructor.email}
+                              </span>
+                            </div>
+                          </div>
+                          {isChecked && (
+                            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
+                              Assigned
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </ScrollArea>
             </div>
           </fieldset>
 
           {/* Action feedback */}
           {assignState?.success === false && assignState.errors ? (
-            <p className="text-destructive text-xs">{assignState.errors}</p>
+            <p className="text-destructive text-xs shrink-0">{assignState.errors}</p>
           ) : null}
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="gap-2 shrink-0 pt-2">
             <Button
               type="button"
               variant="outline"

@@ -180,259 +180,268 @@ export function CurriculumCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[95vh] sm:max-w-5xl flex flex-col p-6 overflow-hidden">
-        <DialogHeader className="shrink-0">
-          <DialogTitle>{isEditMode ? "Edit Curriculum" : "New Curriculum Planner"}</DialogTitle>
-          <DialogDescription>
-            {isEditMode
-              ? "Update the curriculum details, courses, and mappings."
-              : "Configure the year and semester layout for the new curriculum program."}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-5xl lg:max-w-6xl h-[92vh] max-h-[92vh] md:h-[88vh] md:max-h-[850px] flex flex-col p-0 gap-0 overflow-hidden">
         <Form {...form}>
-          <form onSubmit={onSubmit} className="flex flex-col gap-6 flex-1 min-h-0 overflow-hidden">
-            {/* Top Config: Curriculum Name + Program */}
-            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                control={control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Curriculum Program Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. BSCS 2024 Curriculum" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={control}
-                name="programId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Program</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select program" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {programs.map((program) => (
-                          <SelectItem key={program.id} value={program.id}>
-                            {program.id} · {program.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <form onSubmit={onSubmit} className="flex flex-col h-full min-h-0 w-full overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b shrink-0 bg-background">
+              <DialogHeader>
+                <DialogTitle>{isEditMode ? "Edit Curriculum" : "New Curriculum Planner"}</DialogTitle>
+                <DialogDescription className="text-xs sm:text-sm">
+                  {isEditMode
+                    ? "Update the curriculum details, courses, and mappings."
+                    : "Configure the year and semester layout for the new curriculum program."}
+                </DialogDescription>
+              </DialogHeader>
             </div>
 
-            {/* Main Visual Board Workspace */}
-            <div className="flex-1 min-h-0 flex flex-col gap-4 border rounded-xl p-4 bg-muted/5">
-              {/* Year Navigation Bar */}
-              <div className="flex items-center justify-between border-b pb-3 shrink-0">
-                <div className="flex gap-1 bg-muted/60 p-1 rounded-lg border">
-                  {[1, 2, 3, 4].map((year) => (
-                    <Button
-                      key={year}
-                      type="button"
-                      variant={activeYearTab === year ? "secondary" : "ghost"}
-                      size="sm"
-                      onClick={() => {
-                        setActiveYearTab(year);
-                        setEditingIndex(null);
-                      }}
-                      className={cn(
-                        "text-xs px-3 font-semibold",
-                        activeYearTab === year && "bg-background shadow-xs text-foreground"
-                      )}
-                    >
-                      {year}{getOrdinalSuffix(year)} Year
-                    </Button>
-                  ))}
+            {/* Scrollable Form Content via ScrollArea */}
+            <ScrollArea className="flex-1 min-h-0 w-full">
+              <div className="p-4 sm:p-6 flex flex-col gap-4 w-full min-w-0">
+                {/* Top Config: Curriculum Name + Program */}
+                <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full min-w-0">
+                  <FormField
+                    control={control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0">
+                        <FormLabel>Curriculum Program Title</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. BSCS 2024 Curriculum" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="programId"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0">
+                        <FormLabel>Program</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select program" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {programs.map((program) => (
+                              <SelectItem key={program.id} value={program.id}>
+                                {program.id} · {program.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-                <span className="text-xs font-mono text-muted-foreground bg-muted/50 border px-2 py-0.5 rounded uppercase">
-                  {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
-                </span>
-              </div>
 
-              {/* Curricula Semesters Grid Split */}
-              <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4">
-                {["1st Semester", "2nd Semester"].map((semester) => {
-                  const semesterCourses = getSemesterCourses(activeYearTab, semester);
-
-                  return (
-                    <div
-                      key={semester}
-                      className="flex flex-col border rounded-xl bg-card/45 min-h-0 shadow-xs"
-                    >
-                      {/* Semester Header */}
-                      <div className="px-4 py-3 border-b bg-muted/15 flex items-center justify-between shrink-0">
-                        <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/80">
-                          {semester === "1st Semester" ? "First Semester" : "Second Semester"}
-                        </span>
-                        <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                          {semesterCourses.length} mapped
-                        </span>
-                      </div>
-
-                      {/* Course List Scrollbox */}
-                      <ScrollArea className="flex-1 min-h-0">
-                        <div className="p-3 flex flex-col gap-2">
-                          {semesterCourses.length === 0 ? (
-                            <div className="flex items-center justify-center border border-dashed rounded-lg p-6 bg-card/20 text-center">
-                              <span className="text-xs text-muted-foreground">No courses assigned</span>
-                            </div>
-                          ) : (
-                            semesterCourses.map(({ field, index }) => {
-                              // Find the full course code/title option
-                              const courseOpt = courses.find((c) => c.id === field.courseId);
-
-                              return (
-                                <div
-                                  key={field.id}
-                                  className={cn(
-                                    "group flex flex-col gap-2 rounded-lg border p-2.5 bg-card/60 transition-all",
-                                    "hover:border-primary/20 hover:bg-card"
-                                  )}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
-                                      <span className="font-mono bg-primary/5 text-primary text-xs font-bold border border-primary/10 px-1.5 py-0.5 rounded mr-2">
-                                        {courseOpt?.courseCode ?? "Code"}
-                                      </span>
-                                      <span className="text-xs font-medium text-foreground truncate">
-                                        {courseOpt?.title ?? "Select Course..."}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setEditingIndex(editingIndex === index ? null : index)}
-                                        className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
-                                        title="Course details (prerequisites/description)"
-                                      >
-                                        <Settings2 className="size-3.5" />
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => {
-                                          if (editingIndex === index) setEditingIndex(null);
-                                          remove(index);
-                                        }}
-                                        className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
-                                      >
-                                        <Trash2 className="size-3.5" />
-                                      </Button>
-                                    </div>
-                                  </div>
-
-                                  {/* Collapsible Row Details Form */}
-                                  <PlacementDetailsFields
-                                    control={control}
-                                    namePrefix={`courses.${index}`}
-                                    expanded={editingIndex === index}
-                                    variant="board"
-                                  />
-                                </div>
-                              );
-                            })
+                {/* Main Planner Workspace */}
+                <div className="flex flex-col gap-4 w-full min-w-0">
+                  {/* Year Navigation Bar */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0 w-full min-w-0">
+                    <div className="inline-flex gap-1 bg-muted/60 p-1 rounded-lg border max-w-full overflow-x-auto no-scrollbar">
+                      {[1, 2, 3, 4].map((year) => (
+                        <Button
+                          key={year}
+                          type="button"
+                          variant={activeYearTab === year ? "secondary" : "ghost"}
+                          size="sm"
+                          onClick={() => {
+                            setActiveYearTab(year);
+                            setEditingIndex(null);
+                          }}
+                          className={cn(
+                            "text-xs px-3 h-7 font-medium shrink-0 whitespace-nowrap",
+                            activeYearTab === year && "bg-background shadow-xs text-foreground font-semibold"
                           )}
-                        </div>
-                      </ScrollArea>
-
-                      {/* Semester Footer: Add Course Dropdown */}
-                      <div className="p-3 border-t bg-muted/5 shrink-0">
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="w-full text-xs h-8 bg-background border-dashed hover:bg-muted/30 gap-1"
-                            >
-                              <PlusIcon className="size-3.5" />
-                              <span>Add Courses to Semester</span>
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-0" align="start">
-                            <Command>
-                              <CommandInput placeholder="Search course code or title..." className="h-8 text-xs" />
-                              <CommandList className="max-h-[250px] overflow-y-auto">
-                                <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
-                                  No courses found
-                                </CommandEmpty>
-                                <CommandGroup>
-                                  {courses.map((course) => {
-                                    // A course is selected if it is mapped to ANY semester in the curriculum
-                                    const mappedEntry = watchedCourses.find((wc) => wc.courseId === course.id);
-                                    const isSelected = !!mappedEntry;
-                                    
-                                    // Show custom message indicating where it's mapped if it's in another semester
-                                    const isCurrentSemester = mappedEntry && 
-                                      mappedEntry.yearLevel.includes(activeYearTab) && 
-                                      mappedEntry.semester === semester;
-
-                                    return (
-                                      <CommandItem
-                                        key={course.id}
-                                        value={`${course.courseCode} ${course.title}`}
-                                        onSelect={() => {
-                                          if (isSelected) {
-                                            const origIndex = fields.findIndex((f) => f.courseId === course.id);
-                                            if (origIndex !== -1) remove(origIndex);
-                                          } else {
-                                            handleAddCourse(activeYearTab, semester, course.id);
-                                          }
-                                        }}
-                                        className="text-xs flex items-center justify-between cursor-pointer"
-                                      >
-                                        <div className="flex items-center min-w-0">
-                                          <Check
-                                            className={cn(
-                                              "mr-2 size-3.5 shrink-0",
-                                              isSelected ? "opacity-100" : "opacity-0"
-                                            )}
-                                          />
-                                          <span className="font-mono font-bold mr-1.5 shrink-0">{course.courseCode}</span>
-                                          <span className="truncate">{course.title}</span>
-                                        </div>
-                                        {isSelected && !isCurrentSemester && (
-                                          <span className="text-xs text-muted-foreground bg-muted border px-1 rounded ml-1 shrink-0">
-                                            Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} · {mappedEntry.semester})
-                                          </span>
-                                        )}
-                                      </CommandItem>
-                                    );
-                                  })}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
+                        >
+                          {year}{getOrdinalSuffix(year)} Year
+                        </Button>
+                      ))}
                     </div>
-                  );
-                })}
+                    <span className="text-xs font-mono text-muted-foreground self-start sm:self-auto shrink-0 whitespace-nowrap">
+                      {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
+                    </span>
+                  </div>
+
+                  {/* Curricula Semesters Grid Split */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
+                    {["1st Semester", "2nd Semester"].map((semester) => {
+                      const semesterCourses = getSemesterCourses(activeYearTab, semester);
+
+                      return (
+                        <div
+                          key={semester}
+                          className="flex flex-col border rounded-lg bg-card shadow-2xs h-[300px] overflow-hidden w-full min-w-0"
+                        >
+                          {/* Semester Header */}
+                          <div className="px-3 py-2 border-b bg-muted/20 flex items-center justify-between shrink-0">
+                            <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/90">
+                              {semester === "1st Semester" ? "First Semester" : "Second Semester"}
+                            </span>
+                            <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                              {semesterCourses.length} mapped
+                            </span>
+                          </div>
+
+                          {/* Course List Scrollbox */}
+                          <ScrollArea className="flex-1 min-h-0">
+                            <div className="p-2 flex flex-col gap-1.5">
+                              {semesterCourses.length === 0 ? (
+                                <div className="flex items-center justify-center border border-dashed rounded-md p-6 text-center">
+                                  <span className="text-xs text-muted-foreground">No courses assigned</span>
+                                </div>
+                              ) : (
+                                semesterCourses.map(({ field, index }) => {
+                                  // Find the full course code/title option
+                                  const courseOpt = courses.find((c) => c.id === field.courseId);
+
+                                  return (
+                                    <div
+                                      key={field.id}
+                                      className="group flex flex-col gap-1.5 rounded-md px-2.5 py-1.5 bg-muted/35 hover:bg-muted/65 transition-colors"
+                                    >
+                                      <div className="flex items-center justify-between gap-2 min-w-0">
+                                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                                          <span className="font-mono bg-primary/10 text-primary text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
+                                            {courseOpt?.courseCode ?? "Code"}
+                                          </span>
+                                          <span
+                                            className="text-xs font-medium text-foreground truncate block min-w-0"
+                                            title={courseOpt?.title}
+                                          >
+                                            {courseOpt?.title ?? "Select Course..."}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-0.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity">
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => setEditingIndex(editingIndex === index ? null : index)}
+                                            className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
+                                            title="Course details (prerequisites/description)"
+                                          >
+                                            <Settings2 className="size-3.5" />
+                                          </Button>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => {
+                                              if (editingIndex === index) setEditingIndex(null);
+                                              remove(index);
+                                            }}
+                                            className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
+                                          >
+                                            <Trash2 className="size-3.5" />
+                                          </Button>
+                                        </div>
+                                      </div>
+
+                                      {/* Collapsible Row Details Form */}
+                                      <PlacementDetailsFields
+                                        control={control}
+                                        namePrefix={`courses.${index}`}
+                                        expanded={editingIndex === index}
+                                        variant="board"
+                                      />
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </ScrollArea>
+
+                          {/* Semester Footer: Add Course Dropdown */}
+                          <div className="p-2 border-t bg-muted/10 shrink-0">
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="w-full text-xs h-7 bg-background border-dashed hover:bg-muted/40 gap-1"
+                                >
+                                  <PlusIcon className="size-3" />
+                                  <span>Add Course</span>
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[min(380px,calc(100vw-2rem))] p-0" align="start">
+                                <Command>
+                                  <CommandInput placeholder="Search course code or title..." className="h-8 text-xs" />
+                                  <CommandList className="max-h-[250px] overflow-y-auto">
+                                    <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
+                                      No courses found
+                                    </CommandEmpty>
+                                    <CommandGroup>
+                                      {courses.map((course) => {
+                                        // A course is selected if it is mapped to ANY semester in the curriculum
+                                        const mappedEntry = watchedCourses.find((wc) => wc.courseId === course.id);
+                                        const isSelected = !!mappedEntry;
+                                        
+                                        // Show custom message indicating where it's mapped if it's in another semester
+                                        const isCurrentSemester = mappedEntry && 
+                                          mappedEntry.yearLevel.includes(activeYearTab) && 
+                                          mappedEntry.semester === semester;
+
+                                        return (
+                                          <CommandItem
+                                            key={course.id}
+                                            value={`${course.courseCode} ${course.title}`}
+                                            onSelect={() => {
+                                              if (isSelected) {
+                                                const origIndex = fields.findIndex((f) => f.courseId === course.id);
+                                                if (origIndex !== -1) remove(origIndex);
+                                              } else {
+                                                handleAddCourse(activeYearTab, semester, course.id);
+                                              }
+                                            }}
+                                            className="text-xs flex items-center justify-between gap-2 cursor-pointer"
+                                          >
+                                            <div className="flex items-center min-w-0 flex-1 gap-1.5">
+                                              <Check
+                                                className={cn(
+                                                  "size-3.5 shrink-0",
+                                                  isSelected ? "opacity-100" : "opacity-0"
+                                                )}
+                                              />
+                                              <span className="font-mono font-bold shrink-0 whitespace-nowrap">{course.courseCode}</span>
+                                              <span className="truncate block min-w-0" title={course.title}>{course.title}</span>
+                                            </div>
+                                            {isSelected && !isCurrentSemester && (
+                                              <span className="text-[10px] text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
+                                                Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`).join("/")} · {mappedEntry.semester})
+                                              </span>
+                                            )}
+                                          </CommandItem>
+                                        );
+                                      })}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {error ? (
+                  <p className="text-destructive text-xs shrink-0">{error}</p>
+                ) : null}
               </div>
-            </div>
+            </ScrollArea>
 
-            {error ? (
-              <p className="text-destructive text-xs shrink-0">{error}</p>
-            ) : null}
-
-            <DialogFooter className="shrink-0 border-t pt-4">
+            {/* Pinned Solid Footer */}
+            <div className="p-4 sm:p-6 py-3 sm:py-4 border-t bg-background shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -450,7 +459,7 @@ export function CurriculumCreateDialog({
                     ? "Save changes"
                     : "Create Curriculum"}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         </Form>
       </DialogContent>
