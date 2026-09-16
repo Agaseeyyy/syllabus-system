@@ -12,6 +12,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/shared/components/ui/sidebar";
 import {
   Collapsible,
@@ -43,6 +44,10 @@ type Props = {
 
 export function NavMain({ items, groups }: Props) {
   const pathname = usePathname();
+  const { state, isMobile } = useSidebar();
+  // In icon mode the submenu can't be shown, so the parent navigates to its
+  // first child instead of toggling the (invisible) collapsible.
+  const iconMode = state === "collapsed" && !isMobile;
 
   const normalizedGroups: NavGroup[] = useMemo(() => {
     if (groups && groups.length > 0) return groups;
@@ -62,51 +67,68 @@ export function NavMain({ items, groups }: Props) {
           <SidebarGroupContent className="flex flex-col gap-1">
             <SidebarMenu>
               {group.items.map((item) => {
-            const isActive = item.url !== "#" && item.url === pathname;
-            const hasActiveSubItem = item.subItems?.some(
-              (sub) => sub.url !== "#" && sub.url === pathname,
-            );
+                const isActive = item.url !== "#" && item.url === pathname;
+                const hasActiveSubItem = item.subItems?.some(
+                  (sub) => sub.url !== "#" && sub.url === pathname,
+                );
 
-            if (item.subItems) {
-              return (
-                <Collapsible
-                  key={item.title}
-                  asChild
-                  defaultOpen={!!hasActiveSubItem}
-                  className="group/collapsible"
-                >
-                  <SidebarMenuItem>
-                    <CollapsibleTrigger asChild>
-                      <SidebarMenuButton
-                        tooltip={item.title}
-                        className="py-5 my-0.5"
-                        isActive={isActive || !!hasActiveSubItem}
-                      >
-                        {item.icon && <item.icon />}
-                        <span>{item.title}</span>
-                        <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                      </SidebarMenuButton>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <SidebarMenuSub>
-                        {item.subItems.map((subItem) => (
-                          <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton
-                              asChild
-                              isActive={
-                                subItem.url !== "#" && subItem.url === pathname
-                              }
-                            >
-                              <Link href={subItem.url}>{subItem.title}</Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    </CollapsibleContent>
-                  </SidebarMenuItem>
-                </Collapsible>
-              );
-            }
+                if (item.subItems && item.subItems.length > 0) {
+                  if (iconMode) {
+                    return (
+                      <SidebarMenuItem key={item.title}>
+                        <SidebarMenuButton
+                          asChild
+                          tooltip={item.title}
+                          className="py-5 my-0.5"
+                          isActive={isActive || !!hasActiveSubItem}
+                        >
+                          <Link href={item.subItems[0].url}>
+                            {item.icon && <item.icon />}
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  }
+                  return (
+                    <Collapsible
+                      key={item.title}
+                      asChild
+                      defaultOpen={!!hasActiveSubItem}
+                      className="group/collapsible"
+                    >
+                      <SidebarMenuItem>
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuButton
+                            tooltip={item.title}
+                            className="py-5 my-0.5"
+                            isActive={isActive || !!hasActiveSubItem}
+                          >
+                            {item.icon && <item.icon />}
+                            <span>{item.title}</span>
+                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                          </SidebarMenuButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {item.subItems.map((subItem) => (
+                              <SidebarMenuSubItem key={subItem.title}>
+                                <SidebarMenuSubButton
+                                  asChild
+                                  isActive={
+                                    subItem.url !== "#" && subItem.url === pathname
+                                  }
+                                >
+                                  <Link href={subItem.url}>{subItem.title}</Link>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            ))}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </SidebarMenuItem>
+                    </Collapsible>
+                  );
+                }
 
             return (
               <SidebarMenuItem key={item.title}>
