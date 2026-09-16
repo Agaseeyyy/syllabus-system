@@ -121,13 +121,13 @@ export function createTemplateColumns(
       accessorKey: "name",
       header: "TEMPLATE NAME",
       cell: ({ row }) => (
-        <div className="flex items-center gap-3 min-w-56">
+        <div className="flex items-center gap-3 min-w-48 sm:min-w-56">
           <TemplateIcon />
-          <div className="flex flex-col">
-            <span className="font-medium text-foreground leading-snug">
+          <div className="flex flex-col min-w-0">
+            <span className="font-medium text-foreground leading-snug truncate">
               {row.original.name}
             </span>
-            <span className="text-xs text-muted-foreground mt-0.5">
+            <span className="text-xs text-muted-foreground mt-0.5 truncate">
               {row.original.description || "No description provided"}
             </span>
           </div>

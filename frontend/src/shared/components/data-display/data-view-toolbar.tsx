@@ -14,15 +14,15 @@ export function DataViewToolbar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-3",
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0 w-full flex-wrap">
         {start}
       </div>
       {end ? (
-        <div className="ml-auto flex flex-wrap items-center gap-2">{end}</div>
+        <div className="w-full sm:w-auto sm:ml-auto flex items-center gap-2 shrink-0">{end}</div>
       ) : null}
     </div>
   );

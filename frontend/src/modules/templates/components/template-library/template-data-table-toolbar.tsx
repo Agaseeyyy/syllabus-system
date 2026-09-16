@@ -39,12 +39,12 @@ export function TemplateDataTableToolbar({
   trigger,
 }: TemplateDataTableToolbarProps) {
   return (
-    <div>
+    <div className="w-full">
       <DataViewToolbar
         start={
           <>
-            <div className="min-w-56 flex-1 max-w-sm">
-              <InputGroup>
+            <div className="w-full sm:w-auto sm:min-w-56 sm:max-w-sm flex-1">
+              <InputGroup className="w-full">
                 <InputGroupAddon>
                   <InputGroupText>
                     <Search />
@@ -54,14 +54,14 @@ export function TemplateDataTableToolbar({
                   placeholder="Search templates…"
                   value={search}
                   onChange={(event) => onSearchChange(event.target.value)}
-                  className="fluid-sm"
+                  className="fluid-sm w-full"
                 />
               </InputGroup>
             </div>
 
-            <div>
+            <div className="w-full sm:w-auto">
               <Select value={statusFilter} onValueChange={onStatusChange}>
-                <SelectTrigger className="w-42 gap-2">
+                <SelectTrigger className="w-full sm:w-42 gap-2">
                   <Filter className="text-muted-foreground shrink-0" />
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
@@ -78,10 +78,10 @@ export function TemplateDataTableToolbar({
           </>
         }
         end={
-          <div>
+          <div className="w-full sm:w-auto">
             {trigger === undefined ? (
               <UploadTemplateDialog onSuccess={onUploadSuccess}>
-                <Button>
+                <Button className="w-full sm:w-auto">
                   <Plus data-icon="inline-start" />
                   Upload Template
                 </Button>
