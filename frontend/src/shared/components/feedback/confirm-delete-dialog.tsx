@@ -56,7 +56,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="w-full">
+        <AlertDialogFooter>
           <AlertDialogCancel className="w-full sm:w-auto">Cancel</AlertDialogCancel>
           <form action={formAction} className="w-full sm:w-auto">
             {children}
