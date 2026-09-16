@@ -70,8 +70,10 @@ export function CreateSyllabusWizard({
   const availableOutcomes = selectedTemplate?.programOutcomes ?? [];
   const selectedProgramOutcomes = availableOutcomes
     .filter((outcome) => selectedOutcomeIds.includes(outcome.id))
-    .map((outcome, index) => ({
-      id: `PO${index + 1}`,
+    .map((outcome) => ({
+      // Keep the template's PO id. Renumbering by selection order makes the
+      // backend resolve a different row for each selected PO.
+      id: outcome.id,
       text: outcome.text.replace(/^PO\s*\d+\s*:\s*/i, "").trim(),
     }));
   const sortedTemplates = [...templates].sort((a, b) => {
