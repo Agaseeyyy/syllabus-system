@@ -366,7 +366,7 @@ async function getLayoutReport(req, res, next) {
 async function fixLayout(req, res, next) {
   try {
     const report = await templateService.fixTemplateLayout(req.params.id);
-    res.json({ message: "Template layout fixed.", report });
+    res.json({ message: "Layout fixed successfully.", report });
   } catch (err) {
     next(err);
   }

@@ -1,23 +1,6 @@
 /**
- * Layout normalizer for uploaded DOCX templates.
- *
- * OnlyOffice (our render engine: x2t preview, docbuilder exports) disagrees
- * with MS Word on two constructs, so raw Word/WPS uploads render broken:
- * floating tables and auto-width tables. Word also lets tables overflow the
- * text area, and behind-doc sidebar drawings (letterhead VISION/MISSION boxes)
- * end up underneath flow tables.
- *
- * Two layers:
- * - Layer 1: universal invariants, safe to run silently on every upload and
- *   idempotent. Tables become inline, widths are pinned to their own grid with
- *   fixed layout, and nothing overflows the text body.
- * - Layer 2: the one heuristic — the first flow table that starts inside a
- *   tall behind-doc sidebar's horizontal span is pushed past the sidebar's
- *   right edge (the manual "adjust the ruler" fix). Offered via an explicit
- *   auto-fix action, never silent.
- *
- * A plain open/save round-trip through OnlyOffice does NOT normalize (its save
- * is fidelity-preserving), so the rewrites are done directly on document.xml.
+ * Makes uploaded DOCX tables render correctly in OnlyOffice. Layer 1 invariants run on every upload. Layer 2 moves a table stuck under a side panel.
+ * A plain OnlyOffice re-save keeps the original layout. So this code edits document.xml directly.
  */
 const AdmZip = require("adm-zip");
 
@@ -27,9 +10,8 @@ const SIDEBAR_CLEAR_GAP_TWIPS = 120;
 const MIN_ROOM_TO_SHIFT_TWIPS = 2000;
 
 /**
- * Depth-aware scan for top-level <w:tbl> elements. A regex cannot do this:
- * for a table containing a nested table it would stop at the inner close tag
- * and truncate the fragment.
+ * Scans top-level <w:tbl> elements with a depth counter. A regex would stop at
+ * the close tag of a nested table and truncate the fragment.
  */
 function findTopLevelTables(xml) {
   const tables = [];
@@ -138,10 +120,8 @@ function detectLayoutIssues(xml) {
     }
   }
 
-  // A sidebar is resolved by its first flow table: Layer 2 shifts that one
-  // table clear, and later tables at x=0 live on other pages. So only the
-  // first table after the anchor is a candidate overlap, not every table
-  // whose x-span happens to intersect.
+  // Layer 2 moves only the first table after the anchor. Later tables at x=0
+  // sit on other pages, so they are not overlaps.
   for (const sidebar of sidebars) {
     let firstAfterAnchor = null;
     for (const table of tables) {

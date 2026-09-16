@@ -20,10 +20,9 @@ const {
 } = require("./docx/docx-normalizer");
 
 /**
- * Runs Layer 1 layout normalization in place on an uploaded template file.
- * OnlyOffice (our preview/PDF renderer) mishandles floating and auto-width
- * tables that Word and WPS render fine, so raw uploads are corrected on the
- * way in. Not a DOCX or unreadable: the template renders as uploaded.
+ * Runs Layer 1 normalization in place on an uploaded template. OnlyOffice
+ * misrenders floating and auto-width tables from Word. Files that are not
+ * DOCX upload as-is.
  */
 function normalizeTemplateFileInPlace(filePath) {
   try {
@@ -95,8 +94,7 @@ async function createTemplate(data) {
 }
 
 /**
- * Detection report for a stored template's DOCX file. Null report means the
- * file is missing or not a DOCX — nothing to flag either way.
+ * Reads layout issues in a template document. Returns null when the file is missing or not a DOCX.
  */
 async function getTemplateLayoutReport(id) {
   const template = await prisma.template.findUnique({ where: { id } });
@@ -116,9 +114,7 @@ async function getTemplateLayoutReport(id) {
 }
 
 /**
- * Layer 2 auto-fix: resolves the flagged sidebar overlap (a flow table stuck
- * under a tall behind-doc drawing) by shifting that table clear, then bumps
- * the template version so previews re-render.
+ * Moves a table clear of an overlapping side panel. Updates the template version so previews redraw.
  */
 async function fixTemplateLayout(id) {
   const template = await prisma.template.findUnique({ where: { id } });
@@ -127,17 +123,17 @@ async function fixTemplateLayout(id) {
   }
   const activePath = getTemplateActivePath(template);
   if (!activePath || !fs.existsSync(activePath)) {
-    throw new AppError("Template has no document file to fix.", 400);
+    throw new AppError("The template has no document file.", 400);
   }
 
   let result;
   try {
     result = normalizeDocxBuffer(fs.readFileSync(activePath), { applyOverlapFix: true });
   } catch (err) {
-    throw new AppError(`Failed to fix the template layout: ${err.message}`, 500);
+    throw new AppError(`Cannot fix the document layout: ${err.message}`, 500);
   }
   if (result.error === "not-a-docx") {
-    throw new AppError("Template file is not a valid DOCX document.", 400);
+    throw new AppError("The template file is not a valid DOCX document.", 400);
   }
   if (result.changed) {
     fs.writeFileSync(activePath, result.buffer);

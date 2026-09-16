@@ -17,10 +17,7 @@ type LayoutReport = {
 } | null;
 
 /**
- * Advisory banner for the OnlyOffice renderer contract: raw MS Word uploads
- * can carry layouts OnlyOffice misrenders (floating / auto-width tables, a
- * table stuck under a letterhead sidebar). Layer 1 fixes are already applied
- * on upload; this offers the Layer 2 overlap fix behind an explicit click.
+ * Shows a banner when tables will misrender in OnlyOffice. Lets the user trigger the auto-fix.
  */
 export function LayoutFixBanner({ templateId }: { templateId: string }) {
   const router = useRouter();
@@ -57,12 +54,12 @@ export function LayoutFixBanner({ templateId }: { templateId: string }) {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(body?.error ?? "Could not fix the layout. Try again.");
+        throw new Error(body?.error ?? "Cannot fix the layout. Try again.");
       }
       setReport(body.report);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not fix the layout. Try again.");
+      setError(err instanceof Error ? err.message : "Cannot fix the layout. Try again.");
     } finally {
       setIsFixing(false);
     }
@@ -72,8 +69,7 @@ export function LayoutFixBanner({ templateId }: { templateId: string }) {
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
       <AlertTriangle className="size-4 shrink-0 text-amber-500" />
       <p className="min-w-0 flex-1 text-amber-600 dark:text-amber-400">
-        Some table layouts in this template will not render correctly in the preview.
-        Auto-fix realigns them.
+        Some tables will not render correctly in the preview. Use Auto-fix to realign them.
       </p>
       <Button type="button" size="sm" variant="outline" onClick={fix} disabled={isFixing}>
         {isFixing ? <Loader2 className="size-3.5 animate-spin" /> : <Wand2 className="size-3.5" />}
