@@ -42,4 +42,25 @@ async function updateUserRole(req, res, next) {
   }
 }
 
-module.exports = { listUsers, updateUserRole };
+async function updateUserProgram(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { programId = null } = req.body;
+    const user = await usersService.updateUserProgram(id, programId, {
+      actorId: req.user.id,
+    });
+    recordAudit({
+      actorId: req.user.id,
+      action: AUDIT_ACTIONS.USER_PROGRAM_ASSIGNED,
+      entityType: "user",
+      entityId: id,
+      metadata: { programId, targetEmail: user?.email },
+      ip: req.ip,
+    });
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listUsers, updateUserRole, updateUserProgram };

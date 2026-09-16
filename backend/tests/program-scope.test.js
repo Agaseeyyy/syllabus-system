@@ -2,6 +2,10 @@
 
 // Program-scope derivation tests with an in-memory prisma stub.
 // Run: node --test tests/
+//
+// Scope for PC and dean staff comes from the admin-assigned Program.chairId,
+// so the stub serves prisma.program.findMany({ where: { chairId } }). An
+// unassigned reviewer has a strict EMPTY programs scope and sees nothing.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -21,23 +25,20 @@ const scopePath = path.resolve(
 // --- in-memory prisma stub -------------------------------------------------
 
 function makeStub() {
-  // curriculumId -> programId (derived from the instructor relation below)
-  const curriculumProgram = new Map();
-  // userId -> Set<curriculumId>
-  const instructorPlacements = new Map();
+  // chairId (user id) -> Set<programId>  (Program.chairId assignments)
+  const chairAssignments = new Map();
 
   const prisma = {
-    curriculumCourse: {
+    program: {
+      // The scope service asks for every program whose chair is this user.
       findMany: async (args) => {
-        const userId = args.where.instructors.some.id;
-        const curriculumIds = [...(instructorPlacements.get(userId) ?? [])];
-        return curriculumIds.map((curriculumId) => ({
-          curriculum: { programId: curriculumProgram.get(curriculumId) ?? null },
-        }));
+        const userId = args.where?.chairId;
+        const ids = [...(chairAssignments.get(userId) ?? [])];
+        return ids.map((id) => ({ id }));
       },
     },
   };
-  return { prisma, curriculumProgram, instructorPlacements };
+  return { prisma, chairAssignments };
 }
 
 function withStub(stub, fn) {
@@ -53,12 +54,11 @@ function freshScope() {
   return require(scopePath);
 }
 
-function seedPlacement(stub, { userId, curriculumId, programId }) {
-  if (!stub.instructorPlacements.has(userId)) {
-    stub.instructorPlacements.set(userId, new Set());
+function seedChair(stub, { userId, programId }) {
+  if (!stub.chairAssignments.has(userId)) {
+    stub.chairAssignments.set(userId, new Set());
   }
-  stub.instructorPlacements.get(userId).add(curriculumId);
-  stub.curriculumProgram.set(curriculumId, programId);
+  stub.chairAssignments.get(userId).add(programId);
 }
 
 const BSIT = "program-bsit";
@@ -69,7 +69,6 @@ const BSIS = "program-bsis";
 
 test("ADMIN is never program-scoped", async () => {
   const stub = makeStub();
-  seedPlacement(stub, { userId: "admin", curriculumId: "c1", programId: BSIT });
 
   await withStub(stub, async () => {
     const { getUserProgramScope } = freshScope();
@@ -85,7 +84,6 @@ test("ADMIN is never program-scoped", async () => {
 
 test("INSTRUCTOR is never program-scoped (placement access already applies)", async () => {
   const stub = makeStub();
-  seedPlacement(stub, { userId: "instr", curriculumId: "c1", programId: BSIT });
 
   await withStub(stub, async () => {
     const { getUserProgramScope } = freshScope();
@@ -98,10 +96,9 @@ test("INSTRUCTOR is never program-scoped (placement access already applies)", as
 
 // --- PC: single program -------------------------------------------------------
 
-test("PC with placements in one program is scoped to that program", async () => {
+test("PC assigned one program is scoped to that program", async () => {
   const stub = makeStub();
-  seedPlacement(stub, { userId: "pc", curriculumId: "c1", programId: BSIT });
-  seedPlacement(stub, { userId: "pc", curriculumId: "c2", programId: BSIT });
+  seedChair(stub, { userId: "pc", programId: BSIT });
 
   await withStub(stub, async () => {
     const { getUserProgramScope } = freshScope();
@@ -115,11 +112,11 @@ test("PC with placements in one program is scoped to that program", async () => 
 
 // --- PC: multiple programs (union, order-independent) -------------------------
 
-test("PC with placements across programs is scoped to the union", async () => {
+test("PC assigned multiple programs is scoped to the union", async () => {
   const stub = makeStub();
-  seedPlacement(stub, { userId: "pc", curriculumId: "c1", programId: BSIT });
-  seedPlacement(stub, { userId: "pc", curriculumId: "c2", programId: BSCS });
-  seedPlacement(stub, { userId: "pc", curriculumId: "c3", programId: BSIS });
+  seedChair(stub, { userId: "pc", programId: BSIT });
+  seedChair(stub, { userId: "pc", programId: BSCS });
+  seedChair(stub, { userId: "pc", programId: BSIS });
 
   await withStub(stub, async () => {
     const { getUserProgramScope } = freshScope();
@@ -131,25 +128,32 @@ test("PC with placements across programs is scoped to the union", async () => {
   });
 });
 
-// --- PC: no placements -> unscoped fallback to all ----------------------------
+// --- PC: no chair assignment -> STRICT empty scope (sees nothing) -------------
 
-test("PC with no placements falls back to all programs and is flagged unscoped", async () => {
+test("PC with no chair assignment gets a strict empty scope, not everything", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const { getUserProgramScope } = freshScope();
+    const { getUserProgramScope, syllabusProgramScopeFilter, programScopeFilter } = freshScope();
     const scope = await getUserProgramScope({ id: "pc", role: "PC" });
 
-    assert.equal(scope.type, "all");
+    // Strict: no assignment means no syllabi, not everything.
+    assert.equal(scope.type, "programs");
     assert.equal(scope.unscoped, true);
+    assert.equal(scope.programIds.size, 0);
+
+    // The empty programs scope still yields a filter that matches nothing;
+    // it is never promoted to an unbounded "see everything" fallback.
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
+    assert.deepEqual(programScopeFilter(scope), { id: "0" });
   });
 });
 
 // --- STAFF mirrors PC ---------------------------------------------------------
 
-test("STAFF with placements is scoped like a PC", async () => {
+test("STAFF assigned a program is scoped like a PC", async () => {
   const stub = makeStub();
-  seedPlacement(stub, { userId: "staff", curriculumId: "c1", programId: BSCS });
+  seedChair(stub, { userId: "staff", programId: BSCS });
 
   await withStub(stub, async () => {
     const { getUserProgramScope } = freshScope();
@@ -160,21 +164,23 @@ test("STAFF with placements is scoped like a PC", async () => {
   });
 });
 
-test("STAFF with no placements falls back to all programs", async () => {
+test("STAFF with no chair assignment gets a strict empty scope", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const { getUserProgramScope } = freshScope();
+    const { getUserProgramScope, syllabusProgramScopeFilter } = freshScope();
     const scope = await getUserProgramScope({ id: "staff", role: "STAFF" });
 
-    assert.equal(scope.type, "all");
+    assert.equal(scope.type, "programs");
     assert.equal(scope.unscoped, true);
+    assert.equal(scope.programIds.size, 0);
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
   });
 });
 
 // --- missing user ------------------------------------------------------------
 
-test("null user degrades to all programs without an unscoped flag", async () => {
+test("null user degrades to all programs and is flagged unscoped", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
@@ -182,7 +188,7 @@ test("null user degrades to all programs without an unscoped flag", async () => 
     const scope = await getUserProgramScope(null);
 
     assert.equal(scope.type, "all");
-    assert.equal(scope.unscoped, false);
+    assert.equal(scope.unscoped, true);
   });
 });
 
@@ -200,14 +206,18 @@ test("syllabusProgramScopeFilter builds a curriculum.programId filter", async ()
   });
 });
 
-test("syllabusProgramScopeFilter returns null for unbounded scopes", async () => {
+test("syllabusProgramScopeFilter returns null only for unbounded scopes", async () => {
   const stub = makeStub();
   await withStub(stub, async () => {
     const { syllabusProgramScopeFilter } = freshScope();
 
     assert.equal(syllabusProgramScopeFilter({ type: "all", programIds: new Set() }), null);
-    assert.equal(syllabusProgramScopeFilter({ type: "programs", programIds: new Set() }), null);
     assert.equal(syllabusProgramScopeFilter(null), null);
+    // An empty *programs* scope is NOT unbounded: it must match nothing.
+    assert.deepEqual(
+      syllabusProgramScopeFilter({ type: "programs", programIds: new Set() }),
+      { id: "0" },
+    );
   });
 });
 
@@ -221,21 +231,8 @@ test("programScopeFilter restricts a Program query by id", async () => {
       { id: { in: [BSIT] } },
     );
     assert.equal(programScopeFilter({ type: "all", programIds: new Set() }), null);
-  });
-});
-
-// --- placements with no resolvable program are ignored ----------------------
-
-test("placements lacking a programId do not leak into the scope", async () => {
-  const stub = makeStub();
-  stub.curriculumProgram.set("c-orphan", null);
-  stub.instructorPlacements.set("pc", new Set(["c-orphan"]));
-
-  await withStub(stub, async () => {
-    const { getUserProgramScope } = freshScope();
-    const scope = await getUserProgramScope({ id: "pc", role: "PC" });
-
-    assert.equal(scope.type, "all");
-    assert.equal(scope.unscoped, true);
+    assert.deepEqual(programScopeFilter({ type: "programs", programIds: new Set() }), {
+      id: "0",
+    });
   });
 });

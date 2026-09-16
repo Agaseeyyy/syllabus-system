@@ -51,9 +51,9 @@ async function instructorDashboard({ userId }) {
   }));
 }
 
-// Program chairs and dean staff are scoped to the programs they instruct.
-// An unscoped reviewer (no placements yet) falls back to all programs with an
-// `unscoped` flag so the dashboard never empties out on a fresh account.
+// Program chairs and dean staff are scoped to their admin-assigned program
+// (Program.chairId). An unassigned reviewer has a strict empty scope and sees
+// nothing until an administrator assigns their program.
 async function programChairDashboard(actor = null) {
   const scope = await programScopeService.getUserProgramScope(actor);
   const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);

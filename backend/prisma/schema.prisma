@@ -59,6 +59,7 @@ model User {
   updatedAt                   DateTime           @updatedAt
   sessions                    Session[]
   accounts                    Account[]
+  chairedPrograms             Program[]          @relation("ProgramChair")
   curriculumCourseAssignments CurriculumCourse[] @relation("CurriculumCourseInstructors")
   createdSyllabi              Syllabus[]         @relation("SyllabusCreator")
   assignedSyllabi             Syllabus[]         @relation("SyllabusInstructors")
@@ -115,6 +116,10 @@ model SyncConfig {
 model Program {
   id        String       @id
   name      String
+  // Admin-assigned chair/reviewer for this program. Governs program-based
+  // syllabus scoping for PC and dean-staff accounts (see program-scope service).
+  chairId   String?
+  chair     User?        @relation("ProgramChair", fields: [chairId], references: [id], onDelete: SetNull)
   curricula Curriculum[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt

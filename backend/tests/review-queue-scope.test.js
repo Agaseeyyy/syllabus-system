@@ -2,6 +2,10 @@
 
 // Regression tests for the review queue's program-scope handling.
 // Run: node --test tests/
+//
+// Scope for PC and dean staff comes from the admin-assigned Program.chairId,
+// so the stub serves prisma.program.findMany({ where: { chairId } }). An
+// unassigned reviewer sees NOTHING (strict scope), not everything.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -32,32 +36,38 @@ const queuePath = path.resolve(
 const BSIT = "Bachelor of Science in Information Technology";
 const BSCS = "Bachelor of Science in Computer Science";
 
-function makeStub({ pcPrograms = [BSIT] } = {}) {
+function makeStub() {
   // syllabus rows keyed by id
   const syllabi = new Map();
-  const programNames = new Map([["BSIT", BSIT], ["BSCS", BSCS]]);
+  const programNames = new Map([
+    ["BSIT", BSIT],
+    ["BSCS", BSCS],
+  ]);
   const programIdsByProgramName = new Map([
     [BSIT, "BSIT"],
     [BSCS, "BSCS"],
   ]);
+  // chairId (user id) -> Set<programId>  (Program.chairId assignments)
+  const chairAssignments = new Map();
 
   const prisma = {
-    curriculumCourse: {
-      findMany: async (args) => {
-        const userId = args.where.instructors.some.id;
-        const names = pcPrograms;
-        return names.map((name) => ({
-          curriculum: { programId: programIdsByProgramName.get(name) },
-        }));
-      },
-    },
     program: {
+      // Serves both the scope-derivation query (where: { chairId }, select id)
+      // and the allowed-program-count/name lookup (where: { id: { in } }).
       findMany: async (args) => {
-        const ids = args.where?.id?.in ?? [];
-        return ids
-          .map((id) => programNames.get(id))
-          .filter(Boolean)
-          .map((name) => ({ name }));
+        const where = args.where ?? {};
+        if (where.chairId) {
+          const ids = [...(chairAssignments.get(where.chairId) ?? [])];
+          return ids.map((id) => ({ id }));
+        }
+        if (where.id?.in) {
+          return where.id.in
+            .map((id) => programNames.get(id))
+            .filter(Boolean)
+            .map((name) => ({ name }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        }
+        return [];
       },
     },
     syllabus: {
@@ -108,7 +118,13 @@ function makeStub({ pcPrograms = [BSIT] } = {}) {
         if (value === true && row.archived !== true) return false;
         continue;
       }
-      if (key === "id" && value?.not && row.id === value.not) return false;
+      if (key === "id") {
+        // A literal id (the strict empty scope emits { id: "0" }) matches
+        // nothing; an object form is { id: { not } }.
+        if (typeof value === "string") return false;
+        if (value?.not && row.id === value.not) return false;
+        continue;
+      }
     }
     return true;
   }
@@ -116,8 +132,12 @@ function makeStub({ pcPrograms = [BSIT] } = {}) {
   return {
     prisma,
     syllabi,
-    pcPrograms,
+    programNames,
     programIdsByProgramName,
+    assignChair({ userId, programId }) {
+      if (!chairAssignments.has(userId)) chairAssignments.set(userId, new Set());
+      chairAssignments.get(userId).add(programId);
+    },
     addSyllabus({ id, status = "PENDING", programId, programName, archived = false }) {
       this.syllabi.set(id, {
         id,
@@ -153,34 +173,13 @@ function freshQueue() {
   return require(queuePath);
 }
 
-// Scope derivation used by the queue: placements come from the scope service,
-// so the stub serves program lookups for the resolved program ids.
-function patchScopeFor(stub) {
-  const scope = freshScope();
-  const original = scope.getUserProgramScope;
-  scope.getUserProgramScope = async (user) => {
-    if (!user || user.role === "ADMIN" || user.role === "INSTRUCTOR") {
-      return { type: "all", programIds: new Set(), unscoped: false };
-    }
-    if (stub.pcPrograms.length === 0) {
-      return { type: "all", programIds: new Set(), unscoped: true };
-    }
-    return {
-      type: "programs",
-      programIds: new Set(stub.pcPrograms.map((name) => stub.programIdsByProgramName.get(name))),
-      unscoped: false,
-    };
-  };
-  return original;
-}
-
-test("queue: scoped PC only sees rows from their own program", async () => {
-  const stub = makeStub({ pcPrograms: [BSIT] });
+test("queue: scoped PC (chair of BSIT) only sees rows from their own program", async () => {
+  const stub = makeStub();
+  stub.assignChair({ userId: "pc", programId: "BSIT" });
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "PENDING", programId: "BSCS" });
 
   await withStub(stub, async () => {
-    patchScopeFor(stub);
     const { getReviewQueue } = freshQueue();
     const result = await getReviewQueue({ status: "all", actor: { id: "pc", role: "PC" } });
 
@@ -192,12 +191,12 @@ test("queue: scoped PC only sees rows from their own program", async () => {
 });
 
 test("queue: out-of-scope ?program= is dropped, scope still applies", async () => {
-  const stub = makeStub({ pcPrograms: [BSIT] });
+  const stub = makeStub();
+  stub.assignChair({ userId: "pc", programId: "BSIT" });
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "PENDING", programId: "BSCS" });
 
   await withStub(stub, async () => {
-    patchScopeFor(stub);
     const { getReviewQueue } = freshQueue();
     const result = await getReviewQueue({
       status: "all",
@@ -212,12 +211,12 @@ test("queue: out-of-scope ?program= is dropped, scope still applies", async () =
 });
 
 test("queue: in-scope ?program= filters within the scope", async () => {
-  const stub = makeStub({ pcPrograms: [BSIT] });
+  const stub = makeStub();
+  stub.assignChair({ userId: "pc", programId: "BSIT" });
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "APPROVED", programId: "BSIT" });
 
   await withStub(stub, async () => {
-    patchScopeFor(stub);
     const { getReviewQueue } = freshQueue();
     const result = await getReviewQueue({
       status: "all",
@@ -230,18 +229,36 @@ test("queue: in-scope ?program= filters within the scope", async () => {
   });
 });
 
-test("queue: unscoped reviewer keeps the all-programs view", async () => {
-  const stub = makeStub({ pcPrograms: [] });
+test("queue: unassigned reviewer (no Program.chairId) sees NOTHING", async () => {
+  const stub = makeStub(); // no chair assignments at all
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "PENDING", programId: "BSCS" });
 
   await withStub(stub, async () => {
-    patchScopeFor(stub);
     const { getReviewQueue } = freshQueue();
     const result = await getReviewQueue({ status: "all", actor: { id: "staff", role: "STAFF" } });
 
-    assert.equal(result.items.length, 2);
-    assert.equal(result.scope.type, "all");
+    // Strict: an unassigned reviewer gets an empty programs scope, so no rows.
+    assert.equal(result.items.length, 0);
+    assert.equal(result.total, 0);
+    assert.equal(result.scope.type, "programs");
     assert.equal(result.scope.unscoped, true);
+    assert.deepEqual(result.scope.programNames, []);
+  });
+});
+
+test("queue scope: unassigned reviewer derives a strict empty scope", async () => {
+  const stub = makeStub(); // no chair assignments at all
+
+  await withStub(stub, async () => {
+    const { getUserProgramScope, syllabusProgramScopeFilter } = freshScope();
+    const scope = await getUserProgramScope({ id: "staff", role: "STAFF" });
+
+    assert.equal(scope.type, "programs");
+    assert.equal(scope.unscoped, true);
+    assert.equal(scope.programIds.size, 0);
+    // The empty programs scope still yields a filter that matches nothing;
+    // it is never treated as an unbounded "see everything" fallback.
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
   });
 });

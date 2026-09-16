@@ -12,6 +12,7 @@ export type AdminUser = {
   email: string;
   role: string;
   image?: string | null;
+  chairProgram?: { id: string; name: string } | null;
 };
 
 export type GetUsersResult =
@@ -35,6 +36,9 @@ export const getUsers = cache(async (): Promise<GetUsersResult> => {
     return { ok: true, users: json.users };
   } catch (err) {
     console.error(err);
-    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
   }
 });

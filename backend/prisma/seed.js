@@ -3,8 +3,8 @@ const { prisma } = require("../src/shared/lib/db");
 const { hashPassword } = require("better-auth/crypto");
 
 const PROGRAMS = [
-  { id: "BSIT", name: "Bachelor of Science in Information Technology" },
-  { id: "BSCS", name: "Bachelor of Science in Computer Science" },
+  { id: "BSIT", name: "Bachelor of Science in Information Technology", chairId: "usr_qa_pc" },
+  { id: "BSCS", name: "Bachelor of Science in Computer Science", chairId: "usr_qa_staff" },
   { id: "BSIS", name: "Bachelor of Science in Information Systems" },
   { id: "BLIS", name: "Bachelor of Library and Information Science" },
 ];
@@ -53,7 +53,7 @@ const STARTER_COURSES = [
       { type: ClassType.LAB, hours: 3 },
     ],
     curriculumKey: "obe_2024",
-    instructors: ["usr_qa_instructor", "usr_qa_pc", "usr_qa_staff"],
+    instructors: ["usr_qa_instructor"],
     yearLevel: 1,
     semester: "1st Semester",
   },

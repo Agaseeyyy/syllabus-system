@@ -34,8 +34,8 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
     }));
   }
 
-  // PC and Dean Staff are additionally scoped to the programs they instruct.
-  // ADMIN and an unscoped reviewer (no placements yet) stay unbounded.
+  // PC and Dean Staff are scoped to their admin-assigned programs. ADMIN stays
+  // unbounded. An empty assignment matches zero rows (strict), never everything.
   const scopeFilter = (role === "PC" || role === "STAFF")
     ? programScopeService.syllabusProgramScopeFilter(
         await programScopeService.getUserProgramScope({ id: userId, role }),
@@ -364,8 +364,9 @@ async function canViewSyllabus(syllabus, user) {
 
   if (user.role === "PC" || user.role === "STAFF") {
     const scope = await programScopeService.getUserProgramScope(user);
-    // An unscoped reviewer (no placements yet) keeps the historical all-access view.
-    if (!programScopeService.syllabusProgramScopeFilter(scope)) return true;
+    // An unassigned reviewer sees nothing. Scope is admin-set, so an empty
+    // program assignment is a configuration gap, not a teaching fallback.
+    if (!scope.programIds.size) return false;
 
     const programId =
       syllabus.curriculum?.programId ??
@@ -377,7 +378,7 @@ async function canViewSyllabus(syllabus, user) {
         : undefined);
     if (programId && scope.programIds.has(programId)) return true;
 
-    // Out of their chair programs, but the reviewer may still teach this syllabus.
+    // Outside their assigned programs, but the reviewer may still teach it.
     return isAssignedToSyllabus(syllabus, user.id);
   }
 

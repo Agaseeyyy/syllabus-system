@@ -13,7 +13,7 @@ async function listUsers(role, { includeAdmins = true } = {}) {
     return listTeachingUsersWithStats(roles);
   }
 
-  return prisma.user.findMany({
+  const users = await prisma.user.findMany({
     where: {
       ...(role ? { role } : {}),
       ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
@@ -21,6 +21,8 @@ async function listUsers(role, { includeAdmins = true } = {}) {
     select: { id: true, name: true, email: true, image: true, role: true },
     orderBy: { name: "asc" },
   });
+
+  return attachChairPrograms(users);
 }
 
 async function listTeachingUsersWithStats(roles) {
@@ -76,7 +78,7 @@ async function listTeachingUsersWithStats(roles) {
     approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.curriculumId}`),
   );
 
-  return instructors.map((instructor) => {
+  const instructorsWithStats = instructors.map((instructor) => {
     const assignedCourses = [
       ...new Set(
         instructor.curriculumCourseAssignments.map((assignment) => assignment.course.courseCode),
@@ -105,6 +107,27 @@ async function listTeachingUsersWithStats(roles) {
       progress,
     };
   });
+
+  return attachChairPrograms(instructorsWithStats);
+}
+
+// Maps the program each user chairs onto the user objects in a single query.
+async function attachChairPrograms(users) {
+  const userIds = users.map((user) => user.id);
+  if (userIds.length === 0) {
+    return users;
+  }
+  const programs = await prisma.program.findMany({
+    where: { chairId: { in: userIds } },
+    select: { id: true, name: true, chairId: true },
+  });
+  const chairProgramByUserId = new Map(
+    programs.map((program) => [program.chairId, { id: program.id, name: program.name }]),
+  );
+  return users.map((user) => ({
+    ...user,
+    chairProgram: chairProgramByUserId.get(user.id) || null,
+  }));
 }
 
 async function updateUserRole(id, role, { actorId, actorRole } = {}) {
@@ -155,4 +178,72 @@ async function updateUserRole(id, role, { actorId, actorRole } = {}) {
   });
 }
 
-module.exports = { listUsers, updateUserRole };
+async function updateUserProgram(id, programId, { actorId } = {}) {
+  if (!actorId) {
+    const error = new Error("Forbidden: missing actor id");
+    error.status = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!target) {
+    const error = new Error("User not found");
+    error.status = 404;
+    throw error;
+  }
+
+  // No one may change their own program.
+  if (target.id === actorId) {
+    const error = new Error("Forbidden: cannot change your own program");
+    error.status = 403;
+    throw error;
+  }
+
+  if (programId) {
+    const program = await prisma.program.findUnique({
+      where: { id: programId },
+      select: { id: true },
+    });
+    if (!program) {
+      const error = new Error("Program not found");
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  let chairProgram = null;
+  if (!programId) {
+    // Clear the assignment, if there is one.
+    await prisma.program.updateMany({
+      where: { chairId: id },
+      data: { chairId: null },
+    });
+  } else {
+    // A user chairs at most one program: drop any existing assignment first so
+    // the new program fully replaces the old one instead of leaving a second,
+    // stale scope behind.
+    await prisma.program.updateMany({
+      where: { chairId: id },
+      data: { chairId: null },
+    });
+    await prisma.program.update({
+      where: { id: programId },
+      data: { chairId: id },
+    });
+    chairProgram = await prisma.program.findUnique({
+      where: { id: programId },
+      select: { id: true, name: true },
+    });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, name: true, email: true, role: true },
+  });
+  return { ...user, chairProgram };
+}
+
+module.exports = { listUsers, updateUserRole, updateUserProgram };

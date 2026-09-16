@@ -230,8 +230,9 @@ export function PendingApprovalsTable({
             {scope?.unscoped ? (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Info className="size-3.5 shrink-0" />
-                Showing all programs. Assign yourself to a course placement to
-                scope this queue to your program.
+                No program is assigned to your account yet, so there is nothing
+                to review. An administrator can assign your program from Admin
+                &rarr; Users.
               </p>
             ) : null}
 
