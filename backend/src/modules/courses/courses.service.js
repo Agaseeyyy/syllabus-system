@@ -325,26 +325,31 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
     },
   });
 
-  const academicYear = getCurrentAcademicYear();
-  const syllabus = await prisma.syllabus.findFirst({
+  // Keep the syllabus instructor snapshot in sync for every unarchived
+  // syllabus of this placement, not just the current academic year. Access is
+  // derived from the placement itself, but the snapshot is still shown in the
+  // UI, so stale copies across older years would be misleading.
+  // (Relation writes aren't supported in updateMany, so update per row.)
+  const syncedSyllabi = await prisma.syllabus.findMany({
     where: {
       courseId,
       curriculumId,
-      academicYear,
       OR: [{ archived: null }, { archived: false }],
     },
+    select: { id: true },
   });
-
-  if (syllabus) {
-    await prisma.syllabus.update({
-      where: { id: syllabus.id },
-      data: {
-        instructors: {
-          set: instructorIds.map((id) => ({ id })),
+  await Promise.all(
+    syncedSyllabi.map((syllabus) =>
+      prisma.syllabus.update({
+        where: { id: syllabus.id },
+        data: {
+          instructors: {
+            set: instructorIds.map((id) => ({ id })),
+          },
         },
-      },
-    });
-  }
+      }),
+    ),
+  );
 
   return updatedJoin;
 }

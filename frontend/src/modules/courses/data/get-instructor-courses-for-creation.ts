@@ -13,7 +13,10 @@ type ApiCourse = {
   title: string;
   units: number;
   classes: { type: string }[];
-  curriculum?: { curriculumId: string }[];
+  curriculum?: {
+    curriculumId: string;
+    instructors?: { id: string }[];
+  }[];
 };
 
 export type GetInstructorCoursesForCreationResult =
@@ -48,7 +51,12 @@ export const getInstructorCoursesForCreation = cache(
         title: course.title,
         code: course.courseCode,
         units: course.units + " units",
-        curriculumId: course.curriculum?.[0]?.curriculumId ?? null,
+        // Scope to a placement the instructor is actually assigned to;
+        // a course can exist in several curricula with different staff.
+        curriculumId:
+          course.curriculum?.find((entry) =>
+            entry.instructors?.some((i) => i.id === user.user.id),
+          )?.curriculumId ?? null,
         classes: course.classes
           .map((classItem) =>
             classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),

@@ -19,6 +19,22 @@ const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
   const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
 
+  // Placement assignments are the source of truth for access, so the list
+  // mirrors canViewSyllabus: an instructor also sees syllabi whose
+  // course+curriculum placement they are assigned to, even if the syllabus
+  // instructor snapshot is stale.
+  let placementFilter = [];
+  if (!canViewAll && userId) {
+    const placements = await prisma.curriculumCourse.findMany({
+      where: { instructors: { some: { id: userId } } },
+      select: { courseId: true, curriculumId: true },
+    });
+    placementFilter = placements.map((p) => ({
+      courseId: p.courseId,
+      curriculumId: p.curriculumId,
+    }));
+  }
+
   const syllabus = await prisma.syllabus.findMany({
     select: {
       id: true,
@@ -64,6 +80,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
               OR: [
                 { creatorId: userId },
                 { instructors: { some: { id: userId } } },
+                ...placementFilter,
               ],
             },
         { OR: [{ archived: null }, { archived: false }] },
@@ -267,7 +284,8 @@ async function updateDraft(id, data, options = {}) {
 
   const isAssigned =
     existing.creatorId === userId ||
-    existing.instructors.some((i) => i.id === userId);
+    existing.instructors.some((i) => i.id === userId) ||
+    (await isAssignedToSyllabus(existing, userId));
   if (!isAssigned) {
     throw new AppError("Not authorized to edit this syllabus.", 403);
   }
@@ -314,15 +332,34 @@ async function updateDraft(id, data, options = {}) {
   return updated;
 }
 
-function canViewSyllabus(syllabus, user) {
+/**
+ * Checks whether a user is assigned to a syllabus. The creation-time
+ * `syllabus.instructors` snapshot can go stale, so the instructor set on the
+ * course's curriculum placement (`curriculum_course.instructors`) is treated
+ * as the source of truth: anyone assigned to the placement can access
+ * syllabi for that course+curriculum, regardless of academic year.
+ */
+async function isAssignedToSyllabus(syllabus, userId) {
+  if (syllabus.instructors?.some((i) => i.id === userId)) return true;
+  if (!syllabus.courseId || !syllabus.curriculumId) return false;
+  const placement = await prisma.curriculumCourse.findFirst({
+    where: {
+      courseId: syllabus.courseId,
+      curriculumId: syllabus.curriculumId,
+      instructors: { some: { id: userId } },
+    },
+    select: { id: true },
+  });
+  return Boolean(placement);
+}
+
+async function canViewSyllabus(syllabus, user) {
   if (!user) return false;
   if (user.role === "ADMIN" || user.role === "PC" || user.role === "STAFF") {
     return true;
   }
-  return (
-    syllabus.creatorId === user.id ||
-    syllabus.instructors.some((i) => i.id === user.id)
-  );
+  if (syllabus.creatorId === user.id) return true;
+  return isAssignedToSyllabus(syllabus, user.id);
 }
 
 async function findSyllabusById(id, user) {
@@ -337,6 +374,8 @@ async function findSyllabusById(id, user) {
       selectedProgramOutcomes: true,
       contents: true,
       creatorId: true,
+      courseId: true,
+      curriculumId: true,
       courses: {
         select: {
           courseCode: true,
@@ -380,7 +419,7 @@ async function findSyllabusById(id, user) {
   });
 
   if (!syllabus) throw new AppError("Syllabus not found.", 404);
-  if (!canViewSyllabus(syllabus, user)) {
+  if (!(await canViewSyllabus(syllabus, user))) {
     throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
@@ -415,6 +454,8 @@ async function generateSyllabusPdfPreview(id, contents, user) {
     where: { id },
     select: {
       creatorId: true,
+      courseId: true,
+      curriculumId: true,
       instructors: { select: { id: true } },
       templateId: true,
       selectedProgramOutcomes: true,
@@ -432,7 +473,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   });
 
   if (!syllabus) throw new AppError("Syllabus not found.", 404);
-  if (!canViewSyllabus(syllabus, user)) {
+  if (!(await canViewSyllabus(syllabus, user))) {
     throw new AppError("Not authorized to view this syllabus.", 403);
   }
 

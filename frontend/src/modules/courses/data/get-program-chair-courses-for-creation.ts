@@ -13,7 +13,10 @@ type ApiCourse = {
   title: string;
   units: number;
   classes: { type: string }[];
-  curriculum?: { curriculumId: string }[];
+  curriculum?: {
+    curriculumId: string;
+    instructors?: { id: string }[];
+  }[];
 };
 
 export type GetProgramChairCoursesForCreationResult =
@@ -50,7 +53,15 @@ export const getProgramChairCoursesForCreation = cache(
         title: course.title,
         code: course.courseCode,
         units: course.units + " units",
-        curriculumId: course.curriculum?.[0]?.curriculumId ?? null,
+        // Prefer a placement the PC is themselves assigned to; a course can
+        // exist in several curricula with different staff. Fall back to the
+        // first placement for courses the PC is not assigned to.
+        curriculumId:
+          course.curriculum?.find((entry) =>
+            entry.instructors?.some((i) => i.id === user.user.id),
+          )?.curriculumId ??
+          course.curriculum?.[0]?.curriculumId ??
+          null,
         classes: course.classes
           .map((classItem) =>
             classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),

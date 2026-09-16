@@ -78,12 +78,14 @@ async function listComments({ syllabusId, actor } = {}) {
     where: { id: syllabusId },
     select: {
       creatorId: true,
+      courseId: true,
+      curriculumId: true,
       instructors: { select: { id: true } },
     },
   });
 
   if (!syllabus) throw new AppError("Syllabus not found.", 404);
-  if (!canViewSyllabus(syllabus, actor)) {
+  if (!(await canViewSyllabus(syllabus, actor))) {
     throw new AppError("Not authorized to view this syllabus.", 403);
   }
 

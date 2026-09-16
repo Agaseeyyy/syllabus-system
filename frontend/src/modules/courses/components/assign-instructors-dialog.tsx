@@ -137,8 +137,6 @@ export function AssignInstructorsDialog({
     }
   }, [assignState, onOpenChange, onSuccess, router]);
 
-  const hasMultipleCurricula = course.curriculum.length > 1;
-
   const filteredInstructors = useMemo(() => {
     if (!search.trim()) return instructors;
     const q = search.toLowerCase();
@@ -170,7 +168,7 @@ export function AssignInstructorsDialog({
         </DialogHeader>
 
         <form action={assignAction} className="flex flex-col gap-4">
-          {hasMultipleCurricula ? (
+          {course.curriculum.length > 0 ? (
             <fieldset className="flex flex-col gap-1.5">
               <Label htmlFor="curriculum-select" className="text-xs font-semibold">
                 Curriculum Placement
@@ -198,11 +196,9 @@ export function AssignInstructorsDialog({
               </Select>
             </fieldset>
           ) : (
-            <input
-              type="hidden"
-              name="curriculumId"
-              value={selectedCurriculumId || fallbackCurriculumId}
-            />
+            <p className="text-xs text-muted-foreground">
+              This course has no curriculum placement yet.
+            </p>
           )}
 
           {/* Instructor checklist */}
