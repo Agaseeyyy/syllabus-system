@@ -14,6 +14,28 @@ const { buildSampleContents } = require("./utils/build-sample-contents");
 const { buildPlaceholderContents } = require("./utils/build-placeholder-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
+const {
+  detectDocxLayoutIssues,
+  normalizeDocxBuffer,
+} = require("./docx/docx-normalizer");
+
+/**
+ * Runs Layer 1 layout normalization in place on an uploaded template file.
+ * OnlyOffice (our preview/PDF renderer) mishandles floating and auto-width
+ * tables that Word and WPS render fine, so raw uploads are corrected on the
+ * way in. Not a DOCX or unreadable: the template renders as uploaded.
+ */
+function normalizeTemplateFileInPlace(filePath) {
+  try {
+    const buffer = fs.readFileSync(filePath);
+    const { buffer: next, changed } = normalizeDocxBuffer(buffer);
+    if (changed) fs.writeFileSync(filePath, next);
+    return changed;
+  } catch (err) {
+    console.warn(`Template layout normalization skipped for ${filePath}: ${err.message}`);
+    return false;
+  }
+}
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
@@ -58,6 +80,8 @@ async function createTemplate(data) {
     throw result.error;
   }
 
+  if (result.data.path) normalizeTemplateFileInPlace(result.data.path);
+
   const template = await prisma.template.create({
     data: {
       ...result.data,
@@ -68,6 +92,61 @@ async function createTemplate(data) {
   });
 
   return template;
+}
+
+/**
+ * Detection report for a stored template's DOCX file. Null report means the
+ * file is missing or not a DOCX — nothing to flag either way.
+ */
+async function getTemplateLayoutReport(id) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) {
+    throw new AppError("Template not found", 404);
+  }
+  const activePath = getTemplateActivePath(template);
+  if (!activePath || !fs.existsSync(activePath)) return { report: null };
+
+  try {
+    const buffer = fs.readFileSync(activePath);
+    return { report: detectDocxLayoutIssues(buffer) };
+  } catch (err) {
+    console.warn(`Template layout report failed for ${activePath}: ${err.message}`);
+    return { report: null };
+  }
+}
+
+/**
+ * Layer 2 auto-fix: resolves the flagged sidebar overlap (a flow table stuck
+ * under a tall behind-doc drawing) by shifting that table clear, then bumps
+ * the template version so previews re-render.
+ */
+async function fixTemplateLayout(id) {
+  const template = await prisma.template.findUnique({ where: { id } });
+  if (!template) {
+    throw new AppError("Template not found", 404);
+  }
+  const activePath = getTemplateActivePath(template);
+  if (!activePath || !fs.existsSync(activePath)) {
+    throw new AppError("Template has no document file to fix.", 400);
+  }
+
+  let result;
+  try {
+    result = normalizeDocxBuffer(fs.readFileSync(activePath), { applyOverlapFix: true });
+  } catch (err) {
+    throw new AppError(`Failed to fix the template layout: ${err.message}`, 500);
+  }
+  if (result.error === "not-a-docx") {
+    throw new AppError("Template file is not a valid DOCX document.", 400);
+  }
+  if (result.changed) {
+    fs.writeFileSync(activePath, result.buffer);
+    await prisma.template.update({
+      where: { id },
+      data: { version: { increment: 1 } },
+    });
+  }
+  return result.report;
 }
 
 async function updateTemplate(id, data) {  const existing = await prisma.template.findUnique({ where: { id } });
@@ -84,6 +163,7 @@ async function updateTemplate(id, data) {  const existing = await prisma.templat
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
+    normalizeTemplateFileInPlace(newPath);
   }
 
   const template = await prisma.template.update({
@@ -325,6 +405,8 @@ module.exports = {
   previewPlaceholderTemplate,
   previewCompiledTemplate,
   getTemplateDefaultFont,
+  getTemplateLayoutReport,
+  fixTemplateLayout,
 };
 
 async function getTemplateDefaultFont(id) {

@@ -23,6 +23,7 @@ import {
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
+import { LayoutFixBanner } from "./layout-fix-banner";
 import { TemplatePreviewPane } from "./template-preview-pane";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
@@ -563,6 +564,10 @@ export function TemplateStructureWorkspace({
               </form>
             </div>
           </header>
+
+          <div className="px-4 pt-2 empty:hidden">
+            <LayoutFixBanner templateId={template.id} />
+          </div>
 
           {/* Main Studio Workspace Layout */}
           <main className="flex min-h-0 flex-1 overflow-hidden bg-background">
