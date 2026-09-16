@@ -20,9 +20,7 @@ const {
 } = require("./docx/docx-normalizer");
 
 /**
- * Runs Layer 1 normalization in place on an uploaded template. OnlyOffice
- * misrenders floating and auto-width tables from Word. Files that are not
- * DOCX upload as-is.
+ * Normalizes an uploaded template file in place. Fixes table layout and moves overlapping tables.
  */
 function normalizeTemplateFileInPlace(filePath) {
   try {

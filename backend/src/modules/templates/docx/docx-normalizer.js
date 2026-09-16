@@ -236,10 +236,9 @@ function applyLayer2(table, tableMeta, sidebars, bodyWidth) {
 }
 
 /**
- * Normalizes a template DOCX buffer. Returns { buffer, report, changed }.
- * `applyOverlapFix` enables Layer 2 (sidebar overlap fix).
+ * Normalizes a template DOCX buffer. Fixes table layout and moves overlapping tables.
  */
-function normalizeDocxBuffer(buffer, { applyOverlapFix = false } = {}) {
+function normalizeDocxBuffer(buffer, { applyOverlapFix = true } = {}) {
   let zip;
   try {
     zip = new AdmZip(buffer);
