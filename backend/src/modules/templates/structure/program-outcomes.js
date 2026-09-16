@@ -1,4 +1,4 @@
-const { getEditableContentFields } = require("./field-helpers");
+const { getEditableContentFields, isTemplateControlField } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
 
 
@@ -44,42 +44,52 @@ function poAnchorText(po, index) {
   return text ? `${code}: ${text}` : code;
 }
 
-function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = []) {
+function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = [], opts = {}) {
+  const { trimToSelection = false, preferTextMatch = false } = opts;
   const fieldNames = (loop.fields ?? []).filter((field) => field && field.name).map((field) => field.name);
   const poCount = selectedProgramOutcomes.length;
   const hasContent = (row) =>
     row && typeof row === "object" &&
     fieldNames.some((name) => name !== anchorField.name && String(row[name] ?? "").trim() !== "");
   const existing = Array.isArray(existingRows) ? existingRows : [];
-  // Keep overflow rows that carry real content (e.g. AI generated 12 indicators
-  // for 7 selected POs): extra rows keep their indicator values with an EMPTY
-  // anchor — never dropped (preview truncates) and never renumbered/wrapped
-  // (editor shows stale POs). Purely-empty overflow is trimmed so fresh drafts
-  // still get exactly one row per selected PO.
+  // Keep overflow rows that hold real content, such as AI indicators beyond the selected POs.
+  // trimToSelection drops rows past the selection in fully-locked loops. Those rows hold template data only.
   let rowCount = poCount;
-  for (let i = poCount; i < existing.length; i += 1) {
-    if (hasContent(existing[i])) rowCount = i + 1;
+  if (!trimToSelection) {
+    for (let i = poCount; i < existing.length; i += 1) {
+      if (hasContent(existing[i])) rowCount = i + 1;
+    }
   }
   return Array.from({ length: rowCount }, (_, index) => {
     const row = {};
     for (const name of fieldNames) row[name] = "";
     row[anchorField.name] = index < poCount ? poAnchorText(selectedProgramOutcomes[index], index) : "";
 
-    // Preserve non-anchor field values (e.g. program_indicator) from existing row matching this position or PO
+    // Copy values from the existing row that matches this PO. preferTextMatch aligns by PO text, then id.
+    // It also keeps the matched row's own anchor label, so the PO number stays as the template wrote it.
+    const findByText = () => {
+      if (!Array.isArray(existingRows) || index >= poCount) return null;
+      const po = selectedProgramOutcomes[index];
+      const poText = typeof po === "string" ? po : po?.text || "";
+      const poId = typeof po === "object" ? po?.id : `PO${index + 1}`;
+      const anchorOf = (r) => String(r?.[anchorField.name] || "");
+      // The wizard may number POs differently from the template rows. Text identifies the row.
+      // The id match is only the fallback.
+      if (poText && poText.length > 5) {
+        const needle = poText.slice(0, 20).toLowerCase();
+        const byText = existingRows.find((r) => anchorOf(r).toLowerCase().includes(needle));
+        if (byText) return byText;
+      }
+      return (poId ? existingRows.find((r) => anchorOf(r).includes(poId)) : null) ?? null;
+    };
     const existingMatch = Array.isArray(existingRows)
-      ? (existingRows[index] ?? (index < poCount ? existingRows.find((r) => {
-          if (!r || typeof r !== "object") return false;
-          const text = String(r[anchorField.name] || "");
-          const po = selectedProgramOutcomes[index];
-          const poText = typeof po === "string" ? po : po?.text || "";
-          const poId = typeof po === "object" ? po?.id : `PO${index + 1}`;
-          return (poId && text.includes(poId)) || (poText && poText.length > 5 && text.toLowerCase().includes(poText.slice(0, 20).toLowerCase()));
-        }) : null))
+      ? (preferTextMatch ? (findByText() ?? existingRows[index] ?? null) : (existingRows[index] ?? (index < poCount ? findByText() : null)))
       : null;
 
     if (existingMatch) {
       for (const name of fieldNames) {
-        if (name !== anchorField.name && existingMatch[name] !== undefined) {
+        const keepAnchor = name === anchorField.name && preferTextMatch;
+        if (existingMatch[name] !== undefined && (name !== anchorField.name || keepAnchor)) {
           row[name] = existingMatch[name];
         }
       }
@@ -115,6 +125,32 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
     if (!fields.length) continue;
 
     // WHY: creation-aware anchoring so matrix matches selected POs — trim any anchor-based loop to selected count
+    const isFullyLocked = fields.every(
+      (field) => !field || field.locked || isTemplateControlField(field.name),
+    );
+    const poAnchorField =
+      !isAnchorBasedLoop(loop) &&
+      isFullyLocked &&
+      loop.rendering?.rowMode !== "single"
+        ? fields.find(
+            (field) =>
+              field &&
+              field.locked &&
+              /program_?outcomes?|intended_?pos?/i.test(String(field.name || "")),
+          )
+        : null;
+    if (poAnchorField) {
+      // The template locks both fields. Use the locked PO field as the anchor so each row gets one selected PO.
+      // The generic branch below would repeat the full PO list in every row.
+      const existingRows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
+      next[loop.name] = buildAnchoredRows(loop, poAnchorField, selectedProgramOutcomes, existingRows, {
+        // One row per selected PO, with its aligned PI. The builder drops rows for unselected POs.
+        trimToSelection: true,
+        preferTextMatch: true,
+      });
+      continue;
+    }
+
     if (isAnchorBasedLoop(loop)) {
       const anchorField = findAnchorField(loop) || fields.find((field) => field && field.name);
       if (anchorField) {
