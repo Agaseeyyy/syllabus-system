@@ -65,8 +65,8 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
     for (const name of fieldNames) row[name] = "";
     row[anchorField.name] = index < poCount ? poAnchorText(selectedProgramOutcomes[index], index) : "";
 
-    // Copy values from the existing row that matches this PO. preferTextMatch aligns by PO text, then id.
-    // It also keeps the matched row's own anchor label, so the PO number stays as the template wrote it.
+    // Copy the aligned values from the matched row. preferTextMatch aligns by PO text, then id.
+    // The anchor stays sequential. preferTextMatch also renumbers the paired indicator label.
     const findByText = () => {
       if (!Array.isArray(existingRows) || index >= poCount) return null;
       const po = selectedProgramOutcomes[index];
@@ -88,10 +88,14 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
 
     if (existingMatch) {
       for (const name of fieldNames) {
-        const keepAnchor = name === anchorField.name && preferTextMatch;
-        if (existingMatch[name] !== undefined && (name !== anchorField.name || keepAnchor)) {
-          row[name] = existingMatch[name];
+        if (name === anchorField.name || existingMatch[name] === undefined) continue;
+        let value = existingMatch[name];
+        if (preferTextMatch && typeof value === "string") {
+          // The row keeps its alignment but moves up in the sequence. Renumber
+          // the indicator label to the new row number and keep the description.
+          value = value.replace(/^PI\s*\d+\s*:\s*/i, `PI ${index + 1}: `);
         }
+        row[name] = value;
       }
     }
 
