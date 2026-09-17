@@ -40,7 +40,18 @@ jobs:
             pnpm install
             pnpm --filter shared build
             pnpm --filter backend exec prisma generate
-            pnpm --filter backend exec prisma db push
+
+            # migrate deploy refuses to run until every migration on disk is
+            # recorded in _prisma_migrations. On a database that was only ever
+            # synced with `db push` that journal is missing, so fail here with
+            # a pointer to DEPLOYMENT.md instead of replaying 0_init and
+            # erroring out mid-deploy.
+            if ! pnpm --filter backend exec prisma migrate status | grep -q "up to date"; then
+              echo "::error::Database migration journal is out of date. Run the one-time 'migrate resolve --applied' baseline in DEPLOYMENT.md, then redeploy."
+              exit 1
+            fi
+
+            pnpm --filter backend exec prisma migrate deploy
             pnpm --filter frontend build
 
             pm2 restart syllabus-system || pm2 start pnpm --name syllabus-system -- start

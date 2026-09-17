@@ -24,7 +24,7 @@ When commits are pushed to the `main` branch (or triggered manually via `workflo
 3. The latest commits are fetched and hard-reset to `origin/main`.
 4. Dependencies are installed (`pnpm install`).
 5. Shared workspace package is built (`pnpm --filter shared build`).
-6. Prisma client is regenerated and database schema is pushed (`pnpm --filter backend exec prisma generate && prisma db push`).
+6. Prisma client is regenerated and pending migrations are applied (`pnpm --filter backend exec prisma generate && prisma migrate deploy`).
 7. Frontend Next.js application is built for production (`pnpm --filter frontend build`).
 8. The PM2 process (`syllabus-system`) is restarted and saved.
 
@@ -38,11 +38,52 @@ git pull origin main
 pnpm install
 pnpm --filter shared build
 pnpm --filter backend exec prisma generate
-pnpm --filter backend exec prisma db push
+pnpm --filter backend exec prisma migrate deploy
 pnpm --filter frontend build
 pm2 restart syllabus-system
 pm2 save
 ```
+
+## One-time: switching a production database to `migrate deploy`
+
+`prisma migrate deploy` only applies migrations it can find in
+`backend/prisma/migrations`, and only records them in the `_prisma_migrations`
+journal. A database that has only ever been synced with `prisma db push` has
+**no journal**, so on the first `migrate deploy` Prisma would try to replay
+`0_init` against tables that already exist and fail.
+
+Run this **once** on the production database, before the first deploy that
+uses `migrate deploy`:
+
+```bash
+cd /home/ubuntu/projects/syllabus-system/backend
+# Mark every migration as already applied without running it again.
+prisma migrate resolve --applied 0_init
+prisma migrate resolve --applied 20260101000000_add_curriculum_course_instructors
+prisma migrate resolve --applied 20260712000000_add_book_trgm_indexes
+prisma migrate resolve --applied 20260713000000_add_book_embeddings
+prisma migrate resolve --applied 20260801000000_add_activity_logs_anchor_json
+prisma migrate resolve --applied 20260804000000_add_finalization_tracking
+prisma migrate resolve --applied 20260805000000_refactor_print_check
+prisma migrate resolve --applied 20260806000000_cascade_activity_logs_on_syllabus_delete
+prisma migrate resolve --applied 20260811000000_add_ai_config
+prisma migrate resolve --applied 20260825000000_add_semester_term_weeks
+prisma migrate resolve --applied 20260826000000_add_audit_log_and_ai_provider_config
+prisma migrate resolve --applied 2026082601000000_add_sync_config
+prisma migrate resolve --applied 20260905000000_hybrid_chunk_search
+prisma migrate resolve --applied 20260914000000_add_koha_sweep_cursor
+prisma migrate resolve --applied 20260915000000_syllabus_active_partial_unique
+prisma migrate resolve --applied 20260916000000_add_program_chair
+prisma migrate resolve --applied 20260917000000_program_chair
+prisma migrate status   # must report "Database schema is up to date!"
+```
+
+`--applied` writes the journal entry without executing any SQL, so no data is
+touched. After this, `prisma migrate deploy` is a no-op until you add a new
+migration folder.
+
+**Back up the database first** (`pg_dump`), and take the app out of the
+deploy rotation while running it.
 
 ## Troubleshooting
 
