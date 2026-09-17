@@ -3,8 +3,8 @@ const { prisma } = require("../src/shared/lib/db");
 const { hashPassword } = require("better-auth/crypto");
 
 const PROGRAMS = [
-  { id: "BSIT", name: "Bachelor of Science in Information Technology", chairId: "usr_qa_pc" },
-  { id: "BSCS", name: "Bachelor of Science in Computer Science", chairId: "usr_qa_staff" },
+  { id: "BSIT", name: "Bachelor of Science in Information Technology" },
+  { id: "BSCS", name: "Bachelor of Science in Computer Science" },
   { id: "BSIS", name: "Bachelor of Science in Information Systems" },
   { id: "BLIS", name: "Bachelor of Library and Information Science" },
 ];
@@ -28,12 +28,14 @@ const DEV_TEST_ACCOUNTS = [
     name: "QA Program Chair",
     email: "qa-pc@cspc.edu.ph",
     role: "PC",
+    programId: "BSIT",
   },
   {
     id: "usr_qa_staff",
     name: "QA Dean Staff",
     email: "qa-staff@cspc.edu.ph",
     role: "STAFF",
+    programId: "BSIT",
   },
   {
     id: "usr_qa_admin",
@@ -92,6 +94,9 @@ async function seedPrograms() {
       create: program,
     });
   }
+
+  // Reviewers are scoped through User.programId; a program can hold several
+  // reviewers, and both BSIT reviewers are seeded to cover that case.
   return programs;
 }
 

@@ -1,13 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
-export type UpdateUserProgramResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type UpdateUserProgramResult = { ok: true } | { ok: false; error: string };
 
+// `programId` sets the reviewer's one program (null clears it). The FK lives on
+// the user row, so a shared program is never displaced by another reviewer.
 export async function updateUserProgram(
   userId: string,
   programId: string | null,
@@ -34,10 +35,7 @@ export async function updateUserProgram(
       const data = await res.json().catch(() => ({}));
       return {
         ok: false,
-        error:
-          data.message ||
-          data.error ||
-          `Could not update program (${res.status}). Try again.`,
+        error: data.message || data.error || `Could not update program (${res.status}). Try again.`,
       };
     }
 
@@ -47,5 +45,9 @@ export async function updateUserProgram(
       ok: false,
       error: error instanceof Error ? error.message : String(error),
     };
+  } finally {
+    // Reordering by "needs assignment" means a cleared or added program can
+    // move this user to another page of the table.
+    revalidatePath("/admin/users");
   }
 }

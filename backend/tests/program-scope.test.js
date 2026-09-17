@@ -3,9 +3,10 @@
 // Program-scope derivation tests with an in-memory prisma stub.
 // Run: node --test tests/
 //
-// Scope for PC and dean staff comes from the admin-assigned Program.chairId,
-// so the stub serves prisma.program.findMany({ where: { chairId } }). An
-// unassigned reviewer has a strict EMPTY programs scope and sees nothing.
+// Scope for PC and dean staff comes from the admin-assigned `User.programId`,
+// so the stub serves prisma.user.findUnique({ where: { id }, select: {
+// programId } }). An unassigned reviewer has a strict EMPTY programs scope and
+// sees nothing.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,20 +26,19 @@ const scopePath = path.resolve(
 // --- in-memory prisma stub -------------------------------------------------
 
 function makeStub() {
-  // chairId (user id) -> Set<programId>  (Program.chairId assignments)
-  const chairAssignments = new Map();
+  // userId -> programId, mirroring the scalar `User.programId` column.
+  const userPrograms = new Map();
 
   const prisma = {
-    program: {
-      // The scope service asks for every program whose chair is this user.
-      findMany: async (args) => {
-        const userId = args.where?.chairId;
-        const ids = [...(chairAssignments.get(userId) ?? [])];
-        return ids.map((id) => ({ id }));
+    user: {
+      // The scope service asks for the reviewer's one program.
+      findUnique: async (args) => {
+        const programId = userPrograms.get(args.where?.id) ?? null;
+        return { programId };
       },
     },
   };
-  return { prisma, chairAssignments };
+  return { prisma, userPrograms };
 }
 
 function withStub(stub, fn) {
@@ -55,10 +55,7 @@ function freshScope() {
 }
 
 function seedChair(stub, { userId, programId }) {
-  if (!stub.chairAssignments.has(userId)) {
-    stub.chairAssignments.set(userId, new Set());
-  }
-  stub.chairAssignments.get(userId).add(programId);
+  stub.userPrograms.set(userId, programId);
 }
 
 const BSIT = "program-bsit";
@@ -110,27 +107,9 @@ test("PC assigned one program is scoped to that program", async () => {
   });
 });
 
-// --- PC: multiple programs (union, order-independent) -------------------------
+// --- PC: no program -> STRICT empty scope (sees nothing) ----------------------
 
-test("PC assigned multiple programs is scoped to the union", async () => {
-  const stub = makeStub();
-  seedChair(stub, { userId: "pc", programId: BSIT });
-  seedChair(stub, { userId: "pc", programId: BSCS });
-  seedChair(stub, { userId: "pc", programId: BSIS });
-
-  await withStub(stub, async () => {
-    const { getUserProgramScope } = freshScope();
-    const scope = await getUserProgramScope({ id: "pc", role: "PC" });
-
-    assert.equal(scope.type, "programs");
-    assert.equal(scope.programIds.size, 3);
-    assert.deepEqual([...scope.programIds].sort(), [BSIS, BSCS, BSIT].sort());
-  });
-});
-
-// --- PC: no chair assignment -> STRICT empty scope (sees nothing) -------------
-
-test("PC with no chair assignment gets a strict empty scope, not everything", async () => {
+test("PC with no program gets a strict empty scope, not everything", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
@@ -164,7 +143,7 @@ test("STAFF assigned a program is scoped like a PC", async () => {
   });
 });
 
-test("STAFF with no chair assignment gets a strict empty scope", async () => {
+test("STAFF with no program gets a strict empty scope", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
@@ -214,10 +193,9 @@ test("syllabusProgramScopeFilter returns null only for unbounded scopes", async 
     assert.equal(syllabusProgramScopeFilter({ type: "all", programIds: new Set() }), null);
     assert.equal(syllabusProgramScopeFilter(null), null);
     // An empty *programs* scope is NOT unbounded: it must match nothing.
-    assert.deepEqual(
-      syllabusProgramScopeFilter({ type: "programs", programIds: new Set() }),
-      { id: "0" },
-    );
+    assert.deepEqual(syllabusProgramScopeFilter({ type: "programs", programIds: new Set() }), {
+      id: "0",
+    });
   });
 });
 
@@ -226,10 +204,9 @@ test("programScopeFilter restricts a Program query by id", async () => {
   await withStub(stub, async () => {
     const { programScopeFilter } = freshScope();
 
-    assert.deepEqual(
-      programScopeFilter({ type: "programs", programIds: new Set([BSIT]) }),
-      { id: { in: [BSIT] } },
-    );
+    assert.deepEqual(programScopeFilter({ type: "programs", programIds: new Set([BSIT]) }), {
+      id: { in: [BSIT] },
+    });
     assert.equal(programScopeFilter({ type: "all", programIds: new Set() }), null);
     assert.deepEqual(programScopeFilter({ type: "programs", programIds: new Set() }), {
       id: "0",

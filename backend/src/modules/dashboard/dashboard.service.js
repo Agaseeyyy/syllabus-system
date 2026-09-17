@@ -52,16 +52,16 @@ async function instructorDashboard({ userId }) {
 }
 
 // Program chairs and dean staff are scoped to their admin-assigned program
-// (Program.chairId). An unassigned reviewer has a strict empty scope and sees
+// (User.programId). An unassigned reviewer has a strict empty scope and sees
 // nothing until an administrator assigns their program.
 async function programChairDashboard(actor = null) {
   const scope = await programScopeService.getUserProgramScope(actor);
   const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
 
   const [faculty, recentRevisions, programs] = await Promise.all([
-    // Instructors are filtered to the scope after listing when scoped,
-    // because listUsers aggregates stats across all programs.
-    listUsers("INSTRUCTOR"),
+    // listUsers now narrows the stats to the viewer's program itself, so the
+    // dashboard only has to drop out-of-scope instructors.
+    listUsers("INSTRUCTOR", { actor }),
     prisma.syllabus.findMany({
       where: {
         AND: [

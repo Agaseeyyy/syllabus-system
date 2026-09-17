@@ -1,31 +1,89 @@
 const { prisma } = require("../../shared/lib/db");
 const { ROLES } = require("../../shared/constants/roles");
+const programScopeService = require("../syllabus/services/program-scope.service");
+const {
+  TEACHING_ROLES,
+  USER_SELECT,
+  parseSort,
+  buildOrderBy,
+  buildNeedsAssignmentWhere,
+} = require("./users.query");
 
-// Roles that can teach: faculty management lists both with the same
-// assignment-based progress stats.
-const TEACHING_ROLES = ["INSTRUCTOR", "PC"];
-
-async function listUsers(role, { includeAdmins = true } = {}) {
+async function listUsers(
+  role,
+  {
+    includeAdmins = true,
+    page,
+    pageSize,
+    query = "",
+    programId,
+    needsAssignment = false,
+    sort,
+    actor = null,
+  } = {},
+) {
   const roles = role
-    ? role.split(",").map((r) => r.trim()).filter(Boolean)
+    ? role
+        .split(",")
+        .map((r) => r.trim())
+        .filter(Boolean)
     : [];
+  const orderBy = buildOrderBy(parseSort(sort));
+
+  // Faculty lists carry per-user assignment stats and have no admin table, so
+  // they keep loading every row in one array. PC/dean staff only see placements
+  // in their own program.
   if (roles.length > 0 && roles.every((r) => TEACHING_ROLES.includes(r))) {
-    return listTeachingUsersWithStats(roles);
+    return listTeachingUsersWithStats(roles, { actor });
   }
 
-  const users = await prisma.user.findMany({
-    where: {
-      ...(role ? { role } : {}),
-      ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
-    },
-    select: { id: true, name: true, email: true, image: true, role: true },
-    orderBy: { name: "asc" },
-  });
+  const where = {
+    ...(needsAssignment ? buildNeedsAssignmentWhere() : {}),
+    ...(role ? { role } : {}),
+    ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
+    ...(query.trim()
+      ? {
+          OR: [
+            { name: { contains: query.trim(), mode: "insensitive" } },
+            { email: { contains: query.trim(), mode: "insensitive" } },
+          ],
+        }
+      : {}),
+    ...(programId ? { programId } : {}),
+  };
 
-  return attachChairPrograms(users);
+  const limit = Math.max(1, Math.min(100, parseInt(pageSize, 10) || 10));
+  const skip = (Math.max(1, parseInt(page, 10) || 1) - 1) * limit;
+
+  // Pagination is opt-in: only the admin table sends a page.
+  if (page === undefined && pageSize === undefined) {
+    const users = await prisma.user.findMany({ where, select: USER_SELECT, orderBy });
+    return attachChairPrograms(users);
+  }
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({ where, select: USER_SELECT, orderBy, skip, take: limit }),
+    prisma.user.count({ where }),
+  ]);
+
+  const usersWithPrograms = await attachChairPrograms(users);
+  return {
+    users: usersWithPrograms,
+    total,
+    page: Math.floor(skip / limit) + 1,
+    pageSize: limit,
+  };
 }
 
-async function listTeachingUsersWithStats(roles) {
+async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
+  const scope = await programScopeService.getUserProgramScope(actor);
+  const syllabusScope = programScopeService.syllabusProgramScopeFilter(scope);
+  // `type: "all"` has no program list, so only a bounded scope filters rows.
+  const assignmentScope =
+    scope && scope.type === "programs"
+      ? { curriculum: { programId: { in: [...scope.programIds] } } }
+      : null;
+
   const instructors = await prisma.user.findMany({
     where: { role: { in: roles } },
     select: {
@@ -36,6 +94,9 @@ async function listTeachingUsersWithStats(roles) {
       image: true,
       title: true,
       curriculumCourseAssignments: {
+        // A reviewer's scope is program-level, so placements outside it are
+        // invisible to them and must not feed their course counts.
+        where: assignmentScope ?? undefined,
         select: {
           courseId: true,
           curriculumId: true,
@@ -67,9 +128,11 @@ async function listTeachingUsersWithStats(roles) {
       status: "APPROVED",
       courseId: { in: courseIds },
       curriculumId: { in: curriculumIds },
-      // Archived approved rows must not count as completed progress —
-      // they are hidden everywhere else in the app.
+      // Archived approved rows do not count as progress.
       OR: [{ archived: null }, { archived: false }],
+      // The counts are per-viewer too: an approved syllabus in a program the
+      // reviewer cannot see is not their progress.
+      ...(syllabusScope ?? {}),
     },
     select: { courseId: true, curriculumId: true },
   });
@@ -111,22 +174,21 @@ async function listTeachingUsersWithStats(roles) {
   return attachChairPrograms(instructorsWithStats);
 }
 
-// Maps the program each user chairs onto the user objects in a single query.
+// A reviewer has one admin-assigned program, carried as `User.programId`, and a
+// program is shared by every reviewer on it, so the row is joined once here.
 async function attachChairPrograms(users) {
-  const userIds = users.map((user) => user.id);
-  if (userIds.length === 0) {
-    return users;
+  const programIds = [...new Set(users.map((user) => user.programId).filter(Boolean))];
+  if (programIds.length === 0) {
+    return users.map((user) => ({ ...user, chairProgram: null }));
   }
   const programs = await prisma.program.findMany({
-    where: { chairId: { in: userIds } },
-    select: { id: true, name: true, chairId: true },
+    where: { id: { in: programIds } },
+    select: { id: true, name: true },
   });
-  const chairProgramByUserId = new Map(
-    programs.map((program) => [program.chairId, { id: program.id, name: program.name }]),
-  );
+  const programById = new Map(programs.map((program) => [program.id, program]));
   return users.map((user) => ({
     ...user,
-    chairProgram: chairProgramByUserId.get(user.id) || null,
+    chairProgram: programById.get(user.programId ?? "") ?? null,
   }));
 }
 
@@ -214,36 +276,20 @@ async function updateUserProgram(id, programId, { actorId } = {}) {
     }
   }
 
-  let chairProgram = null;
-  if (!programId) {
-    // Clear the assignment, if there is one.
-    await prisma.program.updateMany({
-      where: { chairId: id },
-      data: { chairId: null },
-    });
-  } else {
-    // A user chairs at most one program: drop any existing assignment first so
-    // the new program fully replaces the old one instead of leaving a second,
-    // stale scope behind.
-    await prisma.program.updateMany({
-      where: { chairId: id },
-      data: { chairId: null },
-    });
-    await prisma.program.update({
-      where: { id: programId },
-      data: { chairId: id },
-    });
-    chairProgram = await prisma.program.findUnique({
-      where: { id: programId },
-      select: { id: true, name: true },
-    });
-  }
-
-  const user = await prisma.user.findUnique({
+  // The FK is on the user row, so setting it never touches another reviewer's
+  // assignment: two reviewers can share one program.
+  const user = await prisma.user.update({
     where: { id },
-    select: { id: true, name: true, email: true, role: true },
+    data: { programId: programId || null },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      program: { select: { id: true, name: true } },
+    },
   });
-  return { ...user, chairProgram };
+  return { ...user, chairProgram: user.program };
 }
 
 module.exports = { listUsers, updateUserRole, updateUserProgram };

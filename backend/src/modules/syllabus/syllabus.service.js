@@ -18,10 +18,15 @@ const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
 const programScopeService = require("./services/program-scope.service");
 
 async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
-  const canViewAll = role === "STAFF" || role === "PC" || role === "ADMIN";
+  // This endpoint backs "My Syllabi", so it always shows only the viewer's own
+  // syllabi: created by them, co-assigned as an instructor, or tied to one of
+  // their curriculum placements. The review queue (`/queue`) is the scoped list
+  // for overseeing a whole program, so it does not need the reviewer's own rows
+  // mixed in here.
+  const canViewAll = role === "ADMIN";
 
   // Placement assignments are the source of truth for access, so the list
-  // Mirrors canViewSyllabus. An instructor also sees syllabi of their assigned placements.
+  // mirrors canViewSyllabus.
   let placementFilter = [];
   if (!canViewAll && userId) {
     const placements = await prisma.curriculumCourse.findMany({
@@ -33,14 +38,6 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
       curriculumId: p.curriculumId,
     }));
   }
-
-  // PC and Dean Staff are scoped to their admin-assigned programs. ADMIN stays
-  // unbounded. An empty assignment matches zero rows (strict), never everything.
-  const scopeFilter = (role === "PC" || role === "STAFF")
-    ? programScopeService.syllabusProgramScopeFilter(
-        await programScopeService.getUserProgramScope({ id: userId, role }),
-      )
-    : null;
 
   const syllabus = await prisma.syllabus.findMany({
     select: {
@@ -91,7 +88,6 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
               ],
             },
         { OR: [{ archived: null }, { archived: false }] },
-        ...(scopeFilter ? [scopeFilter] : []),
         ...(courseId ? [{ courseId }] : []),
         ...(curriculumId ? [{ curriculumId }] : []),
         ...(academicYear ? [{ academicYear }] : []),

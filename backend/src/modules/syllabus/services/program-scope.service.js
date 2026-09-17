@@ -9,13 +9,10 @@ const { ROLES } = require("../../../shared/constants/roles");
  * complete, always-present attribution chain. Nothing needs to be denormalized
  * onto the syllabus itself.
  *
- * The programs a reviewer is responsible for are admin-assigned through
- * `Program.chairId`. Program chairs and dean staff are each tied to the
- * program(s) they oversee, set from Admin -> Users. Assignments take effect
- * immediately; no re-login is required.
- *
- * Teaching roles are never restricted to one program: a reviewer can be
- * assigned to several programs at once, and the scope is the union.
+ * A reviewer's program is admin-assigned through `User.programId`, set from
+ * Admin -> Users, and takes effect immediately; no re-login is required. A
+ * reviewer oversees exactly one program, but a program can have several
+ * reviewers, so the FK lives on the user row.
  *
  * An empty assignment is strict, not permissive: a PC or dean staff with no
  * program sees nothing rather than everything. Admins assign their program
@@ -30,14 +27,14 @@ async function getUserProgramScope(user) {
     return { type: "all", programIds: new Set(), unscoped: false };
   }
 
-  // PC and Dean Staff are scoped to their assigned programs (Program.chairId).
+  // PC and Dean Staff are scoped to their assigned program (User.programId).
   if (user.role === ROLES.PC || user.role === ROLES.STAFF) {
-    const programs = await prisma.program.findMany({
-      where: { chairId: user.id },
-      select: { id: true },
+    const reviewer = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { programId: true },
     });
 
-    const programIds = new Set(programs.map((p) => p.id));
+    const programIds = new Set(reviewer?.programId ? [reviewer.programId] : []);
 
     if (programIds.size === 0) {
       // Strict: no assignment means no syllabi, not everything.

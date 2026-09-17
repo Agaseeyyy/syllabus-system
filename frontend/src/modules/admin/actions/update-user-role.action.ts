@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -32,5 +33,9 @@ export async function updateUserRole(userId: string, role: string): Promise<Upda
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  } finally {
+    // The admin table sorts unassigned reviewers to the top and filters by
+    // program, so a role change can move rows between pages.
+    revalidatePath("/admin/users");
   }
 }

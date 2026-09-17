@@ -3,9 +3,10 @@
 // Regression tests for the review queue's program-scope handling.
 // Run: node --test tests/
 //
-// Scope for PC and dean staff comes from the admin-assigned Program.chairId,
-// so the stub serves prisma.program.findMany({ where: { chairId } }). An
-// unassigned reviewer sees NOTHING (strict scope), not everything.
+// Scope for PC and dean staff comes from the admin-assigned `User.programId`,
+// so the stub serves prisma.user.findUnique({ where: { id }, select: {
+// programId } }). An unassigned reviewer sees NOTHING (strict scope), not
+// everything.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -47,19 +48,21 @@ function makeStub() {
     [BSIT, "BSIT"],
     [BSCS, "BSCS"],
   ]);
-  // chairId (user id) -> Set<programId>  (Program.chairId assignments)
-  const chairAssignments = new Map();
+  // userId -> programId, mirroring the scalar `User.programId` column.
+  const userPrograms = new Map();
 
   const prisma = {
+    user: {
+      // Serves the scope-derivation query (where: { id }, select programId).
+      findUnique: async (args) => {
+        const id = args.where?.id;
+        return { programId: userPrograms.get(id) ?? null };
+      },
+    },
     program: {
-      // Serves both the scope-derivation query (where: { chairId }, select id)
-      // and the allowed-program-count/name lookup (where: { id: { in } }).
+      // Serves the allowed-program-count/name lookup (where: { id: { in } }).
       findMany: async (args) => {
         const where = args.where ?? {};
-        if (where.chairId) {
-          const ids = [...(chairAssignments.get(where.chairId) ?? [])];
-          return ids.map((id) => ({ id }));
-        }
         if (where.id?.in) {
           return where.id.in
             .map((id) => programNames.get(id))
@@ -85,7 +88,10 @@ function makeStub() {
         for (const row of rows) {
           byStatus.set(row.status, (byStatus.get(row.status) ?? 0) + 1);
         }
-        return [...byStatus.entries()].map(([status, _count]) => ({ status, _count: { _all: _count } }));
+        return [...byStatus.entries()].map(([status, _count]) => ({
+          status,
+          _count: { _all: _count },
+        }));
       },
       findFirst: async (args) => {
         const rows = [...syllabi.values()].filter((row) => matches(row, args.where));
@@ -135,8 +141,7 @@ function makeStub() {
     programNames,
     programIdsByProgramName,
     assignChair({ userId, programId }) {
-      if (!chairAssignments.has(userId)) chairAssignments.set(userId, new Set());
-      chairAssignments.get(userId).add(programId);
+      userPrograms.set(userId, programId);
     },
     addSyllabus({ id, status = "PENDING", programId, programName, archived = false }) {
       this.syllabi.set(id, {
@@ -229,7 +234,7 @@ test("queue: in-scope ?program= filters within the scope", async () => {
   });
 });
 
-test("queue: unassigned reviewer (no Program.chairId) sees NOTHING", async () => {
+test("queue: unassigned reviewer (no User.programId) sees NOTHING", async () => {
   const stub = makeStub(); // no chair assignments at all
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "PENDING", programId: "BSCS" });

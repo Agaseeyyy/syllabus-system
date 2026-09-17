@@ -4,14 +4,28 @@ const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 
 async function listUsers(req, res, next) {
   try {
-    const { role } = req.query;
+    const { role, q, programId, needs, sort, page, pageSize } = req.query;
     // Non-admin viewers must not see admin accounts.
     const isAdminViewer = req.user.role === ROLES.ADMIN;
     if (!isAdminViewer && role === ROLES.ADMIN) {
       return res.json({ users: [] });
     }
-    const users = await usersService.listUsers(role, { includeAdmins: isAdminViewer });
-    res.json({ users });
+    const result = await usersService.listUsers(role, {
+      includeAdmins: isAdminViewer,
+      // Pagination is opt-in: the faculty/instructor lists keep loading every
+      // row, so a request without page/pageSize gets the legacy flat list and
+      // the admin table always sends both.
+      page: page ?? undefined,
+      pageSize: pageSize ?? undefined,
+      query: q ?? "",
+      programId: programId || undefined,
+      needsAssignment: needs === "true" || needs === "1",
+      sort,
+      // The faculty stats branch narrows counts to the viewer's program scope.
+      actor: req.user,
+    });
+    // The teaching branch still returns a plain array (unpaginated stats).
+    res.json(Array.isArray(result) ? { users: result } : result);
   } catch (err) {
     next(err);
   }
