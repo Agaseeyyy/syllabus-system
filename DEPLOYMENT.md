@@ -47,18 +47,27 @@ pm2 save
 ## One-time: switching a production database to `migrate deploy`
 
 `prisma migrate deploy` applies migrations from `backend/prisma/migrations`
-and records them in the `_prisma_migrations` journal. A database that was
-partly synced with `prisma db push` has a journal that lies: 6 of its 20
-entries were marked applied without ever executing (including
-`20260712000000_add_book_trgm_indexes`, whose trigram indexes are therefore
-missing from the live database). The migration history is not replayable,
-and patching the journal would preserve those lies.
+and records them in the `_prisma_migrations` journal. Neither database has
+a journal it can trust:
+
+- **VPS** was built entirely with `prisma db push`, so it has no
+  `_prisma_migrations` table at all. `db push` also cannot create `GENERATED`
+  columns, so its `book_chunk.searchVector` is a plain empty column and the
+  keyword half of hybrid search matches nothing.
+- **Local** has a journal that lies: 6 of its 20 entries were marked applied
+  without ever executing (including `20260712000000_add_book_trgm_indexes`,
+  whose trigram indexes are therefore missing locally too).
+
+Neither history is replayable, and patching either journal would preserve
+those lies.
 
 So we do not adopt the old history at all. We rebuild the database from a
 single consolidated `0_baseline` migration (generated with
 `prisma migrate diff --from-empty --to-schema`, plus the raw SQL Prisma
-cannot express), then restore the data into it. The old 17 migrations are
-kept in `backend/prisma/migrations-archive-20260917` for reference only.
+cannot express), then restore the data into it. The 17 old migrations were
+deleted once `0_baseline` was confirmed to contain every construct they
+defined, including the three raw-SQL ones listed below. They remain
+recoverable from git history at commit `e7333a2e`.
 
 The whole cutover was rehearsed end to end against a scratch copy of this
 database: 23 tables rebuilt, row counts identical on every table (including
