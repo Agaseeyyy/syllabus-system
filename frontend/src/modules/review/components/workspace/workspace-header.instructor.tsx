@@ -72,6 +72,13 @@ export function InstructorWorkspaceHeader({
 }: InstructorWorkspaceHeaderProps) {
   const courseStatus = getCourseCodeStatus(status);
 
+  const displayInstructors =
+    instructors && instructors.length > 0
+      ? instructors
+      : submittedBy
+        ? [{ id: "creator", name: submittedBy, image: null }]
+        : [];
+
   return (
     <TooltipProvider>
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
@@ -185,16 +192,16 @@ export function InstructorWorkspaceHeader({
             </Popover>
           )}
 
-          {instructors?.length ? (
+          {displayInstructors.length ? (
             <div className="hidden items-center sm:flex">
-              {instructors.map((inst) => {
-                const initials = inst.name
+              {displayInstructors.map((inst) => {
+                const initials = (inst.name || "U")
                   .split(" ")
                   .filter(Boolean)
                   .slice(0, 2)
                   .map((w) => w[0])
                   .join("")
-                  .toUpperCase();
+                  .toUpperCase() || "U";
                 return (
                   <Tooltip key={inst.id}>
                     <TooltipTrigger asChild>

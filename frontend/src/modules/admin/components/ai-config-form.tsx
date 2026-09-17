@@ -393,7 +393,9 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
           <p className="text-sm text-muted-foreground">
             {balance?.error ?? "Balance lookup unavailable."}
             {balance?.unsupported
-              ? " Local models (Ollama, LM Studio) have no credit balance."
+              ? config.provider === "ollama" || config.provider === "lmstudio"
+                ? " Local models (Ollama, LM Studio) have no credit balance."
+                : " This provider does not expose a credit check API."
               : ""}
           </p>
         )}
