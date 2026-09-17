@@ -28,7 +28,7 @@ export async function getAiBalance(): Promise<GetAiBalanceResult> {
       return { ok: false, error: json.error || `Failed to fetch balance (${res.status})` };
     }
 
-    return { ok: true, result: json.result };
+    return { ok: true, result: (json.result ?? json.data) as AiBalanceResult };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }

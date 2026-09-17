@@ -119,7 +119,7 @@ async function testConnection(candidate) {
 async function getBalance() {
   const cfg = await get();
   const apiKey = cfg._rawApiKey;
-  if (!apiKey) return { ok: true, provider: cfg.provider, balance: null, isAvailable: false };
+  if (!apiKey) return { ok: false, provider: cfg.provider, error: "No API key configured for balance lookup." };
 
   try {
     if (cfg.provider === "deepseek" || (cfg.baseUrl || "").includes("deepseek")) {
@@ -146,9 +146,9 @@ async function getBalance() {
       }
       const json = await res.json();
       // OpenRouter returns { data: { limit, usage, ... } }
-      return { ok: true, provider: cfg.provider, balance: json?.data?.limit != null ? String(json.data.limit - (json.data.usage || 0)) : null, usage: json?.data?.usage ?? null, limit: json?.data?.limit ?? null };
+      return { ok: true, provider: cfg.provider, balance: json?.data?.limit != null ? String(json.data.limit - (json.data.usage || 0)) : null, usage: json?.data?.usage ?? null, limit: json?.data?.limit ?? null, isAvailable: true };
     }
-    return { ok: true, provider: cfg.provider, balance: null, isAvailable: true, unsupported: false };
+    return { ok: false, provider: cfg.provider, unsupported: true, error: "Balance lookup is only supported for DeepSeek and OpenRouter." };
   } catch (err) {
     return { ok: false, provider: cfg.provider, error: err.message };
   }

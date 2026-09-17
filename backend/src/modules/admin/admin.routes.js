@@ -140,7 +140,7 @@ router.post("/ai-config/test", async (req, res) => {
 router.get("/ai-config/balance", async (req, res, next) => {
   try {
     const data = await aiConfigService.getBalance();
-    res.json({ ok: true, data });
+    res.json({ ok: true, data, result: data });
   } catch (err) { next(err); }
 });
 
