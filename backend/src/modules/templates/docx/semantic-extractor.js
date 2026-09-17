@@ -35,6 +35,50 @@ var sections = [];
 var paragraphCount = 0;
 var tableCount = 0;
 
+// Caps keep the runs payload bounded: 12 runs x 80 chars per paragraph.
+var RUN_MAX = 12;
+var RUN_TEXT_MAX = 80;
+
+// underline/strikeout come back as objects or strings; truthy and not "none" is on.
+function fmtFlag(v) {
+  return !!v && v !== "none";
+}
+
+// Read run formatting, guarding each call: a missing method means "not set".
+function readRunFmt(run) {
+  var fmt = { bold: false, italic: false, underline: false, strikeout: false, vertAlign: "baseline" };
+  try { if (run.GetBold) fmt.bold = !!run.GetBold(); } catch (e) {}
+  try { if (run.GetItalic) fmt.italic = !!run.GetItalic(); } catch (e) {}
+  try { if (run.GetUnderline) fmt.underline = fmtFlag(run.GetUnderline()); } catch (e) {}
+  try { if (run.GetStrikeout) fmt.strikeout = fmtFlag(run.GetStrikeout()); } catch (e) {}
+  try { if (run.GetVertAlign) { var va = run.GetVertAlign(); if (va) fmt.vertAlign = String(va); } } catch (e) {}
+  return fmt;
+}
+
+function readRuns(para) {
+  var runs = [];
+  try {
+    var rCount = para.GetElementsCount ? para.GetElementsCount() : 0;
+    for (var ri = 0; ri < rCount && runs.length < RUN_MAX; ri++) {
+      var rEl = para.GetElement(ri);
+      if (!rEl) continue;
+      var rType = rEl.GetClassType ? rEl.GetClassType() : "";
+      if (rType !== "run" && rType !== "text") continue;
+      var rText = "";
+      try { rText = rEl.GetText ? String(rEl.GetText() || "") : ""; } catch (e) {}
+      if (rText.length > RUN_TEXT_MAX) rText = rText.slice(0, RUN_TEXT_MAX);
+      if (rText === "") continue;
+      var fmt = readRunFmt(rEl);
+      runs.push({ text: rText, bold: fmt.bold, italic: fmt.italic, underline: fmt.underline, strikeout: fmt.strikeout, vertAlign: fmt.vertAlign });
+    }
+  } catch (e) {}
+  return runs;
+}
+
+function readAlign(para) {
+  try { return para && para.GetJc ? String(para.GetJc() || "") : ""; } catch (e) { return ""; }
+}
+
 for (var i = 0; i < count; i++) {
   var el = oDocument.GetElement(i);
   var classType = el.GetClassType ? el.GetClassType() : "";
@@ -53,6 +97,8 @@ for (var i = 0; i < count; i++) {
         text: trimmed.slice(0, 60),
         fullText: trimmed,
         hasListFormat: hasListFormat,
+        align: readAlign(el),
+        runs: readRuns(el),
         position: i
       });
     }
@@ -61,29 +107,40 @@ for (var i = 0; i < count; i++) {
     var tblId = "tbl_" + tableCount;
     var rCount = el.GetRowsCount ? el.GetRowsCount() : 0;
     var fullRows = [];
+    // Parallel to fullRows: per-cell { align, runs } from the cell's first paragraph.
+    var fullRowFormats = [];
     var maxCols = 0;
     for (var r = 0; r < rCount; r++) {
       var row = el.GetRow(r);
       var cCount = row.GetCellsCount ? row.GetCellsCount() : 0;
       if (cCount > maxCols) maxCols = cCount;
       var rowTexts = [];
+      var rowFormats = [];
       for (var c = 0; c < cCount; c++) {
         var cell = row.GetCell(c);
         var content = cell.GetContent ? cell.GetContent() : null;
         var cellText = "";
+        var cellFmt = null;
         if (content && content.GetElementsCount) {
           var epCount = content.GetElementsCount();
+          var firstPara = null;
           for (var ep = 0; ep < epCount; ep++) {
             var pElem = content.GetElement(ep);
             if (pElem && pElem.GetText) {
               var pt = pElem.GetText();
               cellText += (cellText && pt ? "\\n" : "") + (pt || "");
             }
+            if (!firstPara && pElem && pElem.GetClassType && pElem.GetClassType() === "paragraph") firstPara = pElem;
+          }
+          if (firstPara) {
+            cellFmt = { align: readAlign(firstPara), runs: readRuns(firstPara) };
           }
         }
         rowTexts.push(cellText.trim());
+        rowFormats.push(cellFmt);
       }
       fullRows.push(rowTexts);
+      fullRowFormats.push(rowFormats);
     }
     var headerRow = fullRows.length > 0 ? fullRows[0] : [];
     var headerRowIndex = 0;
@@ -101,6 +158,7 @@ for (var i = 0; i < count; i++) {
       headerTexts: headerRow.map(function(t) { return t.slice(0, 60); }),
       cellPreview: fullRows.slice(0, 5).map(function(row) { return row.map(function(t) { return t.slice(0, 60); }); }),
       fullRows: fullRows,
+      cellFormats: fullRowFormats,
       repeatable: rCount > 2,
       position: i
     });
@@ -125,6 +183,8 @@ for (var i = 0; i < count; i++) {
                   type: "paragraph",
                   text: trimmed.slice(0, 60),
                   fullText: trimmed,
+                  align: readAlign(sEl),
+                  runs: readRuns(sEl),
                   position: i
                 });
               }
@@ -218,7 +278,9 @@ async function attachGeometry(result, absolutePath) {
     for (let i = 0; i < dbParagraphs.length; i += 1) {
       dbParagraphs[i].autoNumbered = Boolean(paragraphMeta[i]?.numPr);
       dbParagraphs[i].numPr = paragraphMeta[i]?.numPr ?? null;
-      dbParagraphs[i].align = paragraphMeta[i]?.align ?? null;
+      // Geometry confirms alignment when it matches; never clobber GetJc() with null.
+      const geometryAlign = paragraphMeta[i]?.align ?? null;
+      if (geometryAlign) dbParagraphs[i].align = geometryAlign;
     }
 
     result.geometryVersion = 1;
