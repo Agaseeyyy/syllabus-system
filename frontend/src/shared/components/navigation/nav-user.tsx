@@ -37,7 +37,10 @@ export function NavUser({
       <SidebarMenuItem>
         <PhantomSkeleton loading={!user.name}>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild className="bg-secondary border py-7">
+            <DropdownMenuTrigger
+              asChild
+              className="bg-secondary border py-7 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0"
+            >
               <SidebarMenuButton
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
@@ -48,7 +51,7 @@ export function NavUser({
                     {getInstructorInitials(user.name || "Jane Doe")}
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-medium">
                     {user.name || "Jane Doe"}
                   </span>
@@ -56,7 +59,7 @@ export function NavUser({
                     {user.email || "jane@cspc.edu.ph"}
                   </span>
                 </div>
-                <IconDotsVertical className="ml-auto size-4" />
+                <IconDotsVertical className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
