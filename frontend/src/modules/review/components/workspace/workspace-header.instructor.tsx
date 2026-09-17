@@ -231,7 +231,12 @@ export function InstructorWorkspaceHeader({
           />
 
           {onEdit ? (
-            <Button variant="outline" size="sm" onClick={onEdit}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              onClick={onEdit}
+            >
               <PencilIcon className="size-3.5" />
               Edit syllabus
             </Button>
@@ -239,7 +244,12 @@ export function InstructorWorkspaceHeader({
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="inline-flex">
-                  <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-60">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    className="h-8 gap-1.5 text-xs opacity-60"
+                  >
                     <PencilIcon className="size-3.5" />
                     Edit syllabus
                   </Button>

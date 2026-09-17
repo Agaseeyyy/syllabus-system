@@ -57,7 +57,7 @@ export function PublicSharePopover({
               variant="outline"
               size="sm"
               disabled
-              className={cn("gap-1.5 text-xs font-medium opacity-60", className)}
+              className={cn("h-8 gap-1.5 text-xs font-medium opacity-60", className)}
               aria-label="Public Share"
             >
               <Share2 className="size-3.5" />
