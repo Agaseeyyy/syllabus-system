@@ -3,6 +3,11 @@
 import { CheckCircle2Icon, LockIcon, PencilIcon, SendIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 
 type ReviewWorkspaceFooterProps = {
   status: string;
@@ -53,18 +58,35 @@ export function ReviewWorkspaceFooter({
       <div className="flex shrink-0 items-center gap-1.5">
         {isPending ? (
           <>
-            <Button
-              variant="outline"
-              onClick={onSendRevision}
-              disabled={submitting || !draftCommentCount}
-              title={
-                !draftCommentCount ? "Add a revision comment to enable." : undefined
-              }
-            >
-              <SendIcon data-icon="inline-start" />
-              Send Revision Request
-              {draftCommentCount ? ` (${draftCommentCount})` : ""}
-            </Button>
+            {!draftCommentCount && !submitting ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} className="inline-flex cursor-not-allowed">
+                    <Button
+                      variant="outline"
+                      disabled
+                      className="pointer-events-none"
+                    >
+                      <SendIcon data-icon="inline-start" />
+                      Send Revision Request
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  Add at least one comment to send a revision request.
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={onSendRevision}
+                disabled={submitting}
+              >
+                <SendIcon data-icon="inline-start" />
+                Send Revision Request
+                {draftCommentCount ? ` (${draftCommentCount})` : ""}
+              </Button>
+            )}
             <Button onClick={onApprove} disabled={submitting}>
               <CheckCircle2Icon data-icon="inline-start" />
               Approve Syllabus
