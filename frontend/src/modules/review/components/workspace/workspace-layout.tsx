@@ -185,6 +185,8 @@ export function WorkspaceLayout({
           courseTitle={syllabi?.course.title}
           submittedBy={syllabi?.creator?.name}
           instructors={syllabi?.instructors}
+          isPublic={syllabi?.isPublic}
+          publicShareToken={syllabi?.publicShareToken}
           onPrint={handlePrint}
           onDownload={handleDownload}
           downloadingFormat={downloadingFormat}

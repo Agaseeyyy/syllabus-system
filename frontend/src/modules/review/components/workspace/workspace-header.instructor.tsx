@@ -40,6 +40,8 @@ interface InstructorWorkspaceHeaderProps extends PanelContentProps {
   courseTitle?: string;
   submittedBy?: string;
   draftVersion?: string;
+  isPublic?: boolean;
+  publicShareToken?: string | null;
   instructors?: { id: string; name: string; image?: string | null }[];
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
   onPrint?: () => void;
@@ -60,6 +62,8 @@ export function InstructorWorkspaceHeader({
   courseTitle,
   submittedBy,
   draftVersion,
+  isPublic,
+  publicShareToken,
   instructors,
   viewerRef,
   onPrint,

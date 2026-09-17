@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Globe, Link2, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -29,12 +29,24 @@ export function PublicSharePopover({
   shareToken: initialToken = null,
   className,
 }: Props) {
-  const isApproved = status === "APPROVED";
+  const isApproved =
+    status === "APPROVED" ||
+    status === "Approved" ||
+    status === "Checked" ||
+    status === "CHECKED";
   const [open, setOpen] = useState(false);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
   const [token, setToken] = useState(initialToken);
   const [isLoading, setIsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setIsPublic(Boolean(initialIsPublic));
+  }, [initialIsPublic]);
+
+  useEffect(() => {
+    setToken(initialToken);
+  }, [initialToken]);
 
   if (!isApproved) {
     return (

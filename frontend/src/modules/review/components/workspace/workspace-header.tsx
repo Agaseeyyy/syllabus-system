@@ -13,6 +13,8 @@ interface WorkspaceHeaderProps extends PanelContentProps {
   courseTitle?: string;
   draftVersion?: string;
   status?: string;
+  isPublic?: boolean;
+  publicShareToken?: string | null;
   submittedBy?: string;
   instructors?: { id: string; name: string; image?: string | null }[];
   viewerRef?: React.RefObject<PdfViewerHandle | null>;

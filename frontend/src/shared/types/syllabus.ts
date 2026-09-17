@@ -60,6 +60,8 @@ export type SyllabusDraft = {
   id: string;
   status: string;
   checkedAt?: string | null;
+  isPublic?: boolean;
+  publicShareToken?: string | null;
   academicYear: string;
   semester: string;
   yearLevel: number;
