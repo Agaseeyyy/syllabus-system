@@ -108,7 +108,16 @@ async function testConnection(candidate) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`Provider ${cfg.provider} test failed ${res.status}: ${body.slice(0, 500)}`);
+    let errorDetail = body.slice(0, 500);
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed?.error?.message) {
+        errorDetail = parsed.error.message;
+      } else if (parsed?.message) {
+        errorDetail = parsed.message;
+      }
+    } catch {}
+    throw new Error(`Provider ${cfg.provider} test failed (${res.status}): ${errorDetail}`);
   }
   const latencyMs = Date.now() - start;
   let sample = "ok";

@@ -43,6 +43,30 @@ function SourceBadge({ source }: { source: "db" | "env" }) {
   );
 }
 
+function parseAiErrorMessage(raw: string): { title: string; message: string } {
+  if (!raw) return { title: "Connection test failed", message: "An unexpected error occurred." };
+
+  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[0]);
+      const extracted =
+        parsed?.error?.message ||
+        parsed?.message ||
+        (typeof parsed?.error === "string" ? parsed.error : null);
+      if (extracted) {
+        const prefix = raw.slice(0, jsonMatch.index).trim().replace(/:$/, "");
+        return {
+          title: prefix || "Connection test failed",
+          message: String(extracted).trim(),
+        };
+      }
+    } catch {}
+  }
+
+  return { title: "Connection test failed", message: raw };
+}
+
 type TestState =
   | { status: "idle" }
   | { status: "loading" }
@@ -300,15 +324,20 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
               </Alert>
             ) : null}
 
-            {testState.status === "error" ? (
-              <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
-                <AlertCircleIcon className="size-4 text-destructive" />
-                <AlertTitle className="text-xs font-semibold text-destructive">Connection test failed</AlertTitle>
-                <AlertDescription className="text-xs text-destructive/90 break-words mt-0.5">
-                  {testState.message}
-                </AlertDescription>
-              </Alert>
-            ) : null}
+            {testState.status === "error" ? (() => {
+              const err = parseAiErrorMessage(testState.message);
+              return (
+                <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
+                  <AlertCircleIcon className="size-4 text-destructive" />
+                  <AlertTitle className="text-xs font-semibold text-destructive break-words">
+                    {err.title}
+                  </AlertTitle>
+                  <AlertDescription className="text-xs text-destructive/90 min-w-0 [overflow-wrap:anywhere] break-all sm:break-words mt-0.5">
+                    {err.message}
+                  </AlertDescription>
+                </Alert>
+              );
+            })() : null}
           </div>
         </CardContent>
       </Card>
