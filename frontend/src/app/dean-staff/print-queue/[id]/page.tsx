@@ -19,13 +19,14 @@ export default async function DeanStaffPrintQueueWorkspacePage({
   const { id } = await params;
   const { step } = await searchParams;
   const syllabi = await getSyllabus({ id });
+  const checkStatus = syllabi.checkedAt ? "Checked" : "Awaiting Check";
 
   return (
     <WorkspaceLayout
       role="dean-staff"
       footer={null}
       id={id}
-      status={syllabi.status}
+      status={checkStatus}
       syllabi={syllabi}
       previewUrl={`/pdf/syllabus/${id}/preview`}
       hasPreview

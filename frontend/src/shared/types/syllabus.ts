@@ -59,6 +59,7 @@ export type SyllabusCourseMetadata = {
 export type SyllabusDraft = {
   id: string;
   status: string;
+  checkedAt?: string | null;
   academicYear: string;
   semester: string;
   yearLevel: number;

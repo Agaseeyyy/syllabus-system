@@ -31,6 +31,7 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
   return {
     id: json.id,
     status: json.status,
+    checkedAt: json.checkedAt ? String(json.checkedAt) : null,
     academicYear: json.academicYear,
     semester: json.semester,
     yearLevel: json.yearLevel,
@@ -58,6 +59,7 @@ function createFallbackDraft(id: string): SyllabusDraft {
   return {
     id,
     status: "DRAFT",
+    checkedAt: null,
     academicYear: "",
     semester: "",
     yearLevel: 0,

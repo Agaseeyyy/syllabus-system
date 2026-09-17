@@ -388,6 +388,7 @@ async function findSyllabusById(id, user) {
     select: {
       id: true,
       status: true,
+      checkedAt: true,
       academicYear: true,
       semester: true,
       yearLevel: true,

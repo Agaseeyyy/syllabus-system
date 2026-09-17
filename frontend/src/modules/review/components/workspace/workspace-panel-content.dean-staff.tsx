@@ -46,8 +46,10 @@ export function DeanStaffWorkspacePanelContent({
   courseCode,
   courseTitle,
   id,
+  status,
 }: PanelContentProps) {
   const router = useRouter();
+  const isChecked = status === "Checked" || status === "CHECKED";
   const [checking, setChecking] = useState(false);
   const [returning, setReturning] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
@@ -139,10 +141,10 @@ export function DeanStaffWorkspacePanelContent({
               <Button
                 className="w-full gap-2 font-semibold"
                 onClick={() => setCheckOpen(true)}
-                disabled={checking || returning || !id}
+                disabled={checking || returning || !id || isChecked}
               >
                 <CheckCircle2Icon className="size-4" />
-                {checking ? "Checking…" : "Mark as Checked"}
+                {isChecked ? "Already Checked" : checking ? "Checking…" : "Mark as Checked"}
               </Button>
             </div>
 
