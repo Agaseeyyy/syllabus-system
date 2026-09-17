@@ -256,7 +256,12 @@ export function InstructorWorkspaceHeader({
           )}
 
           {id ? (
-            <PublicSharePopover syllabusId={id} status={status} />
+            <PublicSharePopover
+              syllabusId={id}
+              status={status}
+              isPublic={isPublic}
+              shareToken={publicShareToken}
+            />
           ) : null}
 
           <ButtonGroup>
