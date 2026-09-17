@@ -117,42 +117,27 @@ ls -l /tmp/pre-cutover-*.dump
 #    Expected: only the constructs Prisma cannot model (see the list below).
 prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma
 
-# 4. Rebuild the schema from the baseline into a FRESH database, and mark
-#    the migration applied. Do not run this against the live database.
+# 4. Apply the baseline into a FRESH database and mark it applied.
+#    Do not run this against the live database.
 createdb "$DATABASE_URL_CLEAN"                       # empty, e.g. DBNAME_clean
 psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" \
   -f prisma/migrations/0_baseline/migration.sql
+# `migrate deploy` refuses a non-empty schema that has no migration journal, so
+# the baseline must be recorded before anything else runs.
 prisma migrate resolve --applied 0_baseline
 
-# 5. Restore the data only.
+# 5. Restore the data only, then let migrations build the raw constructs.
 #
-#    IMPORTANT: this database was last synced with `prisma db push`, which
-#    cannot create GENERATED columns. Its `book_chunk.searchVector` is a
-#    plain tsvector column, so a COPY of it into the baseline's GENERATED
-#    column is rejected with "Generated columns cannot be used in COPY".
-#    pg_dump skips generated columns automatically, so the local rehearsal
-#    needed no special handling. This database does.
-#
-#    Fix: demote the column to plain on the TARGET before the restore, then
-#    re-add it as GENERATED afterwards — Postgres backfills it from
-#    `content` and we recreate the GIN index. The old column is dropped, so
-#    the dump's all-NULL values are discarded, never copied. This is what
-#    fixes production full-text search: on the VPS all 29,390 rows had an
+#    The baseline creates `book_chunk.searchVector` as a plain tsvector column,
+#    so the restore needs no special handling: it copies straight in and
+#    `1_search_indexes` replaces it with the GENERATED version afterwards,
+#    backfilling all rows from `content` and creating the GIN index. This is
+#    what fixes production full-text search: on the VPS all 29,390 rows had an
 #    empty searchVector, so `WHERE searchVector @@ query` matched nothing.
-psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" <<'SQL'
-  ALTER TABLE "book_chunk" DROP COLUMN "searchVector";
-  ALTER TABLE "book_chunk" ADD COLUMN "searchVector" tsvector;
-SQL
 pg_restore -l /tmp/pre-cutover-*.dump | grep -v _prisma_migrations > /tmp/toc.txt
 pg_restore --data-only --disable-triggers --no-owner --no-privileges \
   -L /tmp/toc.txt -d "$DATABASE_URL_CLEAN" /tmp/pre-cutover-*.dump
-psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" <<'SQL'
-  ALTER TABLE "book_chunk" ADD COLUMN "searchVector_gen" tsvector
-    GENERATED ALWAYS AS (to_tsvector('english', "content")) STORED;
-  ALTER TABLE "book_chunk" DROP COLUMN "searchVector";
-  ALTER TABLE "book_chunk" RENAME COLUMN "searchVector_gen" TO "searchVector";
-  CREATE INDEX "book_chunk_searchVector_idx" ON "book_chunk" USING GIN ("searchVector");
-SQL
+prisma migrate deploy        # applies 1_search_indexes and records the journal
 
 # 6. Verify the rebuilt database before switching to it.
 psql "$DATABASE_URL_CLEAN" -c 'select count(*) from book_chunk;'   # VPS: 29390
