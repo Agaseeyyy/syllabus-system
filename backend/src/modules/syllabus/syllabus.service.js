@@ -447,6 +447,7 @@ async function findSyllabusById(id, user) {
   return {
     id: syllabus.id,
     status: syllabus.status,
+    checkedAt: syllabus.checkedAt,
     academicYear: syllabus.academicYear,
     semester: syllabus.semester,
     yearLevel: syllabus.yearLevel,
