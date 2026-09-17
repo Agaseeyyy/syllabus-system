@@ -1,4 +1,4 @@
-import { Archive, FileCheck, Printer } from "lucide-react";
+import { CheckCircle2, FileCheck, Printer } from "lucide-react";
 
 import { StatCard } from "@/shared/components/data-display/stat-card";
 
@@ -26,9 +26,9 @@ export function FinalizationQueueNotes() {
         labelClassName="mt-0.5 max-w-xs text-sm leading-6 whitespace-normal"
       />
       <StatCard
-        value="Checked & Archived"
-        label="Marking a syllabus checked removes it from the queue and keeps it in the repository."
-        icon={Archive}
+        value="Format & Print Checked"
+        label="Marking a syllabus checked confirms it meets formatting and printing standards."
+        icon={CheckCircle2}
         cardClassName="border-chart-2/20 bg-chart-2/8"
         iconContainerClassName="size-10 rounded-lg bg-background/40"
         iconClassName="text-chart-2"

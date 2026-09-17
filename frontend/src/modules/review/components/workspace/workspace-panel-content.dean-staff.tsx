@@ -119,8 +119,8 @@ export function DeanStaffWorkspacePanelContent({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Mark as checked?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This removes the syllabus from the print queue. It stays
-                      available in the repository.
+                      This confirms that the syllabus has been reviewed and
+                      verified for format and printing standards.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
