@@ -14,7 +14,9 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateExtension
+-- pgvector, plus pg_trgm for the trigram (fuzzy) search indexes below.
 CREATE EXTENSION IF NOT EXISTS "vector";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
 -- CreateEnum
 CREATE TYPE "ClassType" AS ENUM ('ONLINE', 'LAB', 'LECTURE');
@@ -527,7 +529,17 @@ ALTER TABLE "book_chunk"
 
 CREATE INDEX "book_chunk_searchVector_idx" ON "book_chunk" USING GIN ("searchVector");
 
--- 2) Partial unique index: one active syllabus per course/curriculum/year;
+-- 2) Trigram (fuzzy) search indexes for book title / author name lookups.
+--    Prisma cannot express `gin (col gin_trgm_ops)`, so these are raw SQL.
+CREATE INDEX IF NOT EXISTS "book_title_trgm_idx"
+  ON "book"
+  USING GIN (title gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS "author_name_trgm_idx"
+  ON "author"
+  USING GIN (name gin_trgm_ops);
+
+-- 3) Partial unique index: one active syllabus per course/curriculum/year;
 --    archived rows are exempt. Prisma has no syntax for a WHERE clause on
 --    a unique constraint, so this is raw SQL.
 CREATE UNIQUE INDEX "syllabus_courseId_curriculumId_academicYear_active_key"

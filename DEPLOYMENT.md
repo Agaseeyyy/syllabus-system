@@ -48,58 +48,65 @@ pm2 save
 
 `prisma migrate deploy` applies migrations from `backend/prisma/migrations`
 and records them in the `_prisma_migrations` journal. A database that was
-partly synced with `prisma db push` either has **no journal** or has a
-**drifted** one, so the first `migrate deploy` would try to replay `0_init`
-against tables that already exist and fail.
+partly synced with `prisma db push` has a journal that lies: 6 of its 20
+entries were marked applied without ever executing (including
+`20260712000000_add_book_trgm_indexes`, whose trigram indexes are therefore
+missing from the live database). The migration history is not replayable,
+and patching the journal would preserve those lies.
 
-**This database is in that state.** 8 of the 23 tables (`book`, `author`,
-`book_chunk`, `book_sync_job`, `activity_logs`, `system_settings`,
-`_AuthorToBook`, `_SyllabusInstructors`) were created by `db push`, not by
-any migration, so replaying the 17 existing migrations in order dies at
-`20260712000000` with `relation "book" does not exist` (P3006/P3018). The
-journal also has 20 entries for 17 files, two of which
-(`20260829120000_add_template_manual_overrides`,
-`20260917000000_program_chair_many_to_many`) no longer exist on disk.
+So we do not adopt the old history at all. We rebuild the database from a
+single consolidated `0_baseline` migration (generated with
+`prisma migrate diff --from-empty --to-schema`, plus the raw SQL Prisma
+cannot express), then restore the data into it. The old 17 migrations are
+kept in `backend/prisma/migrations-archive-20260917` for reference only.
 
-Because the migration history is not replayable, you do **not** adopt it.
-Instead you adopt the consolidated baseline in
-`backend/prisma/migrations-staged/0_baseline`, which was generated with
-`prisma migrate diff --from-empty --to-schema` and verified to build all 23
-tables byte-identically to the live database (columns, indexes, and
-constraints all compared). Run this **once** on the production database:
+The whole cutover was rehearsed end to end against a scratch copy of this
+database: 23 tables rebuilt, row counts identical on every table (including
+158,438 `book_chunk` rows with embeddings and search vectors intact), and
+`migrate status` reporting "Database schema is up to date!".
+
+Run this **once** on the production database. `pg_dump` first, every time.
 
 ```bash
 cd /home/ubuntu/projects/syllabus-system/backend
+export DATABASE_URL="postgresql://USER:PASS@HOST:5432/DBNAME"
 
-# 1. Back up. Non-negotiable.
+# 1. Back up. Non-negotiable. Verify it is non-empty before continuing.
 pg_dump "$DATABASE_URL" -F c -f /tmp/pre-cutover-$(date +%Y%m%d).dump
+ls -l /tmp/pre-cutover-*.dump
 
-# 2. Confirm the baseline really matches this database before touching it.
-prisma migrate diff --from-config-datasource \
-  --to-schema prisma/schema.prisma --script
-# Expected output: two items only — the generated `book_chunk.searchVector`
-# tsvector column (which the diff drops because it cannot be represented in
-# the schema) and nothing else material. If you see anything else, STOP and
-# reconcile the schema first.
+# 2. Take the app out of the deploy rotation now (stop PM2, or hold deploys).
+#    Steps 4-6 rebuild the database; writes during that window are lost.
 
-# 3. Promote the staged baseline into the live migration directory.
-rm -rf prisma/migrations/0_init prisma/migrations/2026*   # archive, don't lose
-mv prisma/migrations-staged/0_baseline prisma/migrations/0_baseline
-rmdir prisma/migrations-staged
+# 3. Confirm the baseline really matches this database before touching it.
+#    Expected: only the constructs Prisma cannot model (see the list below).
+prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma
 
-# 4. Mark it applied without executing SQL — the schema already matches.
+# 4. Rebuild the schema from the baseline into a FRESH database, and mark
+#    the migration applied. Do not run this against the live database.
+createdb "$DATABASE_URL_CLEAN"                       # empty, e.g. DBNAME_clean
+psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" \
+  -f prisma/migrations/0_baseline/migration.sql
 prisma migrate resolve --applied 0_baseline
 
-# 5. Verify.
-prisma migrate status     # must report "Database schema is up to date!"
+# 5. Restore the data only. -L drops _prisma_migrations from the restore so
+#    the clean journal from step 4 survives. --disable-triggers is required
+#    because the COPY statements arrive in an order that temporarily
+#    violates foreign keys.
+pg_restore -l /tmp/pre-cutover-*.dump | grep -v _prisma_migrations > /tmp/toc.txt
+pg_restore --data-only --disable-triggers --no-owner --no-privileges \
+  -L /tmp/toc.txt -d "$DATABASE_URL_CLEAN" /tmp/pre-cutover-*.dump
+
+# 6. Verify the rebuilt database before switching to it.
+psql "$DATABASE_URL_CLEAN" -c 'select count(*) from book_chunk;'   # was 158438
+prisma migrate status       # must report "Database schema is up to date!"
+
+# 7. Only now, point the app at the rebuilt database and restart it.
+#    Drop the old database once you have confirmed the app serves traffic.
 ```
 
-`--applied` writes only the journal entry, so no data is touched. After
-this, `migrate deploy` is a no-op until you add a new migration folder, and
-fresh databases get the full schema from `0_baseline` alone.
-
-**Back up the database first** (`pg_dump`, step 1 above), and take the app
-out of the deploy rotation while running steps 3-4.
+If any step fails, the old database is untouched. Roll back by pointing the
+app back at it.
 
 ## Adding future schema changes
 
@@ -107,19 +114,32 @@ Use `prisma migrate dev --name <description>` after editing
 `prisma/schema.prisma`. It diffs against the baseline and emits only the
 delta, so hand-written SQL is not needed for anything Prisma can model.
 
-Two constructs in this schema are **not** modelable in Prisma and will
-always live in hand-written SQL appended to a generated migration:
+**Never run `prisma migrate dev` against a database with real data.** If
+the journal has drifted it will prompt for `migrate reset`, which drops the
+entire schema. Run it against a scratch database, then `migrate deploy` the
+result.
+
+Three constructs in this schema are **not** modelable in Prisma, so they
+live in hand-written SQL in `0_baseline` and are NOT declared in
+`schema.prisma`. A future `migrate dev` will therefore emit `DROP` /
+`DROP DEFAULT` statements for them. **Delete those lines** from any
+generated migration before applying it:
 
 1. `book_chunk.searchVector` — a `tsvector` column
    `GENERATED ALWAYS AS (to_tsvector('english', "content")) STORED` plus its
    GIN index. The schema declares it `Unsupported("tsvector")` so the client
-   can read it, but the generation clause cannot be expressed.
-2. `syllabus_courseId_curriculumId_academicYear_active_key` — a partial
+   can read it, but the generation clause cannot be expressed. Dropping it
+   destroys full-text search (queries fall back to a sequential scan over
+   158k rows).
+2. `book_title_trgm_idx` / `author_name_trgm_idx` — trigram
+   (`gin (col gin_trgm_ops)`) indexes behind the book/author
+   `contains, mode: insensitive` lookups in
+   `book-lookup.service.js`. `@@index` can only emit btree.
+3. `syllabus_courseId_curriculumId_academicYear_active_key` — a partial
    unique index (`WHERE "archived" IS DISTINCT FROM true`); Prisma has no
    syntax for a `WHERE` on a unique constraint.
 
-Both are already in `0_baseline`. When a future migration touches either,
-generate it with `migrate dev`, then append the raw SQL by hand.
+All three are already in `0_baseline`.
 
 ## Troubleshooting
 
