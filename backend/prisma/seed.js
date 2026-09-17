@@ -184,6 +184,19 @@ async function seedStarterCourses({ curricula, users }) {
 }
 
 async function main() {
+  // cleanDatabase() deletes 11 tables outright. It must never run against a
+  // database that holds real data. Require an explicit, unguessable opt-in so
+  // a stray `prisma db seed` (which the seed config enables) cannot wipe a
+  // working database the way it wiped this one.
+  if (process.env.ALLOW_DATABASE_WIPE !== "yes-i-am-sure") {
+    console.error(
+      "Refusing to seed: cleanDatabase() would delete real data.\n" +
+        "Set ALLOW_DATABASE_WIPE=yes-i-am-sure to allow it, on a database\n" +
+        "you have just backed up and genuinely intend to reset.",
+    );
+    process.exit(1);
+  }
+
   console.log("Cleaning database...");
   await cleanDatabase();
 
