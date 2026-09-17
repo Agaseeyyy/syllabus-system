@@ -43,8 +43,6 @@ import type { PanelContentProps } from "@/modules/review/types/workspace";
 export function DeanStaffWorkspacePanelContent({
   rejectReason,
   onRejectReasonChange,
-  courseCode,
-  courseTitle,
   id,
   status,
 }: PanelContentProps) {
@@ -96,64 +94,72 @@ export function DeanStaffWorkspacePanelContent({
 
   return (
     <>
-      <SidebarHeader className="gap-3 border-b border-border p-4">
+      <SidebarHeader className="gap-2 border-b border-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" className="-ml-2 w-fit">
+            <SidebarMenuButton
+              asChild
+              size="sm"
+              className="-ml-1.5 w-fit text-muted-foreground"
+            >
               <Link href="/dean-staff/print-queue">
-                <ArrowLeftIcon />
-                <span>Print Queue</span>
+                <ArrowLeftIcon className="size-3.5" />
+                <span className="text-xs">Back</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <p className="text-xs text-muted-foreground leading-snug">
-          {courseCode && courseTitle ? `${courseCode} · ${courseTitle}` : ""}
-        </p>
+
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-foreground">
+            Actions
+          </p>
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="overflow-y-auto">
-        <SidebarGroup className="p-4">
-          <SidebarGroupContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <AlertDialog open={checkOpen} onOpenChange={setCheckOpen}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Mark as checked?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This confirms that the syllabus has been reviewed and
-                      verified for format and printing standards.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={checking}>
-                      Cancel
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleCheck}
-                      disabled={checking}
-                    >
-                      {checking ? "Checking…" : "Mark as Checked"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-              <Button
-                className="w-full gap-2 font-semibold"
-                onClick={() => setCheckOpen(true)}
-                disabled={checking || returning || !id || isChecked}
-              >
-                <CheckCircle2Icon className="size-4" />
-                {isChecked ? "Already Checked" : checking ? "Checking…" : "Mark as Checked"}
-              </Button>
-            </div>
+        <SidebarGroup className="p-4 pb-0">
+          <SidebarGroupContent className="flex flex-col gap-2">
+            <AlertDialog open={checkOpen} onOpenChange={setCheckOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Mark as checked?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This confirms that the syllabus has been reviewed and
+                    verified for format and printing standards.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={checking}>
+                    Cancel
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleCheck}
+                    disabled={checking}
+                  >
+                    {checking ? "Checking…" : "Mark as Checked"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Button
+              className="w-full gap-2 font-semibold"
+              onClick={() => setCheckOpen(true)}
+              disabled={checking || returning || !id || isChecked}
+            >
+              <CheckCircle2Icon className="size-4" />
+              {isChecked ? "Already Checked" : checking ? "Checking…" : "Mark as Checked"}
+            </Button>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-            <SidebarSeparator className="mx-0" />
+        <SidebarSeparator className="my-4" />
 
-            <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Return for Revision
-              </p>
+        <SidebarGroup className="p-4 pt-0">
+          <SidebarGroupContent className="flex flex-col gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Return for Revision
+            </p>
               <Textarea
                 value={rejectReason}
                 onChange={(e) => {
@@ -202,7 +208,6 @@ export function DeanStaffWorkspacePanelContent({
                 <XCircleIcon className="size-4" />
                 {returning ? "Returning…" : "Return for Revision"}
               </Button>
-            </div>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
