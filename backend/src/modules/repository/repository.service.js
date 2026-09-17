@@ -1,6 +1,10 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
-const { templateService, fillEmptyWithPlaceholders, normalizeCurriculumPoCoContents } = require("../templates");
+const {
+  templateService,
+  fillEmptyWithPlaceholders,
+  normalizeCurriculumPoCoContents,
+} = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const programScopeService = require("../syllabus/services/program-scope.service");
@@ -35,22 +39,23 @@ const REPOSITORY_SELECT = {
   },
 };
 
+// The repository is intentionally cross-program: every INSTRUCTOR, PC and
+// STAFF can browse archived syllabi from all programs (routes already gate
+// the role set). Program scoping is deliberately NOT applied here — the
+// review queue and the approve action keep their strict per-program scope.
+
 async function getRepositoryFacets(actor = null) {
-  const scope = await programScopeService.getUserProgramScope(actor);
-  const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
-  const programFilter = programScopeService.programScopeFilter(scope);
-  const scopedProgramIds =
-    scope?.type === "programs" ? [...scope.programIds] : null;
+  // kept for a stable call signature; the repository is unscoped
+  await programScopeService.getUserProgramScope(actor);
 
   const [years, programs, instructors] = await Promise.all([
     prisma.syllabus.findMany({
-      where: { archived: true, ...(scopeFilter ? { AND: [scopeFilter] } : {}) },
+      where: { archived: true },
       select: { academicYear: true },
       distinct: ["academicYear"],
     }),
     prisma.program.findMany({
       where: {
-        ...(programFilter ? { AND: [programFilter] } : {}),
         curricula: {
           some: {
             syllabi: {
@@ -75,17 +80,6 @@ async function getRepositoryFacets(actor = null) {
               some: { archived: true },
             },
           },
-          ...(scopedProgramIds
-            ? [
-                {
-                  curriculumCourseAssignments: {
-                    some: {
-                      curriculum: { programId: { in: scopedProgramIds } },
-                    },
-                  },
-                },
-              ]
-            : []),
         ],
       },
       select: { id: true, name: true },
@@ -101,14 +95,8 @@ async function getRepositoryFacets(actor = null) {
         .filter(Boolean)
         .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })),
     ],
-    programs: [
-      "All Programs",
-      ...programs.map((p) => p.name).filter(Boolean),
-    ],
-    instructors: [
-      "All Instructors",
-      ...instructors.map((i) => i.name).filter(Boolean),
-    ],
+    programs: ["All Programs", ...programs.map((p) => p.name).filter(Boolean)],
+    instructors: ["All Instructors", ...instructors.map((i) => i.name).filter(Boolean)],
   };
 }
 
@@ -122,13 +110,6 @@ async function listRepository(params = {}) {
   };
 
   const andConditions = [];
-
-  const scopeFilter = programScopeService.syllabusProgramScopeFilter(
-    await programScopeService.getUserProgramScope(params.actor ?? null),
-  );
-  if (scopeFilter) {
-    andConditions.push(scopeFilter);
-  }
 
   if (params.excludeId) {
     andConditions.push({ id: { not: params.excludeId } });
@@ -162,10 +143,7 @@ async function listRepository(params = {}) {
     andConditions.push({
       curriculum: {
         program: {
-          OR: [
-            { name: params.program },
-            { id: params.program },
-          ],
+          OR: [{ name: params.program }, { id: params.program }],
         },
       },
     });
@@ -175,10 +153,7 @@ async function listRepository(params = {}) {
     andConditions.push({
       instructors: {
         some: {
-          OR: [
-            { name: params.instructor },
-            { id: params.instructor },
-          ],
+          OR: [{ name: params.instructor }, { id: params.instructor }],
         },
       },
     });
@@ -188,10 +163,7 @@ async function listRepository(params = {}) {
     where.AND = andConditions;
   }
 
-  const orderBy =
-    params.sortBy === "oldest"
-      ? { createdAt: "asc" }
-      : { createdAt: "desc" };
+  const orderBy = params.sortBy === "oldest" ? { createdAt: "asc" } : { createdAt: "desc" };
 
   const isPaginated = params.paginate !== "false" && params.paginate !== false;
 
@@ -250,9 +222,7 @@ async function findRepositoryById(id) {
     yearLevel: repository.yearLevel,
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.curriculum?.program
-      ? [repository.curriculum.program]
-      : [],
+    programs: repository.curriculum?.program ? [repository.curriculum.program] : [],
     contents: repository.contents,
   };
 }
@@ -281,19 +251,14 @@ async function previewRepositoryById(id) {
 
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    normalizeCurriculumPoCoContents(
-      effectiveContents,
-      repository.template?.structure,
-    ),
+    normalizeCurriculumPoCoContents(effectiveContents, repository.template?.structure),
     { usePlaceholders: true },
   );
 
   return {
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.curriculum?.program
-      ? [repository.curriculum.program]
-      : [],
+    programs: repository.curriculum?.program ? [repository.curriculum.program] : [],
     buffer: await convertDocxBufferToPdf(buffer),
     filename: `${repository.courses.courseCode || "syllabus"}-preview.pdf`,
   };
@@ -322,10 +287,7 @@ async function exportRepository({ format, id }) {
 
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    normalizeCurriculumPoCoContents(
-      effectiveContents,
-      repository.template?.structure,
-    ),
+    normalizeCurriculumPoCoContents(effectiveContents, repository.template?.structure),
     { usePlaceholders: true },
   );
 
