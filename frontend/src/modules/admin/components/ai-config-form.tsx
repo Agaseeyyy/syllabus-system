@@ -16,7 +16,15 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
-import { EyeIcon, EyeOffIcon, RefreshCwIcon, ZapIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
+import {
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  EyeIcon,
+  EyeOffIcon,
+  RefreshCwIcon,
+  ZapIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { updateAiConfig } from "@/modules/admin/actions/update-ai-config.action";
@@ -104,14 +112,18 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
           latencyMs: result.result.latencyMs,
           sample: result.result.sample,
         });
+        toast.success(`Connection successful (${result.result.latencyMs}ms)`);
       } else {
+        const errorMsg = result.result.error ?? "Connection failed";
         setTestState({
           status: "error",
-          message: result.result.error ?? "Connection failed",
+          message: errorMsg,
         });
+        toast.error(`Connection failed: ${errorMsg}`);
       }
     } else {
       setTestState({ status: "error", message: result.error });
+      toast.error(`Connection failed: ${result.error}`);
     }
   }
 
@@ -156,7 +168,10 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
               <Input
                 id="llm-provider"
                 value={provider}
-                onChange={(e) => setProvider(e.target.value)}
+                onChange={(e) => {
+                  setProvider(e.target.value);
+                  if (testState.status !== "idle") setTestState({ status: "idle" });
+                }}
                 placeholder="deepseek"
               />
             </div>
@@ -168,7 +183,10 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
               <Input
                 id="llm-model"
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
+                onChange={(e) => {
+                  setModel(e.target.value);
+                  if (testState.status !== "idle") setTestState({ status: "idle" });
+                }}
                 placeholder="deepseek-chat"
               />
             </div>
@@ -182,7 +200,10 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             <Input
               id="llm-base-url"
               value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
+              onChange={(e) => {
+                setBaseUrl(e.target.value);
+                if (testState.status !== "idle") setTestState({ status: "idle" });
+              }}
               placeholder="https://api.deepseek.com/v1"
             />
             <p className="text-xs text-muted-foreground">
@@ -201,7 +222,10 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
                 id="llm-api-key"
                 type={showKey ? "text" : "password"}
                 value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  if (testState.status !== "idle") setTestState({ status: "idle" });
+                }}
                 placeholder={
                   config.hasApiKey
                     ? `Saved: ${config.apiKeyMasked}. Leave empty to keep.`
@@ -238,22 +262,52 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button onClick={handleSave} disabled={isPending || !hasChanges}>
-              {isPending ? "Saving…" : "Save Configuration"}
-            </Button>
-            <Button variant="outline" onClick={() => void handleTest()} disabled={testState.status === "loading"}>
-              {testState.status === "loading" ? "Testing…" : "Test Connection"}
-            </Button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={handleSave} disabled={isPending || !hasChanges}>
+                {isPending ? "Saving…" : "Save Configuration"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void handleTest()}
+                disabled={testState.status === "loading"}
+              >
+                {testState.status === "loading" ? (
+                  <>
+                    <RefreshCwIcon className="mr-2 size-4 animate-spin" />
+                    Testing Connection…
+                  </>
+                ) : (
+                  "Test Connection"
+                )}
+              </Button>
+            </div>
+
             {testState.status === "success" ? (
-              <span className="text-sm text-green-600 dark:text-green-400">
-                OK · {testState.latencyMs}ms{testState.sample ? ` · "${testState.sample}"` : ""}
-              </span>
+              <Alert className="border-chart-2/30 bg-chart-2/10 text-foreground">
+                <CheckCircle2Icon className="size-4 text-chart-2" />
+                <AlertTitle className="text-xs font-semibold text-chart-2">Connection successful</AlertTitle>
+                <AlertDescription className="text-xs text-muted-foreground flex flex-col gap-1.5 mt-0.5">
+                  <span>
+                    Provider responded in <span className="font-semibold text-foreground">{testState.latencyMs}ms</span>.
+                  </span>
+                  {testState.sample ? (
+                    <span className="font-mono text-[11px] bg-background/70 px-2 py-1 rounded border border-border/60 text-foreground/80 break-all select-all">
+                      Sample: {testState.sample}
+                    </span>
+                  ) : null}
+                </AlertDescription>
+              </Alert>
             ) : null}
+
             {testState.status === "error" ? (
-              <span className="max-w-64 truncate text-sm text-destructive" title={testState.message}>
-                {testState.message}
-              </span>
+              <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
+                <AlertCircleIcon className="size-4 text-destructive" />
+                <AlertTitle className="text-xs font-semibold text-destructive">Connection test failed</AlertTitle>
+                <AlertDescription className="text-xs text-destructive/90 break-words mt-0.5">
+                  {testState.message}
+                </AlertDescription>
+              </Alert>
             ) : null}
           </div>
         </CardContent>

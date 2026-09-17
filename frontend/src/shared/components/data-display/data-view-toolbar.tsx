@@ -22,7 +22,7 @@ export function DataViewToolbar({
         {start}
       </div>
       {end ? (
-        <div className="w-full sm:w-auto sm:ml-auto flex items-center gap-2 shrink-0">{end}</div>
+        <div className="w-full sm:w-auto sm:ml-auto flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">{end}</div>
       ) : null}
     </div>
   );

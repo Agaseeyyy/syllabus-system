@@ -40,12 +40,14 @@ type RepositoryItem = {
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
   variant = "default",
+  className,
   courseId,
   curriculumId,
   onSuccess,
 }: {
   triggerLabel?: string;
   variant?: "default" | "outline" | "secondary";
+  className?: string;
   courseId?: string;
   curriculumId?: string;
   onSuccess?: (syllabusId: string) => void;
@@ -174,7 +176,7 @@ export function ReviseFromRepositoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant={variant} className="gap-2">
+        <Button variant={variant} className={cn("gap-2", className)}>
           <RefreshCw className="h-4 w-4" />
           {triggerLabel}
         </Button>

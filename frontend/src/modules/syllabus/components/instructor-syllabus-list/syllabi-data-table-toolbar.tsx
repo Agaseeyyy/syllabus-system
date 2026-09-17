@@ -54,15 +54,15 @@ export function SyllabiDataTableToolbar({
       <DataViewToolbar
         start={
           <>
-            <div className="min-w-50 max-w-xs flex-1">
-              <InputGroup>
+            <div className="w-full sm:w-auto sm:min-w-50 sm:max-w-xs flex-1">
+              <InputGroup className="w-full">
                 <InputGroupAddon>
                   <InputGroupText>
                     <Search />
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
-                  className="fluid-sm"
+                  className="fluid-sm w-full"
                   placeholder="Search by code or title..."
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}
@@ -70,9 +70,9 @@ export function SyllabiDataTableToolbar({
               </InputGroup>
             </div>
 
-            <div>
+            <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
               <Select value={ayFilter} onValueChange={onAyFilterChange}>
-                <SelectTrigger className="w-38.75">
+                <SelectTrigger className="w-full sm:w-38.75">
                   <SelectValue placeholder="All A.Y." />
                 </SelectTrigger>
                 <SelectContent>
@@ -86,11 +86,9 @@ export function SyllabiDataTableToolbar({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
 
-            <div>
               <Select value={statusFilter} onValueChange={onStatusChange}>
-                <SelectTrigger className="w-37">
+                <SelectTrigger className="w-full sm:w-37">
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -107,24 +105,34 @@ export function SyllabiDataTableToolbar({
           </>
         }
         end={
-          <div className="flex gap-2 flex-col sm:flex-row">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             {rowSelectionCount > 0 && (
-              <div>
-                <Button variant="destructive" onClick={onBulkDeleteClick}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Selected ({rowSelectionCount})
-                </Button>
-              </div>
+              <Button
+                variant="destructive"
+                onClick={onBulkDeleteClick}
+                className="w-full sm:w-auto"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Selected ({rowSelectionCount})
+              </Button>
             )}
-            <div className="flex items-center gap-2">
-              <ImportSyllabusDialog triggerLabel="Import from File" variant="outline" />
-              <ReviseFromRepositoryDialog triggerLabel="Revise from Repository" variant="outline" />
-              <Button asChild>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <Button asChild className="w-full sm:w-auto sm:order-last">
                 <Link href={`${currentPath}/create-syllabus`}>
                   <Plus data-icon="inline-start" />
                   New Syllabus
                 </Link>
               </Button>
+              <ImportSyllabusDialog
+                triggerLabel="Import from File"
+                variant="outline"
+                className="w-full sm:w-auto"
+              />
+              <ReviseFromRepositoryDialog
+                triggerLabel="Revise from Repository"
+                variant="outline"
+                className="w-full sm:w-auto"
+              />
             </div>
           </div>
         }

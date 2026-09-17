@@ -28,6 +28,7 @@ import {
 } from "@/shared/components/ui/select";
 import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
+import { cn } from "@/shared/utils/utils";
 import type { Template } from "@/shared/types/template";
 
 type TemplateOpt = Template & { version?: string | number };
@@ -51,6 +52,7 @@ function extractList<T>(data: unknown): T[] {
 export function ImportSyllabusDialog({
   triggerLabel = "Import from File",
   variant = "outline",
+  className,
   courseId: initialCourseId,
   curriculumId: initialCurriculumId,
   templateId: initialTemplateId,
@@ -60,6 +62,7 @@ export function ImportSyllabusDialog({
 }: {
   triggerLabel?: string;
   variant?: "default" | "outline" | "secondary";
+  className?: string;
   courseId?: string;
   curriculumId?: string;
   templateId?: string;
@@ -314,7 +317,7 @@ export function ImportSyllabusDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={variant as unknown as "outline"} className="gap-2">
+        <Button variant={variant as unknown as "outline"} className={cn("gap-2", className)}>
           <FileUp className="h-4 w-4" />
           {triggerLabel}
         </Button>
