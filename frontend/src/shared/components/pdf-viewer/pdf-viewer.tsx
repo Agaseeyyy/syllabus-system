@@ -15,7 +15,7 @@ import { useNavRemountKey } from "@/shared/components/nav-remount-provider";
 import { PdfDocument } from "./pdf-document";
 
 const SCALE_STEP = 0.25;
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.3;
 const MAX_SCALE = 3;
 const FIT_MARGIN = 0.8;
 
@@ -66,7 +66,6 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
   const [internalScale, setInternalScale] = useState(controlledScale ?? 1);
   const scale = controlledScale !== undefined ? controlledScale : internalScale;
   const [pageWidth, setPageWidth] = useState(0);
-  const [overflowX, setOverflowX] = useState(false);
   const navRemountKey = useNavRemountKey();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -120,13 +119,6 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
     ro.observe(el);
     return () => ro.disconnect();
   }, [pageWidth, changeScale, snapScale]);
-
-  useEffect(() => {
-    const el = scrollAreaRef.current;
-    if (!el || pageWidth <= 0) return;
-    const scaledWidth = pageWidth * scale;
-    setOverflowX(scaledWidth > el.clientWidth);
-  }, [scale, pageWidth]);
 
   const handlePageWidth = useCallback((w: number) => {
     setPageWidth(w);
@@ -193,7 +185,7 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
       >
         <div
           ref={containerRef}
-          className={`flex flex-col gap-4 p-4 ${overflowX ? "items-start" : "items-center"}`}
+          className="w-fit min-w-full flex flex-col items-center gap-4 p-4"
         >
           <PdfDocument
             key={`${fileUrl}:${navRemountKey}`}

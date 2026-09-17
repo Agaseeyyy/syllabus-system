@@ -61,7 +61,7 @@ export function PdfDocument({
       file={fileUrl}
       onLoadSuccess={onDocumentLoadSuccess}
       loading={null}
-      className="flex flex-col items-center gap-4"
+      className="w-fit min-w-full flex flex-col items-center gap-4"
     >
       <PageRenderer
         comments={comments}
