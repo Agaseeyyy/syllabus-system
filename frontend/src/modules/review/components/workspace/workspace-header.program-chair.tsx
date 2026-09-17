@@ -31,6 +31,8 @@ import type { PanelContentProps } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { DownloadFormat } from "@/shared/types/download";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
+import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
+import { cn } from "@/shared/utils/utils";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
 interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
@@ -50,6 +52,7 @@ interface ProgramChairWorkspaceHeaderProps extends PanelContentProps {
 export function ProgramChairWorkspaceHeader({
   courseCode,
   courseTitle,
+  status,
   submittedBy,
   draftVersion,
   instructors,
@@ -63,6 +66,8 @@ export function ProgramChairWorkspaceHeader({
   pdfReady = false,
   pdfState = { page: 0, total: 0, scale: 1 },
 }: ProgramChairWorkspaceHeaderProps) {
+  const courseStatus = getCourseCodeStatus(status);
+
   const displayInstructors =
     instructors && instructors.length > 0
       ? instructors
@@ -96,15 +101,25 @@ export function ProgramChairWorkspaceHeader({
           </div>
 
           <div className="flex min-w-0 items-center gap-2">
-          {courseCode && (
-            <Badge
-              variant="outline"
-              className="hidden border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
-            >
-              {courseCode}
-            </Badge>
-          )}
-          <div className="min-w-0">
+            {courseCode && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "hidden sm:inline-flex font-mono text-xs font-semibold cursor-default",
+                      courseStatus.className,
+                    )}
+                  >
+                    {courseCode}
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">{courseStatus.label}</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-foreground sm:text-base">
               {courseTitle ?? "Syllabus"}
             </p>

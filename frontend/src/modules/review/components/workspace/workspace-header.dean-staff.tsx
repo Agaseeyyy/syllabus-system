@@ -19,10 +19,8 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import {
-  CheckCircle2,
   ChevronLeftIcon,
   ChevronRightIcon,
-  Clock,
   MinusIcon,
   PlusIcon,
   PrinterIcon,
@@ -33,6 +31,7 @@ import type { PanelContentProps } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { DownloadFormat } from "@/shared/types/download";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
+import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
 import { cn } from "@/shared/utils/utils";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 
@@ -68,12 +67,7 @@ export function DeanStaffWorkspaceHeader({
   pdfReady = false,
   pdfState = { page: 0, total: 0, scale: 1 },
 }: DeanStaffWorkspaceHeaderProps) {
-  const isChecked = status === "Checked" || status === "CHECKED";
-  const badgeLabel = isChecked ? "Checked" : "Awaiting Check";
-  const BadgeIcon = isChecked ? CheckCircle2 : Clock;
-  const badgeClassName = isChecked
-    ? "bg-chart-2/10 border-chart-2/30 text-chart-2"
-    : "bg-chart-3/10 border-chart-3/30 text-chart-3";
+  const courseStatus = getCourseCodeStatus(status);
 
   const displayInstructors =
     instructors && instructors.length > 0
@@ -85,7 +79,7 @@ export function DeanStaffWorkspaceHeader({
   return (
     <TooltipProvider>
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
-        {/* Left: navigation + approval status + course info */}
+        {/* Left: navigation + course info */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
 
@@ -104,25 +98,24 @@ export function DeanStaffWorkspaceHeader({
             />
           </WorkspacePanelSheet>
 
-          <Badge
-            variant="outline"
-            className={cn(
-              "hidden font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0 items-center gap-1.5 whitespace-nowrap sm:inline-flex",
-              badgeClassName,
-            )}
-          >
-            <BadgeIcon className="size-3 shrink-0" />
-            {badgeLabel}
-          </Badge>
-
           <div className="flex min-w-0 items-center gap-2">
             {courseCode && (
-              <Badge
-                variant="outline"
-                className="hidden border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
-              >
-                {courseCode}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "hidden sm:inline-flex font-mono text-xs font-semibold cursor-default",
+                      courseStatus.className,
+                    )}
+                  >
+                    {courseCode}
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">{courseStatus.label}</p>
+                </TooltipContent>
+              </Tooltip>
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-foreground sm:text-base">

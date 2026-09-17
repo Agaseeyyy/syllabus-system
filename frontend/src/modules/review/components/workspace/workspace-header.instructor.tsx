@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { PublicSharePopover } from "@/modules/syllabus/components/public-share-popover";
+import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
+import { cn } from "@/shared/utils/utils";
 
 interface InstructorWorkspaceHeaderProps extends PanelContentProps {
   courseCode?: string;
@@ -68,6 +70,8 @@ export function InstructorWorkspaceHeader({
   mobilePanel,
   onEdit,
 }: InstructorWorkspaceHeaderProps) {
+  const courseStatus = getCourseCodeStatus(status);
+
   return (
     <TooltipProvider>
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
@@ -86,12 +90,22 @@ export function InstructorWorkspaceHeader({
 
           <div className="flex min-w-0 items-center gap-2">
             {courseCode && (
-              <Badge
-                variant="outline"
-                className="hidden border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
-              >
-                {courseCode}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "hidden sm:inline-flex font-mono text-xs font-semibold cursor-default",
+                      courseStatus.className,
+                    )}
+                  >
+                    {courseCode}
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">{courseStatus.label}</p>
+                </TooltipContent>
+              </Tooltip>
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-foreground sm:text-base">

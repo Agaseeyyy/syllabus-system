@@ -29,7 +29,7 @@ export function InstructorSyllabusView({
     <WorkspaceLayout
       role="instructor"
       id={syllabi.id}
-      status={status}
+      status={syllabi.checkedAt ? "Checked" : status}
       syllabi={syllabi}
       previewUrl={`/pdf/syllabus/${syllabi.id}/preview`}
       hasPreview

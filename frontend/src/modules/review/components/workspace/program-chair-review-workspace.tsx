@@ -54,7 +54,7 @@ export function ProgramChairReviewWorkspace({
   const router = useRouter();
   const { setOpen: setSidebarOpen } = useSidebar();
   const id = syllabi.id;
-  const status = syllabi.status;
+  const status = syllabi.checkedAt ? "Checked" : syllabi.status;
   const [submitting, setSubmitting] = useState(false);
   const [draftComments, setDraftComments] = useState<DraftComment[]>([]);
   const [approveOpen, setApproveOpen] = useState(false);
