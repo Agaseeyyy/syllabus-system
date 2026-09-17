@@ -1,20 +1,7 @@
--- Consolidated baseline: the single source of truth for the schema.
---
--- Generated with `prisma migrate diff --from-empty --to-schema`, then
--- augmented with the two constructs Prisma cannot model (see the tail of
--- this file). Replaces the 17 historical migrations, 8 of whose tables
--- were created only by `prisma db push` and therefore had no migration
--- coverage at all — replaying the old directory died with P3006/P3018.
---
--- Production cutover is `prisma migrate resolve --applied` (marks the
--- journal without executing SQL), after a pg_dump backup. Fresh databases
--- get this single migration via `prisma migrate deploy`.
-
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateExtension
--- pgvector, plus pg_trgm for the trigram (fuzzy) search indexes below.
 CREATE EXTENSION IF NOT EXISTS "vector";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
@@ -248,6 +235,7 @@ CREATE TABLE "book_chunk" (
     "embedding" vector(384),
     "embeddingModel" TEXT,
     "embeddedAt" TIMESTAMP(3),
+    "searchVector" tsvector,
 
     CONSTRAINT "book_chunk_pkey" PRIMARY KEY ("id")
 );
@@ -512,36 +500,3 @@ ALTER TABLE "_AuthorToBook" ADD CONSTRAINT "_AuthorToBook_A_fkey" FOREIGN KEY ("
 -- AddForeignKey
 ALTER TABLE "_AuthorToBook" ADD CONSTRAINT "_AuthorToBook_B_fkey" FOREIGN KEY ("B") REFERENCES "book"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
-
--- ---------------------------------------------------------------------------
--- Unrepresentable in the Prisma schema (kept hand-written by necessity):
--- ---------------------------------------------------------------------------
-
--- 1) Generated tsvector column + GIN index (hybrid BM25 keyword search).
---    `Unsupported("tsvector")` declares the column so the client can read
---    it, but Prisma cannot express GENERATED ALWAYS AS ... STORED, so both
---    the column definition and its index are raw SQL. Postgres keeps the
---    tsvector in sync with `content` automatically.
-ALTER TABLE "book_chunk"
-  ADD COLUMN "searchVector" tsvector GENERATED ALWAYS AS (
-    to_tsvector('english', "content")
-  ) STORED;
-
-CREATE INDEX "book_chunk_searchVector_idx" ON "book_chunk" USING GIN ("searchVector");
-
--- 2) Trigram (fuzzy) search indexes for book title / author name lookups.
---    Prisma cannot express `gin (col gin_trgm_ops)`, so these are raw SQL.
-CREATE INDEX IF NOT EXISTS "book_title_trgm_idx"
-  ON "book"
-  USING GIN (title gin_trgm_ops);
-
-CREATE INDEX IF NOT EXISTS "author_name_trgm_idx"
-  ON "author"
-  USING GIN (name gin_trgm_ops);
-
--- 3) Partial unique index: one active syllabus per course/curriculum/year;
---    archived rows are exempt. Prisma has no syntax for a WHERE clause on
---    a unique constraint, so this is raw SQL.
-CREATE UNIQUE INDEX "syllabus_courseId_curriculumId_academicYear_active_key"
-  ON "syllabus"("courseId", "curriculumId", "academicYear")
-  WHERE "archived" IS DISTINCT FROM true;
