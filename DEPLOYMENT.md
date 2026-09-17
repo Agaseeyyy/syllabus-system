@@ -6,14 +6,14 @@ This repository includes an automated CI/CD pipeline using GitHub Actions to dep
 
 Configure the following secrets in GitHub under **Settings > Secrets and variables > Actions** under the **Secrets** tab (click **New repository secret**, do not use the Variables tab):
 
-| Secret Name | Required | Description | Example / Default |
-|-------------|----------|-------------|-------------------|
-| `VPS_HOST` | **Yes** | Public IP address or domain name of your VPS | `138.2.84.179` |
-| `VPS_USERNAME` | **Yes** | SSH user on your VPS | `ubuntu` |
-| `VPS_SSH_KEY` | **Yes** | Private SSH key (PEM / OpenSSH format) | Content of your private key file |
-| `VPS_PORT` | No | SSH port (defaults to 22) | `22` |
-| `VPS_DEPLOY_PATH` | No | Full repository directory path on your VPS | `/home/ubuntu/projects/syllabus-system` |
-| `VPS_PASSPHRASE` | No | Passphrase for private SSH key if encrypted | (leave blank if unencrypted) |
+| Secret Name       | Required | Description                                  | Example / Default                       |
+| ----------------- | -------- | -------------------------------------------- | --------------------------------------- |
+| `VPS_HOST`        | **Yes**  | Public IP address or domain name of your VPS | `138.2.84.179`                          |
+| `VPS_USERNAME`    | **Yes**  | SSH user on your VPS                         | `ubuntu`                                |
+| `VPS_SSH_KEY`     | **Yes**  | Private SSH key (PEM / OpenSSH format)       | Content of your private key file        |
+| `VPS_PORT`        | No       | SSH port (defaults to 22)                    | `22`                                    |
+| `VPS_DEPLOY_PATH` | No       | Full repository directory path on your VPS   | `/home/ubuntu/projects/syllabus-system` |
+| `VPS_PASSPHRASE`  | No       | Passphrase for private SSH key if encrypted  | (leave blank if unencrypted)            |
 
 ## How the Deployment Works
 
@@ -65,7 +65,33 @@ database: 23 tables rebuilt, row counts identical on every table (including
 158,438 `book_chunk` rows with embeddings and search vectors intact), and
 `migrate status` reporting "Database schema is up to date!".
 
+It was then rehearsed a second time against a copy of the actual VPS
+production database (`pg_dump` transferred from the VPS, sha256 verified),
+which is in a different and worse state than local: no `_prisma_migrations`
+table at all, no `pg_trgm` extension, no trigram or GIN indexes, and a
+`searchVector` column that is a plain empty tsvector rather than a GENERATED
+one. That rehearsal reproduced the failure described in step 5, fixed it,
+and ended with 29,390 of 29,390 vectors populated, full-text search
+returning 2,895 hits for a test query, `migrate status` clean, and 98/99
+backend tests passing (the one failure is pre-existing, see below).
+
 Run this **once** on the production database. `pg_dump` first, every time.
+
+On the VPS, Postgres runs in the `postgres` Docker container and `psql` is
+not on the host PATH. Run the `psql` / `pg_dump` / `pg_restore` commands
+through the container instead, e.g. `docker exec postgres psql ...`. The
+dump file is written inside the container's filesystem, so copy it out with
+`docker cp` before restoring from a host path (or run the whole restore from
+inside the container). The container has all three tools at `/usr/bin`.
+
+Node and pnpm are also not on the default (non-login) PATH on the VPS, and
+`bash -lc` does not load them either. Prefix every command block with:
+
+```bash
+export PATH="/home/ubuntu/.nvm/versions/node/v22.23.2/bin:$PATH"
+```
+
+The VPS has Prisma 7.8.0, matching local.
 
 ```bash
 cd /home/ubuntu/projects/syllabus-system/backend
@@ -89,17 +115,45 @@ psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" \
   -f prisma/migrations/0_baseline/migration.sql
 prisma migrate resolve --applied 0_baseline
 
-# 5. Restore the data only. -L drops _prisma_migrations from the restore so
-#    the clean journal from step 4 survives. --disable-triggers is required
-#    because the COPY statements arrive in an order that temporarily
-#    violates foreign keys.
+# 5. Restore the data only.
+#
+#    IMPORTANT: this database was last synced with `prisma db push`, which
+#    cannot create GENERATED columns. Its `book_chunk.searchVector` is a
+#    plain tsvector column, so a COPY of it into the baseline's GENERATED
+#    column is rejected with "Generated columns cannot be used in COPY".
+#    pg_dump skips generated columns automatically, so the local rehearsal
+#    needed no special handling. This database does.
+#
+#    Fix: demote the column to plain on the TARGET before the restore, then
+#    re-add it as GENERATED afterwards — Postgres backfills it from
+#    `content` and we recreate the GIN index. The old column is dropped, so
+#    the dump's all-NULL values are discarded, never copied. This is what
+#    fixes production full-text search: on the VPS all 29,390 rows had an
+#    empty searchVector, so `WHERE searchVector @@ query` matched nothing.
+psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" <<'SQL'
+  ALTER TABLE "book_chunk" DROP COLUMN "searchVector";
+  ALTER TABLE "book_chunk" ADD COLUMN "searchVector" tsvector;
+SQL
 pg_restore -l /tmp/pre-cutover-*.dump | grep -v _prisma_migrations > /tmp/toc.txt
 pg_restore --data-only --disable-triggers --no-owner --no-privileges \
   -L /tmp/toc.txt -d "$DATABASE_URL_CLEAN" /tmp/pre-cutover-*.dump
+psql -v ON_ERROR_STOP=1 "$DATABASE_URL_CLEAN" <<'SQL'
+  ALTER TABLE "book_chunk" ADD COLUMN "searchVector_gen" tsvector
+    GENERATED ALWAYS AS (to_tsvector('english', "content")) STORED;
+  ALTER TABLE "book_chunk" DROP COLUMN "searchVector";
+  ALTER TABLE "book_chunk" RENAME COLUMN "searchVector_gen" TO "searchVector";
+  CREATE INDEX "book_chunk_searchVector_idx" ON "book_chunk" USING GIN ("searchVector");
+SQL
 
 # 6. Verify the rebuilt database before switching to it.
-psql "$DATABASE_URL_CLEAN" -c 'select count(*) from book_chunk;'   # was 158438
+psql "$DATABASE_URL_CLEAN" -c 'select count(*) from book_chunk;'   # VPS: 29390
 prisma migrate status       # must report "Database schema is up to date!"
+# Full-text search was dead on the VPS. Confirm it now returns results:
+psql "$DATABASE_URL_CLEAN" -c \
+  "select count(*) from book_chunk where \"searchVector\" @@ to_tsquery('science');"
+# Expected: a non-zero count (VPS rehearsal: 2895 of 29390 rows). Before the
+# cutover this returned 0, because db push had created searchVector as a plain
+# empty column instead of a GENERATED one.
 
 # 7. Only now, point the app at the rebuilt database and restart it.
 #    Drop the old database once you have confirmed the app serves traffic.
