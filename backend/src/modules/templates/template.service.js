@@ -14,6 +14,8 @@ const { buildSampleContents } = require("./utils/build-sample-contents");
 const { buildPlaceholderContents } = require("./utils/build-placeholder-contents");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
+const { extractSemanticStructure } = require("./docx/semantic-extractor");
+const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
 const {
   detectDocxLayoutIssues,
   normalizeDocxBuffer,
@@ -245,12 +247,26 @@ async function findStructureAndLockedFields(id) {
   };
 }
 
-async function configureStructure(id, { structure, lockedFields }) {  const template = await prisma.template.findUnique({ where: { id } });
+async function configureStructure(id, { structure, lockedFields }) {
+  const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
   // Preserve wizard-managed locked keys (e.g. program_outcomes) that the
   // configure UI does not manage — incoming keys still win.
   const mergedLockedFields = { ...(template.lockedFields ?? {}), ...(lockedFields ?? {}) };
+
+  // The configure UI has no DOCX, so a first-time lock or a plain value saved
+  // before rich-text inheritance reaches the editor without formatting. The
+  // template's own DOCX is still on disk; re-attach its runs and alignment.
+  const sourcePath = getTemplateActivePath(template);
+  if (sourcePath) {
+    try {
+      const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
+      attachLockedFormatToStructure(structure, mergedLockedFields, semantic);
+    } catch (e) {
+      console.warn("[configureStructure] format re-attach failed:", e?.message);
+    }
+  }
 
   return prisma.template.update({
     where: { id },

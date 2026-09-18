@@ -114,18 +114,20 @@ test("locked paragraph variable inherits its block formatting", () => {
   assert.match(variable.value, /text-align:justify/);
 });
 
-test("locked variable with an LLM value is not overwritten", () => {
+test("locked variable with an HTML value is preserved", () => {
+  // A user's rich-text editor edit already carries tags, so it is kept as-is.
+  const html = '<p style="text-align:left"><em>Institutional</em> fixed text</p>';
   const variable = {
     name: "program_outcome_label",
     locked: true,
     binding: "locked_value",
-    value: "Institutional fixed text",
+    value: html,
     source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
   };
   const result = { loops: [], variables: [variable], lockedFields: [] };
   sections.hydrateVariableExampleContent(result, SEMANTIC);
 
-  assert.equal(variable.value, "Institutional fixed text");
+  assert.equal(variable.value, html);
 });
 
 test("missing cellFormats falls back to plain text", () => {
@@ -154,4 +156,78 @@ test("locked HTML round trips through parseHtmlToRuns without loss", () => {
   const back = parseHtmlToRuns(result.lockedFields[0].value[0].outcome);
   const boldText = back.filter((r) => r.bold).map((r) => r.text).join("");
   assert.equal(boldText, "PO1:");
+});
+
+// attachLockedFormatToStructure covers the save path: a template configured
+// before format inheritance stores plain-text locked values, and the configure
+// UI has no DOCX to read, so the formatting is re-attached on save.
+test("attachLockedFormatToStructure upgrades plain loop rows to HTML", () => {
+  const structure = {
+    variables: [],
+    loops: [
+      {
+        name: "program_outcomes",
+        source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+        fields: [{ name: "outcome", cellIndex: 1, locked: true }],
+      },
+    ],
+  };
+  const lockedFields = {
+    program_outcomes: [
+      { outcome: "PO1: Understand best practices and standards and their applications." },
+      { outcome: "PO2: Analyze complex problems." },
+    ],
+  };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEMANTIC);
+
+  assert.match(lockedFields.program_outcomes[0].outcome, /<strong>PO1:<\/strong>/);
+  assert.match(lockedFields.program_outcomes[0].outcome, /text-align:justify/);
+  assert.match(lockedFields.program_outcomes[1].outcome, /<strong>PO2:<\/strong>/);
+});
+
+test("attachLockedFormatToStructure keeps editable loop cells untouched", () => {
+  const structure = {
+    variables: [],
+    loops: [
+      {
+        name: "program_outcomes",
+        source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 1 },
+        fields: [{ name: "indicator", cellIndex: 3, locked: false }],
+      },
+    ],
+  };
+  const lockedFields = { program_outcomes: [{ indicator: "PI 1: Demonstrates adherence." }] };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEMANTIC);
+
+  assert.equal(
+    lockedFields.program_outcomes[0].indicator,
+    "PI 1: Demonstrates adherence.",
+  );
+});
+
+test("attachLockedFormatToStructure preserves a user's HTML edit", () => {
+  const html = '<p style="text-align:left"><em>Custom</em> label</p>';
+  const structure = {
+    variables: [{ name: "outcome_label", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 } }],
+    loops: [],
+  };
+  const lockedFields = { outcome_label: html };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEMANTIC);
+
+  assert.equal(lockedFields.outcome_label, html);
+});
+
+test("attachLockedFormatToStructure upgrades a plain locked variable value", () => {
+  const structure = {
+    variables: [{ name: "outcome_label", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 } }],
+    loops: [],
+  };
+  const lockedFields = { outcome_label: "Program Outcomes" };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEMANTIC);
+
+  assert.match(lockedFields.outcome_label, /<strong><em>Program Outcomes<\/em><\/strong>/);
 });

@@ -53,6 +53,11 @@ function collectVariableSourceText(source, sections) {
   return cleanupLockedText(content);
 }
 
+// True when the value already carries tags, so it is not overwritten.
+function isHtmlValue(value) {
+  return typeof value === "string" && /<[a-z][^>]*>/i.test(value.trim());
+}
+
 // RICH-TEXT INHERITANCE for locked variables: the locked value carries the
 // DOCX's own runs + alignment as HTML so the editor shows the rendered field.
 // Editable variables keep their plain-text value: their content differs per
@@ -86,9 +91,19 @@ function hydrateVariableExampleContent(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const variable of result.variables ?? []) {
     if (variable?.locked) {
-      if (variable.value !== undefined) continue;
+      // A plain value here came from a saved/LLM lockedField; the DOCX has the
+      // real formatting, so upgrade it. An HTML value means a prior pass
+      // already attached it, or the user edited it in the rich text editor.
       const html = variableFormatHtml(variable, sections);
-      if (html) variable.value = html;
+      if (html && !isHtmlValue(variable.value)) {
+        variable.value = html;
+        // The editor reads classification.lockedFields, not variable.value, so
+        // the inherited HTML has to land here too or the field renders plain.
+        const existing = result.lockedFields ?? [];
+        const entry = existing.find((f) => f?.name === variable.name);
+        if (entry) entry.value = html;
+        else existing.push({ name: variable.name, value: html });
+      }
       continue;
     }
     if (variable?.defaultOnly) continue;
@@ -353,7 +368,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
 }
 
 function deriveSectionOrderAndSections(result, semanticStructure) {
-  const { sections, posOf } = buildSectionOrderIndex(semanticStructure);
+  const { posOf } = buildSectionOrderIndex(semanticStructure);
   const byPos = (a, b) => posOf(a.source) - posOf(b.source);
   result.variables = [...(result.variables ?? [])].sort(byPos);
   result.loops = [...(result.loops ?? [])].sort(byPos);
@@ -371,12 +386,63 @@ function deriveSectionOrderAndSections(result, semanticStructure) {
   }));
 }
 
+// Sibling of mapLoopExampleRows for a stored lockedFields loop value: rebuilds
+// each row's HTML for locked fields, keeping editable cells as the user typed.
+// Row order matches the stored value, which the editor owns.
+function upgradeLoopLockedRows(loop, rows, table) {
+  if (!Array.isArray(rows) || !Array.isArray(table?.fullRows)) return rows;
+  const startIndex = Number.isInteger(loop.source?.templateRowIndex)
+    ? loop.source.templateRowIndex
+    : 0;
+  return rows.map((row, offset) => {
+    if (!row || typeof row !== "object") return row;
+    const rowIndex = startIndex + offset;
+    const next = { ...row };
+    for (const field of loop.fields ?? []) {
+      if (!field?.name || !field.locked || !Number.isInteger(field.cellIndex)) continue;
+      const html = cellFormatHtml(table, rowIndex, field.cellIndex);
+      if (html) next[field.name] = html;
+    }
+    return next;
+  });
+}
+
+// Rich-text inheritance for a saved structure. Templates configured before
+// format inheritance store plain-text locked values, and the configure UI has
+// no DOCX to read, so the template's own formatting never reaches the editor.
+// The DOCX is still on disk, so re-attach here: locked cells get the DOCX's
+// HTML, editable cells keep what the user typed. Mutates lockedFields in place.
+function attachLockedFormatToStructure(structure, lockedFields, semanticStructure) {
+  if (!structure || !lockedFields || typeof lockedFields !== "object") return;
+  if (Array.isArray(lockedFields)) return;
+  const sections = semanticStructure?.sections ?? [];
+  const tableByBlockId = new Map(sections.filter((s) => s.type === "table").map((t) => [t.blockId, t]));
+
+  for (const variable of structure.variables ?? []) {
+    if (!variable?.locked) continue;
+    const current = lockedFields[variable.name];
+    if (typeof current !== "string") continue;
+    if (isHtmlValue(current)) continue;
+    const html = variableFormatHtml(variable, sections);
+    if (html) lockedFields[variable.name] = html;
+  }
+
+  for (const loop of structure.loops ?? []) {
+    const table = tableByBlockId.get(loop.source?.tableBlockId);
+    if (!table) continue;
+    const rows = lockedFields[loop.name];
+    const next = upgradeLoopLockedRows(loop, rows, table);
+    if (next !== rows) lockedFields[loop.name] = next;
+  }
+}
+
 module.exports = {
   serializeTableRowsAsText,
   VARIABLE_EXAMPLE_MAX_CHARS,
   collectVariableSourceText,
   mapLoopExampleRows,
   hydrateVariableExampleContent,
+  attachLockedFormatToStructure,
   attachCanonicalSectionTitles,
   propagateSectionTitlesWithinBlocks,
   mergeRegionVariablesByAnchor,

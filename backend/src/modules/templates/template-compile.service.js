@@ -8,6 +8,8 @@ const {
 } = require("./utils/constants");
 const { withStructureRenderingMetadata } = require("./structure/rendering");
 const { findTemplateById } = require("./template-analysis.service");
+const { extractSemanticStructure } = require("./docx/semantic-extractor");
+const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
@@ -92,7 +94,18 @@ async function compileTemplate(id, classification) {
     throw new AppError("Template has no associated file path.", 400);
   }
 
-  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch(_e) {} /* DEBUG_COMPILE_LOG */  const expectedStructure = generateTaggedStructure(classification);  const lockedFields = buildLockedFields(classification);
+  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch {} /* DEBUG_COMPILE_LOG */  const expectedStructure = generateTaggedStructure(classification);  const lockedFields = buildLockedFields(classification);
+
+  // The configure UI edits plain text and has no DOCX, so a locked value saved
+  // before rich-text inheritance (or locked for the first time in the UI)
+  // reaches the editor without the template's formatting. The source DOCX is
+  // right here; re-attach its runs and alignment before persisting.
+  try {
+    const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
+    attachLockedFormatToStructure(classification, lockedFields, semantic);
+  } catch (e) {
+    console.warn("[compileTemplate] format re-attach failed:", e?.message);
+  }
 
   return prisma.template.update({
     where: { id },
