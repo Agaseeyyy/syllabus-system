@@ -389,3 +389,38 @@ test("attachLockedFormatToStructure upgrades a plain locked variable value", () 
 
   assert.match(lockedFields.outcome_label, /<strong><em>Program Outcomes<\/em><\/strong>/);
 });
+
+// The saved-structure read path (a template configured before, so the
+// configure page never analyzes) has no analyze-time seeds. The structure
+// endpoint re-derives them from the template's own DOCX so the Fixed toggle
+// still finds rich text. Mirrors template.service.buildDefaultFields.
+test("saved-structure seeding fills defaults for locked and unlocked variables", () => {
+  const structure = {
+    variables: [
+      { name: "outcome_label", locked: false, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 } },
+      { name: "locked_desc", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } },
+    ],
+    loops: [],
+  };
+  const probe = { ...structure, lockedFields: [] };
+  sections.hydrateVariableExampleContent(probe, SEMANTIC);
+
+  const byName = Object.fromEntries(probe.lockedFields.map((f) => [f.name, f.value]));
+  assert.match(byName.outcome_label, /<strong><em>Program Outcomes<\/em><\/strong>/);
+  assert.match(byName.locked_desc, /text-align:justify/);
+});
+
+test("saved-structure seeding keeps an existing user-locked value intact", () => {
+  const userHtml = '<p style="text-align:left">User edited</p>';
+  const probe = {
+    variables: [
+      { name: "outcome_label", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 } },
+    ],
+    loops: [],
+    lockedFields: [{ name: "outcome_label", value: userHtml }],
+  };
+  sections.hydrateVariableExampleContent(probe, SEMANTIC);
+
+  const entry = probe.lockedFields.find((f) => f.name === "outcome_label");
+  assert.equal(entry.value, userHtml, "an HTML value the user edited is not clobbered");
+});

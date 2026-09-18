@@ -84,9 +84,9 @@ async function getLockedFields(req, res, next) {
 
 async function getStructureAndLockedFields(req, res, next) {
   try {
-    const { structure, lockedFields, fileHasStructure } =
+    const { structure, lockedFields, defaultFields, fileHasStructure } =
       await templateService.findStructureAndLockedFields(req.params.id);
-    res.json({ structure, lockedFields, fileHasStructure });
+    res.json({ structure, lockedFields, defaultFields, fileHasStructure });
   } catch (err) {
     next(err);
   }

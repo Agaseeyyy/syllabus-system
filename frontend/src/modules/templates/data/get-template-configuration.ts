@@ -9,6 +9,10 @@ import type { TemplateStructure } from "@/modules/templates/types/template-struc
 export type TemplateConfigurationInitial = {
   structure: TemplateStructure | null;
   lockedFields: LockedFieldsState | null;
+  // Seeded rich-text HTML for every variable/loop column, derived from the
+  // template's own DOCX. The Fixed toggle reads this for fields the user
+  // never locked. Sync with /structure's response shape.
+  defaultFields: LockedFieldsState | null;
   fileHasStructure: boolean;
 };
 
@@ -40,6 +44,7 @@ export async function getTemplateConfiguration(
       success: true,
       structure: responseData.structure,
       lockedFields: responseData.lockedFields,
+      defaultFields: responseData.defaultFields,
       fileHasStructure: responseData.fileHasStructure,
     };
   } catch (err) {

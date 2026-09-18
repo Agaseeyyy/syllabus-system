@@ -15,7 +15,7 @@ const { buildPlaceholderContents } = require("./utils/build-placeholder-contents
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
+const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/enrich/sections");
 const {
   detectDocxLayoutIssues,
   normalizeDocxBuffer,
@@ -243,8 +243,43 @@ async function findStructureAndLockedFields(id) {
   return {
     structure: template.structure,
     lockedFields: template.lockedFields,
+    // The configure UI's Fixed toggle seeds from defaultFields. A saved
+    // structure has none (lockedFields holds only the locked keys), so an
+    // unlocked field flipped to Fixed would render empty. Re-derive the seeds
+    // from the template's own DOCX here — same path analyze uses.
+    defaultFields: await buildDefaultFields(template),
     fileHasStructure: hasTemplateStructure(template.structure),
   };
+}
+
+// Per-field format HTML for every variable and loop column, locked or not. Best
+// effort: a missing or unreadable source file yields an empty map, and the UI
+// falls back to its existing placeholder text.
+async function buildDefaultFields(template) {
+  const structure = template.structure;
+  if (!hasTemplateStructure(structure)) return {};
+  const sourcePath = getTemplateActivePath(template);
+  if (!sourcePath) return {};
+  try {
+    const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
+    const probe = {
+      variables: (structure.variables ?? []).filter((v) => v?.name),
+      loops: structure.loops ?? [],
+      lockedFields: [],
+    };
+    hydrateVariableExampleContent(probe, semantic);
+    hydrateLoopDefaults(probe, semantic);
+    const defaults = { ...template.lockedFields };
+    for (const field of probe.lockedFields ?? []) {
+      if (field?.name && field.value !== undefined && !(field.name in defaults)) {
+        defaults[field.name] = field.value;
+      }
+    }
+    return defaults;
+  } catch (e) {
+    console.warn("[findStructureAndLockedFields] default seeding failed:", e?.message);
+    return {};
+  }
 }
 
 async function configureStructure(id, { structure, lockedFields }) {

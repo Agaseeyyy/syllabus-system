@@ -11,6 +11,9 @@ export type GetTemplateStructureResult =
       success: true;
       structure: TemplateStructure | null;
       lockedFields: LockedFieldsState | null;
+      // Seeded rich-text HTML for every variable/loop column, derived from the
+      // template's own DOCX. Feeds the Fixed toggle's default.
+      defaultFields: LockedFieldsState | null;
       fileHasStructure: boolean;
     }
   | {
@@ -44,6 +47,7 @@ export async function getTemplateStructureAction(
       success: true,
       structure: data.structure ?? null,
       lockedFields: data.lockedFields ?? null,
+      defaultFields: data.defaultFields ?? null,
       fileHasStructure: Boolean(data.fileHasStructure),
     };
   } catch (err) {

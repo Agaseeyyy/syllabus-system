@@ -140,7 +140,8 @@ export function TemplateStructureWorkspace({
         return {
           structure: existing.structure,
           lockedFields: (existing.lockedFields ?? {}) as LockedFieldsState,
-          defaultFields: (existing.lockedFields ?? {}) as LockedFieldsState,
+          defaultFields: (existing.defaultFields ??
+            existing.lockedFields ?? {}) as LockedFieldsState,
           classification: null,
         };
       }
@@ -180,7 +181,8 @@ export function TemplateStructureWorkspace({
         structure: savedStructure ?? { variables: [], loops: [] },
         lockedFields: (initialConfiguration.lockedFields ??
           {}) as LockedFieldsState,
-        defaultFields: (initialConfiguration.lockedFields ??
+        defaultFields: (initialConfiguration.defaultFields ??
+          initialConfiguration.lockedFields ??
           {}) as LockedFieldsState,
         classification: null,
       };
