@@ -32,6 +32,13 @@ export default function PrintQueueLoading() {
             programs={["BSIT"]}
             query=""
             selectedProgram="all"
+            statusFilter="pending"
+            header={
+              <div className="flex flex-col gap-4">
+                <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+                <div className="h-9 w-72 animate-pulse rounded-lg bg-muted" />
+              </div>
+            }
           />
           <FinalizationQueueNotes />
         </div>

@@ -9,7 +9,10 @@ import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
+import type {
+  DeanStaffQueueItem,
+  CheckStatusFilter,
+} from "@/shared/types/dean-staff";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -20,6 +23,7 @@ import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
 import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
+import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
 
 const QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -34,6 +38,10 @@ type FinalizationQueueTableProps = {
   programs: string[];
   query: string;
   selectedProgram: string;
+  statusFilter: CheckStatusFilter;
+  /** Server-rendered card header (title, awaiting-check badge, status tabs).
+   * Links carry the active filters, so it needs no client state. */
+  header: React.ReactNode;
   /** When set, the queue is pre-filtered to this faculty member (from
    * ?faculty=); renders a banner with a clear-filter link. */
   facultyFilter?: string | null;
@@ -48,26 +56,19 @@ export function FinalizationQueueTable({
   programs,
   query,
   selectedProgram,
+  statusFilter,
+  header,
   facultyFilter = null,
 }: FinalizationQueueTableProps) {
   const router = useRouter();
   const [queryDraft, setQueryDraft] = useState(query);
 
   // All filters live in the URL; the server component refetches per page.
-  function buildHref(overrides: Record<string, string | undefined>) {
-    const params = new URLSearchParams();
-    const merged: Record<string, string | undefined> = {
-      q: query || undefined,
-      program: selectedProgram !== "all" ? selectedProgram : undefined,
-      faculty: facultyFilter ?? undefined,
-      ...overrides,
-    };
-    for (const [key, value] of Object.entries(merged)) {
-      if (value) params.set(key, value);
-    }
-    const qs = params.toString();
-    return qs ? `${QUEUE_BASE_PATH}?${qs}` : QUEUE_BASE_PATH;
-  }
+  const buildHref = (overrides: Record<string, string | undefined>) =>
+    buildPrintQueueHref(
+      { query, selectedProgram, facultyFilter, statusFilter },
+      overrides,
+    );
 
   const pushHref = (overrides: Record<string, string | undefined>) =>
     router.push(buildHref(overrides));
@@ -87,11 +88,22 @@ export function FinalizationQueueTable({
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  // Empty-state copy depends on the active tab: only "pending" waits for new
+  // approvals; the other tabs are just currently empty.
+  const emptyLabel =
+    statusFilter === "pending"
+      ? "No syllabi awaiting check. Items approved by the Program Chair will appear here."
+      : statusFilter === "checked"
+        ? "No checked syllabi found."
+        : "No syllabi found.";
+
   return (
     <section className="flex flex-col gap-4">
       <DataTableCard
         headerContent={
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
+            {header}
+
             <QueueToolbar
               searchQuery={queryDraft}
               onSearchQueryChange={setQueryDraft}
@@ -125,7 +137,7 @@ export function FinalizationQueueTable({
           <DataTable
             columns={columns}
             data={items}
-            emptyLabel="No syllabi awaiting check. Items approved by the Program Chair will appear here."
+            emptyLabel={emptyLabel}
             manualPagination
             rowCount={total}
             pagination={{ pageIndex: page - 1, pageSize }}

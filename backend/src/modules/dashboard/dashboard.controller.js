@@ -40,6 +40,7 @@ async function deanStaffQueue(req, res, next) {
       query: req.query.q,
       faculty: req.query.faculty,
       program: req.query.program,
+      status: req.query.status,
     }, req.user);
     res.json(queue);
   } catch (err) {

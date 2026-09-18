@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getPrintQueue } from "@/modules/review/data/get-finalization-queue";
+import {
+  CHECK_STATUS_TABS,
+  type CheckStatusFilter,
+} from "@/shared/types/dean-staff";
 import { FinalizationQueueNotes } from "@/modules/review/components/queue/finalization-queue-notes";
 import { FinalizationQueueTable } from "@/modules/review/components/queue/finalization-queue-table";
+import { PrintQueueHeader } from "@/modules/review/components/queue/print-queue-header";
+import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
 
 export const metadata: Metadata = {
   title: "Print Queue | Dean's Staff",
@@ -12,13 +18,28 @@ export const metadata: Metadata = {
 };
 
 const PRINT_QUEUE_PAGE_SIZE = 5;
+const STATUS_FILTERS = CHECK_STATUS_TABS.map((tab) => tab.value);
+
+type PrintQueueSearchParams = {
+  faculty?: string;
+  q?: string;
+  program?: string;
+  status?: string;
+  page?: string;
+};
 
 export default async function DeanStaffPrintQueuePage({
   searchParams,
 }: {
-  searchParams: Promise<{ faculty?: string; q?: string; program?: string; page?: string }>;
+  searchParams: Promise<PrintQueueSearchParams>;
 }) {
-  const { faculty, q, program, page } = await searchParams;
+  const { faculty, q, program, status, page } = await searchParams;
+  const statusFilter = ((STATUS_FILTERS as readonly string[]).includes(status ?? "")
+    ? status
+    : "pending") as CheckStatusFilter;
+  const trimmedQuery = q?.trim() ?? "";
+  const selectedProgramValue = program?.trim() || "all";
+  const facultyValue = faculty?.trim() || null;
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
 
   // Server-driven: the DB filters and paginates; each visit loads one page.
@@ -28,6 +49,7 @@ export default async function DeanStaffPrintQueuePage({
     q: q?.trim() || undefined,
     faculty: faculty?.trim() || undefined,
     program: program?.trim() || undefined,
+    status: statusFilter,
   });
 
   if (!result.ok) {
@@ -45,7 +67,14 @@ export default async function DeanStaffPrintQueuePage({
     );
   }
 
-  const { items, total, pageSize, pendingCheck, programs } = result.data;
+  const { items, total, pageSize, pendingCheck, checked, programs } = result.data;
+
+  const hrefContext = {
+    query: trimmedQuery,
+    selectedProgram: selectedProgramValue,
+    facultyFilter: facultyValue,
+    statusFilter,
+  };
 
   return (
     <AppPageShell>
@@ -57,9 +86,24 @@ export default async function DeanStaffPrintQueuePage({
           pageSize={pageSize}
           pendingCheck={pendingCheck}
           programs={programs}
-          query={q?.trim() ?? ""}
-          selectedProgram={program?.trim() || "all"}
-          facultyFilter={faculty?.trim() || null}
+          query={trimmedQuery}
+          selectedProgram={selectedProgramValue}
+          facultyFilter={facultyValue}
+          statusFilter={statusFilter}
+          header={
+            <PrintQueueHeader
+              statusFilter={statusFilter}
+              pendingCheck={pendingCheck}
+              counts={{
+                pending: pendingCheck,
+                checked: checked,
+                all: pendingCheck + checked,
+              }}
+              buildHref={(overrides) =>
+                buildPrintQueueHref(hrefContext, overrides)
+              }
+            />
+          }
         />
         <FinalizationQueueNotes />
       </div>

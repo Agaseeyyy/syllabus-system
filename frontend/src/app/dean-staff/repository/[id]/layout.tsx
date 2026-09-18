@@ -20,7 +20,7 @@ export default async function RepositoryDetailLayout({ children }: Props) {
     >
       <DeanStaffSidebar
         variant="inset"
-        printQueueCount={queue.ok ? queue.data.total : 0}
+        printQueueCount={queue.ok ? queue.data.pendingCheck : 0}
       />
       <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>

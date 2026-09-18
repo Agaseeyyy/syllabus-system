@@ -8,7 +8,7 @@ type Props = {
 
 export default async function TemplateWorkspaceLayout({ children }: Props) {
   const queue = await getPrintQueue({ pageSize: 1 }).catch(() => null);
-  const printQueueCount = queue?.ok ? queue.data.total : 0;
+  const printQueueCount = queue?.ok ? queue.data.pendingCheck : 0;
 
   return (
     <SidebarProvider defaultOpen={false}>

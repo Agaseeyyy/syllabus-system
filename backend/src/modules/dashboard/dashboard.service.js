@@ -297,13 +297,24 @@ async function deanStaffDashboard(actor = null) {
 
 // DB-side paginated print queue for the dean-staff queue page. Mirrors the
 // deanStaffDashboard item shape but only loads one page of rows at a time.
+// The `status` filter mirrors the review-queue tabs: "pending" shows only
+// awaiting-check rows, "checked" only checked ones, "all" both.
 // Sorting note: approvalDate lives on the APPROVED activity log (not a
 // column), so rows are ordered by updatedAt desc — for awaiting-check items
 // that equals the approval time; checked items re-sort by their check time.
+const QUEUE_STATUS_FILTERS = ['pending', 'checked', 'all'];
+
+function checkStatusFilter(status) {
+  if (status === 'checked') return { checkedAt: { not: null } };
+  if (status === 'all') return {};
+  return { checkedAt: null };
+}
+
 async function deanStaffQueuePage(
-  { page = 1, pageSize = 5, query, faculty, program } = {},
+  { page = 1, pageSize = 5, query, faculty, program, status } = {},
   actor = null,
 ) {
+  const statusFilter = QUEUE_STATUS_FILTERS.includes(status) ? status : 'pending';
   const notArchived = { OR: [{ archived: null }, { archived: false }] };
   const scope = await programScopeService.getUserProgramScope(actor);
   const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
@@ -327,6 +338,7 @@ async function deanStaffQueuePage(
     AND: [
       { status: "APPROVED" },
       notArchived,
+      checkStatusFilter(statusFilter),
       ...(scopeFilter ? [scopeFilter] : []),
       ...(query
         ? [
@@ -347,7 +359,13 @@ async function deanStaffQueuePage(
     ],
   };
 
-  const [syllabusRows, total, pendingCheck] = await Promise.all([
+  const baseCountWhere = {
+    status: "APPROVED",
+    ...notArchived,
+    ...(scopeFilter ? { AND: [scopeFilter] } : {}),
+  };
+
+  const [syllabusRows, total, pendingCheck, checkedCount] = await Promise.all([
     prisma.syllabus.findMany({
       where,
       select: {
@@ -384,15 +402,14 @@ async function deanStaffQueuePage(
       take: pageSize,
     }),
     prisma.syllabus.count({ where }),
-    // Global "awaiting check" count for the toolbar badge, not filter-scoped,
-    // but still restricted to the viewer's program scope.
+    // Global "awaiting check" count for the toolbar badge and sidebar counter,
+    // not filter-scoped, but still restricted to the viewer's program scope.
     prisma.syllabus.count({
-      where: {
-        status: "APPROVED",
-        checkedAt: null,
-        ...notArchived,
-        ...(scopeFilter ? { AND: [scopeFilter] } : {}),
-      },
+      where: { ...baseCountWhere, checkedAt: null },
+    }),
+    // Global "checked" count for the tab badge, same scope rules as above.
+    prisma.syllabus.count({
+      where: { ...baseCountWhere, checkedAt: { not: null } },
     }),
   ]);
 
@@ -440,7 +457,8 @@ async function deanStaffQueuePage(
     total,
     page,
     pageSize,
-    counts: { pendingCheck },
+    status: statusFilter,
+    counts: { pendingCheck, checked: checkedCount },
     programs: programRows.map((program) => program.name),
     scope: {
       type: scope.type,

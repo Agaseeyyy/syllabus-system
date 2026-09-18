@@ -11,7 +11,7 @@ export default async function PrintQueueWorkspaceLayout({ children }: Props) {
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.total : 0} />
+      <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.pendingCheck : 0} />
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

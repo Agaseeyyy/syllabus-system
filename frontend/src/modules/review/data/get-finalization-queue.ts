@@ -5,7 +5,10 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
-import type { DeanStaffQueueItem } from "@/shared/types/dean-staff";
+import type { DeanStaffQueueItem, CheckStatusFilter } from "@/shared/types/dean-staff";
+import { CHECK_STATUS_TABS } from "@/shared/types/dean-staff";
+
+export { CHECK_STATUS_TABS, type CheckStatusFilter };
 
 export type PrintQueueQuery = {
   page?: number;
@@ -16,6 +19,8 @@ export type PrintQueueQuery = {
   faculty?: string;
   /** Exact program-name filter. */
   program?: string;
+  /** Check-status tab: pending (default) | checked | all. */
+  status?: CheckStatusFilter;
 };
 
 export type GetPrintQueueResult =
@@ -26,8 +31,10 @@ export type GetPrintQueueResult =
         total: number;
         page: number;
         pageSize: number;
-        /** Global awaiting-check count for the toolbar badge. */
+        /** Global awaiting-check count for the toolbar badge and sidebar. */
         pendingCheck: number;
+        /** Global checked count for the tab badge. */
+        checked: number;
         /** Program filter options across all approved syllabi. */
         programs: string[];
       };
@@ -46,6 +53,9 @@ export const getPrintQueue = cache(
     if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
     if (query.program?.trim() && query.program !== "all") {
       params.set("program", query.program.trim());
+    }
+    if (query.status && query.status !== "pending") {
+      params.set("status", query.status);
     }
 
     try {
@@ -70,7 +80,7 @@ export const getPrintQueue = cache(
         total?: number;
         page?: number;
         pageSize?: number;
-        counts?: { pendingCheck?: number };
+        counts?: { pendingCheck?: number; checked?: number };
         programs?: string[];
       };
 
@@ -82,6 +92,7 @@ export const getPrintQueue = cache(
           page: body.page ?? 1,
           pageSize: body.pageSize ?? 5,
           pendingCheck: body.counts?.pendingCheck ?? 0,
+          checked: body.counts?.checked ?? 0,
           programs: body.programs ?? [],
         },
       };
