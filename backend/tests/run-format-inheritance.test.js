@@ -424,3 +424,65 @@ test("saved-structure seeding keeps an existing user-locked value intact", () =>
   const entry = probe.lockedFields.find((f) => f.name === "outcome_label");
   assert.equal(entry.value, userHtml, "an HTML value the user edited is not clobbered");
 });
+
+// A signature cell holds the name in its first paragraph and the role in the
+// next. Inheriting only the first paragraph dropped the role line, so the
+// seeded value rendered incomplete in the editor.
+const SIG_CELL = {
+  align: "left",
+  runs: [{ text: "FREDDIE B. PRIANES, MIT", bold: true, italic: false, underline: false, strikeout: false, vertAlign: "baseline" }],
+  extraParagraphs: [
+    { align: "left", runs: [{ text: "Program Chair, BSIT", bold: false, italic: false, underline: false, strikeout: false, vertAlign: "baseline" }] },
+  ],
+};
+
+test("multi-paragraph cell seeds HTML for every line", () => {
+  const { paragraphToHtml } = require("../src/modules/templates/analysis/enrich/run-format-attach");
+  const html = paragraphToHtml(SIG_CELL);
+  assert.match(html, /<strong>FREDDIE B\. PRIANES, MIT<\/strong>/);
+  assert.match(html, /Program Chair, BSIT/);
+  assert.equal((html.match(/<p /g) || []).length, 2, "both paragraphs are emitted");
+});
+
+test("attachLockedFormatToStructure upgrades a locked value missing later lines", () => {
+  const structure = {
+    variables: [{ name: "reviewed_by", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } }],
+    loops: [],
+  };
+  const SEM = { sections: [{ blockId: "tbl_2", type: "table", cellFormats: [[null, SIG_CELL, null, null]] }] };
+  const lockedFields = {
+    reviewed_by: '<p style="text-align:left"><strong>FREDDIE B. PRIANES, MIT</strong></p>',
+  };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEM);
+
+  assert.match(lockedFields.reviewed_by, /Program Chair, BSIT/);
+});
+
+test("attachLockedFormatToStructure keeps a complete locked value intact", () => {
+  const structure = {
+    variables: [{ name: "reviewed_by", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } }],
+    loops: [],
+  };
+  const SEM = { sections: [{ blockId: "tbl_2", type: "table", cellFormats: [[null, SIG_CELL, null, null]] }] };
+  const full = '<p style="text-align:left"><strong>FREDDIE B. PRIANES, MIT</strong></p><p style="text-align:left">Program Chair, BSIT</p>';
+  const lockedFields = { reviewed_by: full };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEM);
+
+  assert.equal(lockedFields.reviewed_by, full, "a value already covering the source is not rewritten");
+});
+
+test("attachLockedFormatToStructure keeps a user-edited value with different text", () => {
+  const structure = {
+    variables: [{ name: "reviewed_by", locked: true, source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } }],
+    loops: [],
+  };
+  const SEM = { sections: [{ blockId: "tbl_2", type: "table", cellFormats: [[null, SIG_CELL, null, null]] }] };
+  const custom = '<p style="text-align:left"><strong>JANE DOE</strong></p>';
+  const lockedFields = { reviewed_by: custom };
+
+  sections.attachLockedFormatToStructure(structure, lockedFields, SEM);
+
+  assert.equal(lockedFields.reviewed_by, custom, "the user's own text is not replaced with the template's");
+});

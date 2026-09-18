@@ -10,7 +10,10 @@ const { runsToHtml } = require("../../docx/run-format-html");
 // Empty string when the block has no usable text.
 function paragraphToHtml(block) {
   if (!block || !Array.isArray(block.runs)) return "";
-  const html = runsToHtml(block.runs, { align: block.align });
+  const html = runsToHtml(block.runs, {
+    align: block.align,
+    extraParagraphs: block.extraParagraphs,
+  });
   return html || "";
 }
 

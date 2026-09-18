@@ -49,12 +49,31 @@ function runToInlineHtml(run) {
   return tags.reduceRight((acc, tag) => `<${tag}>${acc}</${tag}>`, text);
 }
 
-function runsToHtml(runs, { align } = {}) {
+function runsToHtml(runs, { align, extraParagraphs } = {}) {
   const inline = Array.isArray(runs)
     ? runs.map(runToInlineHtml).join("")
     : "";
-  if (inline.trim() === "") return "";
+  if (inline.trim() === "") {
+    // A cell whose first paragraph has no runs but whose later paragraphs do
+    // still has formatting to inherit.
+    if (!Array.isArray(extraParagraphs) || extraParagraphs.length === 0) return "";
+  }
 
+  const parts = [];
+  const first = paragraphHtml(inline, align);
+  if (first) parts.push(first);
+  for (const p of Array.isArray(extraParagraphs) ? extraParagraphs : []) {
+    const html = paragraphHtml(
+      (p?.runs ?? []).map(runToInlineHtml).join(""),
+      p?.align,
+    );
+    if (html) parts.push(html);
+  }
+  return parts.join("");
+}
+
+function paragraphHtml(inline, align) {
+  if (inline.trim() === "") return "";
   const css = alignToCss(align);
   return css ? `<p style="text-align:${css}">${inline}</p>` : inline;
 }

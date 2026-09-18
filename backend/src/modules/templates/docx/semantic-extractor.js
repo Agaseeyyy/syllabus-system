@@ -126,16 +126,33 @@ for (var i = 0; i < count; i++) {
         if (content && content.GetElementsCount) {
           var epCount = content.GetElementsCount();
           var firstPara = null;
+          var extraParas = [];
           for (var ep = 0; ep < epCount; ep++) {
             var pElem = content.GetElement(ep);
             if (pElem && pElem.GetText) {
               var pt = pElem.GetText();
               cellText += (cellText && pt ? "\\n" : "") + (pt || "");
             }
-            if (!firstPara && pElem && pElem.GetClassType && pElem.GetClassType() === "paragraph") firstPara = pElem;
+            if (pElem && pElem.GetClassType && pElem.GetClassType() === "paragraph") {
+              if (!firstPara) firstPara = pElem;
+              else extraParas.push(pElem);
+            }
           }
           if (firstPara) {
             cellFmt = { align: readAlign(firstPara), runs: readRuns(firstPara) };
+            // A cell can hold several paragraphs (signature blocks carry the
+            // name on the first line and the title on the next). Inheriting
+            // only the first would drop those trailing lines from the seeded
+            // rich text, so keep the rest with their own alignment and runs.
+            for (var pi = 0; pi < extraParas.length; pi++) {
+              var pRuns = readRuns(extraParas[pi]);
+              if (pRuns.length > 0) {
+                cellFmt.extraParagraphs = (cellFmt.extraParagraphs || []).concat({
+                  align: readAlign(extraParas[pi]),
+                  runs: pRuns,
+                });
+              }
+            }
           }
         }
         rowTexts.push(cellText.trim());

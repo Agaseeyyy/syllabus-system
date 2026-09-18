@@ -58,6 +58,21 @@ function isHtmlValue(value) {
   return typeof value === "string" && /<[a-z][^>]*>/i.test(value.trim());
 }
 
+// True when a stored value predates multi-paragraph inheritance: it holds a
+// subset of the source's lines, so the DOCX copy is a strict superset. Tags
+// and whitespace are ignored so only real missing text counts.
+function isStaleLockedValue(current, next) {
+  const norm = (s) => String(s ?? "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const a = norm(current);
+  const b = norm(next);
+  if (!b) return false;
+  if (!a) return true;
+  return b.length > a.length + 1 && b.startsWith(a);
+}
+
 // RICH-TEXT INHERITANCE for variables: the value carries the DOCX's own runs +
 // alignment as HTML. Locked and unlocked variables both take the source's own
 // text — the configure UI's Fixed toggle reads the unlocked default so the
@@ -468,9 +483,13 @@ function attachLockedFormatToStructure(structure, lockedFields, semanticStructur
     if (!variable?.locked) continue;
     const current = lockedFields[variable.name];
     if (typeof current !== "string") continue;
-    if (isHtmlValue(current)) continue;
+    // A value saved before multi-paragraph inheritance looks like HTML but is
+    // missing the cell's later lines ("FREDDIE B. PRIANES, MIT" without
+    // "Program Chair, BSIT"). Re-attach when the source carries more text.
     const html = variableFormatHtml(variable, sections);
-    if (html) lockedFields[variable.name] = html;
+    if (!html) continue;
+    if (isHtmlValue(current) && !isStaleLockedValue(current, html)) continue;
+    lockedFields[variable.name] = html;
   }
 
   for (const loop of structure.loops ?? []) {
