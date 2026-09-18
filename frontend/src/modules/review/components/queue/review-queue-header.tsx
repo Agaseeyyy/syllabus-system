@@ -1,7 +1,6 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { CardTitle } from "@/shared/components/ui/card";
 import {
-  REVIEW_QUEUE_STATUS_TABS,
   type ReviewStatusFilter,
   type ReviewQueueStatsData,
 } from "@/modules/review/types/queue";
@@ -55,5 +54,3 @@ export function ReviewQueueHeader({
     </div>
   );
 }
-
-export { REVIEW_QUEUE_STATUS_TABS };
