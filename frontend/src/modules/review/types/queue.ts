@@ -21,6 +21,19 @@ export interface ReviewQueueItem {
   status: ReviewQueueStatus;
 }
 
+/** Status tabs for the review queue, mirrored by the dean-staff print queue.
+ * Lives here (not in the data module) so client components can import it
+ * without pulling in the "server-only" fetcher. */
+export const REVIEW_QUEUE_STATUS_TABS = [
+  { value: "pending", label: "Pending" },
+  { value: "revision", label: "Revision Needed" },
+  { value: "approved", label: "Approved" },
+  { value: "all", label: "All" },
+] as const;
+
+export type ReviewStatusFilter =
+  (typeof REVIEW_QUEUE_STATUS_TABS)[number]["value"];
+
 export type ReviewQueueStatsData = {
   pendingCount: number;
   underRevisionCount: number;

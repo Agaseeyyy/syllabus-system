@@ -32,12 +32,13 @@ export default function ReviewQueueLoading() {
             sort="desc"
             facultyFilter={null}
             programFilter={null}
-            stats={{
-              pendingCount: 3,
-              underRevisionCount: 0,
-              approvedYtdCount: 1,
-              draftCount: 0,
-            }}
+            scope={undefined}
+            header={
+              <div className="flex flex-col gap-4">
+                <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+                <div className="h-9 w-72 animate-pulse rounded-lg bg-muted" />
+              </div>
+            }
           />
         </div>
       </PhantomSkeleton>
