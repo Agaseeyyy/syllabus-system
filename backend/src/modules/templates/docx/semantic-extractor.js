@@ -35,9 +35,11 @@ var sections = [];
 var paragraphCount = 0;
 var tableCount = 0;
 
-// Caps keep the runs payload bounded: 12 runs x 80 chars per paragraph.
-var RUN_MAX = 12;
-var RUN_TEXT_MAX = 80;
+// Caps bound the runs payload. Set above the observed max (256 chars,
+// 15 runs/paragraph on real templates): truncating a run would cut a
+// locked value mid-sentence, so the cap is a safety net, not a budget.
+var RUN_MAX = 24;
+var RUN_TEXT_MAX = 400;
 
 // underline/strikeout come back as objects or strings; truthy and not "none" is on.
 function fmtFlag(v) {

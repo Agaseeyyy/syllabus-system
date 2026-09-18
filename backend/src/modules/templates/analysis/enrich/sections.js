@@ -1,6 +1,7 @@
 "use strict";
 
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
+const { paragraphToHtml } = require("./run-format-attach");
 
 // Cap on example content kept per variable. Rubric regions can span pages;
 // 4000 characters carries the format without bloating prompts.
@@ -52,6 +53,30 @@ function collectVariableSourceText(source, sections) {
   return cleanupLockedText(content);
 }
 
+// RICH-TEXT INHERITANCE for locked variables: the locked value carries the
+// DOCX's own runs + alignment as HTML so the editor shows the rendered field.
+// Editable variables keep their plain-text value: their content differs per
+// course, and the builder already inherits paragraph alignment from the DOCX.
+// Returns null when the source has no formatting to inherit.
+function variableFormatHtml(variable, sections) {
+  const source = variable?.source ?? {};
+  if (variable?.locked) {
+    if (source.blockId?.startsWith("p_")) {
+      const block = sections.find((s) => s.blockId === source.blockId);
+      const html = paragraphToHtml(block);
+      if (html) return html;
+    }
+    if (source.blockId?.startsWith("tbl_") && Number.isInteger(source.rowIndex)) {
+      const table = sections.find((s) => s.blockId === source.blockId);
+      const row = table?.cellFormats?.[source.rowIndex];
+      const cell = Array.isArray(row) ? row[source.cellIndex ?? 0] : null;
+      const html = paragraphToHtml(cell);
+      if (html) return html;
+    }
+  }
+  return null;
+}
+
 // TEMPLATE EXAMPLE CONTENT: keep a sample of each variable's original text so
 // generation prompts can show the template's own format for rich sections
 // (categorized reference lists, rubric regions). Paragraph variables take
@@ -60,7 +85,13 @@ function collectVariableSourceText(source, sections) {
 function hydrateVariableExampleContent(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const variable of result.variables ?? []) {
-    if (variable?.locked || variable?.defaultOnly) continue;
+    if (variable?.locked) {
+      if (variable.value !== undefined) continue;
+      const html = variableFormatHtml(variable, sections);
+      if (html) variable.value = html;
+      continue;
+    }
+    if (variable?.defaultOnly) continue;
     if (variable.exampleContent) continue;
     const content = collectVariableSourceText(variable.source ?? {}, sections);
     if (content.length >= 40) {
@@ -206,17 +237,45 @@ function mergeRegionVariablesByAnchor(result, semanticStructure) {
   if (drop.size > 0) result.variables = vars.filter((_, i) => !drop.has(i));
 }
 
+// Rich-text inheritance for one cell. Only locked fields keep the DOCX's run
+// formatting (a bold "PO1:" prefix) plus alignment as HTML: unlocked fields
+// hold per-course content, and every consumer (compile, import, the configure
+// UI) filters to locked fields anyway. Returns null when there is nothing to
+// inherit, so the caller keeps the plain-text value.
+function cellFormatHtml(table, rowIndex, cellIndex) {
+  const rowFormats = table.cellFormats?.[rowIndex];
+  const cellFmt = Array.isArray(rowFormats) ? rowFormats[cellIndex] : null;
+  return paragraphToHtml(cellFmt) || null;
+}
+
+// exampleRows feeds the generation prompt, where HTML tags are noise. The
+// formatted copy for the editor lives in lockedFields.
+function stripHtmlRows(rows) {
+  return rows.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value,
+      ]),
+    ),
+  );
+}
+
 // Materialize one loop's example rows from its template table, cells mapped
 // by the loop's fields. Drops all-empty rows.
 function mapLoopExampleRows(table, startIndex, span, fields) {
   return table.fullRows
     .slice(startIndex, startIndex + span)
-    .map((row) => {
+    .map((row, offset) => {
+      const rowIndex = startIndex + offset;
       const item = {};
       for (const field of fields ?? []) {
         if (field?.name && Number.isInteger(field.cellIndex)) {
-          const val = cleanupLockedText(row[field.cellIndex]);
-          if (val) item[field.name] = val;
+          const plain = cleanupLockedText(row[field.cellIndex]);
+          if (!plain) continue;
+          item[field.name] = field.locked
+            ? cellFormatHtml(table, rowIndex, field.cellIndex) ?? plain
+            : plain;
         }
       }
       return item;
@@ -281,7 +340,9 @@ function hydrateLoopDefaults(result, semanticStructure) {
     // the template's per-row format, tone, and level of detail. Locked loops
     // carry their full rows in lockedFields; unlocked loops would otherwise
     // reach the model as bare field names with no format reference.
-    loop.exampleRows = rows.slice(0, EXAMPLE_ROWS_MAX);
+    // exampleRows stays plain text: it is read by the generation prompt, not
+    // the rich text editor. The formatted copy lives in lockedFields below.
+    loop.exampleRows = stripHtmlRows(rows).slice(0, EXAMPLE_ROWS_MAX);
 
     if (rows.length > 0) {
       lockedByName.set(loop.name, { name: loop.name, value: rows });

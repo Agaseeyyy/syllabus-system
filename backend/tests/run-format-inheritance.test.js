@@ -1,0 +1,157 @@
+"use strict";
+
+// Layer 2 tests: locked fields inherit the DOCX's run formatting and
+// alignment as HTML; editable fields never get per-run marks.
+// Run: node --test tests/run-format-inheritance.test.js
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const sections = require("../src/modules/templates/analysis/enrich/sections");
+
+// Mirrors the real tbl_2 cellFormats from IT-4113-Capstone-Project:
+// the "PO1:" prefix is its own bold run, the body is plain, and the
+// paragraph is justified ("both").
+const PO_CELL = {
+  align: "both",
+  runs: [
+    { text: "PO1:", bold: true, italic: false, underline: false, strikeout: false, vertAlign: "baseline" },
+    { text: " ", bold: false, italic: false, underline: false, strikeout: false, vertAlign: "baseline" },
+    { text: "Understand best practices and standards and their applications.", bold: false, italic: false, underline: false, strikeout: false, vertAlign: "baseline" },
+  ],
+};
+
+const PO_TABLE = {
+  blockId: "tbl_2",
+  type: "table",
+  headerTexts: ["Program Outcomes", "PO1: Understand best practices.", "", "PI 1: Applies standards."],
+  fullRows: [
+    ["Program Outcomes", "PO1: Understand best practices and standards and their applications.", "Program Indicators", "PI 1: Demonstrates adherence."],
+    ["", "PO2: Analyze complex problems.", "", "PI 2: Deconstructs domain problems."],
+  ],
+  cellFormats: [
+    [{ align: "center", runs: [{ text: "Program Outcomes", bold: true, italic: true }] }, PO_CELL, null, null],
+    [null, { align: "both", runs: [{ text: "PO2:", bold: true }, { text: " Analyze complex problems." }] }, null, { align: "both", runs: [{ text: "PI 2: Deconstructs domain problems." }] }],
+  ],
+};
+
+const SEMANTIC = { sections: [PO_TABLE] };
+
+test("locked loop cells inherit bold runs and justification as HTML", () => {
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [{ name: "outcome", cellIndex: 1, locked: true }],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+
+  const locked = result.lockedFields.find((f) => f.name === "program_outcomes");
+  assert.ok(Array.isArray(locked.value), "locked loop value is its rows");
+  assert.match(locked.value[0].outcome, /<strong>PO1:<\/strong>/);
+  assert.match(locked.value[0].outcome, /text-align:justify/);
+  assert.ok(!/<strong>/.test(String(locked.value[0].indicator ?? "")), "unset cell stays absent");
+});
+
+test("unlocked loop cells stay plain text", () => {
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [{ name: "outcome", cellIndex: 1, locked: false }],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+
+  const locked = result.lockedFields.find((f) => f.name === "program_outcomes");
+  assert.equal(locked.value[0].outcome, "PO1: Understand best practices and standards and their applications.");
+  assert.ok(!/<strong>/.test(locked.value[0].outcome), "no per-run marks on editable cells");
+});
+
+test("exampleRows stay plain text while lockedFields carry the HTML", () => {
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [{ name: "outcome", cellIndex: 1, locked: true }],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+
+  assert.ok(!/<[^>]*>/.test(JSON.stringify(loop.exampleRows)), "prompt-facing rows are tag-free");
+  assert.match(result.lockedFields[0].value[0].outcome, /<strong>/);
+});
+
+test("locked table-cell variable inherits its cell formatting", () => {
+  const variable = {
+    name: "program_outcome_label",
+    locked: true,
+    binding: "locked_value",
+    source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, SEMANTIC);
+
+  assert.match(variable.value, /<strong><em>Program Outcomes<\/em><\/strong>/);
+  assert.match(variable.value, /text-align:center/);
+});
+
+test("locked paragraph variable inherits its block formatting", () => {
+  const semantic = {
+    sections: [
+      { blockId: "p_3", type: "paragraph", fullText: "PO1: Understand best practices.", align: "both", runs: PO_CELL.runs },
+      ...SEMANTIC.sections,
+    ],
+  };
+  const variable = {
+    name: "program_outcomes",
+    locked: true,
+    binding: "locked_value",
+    source: { blockId: "p_3" },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, semantic);
+
+  assert.match(variable.value, /<strong>PO1:<\/strong> Understand best practices and standards/);
+  assert.match(variable.value, /text-align:justify/);
+});
+
+test("locked variable with an LLM value is not overwritten", () => {
+  const variable = {
+    name: "program_outcome_label",
+    locked: true,
+    binding: "locked_value",
+    value: "Institutional fixed text",
+    source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, SEMANTIC);
+
+  assert.equal(variable.value, "Institutional fixed text");
+});
+
+test("missing cellFormats falls back to plain text", () => {
+  const table = { ...PO_TABLE, cellFormats: undefined };
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [{ name: "outcome", cellIndex: 1, locked: true }],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, { sections: [table] });
+
+  assert.equal(result.lockedFields[0].value[0].outcome, "PO1: Understand best practices and standards and their applications.");
+});
+
+test("locked HTML round trips through parseHtmlToRuns without loss", () => {
+  const { parseHtmlToRuns } = require("../src/modules/templates/builder/html-parse");
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [{ name: "outcome", cellIndex: 1, locked: true }],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+
+  const back = parseHtmlToRuns(result.lockedFields[0].value[0].outcome);
+  const boldText = back.filter((r) => r.bold).map((r) => r.text).join("");
+  assert.equal(boldText, "PO1:");
+});
