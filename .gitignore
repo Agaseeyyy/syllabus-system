@@ -13,6 +13,8 @@ frontend/public/pdfjs
 .repowise
 .vscode
 .mcp.json
+.qoder
+backend/server.log
 
 skills-lock.json
 .kimchi
