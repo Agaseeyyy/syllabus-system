@@ -21,6 +21,10 @@ import type { CurriculumOption, InstructorOption } from "@/modules/courses/types
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
+import {
+  canCreateSyllabusForPlacement,
+  getPlacementTermLabel,
+} from "@/modules/courses/utils/academic-term";
 import type { InstructorSyllabus } from "@/shared/types/instructor-syllabus";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -48,6 +52,8 @@ type Props = {
   curricula?: CurriculumOption[];
   instructors?: InstructorOption[];
   currentAcademicYear: string;
+  currentSemester?: string | null;
+  filtersActive?: boolean;
 };
 
 function findSyllabus(
@@ -56,12 +62,32 @@ function findSyllabus(
   curriculumId: string,
   academicYear: string,
 ) {
-  return syllabi.find(
+  const matches = syllabi.filter(
     (s) =>
       s.courses.id === courseId &&
       s.curriculum?.id === curriculumId &&
       s.academicYear === academicYear,
   );
+  return matches.find((s) => !s.archived) ?? matches[0] ?? null;
+}
+
+// The newest approved syllabus for this placement in another academic year. A
+// curriculum runs for several years, so each year needs its own syllabus; this
+// only offers a jump to the earlier copy and never blocks creation.
+function findPriorApprovedSyllabus(
+  syllabi: InstructorSyllabus[],
+  courseId: string,
+  curriculumId: string,
+  academicYear: string,
+) {
+  const approved = syllabi.filter(
+    (s) =>
+      s.status === "APPROVED" &&
+      s.courses.id === courseId &&
+      s.curriculum?.id === curriculumId &&
+      s.academicYear !== academicYear,
+  );
+  return approved.sort((a, b) => b.academicYear.localeCompare(a.academicYear))[0] ?? null;
 }
 
 function getAcademicYearLabel(yearLevels: number[]) {
@@ -77,6 +103,8 @@ export function InstructorCoursesView({
   curricula = [],
   instructors = [],
   currentAcademicYear,
+  currentSemester = null,
+  filtersActive = false,
 }: Props) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
@@ -93,9 +121,13 @@ export function InstructorCoursesView({
             <GraduationCap className="size-8 text-muted-foreground/65" />
           </div>
           <div className="max-w-sm">
-            <p className="text-sm font-semibold text-foreground">No assigned courses</p>
+            <p className="text-sm font-semibold text-foreground">
+              {filtersActive ? "No matching courses" : "No assigned courses"}
+            </p>
             <p className="text-xs text-muted-foreground mt-1">
-              You don&apos;t have any assigned courses in this academic year yet.
+              {filtersActive
+                ? "No course placement matches these filters. Clear them to see the rest."
+                : "You don't have any assigned courses in this academic year yet."}
             </p>
           </div>
           <Button
@@ -143,7 +175,11 @@ export function InstructorCoursesView({
         <div>
           <h2 className="text-base font-semibold text-foreground">Assigned Courses</h2>
           <p className="text-xs text-muted-foreground">
-            {courseAssignments.length} {courseAssignments.length === 1 ? "course placement" : "course placements"} active for {currentAcademicYear}
+            {courseAssignments.length} {courseAssignments.length === 1 ? "course placement" : "course placements"}
+            {" · "}
+            {currentSemester
+              ? `Active term ${currentAcademicYear} ${currentSemester}`
+              : `active for ${currentAcademicYear}`}
           </p>
         </div>
         <Button
@@ -191,6 +227,16 @@ export function InstructorCoursesView({
           currentAcademicYear,
         );
 
+        const priorApproved = syllabus
+          ? null
+          : findPriorApprovedSyllabus(syllabi, course.id, entry.curriculumId, currentAcademicYear);
+
+        const canCreateSyllabus = canCreateSyllabusForPlacement(
+          entry.semester,
+          currentSemester,
+        );
+        const unavailableReason = getPlacementTermLabel(entry.semester, currentSemester);
+
         const createHref =
           `/instructors/syllabi-list/create-syllabus` +
           `?courseId=${encodeURIComponent(course.id)}` +
@@ -207,19 +253,24 @@ export function InstructorCoursesView({
           ? `/instructors/syllabi-list/${syllabus.id}`
           : createHref;
 
+        const isCardClickable = Boolean(syllabus) || canCreateSyllabus;
+
         const cardContent = (
           <Card
             className={cn(
-              "relative overflow-hidden group/card bg-card/40 border transition-all duration-300 flex flex-col justify-between cursor-pointer select-none",
-              "hover:-translate-y-1 hover:border-primary/30 hover:shadow-md hover:bg-card/70"
+              "relative overflow-hidden group/card bg-card/40 border transition-all duration-300 flex flex-col select-none",
+              isCardClickable
+                ? "cursor-pointer hover:-translate-y-1 hover:border-primary/30 hover:shadow-md hover:bg-card/70"
+                : "opacity-90",
             )}
             onClick={(e) => {
               const target = e.target as HTMLElement;
               if (target.closest("button, a, [data-prevent-card-click]")) return;
+              if (!isCardClickable) return;
               router.push(targetHref);
             }}
           >
-            <CardContent className="p-5 flex flex-col gap-4 justify-between h-full">
+            <CardContent className="p-5 flex flex-col gap-4 h-full">
               {/* Monospace Code Tag & Units Badge + Quick Assign */}
               <div className="flex items-center justify-between">
                 <CourseCodeBadge code={course.courseCode} color="secondary" />
@@ -274,7 +325,7 @@ export function InstructorCoursesView({
               </div>
 
               {/* Syllabus Draft status area & Trigger Button */}
-              <div className="pt-4 border-t border-border/50 flex flex-col gap-3">
+              <div className="mt-auto pt-4 border-t border-border/50 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
                     Syllabus
@@ -283,7 +334,7 @@ export function InstructorCoursesView({
                     <StatusBadge status={statusVariantMap[status] ?? status} />
                   ) : (
                     <span className="text-xs font-mono text-muted-foreground uppercase italic">
-                      Not Created
+                      {`No ${currentAcademicYear} syllabus`}
                     </span>
                   )}
                 </div>
@@ -309,7 +360,7 @@ export function InstructorCoursesView({
                     )}
                     <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
                   </Button>
-                ) : (
+                ) : canCreateSyllabus ? (
                   <Button
                     type="button"
                     size="sm"
@@ -321,6 +372,10 @@ export function InstructorCoursesView({
                     <span>Create Syllabus</span>
                     <ArrowRight className="size-3.5 ml-auto opacity-0 -translate-x-1 group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-all duration-300" />
                   </Button>
+                ) : (
+                  <p className="w-full rounded-md border border-dashed px-3 py-1.5 text-center text-xs text-muted-foreground">
+                    {unavailableReason}
+                  </p>
                 )}
               </div>
             </CardContent>
@@ -382,10 +437,29 @@ export function InstructorCoursesView({
                   </ContextMenuItem>
                 </>
               ) : (
-                <ContextMenuItem onClick={() => router.push(createHref)}>
-                  <FilePlus2 className="size-3.5" />
-                  <span>Create Syllabus</span>
-                </ContextMenuItem>
+                <>
+                  {canCreateSyllabus ? (
+                    <ContextMenuItem onClick={() => router.push(createHref)}>
+                      <FilePlus2 className="size-3.5" />
+                      <span>Create Syllabus</span>
+                    </ContextMenuItem>
+                  ) : (
+                    <ContextMenuItem disabled className="opacity-50">
+                      <FilePlus2 className="size-3.5" />
+                      <span>{unavailableReason}</span>
+                    </ContextMenuItem>
+                  )}
+                  {priorApproved ? (
+                    <ContextMenuItem
+                      onClick={() =>
+                        router.push(`/instructors/syllabi-list/${priorApproved.id}`)
+                      }
+                    >
+                      <Eye className="size-3.5" />
+                      <span>{`View ${priorApproved.academicYear} syllabus`}</span>
+                    </ContextMenuItem>
+                  ) : null}
+                </>
               )}
               <ContextMenuSeparator />
               <ContextMenuItem

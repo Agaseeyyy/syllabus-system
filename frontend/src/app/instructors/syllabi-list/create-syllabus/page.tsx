@@ -3,6 +3,7 @@ import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-sylla
 import type { Course } from "@/modules/syllabus/types/wizard";
 import { getInstructorCoursesForCreation } from "@/modules/courses/data/get-instructor-courses-for-creation";
 import { getTemplates } from "@/modules/templates/data/get-templates";
+import { getSettings } from "@/modules/settings/data/get-settings";
 
 export const metadata: Metadata = {
   title: "Create Syllabus | Instructor",
@@ -16,7 +17,18 @@ export default async function CreateSyllabusPage({
 }) {
   const { curriculumId, templateId } = await searchParams;
 
-  const templatesResult = await getTemplates();
+  const settingsResult = await getSettings();
+  // An unset academic year means the term was never configured, so nothing is filtered.
+  const activeSemester =
+    settingsResult.ok && settingsResult.data.academicYear
+      ? settingsResult.data.semester
+      : null;
+
+  const [templatesResult, coursesResult] = await Promise.all([
+    getTemplates(),
+    getInstructorCoursesForCreation(activeSemester),
+  ]);
+
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
 
   if (!templatesResult.ok) {
@@ -26,7 +38,6 @@ export default async function CreateSyllabusPage({
     );
   }
 
-  const coursesResult = await getInstructorCoursesForCreation();
   const courses: Course[] = coursesResult.ok ? coursesResult.data : [];
 
   if (!coursesResult.ok) {

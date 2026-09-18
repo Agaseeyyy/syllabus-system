@@ -27,6 +27,11 @@ export default function CoursesLoading() {
   return (
     <AppPageShell>
       <PhantomSkeleton>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="h-9 w-full sm:w-44 rounded-md bg-muted/50" />
+          <div className="h-9 w-full sm:w-56 rounded-md bg-muted/50" />
+          <div className="h-9 w-full sm:w-40 rounded-md bg-muted/50" />
+        </div>
         <InstructorCoursesView
           courses={placeholderCourses}
           syllabi={[]}

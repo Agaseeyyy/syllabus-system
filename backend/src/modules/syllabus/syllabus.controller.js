@@ -17,6 +17,7 @@ async function listSyllabus(req, res, next) {
       courseId: req.query.courseId,
       curriculumId: req.query.curriculumId,
       academicYear: req.query.academicYear,
+      includeArchived: req.query.includeArchived === "true",
     });
     res.json(syllabus);
   } catch (err) {

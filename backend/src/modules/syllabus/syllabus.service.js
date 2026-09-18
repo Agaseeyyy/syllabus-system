@@ -11,13 +11,21 @@ const {
   fillEmptyWithPlaceholders,
 } = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
+const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-term");
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
 const programScopeService = require("./services/program-scope.service");
 
-async function listSyllabus({ userId, role, courseId, curriculumId, academicYear }) {
+async function listSyllabus({
+  userId,
+  role,
+  courseId,
+  curriculumId,
+  academicYear,
+  includeArchived = false,
+}) {
   // This endpoint backs "My Syllabi", so it always shows only the viewer's own
   // syllabi: created by them, co-assigned as an instructor, or tied to one of
   // their curriculum placements. The review queue (`/queue`) is the scoped list
@@ -44,6 +52,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
       id: true,
       status: true,
       updatedAt: true,
+      archived: true,
       academicYear: true,
       semester: true,
       yearLevel: true,
@@ -87,7 +96,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
                 ...placementFilter,
               ],
             },
-        { OR: [{ archived: null }, { archived: false }] },
+        ...(includeArchived ? [] : [{ OR: [{ archived: null }, { archived: false }] }]),
         ...(courseId ? [{ courseId }] : []),
         ...(curriculumId ? [{ curriculumId }] : []),
         ...(academicYear ? [{ academicYear }] : []),
@@ -99,6 +108,7 @@ async function listSyllabus({ userId, role, courseId, curriculumId, academicYear
     id: item.id,
     status: item.status,
     updatedAt: item.updatedAt,
+    archived: item.archived,
     academicYear: item.academicYear,
     semester: item.semester,
     yearLevel: item.yearLevel,
@@ -136,6 +146,19 @@ function getCurriculumCourse(curriculumId, courseId) {
   });
 }
 
+// A placement outside the active semester is either not started or already
+// finished, so its syllabus would be worked on the wrong schedule. An unset
+// academic year means the term was never configured, so nothing is blocked.
+function assertPlacementTermIsActive(curriculumCourse, settings) {
+  if (!settings.academicYear) return;
+
+  const message = getPlacementTermBlockMessage(
+    curriculumCourse?.semester,
+    settings.semester,
+  );
+  if (message) throw new AppError(message, 400);
+}
+
 async function createDraft(data, options = {}) {
   const parsedData = Syllabus.safeParse(data);
   if (!parsedData.success) {
@@ -148,12 +171,14 @@ async function createDraft(data, options = {}) {
   const settings = await settingsService.getSettings();
   const academicYear = parsedData.data.academicYear || settings.academicYear;
 
+  // An archived row is either a closed term or a repository copy, and both mean
+  // this academic year already has a syllabus. A new version goes through the
+  // repository clone route, which keeps its own relaxed check.
   const existing = await prisma.syllabus.findFirst({
     where: {
       courseId,
       curriculumId,
       academicYear,
-      OR: [{ archived: null }, { archived: false }],
     },
     select: { id: true },
   });
@@ -188,6 +213,7 @@ async function createDraft(data, options = {}) {
   if (!course) throw new AppError("Course not found.", 404);
 
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
+  assertPlacementTermIsActive(curriculumCourse, settings);
 
   const assignedInstructorIds =
     curriculumCourse?.instructors?.map((i) => i.id) ?? [];
@@ -611,6 +637,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   if (!course) throw new AppError("Course not found", 404);
 
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
+  assertPlacementTermIsActive(curriculumCourse, settings);
 
   const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [creatorId];

@@ -7,6 +7,7 @@ const placeholderSyllabi: InstructorSyllabus[] = Array.from({ length: 8 }, (_, i
   id: `loading-${i}`,
   status: "DRAFT",
   updatedAt: new Date().toISOString(),
+  archived: false,
   academicYear: "2025-2026",
   semester: "1st Semester",
   yearLevel: 1,

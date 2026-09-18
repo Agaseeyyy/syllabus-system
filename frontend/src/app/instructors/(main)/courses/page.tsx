@@ -1,12 +1,27 @@
 import type { Metadata } from "next";
 
+import { InstructorCourseFiltersBar } from "@/modules/courses/components/instructor-course-filters";
 import { InstructorCoursesView } from "@/modules/courses/components/instructor-courses-view";
 import { getInstructorCourses } from "@/modules/courses/data/get-instructor-courses";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
+import {
+  ALL_FILTER_VALUE,
+  collectCurriculumOptions,
+  collectSemesterOptions,
+  collectYearLevelOptions,
+  filterInstructorCourses,
+  getDefaultSemesterFilter,
+  hasActiveFilters,
+  parseInstructorCourseFilters,
+  type InstructorCourseFilters,
+  type InstructorCourseSearchParams,
+} from "@/modules/courses/utils/instructor-course-filters";
+import { getSettings } from "@/modules/settings/data/get-settings";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
+import { getDynamicAcademicYear } from "@/shared/utils/utils";
 import { AlertCircleIcon } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -14,26 +29,41 @@ export const metadata: Metadata = {
   description: "View and manage your assigned courses",
 };
 
-function getCurrentAcademicYear() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth(); // 0-indexed
-  return month >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
-}
+export default async function InstructorCoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<InstructorCourseSearchParams>;
+}) {
+  const params = await searchParams;
 
-export default async function InstructorCoursesPage() {
-  const [coursesResult, syllabiResult, curriculaResult, instructorsResult] = await Promise.all([
-    getInstructorCourses(),
-    getSyllabusList(),
-    getCurricula(),
-    getInstructors(),
-  ]);
+  const [coursesResult, syllabiResult, curriculaResult, instructorsResult, settingsResult] =
+    await Promise.all([
+      getInstructorCourses(),
+      getSyllabusList(true),
+      getCurricula(),
+      getInstructors(),
+      getSettings(),
+    ]);
 
   const courses = coursesResult.ok ? coursesResult.data.courses : [];
   const syllabi = syllabiResult.ok ? syllabiResult.data : [];
   const curricula = curriculaResult.ok ? curriculaResult.data : [];
   const instructors = instructorsResult.ok ? instructorsResult.users : [];
   const loadError = coursesResult.ok ? null : coursesResult.error;
+
+  const settings = settingsResult.ok ? settingsResult.data : null;
+  // The settings row owns the active term. Fall back to the calendar only when no
+  // academic year was ever configured, so a fresh install still lists its courses.
+  const calendarYear = getDynamicAcademicYear().find((year) => year.current)?.full ?? "";
+  const currentAcademicYear = settings?.academicYear || calendarYear;
+  const currentSemester = settings?.academicYear ? settings.semester : null;
+
+  const defaults: InstructorCourseFilters = {
+    semester: getDefaultSemesterFilter(courses, currentSemester),
+    curriculumId: ALL_FILTER_VALUE,
+    yearLevel: ALL_FILTER_VALUE,
+  };
+  const filters = parseInstructorCourseFilters(params, defaults);
 
   return (
     <AppPageShell>
@@ -45,12 +75,21 @@ export default async function InstructorCoursesPage() {
             <AlertDescription>{loadError}</AlertDescription>
           </Alert>
         ) : null}
+        <InstructorCourseFiltersBar
+          filters={filters}
+          defaults={defaults}
+          semesterOptions={collectSemesterOptions(courses)}
+          curriculumOptions={collectCurriculumOptions(courses)}
+          yearLevelOptions={collectYearLevelOptions(courses)}
+        />
         <InstructorCoursesView
-          courses={courses}
+          courses={filterInstructorCourses(courses, filters)}
           syllabi={syllabi}
           curricula={curricula}
           instructors={instructors}
-          currentAcademicYear={getCurrentAcademicYear()}
+          currentAcademicYear={currentAcademicYear}
+          currentSemester={currentSemester}
+          filtersActive={hasActiveFilters(filters, defaults)}
         />
       </div>
     </AppPageShell>

@@ -8,6 +8,7 @@ export type InstructorSyllabus = {
   id: string;
   status: InstructorSyllabusStatus;
   updatedAt: string;
+  archived: boolean | null;
   academicYear: string;
   semester: string;
   yearLevel: number;
