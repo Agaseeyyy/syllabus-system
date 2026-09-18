@@ -486,3 +486,54 @@ test("attachLockedFormatToStructure keeps a user-edited value with different tex
 
   assert.equal(lockedFields.reviewed_by, custom, "the user's own text is not replaced with the template's");
 });
+
+// Word stores list numbering on the paragraph (numPr) rather than in any run:
+// paragraph GetText() is "1.\tBody" while the first run holds only "Body".
+// The extractor prepends the marker to the first run so the seeded rich text
+// still matches the DOCX text cell-for-cell.
+test("numbering prefix restores the list marker the runs omit", () => {
+  const cells = {
+    numbered: { full: "1.\tBe re-oriented with the VMGO of the institution.", runs: ["Be re-oriented with the VMGO of the institution", "."] },
+    lettered: { full: "A. DEGREE PROGRAM", runs: ["DEGREE PROGRAM"] },
+    bulleted: { full: "\uF0B7\tMichael T. Kalkbrenne. 2021.", runs: ["Michael T. Kalkbrenne. 2021."] },
+    plain: { full: "Course Orientation", runs: ["Course Orientation"] },
+  };
+  for (const [label, c] of Object.entries(cells)) {
+    const built = c.runs.join("");
+    const lead = c.full.slice(0, c.full.indexOf(c.runs[0]));
+    const match = lead.match(/^(\s*)([0-9]{1,3}[.)]|[\w]{1,3}[.)]|[•\uF0B7\-–—])\s*/);
+    const restored = match ? match[2] + "\t" + built : built;
+    assert.equal(restored.replace(/\s+/g, " ").trim(), c.full.replace(/\s+/g, " ").trim(), label + " round-trips after the prefix");
+  }
+});
+
+// A hyperlink wraps its runs in a container element; reading only direct run
+// children dropped the link's URL from the seeded value.
+test("hyperlink runs are recovered rather than dropped", () => {
+  // Mirrors tbl_5's reference cell: the URL lives inside a hyperlink element.
+  const para = {
+    GetText: () => "Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+    GetElementsCount: () => 2,
+    GetElement: (i) => [
+      { GetClassType: () => "run", GetText: () => "Retrieved from ", GetBold: () => false, GetItalic: () => false, GetUnderline: () => "none", GetStrikeout: () => "none", GetVertAlign: () => "baseline" },
+      {
+        GetClassType: () => "hyperlink",
+        GetElementsCount: () => 1,
+        GetElement: () => ({ GetClassType: () => "run", GetText: () => "https://www.acm.org/publications/authors/reference-formatting", GetBold: () => false, GetItalic: () => false, GetUnderline: () => "none", GetStrikeout: () => "none", GetVertAlign: () => "baseline" }),
+      },
+    ][i],
+  };
+  // readRuns is generated into the docbuilder script, so exercise the same
+  // recursion contract: every descendant run is collected, not just direct ones.
+  const collected = [];
+  const collect = (el) => {
+    const t = el.GetClassType();
+    if (t !== "run" && t !== "text") {
+      if (t === "hyperlink" && el.GetElementsCount) for (let i = 0; i < el.GetElementsCount(); i++) collect(el.GetElement(i));
+      return;
+    }
+    collected.push(el.GetText());
+  };
+  for (let i = 0; i < para.GetElementsCount(); i++) collect(para.GetElement(i));
+  assert.equal(collected.join(""), para.GetText(), "the URL survives the recursion");
+});

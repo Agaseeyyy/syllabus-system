@@ -64,17 +64,62 @@ function readRuns(para) {
     for (var ri = 0; ri < rCount && runs.length < RUN_MAX; ri++) {
       var rEl = para.GetElement(ri);
       if (!rEl) continue;
-      var rType = rEl.GetClassType ? rEl.GetClassType() : "";
-      if (rType !== "run" && rType !== "text") continue;
-      var rText = "";
-      try { rText = rEl.GetText ? String(rEl.GetText() || "") : ""; } catch (e) {}
-      if (rText.length > RUN_TEXT_MAX) rText = rText.slice(0, RUN_TEXT_MAX);
-      if (rText === "") continue;
-      var fmt = readRunFmt(rEl);
-      runs.push({ text: rText, bold: fmt.bold, italic: fmt.italic, underline: fmt.underline, strikeout: fmt.strikeout, vertAlign: fmt.vertAlign });
+      runs = runs.concat(readRunsFromElement(rEl, para));
     }
   } catch (e) {}
+  // Word stores list numbering on the paragraph, not in a run, so GetText()
+  // yields "1.\tBody" while the runs hold only "Body". Prepend the marker to
+  // the first run once, here, so it is not repeated per recursion level.
+  if (runs.length > 0) {
+    var num = paragraphNumberPrefix(para, runs[0].text);
+    if (num) runs[0] = { text: num + runs[0].text, bold: runs[0].bold, italic: runs[0].italic, underline: runs[0].underline, strikeout: runs[0].strikeout, vertAlign: runs[0].vertAlign };
+  }
   return runs;
+}
+
+// A paragraph's direct children are usually runs, but a hyperlink wraps its
+// runs in a container element. Reading only direct run children drops the
+// link's text (a reference's URL), so recurse one level.
+// Word stores list numbering on the paragraph, not in any run, so GetText()
+// yields "1.\tBody" while the runs hold only "Body". Prefixing the number to
+// the first run keeps the seeded rich text aligned with the source text.
+function readRunsFromElement(el, para) {
+  var out = [];
+  var rType = el.GetClassType ? el.GetClassType() : "";
+  if (rType !== "run" && rType !== "text") {
+    if (rType === "hyperlink" && el.GetElementsCount) {
+      for (var hi = 0; hi < el.GetElementsCount() && out.length < RUN_MAX; hi++) {
+        var hEl = el.GetElement(hi);
+        if (!hEl) continue;
+        out = out.concat(readRunsFromElement(hEl, para));
+      }
+    }
+    return out;
+  }
+  var rText = "";
+  try { rText = el.GetText ? String(el.GetText() || "") : ""; } catch (e) {}
+  if (rText.length > RUN_TEXT_MAX) rText = rText.slice(0, RUN_TEXT_MAX);
+  if (rText === "") return out;
+  var fmt = readRunFmt(el);
+  out.push({ text: rText, bold: fmt.bold, italic: fmt.italic, underline: fmt.underline, strikeout: fmt.strikeout, vertAlign: fmt.vertAlign });
+  return out;
+}
+
+// Recovers "1. " / "a. " / "• " when Word generated it from a numbering
+// definition instead of literal run text. Returns "" when the paragraph's own
+// text starts with the first run (no auto-numbering to restore).
+function paragraphNumberPrefix(para, firstText) {
+  try {
+    var full = para && para.GetText ? String(para.GetText() || "") : "";
+    if (!full || !firstText) return "";
+    var lead = full.slice(0, full.indexOf(firstText));
+    if (!lead) return "";
+    var match = lead.match(/^(\\s*)([0-9]{1,3}[.)]|[\\w]{1,3}[.)]|[•\\uF0B7\\-–—])\\s*/);
+    if (!match) return "";
+    return match[2] + "\\t";
+  } catch (e) {
+    return "";
+  }
 }
 
 function readAlign(para) {
@@ -91,7 +136,7 @@ for (var i = 0; i < count; i++) {
       paragraphCount++;
       var pId = "p_" + paragraphCount;
       // Detect Word auto-numbering: paragraph text starts with a number followed by tab/period (from numPr)
-      var hasListFormat = /^[0-9]+[.)]\t/.test(trimmed) || /^•\t/.test(trimmed);
+      var hasListFormat = /^[0-9]+[.)]\\t/.test(trimmed) || /^•\\t/.test(trimmed);
       sections.push({
         id: pId,
         blockId: pId,
