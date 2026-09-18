@@ -3,12 +3,12 @@ import { Suspense } from "react";
 
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { PendingApprovalsTable } from "@/modules/review/components/queue/pending-approvals-table";
-import { ReviewQueueSkeleton } from "@/modules/review/components/queue/review-queue-skeleton";
-import { ReviewQueueStats } from "@/modules/review/components/queue/review-queue-stats";
 import { ReviewQueueHeader } from "@/modules/review/components/queue/review-queue-header";
+import { ReviewQueueStats } from "@/modules/review/components/queue/review-queue-stats";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { buildReviewQueueHref } from "@/modules/review/utils/review-queue-href";
 import { REVIEW_QUEUE_STATUS_TABS } from "@/modules/review/types/queue";
+import { ReviewQueueSkeleton } from "@/app/program-chair/(main)/review-queue/loading";
 
 export const metadata: Metadata = {
   title: "Review Queue | Program Chair",
