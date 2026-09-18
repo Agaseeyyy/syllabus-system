@@ -257,9 +257,17 @@ function buildSampleContents(structure, lockedFields = {}, defaultFields = {}) {
             ? directVal
             : null;
 
+    // lockedVal is the user's explicit fixed content. defaultVal is the
+    // analyze-time seed, which carries the DOCX's HTML for every variable so a
+    // later Fixed toggle renders rich text with no reload; an editable field is
+    // sample content, so its tags are stripped and the builder reapplies
+    // alignment from the DOCX at render time.
+    const fromDefault = lockedVal === undefined || lockedVal === null || String(lockedVal).trim() === "";
     contents[variable.name] =
       value !== null
-        ? value
+        ? fromDefault && !variable.locked
+          ? stripHtml(value)
+          : value
         : sampleTextForField(variable.name, variable.label);
   }
   for (const loop of structure?.loops ?? []) {

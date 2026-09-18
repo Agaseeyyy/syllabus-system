@@ -58,26 +58,26 @@ function isHtmlValue(value) {
   return typeof value === "string" && /<[a-z][^>]*>/i.test(value.trim());
 }
 
-// RICH-TEXT INHERITANCE for locked variables: the locked value carries the
-// DOCX's own runs + alignment as HTML so the editor shows the rendered field.
-// Editable variables keep their plain-text value: their content differs per
-// course, and the builder already inherits paragraph alignment from the DOCX.
+// RICH-TEXT INHERITANCE for variables: the value carries the DOCX's own runs +
+// alignment as HTML. Locked and unlocked variables both take the source's own
+// text — the configure UI's Fixed toggle reads the unlocked default so the
+// editor shows the rendered field with no save+reload. Editable fields never
+// see this HTML: the sample builder strips the tags for them at render time,
+// and the save filter drops unlocked keys from the persisted lockedFields.
 // Returns null when the source has no formatting to inherit.
 function variableFormatHtml(variable, sections) {
   const source = variable?.source ?? {};
-  if (variable?.locked) {
-    if (source.blockId?.startsWith("p_")) {
-      const block = sections.find((s) => s.blockId === source.blockId);
-      const html = paragraphToHtml(block);
-      if (html) return html;
-    }
-    if (source.blockId?.startsWith("tbl_") && Number.isInteger(source.rowIndex)) {
-      const table = sections.find((s) => s.blockId === source.blockId);
-      const row = table?.cellFormats?.[source.rowIndex];
-      const cell = Array.isArray(row) ? row[source.cellIndex ?? 0] : null;
-      const html = paragraphToHtml(cell);
-      if (html) return html;
-    }
+  if (source.blockId?.startsWith("p_")) {
+    const block = sections.find((s) => s.blockId === source.blockId);
+    const html = paragraphToHtml(block);
+    if (html) return html;
+  }
+  if (source.blockId?.startsWith("tbl_") && Number.isInteger(source.rowIndex)) {
+    const table = sections.find((s) => s.blockId === source.blockId);
+    const row = table?.cellFormats?.[source.rowIndex];
+    const cell = Array.isArray(row) ? row[source.cellIndex ?? 0] : null;
+    const html = paragraphToHtml(cell);
+    if (html) return html;
   }
   return null;
 }
@@ -87,8 +87,41 @@ function variableFormatHtml(variable, sections) {
 // (categorized reference lists, rubric regions). Paragraph variables take
 // their span text; region variables take their tables serialized. Capped per
 // variable to keep prompt size bounded.
+// Sibling of mapLoopExampleRows' allFields: every variable's seeded default
+// carries the DOCX's HTML, not only locked ones. The configure UI's Fixed
+// toggle reads this default, so an unlocked field flipped to Fixed renders
+// rich text with no save+reload. Locked variables also keep variable.value in
+// sync. Region variables (regionTables) span several tables, so their text is
+// the serialized region and no single cell owns the format.
+function seedVariableLockedDefaults(result, sections) {
+  const existing = Array.isArray(result.lockedFields) ? result.lockedFields : [];
+  const byName = new Map(existing.map((f) => [f.name, f]));
+
+  for (const variable of result.variables ?? []) {
+    if (!variable?.name || variable.defaultOnly) continue;
+    if (Array.isArray(variable.source?.regionTables) && variable.source.regionTables.length > 0) continue;
+
+    const html = variableFormatHtml(variable, sections);
+    const entry = byName.get(variable.name);
+    if (html) {
+      if (entry) {
+        if (!isHtmlValue(entry.value)) entry.value = html;
+      } else {
+        byName.set(variable.name, { name: variable.name, value: html });
+      }
+      if (variable.locked && !isHtmlValue(variable.value)) variable.value = html;
+    } else if (!entry) {
+      const plain = collectVariableSourceText(variable.source ?? {}, sections);
+      if (plain) byName.set(variable.name, { name: variable.name, value: plain });
+    }
+  }
+
+  result.lockedFields = Array.from(byName.values());
+}
+
 function hydrateVariableExampleContent(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
+  seedVariableLockedDefaults(result, sections);
   for (const variable of result.variables ?? []) {
     if (variable?.locked) {
       // A plain value here came from a saved/LLM lockedField; the DOCX has the
@@ -426,6 +459,11 @@ function attachLockedFormatToStructure(structure, lockedFields, semanticStructur
   const sections = semanticStructure?.sections ?? [];
   const tableByBlockId = new Map(sections.filter((s) => s.type === "table").map((t) => [t.blockId, t]));
 
+  // Only locked variables: this map is persisted as template.lockedFields and
+  // read by generation prompts as authoritative locked content, so seeding an
+  // unlocked field here would present the template's text as institutional
+  // truth. The unlocked default is seeded at analyze time instead, where the
+  // frontend's save filter drops it and keeps only the user's locked keys.
   for (const variable of structure.variables ?? []) {
     if (!variable?.locked) continue;
     const current = lockedFields[variable.name];

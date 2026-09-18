@@ -164,6 +164,94 @@ test("locked table-cell variable inherits its cell formatting", () => {
   assert.match(variable.value, /text-align:center/);
 });
 
+// Same rule as the loop seeding above: every variable's seeded default carries
+// the DOCX HTML, so the configure UI's Fixed toggle renders rich text with no
+// save+reload. The plain-text guarantee for editable fields is the sample
+// builder's job (test below), which strips the tags at render time.
+test("unlocked variable carries the DOCX HTML in its seeded default", () => {
+  const variable = {
+    name: "program_outcome_label",
+    locked: false,
+    binding: "user_input",
+    source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, SEMANTIC);
+
+  const seeded = result.lockedFields.find((f) => f.name === "program_outcome_label");
+  assert.ok(seeded, "an unlocked variable still gets a seeded default");
+  assert.match(seeded.value, /<strong><em>Program Outcomes<\/em><\/strong>/);
+  assert.match(seeded.value, /text-align:center/);
+});
+
+test("unlocked paragraph variable carries its block HTML in its seeded default", () => {
+  const semantic = {
+    sections: [
+      { blockId: "p_3", type: "paragraph", fullText: "PO1: Understand best practices.", align: "both", runs: PO_CELL.runs },
+      ...SEMANTIC.sections,
+    ],
+  };
+  const variable = {
+    name: "program_outcomes",
+    locked: false,
+    binding: "user_input",
+    source: { blockId: "p_3" },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, semantic);
+
+  const seeded = result.lockedFields.find((f) => f.name === "program_outcomes");
+  assert.match(seeded.value, /<strong>PO1:<\/strong> Understand best practices and standards/);
+  assert.match(seeded.value, /text-align:justify/);
+});
+
+test("sample builder strips the seeded HTML from editable variables", () => {
+  const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
+  const variable = {
+    name: "program_outcome_label",
+    locked: false,
+    source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, SEMANTIC);
+
+  // The seeded default (client defaultFields) carries the DOCX HTML.
+  const defaults = Object.fromEntries(
+    result.lockedFields.filter((f) => typeof f.value === "string").map((f) => [f.name, f.value]),
+  );
+  assert.match(defaults.program_outcome_label, /<strong><em>/);
+
+  // The field is not locked, so the client sends no lockedFields entry and the
+  // builder falls back to that seeded default. An editable variable is sample
+  // content: plain text, with alignment reapplied from the DOCX at compile.
+  const contents = buildSampleContents({ loops: [], variables: [variable] }, {}, defaults);
+  assert.equal(contents.program_outcome_label, "Program Outcomes");
+});
+
+test("sample builder keeps the seeded HTML for variables locked in the UI", () => {
+  const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
+  const variable = {
+    name: "program_outcome_label",
+    locked: false,
+    source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 0 },
+  };
+  const result = { loops: [], variables: [variable], lockedFields: [] };
+  sections.hydrateVariableExampleContent(result, SEMANTIC);
+  const defaults = Object.fromEntries(
+    result.lockedFields.filter((f) => typeof f.value === "string").map((f) => [f.name, f.value]),
+  );
+
+  // The UI's Fixed toggle seeds lockedFields from defaultFields (the seeded
+  // default), so the locked value keeps its HTML and renders rich text.
+  const contents = buildSampleContents(
+    { loops: [], variables: [{ ...variable, locked: true }] },
+    { program_outcome_label: defaults.program_outcome_label },
+    defaults,
+  );
+  assert.match(contents.program_outcome_label, /<strong><em>Program Outcomes<\/em><\/strong>/);
+  assert.match(contents.program_outcome_label, /text-align:center/);
+});
+
 test("locked paragraph variable inherits its block formatting", () => {
   const semantic = {
     sections: [
