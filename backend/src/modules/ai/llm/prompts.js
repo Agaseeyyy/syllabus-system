@@ -150,7 +150,7 @@ function buildLockedContextGuide(lockedFields, structure) {
         .slice(0, MAX_ANCHOR_ROWS)
         .map((row, index) => {
           const anchorText = lockedColumns
-            .map((f) => (typeof row?.[f.name] === "string" ? row[f.name].trim() : ""))
+            .map((f) => (typeof row?.[f.name] === "string" ? row[f.name].replace(/<[^>]*>/g, "").trim() : ""))
             .filter(Boolean)
             .join(" | ");
           const display =

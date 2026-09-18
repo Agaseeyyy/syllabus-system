@@ -277,8 +277,12 @@ function stripHtmlRows(rows) {
 }
 
 // Materialize one loop's example rows from its template table, cells mapped
-// by the loop's fields. Drops all-empty rows.
-function mapLoopExampleRows(table, startIndex, span, fields) {
+// by the loop's fields. Drops all-empty rows. When allFields is set, every
+// field carries the DOCX's formatting: the configure UI seeds an unlocked
+// field's default from this value, so a later Fixed toggle renders rich text
+// without a save+reload round trip. Returns null when there is nothing to
+// inherit, so the caller keeps the plain-text value.
+function mapLoopExampleRows(table, startIndex, span, fields, { allFields = false } = {}) {
   return table.fullRows
     .slice(startIndex, startIndex + span)
     .map((row, offset) => {
@@ -288,9 +292,12 @@ function mapLoopExampleRows(table, startIndex, span, fields) {
         if (field?.name && Number.isInteger(field.cellIndex)) {
           const plain = cleanupLockedText(row[field.cellIndex]);
           if (!plain) continue;
-          item[field.name] = field.locked
-            ? cellFormatHtml(table, rowIndex, field.cellIndex) ?? plain
-            : plain;
+          const attachFormat = allFields || field.locked;
+          const lockedFieldFormat =
+            attachFormat && !isHtmlValue(row[field.cellIndex])
+              ? cellFormatHtml(table, rowIndex, field.cellIndex)
+              : null;
+          item[field.name] = lockedFieldFormat ?? plain;
         }
       }
       return item;
@@ -348,7 +355,7 @@ function hydrateLoopDefaults(result, semanticStructure) {
         : table.fullRows.length - startIndex;
 
     remapFieldCellsFromHeader(loop, table, startIndex, span);
-    const rows = mapLoopExampleRows(table, startIndex, span, loop.fields);
+    const rows = mapLoopExampleRows(table, startIndex, span, loop.fields, { allFields: true });
 
     // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not
     // only locked ones. Generation prompts render these so the model matches
@@ -400,6 +407,7 @@ function upgradeLoopLockedRows(loop, rows, table) {
     const next = { ...row };
     for (const field of loop.fields ?? []) {
       if (!field?.name || !field.locked || !Number.isInteger(field.cellIndex)) continue;
+      if (isHtmlValue(next[field.name])) continue;
       const html = cellFormatHtml(table, rowIndex, field.cellIndex);
       if (html) next[field.name] = html;
     }

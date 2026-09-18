@@ -1,5 +1,9 @@
 const CONTROL_FIELD_PREFIX = "show_";
 
+function stripHtml(value) {
+  return typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value;
+}
+
 const SAMPLE_VALUES = {
   coursecode: "IT 4113",
   coursetitle: "Capstone Project and Research 1",
@@ -195,7 +199,11 @@ function buildSampleLoopRows(loop, lockedValue, defaultValue) {
       if (String(field.name ?? "").startsWith(CONTROL_FIELD_PREFIX)) continue;
       const value = lockedRow[field.name];
       if (typeof value === "string" && value.trim() !== "") {
-        row[field.name] = value;
+        // Analysis seeds every loop column's default with the DOCX's HTML so a
+        // later Fixed toggle renders rich text with no reload. Editable columns
+        // must not show those marks: their text is sample content and the
+        // builder reapplies alignment from the DOCX at render time.
+        row[field.name] = field.locked ? value : stripHtml(value);
       } else if (isMatrixTable) {
         // Unsplit matrices carry both halves: rows 0-11 = Program block, 12-23 = Course block.
         // Split loops (rowSpan set) generate their single half via prefixes.

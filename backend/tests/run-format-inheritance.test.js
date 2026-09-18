@@ -53,7 +53,11 @@ test("locked loop cells inherit bold runs and justification as HTML", () => {
   assert.ok(!/<strong>/.test(String(locked.value[0].indicator ?? "")), "unset cell stays absent");
 });
 
-test("unlocked loop cells stay plain text", () => {
+// Analysis seeds HTML for every loop column now, not only locked ones: the
+// configure UI's Fixed toggle reads the seeded default, and rendering rich text
+// then needs no save+reload. The plain-text guarantee moved to the sample
+// builder (below), which strips the tags for editable columns at render time.
+test("unlocked loop cells carry the DOCX HTML in their seeded default", () => {
   const loop = {
     name: "program_outcomes",
     source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
@@ -63,8 +67,74 @@ test("unlocked loop cells stay plain text", () => {
   sections.hydrateLoopDefaults(result, SEMANTIC);
 
   const locked = result.lockedFields.find((f) => f.name === "program_outcomes");
-  assert.equal(locked.value[0].outcome, "PO1: Understand best practices and standards and their applications.");
-  assert.ok(!/<strong>/.test(locked.value[0].outcome), "no per-run marks on editable cells");
+  assert.match(locked.value[0].outcome, /<strong>PO1:<\/strong>/);
+  assert.match(locked.value[0].outcome, /text-align:justify/);
+});
+
+test("sample builder strips the seeded HTML from editable loop columns", () => {
+  const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [
+      { name: "label", cellIndex: 0, locked: false },
+      { name: "outcome", cellIndex: 1, locked: false },
+      { name: "program_indicator", cellIndex: 3, locked: false },
+    ],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+
+  // Seeded defaults (client defaultFields) carry the DOCX HTML for every column.
+  const defaults = Object.fromEntries(
+    result.lockedFields.filter((f) => Array.isArray(f.value)).map((f) => [f.name, f.value]),
+  );
+  assert.match(defaults.program_outcomes[1].outcome, /<strong>PO2:/);
+  assert.match(defaults.program_outcomes[1].program_indicator, /text-align:justify/);
+
+  // No column is locked, so the client sends no lockedFields entry and the
+  // builder falls back to those seeded defaults. The editable cells must
+  // render plain text — the DOCX's own formatting is reapplied at compile.
+  const contents = buildSampleContents({ loops: [loop], variables: [] }, {}, defaults);
+
+  const row = contents.program_outcomes[1];
+  for (const value of Object.values(row)) {
+    assert.ok(!/<[^>]*>/.test(String(value)), `editable cell renders plain text: ${value}`);
+  }
+  assert.equal(row.outcome, "PO2: Analyze complex problems.");
+  assert.equal(row.program_indicator, "PI 2: Deconstructs domain problems.");
+});
+
+test("sample builder keeps the seeded HTML for locked loop columns", () => {
+  const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
+  const loop = {
+    name: "program_outcomes",
+    source: { tableBlockId: "tbl_2", templateRowIndex: 0, rowSpan: 2 },
+    fields: [
+      { name: "label", cellIndex: 0, locked: false },
+      { name: "outcome", cellIndex: 1, locked: true },
+      { name: "program_indicator", cellIndex: 3, locked: false },
+    ],
+  };
+  const result = { loops: [loop], variables: [], lockedFields: [] };
+  sections.hydrateLoopDefaults(result, SEMANTIC);
+  const defaults = Object.fromEntries(
+    result.lockedFields.filter((f) => Array.isArray(f.value)).map((f) => [f.name, f.value]),
+  );
+
+  const contents = buildSampleContents(
+    { loops: [loop], variables: [] },
+    { program_outcomes: [{ outcome: defaults.program_outcomes[1].outcome }] },
+    defaults,
+  );
+
+  assert.match(contents.program_outcomes[1].outcome, /<strong>PO2:/, "locked column keeps HTML");
+  // Only the locked column was carried, so the editable column falls back to
+  // the sample generator (plain text, no DOCX marks).
+  assert.equal(
+    contents.program_outcomes[1].program_indicator,
+    "PI 2: Sample performance indicator 2 aligned with PO2.",
+  );
 });
 
 test("exampleRows stay plain text while lockedFields carry the HTML", () => {
