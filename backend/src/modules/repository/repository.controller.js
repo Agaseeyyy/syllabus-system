@@ -84,6 +84,18 @@ async function addToArchive(req, res, next) {
   }
 }
 
+async function termCount(req, res, next) {
+  try {
+    const count = await repositoryService.countTermSyllabi({
+      academicYear: req.query.academicYear,
+      semester: req.query.semester,
+    });
+    res.json({ count });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   list,
   facets,
@@ -92,4 +104,5 @@ module.exports = {
   destroy,
   exportRepository,
   addToArchive,
+  termCount,
 };

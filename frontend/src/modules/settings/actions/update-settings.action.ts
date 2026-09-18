@@ -5,13 +5,14 @@ import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type UpdateSettingsResult =
-  | { ok: true }
+  | { ok: true; archivedCount: number }
   | { ok: false; error: string };
 
 export async function updateSettings(
   academicYear: string,
   semester: string,
   termWeeks: number,
+  archiveOldTerm: boolean = true,
 ): Promise<UpdateSettingsResult> {
   await requireUser();
   try {
@@ -21,7 +22,7 @@ export async function updateSettings(
         "Content-Type": "application/json",
         Cookie: (await headers()).get("cookie") ?? "",
       },
-      body: JSON.stringify({ academicYear, semester, termWeeks }),
+      body: JSON.stringify({ academicYear, semester, termWeeks, archiveOldTerm }),
     });
 
     if (!res.ok) {
@@ -32,7 +33,11 @@ export async function updateSettings(
       };
     }
 
-    return { ok: true };
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: true,
+      archivedCount: typeof data.archivedCount === "number" ? data.archivedCount : 0,
+    };
   } catch (error) {
     return { ok: false, error: String(error) };
   }

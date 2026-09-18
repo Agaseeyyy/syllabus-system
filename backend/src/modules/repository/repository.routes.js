@@ -13,6 +13,11 @@ router
 
 router.route("/facets").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.facets);
 
+// Only term changers need the preview count; narrower gate than the base GET.
+router
+  .route("/term-count")
+  .get(requireRole(ROLES.ADMIN, ROLES.STAFF), repositoryController.termCount);
+
 router
   .route("/:id")
   .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.findById)

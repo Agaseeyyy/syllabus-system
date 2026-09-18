@@ -12,17 +12,35 @@ async function getSettings(req, res, next) {
 
 async function updateSettings(req, res, next) {
   try {
-    const { academicYear, semester, termWeeks } = req.body;
-    const settings = await settingsService.update({ academicYear, semester, termWeeks });
+    const { academicYear, semester, termWeeks, archiveOldTerm } = req.body;
+    const shouldArchive = archiveOldTerm !== false;
+    const { settings, archivedCount, termChanged } =
+      await settingsService.updateWithTermArchive({
+        academicYear,
+        semester,
+        termWeeks,
+        archiveOldTerm: shouldArchive,
+      });
     recordAudit({
       actorId: req.user.id,
       action: AUDIT_ACTIONS.SETTINGS_UPDATED,
       entityType: "system_settings",
       entityId: "default",
-      metadata: { academicYear, semester, termWeeks },
+      metadata: {
+        academicYear,
+        semester,
+        termWeeks,
+        termChanged,
+        archiveOldTerm: shouldArchive,
+        archivedCount,
+      },
       ip: req.ip,
     });
-    res.json({ message: "Settings updated", resources: settings });
+    res.json({
+      message: "Settings updated",
+      resources: settings,
+      archivedCount,
+    });
   } catch (err) {
     next(err);
   }

@@ -54,9 +54,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/shared/components/ui/alert-dialog";
+import { Switch } from "@/shared/components/ui/switch";
 import { Badge } from "@/shared/components/ui/badge";
 import { Separator } from "@/shared/components/ui/separator";
 import { updateSettings } from "@/modules/settings/actions/update-settings.action";
+import { getTermSyllabusCount } from "@/modules/settings/actions/get-term-syllabus-count.action";
 import type { Settings } from "@/modules/settings/types/settings";
 import { getDynamicAcademicYear, cn } from "@/shared/utils/utils";
 import { relativeTime } from "@/shared/utils/relative-time";
@@ -68,6 +70,13 @@ interface SettingsFormProps {
   aiConfig?: AiPublicConfig | null;
   isAdmin?: boolean;
   initialTab?: string;
+}
+
+interface SavePayload {
+  academicYear: string;
+  semester: string;
+  termWeeks: number;
+  isReset: boolean;
 }
 
 const TERM_PRESETS = [
@@ -96,8 +105,13 @@ export function SettingsForm({
   const [termWeeks, setTermWeeks] = useState(settings.termWeeks ?? 18);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [includeArchive, setIncludeArchive] = useState(true);
+  const [pendingArchiveCount, setPendingArchiveCount] = useState<number | null>(null);
+  const [pendingSave, setPendingSave] = useState<SavePayload | null>(null);
 
   const years = getDynamicAcademicYear().map((year) => year.full);
+  const savedSemester = settings.semester ?? "1st Semester";
   const hasChanges =
     academicYear !== settings.academicYear ||
     semester !== (settings.semester ?? "1st Semester") ||
@@ -116,37 +130,86 @@ export function SettingsForm({
     toast.info("Unsaved modifications reverted");
   }
 
-  function handleSave() {
+  function doSave(payload: SavePayload, archiveOldTerm: boolean) {
     startTransition(async () => {
       const result = await updateSettings(
-        academicYear,
-        semester,
-        Number(termWeeks),
+        payload.academicYear,
+        payload.semester,
+        payload.termWeeks,
+        archiveOldTerm,
       );
-      if (result.ok) {
-        toast.success("Settings saved successfully. Changes apply immediately.");
-        router.refresh();
-      } else {
+      if (!result.ok) {
         toast.error(result.error || "Failed to save settings");
+        return;
       }
+      if (payload.isReset) {
+        setAcademicYear(payload.academicYear);
+        setSemester(payload.semester);
+        setTermWeeks(payload.termWeeks);
+      }
+      const base = payload.isReset
+        ? "Settings reset to standard CHED defaults"
+        : "Settings saved successfully. Changes apply immediately";
+      toast.success(
+        result.archivedCount > 0
+          ? `${base}. ${result.archivedCount} syllabi archived to the repository.`
+          : base,
+      );
+      router.refresh();
+    });
+  }
+
+  function requestSave(payload: SavePayload) {
+    const yearChanged = payload.academicYear !== settings.academicYear;
+    const termWillChange = yearChanged || payload.semester !== savedSemester;
+    // Mirrors the backend guard: an unset prior year has nothing to archive.
+    if (!termWillChange || settings.academicYear === "") {
+      doSave(payload, true);
+      return;
+    }
+    setIncludeArchive(true);
+    setPendingArchiveCount(null);
+    setPendingSave(payload);
+    setArchiveDialogOpen(true);
+    // Scope the count like the backend: a year change covers all old-year semesters.
+    void getTermSyllabusCount(
+      settings.academicYear,
+      yearChanged ? undefined : savedSemester,
+    ).then(setPendingArchiveCount);
+  }
+
+  function handleSave() {
+    requestSave({
+      academicYear,
+      semester,
+      termWeeks: Number(termWeeks),
+      isReset: false,
     });
   }
 
   function handleResetToDefaults() {
-    startTransition(async () => {
-      const defaultYear = years[1] ?? "2026-2027";
-      const result = await updateSettings(defaultYear, "1st Semester", 18);
-      if (result.ok) {
-        setAcademicYear(defaultYear);
-        setSemester("1st Semester");
-        setTermWeeks(18);
-        toast.success("Settings reset to standard CHED defaults");
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to reset settings");
-      }
+    const defaultYear = years[1] ?? "2026-2027";
+    requestSave({
+      academicYear: defaultYear,
+      semester: "1st Semester",
+      termWeeks: 18,
+      isReset: true,
     });
   }
+
+  function confirmArchiveDialog() {
+    setArchiveDialogOpen(false);
+    if (pendingSave) {
+      doSave(pendingSave, includeArchive);
+    }
+  }
+
+  // A year change covers the whole old year; a semester change names the old semester.
+  const archiveScopeLabel = pendingSave
+    ? pendingSave.academicYear !== settings.academicYear
+      ? `AY ${settings.academicYear}`
+      : `AY ${settings.academicYear} (${savedSemester})`
+    : "";
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
@@ -767,6 +830,41 @@ export function SettingsForm({
           </div>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive the previous term?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingSave &&
+                (pendingArchiveCount === null
+                  ? `Counting active syllabi from ${archiveScopeLabel}...`
+                  : `${pendingArchiveCount} active syllabi from ${archiveScopeLabel} will move to the Syllabus Repository.`)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="auto-archive-toggle" className="text-sm font-medium">
+                Archive automatically
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Turn off to save the new term without archiving.
+              </span>
+            </div>
+            <Switch
+              id="auto-archive-toggle"
+              checked={includeArchive}
+              onCheckedChange={setIncludeArchive}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmArchiveDialog}>
+              Save Settings
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

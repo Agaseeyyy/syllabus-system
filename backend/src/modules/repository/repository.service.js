@@ -315,6 +315,32 @@ async function addToArchive(ids = []) {
   return syllabus;
 }
 
+const UNARCHIVED = { OR: [{ archived: null }, { archived: false }] };
+
+function buildTermScope({ academicYear, semester }) {
+  return {
+    academicYear,
+    ...(semester ? { semester } : {}),
+    ...UNARCHIVED,
+  };
+}
+
+// `client` lets the settings module run this inside its term-change
+// transaction. Defaults to the shared prisma instance.
+async function archiveTermSyllabi({ academicYear, semester, client = prisma }) {
+  if (!academicYear) return 0;
+  const { count } = await client.syllabus.updateMany({
+    where: buildTermScope({ academicYear, semester }),
+    data: { archived: true },
+  });
+  return count;
+}
+
+async function countTermSyllabi({ academicYear, semester, client = prisma }) {
+  if (!academicYear) return 0;
+  return client.syllabus.count({ where: buildTermScope({ academicYear, semester }) });
+}
+
 async function deleteRepository(id) {
   return syllabusService.deleteSyllabus({ ids: [id] });
 }
@@ -326,5 +352,7 @@ module.exports = {
   previewRepositoryById,
   exportRepository,
   addToArchive,
+  archiveTermSyllabi,
+  countTermSyllabi,
   deleteRepository,
 };

@@ -224,6 +224,15 @@ export default defineConfig([
               },
             },
             {
+              // Changing the active academic term auto-archives the prior
+              // term's syllabi through the repository module, which owns
+              // archive queries. Lazy require keeps the load order acyclic.
+              from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'repository' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               // Settings/users controllers record system audit entries via the
               // admin module's audit service.
               from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
