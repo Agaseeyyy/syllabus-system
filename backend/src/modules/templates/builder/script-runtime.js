@@ -42,6 +42,23 @@ function findTableByIndex(doc, targetIdx) {
   return targetIdx >= 0 && targetIdx < __docTables.length ? __docTables[targetIdx] : null;
 }
 
+// Document Builder 9.4 throws "Row index N is out of bounds" where 8.2 returned
+// nothing, so every row and cell lookup goes through these. Callers test the
+// result to grow a table, and that branch is unreachable if the getter throws.
+function rowAt(tbl, idx) {
+  if (!tbl || !tbl.GetRowsCount) return null;
+  var count = tbl.GetRowsCount();
+  if (!(idx >= 0) || idx >= count) return null;
+  return tbl.GetRow(idx);
+}
+
+function cellAt(row, idx) {
+  if (!row || !row.GetCellsCount) return null;
+  var count = row.GetCellsCount();
+  if (!(idx >= 0) || idx >= count) return null;
+  return row.GetCell(idx);
+}
+
 function findParagraphByIndex(doc, targetIdx) {
   if (targetIdx >= 0 && targetIdx < allDocParagraphs.length) {
     return allDocParagraphs[targetIdx];
@@ -118,9 +135,9 @@ function buildRichTable(rows, defaultFontFamily, colPercentages) {
     var isHeader = r === 0;
     for (var c = 0; c < nCols; c++) {
       var cellVal = rowData[c] || [{ text: "" }];
-      var rowEl = tbl.GetRow(r);
+      var rowEl = rowAt(tbl, r);
       if (!rowEl) continue;
-      var cellEl = rowEl.GetCell(c);
+      var cellEl = cellAt(rowEl, c);
       if (!cellEl) continue;
       try { cellEl.SetWidth("twips", colWidthsTwips[c]); } catch(eW2) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
@@ -455,9 +472,9 @@ function setCellContent(cell, paragraphsData, defaultFontFamily, opts) {
           var nestedWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalNestedTwips * (pct / 100))); });
           for (var ir = 0; ir < nRows; ir++) {
             for (var ic = 0; ic < nCols; ic++) {
-              var iRow = inner.GetRow(ir);
+              var iRow = rowAt(inner, ir);
               if (!iRow) continue;
-              var iCell = iRow.GetCell(ic);
+              var iCell = cellAt(iRow, ic);
               if (!iCell) continue;
               try { iCell.SetWidth("twips", nestedWidthsTwips[ic]); } catch(eW2) {}
               var iP = iCell.GetContent().GetElement(0);

@@ -120,20 +120,20 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
 (function() {
   var tbl = findTableByIndex(oDocument, ${tableIndex});
   if (!tbl) return;
-  var row = tbl.GetRow(${rowIndex});
+  var row = rowAt(tbl, ${rowIndex});
   if (!row) return;
   // Clear spanned extra cells BEFORE the main write: when cells are merged
   // (gridSpan) GetCell(n) can resolve to the same physical cell and would
   // otherwise wipe the freshly written value.
   ${Number.isInteger(cellEndIndex) && cellEndIndex > cellIndex ? `
   for (var c = ${cellIndex + 1}; c <= ${cellEndIndex}; c++) {
-    var extraCell = row.GetCell(c);
-    if (extraCell && extraCell !== row.GetCell(${cellIndex})) {
+    var extraCell = cellAt(row, c);
+    if (extraCell && extraCell !== cellAt(row, ${cellIndex})) {
       setCellContent(extraCell, [[{ text: "" }]], ${JSON.stringify(defaultFontFamily)});
     }
   }
   ` : ""}
-  var cell = row.GetCell(${cellIndex});
+  var cell = cellAt(row, ${cellIndex});
   if (cell) {
     setCellContent(cell, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
   }
@@ -172,10 +172,10 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
   var pbMode = "";
 
   function removeRowAt(r) {
-    var row = tbl.GetRow(r);
+    var row = rowAt(tbl, r);
     if (!row) return;
     for (var c = 0; c < row.GetCellsCount(); c++) {
-      var cell = row.GetCell(c);
+      var cell = cellAt(row, c);
       if (cell && cell.RemoveRow) {
         try { cell.RemoveRow(); return; } catch (e) {}
       }
@@ -199,7 +199,6 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
       return false;
     }
 
-    var protoRow = tbl.GetRow(writeCursor);
     var startForThisSeg = writeCursor;
     var origSpan;
     if (seg.origSpan > 0) {
@@ -216,14 +215,13 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     for (var rIdx = 0; rIdx < rowPayloads.length; rIdx++) {
       var rowInfo = rowPayloads[rIdx];
       var absRow = startForThisSeg + rIdx;
-      var targetRow = tbl.GetRow(absRow);
+      var targetRow = rowAt(tbl, absRow);
       if (!targetRow) {
-        var prevRow = absRow > 0 ? tbl.GetRow(absRow - 1) : null;
-        var anchorCell = prevRow && prevRow.GetCell ? prevRow.GetCell(0) : undefined;
+        var prevRow = rowAt(tbl, absRow - 1);
+        var anchorCell = cellAt(prevRow, 0);
         if (!anchorCell) {
-          var lastIdx = tbl.GetRowsCount() - 1;
-          var lastRow = tbl.GetRow(lastIdx >= 0 ? lastIdx : 0);
-          anchorCell = lastRow && lastRow.GetCell ? lastRow.GetCell(0) : undefined;
+          var lastRow = rowAt(tbl, tbl.GetRowsCount() - 1);
+          anchorCell = cellAt(lastRow, 0);
         }
         targetRow = tbl.AddRow(anchorCell, false);
         if (!targetRow) break;
@@ -238,7 +236,7 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
           }
           if (isProtected) continue;
           if (isMergedContinuation(absRow, cellData.colIdx)) continue;
-          var cell = targetRow.GetCell(cellData.colIdx);
+          var cell = cellAt(targetRow, cellData.colIdx);
           if (cell && cellData.paragraphs) {
             setCellContent(cell, cellData.paragraphs, ${JSON.stringify(defaultFontFamily)}, { forceLeftAlignment: true });
           }
@@ -349,8 +347,8 @@ function buildRichTable(rowsData, fontFamily, colPercentages) {
   var colWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalTableTwips * (pct / 100))); });
   for (var r1 = 0; r1 < nRows; r1++) {
     for (var c1 = 0; c1 < nCols; c1++) {
-      var rowEl = tbl.GetRow(r1); if (!rowEl) continue;
-      var cellEl = rowEl.GetCell(c1); if (!cellEl) continue;
+      var rowEl = rowAt(tbl, r1); if (!rowEl) continue;
+      var cellEl = cellAt(rowEl, c1); if (!cellEl) continue;
       try { cellEl.SetWidth("twips", colWidthsTwips[c1]); } catch(eW2) {}
       var pEl = cellEl.GetContent().GetElement(0); if (!pEl) continue;
       try { pEl.RemoveAllElements(); } catch(eP1) {}
