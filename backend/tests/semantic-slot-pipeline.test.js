@@ -280,3 +280,92 @@ test("end-to-end: compile template and declarative fill on IT-316 (Rev 2)", asyn
   assert.ok(xml.includes("ADVANCED ENTERPRISE NETWORKING"));
   assert.ok(xml.includes("Software-Defined Networking"));
 });
+
+test("buildDeclarativeDocbuilderScript emits rich text features (tables, page breaks, align, super/sub, strikeout)", () => {
+  const options = {
+    slots: {
+      scalars: [
+        { name: "title", tag: "s__title", type: "inlineText", richText: true },
+        { name: "rich_block", tag: "s__block_rich", type: "blockText", richText: true },
+      ],
+      loops: [
+        {
+          name: "matrix",
+          tag: "s__loop_matrix",
+          fields: [
+            { name: "week", cellIndex: 0 },
+            { name: "content", cellIndex: 1, richText: true },
+          ],
+        },
+      ],
+    },
+    data: {
+      title: "Course 101<sup>st</sup> edition",
+      rich_block:
+        "<p style='text-align: center'>Centered Title</p>" +
+        "<table><tr><th>Col 1</th><th>Col 2</th></tr><tr><td>Val A</td><td>Val B</td></tr></table>" +
+        "<div data-page-break='true'></div>" +
+        "<p>H<sub>2</sub>O and <s>deprecated</s> formula</p>",
+      matrix: [
+        {
+          week: "1",
+          content: "<ul><li>Item 1</li><li>Item 2</li></ul>",
+        },
+      ],
+    },
+    defaultFontFamily: "Calibri",
+  };
+
+  const script = buildDeclarativeDocbuilderScript("/tmp/compiled.docx", "/tmp/filled.docx", options);
+
+  assert.ok(script.includes("__createRichTable"));
+  assert.ok(script.includes("AddPageBreak()"));
+  assert.ok(script.includes("SetJc(pData.jc)"));
+  assert.ok(script.includes('"jc":"center"'));
+  assert.ok(script.includes("SetVertAlign(\"superscript\")"));
+  assert.ok(script.includes("SetVertAlign(\"subscript\")"));
+  assert.ok(script.includes("SetStrikeout(true)"));
+  assert.ok(script.includes("AddLineBreak()"));
+  assert.ok(script.includes("Col 1"));
+  assert.ok(script.includes("Val A"));
+});
+
+test("end-to-end: declarative fill with rich text (table, pageBreak, align, sub/sup, strikeout) executes cleanly via ONLYOFFICE", async () => {
+  const compiledPath = "/tmp/test-e2e-capstone-compiled.docx";
+  if (!fs.existsSync(compiledPath)) return;
+
+  const fillData = {
+    course_title: "ADVANCED <sup>AI</sup> &amp; <s>LEGACY</s> SYSTEMS",
+    course_code: "CS-500",
+    suggested_additional_references:
+      "<p style='text-align: right'>Right-aligned header</p>" +
+      "<table><tr><th>Tool</th><th>Version</th></tr><tr><td>Node.js</td><td>22.x</td></tr></table>" +
+      "<div data-page-break='true'></div>" +
+      "<p>Water is H<sub>2</sub>O and energy is E = mc<sup>2</sup></p>",
+    course_outline_and_timeframe: [
+      { week: "Week 1", course_content: "<ul><li>Nested bullet 1</li><li>Nested bullet 2</li></ul>" },
+      { week: "Week 2", course_content: "<p style='text-align: justify'>Justified long text in cell</p>" },
+    ],
+  };
+
+  const zip = new AdmZip(compiledPath);
+  const slotsJson = zip.readAsText("customXml/syllabus-slots.json");
+  const manifest = JSON.parse(slotsJson);
+
+  const { buffer } = await buildDocumentWithDocbuilder(compiledPath, fillData, {
+    slots: manifest.slots,
+  });
+
+  assert.ok(buffer && buffer.length > 10000);
+  const filledZip = new AdmZip(buffer);
+  const xml = filledZip.readAsText("word/document.xml");
+
+  assert.ok(xml.includes("ADVANCED"));
+  assert.ok(xml.includes("CS-500"));
+  assert.ok(xml.includes("Right-aligned header"));
+  assert.ok(xml.includes("Tool"));
+  assert.ok(xml.includes("Node.js"));
+  assert.ok(xml.includes("Nested bullet 1"));
+});
+
+

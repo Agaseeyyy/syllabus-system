@@ -53,6 +53,23 @@ function parseHtmlToRuns(html) {
   return runs.length > 0 ? runs : [{ text: "" }];
 }
 
+/**
+ * Table columns are narrow, so body-list indents (left = level*720 + 1440)
+ * render as heavy over-indentation inside cells. The template's own in-cell
+ * lists use a compact model (numId 45: left = level*720, hanging 360) —
+ * number sits at (level-1)*720 + 360 twips. Rewrite paragraph indents to
+ * that model, in place.
+ */
+function scaleIndentsForTableCells(blocks) {
+  for (const blk of blocks) {
+    if (!blk || typeof blk !== "object" || !blk.indentLeft) continue;
+    const level = Math.max(1, Math.round((blk.indentLeft - 1440) / 720) + 1);
+    blk.indentLeft = level * 720;
+    blk.hangIndent = 360;
+  }
+  return blocks;
+}
+
 
 
 /**
@@ -627,6 +644,7 @@ function paragraphBlockIndex(pBlockId) {
 
 module.exports = {
   parseHtmlToRuns,
+  scaleIndentsForTableCells,
   parseHtmlToParagraphs,
   tableBlockIndex,
   paragraphBlockIndex,

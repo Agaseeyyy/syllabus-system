@@ -7,7 +7,11 @@ const path = require("path");
 const AdmZip = require("adm-zip");
 const { AppError } = require("../../../shared/utils/AppError");
 const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
-const { parseHtmlToRuns, parseHtmlToParagraphs } = require("./html-parse");
+const {
+  parseHtmlToRuns,
+  parseHtmlToParagraphs,
+  scaleIndentsForTableCells,
+} = require("./html-parse");
 
 const execFileAsync = promisify(execFile);
 const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
@@ -46,6 +50,71 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
   const lines = [];
   lines.push(`builder.OpenFile(${JSON.stringify(templatePath)});`);
   lines.push(`var doc = Api.GetDocument();`);
+  lines.push(`
+function __createRichTable(rows, defaultFontFamily, colPercentages) {
+  if (!rows || !rows.length) return null;
+  var nRows = rows.length;
+  var nCols = 1;
+  for (var i = 0; i < nRows; i++) {
+    if (rows[i] && rows[i].length > nCols) nCols = rows[i].length;
+  }
+  var tbl = Api.CreateTable(nCols, nRows);
+  try { tbl.SetWidth("percent", 100); } catch(eW) {}
+  var borders = ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"];
+  for (var bi = 0; bi < borders.length; bi++) {
+    try { tbl["SetTableBorder" + borders[bi]]("single", 4, 0, 0, 0, 0); } catch(eB) {}
+  }
+
+  var defaultColPercent = Math.floor(100 / nCols);
+  var colPcts = [];
+  if (colPercentages && colPercentages.length === nCols) {
+    colPcts = colPercentages;
+  } else {
+    for (var cw = 0; cw < nCols; cw++) {
+      colPcts.push(cw === nCols - 1 ? 100 - defaultColPercent * (nCols - 1) : defaultColPercent);
+    }
+  }
+  var totalTableTwips = 9360;
+  var colWidthsTwips = colPcts.map(function(pct) { return Math.max(720, Math.round(totalTableTwips * (pct / 100))); });
+
+  for (var r = 0; r < nRows; r++) {
+    var rowData = rows[r] || [];
+    var isHeader = r === 0;
+    var rowEl = tbl.GetRow(r);
+    if (!rowEl) continue;
+    for (var c = 0; c < nCols; c++) {
+      var cellVal = rowData[c] || [{ text: "" }];
+      var cellEl = rowEl.GetCell(c);
+      if (!cellEl) continue;
+      try { cellEl.SetWidth("twips", colWidthsTwips[c]); } catch(eW2) {}
+      var content = cellEl.GetContent ? cellEl.GetContent() : null;
+      if (!content) continue;
+      var p0 = content.GetElement(0);
+      if (p0 && p0.RemoveAllElements) p0.RemoveAllElements();
+      var cellRuns = Array.isArray(cellVal) ? cellVal : [{ text: String(cellVal) }];
+      for (var cr = 0; cr < cellRuns.length; cr++) {
+        var cv = cellRuns[cr] || {};
+        var run = Api.CreateRun();
+        if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
+        if (cv.bold || isHeader) run.SetBold(true);
+        if (cv.italic) run.SetItalic(true);
+        if (cv.underline) run.SetUnderline(true);
+        if (cv.strikeout) run.SetStrikeout(true);
+        if (cv.superscript) try { run.SetVertAlign("superscript"); } catch(_eSup) {}
+        if (cv.subscript) try { run.SetVertAlign("subscript"); } catch(_eSub) {}
+        var text = cv.text || "";
+        var textLines = text.split("\\n");
+        for (var li = 0; li < textLines.length; li++) {
+          if (li > 0) run.AddLineBreak();
+          run.AddText(textLines[li]);
+        }
+        if (p0 && p0.AddElement) p0.AddElement(run);
+      }
+    }
+  }
+  return tbl;
+}
+`);
 
   // 1. Fill scalar slots
   for (const scalar of slots.scalars || []) {
@@ -65,7 +134,24 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
   var paragraphs = ${JSON.stringify(paragraphs)};
   for (var pi = 0; pi < paragraphs.length; pi++) {
     var pData = paragraphs[pi];
+    if (!pData) continue;
+    if (pData.type === "pageBreak") {
+      var pbP = Api.CreateParagraph();
+      var pbR = Api.CreateRun();
+      pbR.AddPageBreak();
+      pbP.AddElement(pbR);
+      content.Push(pbP);
+      continue;
+    }
+    if (pData.type === "table") {
+      var richTbl = __createRichTable(pData.rows, ${JSON.stringify(defaultFontFamily)}, pData.colPercentages);
+      if (richTbl) content.Push(richTbl);
+      continue;
+    }
     var p = Api.CreateParagraph();
+    if (pData.jc) {
+      try { p.SetJc(pData.jc); } catch(_eJc) {}
+    }
     if (pData.indentLeft) p.SetIndLeft(pData.indentLeft);
     if (pData.hangIndent) p.SetIndFirstLine(-pData.hangIndent);
     var runs = pData.runs || [];
@@ -77,7 +163,14 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
       if (rData.italic) r.SetItalic(true);
       if (rData.underline) r.SetUnderline(true);
       if (rData.strikeout) r.SetStrikeout(true);
-      r.AddText(rData.text || "");
+      if (rData.superscript) try { r.SetVertAlign("superscript"); } catch(_eSup) {}
+      if (rData.subscript) try { r.SetVertAlign("subscript"); } catch(_eSub) {}
+      var text = rData.text || "";
+      var textLines = text.split("\\n");
+      for (var li = 0; li < textLines.length; li++) {
+        if (li > 0) r.AddLineBreak();
+        r.AddText(textLines[li]);
+      }
       p.AddElement(r);
     }
     content.Push(p);
@@ -104,7 +197,15 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
       if (rData.bold !== undefined) r.SetBold(rData.bold);
       if (rData.italic !== undefined) r.SetItalic(rData.italic);
       if (rData.underline !== undefined) r.SetUnderline(rData.underline);
-      r.AddText(rData.text || "");
+      if (rData.strikeout) r.SetStrikeout(true);
+      if (rData.superscript) try { r.SetVertAlign("superscript"); } catch(_eSup) {}
+      if (rData.subscript) try { r.SetVertAlign("subscript"); } catch(_eSub) {}
+      var text = rData.text || "";
+      var textLines = text.split("\\n");
+      for (var li = 0; li < textLines.length; li++) {
+        if (li > 0) r.AddLineBreak();
+        r.AddText(textLines[li]);
+      }
       ctl.AddElement(r);
     }
   }
@@ -138,14 +239,22 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
       const cells = [];
 
       // Check special care week banner
-      if (rowItem.show_care_week || rowItem.row_type === "care_week" || String(rowItem.course_contents).trim() === "CARE WEEK") {
+      if (
+        rowItem.show_care_week ||
+        rowItem.row_type === "care_week" ||
+        String(rowItem.course_contents).trim() === "CARE WEEK" ||
+        String(rowItem.course_content).trim() === "CARE WEEK" ||
+        String(rowItem.topics).trim() === "CARE WEEK"
+      ) {
         cells.push({
           colIdx: 0,
-          paragraphs: [{ runs: [{ text: rowItem.duration || rowItem.week || "CARE WEEK" }] }],
+          paragraphs: scaleIndentsForTableCells(
+            parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK")
+          ),
         });
         cells.push({
           colIdx: 1,
-          paragraphs: [{ runs: [{ text: "CARE WEEK" }] }],
+          paragraphs: parseHtmlToParagraphs("CARE WEEK"),
         });
       } else {
         for (const field of loop.fields || []) {
@@ -160,7 +269,7 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
           }
           const colIdx = Number.isInteger(field.cellIndex) ? field.cellIndex : 0;
           const paragraphs = field.richText
-            ? parseHtmlToParagraphs(cellRaw)
+            ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw))
             : [{ runs: [{ text: String(cellRaw ?? "") }] }];
           cells.push({ colIdx, paragraphs });
         }
@@ -205,7 +314,11 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
       cellContent.RemoveAllElements();
       for (var pi = 0; pi < cellInfo.paragraphs.length; pi++) {
         var pData = cellInfo.paragraphs[pi];
+        if (!pData || pData.type === "pageBreak") continue;
         var p = Api.CreateParagraph();
+        if (pData.jc) {
+          try { p.SetJc(pData.jc); } catch(_eJc) {}
+        }
         if (pData.indentLeft) p.SetIndLeft(pData.indentLeft);
         if (pData.hangIndent) p.SetIndFirstLine(-pData.hangIndent);
         var runs = pData.runs || [];
@@ -217,7 +330,14 @@ function buildDeclarativeDocbuilderScript(templatePath, outputPath, options = {}
           if (rData.italic) r.SetItalic(true);
           if (rData.underline) r.SetUnderline(true);
           if (rData.strikeout) r.SetStrikeout(true);
-          r.AddText(rData.text || "");
+          if (rData.superscript) try { r.SetVertAlign("superscript"); } catch(_eSup) {}
+          if (rData.subscript) try { r.SetVertAlign("subscript"); } catch(_eSub) {}
+          var text = rData.text || "";
+          var textLines = text.split("\\n");
+          for (var li = 0; li < textLines.length; li++) {
+            if (li > 0) r.AddLineBreak();
+            r.AddText(textLines[li]);
+          }
           p.AddElement(r);
         }
         cellContent.Push(p);
