@@ -44,6 +44,18 @@ function poAnchorText(po, index) {
   return text ? `${code}: ${text}` : code;
 }
 
+// A row value that came from the rich-text editor keeps its paragraph markup,
+// so the indicator label is no longer at position 0. Match it behind the tags
+// and put the markup back unchanged.
+const LEADING_MARKUP = /^\s*(?:<[^>]*>\s*)*/;
+
+function renumberIndicatorLabel(value, rowNumber) {
+  const markup = value.match(LEADING_MARKUP)?.[0] ?? "";
+  const text = value.slice(markup.length);
+  const renumbered = text.replace(/^PI\s*\d+\s*:\s*/i, `PI ${rowNumber}: `);
+  return renumbered === text ? value : `${markup}${renumbered}`;
+}
+
 function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = [], opts = {}) {
   const { trimToSelection = false, preferTextMatch = false } = opts;
   const fieldNames = (loop.fields ?? []).filter((field) => field && field.name).map((field) => field.name);
@@ -93,7 +105,7 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
         if (preferTextMatch && typeof value === "string") {
           // The row keeps its alignment but moves up in the sequence. Renumber
           // the indicator label to the new row number and keep the description.
-          value = value.replace(/^PI\s*\d+\s*:\s*/i, `PI ${index + 1}: `);
+          value = renumberIndicatorLabel(value, index + 1);
         }
         row[name] = value;
       }
