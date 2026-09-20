@@ -2,10 +2,11 @@
 
 // Regression tests for template example hydration. Example rows/content feed
 // the generation prompt (TEMPLATE EXAMPLE ROWS), so a re-analysis that loses
-// them degrades every future generation for that template. Two layers are
-// locked here:
-// 1. hydrateLoopDefaults remaps field columns from the table's own header row
-//    when the classifier's cellIndex points at an empty column.
+// them degrades every future generation for that template. Hydration reads
+// the classifier's cellIndex as given — a misassigned column is a re-ask
+// concern, not something derivation may rewrite (the header-remap guess was
+// deleted in Phase 5). What is locked here:
+// 1. hydrateLoopDefaults never touches a valid field cellIndex.
 // 2. carryOverExampleContent restores examples from the previous structure
 //    when a fresh analysis hydrates nothing.
 
@@ -23,25 +24,6 @@ const TABLE = {
     ["", "PO2: Analyze problems.", "", "PI 2: Breaks down problems."],
   ],
 };
-
-test("hydrateLoopDefaults remaps empty columns from the table header", () => {
-  // cellIndex 0 points at an empty decoration column; the classifier guessed wrong.
-  const loop = {
-    name: "constructive_alignment_matrix",
-    source: { tableBlockId: "tbl_1", templateRowIndex: 0, rowSpan: 2 },
-    fields: [
-      { name: "program_outcome", cellIndex: 0 },
-      { name: "program_indicator", cellIndex: 0 },
-    ],
-  };
-  const result = { loops: [loop], variables: [], lockedFields: [] };
-  sections.hydrateLoopDefaults(result, { sections: [TABLE] });
-
-  assert.equal(loop.exampleRows.length, 2, "both example rows survive");
-  assert.match(loop.exampleRows[0].program_outcome, /PO1/);
-  assert.match(loop.exampleRows[0].program_indicator, /PI 1/);
-  assert.match(loop.exampleRows[1].program_outcome, /PO2/);
-});
 
 test("hydrateLoopDefaults keeps a correct cellIndex untouched", () => {
   const loop = {
