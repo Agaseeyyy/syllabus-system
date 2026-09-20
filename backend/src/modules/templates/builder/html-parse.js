@@ -47,6 +47,13 @@ function parseHtmlToRuns(html) {
       else if (tag === "sup") { superscript = !closing; if (superscript) subscript = false; }
       else if (tag === "sub") { subscript = !closing; if (subscript) superscript = false; }
       else if (tag === "br") runs.push({ text: "\n" });
+      else if ((tag === "p" || tag === "div") && !closing) {
+        // TipTap serializes scalar values wrapped in <p> (lockedFields are
+        // edited in the UI): a block start after existing content is a line
+        // boundary, emitted as \n — a line break downstream — not stripped
+        // markup.
+        if (runs.length && runs[runs.length - 1].text !== "\n") runs.push({ text: "\n" });
+      }
     }
   }
 

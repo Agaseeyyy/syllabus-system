@@ -36,6 +36,24 @@ function resolveSlotsFromTemplate(templatePath, structure) {
   return null;
 }
 
+// Measured tag set of parseHtmlToRuns: anything else would be silently
+// dropped from the filled document, so unsupported markup is an error.
+const VALUE_TAG_RE = /<\s*\/?\s*([a-zA-Z0-9]+)[^>]*>/g;
+const SUPPORTED_VALUE_TAGS = new Set(["b", "strong", "i", "em", "u", "s", "strike", "sup", "sub", "br", "p", "div", "span"]);
+function assertRichTextSupported(html, slotName) {
+  VALUE_TAG_RE.lastIndex = 0;
+  let m;
+  while ((m = VALUE_TAG_RE.exec(html))) {
+    const tag = m[1].toLowerCase();
+    if (!SUPPORTED_VALUE_TAGS.has(tag)) {
+      throw new AppError(
+        `Value for slot "${slotName}" uses unsupported markup <${tag}>. Allowed: ${[...SUPPORTED_VALUE_TAGS].join(", ")}.`,
+        400,
+      );
+    }
+  }
+}
+
 /**
  * Builds a lean, declarative Document Builder script for compiled templates with semantic slots.
  */
@@ -58,7 +76,9 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
   for (var i = 0; i < nRows; i++) {
     if (rows[i] && rows[i].length > nCols) nCols = rows[i].length;
   }
-  var tbl = Api.CreateTable(nCols, nRows);
+  // Office API 9.4: CreateTable(rows, cols) — the old (cols, rows) order
+  // produced a transposed table and out-of-bounds GetRow calls.
+  var tbl = Api.CreateTable(nRows, nCols);
   try { tbl.SetWidth("percent", 100); } catch(eW) {}
   var borders = ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"];
   for (var bi = 0; bi < borders.length; bi++) {
@@ -127,7 +147,7 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
       lines.push(`
 (function() {
   var sdts = doc.GetContentControlsByTag(${JSON.stringify(tag)});
-  if (!sdts || sdts.length === 0) return;
+  if (!sdts || sdts.length === 0) throw new Error(${JSON.stringify("MISSING_SLOT:" + tag)});
   var bSdt = sdts[0];
   var content = bSdt.GetContent();
   content.RemoveAllElements();
@@ -178,12 +198,14 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
 })();
 `);
     } else {
+      if (scalar.richText) assertRichTextSupported(String(rawVal ?? ""), scalar.name);
       const runs = scalar.richText
         ? parseHtmlToRuns(String(rawVal ?? ""))
         : [{ text: String(rawVal ?? "") }];
       lines.push(`
 (function() {
   var sdts = doc.GetContentControlsByTag(${JSON.stringify(tag)});
+  if (!sdts || sdts.length === 0) throw new Error(${JSON.stringify("MISSING_SLOT:" + tag)});
   for (var si = 0; si < sdts.length; si++) {
     var ctl = sdts[si];
     var existingRun = ctl.GetElement(0);
@@ -217,21 +239,16 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
   // 2. Fill loop slots
   for (const loop of slots.loops || []) {
     const tag = loop.tag || `s__loop_${loop.name}`;
-    let rowsData = data[loop.name] ??
-      data[loop.name.replace(/_and_timeframe$/, "")] ??
-      data[loop.name.replace(/^course_/, "")];
-
+    // Exact key contract: name-aliasing (course_ prefix, case-insensitive) is
+    // silent drift acceptance — validateTemplateData already 400s on missing
+    // or non-array loop data, so a throw here means the two views disagree.
+    const rowsData = data[loop.name];
     if (!Array.isArray(rowsData)) {
-      const lower = loop.name.toLowerCase();
-      for (const [k, v] of Object.entries(data)) {
-        if (k.toLowerCase() === lower && Array.isArray(v)) {
-          rowsData = v;
-          break;
-        }
-      }
+      throw new AppError(
+        `Loop data for '${loop.name}' must be an array (got ${typeof rowsData})`,
+        400,
+      );
     }
-
-    if (!Array.isArray(rowsData)) continue;
 
     const formattedRows = [];
     for (const rowItem of rowsData) {
@@ -259,14 +276,11 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
       } else {
         for (const field of loop.fields || []) {
           if (!field?.name) continue;
-          let cellRaw = rowItem[field.name];
-          if (cellRaw === undefined) {
-            if (field.name === "course_content" && rowItem.topics !== undefined) cellRaw = rowItem.topics;
-            else if (field.name === "topics" && rowItem.course_content !== undefined) cellRaw = rowItem.course_content;
-            else if (field.name === "week" && rowItem.duration !== undefined) cellRaw = rowItem.duration;
-            else if (field.name === "duration" && rowItem.week !== undefined) cellRaw = rowItem.week;
-            else cellRaw = "";
-          }
+          // Editable columns are guaranteed present by validateTemplateData;
+          // locked columns may legitimately be absent from rows and render
+          // empty. Column-name aliasing (course_content↔topics, week↔duration)
+          // is removed: it hid contract drift behind a lucky guess.
+          const cellRaw = rowItem[field.name] ?? "";
           const colIdx = Number.isInteger(field.cellIndex) ? field.cellIndex : 0;
           const paragraphs = field.richText
             ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw))
@@ -280,13 +294,13 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
     lines.push(`
 (function() {
   var markers = doc.GetContentControlsByTag(${JSON.stringify(tag)});
-  if (!markers || markers.length === 0) return;
+  if (!markers || markers.length === 0) throw new Error(${JSON.stringify("MISSING_SLOT:" + tag)});
   var marker = markers[0];
   var protoCell = marker.GetParentTableCell ? marker.GetParentTableCell() : null;
-  if (!protoCell) return;
+  if (!protoCell) throw new Error(${JSON.stringify("MISSING_SLOT:" + tag + "(no parent cell)")});
   var protoRow = protoCell.GetParentRow ? protoCell.GetParentRow() : null;
   var tbl = protoCell.GetParentTable ? protoCell.GetParentTable() : null;
-  if (!tbl || !protoRow) return;
+  if (!tbl || !protoRow) throw new Error(${JSON.stringify("MISSING_SLOT:" + tag + "(no parent row/table)")});
   try { if (marker.Delete) marker.Delete(); } catch (_eDel) {}
 
   var rowsData = ${JSON.stringify(formattedRows)};
@@ -348,6 +362,41 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
 `);
   }
 
+  lines.push(`
+(function() {
+  // ApiDocument has no GetText() in the builder runtime: walk body
+  // paragraphs plus every table-cell paragraph; token text inside SDTs is
+  // reported by the enclosing paragraph.
+  var __ps = doc.GetAllParagraphs();
+  var __tbls = doc.GetAllTables ? doc.GetAllTables() : [];
+  for (var __ti = 0; __ti < __tbls.length; __ti++) {
+    var tbl = __tbls[__ti];
+    var rc = tbl.GetRowsCount ? tbl.GetRowsCount() : 0;
+    for (var __ri = 0; __ri < rc; __ri++) {
+      var row = tbl.GetRow(__ri);
+      var cc = row && row.GetCellsCount ? row.GetCellsCount() : 0;
+      for (var __ci = 0; __ci < cc; __ci++) {
+        var cell = row.GetCell(__ci);
+        var cellContent = cell && cell.GetContent ? cell.GetContent() : null;
+        if (cellContent && cellContent.GetAllParagraphs) {
+          var cellPs = cellContent.GetAllParagraphs();
+          for (var __cp = 0; __cp < cellPs.length; __cp++) __ps.push(cellPs[__cp]);
+        }
+      }
+    }
+  }
+  var __left = [];
+  for (var __pi = 0; __pi < __ps.length; __pi++) {
+    var __m = null;
+    try { __m = String(__ps[__pi].GetText() || "").match(/\\{\\{s__[^{}\\n]*\\}\\}/g); } catch (_ePt) {}
+    if (!__m) continue;
+    for (var __j = 0; __j < __m.length; __j++) {
+      if (__left.indexOf(__m[__j]) === -1) __left.push(__m[__j]);
+    }
+  }
+  if (__left.length) throw new Error("LEFTOVER_TOKENS:" + __left.join(","));
+})();
+`);
   lines.push(`builder.SaveFile("docx", ${JSON.stringify(outputPath)});`);
   lines.push(`builder.CloseFile();`);
   return lines.join("\n");
@@ -400,12 +449,9 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       throw new AppError("Template does not contain compiled semantic slots", 400);
     }
 
-    let defaultFontFamily = "Arial";
-    try {
-      defaultFontFamily = (await getDocxDefaultFont(absPath)) || "Arial";
-    } catch (_e) {
-      defaultFontFamily = "Arial";
-    }
+    // A failure to read styles.xml is a real defect in the compiled artifact —
+    // let it surface instead of silently rendering in Arial.
+    const defaultFontFamily = (await getDocxDefaultFont(absPath)) || "Arial";
 
     const script = buildDeclarativeDocbuilderScript(absPath, outputPath, {
       slots,
@@ -427,6 +473,25 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     const docxBuffer = await fs.readFile(outputPath);
     return { buffer: docxBuffer };
   } catch (err) {
+    if (err instanceof AppError) throw err;
+    // Document Builder prints uncaught script errors on its output stream; the
+    // fill script encodes contract failures as MISSING_SLOT:/LEFTOVER_TOKENS:
+    // so a stale or damaged compiled template becomes an actionable 409.
+    const scriptOutput = `${err?.stdout ?? ""}${err?.stderr ?? ""}${err?.message ?? ""}`;
+    const missing = scriptOutput.match(/MISSING_SLOT:([a-zA-Z0-9_]+(?:\([a-z ]*\))?)/);
+    if (missing) {
+      throw new AppError(
+        `Compiled template is missing slot "${missing[1]}". Recompile the template.`,
+        409,
+      );
+    }
+    const leftover = scriptOutput.match(/LEFTOVER_TOKENS:([^\r\n]+)/);
+    if (leftover) {
+      throw new AppError(
+        `Fill left unfilled token(s): ${leftover[1]}. Recompile the template.`,
+        409,
+      );
+    }
     throw new AppError(`DocBuilder document compilation failed: ${err.message}`, 500);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
