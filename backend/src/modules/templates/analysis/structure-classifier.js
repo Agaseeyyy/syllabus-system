@@ -9,6 +9,12 @@ const {
   extractFormAndSignatureSections,
 } = require('./prompt');
 const { enrichClassification } = require('./enrich-classification');
+const { validateClassification } = require('./validate-classification');
+const {
+  REASK_SYSTEM_PROMPT,
+  buildReAskPrompt,
+  applyReAskFixes,
+} = require('./re-ask');
 const { withStructureRenderingMetadata } = require('../structure/rendering');
 
 function parseJsonFromLlm(text) {
@@ -21,10 +27,11 @@ function parseJsonFromLlm(text) {
   return JSON.parse(raw.substring(firstBrace, lastBrace + 1));
 }
 
-async function analyzeTemplateStructure(semanticStructure) {
+async function analyzeTemplateStructure(semanticStructure, deps = {}) {
   if (!semanticStructure?.sections?.length) {
     throw new AppError('No sections found in document', 400);
   }
+  const callText = deps.generateText ?? generateText;
 
   const formSections = extractFormAndSignatureSections(semanticStructure);
   const macroPrompt = buildTemplateAnalysisPrompt(semanticStructure);
@@ -39,14 +46,14 @@ async function analyzeTemplateStructure(semanticStructure) {
   };
 
   try {
-    const macroPromise = generateText({
+    const macroPromise = callText({
       ...modelOptions,
       system: SYSTEM_PROMPT,
       prompt: macroPrompt,
     });
 
     const formPromise = formSections.length > 0
-      ? generateText({
+      ? callText({
           ...modelOptions,
           system: FORM_METADATA_SYSTEM_PROMPT,
           prompt: buildFormMetadataPrompt(formSections),
@@ -59,7 +66,7 @@ async function analyzeTemplateStructure(semanticStructure) {
     const parsedForm = formResult ? parseJsonFromLlm(formResult.text) : { variables: [] };
 
     // Combine macro structure and form variables
-    const combined = {
+    let combined = {
       variables: [...(parsedMacro.variables ?? []), ...(parsedForm.variables ?? [])],
       loops: parsedMacro.loops ?? [],
       lockedFields: parsedMacro.lockedFields ?? [],
@@ -68,6 +75,29 @@ async function analyzeTemplateStructure(semanticStructure) {
 
     if (!combined.variables?.length && !combined.loops?.length && !combined.lockedFields?.length) {
       throw new AppError('AI returned empty or trivial classification', 502);
+    }
+
+    // Facts-first: the raw answer must fit the extracted structure. One
+    // batched re-ask round lets the model correct its own slots; anything
+    // still invalid is rejected loudly — no silent repair downstream.
+    let issues = validateClassification(combined, semanticStructure);
+    if (issues.length > 0) {
+      console.warn(`[templates.analysis] ${issues.length} validation issue(s), re-asking model`);
+      const reAsk = await callText({
+        ...modelOptions,
+        maxTokens: 2500,
+        system: REASK_SYSTEM_PROMPT,
+        prompt: buildReAskPrompt(issues, semanticStructure),
+      });
+      combined = applyReAskFixes(combined, parseJsonFromLlm(reAsk.text).fixes);
+      issues = validateClassification(combined, semanticStructure);
+      if (issues.length > 0) {
+        const slots = [...new Set(issues.map((i) => i.slot))].join(", ");
+        throw new AppError(
+          `Template analysis produced unverifiable slots: ${slots}. Retry the analysis.`,
+          502,
+        );
+      }
     }
 
     return withStructureRenderingMetadata(
