@@ -15,6 +15,7 @@ const { buildPlaceholderContents } = require("./utils/build-placeholder-contents
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
+const { normalizeDocxFile } = require("./docx/docx-normalizer");
 const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/derive/sections");
 
 async function listTemplates(filters = {}) {
@@ -54,11 +55,25 @@ async function findTemplateById(id) {
   return template;
 }
 
+/**
+ * Normalizes an uploaded template file in place. Fixes table layout and moves overlapping tables.
+ */
+async function normalizeTemplateFileInPlace(filePath) {
+  try {
+    return (await normalizeDocxFile(filePath)).changed;
+  } catch (err) {
+    console.warn(`Template layout normalization skipped for ${filePath}: ${err.message}`);
+    return false;
+  }
+}
+
 async function createTemplate(data) {
   const result = Template.safeParse(data);
   if (!result.success) {
     throw result.error;
   }
+
+  if (result.data.path) await normalizeTemplateFileInPlace(result.data.path);
 
   const template = await prisma.template.create({
     data: {
@@ -86,6 +101,7 @@ async function updateTemplate(id, data) {  const existing = await prisma.templat
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
+    await normalizeTemplateFileInPlace(newPath);
   }
 
   const template = await prisma.template.update({
