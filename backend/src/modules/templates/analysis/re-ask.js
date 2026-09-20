@@ -21,6 +21,9 @@ document map and a list of issues, each naming a slot like "variable:name",
 - Set "drop": true instead of fields when the slot should not exist at all
   (e.g. it duplicates another slot or points at nothing).
 - Every slot listed in the issues must receive exactly one fix.
+- Binding values must be keys from SEMANTIC BINDINGS above (or "user_input"
+  for a non-locked variable). A binding the model is unsure of must be empty
+  for loops and loop fields — an invented key fails validation.
 - Slots whose name is "?" refer to the malformed entry itself; give it a real
   snake_case name derived from the block text.`;
 

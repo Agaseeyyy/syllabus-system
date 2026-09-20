@@ -40,7 +40,7 @@ Rules:
   - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
   - field names and labels derived from each group's own label text
   - same "protectedColIndices" for every group loop of that table
-- SEMANTIC BINDINGS: When a variable, loop, or loop field clearly maps to a standard syllabus semantic role, emit its canonical "binding" key. Bindings drive row counts, anchoring, and metadata autofill, so prefer a binding whenever the role is recognisable even under unusual label wording:
+- SEMANTIC BINDINGS: When a variable, loop, or loop field clearly maps to a standard syllabus semantic role, emit its canonical "binding" key. Bindings drive row counts, anchoring, and metadata autofill, so prefer a binding whenever the role is recognisable even under unusual label wording. Use ONLY keys listed below, verbatim — any other key fails validation; when no listed key fits a loop or loop field, leave its binding empty:
   - "course_title": for the course title or course name line
   - "semester": for the term/semester line, including when combined with the academic year
   - "academic_year": for a standalone academic year line

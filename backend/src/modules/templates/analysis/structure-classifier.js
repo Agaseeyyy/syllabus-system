@@ -82,7 +82,7 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
     // still invalid is rejected loudly — no silent repair downstream.
     let issues = validateClassification(combined, semanticStructure);
     if (issues.length > 0) {
-      console.warn(`[templates.analysis] ${issues.length} validation issue(s), re-asking model`);
+      console.warn(`[templates.analysis] ${issues.length} validation issue(s), re-asking model`, JSON.stringify(issues));
       const reAsk = await callText({
         ...modelOptions,
         maxTokens: 2500,
@@ -92,6 +92,7 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
       combined = applyReAskFixes(combined, parseJsonFromLlm(reAsk.text).fixes);
       issues = validateClassification(combined, semanticStructure);
       if (issues.length > 0) {
+        console.warn('[templates.analysis] re-ask did not resolve', JSON.stringify(issues));
         const slots = [...new Set(issues.map((i) => i.slot))].join(", ");
         throw new AppError(
           `Template analysis produced unverifiable slots: ${slots}. Retry the analysis.`,

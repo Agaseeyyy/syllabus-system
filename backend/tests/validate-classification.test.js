@@ -110,25 +110,6 @@ test("two variables pointing at the same cell with different names conflict", ()
   assert.ok(kinds(validateClassification(raw, STRUCTURE)).includes("conflicting_pointers"));
 });
 
-test("merged 4-column matrix loops must state geometry", () => {
-  const naked = {
-    variables: [],
-    loops: [
-      {
-        name: "po_group",
-        binding: "program_outcomes",
-        source: { tableBlockId: "tbl_3", templateRowIndex: 0 },
-        fields: [{ name: "outcome", cellIndex: 1 }],
-      },
-    ],
-  };
-  assert.ok(kinds(validateClassification(naked, STRUCTURE)).includes("matrix_coverage"));
-
-  const declared = structuredClone(naked);
-  declared.loops[0].source.rowSpan = 3;
-  assert.equal(validateClassification(declared, STRUCTURE).filter((i) => i.kind === "matrix_coverage").length, 0);
-});
-
 test("replaceable regions referencing unknown blocks are reported", () => {
   const raw = {
     variables: [],

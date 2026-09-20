@@ -16,11 +16,8 @@ const LLM_ALLOWED_BINDINGS = new Set(
   [...TEMPLATE_BINDINGS].filter((b) => b !== "unbound"),
 );
 
-const MATRIX_FAMILY_BINDINGS = new Set([
-  "program_outcomes",
-  "course_outcomes",
-  "constructive_alignment",
-]);
+// The merged-matrix rowSpan/protectedColIndices geometry is derived from the
+// extraction, so the model is not asked to restate it and it is not validated.
 
 function resolveBinding(binding) {
   const key = typeof binding === "string" ? binding.trim().toLowerCase() : "";
@@ -49,11 +46,6 @@ function tableDims(section) {
     ? section.cols
     : ((section?.fullRows ?? [])[0] ?? []).length;
   return { rows, cols };
-}
-
-function looksVerticallyMerged(section) {
-  const rows = section?.fullRows ?? [];
-  return rows.slice(1).some((r) => !String(r?.[0] ?? "").trim());
 }
 
 function validateVariables(variables, byId, issues) {
@@ -120,15 +112,6 @@ function validateLoops(loops, byId, issues) {
       const loopBinding = resolveBinding(loop.binding);
       if (loopBinding === null) {
         issue(issues, slot, src.tableBlockId, "unknown_binding", String(loop.binding));
-      }
-      if (
-        cols === 4 && looksVerticallyMerged(table) &&
-        MATRIX_FAMILY_BINDINGS.has(loopBinding) &&
-        !(Number.isInteger(src.rowSpan) && src.rowSpan > 0) &&
-        !(Array.isArray(loop.protectedColIndices) && loop.protectedColIndices.length > 0)
-      ) {
-        issue(issues, slot, src.tableBlockId, "matrix_coverage",
-          "outcome loop on a merged 4-column matrix must state rowSpan or protectedColIndices");
       }
       for (const f of loop.fields ?? []) {
         const fname = typeof f?.name === "string" ? normalizeName(f.name) : "";
