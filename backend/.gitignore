@@ -4,7 +4,7 @@ node_modules
 .env.local
 .env.development
 
-/src/shared/lib/db/generated/prisma
+/src/shared/lib/db/generated/
 /uploads
 /dev-erd.db
 /prisma/schema.prisma.test

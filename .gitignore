@@ -54,3 +54,6 @@ TEMPLATE_CONFIGURATION.md
 # Local agent scratch outputs
 .jcode-scratch/
 .zcode/
+proof/
+# Test DOCX fixtures are large; regenerate via scripts/make-row-reorder-fixture.js
+backend/tests/fixtures/
