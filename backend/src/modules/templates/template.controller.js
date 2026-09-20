@@ -245,7 +245,13 @@ async function previewTemplate(req, res, next) {
       });
     }
 
-    if (structure && ["compiled", "filled", "sample"].includes(variant)) {
+    // filled/sample must render SAMPLE content (the compiled DOCX on disk
+    // carries {{s__tag}} SDT display text, which is not a "filled" view).
+    // Without a client structure the service falls back to the stored one.
+    if (
+      ["filled", "sample"].includes(variant) ||
+      (structure && variant === "compiled")
+    ) {
       const result = await templateService.previewCompiledTemplate(id, {
         structure,
       });
@@ -348,7 +354,11 @@ async function downloadTemplate(req, res, next) {
       DOCX_MIME_TYPE,
     );
     const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `attachment; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
-    res.sendFile(absolutePath);
+    // send defaults to 404 when any path segment starts with "." — upload
+    // dirs under dotfile roots (e.g. git worktrees in .qoder/) must still
+    // serve. The path comes from the DB row, never from the request, so the
+    // traversal guard this option relaxes does not apply here.
+    res.sendFile(absolutePath, { dotfiles: "allow" });
   } catch (err) {
     next(err);
   }
