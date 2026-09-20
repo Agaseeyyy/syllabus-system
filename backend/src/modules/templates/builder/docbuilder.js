@@ -461,7 +461,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     });
 
     if (process.env.DEBUG_SCRIPT) {
-      try { require("fs").writeFileSync(process.env.DEBUG_SCRIPT, script); } catch (e) {}
+      try { require("fs").writeFileSync(process.env.DEBUG_SCRIPT, script); } catch (_e) {}
     }
     await fs.writeFile(scriptPath, script, "utf8");
 

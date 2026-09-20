@@ -157,13 +157,6 @@ const COURSE_META_PATTERNS = [
   },
 ];
 
-function isCourseMetadataVariable(v, meta) {
-  if (!v || !v.name) return false;
-  if (v.binding && v.binding !== "user_input" && v.binding !== "unbound") return true;
-  const inferred = inferCourseMetadataByVariableName(v.name, meta || {});
-  return inferred !== undefined;
-}
-
 function inferCourseMetadataByVariableName(name, meta) {
   const candidates = expandAliasKeys(name);
   for (const pattern of COURSE_META_PATTERNS) {

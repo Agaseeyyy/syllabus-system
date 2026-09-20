@@ -1,4 +1,4 @@
-const { getEditableContentFields, isTemplateControlField } = require("./field-helpers");
+const { isTemplateControlField } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
 const { logBindingFallback } = require("../analysis/bindings");
 
