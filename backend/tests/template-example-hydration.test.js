@@ -12,7 +12,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const sections = require("../src/modules/templates/analysis/enrich/sections");
+const sections = require("../src/modules/templates/analysis/derive/sections");
 
 const TABLE = {
   blockId: "tbl_1",

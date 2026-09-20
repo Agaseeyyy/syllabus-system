@@ -1,13 +1,14 @@
 "use strict";
 
-// Classification enrichment orchestrator. The LLM classification is
-// post-processed in a fixed order: normalize names and AI config, prune and
-// reshape against the semantic structure, then attach section titles,
-// hydrate examples, derive section ordering, and finally strip whatever
-// author content no binding claims. Each phase lives in the enrich/ folder;
-// this file owns only the call order.
+// Classification derivation orchestrator. Runs AFTER validate-classification
+// and the re-ask round, so the LLM output it receives already resolves against
+// the extracted structure. Everything here derives facts from
+// semanticStructure (geometry, section titles, example content) or merges
+// identical duplicates — it never guesses a role or repairs a wrong slot; a
+// phase that did was deleted in Phase 5. Each phase lives in the derive/
+// folder; this file owns only the call order.
 
-const { normalizeName, toTitleCaseLabel, normalizeAiConfig } = require("./enrich/normalize");
+const { normalizeName, toTitleCaseLabel, normalizeAiConfig } = require("./derive/normalize");
 const { normalizeBinding } = require("./bindings");
 const {
   pruneDuplicateLoops,
@@ -21,7 +22,7 @@ const {
   validateLoopFieldCells,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
-} = require("./enrich/structure-phases");
+} = require("./derive/structure-phases");
 const {
   hydrateVariableExampleContent,
   attachCanonicalSectionTitles,
@@ -29,10 +30,10 @@ const {
   mergeRegionVariablesByAnchor,
   hydrateLoopDefaults,
   deriveSectionOrderAndSections,
-} = require("./enrich/sections");
-const { stripResidualAuthorContent } = require("./enrich/residual");
+} = require("./derive/sections");
+const { stripResidualAuthorContent } = require("./derive/residual");
 
-function enrichClassification(result, semanticStructure) {
+function deriveClassification(result, semanticStructure) {
   if (!result || typeof result !== "object") return result;
 
   // 1. Normalize variable and loop names
@@ -102,4 +103,4 @@ function enrichClassification(result, semanticStructure) {
 }
 
 
-module.exports = { enrichClassification };
+module.exports = { deriveClassification };

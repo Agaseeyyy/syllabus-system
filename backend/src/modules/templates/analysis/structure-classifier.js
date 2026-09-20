@@ -8,7 +8,7 @@ const {
   buildFormMetadataPrompt,
   extractFormAndSignatureSections,
 } = require('./prompt');
-const { enrichClassification } = require('./enrich-classification');
+const { deriveClassification } = require('./derive-classification');
 const { validateClassification } = require('./validate-classification');
 const {
   REASK_SYSTEM_PROMPT,
@@ -102,7 +102,7 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
     }
 
     return withStructureRenderingMetadata(
-      enrichClassification(combined, semanticStructure)
+      deriveClassification(combined, semanticStructure)
     );
   } catch (err) {
     if (err instanceof AppError) throw err;

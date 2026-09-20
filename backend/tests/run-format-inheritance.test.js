@@ -7,7 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const sections = require("../src/modules/templates/analysis/enrich/sections");
+const sections = require("../src/modules/templates/analysis/derive/sections");
 
 // Mirrors the real tbl_2 cellFormats from IT-4113-Capstone-Project:
 // the "PO1:" prefix is its own bold run, the body is plain, and the
@@ -437,7 +437,7 @@ const SIG_CELL = {
 };
 
 test("multi-paragraph cell seeds HTML for every line", () => {
-  const { paragraphToHtml } = require("../src/modules/templates/analysis/enrich/run-format-attach");
+  const { paragraphToHtml } = require("../src/modules/templates/analysis/derive/run-format-attach");
   const html = paragraphToHtml(SIG_CELL);
   assert.match(html, /<strong>FREDDIE B\. PRIANES, MIT<\/strong>/);
   assert.match(html, /Program Chair, BSIT/);

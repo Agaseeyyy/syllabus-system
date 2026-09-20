@@ -15,7 +15,7 @@ const { buildPlaceholderContents } = require("./utils/build-placeholder-contents
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/enrich/sections");
+const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/derive/sections");
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;

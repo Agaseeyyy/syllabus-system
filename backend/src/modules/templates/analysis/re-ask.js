@@ -6,7 +6,7 @@
 // module never invents values, it only applies what the model answers.
 
 const { compactForMacroPrompt, SYSTEM_PROMPT } = require("./prompt");
-const { normalizeName } = require("./enrich/normalize");
+const { normalizeName } = require("./derive/normalize");
 
 const REASK_SYSTEM_PROMPT = `${SYSTEM_PROMPT}
 

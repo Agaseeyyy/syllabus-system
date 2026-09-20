@@ -7,7 +7,7 @@
 // issue into one follow-up question; this module only reports.
 
 const { TEMPLATE_BINDINGS } = require("./bindings");
-const { normalizeName } = require("./enrich/normalize");
+const { normalizeName } = require("./derive/normalize");
 
 // "unbound" is an internal marker no consumer may receive from the model;
 // "user_input" is the explicit authored-by-faculty answer we require instead

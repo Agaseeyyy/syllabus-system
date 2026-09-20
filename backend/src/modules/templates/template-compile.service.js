@@ -11,7 +11,7 @@ const { withStructureRenderingMetadata } = require("./structure/rendering");
 const { structureFingerprint } = require("./structure/fingerprint");
 const { findTemplateById } = require("./template-analysis.service");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
+const { attachLockedFormatToStructure } = require("./analysis/derive/sections");
 const { compileTemplateDocument } = require("./builder/template-compiler");
 
 function isLoopApplicable(loop) {
@@ -66,11 +66,11 @@ function generateTaggedStructure(classification) {
       })),
     removeBlocks: classification.removeBlocks ?? [],
     // Author paragraphs the mapping leaves unbound, addressed by body element
-    // index rather than a p_N id (derived at analysis; see enrich/residual.js).
+    // index rather than a p_N id (derived at analysis; see derive/residual.js).
     removeBodyIndices: Array.isArray(classification.removeBodyIndices)
       ? classification.removeBodyIndices.filter(Number.isInteger)
       : [],
-    // Document-order grouping metadata (derived in enrichClassification). The
+    // Document-order grouping metadata (derived in deriveClassification). The
     // Global Fields UI and syllabus AI generation both consume sectionOrder to
     // render/emit sections in template order rather than LLM emission order.
     sectionOrder: classification.sectionOrder ?? [],
