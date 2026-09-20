@@ -16,25 +16,6 @@ const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter"
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/enrich/sections");
-const {
-  detectDocxLayoutIssues,
-  normalizeDocxBuffer,
-} = require("./docx/docx-normalizer");
-
-/**
- * Normalizes an uploaded template file in place. Fixes table layout and moves overlapping tables.
- */
-function normalizeTemplateFileInPlace(filePath) {
-  try {
-    const buffer = fs.readFileSync(filePath);
-    const { buffer: next, changed } = normalizeDocxBuffer(buffer);
-    if (changed) fs.writeFileSync(filePath, next);
-    return changed;
-  } catch (err) {
-    console.warn(`Template layout normalization skipped for ${filePath}: ${err.message}`);
-    return false;
-  }
-}
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
@@ -79,8 +60,6 @@ async function createTemplate(data) {
     throw result.error;
   }
 
-  if (result.data.path) normalizeTemplateFileInPlace(result.data.path);
-
   const template = await prisma.template.create({
     data: {
       ...result.data,
@@ -91,58 +70,6 @@ async function createTemplate(data) {
   });
 
   return template;
-}
-
-/**
- * Reads layout issues in a template document. Returns null when the file is missing or not a DOCX.
- */
-async function getTemplateLayoutReport(id) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    throw new AppError("Template not found", 404);
-  }
-  const activePath = getTemplateActivePath(template);
-  if (!activePath || !fs.existsSync(activePath)) return { report: null };
-
-  try {
-    const buffer = fs.readFileSync(activePath);
-    return { report: detectDocxLayoutIssues(buffer) };
-  } catch (err) {
-    console.warn(`Template layout report failed for ${activePath}: ${err.message}`);
-    return { report: null };
-  }
-}
-
-/**
- * Moves a table clear of an overlapping side panel. Updates the template version so previews redraw.
- */
-async function fixTemplateLayout(id) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    throw new AppError("Template not found", 404);
-  }
-  const activePath = getTemplateActivePath(template);
-  if (!activePath || !fs.existsSync(activePath)) {
-    throw new AppError("The template has no document file.", 400);
-  }
-
-  let result;
-  try {
-    result = normalizeDocxBuffer(fs.readFileSync(activePath), { applyOverlapFix: true });
-  } catch (err) {
-    throw new AppError(`Cannot fix the document layout: ${err.message}`, 500);
-  }
-  if (result.error === "not-a-docx") {
-    throw new AppError("The template file is not a valid DOCX document.", 400);
-  }
-  if (result.changed) {
-    fs.writeFileSync(activePath, result.buffer);
-    await prisma.template.update({
-      where: { id },
-      data: { version: { increment: 1 } },
-    });
-  }
-  return result.report;
 }
 
 async function updateTemplate(id, data) {  const existing = await prisma.template.findUnique({ where: { id } });
@@ -159,7 +86,6 @@ async function updateTemplate(id, data) {  const existing = await prisma.templat
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
-    normalizeTemplateFileInPlace(newPath);
   }
 
   const template = await prisma.template.update({
@@ -450,8 +376,6 @@ module.exports = {
   previewPlaceholderTemplate,
   previewCompiledTemplate,
   getTemplateDefaultFont,
-  getTemplateLayoutReport,
-  fixTemplateLayout,
 };
 
 async function getTemplateDefaultFont(id) {

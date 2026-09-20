@@ -8,7 +8,6 @@ const { AppError } = require("../../../shared/utils/AppError");
 const execFileAsync = promisify(execFile);
 const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
 const LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
-const { extractDocxGeometry, alignTableGeometry, alignParagraphNumbering } = require("./docx-geometry");
 const { groupTabularParagraphs } = require("./tabular");
 
 /**
@@ -426,66 +425,14 @@ builder.CloseFile();
     }
 
     const parsed = JSON.parse(match[1]);
-    const withGeometry = await attachGeometry(parsed, absolutePath);
-    // After geometry: the alignment pass pairs paragraphs with the OOXML it
-    // read, so a synthetic grid inserted before it would mis-pair real tables.
-    withGeometry.sections = groupTabularParagraphs(withGeometry.sections ?? []);
-    return withGeometry;
+    parsed.sections = groupTabularParagraphs(parsed.sections ?? []);
+    return parsed;
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new AppError(`DocBuilder extractor error: ${err.message}`, 500);
   } finally {
     await fs.unlink(tempScriptPath).catch(() => {});
   }
-}
-
-/**
- * Attaches deterministic OOXML geometry (merge maps, label regions,
- * auto-numbering flags) to the docbuilder-extracted sections.
- * Geometry is aligned by content because docbuilder hides some layout tables.
- */
-async function attachGeometry(result, absolutePath) {
-  try {
-    const geometry = await extractDocxGeometry(absolutePath);
-    if (!geometry || !geometry.ok) return result;
-
-    const dbTables = [];
-    const dbParagraphs = [];
-    for (const section of result.sections ?? []) {
-      if (section?.type === "table") dbTables.push(section);
-      else if (section?.type === "paragraph") dbParagraphs.push(section);
-    }
-
-    const tableAlignment = alignTableGeometry(dbTables, geometry.tables);
-    for (let i = 0; i < dbTables.length; i += 1) {
-      const alignment = tableAlignment[i];
-      if (!alignment) {
-        dbTables[i].geometry = null;
-        dbTables[i].geometryMissing = true;
-        continue;
-      }
-      dbTables[i].geometry = {
-        grid: alignment.grid,
-        labelRegions: alignment.labelRegions,
-        texts: alignment.texts,
-        colDrift: Boolean(alignment.colDrift),
-      };
-    }
-
-    const paragraphMeta = alignParagraphNumbering(dbParagraphs, geometry.paragraphs);
-    for (let i = 0; i < dbParagraphs.length; i += 1) {
-      dbParagraphs[i].autoNumbered = Boolean(paragraphMeta[i]?.numPr);
-      dbParagraphs[i].numPr = paragraphMeta[i]?.numPr ?? null;
-      // Geometry confirms alignment when it matches; never clobber GetJc() with null.
-      const geometryAlign = paragraphMeta[i]?.align ?? null;
-      if (geometryAlign) dbParagraphs[i].align = geometryAlign;
-    }
-
-    result.geometryVersion = 1;
-  } catch {
-    // Geometry is best-effort enrichment; never fail extraction over it.
-  }
-  return result;
 }
 
 module.exports = {

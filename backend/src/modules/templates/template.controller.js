@@ -354,24 +354,6 @@ async function downloadTemplate(req, res, next) {
   }
 }
 
-async function getLayoutReport(req, res, next) {
-  try {
-    const { report } = await templateService.getTemplateLayoutReport(req.params.id);
-    res.json({ report });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function fixLayout(req, res, next) {
-  try {
-    const report = await templateService.fixTemplateLayout(req.params.id);
-    res.json({ message: "Layout fixed successfully.", report });
-  } catch (err) {
-    next(err);
-  }
-}
-
 module.exports = {
   list,
   getTemplateById,
@@ -389,6 +371,4 @@ module.exports = {
   previewTemplate,
   previewSample,
   downloadTemplate,
-  getLayoutReport,
-  fixLayout,
 };

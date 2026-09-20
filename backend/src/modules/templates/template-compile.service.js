@@ -55,7 +55,6 @@ function generateTaggedStructure(classification) {
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,
         rendering: loop.rendering,
-        geometry: loop.geometry ?? null,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
           label: field.label || field.name,
