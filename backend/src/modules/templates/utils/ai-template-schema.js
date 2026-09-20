@@ -11,6 +11,7 @@ const {
   isTableInstructionLoop,
 } = require("../../templates/structure/rendering");
 const { isAnchorBasedLoop } = require("../structure/anchor-detection");
+const { isCareWeekFlagField, logBindingFallback } = require("../analysis/bindings");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
@@ -43,12 +44,6 @@ function isTemplateControlField(name) {
   return String(name ?? "").startsWith("show_");
 }
 
-function supportsCareWeekRows(loop) {
-  return (
-    loop.fields?.some((field) => field?.name === "show_care_week") ?? false
-  );
-}
-
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
@@ -78,15 +73,30 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: fixed, maxItems: fixed };
   }
 
+  // Bindings are the classifier's role decision. The name-pattern branches
+  // only serve unbound (legacy) loops, log every hit, and may only be
+  // deleted — never extended.
+  const binding = typeof loop?.binding === "string" ? loop.binding : "";
+  const ln = String(loopName).toLowerCase();
+  const nameMatches = (fragment, intendedBinding) => {
+    if (ln.includes(fragment)) {
+      logBindingFallback({
+        slot: loopName,
+        fallbackUsed: `name_${fragment}_for_${intendedBinding}`,
+      });
+      return true;
+    }
+    return false;
+  };
+
   // Course outcome count is flexible, not template-pinned. The instructor's
   // selected PO count sets the floor (every PO needs at least one CO), and a
   // generous ceiling leaves room for complex courses. The template rowSpan
   // informs the floor only — it must not cap COs below what the course needs.
   const isCoLoop =
-    (typeof loopName === "string" &&
-      (loopName.includes("course_outcome") ||
-        loopName.includes("course_alignment"))) ||
-    loop?.binding === "course_outcomes";
+    binding === "course_outcomes" ||
+    nameMatches("course_outcome", "course_outcomes") ||
+    nameMatches("course_alignment", "course_outcomes");
   if (isCoLoop) {
     const expected = Number.isInteger(expectedCount) && expectedCount > 0 ? expectedCount : 2;
     const minItems = Math.max(2, expected);
@@ -101,13 +111,11 @@ function getLoopArrayBounds(loop, options = {}) {
     };
   }
 
-  const ln = String(loopName).toLowerCase();
-
-  if (ln.includes("requirement")) {
+  if (binding === "course_requirements" || nameMatches("requirement", "course_requirements")) {
     return { minItems: 1, maxItems: 6 };
   }
 
-  if (ln.includes("reference")) {
+  if (binding === "references" || nameMatches("reference", "references")) {
     const configuredMin =
       Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
     const min = Math.max(configuredMin, REFERENCE_LOOP_MIN);
@@ -124,9 +132,11 @@ function getLoopArrayBounds(loop, options = {}) {
   }
 
   if (
-    ln.includes("framework") ||
-    ln.includes("curriculum") ||
-    ln.includes("outcome")
+    binding === "program_outcomes" ||
+    binding === "constructive_alignment" ||
+    nameMatches("framework", "program_outcomes") ||
+    nameMatches("curriculum", "constructive_alignment") ||
+    nameMatches("outcome", "program_outcomes")
   ) {
     return { minItems: 1, maxItems: 12 };
   }
@@ -157,8 +167,18 @@ function lockedFieldNames(options) {
 // Unlocked, non-control fields the AI may fill for this loop.
 function editableLoopFields(loop) {
   return (loop?.fields ?? []).filter(
-    (f) => f && !f.locked && !isTemplateControlField(f.name),
+    (f) =>
+      f &&
+      !f.locked &&
+      !isTemplateControlField(f.name) &&
+      f.binding !== "care_week_flag",
   );
+}
+
+// A loop supports care-week rows when any field is bound (or, with a logged
+// name-pattern fallback, named) as the care week marker.
+function supportsCareWeekRows(loop) {
+  return (loop?.fields ?? []).some((field) => isCareWeekFlagField(field, loop?.name));
 }
 
 // A loop is fully locked when its name is snapshotted in lockedFields AND no
@@ -231,9 +251,13 @@ function editableLoops(structure, locked) {
           ? [...editableFields, { name: ROW_TYPE_FIELD, label: ROW_TYPE_FIELD }]
           : editableFields,
         supportsCareWeek: supportsCareWeekRows(loop),
-        // Row-count derivation (getLoopArrayBounds) reads source.rowSpan —
-        // the template's own row count must survive this mapping.
+        // Row-count derivation (getLoopArrayBounds) reads source.rowSpan,
+        // binding bounds, and the configured min/max — all must survive this
+        // mapping or bound loops silently regress to name-pattern defaults.
         source: loop.source,
+        binding: loop.binding,
+        minRows: loop.minRows,
+        maxRows: loop.maxRows,
       },
     ];
   });

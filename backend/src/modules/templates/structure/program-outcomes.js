@@ -1,5 +1,27 @@
 const { getEditableContentFields, isTemplateControlField } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
+const { logBindingFallback } = require("../analysis/bindings");
+
+// Program-outcome slots are located by their classification binding first. The
+// name regex only serves structures analyzed without bindings and logs each
+// hit so the gap lands in the prompt-improvement backlog.
+function isProgramOutcomesSlot(entry, slotLabel) {
+  if (!entry) return false;
+  if (entry.binding === "program_outcomes") return true;
+  if (/program_?outcomes?|intended_?pos?/i.test(String(entry.name ?? ""))) {
+    logBindingFallback({ slot: slotLabel, fallbackUsed: "program_outcomes_name_pattern" });
+    return true;
+  }
+  return false;
+}
+
+function findProgramOutcomesVariable(variables) {
+  return (
+    (variables ?? []).find((v) => v?.binding === "program_outcomes") ??
+    (variables ?? []).find((v) => isProgramOutcomesSlot(v, v?.name)) ??
+    null
+  );
+}
 
 
 function cleanPoText(po) {
@@ -111,17 +133,11 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
   const html = formatProgramOutcomesHtml(selectedProgramOutcomes);
   const next = { ...contents };
 
-  // Resolve the target variable key dynamically from binding or name.
-  // Templates that keep program outcomes only in a loop have no scalar variable.
-  // Writing the fallback key adds an unused contents key.
-  // QA finding: import drafts contained a stray program_outcomes key
-  // alongside program_outcomes_loop.
-  const poVar = (structure?.variables ?? []).find(
-    (v) =>
-      v &&
-      (v.binding === "program_outcomes" ||
-        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
-  );
+  // Templates that keep program outcomes only in a loop have no scalar
+  // variable; writing a fallback key would add an unused contents entry
+  // (QA finding: import drafts contained a stray program_outcomes key
+  // alongside program_outcomes_loop).
+  const poVar = findProgramOutcomesVariable(structure?.variables);
   if (poVar && lines) next[poVar.name] = lines;
 
   for (const loop of structure?.loops ?? []) {
@@ -137,10 +153,13 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
       isFullyLocked &&
       loop.rendering?.rowMode !== "single"
         ? fields.find(
+            (field) => field && field.locked && field.binding === "program_outcomes",
+          ) ??
+          fields.find(
             (field) =>
               field &&
               field.locked &&
-              /program_?outcomes?|intended_?pos?/i.test(String(field.name || "")),
+              isProgramOutcomesSlot(field, `${loop.name}.${field.name}`),
           )
         : null;
     if (poAnchorField) {
@@ -198,12 +217,7 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
   }
 
   // Extract raw PO texts from imported contents (dynamic key)
-  const poVar = (templateStructure?.variables ?? []).find(
-    (v) =>
-      v &&
-      (v.binding === "program_outcomes" ||
-        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
-  );
+  const poVar = findProgramOutcomesVariable(templateStructure?.variables);
   const poKey = poVar?.name || "program_outcomes";
   const rawPoContent = contents?.[poKey] || contents?.program_outcomes || "";
   const importedPoCandidates = parseProgramOutcomes(rawPoContent);

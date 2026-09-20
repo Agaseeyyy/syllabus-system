@@ -8,6 +8,7 @@
 // this file owns only the call order.
 
 const { normalizeName, toTitleCaseLabel, normalizeAiConfig } = require("./enrich/normalize");
+const { normalizeBinding } = require("./bindings");
 const {
   pruneDuplicateLoops,
   pruneDuplicateLoopVariables,
@@ -39,7 +40,7 @@ function enrichClassification(result, semanticStructure) {
     ...v,
     name: normalizeName(v.name),
     label: toTitleCaseLabel(v.label || v.name),
-    binding: typeof v.binding === "string" && v.binding.trim() ? v.binding.trim() : undefined,
+    binding: normalizeBinding(v.binding, v.name),
     locked: Boolean(v.locked),
     aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), v.name, false),
     source: {
@@ -52,12 +53,13 @@ function enrichClassification(result, semanticStructure) {
     ...loop,
     name: normalizeName(loop.name),
     label: toTitleCaseLabel(loop.label || loop.name.replace(/_/g, " ")),
-    binding: typeof loop.binding === "string" && loop.binding.trim() ? loop.binding.trim() : undefined,
+    binding: normalizeBinding(loop.binding, loop.name),
     fields: (loop.fields ?? []).map((f) => ({
       ...f,
       name: normalizeName(f.name),
       label: toTitleCaseLabel(f.label || f.name),
       locked: Boolean(f.locked),
+      binding: normalizeBinding(f.binding, `${loop.name}.${f.name}`),
     })),
     aiConfig: normalizeAiConfig(loop.aiConfig, false, loop.name, true),
     source: {

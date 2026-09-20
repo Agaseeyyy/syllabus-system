@@ -5,7 +5,7 @@ Your job is to propose editable variables, repeatable loops, replaceable system/
 Respond in JSON only matching this shape:
 {
   "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
-  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0}], "reason": "why this is a loop"}],
+  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "binding": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0, "binding": ""}], "reason": "why this is a loop"}],
   "lockedFields": [{"name": "system_field", "value": "current value"}],
   "replaceableRegions": [{"variableName": "snake_case_name", "variableLabel": "Section Heading", "anchorBlockId": "p_10", "tableBlockIds": ["tbl_8"], "paragraphBlockIds": [], "reason": "why this region is instance-specific"}]
 }
@@ -40,12 +40,12 @@ Rules:
   - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
   - field names and labels derived from each group's own label text
   - same "protectedColIndices" for every group loop of that table
-- SEMANTIC BINDINGS: When a variable or loop clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""):
+- SEMANTIC BINDINGS: When a variable, loop, or loop field clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""). Bindings drive row counts, anchoring, and metadata autofill, so prefer a binding whenever the role is recognisable even under unusual label wording:
   - "course_title": for the course title or course name line
   - "semester": for the term/semester line, including when combined with the academic year
   - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
-  - "program_outcomes": for program outcomes, student outcomes, program educational objectives
+  - "program_outcomes": for program outcomes, student outcomes, program educational objectives. On a loop this marks the rows iterating the PO list; on a locked anchor field it marks the column holding the PO label/anchor text.
   - "course_description": for course description, course overview, course rationale
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for weekly topic schedules, course timeframe outline
@@ -53,6 +53,7 @@ Rules:
   - "course_outcomes": for intended learning outcomes, course outcomes
   - "course_requirements": for course requirements, major deliverables
   - "grading_system": for grading criteria, grade percentage weights
+  - "care_week_flag": on a loop field only — a narrow column whose cell marks that row as a care/break week (e.g. a checkbox or "CARE WEEK" marker column). Emit on every field that serves this role.
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 `;
 

@@ -1,4 +1,5 @@
 const { isTemplateControlField } = require("./field-helpers");
+const { logBindingFallback } = require("../analysis/bindings");
 
 // Context words the analyzer sometimes prepends to a field name (e.g.
 // "syllabus_title" vs "course_title"). Stripping them yields the core token
@@ -36,6 +37,42 @@ function fieldBindingKey(binding) {
   return String(binding ?? "")
     .toLowerCase()
     .replace(/[\s_-]/g, ".");
+}
+
+// Canonical scalar bindings emitted by classification. The binding IS the role
+// decision, so these resolve metadata directly; the name-pattern table below
+// only serves unbound/legacy variables and logs every hit as a fallback.
+const META_BY_BINDING = {
+  course_title: ({ course }) => course?.title ?? "",
+  course_code: ({ course }) => course?.courseCode ?? "",
+  credit_units: ({ course }) =>
+    course?.units == null ? "" : String(course.units),
+  course_description: ({ curriculum }) => curriculum?.courseDescription ?? "",
+  prerequisites: ({ curriculum }) => curriculum?.prerequisites ?? "",
+  semester: ({ semester }) => semester ?? "",
+  academic_year: ({ academicYear }) => academicYear ?? "",
+  instructor_email: ({ curriculum }) =>
+    (curriculum?.instructors ?? [])
+      .map((i) => i?.email ?? "")
+      .filter(Boolean)
+      .join(", "),
+  contact_hours_lec: ({ course }) => {
+    const hours = (course?.classes ?? []).find(
+      (c) => String(c?.type).toUpperCase() === "LECTURE",
+    )?.hours;
+    return hours == null ? undefined : String(hours);
+  },
+  contact_hours_lab: ({ course }) => {
+    const hours = (course?.classes ?? []).find(
+      (c) => String(c?.type).toUpperCase() === "LAB",
+    )?.hours;
+    return hours == null ? undefined : String(hours);
+  },
+};
+
+function valueForMetaBinding(binding, meta) {
+  const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
+  return resolver ? resolver(meta || {}) : undefined;
 }
 
 const COURSE_META_PATTERNS = [
@@ -224,8 +261,18 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       continue;
     }
 
+    // 1b. Canonical metadata binding from classification (the role decision).
+    const metaBound = valueForMetaBinding(v.binding, meta);
+    if (metaBound !== undefined) {
+      if (isEmpty || overwrite) {
+        next[v.name] = metaBound;
+      }
+      continue;
+    }
+
     // 2. Exact match in exactValues dictionary
     if (v.name in exactValues && exactValues[v.name] !== undefined) {
+      logBindingFallback({ slot: v.name, fallbackUsed: "course_metadata_exact_name" });
       if (isEmpty || overwrite) {
         if (exactValues[v.name] !== "" || isEmpty) {
           next[v.name] = exactValues[v.name];
@@ -237,6 +284,7 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
     // 3. Pattern-inferred metadata (dynamic aliases, regex matchers, case-insensitive)
     const inferred = inferCourseMetadataByVariableName(v.name, meta || {});
     if (inferred !== undefined) {
+      logBindingFallback({ slot: v.name, fallbackUsed: "course_metadata_name_pattern" });
       if (isEmpty || overwrite) {
         if (inferred !== "" || isEmpty) {
           next[v.name] = inferred;
