@@ -37,11 +37,14 @@ function placeholderLoopRows(loop) {
   const rowSpan = Number(loop.source?.rowSpan) || 0;
   const maxRows = Number.isFinite(Number(loop.maxRows)) ? Number(loop.maxRows) : Infinity;
 
-  // Same count formula as buildSampleLoopRows — the placeholder preview must
-  // mirror the filled document's table geometry, or its taller tables page-
-  // break where the filled one never reaches (measured: 4-6 default rows made
-  // the VII table split 3+1 across pages while the filled 2-row table fit
-  // whole, which read as "the placeholder is broken").
+  // Mirrors buildSampleLoopRows' count policy as far as placeholder rows can:
+  // minRows floor, maxRows clamp, and anchored (rowSpan-carrying) matrices
+  // bumped to their full span. Unlike sample, placeholders never synthesize an
+  // unsplit 24-row matrix — derivation always emits split halves with rowSpan
+  // set, so bumping to rowSpan reproduces the filled geometry. The preview
+  // must match the filled table's height or it page-breaks where the filled
+  // document never reaches (measured: 4-6 default rows made the VII table
+  // split 3+1 across pages while the filled 2-row table fit whole).
   let count = isSingleRow ? 1 : Math.max(minRows, 2);
   if (isAnchored && rowSpan > 0) count = Math.max(count, rowSpan);
   count = Math.min(Math.max(count, 1), Number.isFinite(maxRows) ? maxRows : count);
