@@ -310,6 +310,31 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
   }
 
   var curAnchor = protoCell;
+  // Snapshot one prototype paragraph per mapped column before anything is
+  // written. Rows added below the prototype come back from AddRow with bare
+  // paragraphs, so without this they fall back to the table style and render
+  // centred. The snapshot is a detached copy with its runs stripped: pPr only.
+  var fmtHosts = {};
+  for (var hi = 0; hi < rowsData.length; hi++) {
+    var hCells = rowsData[hi].cells;
+    for (var hc = 0; hc < hCells.length; hc++) {
+      var hCol = hCells[hc].colIdx;
+      if (Object.prototype.hasOwnProperty.call(fmtHosts, hCol)) continue;
+      var hCell = protoRow.GetCell(hCol);
+      var hPara = hCell && hCell.GetContent ? hCell.GetContent().GetElement(0) : null;
+      var snap = null;
+      try {
+        if (hPara && hPara.Copy) {
+          snap = hPara.Copy();
+          snap.RemoveAllElements();
+        }
+      } catch (_eSnap) {
+        snap = null;
+      }
+      fmtHosts[hCol] = snap;
+    }
+  }
+
   for (var i = 0; i < rowsData.length; i++) {
     var rowData = rowsData[i];
     var targetRow;
@@ -325,11 +350,32 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
       var cell = targetRow.GetCell(cellInfo.colIdx);
       if (!cell) continue;
       var cellContent = cell.GetContent();
+      var fmtHost = Object.prototype.hasOwnProperty.call(fmtHosts, cellInfo.colIdx)
+        ? fmtHosts[cellInfo.colIdx]
+        : null;
+      var templateParas = [];
+      for (var ti = 0; ti < cellInfo.paragraphs.length; ti += 1) {
+        var tData = cellInfo.paragraphs[ti];
+        if (!tData || tData.type === "pageBreak") {
+          templateParas.push(null);
+          continue;
+        }
+        var clone = null;
+        try {
+          if (fmtHost && fmtHost.Copy) {
+            clone = fmtHost.Copy();
+            clone.RemoveAllElements();
+          }
+        } catch (_eClone) {
+          clone = null;
+        }
+        templateParas.push(clone);
+      }
       cellContent.RemoveAllElements();
       for (var pi = 0; pi < cellInfo.paragraphs.length; pi++) {
         var pData = cellInfo.paragraphs[pi];
         if (!pData || pData.type === "pageBreak") continue;
-        var p = Api.CreateParagraph();
+        var p = templateParas[pi] || Api.CreateParagraph();
         if (pData.jc) {
           try { p.SetJc(pData.jc); } catch(_eJc) {}
         }

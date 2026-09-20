@@ -15,6 +15,30 @@ const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-docu
 const LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
 
 /**
+ * The rows a table loop owns: its prototype row plus the author's example rows
+ * under it. Bounded by the next loop in the same table or the authored rowSpan,
+ * so a table holding two matrices (program outcomes / course outcomes) trims
+ * each half without eating the other. A null end means "to the last row".
+ */
+function loopRowBounds(rawLoops) {
+  return rawLoops.map((loop) => {
+    const startRow = Number.isInteger(loop?.source?.templateRowIndex)
+      ? loop.source.templateRowIndex
+      : null;
+    if (startRow === null) return null;
+    const rowSpan = Number(loop.source.rowSpan) || 0;
+    let endExclusive = rowSpan > 0 ? startRow + rowSpan : null;
+    for (const other of rawLoops) {
+      if (other === loop || !Number.isInteger(other?.source?.templateRowIndex)) continue;
+      if (other.source.tableBlockId !== loop.source.tableBlockId) continue;
+      if (other.source.templateRowIndex <= startRow) continue;
+      endExclusive = Math.min(endExclusive ?? other.source.templateRowIndex, other.source.templateRowIndex);
+    }
+    return { startRow, endExclusive };
+  });
+}
+
+/**
  * Builds the slot manifest from classification metadata.
  */
 function buildSlotManifest(classification) {
@@ -24,6 +48,9 @@ function buildSlotManifest(classification) {
   const rawVars = Array.isArray(classification?.variables) ? classification.variables : [];
   for (const v of rawVars) {
     if (!v?.name) continue;
+    const isRegion =
+      Array.isArray(v.source?.replacedParagraphs) ||
+      (Array.isArray(v.source?.regionTables) && v.source.regionTables.length > 0);
     const isBlock = Boolean(
       (v.source?.endBlockId && v.source.endBlockId !== v.source.blockId) ||
       (Array.isArray(v.source?.replacedParagraphs) && v.source.replacedParagraphs.length > 0) ||
@@ -37,18 +64,25 @@ function buildSlotManifest(classification) {
       type: isBlock ? "blockText" : "inlineText",
       richText: Boolean(v.richText),
       locked: Boolean(v.locked),
+      // A region's blockId is the section heading the author wrote to anchor it
+      // (see the replaceableRegions contract), so the heading stays and the
+      // placeholder goes below it.
+      keepAnchor: isRegion,
       source: v.source,
     });
   }
 
   const rawLoops = Array.isArray(classification?.loops) ? classification.loops : [];
-  for (const l of rawLoops) {
+  const bounds = loopRowBounds(rawLoops);
+  for (let i = 0; i < rawLoops.length; i += 1) {
+    const l = rawLoops[i];
     if (!l?.name) continue;
     loops.push({
       name: l.name,
       tag: `s__loop_${l.name}`,
       type: "tableLoop",
       source: l.source,
+      rowBounds: bounds[i],
       fields: (l.fields || []).map((f) => ({
         name: f.name,
         cellIndex: f.cellIndex,
@@ -149,12 +183,26 @@ function tagParagraphInline(p, tagName) {
   }
 }
 
+function clearCellToFirstParagraph(cell) {
+  if (!cell) return null;
+  var content = cell.GetContent();
+  if (!content || !content.GetElementsCount) return null;
+  // A signature cell carries one paragraph per line of the author's block (name,
+  // title, then extra signatories). Only the first one survives as the slot host.
+  for (var d = content.GetElementsCount() - 1; d >= 1; d--) {
+    content.RemoveElement(d);
+  }
+  if (content.GetElementsCount() === 0) {
+    var fresh = Api.CreateParagraph();
+    cell.AddElement(fresh);
+    return fresh;
+  }
+  return content.GetElement(0);
+}
+
 function tagTableCellInline(cell, tagName) {
   if (!cell) return;
-  var content = cell.GetContent();
-  var p = (content && content.GetElementsCount && content.GetElementsCount() > 0)
-    ? content.GetElement(0)
-    : null;
+  var p = clearCellToFirstParagraph(cell);
   if (!p) {
     p = Api.CreateParagraph();
     cell.AddElement(p);
@@ -271,27 +319,55 @@ function tagParagraphTabular(p, cellSlots) {
 `);
 
   // 1. Tag Table Loops
-  for (const loop of manifest.slots.loops) {
+  // Descending by row: a loop trims the author rows under its prototype row, and
+  // that would shift every loop below it in the same table.
+  const orderedLoops = [...manifest.slots.loops].sort((a, b) => {
+    const aRow = a.rowBounds?.startRow ?? -1;
+    const bRow = b.rowBounds?.startRow ?? -1;
+    return bRow - aRow;
+  });
+  for (const loop of orderedLoops) {
     const tblIdx = tableBlockIndex(loop.source?.tableBlockId ?? 0);
-    const rowIdx = Number.isInteger(loop.source?.templateRowIndex) ? loop.source.templateRowIndex : 0;
+    const rowBounds = loop.rowBounds;
+    if (!rowBounds) continue;
+    const startRow = rowBounds.startRow;
+    const dropFrom = Number.isInteger(rowBounds.endExclusive)
+      ? rowBounds.endExclusive - 1
+      : null;
+    const fieldCells = (loop.fields || [])
+      .map((f) => f.cellIndex)
+      .filter((c) => Number.isInteger(c));
     lines.push(`
 (function() {
-  if (${tblIdx} < docTables.length) {
-    var tbl = docTables[${tblIdx}];
-    var row = tbl.GetRow(${rowIdx});
-    if (row) {
-      var cell = row.GetCell(0);
-      if (cell) {
-        var content = cell.GetContent();
-        var cp = (content && content.GetElementsCount && content.GetElementsCount() > 0)
-          ? content.GetElement(0)
-          : null;
-        if (!cp) { cp = Api.CreateParagraph(); cell.AddElement(cp); }
-        var loopSdt = Api.CreateInlineLvlSdt();
-        loopSdt.SetTag(${JSON.stringify(loop.tag)});
-        cp.AddElement(loopSdt);
-      }
-    }
+  if (${tblIdx} >= docTables.length) return;
+  var tbl = docTables[${tblIdx}];
+  var rowsCount = tbl.GetRowsCount ? tbl.GetRowsCount() : 0;
+  var lastDrop = ${dropFrom === null ? "rowsCount - 1" : `Math.min(${dropFrom}, rowsCount - 1)`};
+  for (var rr = lastDrop; rr > ${startRow}; rr--) {
+    var dropRow = tbl.GetRow(rr);
+    var dropCell = dropRow ? dropRow.GetCell(0) : null;
+    if (dropCell && dropCell.RemoveRow) dropCell.RemoveRow();
+  }
+
+  var protoRow = tbl.GetRow(${startRow});
+  if (!protoRow) return;
+  var fieldCells = ${JSON.stringify(fieldCells)};
+  for (var fc = 0; fc < fieldCells.length; fc++) {
+    var dataCell = protoRow.GetCell(fieldCells[fc]);
+    var host = clearCellToFirstParagraph(dataCell);
+    if (host) host.RemoveAllElements();
+  }
+
+  var markerCell = protoRow.GetCell(0);
+  var markerHost = clearCellToFirstParagraph(markerCell);
+  if (!markerHost) {
+    markerHost = Api.CreateParagraph();
+    if (markerCell) markerCell.AddElement(markerHost);
+  }
+  if (markerHost) {
+    var loopSdt = Api.CreateInlineLvlSdt();
+    loopSdt.SetTag(${JSON.stringify(loop.tag)});
+    markerHost.AddElement(loopSdt);
   }
 })();
 `);
@@ -316,6 +392,12 @@ function tagParagraphTabular(p, cellSlots) {
       .map(tableBlockIndex)
       .sort((a, b) => b - a);
 
+    const placeSdt = scalar.keepAnchor
+      ? `// The anchor is the author's section heading: keep it and put the field under it.
+      var blockPos = startP.GetPosInParent ? startP.GetPosInParent() : -1;
+      if (blockPos >= 0 && doc.AddElement) doc.AddElement(blockPos + 1, blockSdt);`
+      : `if (startP.ReplaceByElement) startP.ReplaceByElement(blockSdt);`;
+
     lines.push(`
 (function() {
   // Delete intermediate paragraphs backwards
@@ -332,16 +414,16 @@ function tagParagraphTabular(p, cellSlots) {
       if (delTbl && delTbl.Delete) delTbl.Delete();
     }
   });
-  // Replace start paragraph with Block SDT
+  // Place the Block SDT
   if (${startIdx} < allDocParagraphs.length) {
     var startP = allDocParagraphs[${startIdx}];
-    if (startP && startP.ReplaceByElement) {
+    if (startP) {
       var blockSdt = Api.CreateBlockLvlSdt();
       blockSdt.SetTag(${JSON.stringify(scalar.tag)});
       var pInit = Api.CreateParagraph();
       pInit.AddText(${JSON.stringify("{{" + scalar.name + "}}")});
       blockSdt.AddElement(pInit);
-      startP.ReplaceByElement(blockSdt);
+      ${placeSdt}
     }
   }
 })();
