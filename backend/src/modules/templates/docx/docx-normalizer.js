@@ -1,5 +1,6 @@
 /**
- * Makes uploaded DOCX tables render correctly in OnlyOffice. Layer 1 invariants run on every upload. Layer 2 moves a table stuck under a side panel.
+ * Makes uploaded DOCX tables render correctly in OnlyOffice. Layer 1 invariants run on every upload. Layer 2 moves a table into the column beside a side panel.
+ * A side panel is a tall graphic pinned to the page; a paragraph-anchored one and a grid that spans the text body are not candidates. See the two guards in applyLayer2.
  * A plain OnlyOffice re-save keeps the original layout. So this code edits document.xml directly.
  */
 const AdmZip = require("adm-zip");
@@ -7,7 +8,14 @@ const AdmZip = require("adm-zip");
 const EMU_PER_TWIP = 635;
 const SIDEBAR_MIN_HEIGHT_TWIPS = 4000; // ~7cm: tall enough to collide with flow tables
 const SIDEBAR_CLEAR_GAP_TWIPS = 120;
+const SIDEBAR_CLEAR_SLACK_TWIPS = 200;
 const MIN_ROOM_TO_SHIFT_TWIPS = 2000;
+// A grid authored this close to the text width is a full-width block, not a
+// right-column block that drifted left.
+const FULL_WIDTH_SLACK_TWIPS = 240;
+// Vertical positions taken relative to these are fixed to the page, so the
+// graphic is standing page furniture. "paragraph" is not: see the sidebar filter.
+const PAGE_ANCHORED_VERTICAL_MODES = new Set(["page", "margin"]);
 
 /**
  * Scans top-level <w:tbl> elements with a depth counter. A regex would stop at
@@ -55,8 +63,14 @@ function analyzeDocxLayout(xml) {
     const block = m[0];
     if (!block.includes('behindDoc="1"')) continue;
     const pos = /<wp:positionH relativeFrom="(?:column|margin)"><wp:posOffset>(-?\d+)<\/wp:posOffset>/.exec(block);
+    const vert = /<wp:positionV relativeFrom="([^"]+)"/.exec(block);
     const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(block);
     if (!pos || !ext) continue;
+    // A paragraph-anchored graphic travels with the paragraph that carries it, so
+    // which band of the layout it covers is a rendering result this parser cannot
+    // see: the first table after its anchor may be several pages down. Only a
+    // panel pinned to the page is reliably beside the flow that follows it.
+    if (!vert || !PAGE_ANCHORED_VERTICAL_MODES.has(vert[1])) continue;
     const left = Math.floor(parseInt(pos[1], 10) / EMU_PER_TWIP);
     const width = Math.floor(parseInt(ext[1], 10) / EMU_PER_TWIP);
     const height = Math.floor(parseInt(ext[2], 10) / EMU_PER_TWIP);
@@ -103,8 +117,26 @@ function bindSidebarCandidates(sidebars, tables) {
   }
 }
 
+/** Flow that starts inside a page-pinned panel's band and is not already clear of it. */
+function collidesWithSidebar(table, sidebar) {
+  return (
+    table.indent < sidebar.right - SIDEBAR_CLEAR_SLACK_TWIPS &&
+    table.indent < sidebar.left + sidebar.right
+  );
+}
+
+/**
+ * A grid authored to span the text body was never meant to sit beside a panel, and
+ * moving it would shrink it to whatever is left. The overlap there is the author's
+ * layout, not a broken table.
+ */
+function fillsTextBody(table, bodyWidth) {
+  return table.gridSum > 0 && table.indent + table.gridSum + FULL_WIDTH_SLACK_TWIPS >= bodyWidth;
+}
+
 function detectLayoutIssues(xml) {
   const { bodyWidth, sidebars, tables } = analyzeDocxLayout(xml);
+  bindSidebarCandidates(sidebars, tables);
   const floatingTables = [];
   const autoWidthTables = [];
   const oversizedTables = [];
@@ -123,18 +155,8 @@ function detectLayoutIssues(xml) {
   // Layer 2 moves only the first table after the anchor. Later tables at x=0
   // sit on other pages, so they are not overlaps.
   for (const sidebar of sidebars) {
-    let firstAfterAnchor = null;
-    for (const table of tables) {
-      if (table.start > sidebar.anchorEnd) {
-        firstAfterAnchor = table;
-        break;
-      }
-    }
-    if (
-      firstAfterAnchor &&
-      firstAfterAnchor.indent < sidebar.right - 200 &&
-      firstAfterAnchor.indent < sidebar.left + sidebar.right
-    ) {
+    const firstAfterAnchor = tables.find((table) => table.start === sidebar.firstTableStart) ?? null;
+    if (firstAfterAnchor && collidesWithSidebar(firstAfterAnchor, sidebar) && !fillsTextBody(firstAfterAnchor, bodyWidth)) {
       sidebarOverlaps.push({
         drawingSpan: [sidebar.left, sidebar.right],
         table: firstAfterAnchor.index,
@@ -215,7 +237,7 @@ function applyLayer1(table, bodyWidth) {
 function applyLayer2(table, tableMeta, sidebars, bodyWidth) {
   for (const sidebar of sidebars) {
     if (sidebar.consumed || sidebar.firstTableStart !== tableMeta.start) continue;
-    if (!(tableMeta.indent < sidebar.right - 200 && tableMeta.indent < sidebar.left + sidebar.right)) continue;
+    if (!collidesWithSidebar(tableMeta, sidebar) || fillsTextBody(tableMeta, bodyWidth)) continue;
     sidebar.consumed = true;
     const newIndent = sidebar.right + SIDEBAR_CLEAR_GAP_TWIPS;
     const available = bodyWidth - newIndent;
