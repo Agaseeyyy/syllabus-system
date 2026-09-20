@@ -50,6 +50,7 @@ export async function saveCourse(args: {
     revalidatePath("/instructors/courses");
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
+    revalidatePath("/admin/courses");
     return { success: true };
   } catch (err) {
     return {

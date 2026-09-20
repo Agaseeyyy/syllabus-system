@@ -122,6 +122,24 @@ export const headerConfig: Record<
   },
 
   // ─── Admin routes ──────────────────────────────────────────────────────────
+  "/admin/courses": {
+    title: "Courses & Curricula",
+    description:
+      "Manage academic course records, curriculum mappings, and instructor assignments.",
+  },
+  "/admin/curricula": {
+    title: "Curricula",
+    description: "Manage academic programs and curriculum course mappings.",
+  },
+  "/admin/template-library": {
+    title: "Template Library",
+    description: "Manage and use template libraries for syllabus formatting.",
+  },
+  "/admin/repository": {
+    title: "Repository",
+    description:
+      "Browse and retrieve past syllabi records for accreditation and review.",
+  },
   "/admin/dashboard": {
     title: "Admin Dashboard",
     description: "System-wide oversight of users, syllabi, book sync, and AI config.",

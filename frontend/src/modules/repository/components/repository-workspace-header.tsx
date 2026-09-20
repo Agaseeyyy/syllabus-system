@@ -33,6 +33,7 @@ import type { Repository } from "@/modules/repository/types/repository";
 import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
+import { getRepositoryBasePath } from "@/modules/repository/utils/repository-href";
 
 type RepositoryWorkspaceHeaderProps = {
   id: string;
@@ -54,11 +55,7 @@ export function RepositoryWorkspaceHeader({
   viewerRef,
 }: RepositoryWorkspaceHeaderProps) {
   const pathname = usePathname();
-  const basePrefix = pathname.startsWith("/dean-staff")
-    ? "/dean-staff/repository"
-    : pathname.startsWith("/program-chair")
-      ? "/program-chair/repository"
-      : "/instructors/repository";
+  const basePrefix = getRepositoryBasePath(pathname);
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);

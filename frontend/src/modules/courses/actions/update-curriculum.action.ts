@@ -41,8 +41,10 @@ export async function updateCurriculum(id: string, payload: unknown) {
 
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
+    revalidatePath("/admin/courses");
     revalidatePath("/dean-staff/curricula");
     revalidatePath("/program-chair/curricula");
+    revalidatePath("/admin/curricula");
     return { success: true };
   } catch (err) {
     return {

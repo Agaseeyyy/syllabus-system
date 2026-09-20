@@ -25,6 +25,7 @@ export async function deleteRepository(
     revalidatePath("/instructors/repository");
     revalidatePath("/program-chair/repository");
     revalidatePath("/dean-staff/repository");
+    revalidatePath("/admin/repository");
     return { success: true };
   } catch (err) {
     console.error(err);

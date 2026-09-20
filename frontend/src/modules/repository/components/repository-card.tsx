@@ -17,6 +17,7 @@ import { ActionMenu } from "@/shared/components/ui/action-menu";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { RepositoryCompareDialog } from "@/modules/repository/components/repository-compare-dialog";
 import { useRepositoryCardActions } from "@/modules/repository/hooks/use-repository-card-actions";
+import { getRepositoryBasePath } from "@/modules/repository/utils/repository-href";
 import { RepositoryCardFooter } from "./repository-card-footer";
 import {
   ContextMenu,
@@ -36,11 +37,7 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
   const router = useRouter();
   const pathname = usePathname();
 
-  const basePrefix = pathname.startsWith("/dean-staff")
-    ? "/dean-staff/repository"
-    : pathname.startsWith("/program-chair")
-      ? "/program-chair/repository"
-      : "/instructors/repository";
+  const basePrefix = getRepositoryBasePath(pathname);
 
   const {
     menuItems,

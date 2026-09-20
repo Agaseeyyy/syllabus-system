@@ -39,6 +39,7 @@ export async function assignInstructors(payload: {
     revalidatePath("/instructors/courses");
     revalidatePath("/dean-staff/courses");
     revalidatePath("/program-chair/courses");
+    revalidatePath("/admin/courses");
     return { success: true };
   } catch (err) {
     return {

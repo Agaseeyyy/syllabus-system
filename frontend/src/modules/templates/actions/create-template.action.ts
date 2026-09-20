@@ -4,7 +4,7 @@ import { Template } from "@syllabus-system/shared";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
-import { REVALIDATE_PATH } from "@/modules/templates/lib/constants";
+import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function createTemplate(prevState: unknown, formData: FormData) {
@@ -56,7 +56,7 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
     }
 
     const responseData = await response.json();
-    revalidatePath(REVALIDATE_PATH);
+    for (const path of REVALIDATE_PATHS) revalidatePath(path);
 
     return {
       success: true,

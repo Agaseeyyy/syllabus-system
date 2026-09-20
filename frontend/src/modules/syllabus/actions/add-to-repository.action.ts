@@ -30,6 +30,7 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
     revalidatePath("/instructors/repository");
     revalidatePath("/dean-staff/repository");
     revalidatePath("/program-chair/repository");
+    revalidatePath("/admin/repository");
     return { success: true };
   } catch (error) {
     console.error(error);

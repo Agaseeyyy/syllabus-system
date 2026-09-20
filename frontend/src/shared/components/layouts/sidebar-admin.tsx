@@ -8,7 +8,6 @@ import {
   BookOpen,
   LayoutTemplate,
   FolderKanban,
-  ClipboardCheck,
 } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavGroup } from "@/shared/components/layouts/app-sidebar";
@@ -25,16 +24,15 @@ const navGroups: NavGroup[] = [
     items: [
       {
         title: "Academics",
-        url: "/dean-staff/courses",
+        url: "/admin/courses",
         icon: BookOpen,
         subItems: [
-          { title: "Courses", url: "/dean-staff/courses" },
-          { title: "Curricula", url: "/dean-staff/curricula" },
+          { title: "Courses", url: "/admin/courses" },
+          { title: "Curricula", url: "/admin/curricula" },
         ],
       },
-      { title: "Templates", url: "/dean-staff/template-library", icon: LayoutTemplate },
-      { title: "Repository", url: "/dean-staff/repository", icon: FolderKanban },
-      { title: "Print Queue", url: "/dean-staff/print-queue", icon: ClipboardCheck },
+      { title: "Templates", url: "/admin/template-library", icon: LayoutTemplate },
+      { title: "Repository", url: "/admin/repository", icon: FolderKanban },
     ],
   },
   {
