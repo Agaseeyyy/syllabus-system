@@ -53,22 +53,7 @@ function parseHtmlToRuns(html) {
   return runs.length > 0 ? runs : [{ text: "" }];
 }
 
-/**
- * Table columns are narrow, so body-list indents (left = level*720 + 1440)
- * render as heavy over-indentation inside cells. The template's own in-cell
- * lists use a compact model (numId 45: left = level*720, hanging 360) —
- * number sits at (level-1)*720 + 360 twips. Rewrite paragraph indents to
- * that model, in place.
- */
-function scaleIndentsForTableCells(blocks) {
-  for (const blk of blocks) {
-    if (!blk || typeof blk !== "object" || !blk.indentLeft) continue;
-    const level = Math.max(1, Math.round((blk.indentLeft - 1440) / 720) + 1);
-    blk.indentLeft = level * 720;
-    blk.hangIndent = 360;
-  }
-  return blocks;
-}
+
 
 /**
  * A page break cannot live inside a table cell — neither Word's renderer nor
@@ -615,23 +600,7 @@ function parseHtmlToParagraphs(html) {
   return blocks.length ? blocks : [{ runs: [{ text: "" }], indentLeft: 0 }];
 }
 
-function parseHtmlTableRows(html) {
-  if (!html || typeof html !== "string" || !/<table/i.test(html)) return null;
-  const rows = [];
-  const trMatches = html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
-  for (const tr of trMatches) {
-    const rowHtml = tr[1];
-    const cells = [];
-    const tdMatches = rowHtml.matchAll(/<(t[dh])[^>]*>([\s\S]*?)<\/\1>/gi);
-    for (const td of tdMatches) {
-      const cellInner = td[2];
-      const cellRuns = parseHtmlToRuns(cellInner).filter((r) => (r.text || "").trim() !== "");
-      cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
-    }
-    if (cells.length > 0) rows.push(cells);
-  }
-  return rows.length > 0 ? rows : null;
-}
+
 
 /**
  * Extracts table index from a table block ID (e.g. "tbl_1" -> 0, "tbl_2" -> 1).
@@ -658,9 +627,7 @@ function paragraphBlockIndex(pBlockId) {
 
 module.exports = {
   parseHtmlToRuns,
-  scaleIndentsForTableCells,
   parseHtmlToParagraphs,
-  parseHtmlTableRows,
   tableBlockIndex,
   paragraphBlockIndex,
 };

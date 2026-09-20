@@ -258,7 +258,7 @@ async function findStructureAndLockedFields(id) {
 async function buildDefaultFields(template) {
   const structure = template.structure;
   if (!hasTemplateStructure(structure)) return {};
-  const sourcePath = getTemplateActivePath(template);
+  const sourcePath = getTemplateSourcePath(template) || getTemplateActivePath(template);
   if (!sourcePath) return {};
   try {
     const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
