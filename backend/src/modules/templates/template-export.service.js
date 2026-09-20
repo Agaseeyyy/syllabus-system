@@ -13,12 +13,23 @@ async function generateTemplateDocument(id, data, options = {}) {
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
-  const filePath = getTemplateActivePath(template) || template.originalPath;
+  let effectiveStructure = options.structure ?? template.structure;
+  let filePath = getTemplateActivePath(template) || template.originalPath;
   if (!filePath) {
     throw new AppError("Template has no associated file path", 400);
   }
 
-  const effectiveStructure = options.structure ?? template.structure;
+  // Auto-compile legacy/uncompiled templates to semantic slots on first export
+  if (!effectiveStructure?.compiled && template.originalPath && (effectiveStructure?.variables || effectiveStructure?.loops)) {
+    try {
+      const { compileTemplate } = require("./template-compile.service");
+      const updated = await compileTemplate(template.id, effectiveStructure);
+      effectiveStructure = updated.structure;
+      filePath = getTemplateActivePath(updated);
+    } catch (e) {
+      console.warn("[generateTemplateDocument] Auto-compile fallback:", e?.message);
+    }
+  }
   const effectiveData = options.usePlaceholders
     ? fillEmptyWithPlaceholders(data, effectiveStructure)
     : data;
