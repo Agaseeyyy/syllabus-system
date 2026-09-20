@@ -1,14 +1,29 @@
-/* Phase 5 live gate: analyze with validator + re-ask, then compile to /tmp. */
+/* Phase 5 live gate: analyze with validator + re-ask, then compile to /tmp.
+   Model config comes from the dev-DB ai_config row — the same source the
+   running app uses (ai-config.service.syncEnvFromDb). Never pin or substitute
+   a model here: model choice and its cost belong to the user's admin config. */
 require("dotenv").config({ path: __dirname + "/../.env" });
 
 const path = require("node:path");
-const { generateText } = require("ai");
 const B = "/home/agaseeyyy/Documents/projects/personal/syllabus-system/.qoder/worktrees/spike-milestone-a/backend/src/modules/templates";
 const { extractSemanticStructure } = require(B + "/docx/semantic-extractor");
 const { analyzeTemplateStructure } = require(B + "/analysis/structure-classifier");
 const { compileTemplateDocument } = require(B + "/builder/template-compiler");
+const { prisma } = require("../src/shared/lib/db");
 
 (async () => {
+  const cfg = (
+    await prisma.$queryRawUnsafe(
+      "SELECT provider, model, \"baseUrl\", \"apiKey\" FROM ai_config WHERE id='default'",
+    )
+  )[0];
+  if (!cfg?.model) throw new Error("ai_config row has no model — set it in admin settings first");
+  process.env.LLM_PROVIDER = cfg.provider ?? "";
+  process.env.LLM_MODEL = cfg.model;
+  process.env.CUSTOM_BASE_URL = cfg.baseUrl ?? "";
+  if (cfg.apiKey) process.env.LLM_API_KEY = cfg.apiKey;
+  console.log(`gate model: ${cfg.provider}/${cfg.model} @ ${cfg.baseUrl}`);
+
   const fixture = process.argv[2] || path.join(__dirname, "../tests/fixtures/it4113.docx");
   const semantic = await extractSemanticStructure(fixture, { includeFullText: true });
 
@@ -20,45 +35,8 @@ const { compileTemplateDocument } = require(B + "/builder/template-compiler");
     origWarn(...args);
   };
 
-  // :free relay routes reject the thinking parameter that llm-client's
-  // inject-fetch stamps onto every chat request; strip it at the fetch seam
-  // for those runs only (paid models keep production options byte-for-byte).
-  const model = process.env.LLM_MODEL || "";
-  const deps = {};
-  if (model.endsWith(":free")) {
-    // The 130s TTFB watchdog would fire during 429 backoff (the wait runs
-    // inside the watched request); give free runs a generous budget.
-    require(B + "/../../shared/lib/llm-client").setTtfbTimeoutOverride(20 * 60_000);
-    // The production 120s abort would fire during 429 backoff; give free
-    // runs a generous budget and let the fetch-seam waiter do the pacing.
-    deps.generateText = (opts) =>
-      generateText({ ...opts, abortSignal: AbortSignal.timeout(20 * 60_000) });
-    const realFetch = globalThis.fetch;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    globalThis.fetch = async (url, init) => {
-      for (;;) {
-        let callInit = init;
-        if (init && init.method === "POST" && typeof init.body === "string" && /"(thinking|reasoning_effort)"/.test(init.body)) {
-          const body = JSON.parse(init.body);
-          delete body.thinking;
-          delete body.reasoning_effort;
-          callInit = { ...init, body: JSON.stringify(body) };
-        }
-        const res = await realFetch(url, callInit);
-        if (res.status === 429) {
-          const waitMs = Math.max(5_000, Number(res.headers.get("retry-after")) * 1000 + 500);
-          await res.body?.cancel();
-          process.stderr.write(`(429 rate-limited, waiting ${waitMs / 1000}s)\n`);
-          await sleep(waitMs);
-          continue;
-        }
-        return res;
-      }
-    };
-  }
-
   const t0 = Date.now();
-  const classification = await analyzeTemplateStructure(semantic, deps);
+  const classification = await analyzeTemplateStructure(semantic);
   console.log("classify ms:", Date.now() - t0);
   const vars = classification.variables ?? [];
   const loops = classification.loops ?? [];
