@@ -1,26 +1,11 @@
 const { isTemplateControlField } = require("./field-helpers");
 const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
-const { logBindingFallback } = require("../analysis/bindings");
 
-// Program-outcome slots are located by their classification binding first. The
-// name regex only serves structures analyzed without bindings and logs each
-// hit so the gap lands in the prompt-improvement backlog.
-function isProgramOutcomesSlot(entry, slotLabel) {
-  if (!entry) return false;
-  if (entry.binding === "program_outcomes") return true;
-  if (/program_?outcomes?|intended_?pos?/i.test(String(entry.name ?? ""))) {
-    logBindingFallback({ slot: slotLabel, fallbackUsed: "program_outcomes_name_pattern" });
-    return true;
-  }
-  return false;
-}
-
+// Program-outcome slots are located strictly by their classification binding —
+// the name-pattern guess was deleted in Phase 5. A structure without the
+// binding is a re-analysis problem, not something consumers may guess around.
 function findProgramOutcomesVariable(variables) {
-  return (
-    (variables ?? []).find((v) => v?.binding === "program_outcomes") ??
-    (variables ?? []).find((v) => isProgramOutcomesSlot(v, v?.name)) ??
-    null
-  );
+  return (variables ?? []).find((v) => v?.binding === "program_outcomes") ?? null;
 }
 
 
@@ -154,12 +139,6 @@ function prefillSelectedProgramOutcomesInContents(contents, structure, selectedP
       loop.rendering?.rowMode !== "single"
         ? fields.find(
             (field) => field && field.locked && field.binding === "program_outcomes",
-          ) ??
-          fields.find(
-            (field) =>
-              field &&
-              field.locked &&
-              isProgramOutcomesSlot(field, `${loop.name}.${field.name}`),
           )
         : null;
     if (poAnchorField) {

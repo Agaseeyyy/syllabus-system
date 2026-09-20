@@ -13,7 +13,6 @@ const {
 const { isAnchorBasedLoop } = require("../structure/anchor-detection");
 const {
   isCareWeekFlagField,
-  logBindingFallback,
   COURSE_INFO_BINDINGS,
 } = require("../analysis/bindings");
 
@@ -77,31 +76,16 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: fixed, maxItems: fixed };
   }
 
-  // Bindings are the classifier's role decision. The name-pattern branches
-  // only serve unbound (legacy) loops, log every hit, and may only be
-  // deleted — never extended.
+  // Bindings are the classifier's role decision; unbound loops take the
+  // neutral defaults below. The name-pattern branches were deleted in
+  // Phase 5 — a missing role is a re-analysis problem, not a guessing one.
   const binding = typeof loop?.binding === "string" ? loop.binding : "";
-  const ln = String(loopName).toLowerCase();
-  const nameMatches = (fragment, intendedBinding) => {
-    if (ln.includes(fragment)) {
-      logBindingFallback({
-        slot: loopName,
-        fallbackUsed: `name_${fragment}_for_${intendedBinding}`,
-      });
-      return true;
-    }
-    return false;
-  };
 
   // Course outcome count is flexible, not template-pinned. The instructor's
   // selected PO count sets the floor (every PO needs at least one CO), and a
   // generous ceiling leaves room for complex courses. The template rowSpan
   // informs the floor only — it must not cap COs below what the course needs.
-  const isCoLoop =
-    binding === "course_outcomes" ||
-    nameMatches("course_outcome", "course_outcomes") ||
-    nameMatches("course_alignment", "course_outcomes");
-  if (isCoLoop) {
+  if (binding === "course_outcomes") {
     const expected = Number.isInteger(expectedCount) && expectedCount > 0 ? expectedCount : 2;
     const minItems = Math.max(2, expected);
     return { minItems, maxItems: Math.max(15, minItems) };
@@ -115,11 +99,11 @@ function getLoopArrayBounds(loop, options = {}) {
     };
   }
 
-  if (binding === "course_requirements" || nameMatches("requirement", "course_requirements")) {
+  if (binding === "course_requirements") {
     return { minItems: 1, maxItems: 6 };
   }
 
-  if (binding === "references" || nameMatches("reference", "references")) {
+  if (binding === "references") {
     const configuredMin =
       Number.isInteger(loop?.minRows) && loop.minRows >= 1 ? loop.minRows : 10;
     const min = Math.max(configuredMin, REFERENCE_LOOP_MIN);
@@ -137,10 +121,7 @@ function getLoopArrayBounds(loop, options = {}) {
 
   if (
     binding === "program_outcomes" ||
-    binding === "constructive_alignment" ||
-    nameMatches("framework", "program_outcomes") ||
-    nameMatches("curriculum", "constructive_alignment") ||
-    nameMatches("outcome", "program_outcomes")
+    binding === "constructive_alignment"
   ) {
     return { minItems: 1, maxItems: 12 };
   }
@@ -180,10 +161,10 @@ function editableLoopFields(loop) {
   );
 }
 
-// A loop supports care-week rows when any field is bound (or, with a logged
-// name-pattern fallback, named) as the care week marker.
+// A loop supports care-week rows when any field is bound as the care week
+// marker (binding-only since Phase 5 deleted the name-pattern fallback).
 function supportsCareWeekRows(loop) {
-  return (loop?.fields ?? []).some((field) => isCareWeekFlagField(field, loop?.name));
+  return (loop?.fields ?? []).some((field) => isCareWeekFlagField(field));
 }
 
 // A loop is fully locked when its name is snapshotted in lockedFields AND no

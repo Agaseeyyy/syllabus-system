@@ -42,7 +42,7 @@ function deriveClassification(result, semanticStructure) {
       label: toTitleCaseLabel(v.label || v.name),
       binding,
       locked: Boolean(v.locked),
-      aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), v.name, false, binding),
+      aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), false, binding),
       source: {
         ...(v.source ?? {}),
         ...(v.sectionTitle ? { sectionTitle: v.sectionTitle } : {}),
@@ -62,7 +62,7 @@ function deriveClassification(result, semanticStructure) {
       locked: Boolean(f.locked),
       binding: normalizeBinding(f.binding, `${loop.name}.${f.name}`),
     })),
-    aiConfig: normalizeAiConfig(loop.aiConfig, false, loop.name, true),
+    aiConfig: normalizeAiConfig(loop.aiConfig, false, true),
     source: {
       ...(loop.source ?? {}),
       ...(loop.section ? { sectionTitle: loop.section } : {}),

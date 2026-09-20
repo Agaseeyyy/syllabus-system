@@ -46,10 +46,10 @@ test("normalizeBinding keeps canonical and dotted bindings, drops unknown", () =
   assert.equal(normalizeBinding(undefined, "v5"), undefined);
 });
 
-test("care-week detection is binding-first with a logged name fallback", () => {
-  assert.equal(isCareWeekFlagField({ binding: "care_week_flag", name: "week_mode" }, "l"), true);
-  assert.equal(isCareWeekFlagField({ name: "show_care_week" }, "l"), true);
-  assert.equal(isCareWeekFlagField({ name: "topics" }, "l"), false);
+test("care-week detection is binding-only (name guess deleted in Phase 5)", () => {
+  assert.equal(isCareWeekFlagField({ binding: "care_week_flag", name: "week_mode" }), true);
+  assert.equal(isCareWeekFlagField({ name: "show_care_week" }), false);
+  assert.equal(isCareWeekFlagField({ name: "topics" }), false);
 
   const loop = {
     name: "weekly_plan",
@@ -64,6 +64,15 @@ test("care-week detection is binding-first with a logged name fallback", () => {
   );
   const [mapped] = editableLoops({ variables: [], loops: [loop] }, new Set());
   assert.equal(mapped.supportsCareWeek, true);
+
+  // Legacy shape: an unbound show_care_week column no longer toggles the
+  // capability — the loop must be re-analyzed so the classifier binds it.
+  const legacy = {
+    name: "weekly_plan_legacy",
+    fields: [{ name: "topics" }, { name: "show_care_week" }],
+  };
+  const [legacyMapped] = editableLoops({ variables: [], loops: [legacy] }, new Set());
+  assert.equal(legacyMapped.supportsCareWeek, false);
 });
 
 test("loop row bounds come from bindings, not loop names", () => {
@@ -84,19 +93,23 @@ test("loop row bounds come from bindings, not loop names", () => {
   });
 });
 
-test("legacy name patterns still bound but log a fallback", () => {
+test("unbound loops take neutral bounds, never a name guess (Phase 5)", () => {
   const warnings = [];
   const original = console.warn;
   console.warn = (msg) => warnings.push(String(msg));
   try {
     assert.deepEqual(getLoopArrayBounds({ name: "suggested_references", fields: [{ name: "c" }] }, {}), {
-      minItems: 15,
-      maxItems: 25,
+      minItems: 1,
+      maxItems: 40,
+    });
+    assert.deepEqual(getLoopArrayBounds({ name: "course_outcome_matrix", fields: [{ name: "c" }] }, {}), {
+      minItems: 1,
+      maxItems: 40,
     });
   } finally {
     console.warn = original;
   }
-  assert.ok(warnings.some((w) => w.includes("fallbackUsed") && w.includes("name_reference_for_references")));
+  assert.deepEqual(warnings, [], "no binding fallback may fire");
 });
 
 test("course metadata autofill resolves variables by binding, not by name", () => {
@@ -104,12 +117,17 @@ test("course metadata autofill resolves variables by binding, not by name", () =
     variables: [
       { name: "banner_line_one", binding: "course_title" },
       { name: "odd_hours_cell", binding: "contact_hours_lec" },
+      // Metadata-looking names WITHOUT a binding stay empty: the name-pattern
+      // dictionary was deleted in Phase 5, so only a validator issue or
+      // re-analysis can assign the role.
+      { name: "course_title", binding: "user_input" },
     ],
     loops: [],
   };
   const contents = applyCourseMetadataToContents({}, structure, META);
   assert.equal(contents.banner_line_one, META.course.title);
   assert.equal(contents.odd_hours_cell, "18");
+  assert.equal(contents.course_title, "");
 });
 
 test("PO prefill anchors a fully locked matrix via field binding", () => {
