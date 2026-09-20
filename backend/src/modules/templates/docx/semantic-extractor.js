@@ -9,6 +9,7 @@ const execFileAsync = promisify(execFile);
 const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
 const LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
 const { extractDocxGeometry, alignTableGeometry, alignParagraphNumbering } = require("./docx-geometry");
+const { groupTabularParagraphs } = require("./tabular");
 
 /**
  * Extracts semantic document structure (paragraphs, tables, rows, cells)
@@ -34,12 +35,20 @@ var count = oDocument.GetElementsCount();
 var sections = [];
 var paragraphCount = 0;
 var tableCount = 0;
+// Whitespace-only body paragraphs are skipped above, but the analysis needs to
+// know they exist: a removed author tail leaves its spacing lines behind, and
+// only this walk sees them.
+var blankBodyIndices = [];
 
 // Caps bound the runs payload. Set above the observed max (256 chars,
 // 15 runs/paragraph on real templates): truncating a run would cut a
 // locked value mid-sentence, so the cap is a safety net, not a budget.
 var RUN_MAX = 24;
 var RUN_TEXT_MAX = 400;
+// Hard stop for the tab-boundary walk below. Only guards against pathological
+// documents; real rows sit far under it.
+var RUN_WALK_MAX = 400;
+var TAB_CHAR = String.fromCharCode(9);
 
 // underline/strikeout come back as objects or strings; truthy and not "none" is on.
 function fmtFlag(v) {
@@ -57,7 +66,7 @@ function readRunFmt(run) {
   return fmt;
 }
 
-function readRuns(para) {
+function collectRuns(para) {
   var runs = [];
   try {
     var rCount = para.GetElementsCount ? para.GetElementsCount() : 0;
@@ -67,6 +76,11 @@ function readRuns(para) {
       runs = runs.concat(readRunsFromElement(rEl, para));
     }
   } catch (e) {}
+  return runs;
+}
+
+function readRuns(para) {
+  var runs = collectRuns(para);
   // Word stores list numbering on the paragraph, not in a run, so GetText()
   // yields "1.\tBody" while the runs hold only "Body". Prepend the marker to
   // the first run once, here, so it is not repeated per recursion level.
@@ -75,6 +89,106 @@ function readRuns(para) {
     if (num) runs[0] = { text: num + runs[0].text, bold: runs[0].bold, italic: runs[0].italic, underline: runs[0].underline, strikeout: runs[0].strikeout, vertAlign: runs[0].vertAlign };
   }
   return runs;
+}
+
+// Same walk as collectRuns but uncapped, keeping each run's text beside its
+// formatting. Tab boundaries must be found over the whole paragraph: RUN_MAX
+// stops at 24 runs, and Rev 2's course-description row spans 34.
+function walkRunsWithFmt(para) {
+  var out = [];
+  try {
+    var rCount = para.GetElementsCount ? para.GetElementsCount() : 0;
+    for (var ri = 0; ri < rCount && out.length < RUN_WALK_MAX; ri++) {
+      var rEl = para.GetElement(ri);
+      if (!rEl) continue;
+      var ct = rEl.GetClassType ? rEl.GetClassType() : "";
+      if (ct === "run" || ct === "text") {
+        if (rEl.GetText) {
+          var t = String(rEl.GetText({ TabSymbol: TAB_CHAR }) || "");
+          if (t !== "") out.push({ text: t, fmt: readRunFmt(rEl) });
+        }
+      } else if (ct === "hyperlink" && rEl.GetElementsCount) {
+        for (var hi = 0; hi < rEl.GetElementsCount() && out.length < RUN_WALK_MAX; hi++) {
+          var hEl = rEl.GetElement(hi);
+          if (hEl && hEl.GetClassType && hEl.GetClassType() === "hyperlink") {
+            out = out.concat(walkRunsWithFmtEl(hEl));
+          } else if (hEl && hEl.GetText) {
+            var ht = String(hEl.GetText({ TabSymbol: TAB_CHAR }) || "");
+            if (ht !== "") out.push({ text: ht, fmt: readRunFmt(hEl) });
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+
+function walkRunsWithFmtEl(container) {
+  var out = [];
+  if (!container.GetElementsCount) return out;
+  for (var i = 0; i < container.GetElementsCount() && out.length < RUN_WALK_MAX; i++) {
+    var el = container.GetElement(i);
+    if (!el || !el.GetText) continue;
+    var t = String(el.GetText({ TabSymbol: TAB_CHAR }) || "");
+    if (t !== "") out.push({ text: t, fmt: readRunFmt(el) });
+  }
+  return out;
+}
+
+function capRunForCell(run) {
+  var text = run.text.length > RUN_TEXT_MAX ? run.text.slice(0, RUN_TEXT_MAX) : run.text;
+  return { text: text, bold: run.fmt.bold, italic: run.fmt.italic, underline: run.fmt.underline, strikeout: run.fmt.strikeout, vertAlign: run.fmt.vertAlign };
+}
+
+/**
+ * Splits a paragraph's run text on tab characters into grid cells. The
+ * generated list number is never part of run text, so the marker cannot leak
+ * into column zero the way it does in GetText(). Blank segments are dropped:
+ * they are tab jumps that reserve space, not columns.
+ */
+function readTabCells(para) {
+  var walked = walkRunsWithFmt(para);
+  var raw = "";
+  var offsets = [];
+  for (var w = 0; w < walked.length; w++) {
+    offsets.push(raw.length);
+    raw += walked[w].text;
+  }
+  var cells = [];
+  var formats = [];
+  var start = 0;
+  for (var k = 0; k <= raw.length; k++) {
+    if (k !== raw.length && raw.charAt(k) !== TAB_CHAR) continue;
+    var segment = raw.substring(start, k);
+    if (segment.trim() !== "") {
+      var segStart = start;
+      var segEnd = k;
+      var cellRuns = [];
+      for (var r = 0; r < walked.length && cellRuns.length < RUN_MAX; r++) {
+        var runStart = offsets[r];
+        var runEnd = runStart + walked[r].text.length;
+        if (runEnd > segStart && runStart < segEnd) cellRuns.push(capRunForCell(walked[r]));
+      }
+      cells.push(segment.trim());
+      formats.push({ align: readAlign(para), runs: cellRuns });
+    }
+    start = k + 1;
+  }
+  return { cells: cells, formats: formats };
+}
+
+// Structural facts the 9.4 API answers directly, so nothing has to be inferred
+// from text or unzipped OOXML. GetTabs() is 9.4.0+ and resolves the style
+// chain, as does GetNumPr().
+function readParagraphShape(para) {
+  var out = { numbered: false, tabStopCount: 0, indLeft: 0 };
+  var pp = null;
+  try { pp = para.GetParaPr ? para.GetParaPr() : null; } catch (e) {}
+  if (!pp) return out;
+  try { out.numbered = pp.GetNumPr ? !!pp.GetNumPr() : false; } catch (e) {}
+  try { var stops = pp.GetTabs ? pp.GetTabs() : null; out.tabStopCount = stops && stops.length ? stops.length : 0; } catch (e) {}
+  try { var ind = pp.GetIndLeft ? pp.GetIndLeft() : 0; out.indLeft = typeof ind === "number" ? ind : 0; } catch (e) {}
+  return out;
 }
 
 // A paragraph's direct children are usually runs, but a hyperlink wraps its
@@ -137,6 +251,8 @@ for (var i = 0; i < count; i++) {
       var pId = "p_" + paragraphCount;
       // Detect Word auto-numbering: paragraph text starts with a number followed by tab/period (from numPr)
       var hasListFormat = /^[0-9]+[.)]\\t/.test(trimmed) || /^•\\t/.test(trimmed);
+      var tab = readTabCells(el);
+      var shapeFacts = readParagraphShape(el);
       sections.push({
         id: pId,
         blockId: pId,
@@ -146,8 +262,19 @@ for (var i = 0; i < count; i++) {
         hasListFormat: hasListFormat,
         align: readAlign(el),
         runs: readRuns(el),
+        tabCells: tab.cells,
+        tabCellFormats: tab.formats,
+        tabCellCount: tab.cells.length,
+        numbered: shapeFacts.numbered,
+        tabStopCount: shapeFacts.tabStopCount,
+        indLeft: shapeFacts.indLeft,
+        // Body child index, not p_N: the builder's paragraph snapshot only
+        // contains body children, so this is the stable address for a fill.
+        bodyIndex: i,
         position: i
       });
+    } else {
+      blankBodyIndices.push(i);
     }
   } else if (classType === "table") {
     tableCount++;
@@ -249,6 +376,9 @@ for (var i = 0; i < count; i++) {
                   fullText: trimmed,
                   align: readAlign(sEl),
                   runs: readRuns(sEl),
+                  // A textbox paragraph is not a body child, so no body index and
+                  // no fill address exist for it: never a tab-built grid row.
+                  inShape: true,
                   position: i
                 });
               }
@@ -260,7 +390,7 @@ for (var i = 0; i < count; i++) {
   }
 }
 
-console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections }) + "EXTRACT_RESULT_END");
+console.log("EXTRACT_RESULT_START" + JSON.stringify({ sections: sections, blankBodyIndices: blankBodyIndices, bodyElementCount: count }) + "EXTRACT_RESULT_END");
 } catch (e) {
   // OpenFile failure leaves Api undefined; emit structured empty result instead of crashing.
   var openError = "";
@@ -296,7 +426,11 @@ builder.CloseFile();
     }
 
     const parsed = JSON.parse(match[1]);
-    return await attachGeometry(parsed, absolutePath);
+    const withGeometry = await attachGeometry(parsed, absolutePath);
+    // After geometry: the alignment pass pairs paragraphs with the OOXML it
+    // read, so a synthetic grid inserted before it would mis-pair real tables.
+    withGeometry.sections = groupTabularParagraphs(withGeometry.sections ?? []);
+    return withGeometry;
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new AppError(`DocBuilder extractor error: ${err.message}`, 500);

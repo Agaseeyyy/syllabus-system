@@ -68,6 +68,7 @@ export type TemplateClassification = {
     value: string | Array<Record<string, unknown>>;
   }>;
   removeBlocks?: string[];
+  removeBodyIndices?: number[];
   needsReview?: TemplateNeedsReviewItem[];
   sectionOrder?: string[];
   sections?: Array<{

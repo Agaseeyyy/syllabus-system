@@ -2,6 +2,7 @@
 
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
 const { paragraphToHtml } = require("./run-format-attach");
+const { isTableLikeBlockId } = require("../../docx/tabular");
 
 // Cap on example content kept per variable. Rubric regions can span pages;
 // 4000 characters carries the format without bloating prompts.
@@ -87,7 +88,7 @@ function variableFormatHtml(variable, sections) {
     const html = paragraphToHtml(block);
     if (html) return html;
   }
-  if (source.blockId?.startsWith("tbl_") && Number.isInteger(source.rowIndex)) {
+  if (isTableLikeBlockId(source.blockId) && Number.isInteger(source.rowIndex)) {
     const table = sections.find((s) => s.blockId === source.blockId);
     const row = table?.cellFormats?.[source.rowIndex];
     const cell = Array.isArray(row) ? row[source.cellIndex ?? 0] : null;
@@ -214,6 +215,9 @@ function attachCanonicalSectionTitles(result, semanticStructure) {
   for (let i = 0; i < sections.length; i += 1) {
     const s = sections[i];
     if (s?.type !== "paragraph") continue;
+    // A row of a tab-built grid is content, not a title: its tab cells hold a
+    // label and a value, and the auto-number marker alone would read as "A."
+    if (s.tabCellCount >= 2) continue;
     const txt = String(s.fullText ?? s.text ?? "").trim();
     const body = numberedOutlineHeadingBody(txt);
     if (body != null) headings.push({ i, text: txt, fullKey: normalizeTextKey(txt), bodyKey: normalizeTextKey(body) });
@@ -503,6 +507,7 @@ function attachLockedFormatToStructure(structure, lockedFields, semanticStructur
 
 module.exports = {
   serializeTableRowsAsText,
+  numberedOutlineHeadingBody,
   VARIABLE_EXAMPLE_MAX_CHARS,
   collectVariableSourceText,
   mapLoopExampleRows,

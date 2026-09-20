@@ -80,6 +80,7 @@ export function classificationToStructureWithDefaults(
       })),
     })),
     removeBlocks: classification?.removeBlocks,
+    removeBodyIndices: classification?.removeBodyIndices,
     sectionOrder: classification?.sectionOrder,
     sections: classification?.sections,
   };

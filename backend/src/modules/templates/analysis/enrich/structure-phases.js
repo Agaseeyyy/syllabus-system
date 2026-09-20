@@ -1,6 +1,7 @@
 "use strict";
 
 const { toTitleCaseLabel } = require("./normalize");
+const { isTableLikeBlockId, isSyntheticTableBlockId } = require("../../docx/tabular");
 
 // Structure-reshape phases of classification enrichment: prune and
 // deduplicate variables/loops, configure matrix tables, validate cells, and
@@ -49,7 +50,7 @@ function sanitizeTableVariables(result, semanticStructure) {
   const validVars = [];
 
   for (const v of result.variables ?? []) {
-    if (!v.source?.blockId?.startsWith("tbl_") || !Number.isInteger(v.source.rowIndex)) {
+    if (!isTableLikeBlockId(v.source?.blockId) || !Number.isInteger(v.source.rowIndex)) {
       validVars.push(v);
       continue;
     }
@@ -68,6 +69,28 @@ function sanitizeTableVariables(result, semanticStructure) {
 
     let cellIdx = v.source.cellIndex ?? 0;
     cellIdx = Math.max(0, Math.min(cellIdx, row.length - 1));
+
+    if (table.synthetic) {
+      // A tab-built grid has no cell borders to relocate a pointer into, and its
+      // label/value separator is glued into the value text, so the colon heurics
+      // below would move fields onto their own label. Take the classifier's
+      // column, and keep a blank pointer rather than dropping the field.
+      if (!String(row[cellIdx] ?? "").trim()) {
+        const filled = row.findIndex((c, i) => i > cellIdx && String(c ?? "").trim() !== "");
+        if (filled !== -1) cellIdx = filled;
+      }
+      v.source.cellIndex = cellIdx;
+      v.source.bodyIndex = table.sourceChildBodyIndices?.[v.source.rowIndex];
+      // The row's wrapped-off overflow belongs to this cell, so the variable
+      // that owns the cell owns those paragraphs too and the fill can remove
+      // them instead of leaving the author's text under the new value.
+      const continuations = (table.sourceChildContinuations?.[v.source.rowIndex] ?? [])
+        .filter((c) => c.cellIndex === cellIdx)
+        .map((c) => c.bodyIndex);
+      if (continuations.length) v.source.continuationBodyIndices = continuations;
+      validVars.push(v);
+      continue;
+    }
 
     const cellText = String(row[cellIdx] ?? "").trim();
     const hasColonInRow = row.some((c, i) => i >= cellIdx && String(c ?? "").trim() === ":");
@@ -118,13 +141,13 @@ function pruneOverlappingVariables(result, semanticStructure) {
 
   const tablesWithCellVars = new Set(
     vars
-      .filter((v) => v.source?.blockId?.startsWith("tbl_") && Number.isInteger(v.source?.rowIndex))
+      .filter((v) => isTableLikeBlockId(v.source?.blockId) && Number.isInteger(v.source?.rowIndex))
       .map((v) => v.source.blockId)
   );
 
   for (let i = 0; i < vars.length; i++) {
     const v = vars[i];
-    if (v.source?.blockId?.startsWith("tbl_") && !Number.isInteger(v.source?.rowIndex) && tablesWithCellVars.has(v.source.blockId)) {
+    if (isTableLikeBlockId(v.source?.blockId) && !Number.isInteger(v.source?.rowIndex) && tablesWithCellVars.has(v.source.blockId)) {
       dominated.add(i);
       continue;
     }
@@ -229,7 +252,9 @@ function dedupeOverlappingLoops(result) {
   let dropped = 0;
   for (const loop of loops) {
     const tid = loop.source?.tableBlockId;
-    if (!tid) { dropped += 1; continue; }
+    // A tab-built grid repeats nothing: its rows are distinct fields, so a loop
+    // over it would clone one row's paragraphs across the document.
+    if (!tid || isSyntheticTableBlockId(tid)) { dropped += 1; continue; }
     const start = Number.isInteger(loop.source?.templateRowIndex) ? loop.source.templateRowIndex : 0;
     const rawSpan = Number(loop.source?.rowSpan);
     const end = Number.isFinite(rawSpan) && rawSpan > 0 ? start + rawSpan : Number.MAX_SAFE_INTEGER;

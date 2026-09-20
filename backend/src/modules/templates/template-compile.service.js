@@ -61,6 +61,11 @@ function generateTaggedStructure(classification) {
         })),
       })),
     removeBlocks: classification.removeBlocks ?? [],
+    // Author paragraphs the mapping leaves unbound, addressed by body element
+    // index rather than a p_N id (derived at analysis; see enrich/residual.js).
+    removeBodyIndices: Array.isArray(classification.removeBodyIndices)
+      ? classification.removeBodyIndices.filter(Number.isInteger)
+      : [],
     // Document-order grouping metadata (derived in enrichClassification). The
     // Global Fields UI and syllabus AI generation both consume sectionOrder to
     // render/emit sections in template order rather than LLM emission order.

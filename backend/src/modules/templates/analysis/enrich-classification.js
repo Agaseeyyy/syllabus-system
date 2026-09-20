@@ -3,8 +3,9 @@
 // Classification enrichment orchestrator. The LLM classification is
 // post-processed in a fixed order: normalize names and AI config, prune and
 // reshape against the semantic structure, then attach section titles,
-// hydrate examples, and derive section ordering. Each phase lives in the
-// enrich/ folder; this file owns only the call order.
+// hydrate examples, derive section ordering, and finally strip whatever
+// author content no binding claims. Each phase lives in the enrich/ folder;
+// this file owns only the call order.
 
 const { normalizeName, toTitleCaseLabel, normalizeAiConfig } = require("./enrich/normalize");
 const {
@@ -28,6 +29,7 @@ const {
   hydrateLoopDefaults,
   deriveSectionOrderAndSections,
 } = require("./enrich/sections");
+const { stripResidualAuthorContent } = require("./enrich/residual");
 
 function enrichClassification(result, semanticStructure) {
   if (!result || typeof result !== "object") return result;
@@ -86,6 +88,10 @@ function enrichClassification(result, semanticStructure) {
   hydrateLoopDefaults(result, semanticStructure);
   hydrateVariableExampleContent(result, semanticStructure);
   deriveSectionOrderAndSections(result, semanticStructure);
+
+  // 5. Last, once every binding exists: whatever author text is still unbound
+  // would otherwise ship inside the reusable template.
+  stripResidualAuthorContent(result, semanticStructure);
 
   return result;
 }

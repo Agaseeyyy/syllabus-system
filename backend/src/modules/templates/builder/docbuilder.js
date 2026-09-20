@@ -26,6 +26,7 @@ const {
   paragraphBlockIndex,
 } = require("./html-parse");
 const { SCRIPT_RUNTIME } = require("./script-runtime");
+const { isSyntheticTableBlockId } = require("../docx/tabular");
 
 // Page-break markers inside table cells are invalid in Word and ignored by
 // the x2t PDF renderer: they are stripped from the cell content and honored as
@@ -49,6 +50,13 @@ function stripCellPageBreaks(cells) {
   return { before, after };
 }
 
+// A grid cell built from tab-separated paragraphs is rewritten inside its own
+// run, so the value must be one plain line: the template's run formatting
+// carries bold and font, and a tab segment cannot hold a paragraph or a table.
+function plainTabularCellValue(value) {
+  return String(value ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+}
+
 
 
 /**
@@ -59,6 +67,8 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
     searchReplacements = [],
     paragraphVariables = [],
     tableCellVariables = [],
+    tabularCellVariables = [],
+    removeBodyIndices = [],
     tableLoops = [],
     removeTableIndices = [],
     removeParagraphIndices = [],
@@ -92,12 +102,16 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
   // 1.2 Direct Paragraph Variable Updates
   for (const pVar of paragraphVariables) {
     const { paragraphIndex, endParagraphIndex, paragraphs } = pVar;
+    // Only a collapsed range strands a list marker: the survivor's numbering
+    // belonged to the sibling items this write deletes.
+    const collapsesRange = Number.isInteger(endParagraphIndex) && endParagraphIndex > paragraphIndex;
     lines.push(`
 (function() {
   var p = findParagraphByIndex(oDocument, ${paragraphIndex});
   if (!p) return;
+  ${collapsesRange ? `p = replaceListParagraphWithPlain(p) || p;` : ""}
   setParagraphContent(p, ${JSON.stringify(paragraphs)}, ${JSON.stringify(defaultFontFamily)});
-  ${Number.isInteger(endParagraphIndex) && endParagraphIndex > paragraphIndex ? `
+  ${collapsesRange ? `
   for (var pIdx = ${paragraphIndex + 1}; pIdx <= ${endParagraphIndex}; pIdx++) {
     var nextP = findParagraphByIndex(oDocument, pIdx);
     if (nextP) {
@@ -139,6 +153,45 @@ function buildDocbuilderScript(templatePath, outputPath, options = {}) {
   }
   ${cellVar.pbBefore ? `insertTablePageBreak(oDocument, ${tableIndex}, "before");` : ""}
   ${cellVar.pbAfter ? `insertTablePageBreak(oDocument, ${tableIndex}, "after");` : ""}
+})();
+`);
+  }
+
+  // 1.6 Cells of a grid built from tab-separated paragraphs (Rev 2's course
+  // information and sign-off block). Each fill addresses one body paragraph by
+  // its index and rewrites only that segment's runs, so the row's tabs, its
+  // other columns and the auto-number marker all stay as authored.
+  for (const fill of tabularCellVariables) {
+    lines.push(`
+(function() {
+  var p = paragraphAtBodyIndex(${fill.bodyIndex});
+  if (!p) return;
+  if (!fillTabularCell(p, ${fill.cellIndex}, ${JSON.stringify(fill.text)})) return;
+  ${
+    fill.continuations.length
+      ? `// The cell's authored overflow was typed as its own paragraph; the value
+  // above carries it, so the leftover is removed rather than repeated.
+  ${JSON.stringify(fill.continuations)}.forEach(function (bodyIdx) {
+    var overflow = paragraphAtBodyIndex(bodyIdx);
+    if (overflow && overflow.Delete) overflow.Delete();
+  });`
+      : ""
+  }
+})();
+`);
+  }
+
+  // 1.7 Residual author paragraphs: lines the analysis bound to nothing, which
+  // would otherwise ship inside the reusable template. Addressed by body index
+  // against the same snapshot the grid fills use, so a deletion cannot shift
+  // another write onto the wrong paragraph.
+  if (removeBodyIndices.length) {
+    lines.push(`
+(function() {
+  ${JSON.stringify(removeBodyIndices)}.forEach(function (bodyIdx) {
+    var residue = paragraphAtBodyIndex(bodyIdx);
+    if (residue && residue.Delete) residue.Delete();
+  });
 })();
 `);
   }
@@ -618,6 +671,25 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       }
     }
 
+    // Collect tab-built grid cells: variables and locked fields whose source is
+    // a synthetic stbl_ block. The enrichment pass resolves the block's row into
+    // the body index of the paragraph that owns it.
+    const tabularCellVariables = [];
+    for (const item of [...(structure.variables || []), ...(structure.lockedFields || [])]) {
+      const sourceBlockId = item.source?.blockId || item.source?.tableBlockId;
+      if (!isSyntheticTableBlockId(sourceBlockId)) continue;
+      if (!Number.isInteger(item.source?.bodyIndex) || !Number.isInteger(item.source?.cellIndex)) continue;
+      const userValue = data[item.name] ?? item.defaultValue ?? item.value ?? "";
+      tabularCellVariables.push({
+        bodyIndex: item.source.bodyIndex,
+        cellIndex: item.source.cellIndex,
+        text: plainTabularCellValue(userValue),
+        continuations: Array.isArray(item.source.continuationBodyIndices)
+          ? item.source.continuationBodyIndices.filter(Number.isInteger)
+          : [],
+      });
+    }
+
     // Process table loops
     for (const loop of structure.loops || []) {
       if (!loop?.name) continue;
@@ -752,6 +824,18 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       }
     }
 
+    // Author content the mapping never bound (derived at analysis, see
+    // enrich/residual.js). A dean can bind one of those lines later without the
+    // mapping recomputing, so anything this build actually writes is never
+    // removed even if the older list still names it.
+    const writtenBodyIndices = new Set([
+      ...tabularCellVariables.map((fill) => fill.bodyIndex),
+      ...(structure.variables || []).map((v) => v.source?.bodyIndex),
+    ]);
+    const removeBodyIndices = (Array.isArray(structure.removeBodyIndices) ? structure.removeBodyIndices : [])
+      .filter((i) => Number.isInteger(i) && !writtenBodyIndices.has(i))
+      .sort((a, b) => b - a);
+
     // Defensive: overlapping paragraph-range variables double-render and corrupt
     // snapshot refs (second write hits deleted paragraphs). Keep the first.
     const keptParagraphVariables = [];
@@ -772,6 +856,8 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       searchReplacements,
       paragraphVariables,
       tableCellVariables,
+      tabularCellVariables,
+      removeBodyIndices,
       tableLoops,
       removeTableIndices,
       removeParagraphIndices,
@@ -798,4 +884,5 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
 
 module.exports = {
   buildDocumentWithDocbuilder,
+  buildDocbuilderScript,
 };

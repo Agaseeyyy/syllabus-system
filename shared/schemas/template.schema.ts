@@ -88,6 +88,10 @@ export const TemplateStructureSchema = z.object({
     .optional(),
   sectionOrder: z.array(z.string()).optional(),
   removeBlocks: z.array(z.string()).optional(),
+  // Author paragraphs the analysis bound to nothing, addressed by body element
+  // index rather than a p_N id. The build deletes them so the reusable template
+  // carries no content it cannot fill.
+  removeBodyIndices: z.array(z.number().int()).optional(),
 });
 
 const LockedLoopItemSchema: z.ZodTypeAny = z.lazy(() =>

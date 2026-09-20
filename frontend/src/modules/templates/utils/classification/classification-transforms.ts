@@ -48,6 +48,10 @@ export function buildClassificationFromStructure(
       .filter(([, value]) => typeof value === "string" || Array.isArray(value))
       .map(([name, value]) => ({ name, value })),
     removeBlocks: structure.removeBlocks,
+    // Residual author paragraphs the analysis flagged for removal, addressed by
+    // body element index. It travels with the save for the same reason
+    // removeBlocks does: the compiled structure is what the build reads.
+    removeBodyIndices: structure.removeBodyIndices,
     // Carry document-order grouping metadata through the save so the sidebar
     // keeps sequential sections after refresh. Without it, compile persists
     // empty arrays and the UI falls back to position-based ordering, which
@@ -92,7 +96,7 @@ interface ClassificationField {
 }
 
 export function mergeEditedStructureIntoClassification(
-  classification: { variables?: ClassificationVariable[]; loops?: ClassificationLoop[]; lockedFields?: unknown[]; removeBlocks?: string[] },
+  classification: { variables?: ClassificationVariable[]; loops?: ClassificationLoop[]; lockedFields?: unknown[]; removeBlocks?: string[]; removeBodyIndices?: number[] },
   structure: TemplateStructure,
   lockedFields: Record<string, unknown>,
 ) {

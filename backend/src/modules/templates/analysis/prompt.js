@@ -102,6 +102,22 @@ ${JSON.stringify(formSections, null, 2)}
 Return JSON only matching the schema with all extracted variables.`;
 }
 
+// A tab-built grid glues its label/value separator into the value cell
+// (":  IT 316"), so the trailing-colon test cannot see it. Its grid shape is
+// itself the evidence that the rows are key-value fields.
+function isFormTableBlock(section) {
+  if (section.synthetic) return true;
+  const rows = section.fullRows ?? [];
+  return rows.some(
+    (r) =>
+      Array.isArray(r) &&
+      r.some((c) => {
+        const text = String(c ?? "").trim();
+        return text === ":" || text.endsWith(":");
+      }),
+  );
+}
+
 function compactForMacroPrompt(semanticStructure) {
   const sections = semanticStructure.sections ?? [];
 
@@ -127,7 +143,7 @@ function compactForMacroPrompt(semanticStructure) {
           compacted.cols = section.cols;
 
           const rows = section.fullRows ?? [];
-          const isFormTable = rows.some((r) => Array.isArray(r) && r.some((c) => String(c ?? "").trim() === ":" || String(c ?? "").trim().endsWith(":")));
+          const isFormTable = isFormTableBlock(section);
 
           if (isFormTable) {
             compacted.tableRole = "form_table (metadata handled in form pass)";
@@ -171,7 +187,7 @@ function extractFormAndSignatureSections(semanticStructure) {
   for (const s of sections) {
     if (s.type === "table") {
       const rows = s.fullRows ?? [];
-      const isFormTable = rows.some((r) => Array.isArray(r) && r.some((c) => String(c ?? "").trim() === ":" || String(c ?? "").trim().endsWith(":")));
+      const isFormTable = isFormTableBlock(s);
       const isSignatureTable = s.blockId === lastTableId && s.rows <= 3 && s.cols >= 2;
 
       if (isFormTable || isSignatureTable) {

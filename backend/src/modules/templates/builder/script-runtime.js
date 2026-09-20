@@ -65,6 +65,153 @@ function findParagraphByIndex(doc, targetIdx) {
   }
   return null;
 }
+
+// Body-index snapshot: a sparse array keyed by the document's own child index.
+// allDocParagraphs is the p_N counter space, and the extractor also counts
+// textbox paragraphs there, so the two only agree on a document without
+// textboxes. A tab-built grid row is addressed by body index instead.
+var __bodyParagraphs = [];
+for (var __bi = 0; __bi < oDocument.GetElementsCount(); __bi++) {
+  var __bel = oDocument.GetElement(__bi);
+  if (__bel && __bel.GetClassType && __bel.GetClassType() === "paragraph") {
+    __bodyParagraphs[__bi] = __bel;
+  }
+}
+function paragraphAtBodyIndex(idx) {
+  return __bodyParagraphs[idx] || null;
+}
+
+var TAB_CHAR = String.fromCharCode(9);
+
+// One paragraph's text-bearing children in document order, each with its tabs
+// kept as real characters. A hyperlink is carried as one atom: on 9.4 it
+// exposes no text setter at all (only GetElement/GetElementsCount), so its
+// text is read from its runs and a fill that overlaps it removes the element.
+function collectFillItems(para) {
+  var items = [];
+  if (!para.GetElementsCount) return items;
+  for (var cfri = 0; cfri < para.GetElementsCount(); cfri++) {
+    var cfel = para.GetElement(cfri);
+    if (!cfel || !cfel.GetClassType) continue;
+    var cfType = cfel.GetClassType();
+    if (cfType === "hyperlink") {
+      var cfLinkText = "";
+      var cfLinkTabs = false;
+      for (var cfci = 0; cfci < cfel.GetElementsCount(); cfci++) {
+        var cfch = cfel.GetElement(cfci);
+        if (!cfch || !cfch.GetText) continue;
+        var cfchText = String(cfch.GetText({ TabSymbol: TAB_CHAR }) || "");
+        if (cfchText.indexOf(TAB_CHAR) >= 0) cfLinkTabs = true;
+        cfLinkText += cfchText;
+      }
+      items.push({ element: cfel, childIndex: cfri, text: cfLinkText, isLink: true, crossesTab: cfLinkTabs });
+      continue;
+    }
+    if (cfType !== "run" && cfType !== "text") continue;
+    items.push({ element: cfel, childIndex: cfri, text: String(cfel.GetText({ TabSymbol: TAB_CHAR }) || ""), isLink: false, crossesTab: false });
+  }
+  return items;
+}
+
+// The extractor's segmentation rule, applied on the fill side so both agree:
+// concatenate the child texts, split on tabs, drop blank segments. A segment's
+// index in this list is the grid column.
+function segmentItemText(items) {
+  var raw = "";
+  var starts = [];
+  for (var sri = 0; sri < items.length; sri++) {
+    starts.push(raw.length);
+    raw += items[sri].text;
+  }
+  var segments = [];
+  var start = 0;
+  for (var ki = 0; ki <= raw.length; ki++) {
+    if (ki !== raw.length && raw.charAt(ki) !== TAB_CHAR) continue;
+    if (raw.substring(start, ki).trim() !== "") segments.push({ start: start, end: ki });
+    start = ki + 1;
+  }
+  return { raw: raw, starts: starts, segments: segments };
+}
+
+// Rewrite one cell of a tab-built grid without touching its neighbours: every
+// child outside the target segment is left alone, so the tab jumps, the other
+// columns and each run's own formatting survive. The author's typesetting at
+// the head of a cell (Rev 2 glues ":  " into every value cell) may be spread
+// over several runs, so the cut is taken at the end of that leading
+// non-alphanumeric run and everything before it keeps both its text and its
+// style. The value goes into the first child after the cut - the run that
+// carried the previous value - which is what keeps a bold label from turning
+// an editable value bold. Hyperlinks inside the cell are removed, which also
+// drops their link target.
+function fillTabularCell(para, cellIndex, value) {
+  if (!para) return false;
+  var items = collectFillItems(para);
+  var layout = segmentItemText(items);
+  var segment = layout.segments[cellIndex];
+  if (!segment) return false;
+
+  var affected = [];
+  for (var fri = 0; fri < items.length; fri++) {
+    var itemStart = layout.starts[fri];
+    var itemEnd = itemStart + items[fri].text.length;
+    if (itemEnd > segment.start && itemStart < segment.end) affected.push(fri);
+  }
+  if (!affected.length) return false;
+  for (var aii = 0; aii < affected.length; aii++) {
+    // Splitting a link that straddles a column boundary is impossible without
+    // an endpoint setter, so refuse rather than mis-place half of the row.
+    if (items[affected[aii]].crossesTab) return false;
+  }
+
+  var original = layout.raw.substring(segment.start, segment.end);
+  // The head of a cell is the author's typesetting (Rev 2 glues ":  " in front
+  // of every course-information value), so it keeps both its text and its
+  // style. Everything after it is the value, and the value's width is what
+  // carries the following tab jumps to their stops - a grid has no cell
+  // boundaries, so the span is re-emitted at the width the author gave it and
+  // the difference is absorbed as padding. Without this, filling a signature
+  // name shifts the next column by a tab stop.
+  var leadLength = (original.match(/^[^A-Za-z0-9]*/) || [""])[0].length;
+  var cut = segment.start + leadLength;
+  var spanLength = segment.end - cut;
+  var text = String(value === undefined || value === null ? "" : value);
+  while (text.length < spanLength) text += " ";
+  var last = affected[affected.length - 1];
+  var host = -1;
+
+  // Descending, because each removal shifts the indices of the children after
+  // it; the texts below come from the snapshot, not from the live paragraph.
+  for (var dei = affected.length - 1; dei >= 0; dei--) {
+    if (items[affected[dei]].isLink) para.RemoveElement(items[affected[dei]].childIndex);
+  }
+
+  for (var wri = 0; wri < affected.length; wri++) {
+    var item = items[affected[wri]];
+    if (item.isLink) continue;
+    var itemStart2 = layout.starts[affected[wri]];
+    var itemEnd2 = itemStart2 + item.text.length;
+    if (itemEnd2 <= cut) continue;
+
+    var kept = item.text.slice(0, Math.max(0, Math.min(cut, itemEnd2) - itemStart2));
+    var after = affected[wri] === last ? item.text.slice(Math.max(0, segment.end - itemStart2)) : "";
+    if (host === -1) {
+      host = affected[wri];
+      setRunText(item.element, kept + text + after);
+    } else {
+      setRunText(item.element, kept + after);
+    }
+  }
+  return host !== -1;
+}
+
+function setRunText(run, text) {
+  var current = String(run.GetText({ TabSymbol: TAB_CHAR }) || "");
+  if (current === text) return;
+  try { run.ClearContent(); } catch (eSRT) { return; }
+  if (text === "") return;
+  try { run.AddText(text); } catch (eSRT2) {}
+}
+
 function findParagraphBeforeTable(doc, targetTableIdx) {
   return targetTableIdx >= 0 && targetTableIdx < __docTablePrecedingP.length ? __docTablePrecedingP[targetTableIdx] : null;
 }
@@ -239,6 +386,47 @@ function isBlankRuns(paragraphData) {
   var runs = Array.isArray(paragraphData) ? paragraphData : (paragraphData && paragraphData.runs ? paragraphData.runs : []);
   return !runs || runs.length === 0 ||
     !runs.some(function(r) { return r && r.text && r.text.trim().length > 0; });
+}
+
+/**
+ * Replaces an auto-numbered paragraph with an unnumbered twin and returns it, or
+ * returns null when the paragraph is not a list item.
+ *
+ * The script API can attach a numbering to a paragraph but has no way to take one
+ * off, so the list reference can only leave with the paragraph that carries it: a
+ * fresh paragraph is given the authored style, justification and spacing — never
+ * the list — inserted beside the original, and the original is deleted.
+ *
+ * @param {ApiParagraph} p - Paragraph to replace.
+ * @returns {?ApiParagraph} The paragraph to write into.
+ */
+function replaceListParagraphWithPlain(p) {
+  if (!p || !p.GetNumbering) return null;
+  var isListItem = false;
+  try { isListItem = !!p.GetNumbering(); } catch (e) { return null; }
+  if (!isListItem) return null;
+  var plain = Api.CreateParagraph();
+  try {
+    var carriedStyle = p.GetStyle ? p.GetStyle() : null;
+    if (carriedStyle && plain.SetStyle) plain.SetStyle(carriedStyle);
+  } catch(e) {}
+  try {
+    var carriedJc = p.GetJc ? p.GetJc() : null;
+    if (carriedJc && plain.SetJc) plain.SetJc(carriedJc);
+  } catch(e) {}
+  try {
+    var carriedBefore = p.GetSpacingBefore ? p.GetSpacingBefore() : 0;
+    if (carriedBefore && plain.SetSpacingBefore) plain.SetSpacingBefore(carriedBefore);
+  } catch(e) {}
+  try {
+    var carriedAfter = p.GetSpacingAfter ? p.GetSpacingAfter() : 0;
+    if (carriedAfter && plain.SetSpacingAfter) plain.SetSpacingAfter(carriedAfter);
+  } catch(e) {}
+  var placed = null;
+  try { placed = p.InsertParagraph(plain, "after", true); } catch(e) {}
+  if (!placed) return null;
+  try { p.Delete(); } catch(e) {}
+  return plain;
 }
 
 function setParagraphContent(p, paragraphsData, defaultFontFamily) {
