@@ -8,6 +8,7 @@ const {
   TEMPLATE_DEFAULT_MIN_ROWS,
 } = require("./utils/constants");
 const { withStructureRenderingMetadata } = require("./structure/rendering");
+const { structureFingerprint } = require("./structure/fingerprint");
 const { findTemplateById } = require("./template-analysis.service");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
@@ -125,6 +126,9 @@ async function compileTemplate(id, rawClassification) {
   const { manifest } = await compileTemplateDocument(sourcePath, compiledPath, classification);
 
   const expectedStructure = generateTaggedStructure(classification);
+  // Stamped before the compile-output keys land: export rejects when the
+  // stored mapping drifts from the one these artifacts were compiled from.
+  expectedStructure.compiledFrom = structureFingerprint(expectedStructure);
   expectedStructure.slots = manifest.slots;
   expectedStructure.compiled = true;
 

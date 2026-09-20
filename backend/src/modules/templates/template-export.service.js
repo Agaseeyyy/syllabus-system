@@ -1,56 +1,115 @@
+const fs = require("fs/promises");
+const os = require("os");
+const path = require("path");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const {
   normalizeCurriculumPoCoContents,
 } = require("./structure/rendering");
+const { structureFingerprint } = require("./structure/fingerprint");
 const { validateTemplateData } = require("./structure/validator");
-const { getTemplateActivePath, resolveTemplateFilePath } = require("./utils/template-paths");
+const {
+  getTemplateActivePath,
+  getTemplateSourcePath,
+  hasTemplateStructure,
+  resolveTemplateFilePath,
+} = require("./utils/template-paths");
 const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
+
+// Configure-UI previews compile a mapping that was never saved to disk. It is
+// compiled to a temp file and filled there — nothing is persisted, and a
+// rejected mapping fails loudly instead of silently falling back to stale
+// artifacts. Returns { compiledPath, structure, cleanup }.
+async function compileEphemeralStructure(template, clientStructure) {
+  const { compileTemplateDocument } = require("./builder/template-compiler");
+  const { generateTaggedStructure } = require("./template-compile.service");
+  const sourceRef = getTemplateSourcePath(template);
+  if (!sourceRef) {
+    throw new AppError("Template has no source file to preview against.", 400);
+  }
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "syllabus-ephemeral-"));
+  try {
+    const compiledPath = path.join(tempDir, "ephemeral.compiled.docx");
+    const classification = generateTaggedStructure(clientStructure);
+    const { manifest } = await compileTemplateDocument(
+      resolveTemplateFilePath(sourceRef),
+      compiledPath,
+      classification,
+    );
+    return {
+      compiledPath,
+      structure: { ...classification, slots: manifest.slots, compiled: true },
+      cleanup: () => fs.rm(tempDir, { recursive: true, force: true }),
+    };
+  } catch (err) {
+    await fs.rm(tempDir, { recursive: true, force: true });
+    throw err;
+  }
+}
 
 async function generateTemplateDocument(id, data, options = {}) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
-  let effectiveStructure = options.structure ?? template.structure;
-  let filePath = getTemplateActivePath(template) || template.originalPath;
-  if (!filePath) {
-    throw new AppError("Template has no associated file path", 400);
-  }
 
-  // Auto-compile legacy/uncompiled templates to semantic slots on first export
-  if (!effectiveStructure?.compiled && template.originalPath && (effectiveStructure?.variables || effectiveStructure?.loops)) {
-    try {
-      const { compileTemplate } = require("./template-compile.service");
-      const updated = await compileTemplate(template.id, effectiveStructure);
-      effectiveStructure = updated.structure;
-      filePath = getTemplateActivePath(updated);
-    } catch (e) {
-      console.warn("[generateTemplateDocument] Auto-compile fallback:", e?.message);
+  let cleanup = null;
+  let effectiveStructure;
+  let filePath;
+  try {
+    if (hasTemplateStructure(options.structure)) {
+      const ephemeral = await compileEphemeralStructure(template, options.structure);
+      cleanup = ephemeral.cleanup;
+      effectiveStructure = ephemeral.structure;
+      filePath = ephemeral.compiledPath;
+    } else {
+      effectiveStructure = template.structure;
+      if (!effectiveStructure?.compiled) {
+        throw new AppError(
+          `Template "${template.name}" has not been compiled yet. Compile it from the configure screen before generating documents.`,
+          409,
+        );
+      }
+      if (
+        effectiveStructure.compiledFrom &&
+        structureFingerprint(effectiveStructure) !== effectiveStructure.compiledFrom
+      ) {
+        throw new AppError(
+          `Template "${template.name}" mapping changed after it was compiled. Recompile before generating documents.`,
+          409,
+        );
+      }
+      filePath = getTemplateActivePath(template);
+      if (!filePath) {
+        throw new AppError("Template has no associated file path", 400);
+      }
+      filePath = resolveTemplateFilePath(filePath);
     }
+
+    const effectiveData = options.usePlaceholders
+      ? fillEmptyWithPlaceholders(data, effectiveStructure)
+      : data;
+    const normalizedData = normalizeCurriculumPoCoContents(
+      effectiveData,
+      effectiveStructure,
+    );
+
+    validateTemplateData(effectiveStructure, normalizedData);
+
+    const { buffer } = await buildDocumentWithDocbuilder(
+      filePath,
+      effectiveStructure,
+      normalizedData,
+    );
+
+    return {
+      buffer,
+      template,
+    };
+  } finally {
+    if (cleanup) await cleanup();
   }
-  const effectiveData = options.usePlaceholders
-    ? fillEmptyWithPlaceholders(data, effectiveStructure)
-    : data;
-  const normalizedData = normalizeCurriculumPoCoContents(
-    effectiveData,
-    effectiveStructure,
-  );
-
-  validateTemplateData(effectiveStructure, normalizedData);
-
-  const absolutePath = resolveTemplateFilePath(filePath);
-  const { buffer } = await buildDocumentWithDocbuilder(
-    absolutePath,
-    effectiveStructure,
-    normalizedData,
-  );
-
-  return {
-    buffer,
-    template,
-  };
 }
 
 module.exports = {
