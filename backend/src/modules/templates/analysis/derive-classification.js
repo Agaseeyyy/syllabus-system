@@ -13,13 +13,10 @@ const { normalizeBinding } = require("./bindings");
 const {
   pruneDuplicateLoops,
   pruneDuplicateLoopVariables,
-  sanitizeTableVariables,
-  pruneOverlappingVariables,
-  resolveDuplicateVariableNames,
-  detectAndConfigureMatrixTables,
-  correctTemplateRowIndices,
-  dedupeOverlappingLoops,
-  validateLoopFieldCells,
+  attachSyntheticCellBodyIndices,
+  pruneIdenticalDuplicateVariables,
+  protectMatrixLabelColumns,
+  dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
 } = require("./derive/structure-phases");
@@ -72,18 +69,15 @@ function deriveClassification(result, semanticStructure) {
     },
   }));
 
-  // 2. Structural normalization & deduplication
+  // 2. Merge identical duplicates, attach extraction metadata
   pruneDuplicateLoops(result);
   pruneDuplicateLoopVariables(result);
-  sanitizeTableVariables(result, semanticStructure);
-  pruneOverlappingVariables(result, semanticStructure);
-  resolveDuplicateVariableNames(result);
+  attachSyntheticCellBodyIndices(result, semanticStructure);
+  pruneIdenticalDuplicateVariables(result);
 
   // 3. Matrix & region geometry
-  detectAndConfigureMatrixTables(result, semanticStructure);
-  correctTemplateRowIndices(result, semanticStructure);
-  dedupeOverlappingLoops(result);
-  validateLoopFieldCells(result, semanticStructure);
+  protectMatrixLabelColumns(result, semanticStructure);
+  dedupeIdenticalLoops(result);
   splitOutcomeMatrixHalves(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);
 

@@ -3,9 +3,13 @@
 const { toTitleCaseLabel } = require("./normalize");
 const { isTableLikeBlockId, isSyntheticTableBlockId } = require("../../docx/tabular");
 
-// Structure-reshape phases of classification enrichment: prune and
-// deduplicate variables/loops, configure matrix tables, validate cells, and
-// apply replaceable regions. Called in order by the enrich orchestrator.
+// Structure-derivation phases: merge duplicates whose pointers are IDENTICAL
+// (the validator lets those through on purpose) and attach geometry the
+// extraction knows but the classification does not carry. Slots that merely
+// looked wrong were re-asked before this layer ever ran — repairing them
+// here is how the old enrich layer shipped silent misassignments, so every
+// such branch is deleted (see Phase 5). Called in order by the derive
+// orchestrator.
 
 function pruneDuplicateLoops(result) {
   const seen = new Set();
@@ -27,248 +31,85 @@ function pruneDuplicateLoopVariables(result) {
   );
 }
 
-function resolveDuplicateVariableNames(result) {
-  const seen = {};
-  const resolved = [];
-  for (const variable of result.variables ?? []) {
-    if (!seen[variable.name]) {
-      seen[variable.name] = 1;
-      resolved.push({ ...variable });
-    } else {
-      seen[variable.name] += 1;
-      resolved.push({
-        ...variable,
-        name: `${variable.name}_${seen[variable.name]}`,
-      });
-    }
-  }
-  result.variables = resolved;
-}
-
-function sanitizeTableVariables(result, semanticStructure) {
+/**
+ * A tab-built synthetic grid stores its per-row body paragraph index and the
+ * row's wrapped-off continuation paragraphs outside the grid cells. The
+ * variable that owns a cell must own those continuations too, or the fill
+ * leaves the author's overflow text under the new value. Pointers themselves
+ * are trusted (validated); only this extraction metadata is attached.
+ */
+function attachSyntheticCellBodyIndices(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
-  const validVars = [];
-
   for (const v of result.variables ?? []) {
-    if (!isTableLikeBlockId(v.source?.blockId) || !Number.isInteger(v.source.rowIndex)) {
-      validVars.push(v);
-      continue;
-    }
-
+    if (!isTableLikeBlockId(v.source?.blockId) || !Number.isInteger(v.source.rowIndex)) continue;
     const table = sections.find((s) => s.blockId === v.source.blockId);
-    if (!table || !Array.isArray(table.fullRows)) {
-      validVars.push(v);
-      continue;
-    }
-
-    const row = table.fullRows[v.source.rowIndex];
-    if (!Array.isArray(row)) {
-      validVars.push(v);
-      continue;
-    }
-
-    let cellIdx = v.source.cellIndex ?? 0;
-    cellIdx = Math.max(0, Math.min(cellIdx, row.length - 1));
-
-    if (table.synthetic) {
-      // A tab-built grid has no cell borders to relocate a pointer into, and its
-      // label/value separator is glued into the value text, so the colon heurics
-      // below would move fields onto their own label. Take the classifier's
-      // column, and keep a blank pointer rather than dropping the field.
-      if (!String(row[cellIdx] ?? "").trim()) {
-        const filled = row.findIndex((c, i) => i > cellIdx && String(c ?? "").trim() !== "");
-        if (filled !== -1) cellIdx = filled;
-      }
-      v.source.cellIndex = cellIdx;
-      v.source.bodyIndex = table.sourceChildBodyIndices?.[v.source.rowIndex];
-      // The row's wrapped-off overflow belongs to this cell, so the variable
-      // that owns the cell owns those paragraphs too and the fill can remove
-      // them instead of leaving the author's text under the new value.
-      const continuations = (table.sourceChildContinuations?.[v.source.rowIndex] ?? [])
-        .filter((c) => c.cellIndex === cellIdx)
-        .map((c) => c.bodyIndex);
-      if (continuations.length) v.source.continuationBodyIndices = continuations;
-      validVars.push(v);
-      continue;
-    }
-
-    const cellText = String(row[cellIdx] ?? "").trim();
-    const hasColonInRow = row.some((c, i) => i >= cellIdx && String(c ?? "").trim() === ":");
-    const isLabel =
-      cellText.endsWith(":") ||
-      /^[A-Z0-9IVXLCDM]+[.)]\s+[A-Za-z]/i.test(cellText) ||
-      (hasColonInRow && cellIdx === 0);
-
-    if (isLabel) {
-      const colonIdx = row.findIndex((c) => String(c ?? "").trim() === ":");
-      let valueIdx = -1;
-      if (colonIdx !== -1) {
-        for (let i = colonIdx + 1; i < row.length; i++) {
-          if (String(row[i] ?? "").trim().length > 0 && String(row[i] ?? "").trim() !== ":") {
-            valueIdx = i;
-            break;
-          }
-        }
-      }
-
-      // Check if subsequent row contains the actual text (e.g. Course Description on next merged row)
-      const nextRow = table.fullRows[v.source.rowIndex + 1];
-      if (valueIdx === -1 && Array.isArray(nextRow) && nextRow.length === 1 && String(nextRow[0] || "").trim().length > 20) {
-        v.source.rowIndex = v.source.rowIndex + 1;
-        v.source.cellIndex = 0;
-        validVars.push(v);
-        continue;
-      }
-
-      if (valueIdx !== -1) {
-        v.source.cellIndex = valueIdx;
-        validVars.push(v);
-      }
-    } else {
-      v.source.cellIndex = cellIdx;
-      validVars.push(v);
-    }
-  }
-
-  result.variables = validVars;
-}
-
-function pruneOverlappingVariables(result, semanticStructure) {
-  const sections = semanticStructure?.sections ?? [];
-  const blockIndex = new Map(sections.map((s, i) => [s.blockId, i]));
-  const vars = result.variables ?? [];
-  const dominated = new Set();
-
-  const tablesWithCellVars = new Set(
-    vars
-      .filter((v) => isTableLikeBlockId(v.source?.blockId) && Number.isInteger(v.source?.rowIndex))
-      .map((v) => v.source.blockId)
-  );
-
-  for (let i = 0; i < vars.length; i++) {
-    const v = vars[i];
-    if (isTableLikeBlockId(v.source?.blockId) && !Number.isInteger(v.source?.rowIndex) && tablesWithCellVars.has(v.source.blockId)) {
-      dominated.add(i);
-      continue;
-    }
-
-    for (let j = 0; j < vars.length; j++) {
-      if (i === j || dominated.has(j)) continue;
-      const a = vars[i], b = vars[j];
-      const aStart = blockIndex.get(a.source?.blockId);
-      const aEnd = a.source?.endBlockId ? blockIndex.get(a.source.endBlockId) : aStart;
-      const bStart = blockIndex.get(b.source?.blockId);
-      const bEnd = b.source?.endBlockId ? blockIndex.get(b.source.endBlockId) : bStart;
-      if (aStart == null || aEnd == null || bStart == null || bEnd == null) continue;
-
-      const aIsCell = Number.isInteger(a.source?.rowIndex);
-      const bIsCell = Number.isInteger(b.source?.rowIndex);
-      if (aIsCell || bIsCell) {
-        if (aIsCell && bIsCell) {
-          if (a.source.blockId === b.source.blockId && a.source.rowIndex === b.source.rowIndex && a.source.cellIndex === b.source.cellIndex && j > i) {
-            dominated.add(j);
-          }
-        }
-        continue;
-      }
-
-      if (aStart === bStart && aEnd === bEnd && j > i) {
-        dominated.add(j);
-        continue;
-      }
-      if (bStart >= aStart && bEnd <= aEnd && (aEnd - aStart) > (bEnd - bStart)) {
-        dominated.add(j);
-      }
-    }
-  }
-  result.variables = vars.filter((_, idx) => !dominated.has(idx));
-}
-
-function detectAndConfigureMatrixTables(result, semanticStructure) {
-  const sections = semanticStructure?.sections ?? [];
-
-  for (const loop of result.loops ?? []) {
-    const tableBlockId = loop.source?.tableBlockId;
-    if (!tableBlockId) continue;
-    const table = sections.find((s) => s.blockId === tableBlockId);
-    if (!table || table.cols !== 4 || !Array.isArray(table.fullRows) || table.fullRows.length < 4) continue;
-
-    const isMergedMatrix = (loop.protectedColIndices && loop.protectedColIndices.includes(0)) ||
-      table.fullRows.slice(1, Math.min(5, table.fullRows.length)).some((r) => !String(r[0] || "").trim());
-
-    if (isMergedMatrix) {
-      loop.protectedColIndices = [0, 2];
-      // The first matrix group (e.g. Program Outcomes) ALWAYS starts at row 0 (where PO1 is)
-      if (loop.source.templateRowIndex === 1 || !Number.isInteger(loop.source.templateRowIndex)) {
-        loop.source.templateRowIndex = 0;
-      }
-      if (!loop.fields || loop.fields.length === 0) {
-        loop.fields = [
-          { name: "outcome", label: "Outcome", cellIndex: 1, locked: false },
-          { name: "indicator", label: "Indicator", cellIndex: 3, locked: false },
-        ];
-      }
-    }
+    if (!table?.synthetic) continue;
+    v.source.bodyIndex = table.sourceChildBodyIndices?.[v.source.rowIndex];
+    const continuations = (table.sourceChildContinuations?.[v.source.rowIndex] ?? [])
+      .filter((c) => c.cellIndex === (v.source.cellIndex ?? 0))
+      .map((c) => c.bodyIndex);
+    if (continuations.length) v.source.continuationBodyIndices = continuations;
   }
 }
 
-function correctTemplateRowIndices(result, semanticStructure) {
-  const sections = semanticStructure?.sections ?? [];
-
-  for (const loop of result.loops ?? []) {
-    const tableBlockId = loop.source?.tableBlockId;
-    if (!tableBlockId || !Number.isInteger(loop.source?.templateRowIndex)) continue;
-
-    if (Array.isArray(loop.protectedColIndices) && loop.protectedColIndices.length > 0) {
-      continue;
-    }
-
-    const table = sections.find((s) => s.blockId === tableBlockId);
-    if (!table) continue;
-
-    const rows = table.fullRows ?? table.cellPreview ?? [];
-    if (rows.length === 0) continue;
-
-    loop.source.templateRowIndex = Math.max(0, Math.min(loop.source.templateRowIndex, rows.length - 1));
-  }
+/**
+ * Drops variables whose pointer is byte-identical to an earlier one (the
+ * validator treats an identical pointer with the same name as a duplicate to
+ * merge, and only a CONFLICTING pointer is a re-ask issue).
+ */
+function pruneIdenticalDuplicateVariables(result) {
+  const seen = new Set();
+  result.variables = (result.variables ?? []).filter((v) => {
+    const s = v.source ?? {};
+    const key = Number.isInteger(s.rowIndex)
+      ? `c|${s.blockId}|${s.rowIndex}|${s.cellIndex ?? 0}`
+      : `b|${s.blockId}|${s.endBlockId ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
-function validateLoopFieldCells(result, semanticStructure) {
+/**
+ * On a 4-column outcome matrix the label columns (0 and 2) carry text only in
+ * each group's FIRST row — below that the cell is a vertical-merge
+ * continuation. A loop must never write into those columns; the empty-cell
+ * pattern in rows 1-4 is extraction truth, so derive protection from it.
+ * (Two-group matrices get [0,2] from splitOutcomeMatrixHalves; this covers
+ * single-group matrices the split never fires on.)
+ */
+function protectMatrixLabelColumns(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const loop of result.loops ?? []) {
+    if (Array.isArray(loop.protectedColIndices) && loop.protectedColIndices.length > 0) continue;
     const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
-    if (!table || !Number.isInteger(table.cols) || table.cols <= 0) continue;
-    for (const f of loop.fields ?? []) {
-      if (Number.isInteger(f.cellIndex) && f.cellIndex > table.cols - 1) {
-        f.cellIndex = table.cols - 1;
-      }
-    }
+    if (!table || table.cols !== 4 || !Array.isArray(table.fullRows) || table.fullRows.length < 4) continue;
+    const sample = table.fullRows.slice(1, Math.min(5, table.fullRows.length));
+    const colMerged = (i) => sample.some((r) => !String(r[i] || "").trim());
+    if (colMerged(0) && colMerged(2)) loop.protectedColIndices = [0, 2];
   }
 }
 
-function dedupeOverlappingLoops(result) {
-  const loops = result.loops ?? [];
+/**
+ * Drops loops with a byte-identical (table, start row, span) pointer to an
+ * earlier loop. Partially-overlapping spans are NOT dropped here — an overlap
+ * the model actually meant must surface as a loud compile conflict, not be
+ * silently resolved.
+ */
+function dedupeIdenticalLoops(result) {
+  const seen = new Set();
   const kept = [];
-  let dropped = 0;
-  for (const loop of loops) {
+  for (const loop of result.loops ?? []) {
     const tid = loop.source?.tableBlockId;
     // A tab-built grid repeats nothing: its rows are distinct fields, so a loop
     // over it would clone one row's paragraphs across the document.
-    if (!tid || isSyntheticTableBlockId(tid)) { dropped += 1; continue; }
-    const start = Number.isInteger(loop.source?.templateRowIndex) ? loop.source.templateRowIndex : 0;
-    const rawSpan = Number(loop.source?.rowSpan);
-    const end = Number.isFinite(rawSpan) && rawSpan > 0 ? start + rawSpan : Number.MAX_SAFE_INTEGER;
-    const overlaps = kept.some((k) => {
-      if (k.source?.tableBlockId !== tid) return false;
-      const ks = Number.isInteger(k.source?.templateRowIndex) ? k.source.templateRowIndex : 0;
-      const kraw = Number(k.source?.rowSpan);
-      const ke = Number.isFinite(kraw) && kraw > 0 ? ks + kraw : Number.MAX_SAFE_INTEGER;
-      return start < ke && ks < end;
-    });
-    if (overlaps) { dropped += 1; continue; }
+    if (!tid || isSyntheticTableBlockId(tid)) continue;
+    const key = `${tid}|${Number.isInteger(loop.source?.templateRowIndex) ? loop.source.templateRowIndex : 0}|${Number(loop.source?.rowSpan) || 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     kept.push(loop);
   }
-  if (dropped > 0) result.loops = kept;
+  result.loops = kept;
 }
 
 function splitOutcomeMatrixHalves(result, semanticStructure) {
@@ -402,13 +243,10 @@ function applyReplaceableRegions(result) {
 module.exports = {
   pruneDuplicateLoops,
   pruneDuplicateLoopVariables,
-  sanitizeTableVariables,
-  pruneOverlappingVariables,
-  resolveDuplicateVariableNames,
-  detectAndConfigureMatrixTables,
-  correctTemplateRowIndices,
-  dedupeOverlappingLoops,
-  validateLoopFieldCells,
+  attachSyntheticCellBodyIndices,
+  pruneIdenticalDuplicateVariables,
+  protectMatrixLabelColumns,
+  dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
 };

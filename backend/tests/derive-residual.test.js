@@ -2,7 +2,7 @@
 
 // The residue pass decides what author text is removed from a compiled
 // template, so its exemptions are the interesting cases.
-// Run: node --test tests/enrich-residual.test.js
+// Run: node --test tests/derive-residual.test.js
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -12,7 +12,7 @@ const {
   stripResidualAuthorContent,
   collectResidualParagraphs,
 } = require(
-  path.resolve(__dirname, "..", "src", "modules", "templates", "analysis", "enrich", "residual.js"),
+  path.resolve(__dirname, "..", "src", "modules", "templates", "analysis", "derive", "residual.js"),
 );
 
 function para(bodyIndex, text, facts) {
