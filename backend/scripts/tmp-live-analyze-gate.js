@@ -26,18 +26,22 @@ const { compileTemplateDocument } = require(B + "/builder/template-compiler");
   const model = process.env.LLM_MODEL || "";
   const deps = {};
   if (model.endsWith(":free")) {
+    // The 130s TTFB watchdog would fire during 429 backoff (the wait runs
+    // inside the watched request); give free runs a generous budget.
+    require(B + "/../../shared/lib/llm-client").setTtfbTimeoutOverride(20 * 60_000);
     // The production 120s abort would fire during 429 backoff; give free
     // runs a generous budget and let the fetch-seam waiter do the pacing.
     deps.generateText = (opts) =>
-      generateText({ ...opts, abortSignal: AbortSignal.timeout(15 * 60_000) });
+      generateText({ ...opts, abortSignal: AbortSignal.timeout(20 * 60_000) });
     const realFetch = globalThis.fetch;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     globalThis.fetch = async (url, init) => {
       for (;;) {
         let callInit = init;
-        if (init && init.method === "POST" && typeof init.body === "string" && init.body.includes('"thinking"')) {
+        if (init && init.method === "POST" && typeof init.body === "string" && /"(thinking|reasoning_effort)"/.test(init.body)) {
           const body = JSON.parse(init.body);
           delete body.thinking;
+          delete body.reasoning_effort;
           callInit = { ...init, body: JSON.stringify(body) };
         }
         const res = await realFetch(url, callInit);
