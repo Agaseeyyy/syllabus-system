@@ -13,7 +13,7 @@ async function generateTemplateDocument(id, data, options = {}) {
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
-  const filePath = template.originalPath || getTemplateActivePath(template);
+  const filePath = getTemplateActivePath(template) || template.originalPath;
   if (!filePath) {
     throw new AppError("Template has no associated file path", 400);
   }
