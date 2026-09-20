@@ -211,7 +211,10 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
       // locked columns are authoritative for new syllabi; seeding the rest
       // fills instructor-editable fields with the template's own text.
       const lockedNames = lockedFieldNamesForLoop(structure, key);
-      if (!lockedNames) continue;
+      if (!lockedNames) {
+        next[key] = value;
+        continue;
+      }
       next[key] = value.map((row) => {
         if (!row || typeof row !== "object") return row;
         const filtered = {};
