@@ -52,6 +52,23 @@ function logBindingFallback({ slot, fallbackUsed }) {
 
 // Binding-first, with the legacy "show_care_week" column-name guess kept as a
 // logged fallback until templates are re-analyzed.
+// Canonical scalar bindings whose value comes from course records, not the
+// model. Variables bound to these are autofilled and never AI-editable.
+const COURSE_INFO_BINDINGS = new Set([
+  "course_title",
+  "course_code",
+  "credit_units",
+  "course_description",
+  "prerequisites",
+  "semester",
+  "academic_year",
+  "instructor_email",
+  "contact_hours_lec",
+  "contact_hours_lab",
+  "consultation_hours",
+  "sdg_focus",
+]);
+
 function isCareWeekFlagField(field, loopName) {
   if (!field) return false;
   if (field.binding === "care_week_flag") return true;
@@ -64,6 +81,7 @@ function isCareWeekFlagField(field, loopName) {
 
 module.exports = {
   TEMPLATE_BINDINGS,
+  COURSE_INFO_BINDINGS,
   normalizeBinding,
   logBindingFallback,
   isCareWeekFlagField,

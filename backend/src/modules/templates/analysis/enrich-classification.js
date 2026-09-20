@@ -36,18 +36,21 @@ function enrichClassification(result, semanticStructure) {
   if (!result || typeof result !== "object") return result;
 
   // 1. Normalize variable and loop names
-  result.variables = (result.variables ?? []).map((v) => ({
-    ...v,
-    name: normalizeName(v.name),
-    label: toTitleCaseLabel(v.label || v.name),
-    binding: normalizeBinding(v.binding, v.name),
-    locked: Boolean(v.locked),
-    aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), v.name, false),
-    source: {
-      ...(v.source ?? {}),
-      ...(v.sectionTitle ? { sectionTitle: v.sectionTitle } : {}),
-    },
-  }));
+  result.variables = (result.variables ?? []).map((v) => {
+    const binding = normalizeBinding(v.binding, v.name);
+    return {
+      ...v,
+      name: normalizeName(v.name),
+      label: toTitleCaseLabel(v.label || v.name),
+      binding,
+      locked: Boolean(v.locked),
+      aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), v.name, false, binding),
+      source: {
+        ...(v.source ?? {}),
+        ...(v.sectionTitle ? { sectionTitle: v.sectionTitle } : {}),
+      },
+    };
+  });
 
   result.loops = (result.loops ?? []).map((loop) => ({
     ...loop,

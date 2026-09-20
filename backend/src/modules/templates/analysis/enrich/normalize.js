@@ -1,5 +1,7 @@
 "use strict";
 
+const { COURSE_INFO_BINDINGS, logBindingFallback } = require("../bindings");
+
 /**
  * Normalizes field names into snake_case.
  */
@@ -85,7 +87,7 @@ function isCourseInfoVariableName(name) {
   return false;
 }
 
-function normalizeAiConfig(aiConfig, locked, name, isLoop) {
+function normalizeAiConfig(aiConfig, locked, name, isLoop, binding) {
   if (aiConfig && typeof aiConfig.enabled === "boolean") {
     return {
       enabled: Boolean(aiConfig.enabled),
@@ -94,7 +96,16 @@ function normalizeAiConfig(aiConfig, locked, name, isLoop) {
     };
   }
   if (!isLoop && locked) return { enabled: false };
-  if (!isLoop && isCourseInfoVariableName(name)) return { enabled: false };
+  // Course metadata is autofilled from course records; the model must not
+  // author it. The binding is the classifier's decision; the name list is a
+  // logged fallback for unbound classifications only.
+  if (!isLoop && binding && COURSE_INFO_BINDINGS.has(String(binding).toLowerCase())) {
+    return { enabled: false };
+  }
+  if (!isLoop && !binding && isCourseInfoVariableName(name)) {
+    logBindingFallback({ slot: name, fallbackUsed: "course_info_variable_name" });
+    return { enabled: false };
+  }
   return { enabled: true };
 }
 

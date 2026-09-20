@@ -11,7 +11,11 @@ const {
   isTableInstructionLoop,
 } = require("../../templates/structure/rendering");
 const { isAnchorBasedLoop } = require("../structure/anchor-detection");
-const { isCareWeekFlagField, logBindingFallback } = require("../analysis/bindings");
+const {
+  isCareWeekFlagField,
+  logBindingFallback,
+  COURSE_INFO_BINDINGS,
+} = require("../analysis/bindings");
 
 /**
  * Keep in sync with frontend `frontend/src/utils/syllabus.utils.ts`
@@ -144,9 +148,10 @@ function getLoopArrayBounds(loop, options = {}) {
   return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
 }
 
-// Sign-off bindings carry the author's identity. The model must never write
-// them; it can only invent a name. Toggling AI on cannot override this.
-const NEVER_AI_BINDINGS = new Set(["sign_off"]);
+// Sign-off bindings carry the author's identity and course-info bindings are
+// autofilled from course records. The model must never write them; it can
+// only invent names or numbers. Toggling AI on cannot override this.
+const NEVER_AI_BINDINGS = new Set(["sign_off", ...COURSE_INFO_BINDINGS]);
 
 function isAiEnabledVariable(variable) {
   if (!variable) return false;
