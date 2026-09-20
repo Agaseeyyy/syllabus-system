@@ -5,6 +5,19 @@
 // HTML values (variables, table cells) and semantic blockIds into the block
 // and run lists that buildDocbuilderScript embeds into the generated script.
 
+const ENTITIES = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": "\"",
+  "&#39;": "'",
+  "&nbsp;": " ",
+};
+
+function decodeEntities(text) {
+  return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m]);
+}
+
 /**
  * Parses inline HTML tags into formatting runs.
  * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
@@ -27,13 +40,7 @@ function parseHtmlToRuns(html) {
   while ((match = tagRegex.exec(html)) !== null) {
     const [, isClose, tagName, text] = match;
     if (text) {
-      const decodedText = text
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, "\"")
-        .replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
+      const decodedText = decodeEntities(text);
       if (decodedText) {
         runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript });
       }
@@ -121,6 +128,28 @@ function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
 }
 
 /**
+ * Reads a column's explicit resize width from a <col>/<td>/<th> attribute
+ * string: TipTap writes colwidth on cells, style width, or the width
+ * attribute. A min-width-only style is not a resize and must not count, or
+ * flex-width inference for the remaining columns is skipped. Returns null
+ * when no explicit width is present.
+ */
+function readExplicitWidth(attrs) {
+  const positive = (s) => {
+    const w = parseFloat(s);
+    return !isNaN(w) && w > 0 ? w : null;
+  };
+  const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
+  if (colwidthM) return positive(colwidthM[1].split(",")[0]);
+  const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
+  const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
+  if (!hasOnlyMinWidth && styleWidthM) return positive(styleWidthM[1]);
+  const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
+  if (widthAttrM) return positive(widthAttrM[1]);
+  return null;
+}
+
+/**
  * Parses HTML block structures (paragraphs, lists, tables) into an array of
  * paragraph run lists.
  */
@@ -163,6 +192,8 @@ function parseHtmlToParagraphs(html) {
     return runs.length > 0 ? runs : [{ runs: [{ text: "" }], indentLeft: 0 }];
   }
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
+  // Deliberately NOT decodeEntities: decoding &lt;/&gt; pre-tokenize would
+  // let escaped markup in the source text become real structure.
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
   // Synthetic manual numbering ("1. ", "2.1 " typed as text) mirrors the
@@ -379,24 +410,11 @@ function parseHtmlToParagraphs(html) {
       let colM;
       let colIdx = 0;
       while ((colM = colRegex.exec(colgroupMatch[1])) !== null && colIdx < nCols) {
-        const attrs = colM[1];
-        const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
-        const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
-        const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
-        if (!hasOnlyMinWidth && styleWidthM) {
-          const w = parseFloat(styleWidthM[1]);
-          if (!isNaN(w) && w > 0) {
-            explicitWidths[colIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
-          }
-        } else if (widthAttrM) {
-          const w = parseFloat(widthAttrM[1]);
-          if (!isNaN(w) && w > 0) {
-            explicitWidths[colIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
-          }
+        const w = readExplicitWidth(colM[1]);
+        if (w !== null) {
+          explicitWidths[colIdx] = w;
+          explicitCount++;
+          totalExplicit += w;
         }
         colIdx++;
       }
@@ -410,32 +428,11 @@ function parseHtmlToParagraphs(html) {
         let tdM;
         let cIdx = 0;
         while ((tdM = tdAttrRegex.exec(firstTrMatch[1])) !== null && cIdx < nCols) {
-          const attrs = tdM[1];
-          const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
-          const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
-          const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
-          const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
-          if (colwidthM) {
-            const w = parseFloat(colwidthM[1].split(",")[0]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
-          } else if (!hasOnlyMinWidth && styleWidthM) {
-            const w = parseFloat(styleWidthM[1]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
-          } else if (widthAttrM) {
-            const w = parseFloat(widthAttrM[1]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
+          const w = readExplicitWidth(tdM[1]);
+          if (w !== null) {
+            explicitWidths[cIdx] = w;
+            explicitCount++;
+            totalExplicit += w;
           }
           cIdx++;
         }
@@ -487,13 +484,7 @@ function parseHtmlToParagraphs(html) {
     const [, isClose, tagName, attrs, text] = match;
 
     if (text) {
-      const decodedText = text
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, "\"")
-        .replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
+      const decodedText = decodeEntities(text);
 
       if (!decodedText) continue;
 
