@@ -13,6 +13,12 @@
 // same way: only a graphic carried by a top-level paragraph stands in the page's
 // flow, which is what a side panel has to do to collide with a table.
 //
+// Every non-blank top-level paragraph is also reported as a bodyParagraphs row, so
+// the upload planner (docx/label-grid.js) can group tab-aligned rows into grids and
+// materialize label-header ones into real tables. bodyIndex here is the 0-based
+// top-level element index — the same convention as extract-blocks.script.js and the
+// delete/insert positions in apply-layout.script.js.
+//
 // The single JSON line on stdout is the Node-side contract (readLayoutFacts).
 
 var EMU_PER_TWIP = 635;
@@ -83,6 +89,111 @@ var walk = function (content) {
   }
 };
 walk(doc);
+
+// Tab-splitting mirrors readTabCells/walkRunsWithFmt in ./extract-blocks.script.js
+// (sandbox scripts cannot share modules — keep both in step). The planner groups
+// these rows through the same docx/tabular.js the analysis lane uses, so a split
+// that disagreed would give the two lanes different views of one grid.
+var TAB_CHAR = String.fromCharCode(9);
+var TEXT_MAX = 400;
+var RUN_MAX = 24;
+
+function readTabRunFmt(run) {
+  var fmt = { bold: false, italic: false };
+  try { if (run.GetBold) fmt.bold = !!run.GetBold(); } catch (_eB) {}
+  try { if (run.GetItalic) fmt.italic = !!run.GetItalic(); } catch (_eI) {}
+  return fmt;
+}
+
+function walkTabRuns(para, out) {
+  var count = para.GetElementsCount ? para.GetElementsCount() : 0;
+  for (var ri = 0; ri < count && out.length < RUN_MAX; ri++) {
+    var el = para.GetElement(ri);
+    if (!el || !el.GetClassType) continue;
+    var kind = el.GetClassType();
+    if (kind === "run" || kind === "text") {
+      if (!el.GetText) continue;
+      var t = String(el.GetText({ TabSymbol: TAB_CHAR }) || "");
+      if (t !== "") {
+        var fmt = readTabRunFmt(el);
+        out.push({ text: t.length > TEXT_MAX ? t.slice(0, TEXT_MAX) : t, bold: fmt.bold, italic: fmt.italic });
+      }
+    } else if (kind === "hyperlink") {
+      walkTabRuns(el, out);
+    }
+  }
+  return out;
+}
+
+function readTabCells(para) {
+  var walked = walkTabRuns(para, []);
+  var raw = "";
+  var offsets = [];
+  for (var w = 0; w < walked.length; w++) {
+    offsets.push(raw.length);
+    raw += walked[w].text;
+  }
+  var cells = [];
+  var formats = [];
+  var start = 0;
+  for (var k = 0; k <= raw.length; k++) {
+    if (k !== raw.length && raw.charAt(k) !== TAB_CHAR) continue;
+    var segment = raw.substring(start, k);
+    if (segment.trim() !== "") {
+      var segStart = start;
+      var segEnd = k;
+      var cellRuns = [];
+      // Clipped to the segment, unlike extract-blocks' whole-run cellFormats:
+      // the applier rebuilds cell paragraphs from these runs, so a run that
+      // spans the tab must not carry its neighbour's text across.
+      for (var r = 0; r < walked.length && cellRuns.length < RUN_MAX; r++) {
+        var runStart = offsets[r];
+        var runEnd = runStart + walked[r].text.length;
+        var from = Math.max(runStart, segStart);
+        var to = Math.min(runEnd, segEnd);
+        if (to <= from) continue;
+        var clip = walked[r].text.substring(from - runStart, to - runStart);
+        if (clip === "") continue;
+        cellRuns.push({ text: clip, bold: walked[r].bold, italic: walked[r].italic });
+      }
+      cells.push(segment.trim());
+      var align = "";
+      try { align = String(para.GetJc() || ""); } catch (_eJc) {}
+      formats.push({ align: align, runs: cellRuns });
+    }
+    start = k + 1;
+  }
+  return { cells: cells, formats: formats };
+}
+
+var bodyParagraphs = [];
+for (var pi = 0; pi < doc.GetElementsCount(); pi++) {
+  var pel = doc.GetElement(pi);
+  if (!pel || !pel.GetClassType || pel.GetClassType() !== "paragraph") continue;
+  var ptext = "";
+  try { ptext = String(pel.GetText() || ""); } catch (_eP) {}
+  if (ptext.trim() === "") continue;
+  var row = {
+    bodyIndex: pi,
+    indLeft: 0,
+    numbered: false,
+    text: ptext.length > TEXT_MAX ? ptext.slice(0, TEXT_MAX) : ptext
+  };
+  try {
+    var pp = pel.GetParaPr ? pel.GetParaPr() : null;
+    if (pp) {
+      try { row.numbered = !!(pp.GetNumPr && pp.GetNumPr()); } catch (_eNum) {}
+      try { var ind = pp.GetIndLeft ? pp.GetIndLeft() : 0; row.indLeft = typeof ind === "number" ? ind : 0; } catch (_eInd) {}
+    }
+  } catch (_ePP) {}
+  var tab = readTabCells(pel);
+  if (tab.cells.length >= 2) {
+    row.tabCells = tab.cells;
+    row.tabCellFormats = tab.formats;
+  }
+  bodyParagraphs.push(row);
+}
+
 var section = doc.GetFinalSection();
 // GetPageMarginLeft/Right are documented for the 9.4 generation but absent
 // from the installed build; section ToJSON carries the same pgMar the OOXML
@@ -116,6 +227,7 @@ console.log(JSON.stringify({
   bodyWidthTwips: bodyWidth,
   tables: tables,
   drawings: drawings,
+  bodyParagraphs: bodyParagraphs,
   streamLength: position
 }));
 builderJS.CloseFile();

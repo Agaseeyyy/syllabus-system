@@ -21,10 +21,18 @@ async function applyLayoutEdits(filePath, outputPath, edits) {
       .find((line) => line.startsWith("{")) ?? "{}",
   );
   const missing = edits
+    .filter((edit) => !edit.kind)
     .map((edit) => edit.tableIndex)
     .filter((index) => !(result.applied ?? []).includes(index));
-  if (missing.length) {
-    throw new Error(`Layout edits could not be applied to tables ${missing.join(", ")}`);
+  const missingGrids = edits
+    .filter((edit) => edit.kind === "materializeLabelGrid")
+    .map((edit) => edit.anchorBodyIndex)
+    .filter((index) => !(result.gridsApplied ?? []).includes(index));
+  if (missing.length || missingGrids.length) {
+    const parts = [];
+    if (missing.length) parts.push(`tables ${missing.join(", ")}`);
+    if (missingGrids.length) parts.push(`label grids ${missingGrids.join(", ")}`);
+    throw new Error(`Layout edits could not be applied to ${parts.join(" and ")}`);
   }
   return result;
 }

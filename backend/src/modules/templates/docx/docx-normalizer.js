@@ -3,6 +3,9 @@
  * on every upload. Layer 2 moves a table into the column beside a side panel.
  * A side panel is a tall graphic pinned to the page; a paragraph-anchored one and a
  * grid that spans the text body are not candidates. See the two guards in planLayer2.
+ * The pass also materializes label-header tab grids into real tables (./label-grid),
+ * so an authored-with-tabs signature block rides the same editable-cell lane as a
+ * real one.
  *
  * Geometry comes from the Document Builder object model (./layout-probe) and goes back
  * through it (./layout-apply); nothing here reads OOXML. The plan itself is pure so the
@@ -13,6 +16,7 @@ const path = require("path");
 
 const { readLayoutFacts } = require("./layout-probe");
 const { applyLayoutEdits } = require("./layout-apply");
+const { planLabelGridEdits } = require("./label-grid");
 
 const SIDEBAR_MIN_HEIGHT_TWIPS = 4000; // ~7cm: tall enough to collide with flow tables
 const SIDEBAR_CLEAR_GAP_TWIPS = 120;
@@ -183,24 +187,27 @@ function planLayoutEdits(facts, { applyOverlapFix = true } = {}) {
 }
 
 /**
- * Normalizes a stored template file. Fixes table layout and moves overlapping tables.
- * Returns changed=false without touching the engine's output when the file already
- * satisfies both layers.
+ * Normalizes a stored template file. Fixes table layout, moves overlapping tables,
+ * and materializes label-header tab grids into real tables (./label-grid). Returns
+ * changed=false without touching the engine's output when the file already satisfies
+ * every pass.
  */
 async function normalizeDocxFile(filePath, { applyOverlapFix = true } = {}) {
   const facts = await readLayoutFacts(filePath);
   const { edits, report } = planLayoutEdits(facts, { applyOverlapFix });
-  if (!edits.length) return { changed: false, report };
+  const gridEdits = planLabelGridEdits(facts);
+  const allEdits = [...edits, ...gridEdits];
+  if (!allEdits.length) return { changed: false, report };
 
   const stagingPath = `${filePath}.${process.pid}.normalizing${path.extname(filePath)}`;
   try {
-    await applyLayoutEdits(filePath, stagingPath, edits);
+    await applyLayoutEdits(filePath, stagingPath, allEdits);
     await fs.rename(stagingPath, filePath);
   } catch (err) {
     await fs.unlink(stagingPath).catch(() => {});
     throw err;
   }
-  return { changed: true, report, edits };
+  return { changed: true, report, edits: allEdits };
 }
 
 module.exports = {
