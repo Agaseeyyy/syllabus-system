@@ -27,6 +27,7 @@ const {
 const {
   fillEmptyWithPlaceholders,
 } = require("../../templates");
+const { assertCanCreateForPlacement, assertCanWriteProgram } = require("../../../shared/lib/program-scope");
 const {
   resolveLatestCourseMetadata,
   detectCourseAndCurriculum,
@@ -184,6 +185,15 @@ async function createImportedDraftFromContents(payload) {
         });
 
         if (!existingCc) {
+          // Seeding this row writes into a curriculum the client named, so it
+          // needs the same program check the draft below gets. Instructors are
+          // not program-scoped, so this only binds a reviewer to their program.
+          const targetCurriculum = await prisma.curriculum.findUnique({
+            where: { id: curriculumId },
+            select: { programId: true },
+          });
+          await assertCanWriteProgram({ actor: user, programId: targetCurriculum?.programId ?? null });
+
           await prisma.curriculumCourse.create({
             data: {
               curriculumId,
@@ -208,7 +218,7 @@ async function createImportedDraftFromContents(payload) {
             instructorIds: user?.id ? [user.id] : [],
           },
         ],
-      });
+      }, user);
       courseId = createdCourse.id;
       curriculumId = newCourse.curriculumId;
     }
@@ -246,6 +256,19 @@ async function createImportedDraftFromContents(payload) {
       }
     }
   }
+
+  // The import can file a draft for any course it detected, so the same
+  // authoring scope that drives the lists is enforced here.
+  const placement = curriculumId
+    ? await prisma.curriculumCourse.findUnique({
+        where: { curriculumId_courseId: { curriculumId, courseId } },
+        select: {
+          instructors: { select: { id: true } },
+          curriculum: { select: { programId: true } },
+        },
+      })
+    : null;
+  await assertCanCreateForPlacement({ actor: user, placement });
 
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("A contents object is required.", 400);
 

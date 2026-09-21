@@ -16,7 +16,7 @@ const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
-const programScopeService = require("./services/program-scope.service");
+const programScopeService = require("../../shared/lib/program-scope");
 
 async function listSyllabus({
   userId,
@@ -213,6 +213,10 @@ async function createDraft(data, options = {}) {
   if (!course) throw new AppError("Course not found.", 404);
 
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
+  await programScopeService.assertCanCreateForPlacement({
+    actor: options.actor,
+    placement: curriculumCourse,
+  });
   assertPlacementTermIsActive(curriculumCourse, settings);
 
   const assignedInstructorIds =
@@ -637,6 +641,10 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   if (!course) throw new AppError("Course not found", 404);
 
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
+  await programScopeService.assertCanCreateForPlacement({
+    actor: options.actor,
+    placement: curriculumCourse,
+  });
   assertPlacementTermIsActive(curriculumCourse, settings);
 
   const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
@@ -771,7 +779,7 @@ function parsedDataSafe(data, overrides) {
   return { ...result, ...overrides };
 }
 
-async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId }) {
+async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId, actor }) {
   if (id && sourceRepositoryId) {
     const existing = await prisma.syllabus.findUnique({
       where: { id },
@@ -818,7 +826,7 @@ async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId }
 
   return createDraftFromRepository(
     { sourceRepositoryId: sourceRepositoryId || id, instruction },
-    { creatorId }
+    { creatorId, actor }
   );
 }
 

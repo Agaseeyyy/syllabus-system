@@ -9,12 +9,24 @@
 // An unconfigured academic year or an unrecognized semester skips the gate.
 // A syllabus archived for an academic year also blocks a new one for that year,
 // so a term that was closed cannot be restarted.
+//
+// The file also covers who may open a draft at all: an instructor only for a
+// placement that names them, a Program Chair or dean staff only inside the
+// program assigned to their account.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 
 const dbModule = require(path.resolve(__dirname, "..", "src", "shared", "lib", "db"));
+const { ROLES } = require(path.resolve(
+  __dirname,
+  "..",
+  "src",
+  "shared",
+  "constants",
+  "roles.js",
+));
 const academicTerm = require(path.resolve(
   __dirname,
   "..",
@@ -32,22 +44,6 @@ const syllabusServicePath = path.resolve(
   "syllabus",
   "syllabus.service.js",
 );
-const settingsIndexPath = path.resolve(
-  __dirname,
-  "..",
-  "src",
-  "modules",
-  "settings",
-  "index.js",
-);
-const settingsServicePath = path.resolve(
-  __dirname,
-  "..",
-  "src",
-  "modules",
-  "settings",
-  "settings.service.js",
-);
 
 const DRAFT_PAYLOAD = {
   courseId: "course-1",
@@ -55,11 +51,28 @@ const DRAFT_PAYLOAD = {
   templateId: "template-1",
 };
 
+// The stubbed course placement names "instructor-1" and belongs to program "p". A
+// reviewer's own programId decides whether the PC/dean-staff create is allowed,
+// so tests override it through `reviewerProgramId`.
+const ASSIGNED_INSTRUCTOR = { id: "instructor-1", role: ROLES.INSTRUCTOR };
+const OUTSIDER_INSTRUCTOR = { id: "instructor-2", role: ROLES.INSTRUCTOR };
+const CHAIR = { id: "pc-1", role: ROLES.PC };
+const DEAN_STAFF = { id: "staff-1", role: ROLES.STAFF };
+
 function makeStub({
   academicYear,
   semester,
   placementSemester,
   existingSyllabus = null,
+  reviewerProgramId = "p",
+  placement = {
+    semester: placementSemester,
+    yearLevel: [1],
+    courseDescription: null,
+    prerequisites: null,
+    instructors: [{ id: "instructor-1" }],
+    curriculum: { id: "curriculum-1", name: "BSIT", program: { id: "p", name: "BSIT" } },
+  },
 }) {
   const calls = { create: [] };
 
@@ -90,14 +103,10 @@ function makeStub({
       findUnique: async () => ({ courseCode: "CS101", title: "Intro", units: 3 }),
     },
     curriculumCourse: {
-      findUnique: async () => ({
-        semester: placementSemester,
-        yearLevel: [1],
-        courseDescription: null,
-        prerequisites: null,
-        instructors: [{ id: "instructor-1" }],
-        curriculum: { id: "curriculum-1", name: "BSIT", program: { id: "p", name: "BSIT" } },
-      }),
+      findUnique: async () => placement,
+    },
+    user: {
+      findUnique: async () => ({ programId: reviewerProgramId }),
     },
   };
 
@@ -113,18 +122,28 @@ function withStub(stub, fn) {
 }
 
 function freshSyllabusService() {
-  delete require.cache[require.resolve(settingsServicePath)];
-  delete require.cache[require.resolve(settingsIndexPath)];
-  delete require.cache[require.resolve(syllabusServicePath)];
+  // Services capture `prisma` when they are first required, so a cached copy
+  // keeps querying the previous test's stub. Reload the whole module tree on
+  // every run; src/shared stays cached because withStub swaps the client on
+  // that module object, and re-requiring it would lose the stub.
+  // program-scope is the exception — it now lives in src/shared but still
+  // binds the client at require time, so it has to be dropped with the modules.
+  const modulesDir = path.resolve(__dirname, "..", "src", "modules");
+  for (const id of Object.keys(require.cache)) {
+    if (id.startsWith(modulesDir)) delete require.cache[id];
+  }
+  delete require.cache[
+    require.resolve(path.resolve(__dirname, "..", "src", "shared", "lib", "program-scope.js"))
+  ];
   return require(syllabusServicePath);
 }
 
-async function runCreateDraft(stubOptions) {
+async function runCreateDraft(stubOptions, actor = ASSIGNED_INSTRUCTOR) {
   const stub = makeStub(stubOptions);
   let error = null;
   await withStub(stub, async () => {
     const { createDraft } = freshSyllabusService();
-    await createDraft(DRAFT_PAYLOAD, { creatorId: "instructor-1" }).catch((err) => {
+    await createDraft(DRAFT_PAYLOAD, { creatorId: actor?.id, actor }).catch((err) => {
       error = err;
     });
   });
@@ -223,6 +242,97 @@ test("createDraft rejects a new syllabus for an academic year that was already c
   assert.equal(error.status, 409);
   assert.equal(error.data.existingSyllabusId, "syllabus-closed");
   assert.equal(stub.calls.create.length, 0, "no second row may be written");
+});
+
+// --- create scope ------------------------------------------------------------
+
+const ACTIVE_TERM = {
+  academicYear: "2026-2027",
+  semester: "1st Semester",
+  placementSemester: "1st Semester",
+};
+
+function assertBlockedWith(error, message, status) {
+  assert.ok(error, `the create must be rejected with: ${message}`);
+  assert.equal(error.message, message);
+  assert.equal(error.status, status);
+}
+
+test("createDraft lets a Program Chair draft a colleague's course in their own program", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, CHAIR);
+
+  assert.equal(error, null, error?.message);
+  assert.equal(stub.calls.create.length, 1);
+});
+
+test("createDraft lets a dean staff draft a course they do not teach in their own program", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, DEAN_STAFF);
+
+  assert.equal(error, null, error?.message);
+  assert.equal(stub.calls.create.length, 1);
+});
+
+test("createDraft rejects a Program Chair drafting a course outside their program", async () => {
+  const { stub, error } = await runCreateDraft(
+    { ...ACTIVE_TERM, reviewerProgramId: "other-program" },
+    CHAIR,
+  );
+
+  assertBlockedWith(error, "You can only manage records in your own program.", 403);
+  assert.equal(stub.calls.create.length, 0, "no row may be written for another program");
+});
+
+test("createDraft rejects a reviewer whose account has no program", async () => {
+  const { error } = await runCreateDraft(
+    { ...ACTIVE_TERM, reviewerProgramId: null },
+    DEAN_STAFF,
+  );
+
+  assertBlockedWith(
+    error,
+    "Your account is not assigned to a program. An administrator must set it first.",
+    403,
+  );
+});
+
+test("createDraft lets an instructor draft a placement that names them", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, ASSIGNED_INSTRUCTOR);
+
+  assert.equal(error, null, error?.message);
+  assert.equal(stub.calls.create.length, 1);
+});
+
+test("createDraft rejects a placement that does not name the instructor", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, OUTSIDER_INSTRUCTOR);
+
+  assertBlockedWith(error, "You are not assigned to this course placement.", 403);
+  assert.equal(stub.calls.create.length, 0, "no row may be written for someone else's course");
+});
+
+test("createDraft lets an admin draft a placement nobody is assigned to", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, {
+    id: "admin-1",
+    role: ROLES.ADMIN,
+  });
+
+  assert.equal(error, null, error?.message);
+  assert.equal(stub.calls.create.length, 1);
+});
+
+test("createDraft rejects a course that has no placement in that curriculum", async () => {
+  const { error } = await runCreateDraft(
+    { ...ACTIVE_TERM, placement: null },
+    ASSIGNED_INSTRUCTOR,
+  );
+
+  assertBlockedWith(error, "This course is not placed in the selected curriculum.", 400);
+});
+
+test("createDraft fails closed when the caller carries no identity", async () => {
+  const { stub, error } = await runCreateDraft(ACTIVE_TERM, null);
+
+  assertBlockedWith(error, "Cannot identify the user creating this syllabus.", 403);
+  assert.equal(stub.calls.create.length, 0);
 });
 
 // --- pure term rule ----------------------------------------------------------

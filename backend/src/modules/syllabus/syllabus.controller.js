@@ -60,7 +60,7 @@ async function createDraft(req, res, next) {
           sourceRepositoryId,
           ...req.body,
         },
-        { creatorId: req.user.id }
+        { creatorId: req.user.id, actor: req.user }
       );
       return res.json({
         message: "Draft syllabus created from repository successfully",
@@ -68,10 +68,13 @@ async function createDraft(req, res, next) {
       });
     }
 
-    const syllabus = await syllabusService.createDraft({
-      ...req.body,
-      creatorId: req.user.id,
-    });
+    const syllabus = await syllabusService.createDraft(
+      {
+        ...req.body,
+        creatorId: req.user.id,
+      },
+      { creatorId: req.user.id, actor: req.user }
+    );
 
     res.json({
       message: "Draft syllabus created successfully",
@@ -90,7 +93,7 @@ async function createRevisionDraft(req, res, next) {
         sourceRepositoryId,
         ...req.body,
       },
-      { creatorId: req.user.id }
+      { creatorId: req.user.id, actor: req.user }
     );
     res.json({
       message: "Revision draft created successfully",
@@ -110,6 +113,7 @@ async function reviseSyllabus(req, res, next) {
       sourceRepositoryId: sourceRepositoryId || id,
       instruction,
       creatorId: req.user.id,
+      actor: req.user,
     });
     res.json({
       message: "Syllabus revised successfully",
