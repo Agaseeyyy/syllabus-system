@@ -84,6 +84,7 @@ async function deleteCourse(req, res, next) {
   try {
     const deleted = await courseService.deleteCourse({
       courseId: req.params.id,
+      actor: req.user,
     });
     res.json({
       message: "Course deleted successfully",
@@ -98,10 +99,13 @@ async function assignInstructors(req, res, next) {
   try {
     const courseId = req.params.id;
     const { curriculumId, instructorIds } = req.body || {};
+    // Passed through rather than defaulted to an empty array: a request that
+    // lost the field must be refused by the service, not clear every teacher.
     const result = await courseService.assignInstructors({
       courseId,
       curriculumId,
-      instructorIds: Array.isArray(instructorIds) ? instructorIds : [],
+      instructorIds,
+      actor: req.user,
     });
     res.json({
       message: "Instructors assigned successfully",

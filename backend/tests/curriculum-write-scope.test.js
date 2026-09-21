@@ -64,6 +64,14 @@ function makeStub({
   ]),
   placements = sharedCoursePlacements(),
   placementCount = 0,
+  teachers = new Map([
+    [TEACHER.id, ROLES.INSTRUCTOR],
+    [OUTSIDER.id, ROLES.INSTRUCTOR],
+    ["teacher-2", ROLES.INSTRUCTOR],
+    ["pc-other", ROLES.PC],
+    ["admin-2", ROLES.ADMIN],
+    ["staff-dean", ROLES.STAFF],
+  ]),
 } = {}) {
   const calls = {
     curriculumCreates: [],
@@ -76,11 +84,24 @@ function makeStub({
     placementCreates: [],
     placementUpdates: [],
     courseListQueries: [],
+    courseDeletes: [],
+    syllabusUpdates: [],
+    userRoleLookups: [],
   };
 
   const prisma = {
     user: {
       findUnique: async ({ where }) => ({ programId: userPrograms.get(where.id) ?? null }),
+      findMany: async ({ where }) => {
+        calls.userRoleLookups.push(where);
+        const requested = where?.id?.in ?? [];
+        return requested
+          .filter((id) => teachers.has(id))
+          .filter(
+            (id) => where?.role?.in === undefined || where.role.in.includes(teachers.get(id)),
+          )
+          .map((id) => ({ id }));
+      },
     },
     curriculum: {
       findUnique: async ({ where }) => curricula.get(where.id) ?? null,
@@ -126,6 +147,19 @@ function makeStub({
     curriculumCourse: {
       count: async () => placementCount,
       findMany: async () => placements,
+      findUnique: async ({ where }) => {
+        const { curriculumId } = where?.curriculumId_courseId ?? {};
+        // The fixture models one course seated in both programs, so the join is
+        // identified by its curriculum alone.
+        const placement = placements.find((candidate) => candidate.curriculumId === curriculumId);
+        return (
+          placement && {
+            id: placement.id,
+            instructors: placement.instructors.map((instructor) => ({ id: instructor.id })),
+            curriculum: placement.curriculum,
+          }
+        );
+      },
       createMany: async ({ data }) => {
         calls.placementCreates.push(...data);
         return { count: data.length };
@@ -152,6 +186,17 @@ function makeStub({
       },
       create: async ({ data }) => ({ id: "course-new", ...data }),
       update: async (args) => ({ id: args.where.id }),
+      delete: async (args) => {
+        calls.courseDeletes.push(args.where.id);
+        return { id: args.where.id };
+      },
+    },
+    syllabus: {
+      findMany: async () => [{ id: "syllabus-1" }],
+      update: async (args) => {
+        calls.syllabusUpdates.push(args);
+        return { id: args.where.id };
+      },
     },
     program: {
       findMany: async (args) => {
@@ -702,4 +747,203 @@ test("an admin's or a teacher's course list carries no program filter", async ()
     assert.deepEqual(query.where, {}, `${actor.role} sees every placement`);
     assert.equal(query.select.curriculum.where, undefined);
   }
+});
+
+// --- the assignment endpoint reaches only rosters the actor owns -------------
+
+async function rosterCall(stub, { actor, curriculumId, instructorIds }) {
+  const service = fresh(COURSES_SERVICE);
+  return service.assignInstructors({
+    courseId: "course-1",
+    curriculumId,
+    instructorIds,
+    actor,
+  });
+}
+
+test("a chair may roster a placement inside their own program", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rosterCall(stub, {
+      actor: CHAIR,
+      curriculumId: "curr-bsit",
+      instructorIds: [TEACHER.id],
+    });
+
+    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
+    });
+    // The syllabus rows show the roster, so the snapshot follows the placement.
+    assert.deepEqual(stub.calls.syllabusUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
+    });
+  });
+});
+
+test("a chair may not roster another program's placement", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      rosterCall(stub, {
+        actor: CHAIR,
+        curriculumId: "curr-bscs",
+        instructorIds: [OUTSIDER.id],
+      }),
+      "You can only assign instructors to a course in your own program.",
+      403,
+    );
+
+    assert.equal(stub.calls.placementUpdates.length, 0);
+    assert.equal(stub.calls.syllabusUpdates.length, 0);
+  });
+});
+
+test("a reviewer with no assigned program is told to get one", async () => {
+  const stub = makeStub({ userPrograms: new Map() });
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      rosterCall(stub, {
+        actor: CHAIR,
+        curriculumId: "curr-bsit",
+        instructorIds: [TEACHER.id],
+      }),
+      "Your account is not assigned to a program. An administrator must set it first.",
+      403,
+    );
+  });
+});
+
+test("a teacher may re-roster the placement naming them, and no other", async () => {
+  const own = makeStub();
+  await withStub(own, async () => {
+    await rosterCall(own, {
+      actor: TEACHER,
+      curriculumId: "curr-bsit",
+      instructorIds: [],
+    });
+
+    assert.deepEqual(own.calls.placementUpdates[0].data.instructors, { set: [] });
+  });
+
+  const foreign = makeStub();
+  await withStub(foreign, async () => {
+    await rejectedWith(
+      rosterCall(foreign, {
+        actor: TEACHER,
+        curriculumId: "curr-bscs",
+        instructorIds: [],
+      }),
+      "You are not assigned to this course placement.",
+      403,
+    );
+
+    assert.equal(foreign.calls.placementUpdates.length, 0);
+  });
+});
+
+test("an assignment cannot name an account that may not teach", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      rosterCall(stub, {
+        actor: CHAIR,
+        curriculumId: "curr-bsit",
+        instructorIds: [TEACHER.id, "staff-dean"],
+      }),
+      "One or more of the selected instructors cannot be assigned to a course.",
+      400,
+    );
+
+    assert.equal(stub.calls.placementUpdates.length, 0);
+    assert.equal(stub.calls.syllabusUpdates.length, 0);
+  });
+});
+
+test("an assignment may name an administrator or a chair who teaches", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rosterCall(stub, {
+      actor: ADMIN,
+      curriculumId: "curr-bsit",
+      instructorIds: ["admin-2", "pc-other"],
+    });
+
+    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
+      set: [{ id: "admin-2" }, { id: "pc-other" }],
+    });
+  });
+});
+
+// --- deleting a course crosses every program that seated it ------------------
+
+async function deleteCall(stub, actor) {
+  const service = fresh(COURSES_SERVICE);
+  return service.deleteCourse({ courseId: "course-1", actor });
+}
+
+test("an admin may delete a course two programs seated", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await deleteCall(stub, ADMIN);
+
+    assert.deepEqual(stub.calls.courseDeletes, ["course-1"]);
+  });
+});
+
+test("a chair may delete a course only their own program seated", async () => {
+  const stub = makeStub({ placements: [sharedCoursePlacements()[0]] });
+
+  await withStub(stub, async () => {
+    await deleteCall(stub, CHAIR);
+
+    assert.deepEqual(stub.calls.courseDeletes, ["course-1"]);
+  });
+});
+
+test("a chair may not delete a course another program also seated", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      deleteCall(stub, CHAIR),
+      "This course is also placed in a curriculum outside your program. Only an administrator can remove it.",
+      403,
+    );
+
+    assert.equal(stub.calls.courseDeletes.length, 0);
+  });
+});
+
+test("a teacher may not delete a course they teach", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      deleteCall(stub, TEACHER),
+      "Only an administrator can remove this course.",
+      403,
+    );
+
+    assert.equal(stub.calls.courseDeletes.length, 0);
+  });
+});
+
+test("a course no curriculum seated is an administrator's to clear", async () => {
+  const stub = makeStub({ placements: [] });
+
+  await withStub(stub, async () => {
+    await rejectedWith(
+      deleteCall(stub, CHAIR),
+      "Only an administrator can remove this course.",
+      403,
+    );
+
+    assert.equal(stub.calls.courseDeletes.length, 0);
+  });
 });

@@ -1,9 +1,8 @@
 const { prisma } = require("../../shared/lib/db");
-const { ROLES } = require("../../shared/constants/roles");
+const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
 const programScopeService = require("../../shared/lib/program-scope");
 const {
   TEACHING_ROLES,
-  ASSIGNABLE_ROLES,
   USER_SELECT,
   parseSort,
   buildOrderBy,

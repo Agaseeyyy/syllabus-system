@@ -4,7 +4,7 @@ const {
   getUserProgramScope,
   placementScopeFilter,
 } = require("../../shared/lib/program-scope");
-const { ROLES } = require("../../shared/constants/roles");
+const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
 
 const PLACEMENT_SELECT = {
   select: {
@@ -473,22 +473,49 @@ async function updateCourse({ courseId, data, actor }) {
   });
 }
 
-async function deleteCourse({ courseId }) {
+/**
+ * Delete a course and every placement, syllabus and class row hanging off it.
+ *
+ * The cascade crosses programs, so the reach has to be wider than one placement:
+ * an admin may remove a shared course, and a reviewer only while *every* program
+ * that seated it is theirs. A course placed nowhere belongs to no program, so
+ * only an admin can clear it. An instructor teaches a course; they never decide
+ * that it stops existing.
+ */
+async function deleteCourse({ courseId, actor }) {
   const existing = await prisma.courses.findUnique({ where: { id: courseId } });
   if (!existing) {
     throw new AppError("Course not found.", 404);
   }
+
+  if (actor?.role === ROLES.ADMIN) {
+    return prisma.courses.delete({ where: { id: courseId } });
+  }
+
+  const placements = await prisma.curriculumCourse.findMany({
+    where: { courseId },
+    select: { id: true, curriculum: { select: { programId: true } } },
+  });
+
+  if (actor?.role === ROLES.INSTRUCTOR || placements.length === 0) {
+    throw new AppError("Only an administrator can remove this course.", 403);
+  }
+
+  const scope = await getUserProgramScope(actor);
+  const foreign = placements.filter(
+    (placement) => !scope.programIds.has(placement.curriculum?.programId),
+  );
+  if (foreign.length > 0) {
+    throw new AppError(
+      "This course is also placed in a curriculum outside your program. Only an administrator can remove it.",
+      403,
+    );
+  }
+
   return prisma.courses.delete({ where: { id: courseId } });
 }
 
-function getCurrentAcademicYear() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth(); // 0-indexed; academic year starts in June
-  return month >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
-}
-
-async function assignInstructors({ courseId, curriculumId, instructorIds }) {
+async function assignInstructors({ courseId, curriculumId, instructorIds, actor }) {
   if (!curriculumId) {
     throw new AppError("curriculumId is required.", 400);
   }
@@ -496,21 +523,63 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
     throw new AppError("instructorIds must be an array.", 400);
   }
 
-  const join = await prisma.curriculumCourse.findUnique({
+  const placement = await prisma.curriculumCourse.findUnique({
     where: {
       curriculumId_courseId: { curriculumId, courseId },
     },
+    select: {
+      id: true,
+      instructors: { select: { id: true } },
+      curriculum: { select: { programId: true } },
+    },
   });
 
-  if (!join) {
+  if (!placement) {
     throw new AppError(
       "This course is not part of the specified curriculum.",
       404,
     );
   }
 
-  const updatedJoin = await prisma.curriculumCourse.update({
-    where: { id: join.id },
+  // The roster is the program's decision, so the same rule that governs a
+  // placement rewrite governs this narrower write: an admin anywhere, a teacher
+  // only on a row naming them, a reviewer only inside their own program.
+  const scope = await getUserProgramScope(actor);
+  if (!mayRewritePlacement(placement, actor, scope)) {
+    if (actor?.role === ROLES.INSTRUCTOR) {
+      throw new AppError("You are not assigned to this course placement.", 403);
+    }
+    if (scope.unscoped) {
+      throw new AppError(
+        "Your account is not assigned to a program. An administrator must set it first.",
+        403,
+      );
+    }
+    throw new AppError(
+      "You can only assign instructors to a course in your own program.",
+      403,
+    );
+  }
+
+  // The link is a many-to-many write by id, which would happily connect a dean's
+  // staff account or an id that does not exist. Those are the same people the
+  // picker was allowed to offer, so the accepted set is checked against it.
+  if (instructorIds.length > 0) {
+    const uniqueIds = [...new Set(instructorIds)];
+    const teachers = await prisma.user.findMany({
+      where: { id: { in: uniqueIds }, role: { in: ASSIGNABLE_ROLES } },
+      select: { id: true },
+    });
+    if (teachers.length !== uniqueIds.length) {
+      throw new AppError(
+        "One or more of the selected instructors cannot be assigned to a course.",
+        400,
+      );
+    }
+  }
+
+  const updatedPlacement = await prisma.curriculumCourse.update({
+    where: { id: placement.id },
     data: {
       instructors: {
         set: instructorIds.map((id) => ({ id })),
@@ -545,7 +614,7 @@ async function assignInstructors({ courseId, curriculumId, instructorIds }) {
     ),
   );
 
-  return updatedJoin;
+  return updatedPlacement;
 }
 
 module.exports = {
