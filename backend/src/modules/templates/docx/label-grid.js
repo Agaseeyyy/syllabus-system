@@ -77,7 +77,14 @@ function trimEdgeRuns(runs) {
 function cellFromProbe(fmt, overflowText) {
   const runs = [];
   for (const run of fmt?.runs ?? []) {
-    if (run.text) runs.push({ text: run.text, bold: Boolean(run.bold), italic: Boolean(run.italic) });
+    if (run.text) {
+      const out = { text: run.text, bold: Boolean(run.bold), italic: Boolean(run.italic) };
+      // Effective size/family from the probe: fresh table cells otherwise
+      // render at the builder's table defaults, smaller than the source row.
+      if (typeof run.size === "number" && run.size > 0) out.size = run.size;
+      if (typeof run.family === "string" && run.family !== "") out.family = run.family;
+      runs.push(out);
+    }
   }
   const overflow = String(overflowText ?? "").trim();
   if (overflow) {

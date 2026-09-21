@@ -92,6 +92,12 @@ var writeCell = function (cell, cellDef) {
       var run = Api.CreateRun();
       if (runs[ri].bold) run.SetBold(true);
       if (runs[ri].italic) run.SetItalic(true);
+      if (typeof runs[ri].size === "number") {
+        try { run.SetFontSize(runs[ri].size); } catch (_eSz) {}
+      }
+      if (runs[ri].family) {
+        try { run.SetFontFamily(String(runs[ri].family)); } catch (_eFm) {}
+      }
       run.AddText(String(runs[ri].text || ""));
       p.AddElement(run);
     }
@@ -125,6 +131,17 @@ var materializeGrid = function (edit) {
   // the older /usr/bin/onlyoffice-documentbuilder takes (cols, rows). This
   // runs under 9.4 — same order as createRichTable in fill-document.script.js.
   var tbl = Api.CreateTable(edit.cells.length, cols);
+  // Verify the created shape: the old binary reading (rows, cols) as
+  // (cols, rows) transposes the grid and silently drops the overflow
+  // columns, corrupting the stored file. Fail loudly instead.
+  var madeRows = tbl.GetRowsCount ? tbl.GetRowsCount() : edit.cells.length;
+  var madeCols = tbl.GetRow(0).GetCellsCount ? tbl.GetRow(0).GetCellsCount() : cols;
+  if (madeRows !== edit.cells.length || madeCols !== cols) {
+    throw new Error("Builder created " + madeRows + "x" + madeCols + " for a "
+      + edit.cells.length + "x" + cols + " grid — DOCBUILDER_PATH points at a "
+      + "binary whose CreateTable dimension order disagrees with this script. "
+      + "Point it at the 9.4 build from backend/.env.");
+  }
   // A dxa total, not percent 100: the Layer 1 pass rewrites a percent-width
   // table on every upload, and the cells already carry exact twip widths.
   if (edit.colWidthTwips > 0) {

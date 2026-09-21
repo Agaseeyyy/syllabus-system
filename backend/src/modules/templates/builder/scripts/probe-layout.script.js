@@ -27,6 +27,11 @@ var cfg = Argument;
 
 builderJS.OpenFile(cfg.filePath);
 var doc = Api.GetDocument();
+// GetFontSize() reports only an explicit w:sz (half-points); style-inherited
+// runs return undefined, and a fresh CreateTable cell does not render at the
+// body default size, so those runs need the document default as a fallback.
+var defaultTextSize = 0;
+try { defaultTextSize = doc.GetDefaultTextPr().GetFontSize() || 0; } catch (_eD) {}
 var tables = [];
 var drawings = [];
 var position = 0;
@@ -102,6 +107,12 @@ function readTabRunFmt(run) {
   var fmt = { bold: false, italic: false };
   try { if (run.GetBold) fmt.bold = !!run.GetBold(); } catch (_eB) {}
   try { if (run.GetItalic) fmt.italic = !!run.GetItalic(); } catch (_eI) {}
+  // Effective (style-inherited) size and family: a fresh CreateTable cell uses
+  // the builder's table defaults, so without these the materialized lines
+  // render smaller than the author's tab paragraphs did.
+  try { if (run.GetFontSize) fmt.size = run.GetFontSize(); } catch (_eS) {}
+  if (!fmt.size) fmt.size = defaultTextSize;
+  try { if (run.GetFontFamily) fmt.family = run.GetFontFamily(); } catch (_eF) {}
   return fmt;
 }
 
@@ -116,7 +127,7 @@ function walkTabRuns(para, out) {
       var t = String(el.GetText({ TabSymbol: TAB_CHAR }) || "");
       if (t !== "") {
         var fmt = readTabRunFmt(el);
-        out.push({ text: t.length > TEXT_MAX ? t.slice(0, TEXT_MAX) : t, bold: fmt.bold, italic: fmt.italic });
+        out.push({ text: t.length > TEXT_MAX ? t.slice(0, TEXT_MAX) : t, bold: fmt.bold, italic: fmt.italic, size: fmt.size, family: fmt.family });
       }
     } else if (kind === "hyperlink") {
       walkTabRuns(el, out);
@@ -154,7 +165,7 @@ function readTabCells(para) {
         if (to <= from) continue;
         var clip = walked[r].text.substring(from - runStart, to - runStart);
         if (clip === "") continue;
-        cellRuns.push({ text: clip, bold: walked[r].bold, italic: walked[r].italic });
+        cellRuns.push({ text: clip, bold: walked[r].bold, italic: walked[r].italic, size: walked[r].size, family: walked[r].family });
       }
       cells.push(segment.trim());
       var align = "";
