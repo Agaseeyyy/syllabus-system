@@ -36,6 +36,13 @@ function parseHtmlToRuns(html) {
   let strikeout = false;
   let superscript = false;
   let subscript = false;
+  // Open <p>/<div> frames. A paragraph that closes with no content is a
+  // blank line (the editor serializes an empty line as <p></p>), so it must
+  // still emit its own boundary break at close.
+  const blockStack = [];
+  function markBlockContent() {
+    if (blockStack.length) blockStack[blockStack.length - 1].hadContent = true;
+  }
 
   while ((match = tagRegex.exec(html)) !== null) {
     const [, isClose, tagName, text] = match;
@@ -43,6 +50,7 @@ function parseHtmlToRuns(html) {
       const decodedText = decodeEntities(text);
       if (decodedText) {
         runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript });
+        markBlockContent();
       }
     } else if (tagName) {
       const tag = tagName.toLowerCase();
@@ -53,13 +61,22 @@ function parseHtmlToRuns(html) {
       else if (tag === "s" || tag === "strike") strikeout = !closing;
       else if (tag === "sup") { superscript = !closing; if (superscript) subscript = false; }
       else if (tag === "sub") { subscript = !closing; if (subscript) superscript = false; }
-      else if (tag === "br") runs.push({ text: "\n" });
-      else if ((tag === "p" || tag === "div") && !closing) {
+      else if (tag === "br") { runs.push({ text: "\n" }); markBlockContent(); }
+      else if (tag === "p" || tag === "div") {
         // TipTap serializes scalar values wrapped in <p> (lockedFields are
         // edited in the UI): a block start after existing content is a line
         // boundary, emitted as \n — a line break downstream — not stripped
         // markup.
-        if (runs.length && runs[runs.length - 1].text !== "\n") runs.push({ text: "\n" });
+        if (closing) {
+          const frame = blockStack.pop();
+          if (frame && !frame.hadContent && runs.length) runs.push({ text: "\n" });
+          // A closed block is content for its wrapper, so the wrapper's own
+          // close must not emit another boundary break.
+          if (blockStack.length) blockStack[blockStack.length - 1].hadContent = true;
+        } else {
+          blockStack.push({ hadContent: false });
+          if (runs.length && runs[runs.length - 1].text !== "\n") runs.push({ text: "\n" });
+        }
       }
     }
   }
