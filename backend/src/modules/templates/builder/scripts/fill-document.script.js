@@ -181,8 +181,12 @@ function fillInlineScalar(scalar, sdts) {
     var textPr = existingRun ? existingRun.GetTextPr() : null;
     ctl.RemoveAllElements();
     var runs = scalar.runs || [];
+    // Push, not AddElement: on an inline SDT the engine's AddElement inserts
+    // before its last element, so a multi-run value (name, line break, title)
+    // lands rotated (measured on the installed build: A,B,C saved as B,C,A).
+    // Push appends and consumes the leftover bare run from RemoveAllElements.
     for (var ri = 0; ri < runs.length; ri++) {
-      ctl.AddElement(makeInlineRun(runs[ri], textPr));
+      ctl.Push(makeInlineRun(runs[ri], textPr));
     }
   }
 }
