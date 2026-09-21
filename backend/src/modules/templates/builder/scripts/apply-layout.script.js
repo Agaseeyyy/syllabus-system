@@ -78,10 +78,14 @@ var BORDERS = ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"];
 var writeCell = function (cell, cellDef) {
   var content = cell.GetContent();
   var paragraphs = cellDef.paragraphs || [];
+  // Same pattern fill-document.script.js's fillBlockScalar verified on 9.4:
+  // clear the container, push every line, then drop the bare paragraph
+  // RemoveAllElements leaves behind as the container's host (pushed elements
+  // land after it and it renders as a blank line above the text).
+  content.RemoveAllElements();
   for (var pi = 0; pi < paragraphs.length; pi++) {
-    var p = pi === 0 ? content.GetElement(0) : Api.CreateParagraph();
+    var p = Api.CreateParagraph();
     if (!p) continue;
-    if (pi === 0 && p.RemoveAllElements) p.RemoveAllElements();
     try { p.SetJc(paragraphs[pi].align || "left"); } catch (_eJc) {}
     var runs = paragraphs[pi].runs || [];
     for (var ri = 0; ri < runs.length; ri++) {
@@ -91,7 +95,14 @@ var writeCell = function (cell, cellDef) {
       run.AddText(String(runs[ri].text || ""));
       p.AddElement(run);
     }
-    if (pi > 0) content.Push(p);
+    content.Push(p);
+  }
+  while (content.GetElementsCount() > 1) {
+    var lead = content.GetElement(0);
+    var leadType = lead && lead.GetClassType ? lead.GetClassType() : "";
+    if (leadType !== "paragraph") break;
+    if (String(lead.GetText ? lead.GetText() : "").replace(/\s/g, "") !== "") break;
+    content.RemoveElement(0);
   }
 };
 
@@ -108,9 +119,12 @@ var materializeGrid = function (edit) {
     }
   }
   var cols = edit.cells[0].length;
-  // Measured on the installed build: Api.CreateTable(nCols, nRows) — the
-  // 9.4-documentation (rows, cols) order transposes the fresh table here.
-  var tbl = Api.CreateTable(cols, edit.cells.length);
+  // The two installed binaries disagree on CreateTable's dimension order:
+  // /opt/onlyoffice/documentbuilder-9.4 (the server's DOCBUILDER_PATH, and
+  // what backend/.env points at) takes (rows, cols) per the 9.4 docs, while
+  // the older /usr/bin/onlyoffice-documentbuilder takes (cols, rows). This
+  // runs under 9.4 — same order as createRichTable in fill-document.script.js.
+  var tbl = Api.CreateTable(edit.cells.length, cols);
   // A dxa total, not percent 100: the Layer 1 pass rewrites a percent-width
   // table on every upload, and the cells already carry exact twip widths.
   if (edit.colWidthTwips > 0) {

@@ -13,6 +13,12 @@ const path = require("path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// Load backend/.env the way server.js does so this exercises the same
+// Document Builder binary the app runs: the /usr/bin default is an older
+// build whose CreateTable takes the arguments in the opposite order.
+const { config } = require("dotenv");
+config({ path: path.join(__dirname, "..", ".env") });
+
 const { normalizeDocxFile } = require("../src/modules/templates/docx/docx-normalizer");
 const { extractSemanticStructure } = require("../src/modules/templates/docx/semantic-extractor");
 

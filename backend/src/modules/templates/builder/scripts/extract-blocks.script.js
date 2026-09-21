@@ -285,8 +285,13 @@ for (var i = 0; i < count; i++) {
           for (var ep = 0; ep < epCount; ep++) {
             var pElem = content.GetElement(ep);
             if (pElem && pElem.GetText) {
-              var pt = pElem.GetText();
-              cellText += (cellText && pt ? "\n" : "") + (pt || "");
+              // 9.4 attaches the object-model separators to a cell paragraph's
+              // GetText(): "\r\n" after the paragraph mark and "\t" after the
+              // row's last cell (the older /usr/bin builder never did). Drop
+              // those trailing separators so a cell reads the same on either
+              // binary; separators inside the text are real tabs, kept.
+              var pt = String(pElem.GetText() || "").replace(/[\r\n]+$/, "").replace(/\t+$/, "");
+              cellText += (cellText && pt ? "\n" : "") + pt;
             }
             if (pElem && pElem.GetClassType && pElem.GetClassType() === "paragraph") {
               if (!firstPara) firstPara = pElem;

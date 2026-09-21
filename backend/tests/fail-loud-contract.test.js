@@ -13,6 +13,12 @@ const os = require("os");
 const path = require("path");
 const AdmZip = require("adm-zip");
 
+// Same bootstrap as server.js: engine assertions must run against the app's
+// real Document Builder binary (DOCBUILDER_PATH from .env), not the older
+// /usr/bin default with its different CreateTable argument order.
+const { config } = require("dotenv");
+config({ path: path.join(__dirname, "..", ".env") });
+
 const { AppError } = require("../src/shared/utils/AppError");
 const { validateTemplateData } = require("../src/modules/templates/structure/validator");
 const { structureFingerprint } = require("../src/modules/templates/structure/fingerprint");
