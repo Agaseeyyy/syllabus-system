@@ -235,26 +235,17 @@ async function createImportedDraftFromContents(payload) {
       where: { courseId },
       select: { curriculumId: true },
     });
-    if (cc) {
-      curriculumId = cc.curriculumId;
-    } else {
-      const firstCurriculum = await prisma.curriculum.findFirst({
-        select: { id: true },
-        orderBy: { createdAt: "desc" },
-      });
-      if (firstCurriculum) {
-        curriculumId = firstCurriculum.id;
-        await prisma.curriculumCourse.create({
-          data: {
-            curriculumId,
-            courseId,
-            yearLevel: [1],
-            semester: "1st Semester",
-            instructors: user?.id ? { connect: [{ id: user.id }] } : undefined,
-          },
-        }).catch(() => {});
-      }
+    if (!cc) {
+      // The draft needs a placement to hang off, and the only candidates left
+      // are curricula this request never named. Picking one — newest first, as
+      // this used to — files the course inside an arbitrary program's
+      // structure, so ask for the decision instead of inventing it.
+      throw new AppError(
+        "This course is not placed in a curriculum yet. Select the curriculum it belongs to.",
+        400,
+      );
     }
+    curriculumId = cc.curriculumId;
   }
 
   // The import can file a draft for any course it detected, so the same
