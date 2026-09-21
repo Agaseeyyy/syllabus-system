@@ -1,7 +1,7 @@
 const { calculateContentCompletion } = require("./utils/completion");
 const { listUsers } = require("../users");
 const { prisma } = require("../../shared/lib/db");
-const programScopeService = require("../syllabus/services/program-scope.service");
+const programScopeService = require("../../shared/lib/program-scope");
 
 async function instructorDashboard({ userId }) {
   const recentSyllabus = await prisma.syllabus.findMany({

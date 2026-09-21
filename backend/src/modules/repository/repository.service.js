@@ -7,7 +7,7 @@ const {
 } = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
-const programScopeService = require("../syllabus/services/program-scope.service");
+const programScopeService = require("../../shared/lib/program-scope");
 
 const REPOSITORY_SELECT = {
   id: true,

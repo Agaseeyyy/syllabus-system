@@ -17,10 +17,9 @@ const scopePath = path.resolve(
   __dirname,
   "..",
   "src",
-  "modules",
-  "syllabus",
-  "services",
-  "program-scope.service.js",
+  "shared",
+  "lib",
+  "program-scope.js",
 );
 
 // --- in-memory prisma stub -------------------------------------------------

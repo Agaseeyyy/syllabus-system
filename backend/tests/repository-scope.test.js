@@ -197,10 +197,9 @@ test("repository does not touch the review queue's strict scope filter", async (
       __dirname,
       "..",
       "src",
-      "modules",
-      "syllabus",
-      "services",
-      "program-scope.service.js",
+      "shared",
+      "lib",
+      "program-scope.js",
     );
     delete require.cache[require.resolve(scopePath)];
     const { getUserProgramScope, syllabusProgramScopeFilter } = require(scopePath);

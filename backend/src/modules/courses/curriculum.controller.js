@@ -2,7 +2,7 @@ const curriculumService = require("./curriculum.service");
 
 async function getCurriculumById(req, res, next) {
   try {
-    const curriculum = await curriculumService.getCurriculumById(req.params.id);
+    const curriculum = await curriculumService.getCurriculumById(req.params.id, req.user);
     res.json(curriculum);
   } catch (err) {
     next(err);
@@ -11,7 +11,7 @@ async function getCurriculumById(req, res, next) {
 
 async function listPrograms(req, res, next) {
   try {
-    const programs = await curriculumService.listPrograms();
+    const programs = await curriculumService.listPrograms(req.user);
     res.json(programs);
   } catch (err) {
     next(err);
@@ -20,7 +20,7 @@ async function listPrograms(req, res, next) {
 
 async function listCurricula(req, res, next) {
   try {
-    const curricula = await curriculumService.listCurricula();
+    const curricula = await curriculumService.listCurricula(req.user);
     res.json(curricula);
   } catch (err) {
     next(err);
@@ -29,7 +29,7 @@ async function listCurricula(req, res, next) {
 
 async function createCurriculum(req, res, next) {
   try {
-    const curriculum = await curriculumService.createCurriculum(req.body);
+    const curriculum = await curriculumService.createCurriculum(req.body, req.user);
     res.status(201).json({
       message: "Curriculum created successfully",
       resource: curriculum,
@@ -44,6 +44,7 @@ async function updateCurriculum(req, res, next) {
     const curriculum = await curriculumService.updateCurriculum(
       req.params.id,
       req.body,
+      req.user,
     );
     res.json({
       message: "Curriculum updated successfully",
@@ -56,7 +57,10 @@ async function updateCurriculum(req, res, next) {
 
 async function deleteCurriculum(req, res, next) {
   try {
-    const curriculum = await curriculumService.deleteCurriculum(req.params.id);
+    const curriculum = await curriculumService.deleteCurriculum(
+      req.params.id,
+      req.user,
+    );
     res.json({
       message: "Curriculum deleted successfully",
       resource: curriculum,

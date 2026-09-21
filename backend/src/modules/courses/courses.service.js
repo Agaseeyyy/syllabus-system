@@ -1,5 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
+const { getUserProgramScope } = require("../../shared/lib/program-scope");
+const { ROLES } = require("../../shared/constants/roles");
 
 const COURSE_INCLUDE = {
   classes: { select: { type: true, hours: true } },
@@ -111,16 +113,102 @@ function normalizeCurriculumEntries(entries) {
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
       prerequisites: entry.prerequisites || null,
+      // Three states, because the rewrite of a placement decides with them:
+      // an array replaces the instructor links (empty means clear them), and
+      // null means the caller never addressed assignments, so the existing
+      // links stay. The course drawer posts placements without this field on
+      // every save, so treating an absent field as "clear them" would
+      // unassign every teacher on every save.
       instructorIds: Array.isArray(entry.instructorIds)
         ? entry.instructorIds
         : Array.isArray(entry.instructors)
           ? entry.instructors.map((i) => (typeof i === "string" ? i : i.id)).filter(Boolean)
-          : [],
+          : null,
     };
   });
 }
 
-async function createCourse(payload) {
+/**
+ * Whether this actor may change a placement row that already exists.
+ *
+ * A placement belongs to the program owning its curriculum, so a Program Chair
+ * or dean staff reaches only their own program's rows. An instructor's reach is
+ * the rows naming them. Admins reach every row, which is what repairing a
+ * curriculum needs.
+ */
+function mayRewritePlacement(placement, actor, scope) {
+  if (actor?.role === ROLES.ADMIN) return true;
+  if (actor?.role === ROLES.INSTRUCTOR) {
+    return placement.instructors.some((instructor) => instructor.id === actor.id);
+  }
+  return scope.programIds.has(placement.curriculum?.programId);
+}
+
+/**
+ * Whether this actor decides where the course sits in the curriculum: its year
+ * level, semester and prerequisites. That is a program decision, so it belongs
+ * to the program owning the curriculum and to admins. An instructor who is
+ * linked in the row may still rewrite it — a course can be taught for a program
+ * that is not theirs — but their reach stops at the description they author.
+ */
+function maySetPlacementSchedule(placement, actor, scope) {
+  if (actor?.role === ROLES.INSTRUCTOR) return false;
+  return mayRewritePlacement(placement, actor, scope);
+}
+
+/**
+ * The instructor links a newly created placement row should carry.
+ *
+ * An instructor joins a curriculum only by naming themselves, so a row they
+ * create has to carry their own link even when the payload forgot it — without
+ * that, an instructor could seat a course in another program's structure with no
+ * teacher owning it. Submitted ids are kept and the actor's id is added, which
+ * is the rule the create route already applies.
+ */
+function getPlacementInstructors(entry, actor) {
+  const instructorIds = new Set(entry.instructorIds ?? []);
+  if (actor?.role === ROLES.INSTRUCTOR && actor.id) instructorIds.add(actor.id);
+  return [...instructorIds];
+}
+
+/**
+ * Reject placing a course into a curriculum the actor may not author. Checked
+ * only for curricula the course is not already in: a row that exists but is not
+ * the caller's is skipped rather than refused, because the course drawer
+ * prefills the whole placement set and a shared course arrives with rows from
+ * programs the caller cannot see.
+ */
+async function assertMayPlaceInNewCurricula({ actor, curriculumIds }) {
+  if (curriculumIds.length === 0) return;
+  if (actor?.role === ROLES.ADMIN || actor?.role === ROLES.INSTRUCTOR) return;
+
+  const scope = await getUserProgramScope(actor);
+  if (scope.unscoped) {
+    throw new AppError(
+      "Your account is not assigned to a program. An administrator must set it first.",
+      403,
+    );
+  }
+
+  const uniqueIds = [...new Set(curriculumIds)];
+  const curricula = await prisma.curriculum.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true, programId: true },
+  });
+  if (curricula.length !== uniqueIds.length) {
+    throw new AppError("One of the selected curricula no longer exists.", 400);
+  }
+
+  const foreign = curricula.filter((curriculum) => !scope.programIds.has(curriculum.programId));
+  if (foreign.length > 0) {
+    throw new AppError(
+      "You can only place a course in a curriculum of your own program.",
+      403,
+    );
+  }
+}
+
+async function createCourse(payload, actor) {
   const {
     courseCode,
     title,
@@ -153,6 +241,11 @@ async function createCourse(payload) {
 
   const curriculumEntries = normalizeCurriculumEntries(rawEntries);
 
+  await assertMayPlaceInNewCurricula({
+    actor,
+    curriculumIds: curriculumEntries.map((entry) => entry.curriculumId),
+  });
+
   const course = await prisma.courses.create({
     data: {
       courseCode: trimmedCode,
@@ -171,6 +264,7 @@ async function createCourse(payload) {
   });
 
   for (const entry of curriculumEntries) {
+    const instructorIds = getPlacementInstructors(entry, actor);
     await prisma.curriculumCourse.create({
       data: {
         courseId: course.id,
@@ -179,10 +273,10 @@ async function createCourse(payload) {
         semester: entry.semester,
         courseDescription: entry.courseDescription,
         prerequisites: entry.prerequisites,
-        ...(entry.instructorIds.length > 0
+        ...(instructorIds.length > 0
           ? {
               instructors: {
-                connect: entry.instructorIds.map((id) => ({ id })),
+                connect: instructorIds.map((id) => ({ id })),
               },
             }
           : {}),
@@ -196,7 +290,104 @@ async function createCourse(payload) {
   });
 }
 
-async function updateCourse({ courseId, data }) {
+/**
+ * Applies a course's submitted placement set, row by row.
+ *
+ * The rewrite used to delete every placement of the course and recreate the
+ * submitted ones, which made an omission destructive: a Program Chair editing a
+ * shared course removed the row belonging to another program, and an instructor
+ * editing one placement unplaced the course from all the others. Only the rows
+ * the caller owns are authoritative now — an entry they may not touch is left as
+ * it is, and a row they did not submit is removed only if it was theirs to
+ * remove.
+ *
+ * Assignments live on the join row, so an entry that says nothing about them
+ * keeps the links it is replacing; only a supplied array changes them.
+ */
+async function rewritePlacements({ courseId, rawEntries, actor }) {
+  const entries = normalizeCurriculumEntries(rawEntries);
+  const scope = await getUserProgramScope(actor);
+
+  const existingPlacements = await prisma.curriculumCourse.findMany({
+    where: { courseId },
+    select: {
+      id: true,
+      curriculumId: true,
+      instructors: { select: { id: true } },
+      curriculum: { select: { programId: true } },
+    },
+  });
+  const existingByCurriculum = new Map(
+    existingPlacements.map((placement) => [placement.curriculumId, placement]),
+  );
+
+  await assertMayPlaceInNewCurricula({
+    actor,
+    curriculumIds: entries
+      .map((entry) => entry.curriculumId)
+      .filter((curriculumId) => !existingByCurriculum.has(curriculumId)),
+  });
+
+  const submittedCurriculumIds = new Set(
+    entries.map((entry) => entry.curriculumId),
+  );
+  const removable = existingPlacements.filter(
+    (placement) =>
+      !submittedCurriculumIds.has(placement.curriculumId) &&
+      mayRewritePlacement(placement, actor, scope),
+  );
+  if (removable.length > 0) {
+    await prisma.curriculumCourse.deleteMany({
+      where: { id: { in: removable.map((placement) => placement.id) } },
+    });
+  }
+
+  for (const entry of entries) {
+    const placement = existingByCurriculum.get(entry.curriculumId);
+    if (placement && !mayRewritePlacement(placement, actor, scope)) continue;
+
+    if (!placement) {
+      const instructorIds = getPlacementInstructors(entry, actor);
+      await prisma.curriculumCourse.create({
+        data: {
+          courseId,
+          curriculumId: entry.curriculumId,
+          yearLevel: entry.yearLevel,
+          semester: entry.semester,
+          courseDescription: entry.courseDescription,
+          prerequisites: entry.prerequisites,
+          ...(instructorIds.length > 0
+            ? {
+                instructors: {
+                  connect: instructorIds.map((id) => ({ id })),
+                },
+              }
+            : {}),
+        },
+      });
+      continue;
+    }
+
+    await prisma.curriculumCourse.update({
+      where: { id: placement.id },
+      data: {
+        ...(maySetPlacementSchedule(placement, actor, scope)
+          ? {
+              yearLevel: entry.yearLevel,
+              semester: entry.semester,
+              prerequisites: entry.prerequisites,
+            }
+          : {}),
+        courseDescription: entry.courseDescription,
+        ...(entry.instructorIds
+          ? { instructors: { set: entry.instructorIds.map((id) => ({ id })) } }
+          : {}),
+      },
+    });
+  }
+}
+
+async function updateCourse({ courseId, data, actor }) {
   const existing = await prisma.courses.findUnique({ where: { id: courseId } });
   if (!existing) {
     throw new AppError("Course not found", 404);
@@ -246,27 +437,7 @@ async function updateCourse({ courseId, data }) {
   }
 
   if (rawEntries !== undefined) {
-    const curriculumEntries = normalizeCurriculumEntries(rawEntries);
-    await prisma.curriculumCourse.deleteMany({ where: { courseId } });
-    for (const entry of curriculumEntries) {
-      await prisma.curriculumCourse.create({
-        data: {
-          courseId,
-          curriculumId: entry.curriculumId,
-          yearLevel: entry.yearLevel,
-          semester: entry.semester,
-          courseDescription: entry.courseDescription,
-          prerequisites: entry.prerequisites,
-          ...(entry.instructorIds.length > 0
-            ? {
-                instructors: {
-                  connect: entry.instructorIds.map((id) => ({ id })),
-                },
-              }
-            : {}),
-        },
-      });
-    }
+    await rewritePlacements({ courseId, rawEntries, actor });
   }
 
   return prisma.courses.update({

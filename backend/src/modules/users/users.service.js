@@ -1,6 +1,6 @@
 const { prisma } = require("../../shared/lib/db");
 const { ROLES } = require("../../shared/constants/roles");
-const programScopeService = require("../syllabus/services/program-scope.service");
+const programScopeService = require("../../shared/lib/program-scope");
 const {
   TEACHING_ROLES,
   USER_SELECT,

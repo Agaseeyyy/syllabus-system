@@ -53,7 +53,7 @@ async function createNewCourse(req, res, next) {
       }
     }
 
-    const course = await courseService.createCourse(payload);
+    const course = await courseService.createCourse(payload, req.user);
 
     res.status(201).json({
       message: "Course created successfully",
@@ -66,30 +66,10 @@ async function createNewCourse(req, res, next) {
 
 async function updateCourse(req, res, next) {
   try {
-    let data = { ...req.body };
-
-    if (req.user && req.user.role === ROLES.INSTRUCTOR) {
-      const existingRelation = await prisma.curriculumCourse.findFirst({
-        where: {
-          courseId: req.params.id,
-          instructors: { some: { id: req.user.id } }
-        }
-      });
-
-      if (existingRelation) {
-        data.curriculumEntries = [{
-          curriculumId: existingRelation.curriculumId,
-          yearLevel: existingRelation.yearLevel,
-          semester: existingRelation.semester,
-          courseDescription: req.body.courseDescription !== undefined ? req.body.courseDescription : existingRelation.courseDescription,
-          prerequisites: req.body.prerequisites !== undefined ? req.body.prerequisites : existingRelation.prerequisites
-        }];
-      }
-    }
-
     const updated = await courseService.updateCourse({
       courseId: req.params.id,
-      data,
+      data: { ...req.body },
+      actor: req.user,
     });
     res.json({
       message: "Course updated successfully",

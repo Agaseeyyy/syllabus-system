@@ -1,5 +1,5 @@
 const { prisma } = require("../../../shared/lib/db");
-const programScopeService = require("./program-scope.service");
+const programScopeService = require("../../../shared/lib/program-scope");
 
 const NOT_ARCHIVED = { OR: [{ archived: null }, { archived: false }] };
 
