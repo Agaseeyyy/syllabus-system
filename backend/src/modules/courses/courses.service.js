@@ -193,6 +193,12 @@ function getPlacementInstructors(entry, actor) {
  * the caller's is skipped rather than refused, because the course drawer
  * prefills the whole placement set and a shared course arrives with rows from
  * programs the caller cannot see.
+ *
+ * An instructor is exempt, which is the cross-listing rule rather than an
+ * oversight: they teach courses a program never seated for them. What contains
+ * them is getPlacementInstructors, which forces their own link into any row they
+ * add, and maySetPlacementSchedule, which stops them re-deciding a seat that
+ * already exists.
  */
 async function assertMayPlaceInNewCurricula({ actor, curriculumIds }) {
   if (curriculumIds.length === 0) return;
