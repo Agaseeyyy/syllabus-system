@@ -17,18 +17,14 @@ export const getInstructors = cache(
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {
-      // An empty role asks the endpoint for every account, which hands the
-      // picker dean staff and other programs' chairs alongside the teachers.
-      // The two teaching roles are who may be linked to a placement, and they
-      // route to the stats branch, whose assignment counts are program-scoped
-      // to the caller.
-      const res = await fetch(
-        `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC")}`,
-        {
-          headers: { Cookie: (await headers()).get("cookie") ?? "" },
-          cache: "no-store",
-        },
-      );
+      // `assignable` asks for the people a placement may name as its teacher.
+      // An empty role instead asked for every account, which handed the picker
+      // the staff rosters of unrelated programs, and the fixed role list left
+      // out the administrators who teach a class part-time.
+      const res = await fetch(`${API_BASE_URL}/v1/users?assignable=1`, {
+        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        cache: "no-store",
+      });
 
       if (!res.ok) {
         return {

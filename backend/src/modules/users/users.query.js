@@ -3,6 +3,12 @@ const { ROLES } = require("../../shared/constants/roles");
 // Roles that can teach; faculty lists load both with assignment-based stats.
 const TEACHING_ROLES = ["INSTRUCTOR", "PC"];
 
+// Who a course placement may name as its teacher. Admins belong here because
+// the role marks an account's job rather than its teaching status: a registrar
+// or a systems administrator who picks up a class part-time is a legitimate
+// instructor link, and a chair cannot assign someone the picker hides.
+const ASSIGNABLE_ROLES = [ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN];
+
 // Only these roles get an admin-assigned program, so one with none is
 // "needs assignment".
 const REVIEWER_ROLES = [ROLES.PC, ROLES.STAFF];
@@ -56,6 +62,7 @@ function buildNeedsAssignmentWhere() {
 
 module.exports = {
   TEACHING_ROLES,
+  ASSIGNABLE_ROLES,
   REVIEWER_ROLES,
   USER_SELECT,
   parseSort,

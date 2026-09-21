@@ -654,3 +654,66 @@ test("switching a reviewer to another program replaces the old one", async () =>
     assert.equal(staff.chairProgram?.id, BSCS.id);
   });
 });
+
+// --- the assignment picker ---------------------------------------------------
+
+test("assignable lists an administrator among the people who may teach", async () => {
+  const stub = seededStub();
+  // The case the picker exists for: an administrator who also holds classes.
+  const TEACHING_ADMIN = {
+    id: "admin-1",
+    name: "Registrar Part-Time",
+    email: "registrar@example.com",
+    role: "ADMIN",
+    curriculumCourseAssignments: [],
+  };
+  stub.users.push(TEACHING_ADMIN);
+
+  await withStub(stub, async () => {
+    const { listUsers } = freshService();
+    // The picker sends no page, so the legacy flat array is the shape checked.
+    const users = await listUsers(undefined, { includeAdmins: false, assignable: true });
+
+    assert.ok(Array.isArray(users));
+    const roles = new Set(users.map((user) => user.role));
+    assert.ok(roles.has("ADMIN"), "an administrator who teaches is still assignable");
+    assert.ok(roles.has("INSTRUCTOR"));
+    assert.ok(roles.has("PC"));
+    assert.ok(!roles.has("STAFF"), "a reviewer who does not teach is not a teacher option");
+  });
+});
+
+test("an assignable list ignores a role the viewer was not shown", async () => {
+  const stub = seededStub();
+  stub.users.push({
+    id: "admin-1",
+    name: "Registrar Part-Time",
+    email: "registrar@example.com",
+    role: "ADMIN",
+    curriculumCourseAssignments: [],
+  });
+  stub.users.push({
+    id: "staff-3",
+    name: "Dean Office",
+    email: "dean@example.com",
+    role: "STAFF",
+    programId: BSIT.id,
+    curriculumCourseAssignments: [],
+  });
+
+  await withStub(stub, async () => {
+    const { listUsers } = freshService();
+    // Widening with `role` must not smuggle in a set the picker never asked
+    // for: assignable owns the role filter outright.
+    const users = await listUsers("STAFF", { includeAdmins: false, assignable: true });
+    const roles = new Set(users.map((user) => user.role));
+    assert.ok(roles.has("ADMIN"));
+    assert.ok(!roles.has("STAFF"), "the role filter cannot be widened by the caller");
+
+    const plain = await listUsers(undefined, { includeAdmins: false });
+    assert.ok(
+      plain.every((user) => user.role !== "ADMIN"),
+      "the same viewer's ordinary list still hides admin accounts",
+    );
+  });
+});

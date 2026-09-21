@@ -3,6 +3,7 @@ const { ROLES } = require("../../shared/constants/roles");
 const programScopeService = require("../../shared/lib/program-scope");
 const {
   TEACHING_ROLES,
+  ASSIGNABLE_ROLES,
   USER_SELECT,
   parseSort,
   buildOrderBy,
@@ -18,6 +19,7 @@ async function listUsers(
     query = "",
     programId,
     needsAssignment = false,
+    assignable = false,
     sort,
     actor = null,
   } = {},
@@ -32,8 +34,9 @@ async function listUsers(
 
   // Faculty lists carry per-user assignment stats and have no admin table, so
   // they keep loading every row in one array. PC/dean staff only see placements
-  // in their own program.
-  if (roles.length > 0 && roles.every((r) => TEACHING_ROLES.includes(r))) {
+  // in their own program. The picker is not that list, so it stays out of this
+  // branch rather than having its flag quietly ignored.
+  if (!assignable && roles.length > 0 && roles.every((r) => TEACHING_ROLES.includes(r))) {
     return listTeachingUsersWithStats(roles, { actor });
   }
 
@@ -41,6 +44,10 @@ async function listUsers(
     ...(needsAssignment ? buildNeedsAssignmentWhere() : {}),
     ...(role ? { role } : {}),
     ...(includeAdmins ? {} : { role: { not: ROLES.ADMIN } }),
+    // The assignment picker wants whoever may hold a placement, which includes
+    // the administrators who teach part-time. It replaces the role filter above
+    // rather than narrowing it, so a caller cannot widen the set with `role`.
+    ...(assignable ? { role: { in: ASSIGNABLE_ROLES } } : {}),
     ...(query.trim()
       ? {
           OR: [

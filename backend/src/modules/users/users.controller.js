@@ -4,7 +4,7 @@ const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 
 async function listUsers(req, res, next) {
   try {
-    const { role, q, programId, needs, sort, page, pageSize } = req.query;
+    const { role, q, programId, needs, sort, page, pageSize, assignable } = req.query;
     // Non-admin viewers must not see admin accounts.
     const isAdminViewer = req.user.role === ROLES.ADMIN;
     if (!isAdminViewer && role === ROLES.ADMIN) {
@@ -20,6 +20,9 @@ async function listUsers(req, res, next) {
       query: q ?? "",
       programId: programId || undefined,
       needsAssignment: needs === "true" || needs === "1",
+      // The course picker asks who may teach a placement, which is a different
+      // question from the faculty roster the dashboard reviews.
+      assignable: assignable === "true" || assignable === "1",
       sort,
       // The faculty stats branch narrows counts to the viewer's program scope.
       actor: req.user,
