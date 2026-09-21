@@ -82,17 +82,29 @@ var walk = function (content) {
 };
 walk(doc);
 var section = doc.GetFinalSection();
-var bodyWidth = section.GetPageWidth() - section.GetPageMarginLeft() - section.GetPageMarginRight();
+// GetPageMarginLeft/Right are documented for the 9.4 generation but absent
+// from the installed build; section ToJSON carries the same pgMar the OOXML
+// does, in twips.
+var pgMar = JSON.parse(section.ToJSON().toString()).pgMar || {};
+var bodyWidth = section.GetPageWidth() - (pgMar.left || 0) - (pgMar.right || 0);
 for (var d = 0; d < drawings.length; d++) {
-  var dj = JSON.parse(drawings[d].drawing.ToJSON().toString());
-  var extent = dj.extent || {};
-  var posH = dj.positionH || {};
-  var posV = dj.positionV || {};
+  // ToJSON throws engine-side on some drawing anchors in the installed build
+  // (a catchable TypeError, proven not to poison the run). Size stays readable
+  // via GetWidth/GetHeight in EMU, but behindDoc and the position sources do
+  // not: an unintrospectable drawing is reported as in-flow, so the collision
+  // layer never moves a table against a panel it cannot see.
+  var dj = null;
+  try { dj = JSON.parse(drawings[d].drawing.ToJSON().toString()); } catch (e) { dj = null; }
+  var extent = (dj && dj.extent) || {};
+  var posH = (dj && dj.positionH) || {};
+  var posV = (dj && dj.positionV) || {};
+  var cx = extent.cx !== undefined ? extent.cx : drawings[d].drawing.GetWidth();
+  var cy = extent.cy !== undefined ? extent.cy : drawings[d].drawing.GetHeight();
   drawings[d] = {
     anchorIndex: drawings[d].anchorIndex,
-    behindDoc: dj.behindDoc === true,
-    widthTwips: Math.floor((extent.cx || 0) / ${EMU_PER_TWIP}),
-    heightTwips: Math.floor((extent.cy || 0) / ${EMU_PER_TWIP}),
+    behindDoc: dj ? dj.behindDoc === true : false,
+    widthTwips: Math.floor((cx || 0) / ${EMU_PER_TWIP}),
+    heightTwips: Math.floor((cy || 0) / ${EMU_PER_TWIP}),
     leftTwips: Math.floor((posH.posOffset || 0) / ${EMU_PER_TWIP}),
     horizontalRelativeFrom: posH.relativeFrom || null,
     verticalRelativeFrom: posV.relativeFrom || null
