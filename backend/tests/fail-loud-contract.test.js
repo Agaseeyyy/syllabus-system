@@ -17,9 +17,16 @@ const { validateTemplateData } = require("../src/modules/templates/structure/val
 const { structureFingerprint } = require("../src/modules/templates/structure/fingerprint");
 const { parseHtmlToRuns } = require("../src/modules/templates/builder/html-parse");
 const {
-  buildDeclarativeDocbuilderScript,
+  buildFillArgument,
   buildDocumentWithDocbuilder,
 } = require("../src/modules/templates/builder/docbuilder");
+
+// The static fill program is the other half of the contract: it names the
+// markers Node maps to 409s, so tests check the shipped file, not generated text.
+const FILL_SCRIPT_SOURCE = fs.readFileSync(
+  path.join(__dirname, "..", "src", "modules", "templates", "builder", "scripts", "fill-document.script.js"),
+  "utf8",
+);
 const {
   buildSlotManifest,
   buildCompilerScript,
@@ -79,8 +86,8 @@ test("validateTemplateData rejects missing keys, wrong shapes, and absent loop d
   );
 });
 
-test("declarative fill script names every slot in its missing-tag throws and scans leftovers", () => {
-  const script = buildDeclarativeDocbuilderScript("/tmp/t.docx", "/tmp/o.docx", {
+test("fill plan carries every slot tag; the static script throws on missing tags and scans leftovers", () => {
+  const argument = buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
     slots: {
       scalars: [{ name: "title", tag: "s__title", type: "inlineText" }],
       loops: [{ name: "outline", tag: "s__loop_outline", fields: [{ name: "week", cellIndex: 0 }] }],
@@ -88,15 +95,17 @@ test("declarative fill script names every slot in its missing-tag throws and sca
     data: { title: "T", outline: [{ week: "1" }] },
   });
 
-  assert.ok(script.includes('MISSING_SLOT:s__title"'), "scalar missing-tag throw carries the tag");
-  assert.ok(script.includes('MISSING_SLOT:s__loop_outline"'), "loop missing-tag throw carries the tag");
-  assert.ok(script.includes("LEFTOVER_TOKENS:"), "leftover token scan is emitted");
+  assert.equal(argument.scalars[0].tag, "s__title", "scalar tag ships in the plan");
+  assert.equal(argument.loops[0].tag, "s__loop_outline", "loop tag ships in the plan");
+  assert.ok(FILL_SCRIPT_SOURCE.includes('"MISSING_SLOT:" + scalar.tag'), "scalar missing-tag throw carries the tag");
+  assert.ok(FILL_SCRIPT_SOURCE.includes('"MISSING_SLOT:" + loop.tag'), "loop missing-tag throw carries the tag");
+  assert.ok(FILL_SCRIPT_SOURCE.includes("LEFTOVER_TOKENS:"), "leftover token scan is in the static script");
 });
 
-test("loop data of the wrong type is a 400 at script-build time, not a silent skip", () => {
+test("loop data of the wrong type is a 400 at plan-build time, not a silent skip", () => {
   assert.throws(
     () =>
-      buildDeclarativeDocbuilderScript("/tmp/t.docx", "/tmp/o.docx", {
+      buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
         slots: {
           scalars: [],
           loops: [{ name: "outline", tag: "s__loop_outline", fields: [{ name: "week", cellIndex: 0 }] }],
@@ -110,7 +119,7 @@ test("loop data of the wrong type is a 400 at script-build time, not a silent sk
 test("unsupported markup in a rich-text value is a 400, not a silent drop", () => {
   assert.throws(
     () =>
-      buildDeclarativeDocbuilderScript("/tmp/t.docx", "/tmp/o.docx", {
+      buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
         slots: { scalars: [{ name: "x", tag: "s__x", type: "inlineText", richText: true }], loops: [] },
         data: { x: '<img src="evil.png"/>' },
       }),
@@ -127,20 +136,19 @@ test("editor <p>-wrapped locked values parse into line-broken runs, not stripped
     ["FREDDIE B. PRIANES, MIT", "\n", "Program Chair, BSIT"],
   );
 
-  const script = buildDeclarativeDocbuilderScript("/tmp/t.docx", "/tmp/o.docx", {
+  const argument = buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
     slots: { scalars: [{ name: "reviewed_by", tag: "s__reviewed_by", type: "inlineText", richText: true }], loops: [] },
     data: {},
     lockedFields: {
       reviewed_by: '<p style="text-align:left"><strong>N</strong></p><p>Chair</p>',
     },
   });
-  const embedded = script.match(/var runs = (\[[^\n]*\]);/);
-  assert.ok(embedded, "runs array is embedded in the fill script");
+  assert.equal(argument.scalars[0].kind, "inline");
   assert.deepEqual(
-    JSON.parse(embedded[1]).map((r) => r.text),
+    argument.scalars[0].runs.map((r) => r.text),
     ["N", "\n", "Chair"],
   );
-  assert.ok(!script.includes("<p style"), "raw editor markup never reaches the script");
+  assert.ok(!JSON.stringify(argument).includes("<p style"), "raw editor markup never reaches the fill plan");
 });
 
 test("multiple post-tab variables on one line compile to one tabular tagging call", () => {
@@ -179,7 +187,7 @@ test("structureFingerprint ignores compile-output keys and tracks mapping drift"
 });
 
 test("fill values are consumed by exact slot name — no silent blanks", () => {
-  const script = buildDeclarativeDocbuilderScript("/tmp/t.docx", "/tmp/o.docx", {
+  const argument = buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
     slots: {
       scalars: [],
       loops: [
@@ -197,8 +205,13 @@ test("fill values are consumed by exact slot name — no silent blanks", () => {
     // render an empty cell, not silently satisfy course_content.
     data: { outline: [{ week: "1", topics: "aliased" }] },
   });
-  assert.ok(script.includes('"text":""'), "aliased value no longer leaks into the wrong column");
-  assert.ok(!script.includes("aliased"), "unknown row keys are never read by the fill script");
+  const row = argument.loops[0].rows[0];
+  assert.equal(
+    row.cells.find((c) => c.colIdx === 1).paragraphs[0].runs[0].text,
+    "",
+    "aliased value no longer leaks into the wrong column",
+  );
+  assert.ok(!JSON.stringify(argument).includes("aliased"), "unknown row keys never reach the fill plan");
 });
 
 // ---------------------------------------------------------------------------

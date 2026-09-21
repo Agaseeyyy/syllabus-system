@@ -14,7 +14,7 @@ const {
 } = require("../src/modules/templates/builder/template-compiler");
 
 const {
-  buildDeclarativeDocbuilderScript,
+  buildFillArgument,
   buildDocumentWithDocbuilder,
 } = require("../src/modules/templates/builder/docbuilder");
 
@@ -90,7 +90,9 @@ test("buildCompilerScript emits tagging and verification instructions", () => {
         { name: "refs", tag: "s__block_refs", type: "blockText", source: { blockId: "p_5", endBlockId: "p_8" } },
       ],
       loops: [
-        { name: "outline", tag: "s__loop_outline", source: { tableBlockId: "tbl_1", templateRowIndex: 0 } },
+        // rowBounds is buildSlotManifest's work (loopRowBounds); the compiler
+        // skips loops without it, so the fixture must carry what the pipeline ships.
+        { name: "outline", tag: "s__loop_outline", source: { tableBlockId: "tbl_1", templateRowIndex: 0 }, rowBounds: { startRow: 0, endExclusive: null } },
       ],
     },
     removeBlocks: ["tbl_2", "p_10"],
@@ -116,7 +118,7 @@ test("buildVerificationScript verifies expected tags", () => {
   assert.ok(script.includes("s__title"));
 });
 
-test("buildDeclarativeDocbuilderScript handles scalars, blocks, and loop cardinalities", () => {
+test("buildFillArgument handles scalars, blocks, and loop cardinalities", () => {
   const options = {
     slots: {
       scalars: [
@@ -145,19 +147,30 @@ test("buildDeclarativeDocbuilderScript handles scalars, blocks, and loop cardina
     defaultFontFamily: "Arial",
   };
 
-  const script = buildDeclarativeDocbuilderScript("/tmp/compiled.docx", "/tmp/filled.docx", options);
+  const argument = buildFillArgument("/tmp/compiled.docx", "/tmp/filled.docx", options);
 
-  assert.ok(script.includes("builder.OpenFile"));
-  assert.ok(script.includes("GetContentControlsByTag"));
-  assert.ok(script.includes("s__course_code"));
-  assert.ok(script.includes("s__block_references"));
-  assert.ok(script.includes("s__loop_outline"));
-  assert.ok(script.includes("CS 101"));
-  assert.ok(script.includes("Knuth"));
-  assert.ok(script.includes("TAOCP"));
-  assert.ok(script.includes("Algorithms"));
-  assert.ok(script.includes("AddRow"));
-  assert.ok(script.includes("builder.SaveFile"));
+  assert.equal(argument.templatePath, "/tmp/compiled.docx");
+  assert.equal(argument.outputPath, "/tmp/filled.docx");
+  assert.equal(argument.defaultFontFamily, "Arial");
+  assert.equal(argument.scalars.length, 2);
+  assert.equal(argument.scalars[0].kind, "inline");
+  assert.equal(argument.scalars[0].tag, "s__course_code");
+  assert.deepEqual(argument.scalars[0].runs, [{ text: "CS 101" }]);
+  assert.equal(argument.scalars[1].kind, "block");
+  assert.equal(argument.scalars[1].tag, "s__block_references");
+  assert.equal(argument.loops.length, 1);
+  assert.equal(argument.loops[0].tag, "s__loop_outline");
+  assert.equal(argument.loops[0].rows.length, 2);
+  assert.deepEqual(
+    argument.loops[0].rows.map((row) => row.cells.map((cell) => cell.paragraphs[0].runs[0].text)),
+    [
+      ["Week 1", "Algorithms"],
+      ["Week 2", "Data Structures"],
+    ],
+  );
+  const json = JSON.stringify(argument);
+  assert.ok(json.includes("Knuth") && json.includes("TAOCP"), "block rich text parsed into the plan");
+  assert.ok(!json.includes("<p>") && !json.includes("<em>"), "raw markup never reaches the fill plan");
 });
 
 test("end-to-end: compile template and declarative fill on IT-4113", async () => {
@@ -281,7 +294,7 @@ test("end-to-end: compile template and declarative fill on IT-316 (Rev 2)", asyn
   assert.ok(xml.includes("Software-Defined Networking"));
 });
 
-test("buildDeclarativeDocbuilderScript emits rich text features (tables, page breaks, align, super/sub, strikeout)", () => {
+test("buildFillArgument carries rich text features (tables, page breaks, align, super/sub, strikeout)", () => {
   const options = {
     slots: {
       scalars: [
@@ -316,18 +329,29 @@ test("buildDeclarativeDocbuilderScript emits rich text features (tables, page br
     defaultFontFamily: "Calibri",
   };
 
-  const script = buildDeclarativeDocbuilderScript("/tmp/compiled.docx", "/tmp/filled.docx", options);
+  const argument = buildFillArgument("/tmp/compiled.docx", "/tmp/filled.docx", options);
+  const json = JSON.stringify(argument);
 
-  assert.ok(script.includes("__createRichTable"));
+  // Plan side: the parsed data must describe every feature…
+  assert.ok(json.includes('"jc":"center"'), "centered paragraph carries its justification");
+  assert.ok(json.includes('"type":"table"') && json.includes("Col 1") && json.includes("Val A"), "table ships as row data");
+  assert.ok(json.includes('"type":"pageBreak"'), "page break ships as a paragraph entry");
+  assert.ok(json.includes('"superscript":true') && json.includes('"subscript":true'), "super/sub runs survive parsing");
+  assert.ok(json.includes('"strikeout":true'), "strikeout run survives parsing");
+  assert.ok(argument.loops[0].rows[0].cells[1].paragraphs.length >= 2, "bullet list becomes multiple paragraphs");
+
+  // Script side: the static program must know how to apply each feature.
+  const script = fs.readFileSync(
+    path.join(__dirname, "..", "src", "modules", "templates", "builder", "scripts", "fill-document.script.js"),
+    "utf8",
+  );
+  assert.ok(script.includes("function createRichTable"));
   assert.ok(script.includes("AddPageBreak()"));
   assert.ok(script.includes("SetJc(pData.jc)"));
-  assert.ok(script.includes('"jc":"center"'));
-  assert.ok(script.includes("SetVertAlign(\"superscript\")"));
-  assert.ok(script.includes("SetVertAlign(\"subscript\")"));
+  assert.ok(script.includes('SetVertAlign("superscript")'));
+  assert.ok(script.includes('SetVertAlign("subscript")'));
   assert.ok(script.includes("SetStrikeout(true)"));
   assert.ok(script.includes("AddLineBreak()"));
-  assert.ok(script.includes("Col 1"));
-  assert.ok(script.includes("Val A"));
 });
 
 test("end-to-end: declarative fill with rich text (table, pageBreak, align, sub/sup, strikeout) executes cleanly via ONLYOFFICE", async () => {
