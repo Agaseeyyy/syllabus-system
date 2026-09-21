@@ -1,46 +1,62 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
-const { getUserProgramScope } = require("../../shared/lib/program-scope");
+const {
+  getUserProgramScope,
+  placementScopeFilter,
+} = require("../../shared/lib/program-scope");
 const { ROLES } = require("../../shared/constants/roles");
 
-const COURSE_INCLUDE = {
-  classes: { select: { type: true, hours: true } },
-  curriculum: {
-    select: {
-      id: true,
-      curriculumId: true,
-      courseId: true,
-      yearLevel: true,
-      semester: true,
-      courseDescription: true,
-      prerequisites: true,
-      curriculum: { select: { id: true, name: true } },
-      instructors: { select: { id: true, name: true, email: true } },
-    },
+const PLACEMENT_SELECT = {
+  select: {
+    id: true,
+    curriculumId: true,
+    courseId: true,
+    yearLevel: true,
+    semester: true,
+    courseDescription: true,
+    prerequisites: true,
+    curriculum: { select: { id: true, name: true } },
+    instructors: { select: { id: true, name: true, email: true } },
   },
 };
 
-async function findCourses() {
+const CLASSES_SELECT = { select: { type: true, hours: true } };
+
+/**
+ * A course placement carries another program's term, level, prerequisites and
+ * teaching roster, so a reviewer may only read the mappings inside their own
+ * program. One fragment is applied twice — as a `some` on the course rows and
+ * as a filter on the mappings nested in them — so the list and the rows it
+ * returns agree, and a course placed only elsewhere drops out entirely.
+ *
+ * @returns {{where: Object, placement: Object, include: Object}} Parts for a
+ *   scoped course query. Unbounded for an admin or a teacher.
+ */
+function scopedCourseRead(scope) {
+  const placementFilter = placementScopeFilter(scope);
+  const placement = placementFilter
+    ? { ...PLACEMENT_SELECT, where: placementFilter }
+    : PLACEMENT_SELECT;
+
+  return {
+    where: placementFilter ? { curriculum: { some: placementFilter } } : {},
+    placement,
+    include: { classes: CLASSES_SELECT, curriculum: placement },
+  };
+}
+
+async function findCourses({ actor }) {
+  const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
+
   return prisma.courses.findMany({
+    where,
     select: {
       id: true,
       courseCode: true,
       title: true,
       units: true,
-      classes: { select: { type: true, hours: true } },
-      curriculum: {
-        select: {
-          id: true,
-          curriculumId: true,
-          courseId: true,
-          yearLevel: true,
-          semester: true,
-          courseDescription: true,
-          prerequisites: true,
-          curriculum: { select: { id: true, name: true } },
-          instructors: { select: { id: true, name: true, email: true } },
-        },
-      },
+      classes: CLASSES_SELECT,
+      curriculum: placement,
       createdAt: true,
     },
   });
@@ -284,9 +300,11 @@ async function createCourse(payload, actor) {
     });
   }
 
+  const courseRead = scopedCourseRead(await getUserProgramScope(actor));
+
   return prisma.courses.findUnique({
     where: { id: course.id },
-    include: COURSE_INCLUDE,
+    include: courseRead.include,
   });
 }
 
@@ -440,10 +458,12 @@ async function updateCourse({ courseId, data, actor }) {
     await rewritePlacements({ courseId, rawEntries, actor });
   }
 
+  const courseRead = scopedCourseRead(await getUserProgramScope(actor));
+
   return prisma.courses.update({
     where: { id: courseId },
     data: updatedPayload,
-    include: COURSE_INCLUDE,
+    include: courseRead.include,
   });
 }
 

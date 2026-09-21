@@ -4,7 +4,7 @@ const { prisma } = require("../../shared/lib/db");
 
 async function getCourses(req, res, next) {
   try {
-    const courses = await courseService.findCourses();
+    const courses = await courseService.findCourses({ actor: req.user });
     res.json(courses);
   } catch (err) {
     next(err);

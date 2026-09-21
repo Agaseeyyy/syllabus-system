@@ -1,15 +1,17 @@
 "use strict";
 
-// Program scope on the write side of the curriculum and course endpoints.
+// Program scope on the curriculum and course endpoints.
 // Run: node --test tests/curriculum-write-scope.test.js
 //
-// Two rules are covered here. A Program Chair or dean staff may create, edit
+// Three rules are covered here. A Program Chair or dean staff may create, edit
 // and delete curricula only inside the program the admin assigned to them —
 // hiding another program's rows from the list is the UI, this is the boundary.
 // And rewriting a course's placements is authoritative only for the rows the
 // caller owns: another program's placement of the same course survives, and so
 // do the instructor links of a placement whose payload says nothing about
 // assignments, because the course drawer posts exactly such a payload on save.
+// Finally the course list itself is scoped, because a placement row carries the
+// other program's term, level, prerequisites and teaching roster.
 //
 // Services destructure `prisma` when they are first required, so every run
 // drops the cached copies (including program-scope, which now lives in
@@ -73,6 +75,7 @@ function makeStub({
     placementDeletes: [],
     placementCreates: [],
     placementUpdates: [],
+    courseListQueries: [],
   };
 
   const prisma = {
@@ -143,6 +146,10 @@ function makeStub({
     courses: {
       findUnique: async () => ({ id: "course-1", courseCode: "CS101", title: "Intro", units: 3 }),
       findFirst: async () => null,
+      findMany: async (args) => {
+        calls.courseListQueries.push(args ?? {});
+        return [];
+      },
       create: async ({ data }) => ({ id: "course-new", ...data }),
       update: async (args) => ({ id: args.where.id }),
     },
@@ -657,4 +664,42 @@ test("a chair may not create a course placed in another program's curriculum", a
 
     assert.equal(stub.calls.curriculumCreates.length, 0);
   });
+});
+
+// --- the course list reads placements inside the program only ----------------
+
+async function firstCourseListQuery(actor) {
+  const stub = makeStub();
+
+  return withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.findCourses({ actor });
+    return stub.calls.courseListQueries[0];
+  });
+}
+
+test("a chair's course list carries only their program's placements", async () => {
+  const query = await firstCourseListQuery(CHAIR);
+  const inOwnProgram = { curriculum: { programId: { in: [BSIT] } } };
+
+  assert.deepEqual(query.where, { curriculum: { some: inOwnProgram } });
+  assert.deepEqual(query.select.curriculum.where, inOwnProgram);
+});
+
+test("an unassigned reviewer's course list matches no placement", async () => {
+  const unassignedChair = { id: "pc-unassigned", role: ROLES.PC };
+  const query = await firstCourseListQuery(unassignedChair);
+  const matchesNothing = { curriculum: { programId: "0" } };
+
+  assert.deepEqual(query.where, { curriculum: { some: matchesNothing } });
+  assert.deepEqual(query.select.curriculum.where, matchesNothing);
+});
+
+test("an admin's or a teacher's course list carries no program filter", async () => {
+  for (const actor of [ADMIN, TEACHER]) {
+    const query = await firstCourseListQuery(actor);
+
+    assert.deepEqual(query.where, {}, `${actor.role} sees every placement`);
+    assert.equal(query.select.curriculum.where, undefined);
+  }
 });

@@ -82,6 +82,18 @@ function curriculumScopeFilter(scope) {
 }
 
 /**
+ * Same restriction expressed against `CurriculumCourse` (course placement)
+ * queries. A placement reaches its program through its curriculum, so the
+ * fragment nests one join and can be dropped into a `where`, a `some`, or a
+ * relation filter unchanged.
+ */
+function placementScopeFilter(scope) {
+  if (!scope || scope.type === "all") return null;
+  if (scope.programIds.size === 0) return { curriculum: { programId: "0" } }; // matches nothing
+  return { curriculum: { programId: { in: [...scope.programIds] } } };
+}
+
+/**
  * Authorisation for the write side of the same scope: may this user create or
  * change anything that belongs to `programId`.
  *
@@ -161,6 +173,7 @@ module.exports = {
   syllabusProgramScopeFilter,
   programScopeFilter,
   curriculumScopeFilter,
+  placementScopeFilter,
   assertCanWriteProgram,
   assertCanCreateForPlacement,
 };
