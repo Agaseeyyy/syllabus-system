@@ -155,7 +155,7 @@ function tagParagraphInline(p, tagName) {
   sdt.SetTag(tagName);
   var valRun = Api.CreateRun();
   var refRun = p.GetElement(rCount - 1);
-  if (refRun && refRun.GetTextPr) valRun.SetTextPr(refRun.GetTextPr());
+  seedSlotRun(valRun, refRun && refRun.GetTextPr ? refRun.GetTextPr() : null);
   valRun.AddText("{{" + tagName + "}}");
   sdt.AddElement(valRun);
 
@@ -181,6 +181,24 @@ function tagParagraphInline(p, tagName) {
     p.RemoveAllElements();
     p.AddElement(sdt);
   }
+}
+
+// A slot must render as plain text so the frontend owns its styling: the
+// authored run may carry the Hyperlink character style (blue + underline) or
+// bold, and inheriting it leaks that presentation into every filled document.
+// The source TextPr is copied first so the token keeps the typeface and size
+// it replaced, then the emphasis is cleared with run-level setters - those
+// serialize as direct formatting that overrides any inherited character style.
+// (A freshly built TextPr does not survive SetTextPr in Document Builder.)
+function seedSlotRun(run, srcPr) {
+  if (srcPr) run.SetTextPr(srcPr);
+  try { run.SetBold(false); } catch (e) {}
+  try { run.SetItalic(false); } catch (e) {}
+  try { run.SetUnderline(false); } catch (e) {}
+  try { run.SetStrikeout(false); } catch (e) {}
+  try { run.SetDoubleStrikeout(false); } catch (e) {}
+  try { run.SetColor(0, 0, 0); } catch (e) {}
+  return run;
 }
 
 function clearCellToFirstParagraph(cell) {
@@ -216,26 +234,85 @@ function tagTableCellInline(cell, tagName) {
   var sdt = Api.CreateInlineLvlSdt();
   sdt.SetTag(tagName);
   var run = Api.CreateRun();
-  if (textPr) run.SetTextPr(textPr);
+  seedSlotRun(run, textPr);
   run.AddText("{{" + tagName + "}}");
   sdt.AddElement(run);
   p.RemoveAllElements();
   p.AddElement(sdt);
 }
 
+// How much of a tab-cell's text is the author's label rather than its value:
+// leading padding, one token made only of separator punctuation, and the padding
+// after it. Structural classes only - no text matching - so it holds for a
+// course-info row, a signature line, or any future tab-built grid.
+function cellValueOffset(text) {
+  var SEPARATORS = ":;-\u2013\u2014";
+  var i = 0;
+  while (i < text.length && /\\s/.test(text.charAt(i))) i++;
+  var j = i;
+  while (j < text.length && SEPARATORS.indexOf(text.charAt(j)) >= 0) j++;
+  if (j > i) {
+    var k = j;
+    while (k < text.length && /\\s/.test(text.charAt(k))) k++;
+    if (k > j && k < text.length) return k;
+  }
+  return i;
+}
+
+// A cell is a pure label when it holds no value (cellValueOffset found nothing
+// after the separator) and its last typed character is separator punctuation,
+// e.g. "Prepared by:". Detection drives value delegation to the next cell.
+function isLabelCellText(text) {
+  var i = 0;
+  while (i < text.length && /\\s/.test(text.charAt(i))) i++;
+  if (cellValueOffset(text) > i) return false;
+  var end = text.length;
+  while (end > i && /\\s/.test(text.charAt(end - 1))) end--;
+  return end > i && ":;-\u2013\u2014".indexOf(text.charAt(end - 1)) >= 0;
+}
+
 function tagParagraphTabular(p, cellSlots) {
   if (!p || !cellSlots || !cellSlots.length) return;
   var TAB_CHAR = String.fromCharCode(9);
-  var rCount = p.GetElementsCount ? p.GetElementsCount() : 0;
+
+  // Walk runs and hyperlink children so every authored character sits in the
+  // paragraph's text space: a hyperlink container reports no reliable text of
+  // its own, and its child runs hold the author's values (emails, names). Each
+  // entry keeps the top-level element it came from, so drop and re-push act on
+  // whole containers - never on a detached child run.
   var walked = [];
   var raw = "";
-  var offsets = [];
-  for (var i = 0; i < rCount; i++) {
-    var el = p.GetElement(i);
-    var t = String(el.GetText ? el.GetText({ TabSymbol: TAB_CHAR }) : "");
-    offsets.push(raw.length);
+  var topCount = p.GetElementsCount ? p.GetElementsCount() : 0;
+  var tops = [];
+  function addEntry(top, topIndex, leaf, ct) {
+    var t = String(leaf.GetText ? leaf.GetText({ TabSymbol: TAB_CHAR }) : "");
+    tops[topIndex].entryCount++;
+    walked.push({ top: top, topIndex: topIndex, leaf: leaf, ct: ct, text: t, start: raw.length, end: raw.length + t.length });
     raw += t;
-    walked.push({ el: el, text: t, start: offsets[i], end: offsets[i] + t.length });
+  }
+  for (var i = 0; i < topCount; i++) {
+    var el = p.GetElement(i);
+    var ct = el.GetClassType ? el.GetClassType() : "";
+    tops.push({ el: el, entryCount: 0 });
+    if (ct === "hyperlink") {
+      var hCount = el.GetElementsCount ? el.GetElementsCount() : 0;
+      for (var hj = 0; hj < hCount; hj++) {
+        var hChild = el.GetElement(hj);
+        var hCt = hChild && hChild.GetClassType ? hChild.GetClassType() : "";
+        if (hCt !== "run" && hCt !== "text") {
+          throw new Error("A hyperlink inside a tabular paragraph must contain only runs; found " + hCt + ".");
+        }
+        addEntry(el, i, hChild, hCt);
+      }
+    } else if (ct === "run" || ct === "text") {
+      addEntry(el, i, el, ct);
+    } else {
+      // Unknown container (drawing, content control...): read its text so cell
+      // geometry stays honest, but never rebuild from it - it survives whole
+      // or the compile fails loudly when a slot would have eaten it.
+      addEntry(el, i, el, ct);
+      tops[i].opaque = true;
+    }
   }
 
   var cells = [];
@@ -244,17 +321,11 @@ function tagParagraphTabular(p, cellSlots) {
     if (k !== raw.length && raw.charAt(k) !== TAB_CHAR) continue;
     var seg = raw.substring(start, k);
     if (seg.trim() !== "") {
-      var segStart = start;
-      var segEnd = k;
       var runIndices = [];
       for (var r = 0; r < walked.length; r++) {
-        var rStart = offsets[r];
-        var rEnd = rStart + walked[r].text.length;
-        if (rEnd > segStart && rStart < segEnd) {
-          runIndices.push(r);
-        }
+        if (walked[r].end > start && walked[r].start < k) runIndices.push(r);
       }
-      cells.push({ cellIndex: cells.length, text: seg, start: segStart, end: segEnd, runIndices: runIndices });
+      cells.push({ cellIndex: cells.length, text: seg, start: start, end: k, runIndices: runIndices });
     }
     start = k + 1;
   }
@@ -269,46 +340,135 @@ function tagParagraphTabular(p, cellSlots) {
     slotMap[cellSlots[s].cellIndex] = cellSlots[s];
   }
 
-  var rebuilt = [];
-  var processedCells = {};
-
-  for (var r = 0; r < walked.length; r++) {
-    var w = walked[r];
-    var targetCell = null;
-    for (var c = 0; c < cells.length; c++) {
-      if (cells[c].runIndices.indexOf(r) >= 0) {
-        targetCell = cells[c];
-        break;
-      }
+  // Resolve each slotted cell to the text range its token replaces. The label
+  // the author typed is what parks content on its tab stop, so it survives:
+  //  - "label: value" in one cell -> keep the label, replace the value
+  //  - a pure label cell -> delegate: replace the value held by the next cell
+  //  - a bare cell -> replace the whole cell
+  //  - a label with no value cell -> insert the token right after the label
+  var cuts = [];
+  var delegated = {};
+  for (var c = 0; c < cells.length; c++) {
+    var cell = cells[c];
+    var slot = slotMap[cell.cellIndex];
+    if (!slot) continue;
+    if (!isLabelCellText(cell.text)) {
+      cuts.push({ slot: slot, start: cell.start + cellValueOffset(cell.text), end: cell.end });
+      continue;
     }
-
-    if (!targetCell || !slotMap[targetCell.cellIndex]) {
-      rebuilt.push(w.el);
+    var target = null;
+    for (var d = c + 1; d < cells.length; d++) {
+      var cand = cells[d];
+      if (slotMap[cand.cellIndex] || delegated[cand.cellIndex]) break;
+      if (isLabelCellText(cand.text)) continue;
+      target = cand;
+      break;
+    }
+    if (target) {
+      delegated[target.cellIndex] = true;
+      cuts.push({ slot: slot, start: target.start + cellValueOffset(target.text), end: target.end });
     } else {
-      var cIdx = targetCell.cellIndex;
-      if (!processedCells[cIdx]) {
-        processedCells[cIdx] = true;
-        var slot = slotMap[cIdx];
-        var refRun = walked[targetCell.runIndices[0]].el;
-        var textPr = (refRun && refRun.GetTextPr) ? refRun.GetTextPr() : null;
+      cuts.push({ slot: slot, start: cell.end, end: cell.end });
+    }
+  }
 
-        var colonIdx = targetCell.text.indexOf(":");
-        if (colonIdx >= 0 && colonIdx < targetCell.text.length - 1 && colonIdx < 5) {
-          var prefixRun = Api.CreateRun();
-          if (textPr) prefixRun.SetTextPr(textPr);
-          prefixRun.AddText(targetCell.text.slice(0, colonIdx + 1) + " ");
-          rebuilt.push(prefixRun);
-        }
+  function ownerOf(w) {
+    for (var q = 0; q < cuts.length; q++) {
+      var cu = cuts[q];
+      if (cu.end > cu.start && w.end > cu.start && w.start < cu.end) return cu;
+    }
+    return null;
+  }
+  var topCut = {};
+  for (var e0 = 0; e0 < walked.length; e0++) {
+    walked[e0].owner = ownerOf(walked[e0]);
+    if (walked[e0].owner) topCut[walked[e0].topIndex] = true;
+  }
 
-        var sdt = Api.CreateInlineLvlSdt();
-        sdt.SetTag(slot.tag);
-        var valRun = Api.CreateRun();
-        if (textPr) valRun.SetTextPr(textPr);
-        valRun.AddText("{{" + slot.tag + "}}");
-        sdt.AddElement(valRun);
-        rebuilt.push(sdt);
+  var rebuilt = [];
+  var pushedTops = {};
+  function emitVerbatim(topIndex) {
+    if (pushedTops[topIndex]) return;
+    pushedTops[topIndex] = true;
+    rebuilt.push(tops[topIndex].el);
+  }
+  function emitSdt(cut, leaf) {
+    if (cut.emitted) return;
+    cut.emitted = true;
+    var sdt = Api.CreateInlineLvlSdt();
+    sdt.SetTag(cut.slot.tag);
+    var valRun = Api.CreateRun();
+    seedSlotRun(valRun, leaf && leaf.GetTextPr ? leaf.GetTextPr() : null);
+    valRun.AddText("{{" + cut.slot.tag + "}}");
+    sdt.AddElement(valRun);
+    rebuilt.push(sdt);
+  }
+  function emitSlice(w, from, to) {
+    var text = w.text.slice(from, to);
+    if (text === "") return;
+    var run = Api.CreateRun();
+    var pr = w.leaf && w.leaf.GetTextPr ? w.leaf.GetTextPr() : null;
+    if (pr) run.SetTextPr(pr);
+    run.AddText(text);
+    rebuilt.push(run);
+  }
+
+  for (var e = 0; e < walked.length; e++) {
+    var w = walked[e];
+    var interior = [];
+    var anchored = [];
+    for (var q2 = 0; q2 < cuts.length; q2++) {
+      var cz = cuts[q2];
+      if (cz.end === cz.start) {
+        if (cz.start > w.start && cz.start < w.end) interior.push(cz);
+        else if (cz.start === w.end) anchored.push(cz);
+      } else if (cz.end > w.start && cz.start < w.end) {
+        interior.push(cz);
       }
     }
+    if (tops[w.topIndex].opaque) {
+      for (var t2 = 0; t2 < interior.length; t2++) {
+        if (interior[t2].end > interior[t2].start) {
+          throw new Error("A " + w.ct + " element carrying text overlaps slot " + interior[t2].slot.tag + "; refusing to drop it silently.");
+        }
+      }
+      emitVerbatim(w.topIndex);
+      for (var a1 = 0; a1 < anchored.length; a1++) emitSdt(anchored[a1], w.leaf);
+      continue;
+    }
+    var intact = !topCut[w.topIndex];
+    if (interior.length === 0 && (intact || w.top === w.leaf)) {
+      // Untouched element: re-push it verbatim (preserves line breaks and, for
+      // an intact hyperlink, the link itself).
+      emitVerbatim(w.topIndex);
+    } else if (interior.length === 0) {
+      // Untouched text of a hyperlink whose link is being broken anyway: keep
+      // the characters as a plain run with the child's own formatting.
+      emitSlice(w, 0, w.text.length);
+    } else {
+      interior.sort(function (a, b) { return a.start - b.start; });
+      var pos = w.start;
+      for (var ii = 0; ii < interior.length; ii++) {
+        var cu = interior[ii];
+        if (cu.start > pos) emitSlice(w, pos - w.start, cu.start - w.start);
+        emitSdt(cu, w.leaf);
+        if (cu.end > pos) pos = cu.end;
+        if (pos >= w.end) break;
+      }
+      if (pos < w.end) emitSlice(w, pos - w.start, w.text.length);
+    }
+    for (var a2 = 0; a2 < anchored.length; a2++) emitSdt(anchored[a2], w.leaf);
+  }
+  // Zero-width cuts at or beyond the last character still need their token.
+  for (var zc = 0; zc < cuts.length; zc++) {
+    if (cuts[zc].end === cuts[zc].start && cuts[zc].start >= raw.length) {
+      emitSdt(cuts[zc], walked.length ? walked[walked.length - 1].leaf : null);
+    }
+  }
+  // Containers with no text at all (an empty hyperlink around an image) never
+  // produced an entry; keep them verbatim.
+  for (var ti2 = 0; ti2 < tops.length; ti2++) {
+    if (tops[ti2].entryCount === 0) emitVerbatim(ti2);
   }
 
   p.RemoveAllElements();
@@ -522,6 +682,29 @@ function tagParagraphTabular(p, cellSlots) {
   }
 
   // 3. Process Removals (removeBlocks and removeBodyIndices)
+  // A tab-grid cell that owns a slot also owns the paragraphs its content
+  // wrapped into (validated per cell during derive). Deleting them here, in the
+  // same phase as the other body removals and guarded to paragraph elements,
+  // is what keeps the author's overflow line out of the compiled template.
+  const inlineSlotBodyIndices = new Set(
+    inlineScalars
+      .map((scalar) => scalar.source?.bodyIndex)
+      .filter(Number.isInteger),
+  );
+  const continuationBodyIndices = new Set();
+  for (const scalar of inlineScalars) {
+    for (const bodyIdx of scalar.source?.continuationBodyIndices ?? []) {
+      if (!Number.isInteger(bodyIdx)) continue;
+      if (inlineSlotBodyIndices.has(bodyIdx)) {
+        throw new AppError(
+          `Slot ${scalar.tag} claims body paragraph ${bodyIdx} as its continuation, but a slot is anchored there.`,
+          422,
+        );
+      }
+      continuationBodyIndices.add(bodyIdx);
+    }
+  }
+
   const removeTableIndices = (manifest.removeBlocks || [])
     .filter((id) => String(id).startsWith("tbl_"))
     .map(tableBlockIndex)
@@ -534,6 +717,7 @@ function tagParagraphTabular(p, cellSlots) {
 
   const removeBodyIndices = [...(manifest.removeBodyIndices || [])]
     .filter(Number.isInteger)
+    .filter((bIdx) => !continuationBodyIndices.has(bIdx))
     .sort((a, b) => b - a);
 
   if (removeTableIndices.length > 0) {
@@ -569,6 +753,24 @@ function tagParagraphTabular(p, cellSlots) {
     if (bIdx < bodyElements.length) {
       var el = bodyElements[bIdx];
       if (el && el.Delete) el.Delete();
+    }
+  });
+})();
+`);
+  }
+
+  if (continuationBodyIndices.size > 0) {
+    const continuationIndices = [...continuationBodyIndices].sort((a, b) => b - a);
+    lines.push(`
+(function() {
+  ${JSON.stringify(continuationIndices)}.forEach(function(bIdx) {
+    if (bIdx < bodyElements.length) {
+      var el = bodyElements[bIdx];
+      // Guarded to paragraphs, and tolerant of an element a block-region
+      // replacement already detached: either way the overflow text is gone.
+      if (el && el.GetClassType && el.GetClassType() === "paragraph") {
+        try { el.Delete(); } catch (e) {}
+      }
     }
   });
 })();

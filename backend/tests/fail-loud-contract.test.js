@@ -25,6 +25,7 @@ const {
   buildCompilerScript,
   compileTemplateDocument,
 } = require("../src/modules/templates/builder/template-compiler");
+const { neutralizeTableConditionalBold } = require("../src/shared/utils/docx-table-plain");
 
 const DOCBUILDER_PATH = process.env.DOCBUILDER_PATH || "/usr/bin/onlyoffice-documentbuilder";
 const hasEngine = fs.existsSync(DOCBUILDER_PATH);
@@ -258,4 +259,138 @@ test("engine: a stale unfilled token in the document aborts the export (409)", {
     () => buildDocumentWithDocbuilder(tampered, { ghostbase: "X" }, { slots: manifest.slots }),
     (e) => e instanceof AppError && e.status === 409 && /unfilled token\(s\): \{\{s__ghost\}\}/.test(e.message),
   );
+});
+
+// ---------------------------------------------------------------------------
+// Tabular lane on real fixtures: the paragraph-cell compile must own every
+// authored character - hyperlinked emails inside the cut, the wrapped-off
+// overflow paragraph - while keeping labels and tab parking intact.
+// ---------------------------------------------------------------------------
+
+function paragraphContaining(xml, needle) {
+  const at = xml.indexOf(needle);
+  assert.ok(at >= 0, `compiled document must contain ${needle}`);
+  const pStart = Math.max(xml.lastIndexOf("<w:p ", at), xml.lastIndexOf("<w:p>", at));
+  const pEnd = xml.indexOf("</w:p>", at);
+  return xml.slice(pStart, pEnd);
+}
+
+test("engine: IT-316 email row compile drops the hyperlinks and the overflow paragraph", { skip: engineSkip }, async () => {
+  // stbl_1 row 7 / body 21 is "INSTRUCTOR'S E-MAIL ADDRESS\t: <3 hyperlinked
+  // emails>", whose cell content wraps into body paragraph 22.
+  const outPath = path.join(os.tmpdir(), "contract-it316-email.compiled.docx");
+  const classification = {
+    variables: [
+      {
+        name: "instructor_email",
+        source: { blockId: "stbl_1", rowIndex: 7, cellIndex: 1, bodyIndex: 21, continuationBodyIndices: [22] },
+      },
+    ],
+    loops: [],
+  };
+  await compileTemplateDocument(path.join(__dirname, "fixtures", "it316.docx"), outPath, classification);
+  const xml = new AdmZip(outPath).readAsText("word/document.xml");
+  assert.ok(
+    !/jobalbuena|ianbenitez|vincentcortez/.test(xml),
+    "no author email survives anywhere: the cell cut and the guarded continuation delete own it all",
+  );
+  const para = paragraphContaining(xml, 'w:val="s__instructor_email"');
+  assert.ok(!para.includes("<w:hyperlink"), "the slot paragraph is plain text - hyperlinks inside the cut are dropped");
+  assert.ok(para.includes("E-MAIL"), "the authored label column survives");
+  assert.ok(para.includes("<w:tab/>"), "the tab that parks the value on its stop survives the rebuild");
+});
+
+test("engine: IT-4113 signature label with no value cell inserts the token without eating the next columns", { skip: engineSkip }, async () => {
+  // body 86 is the one-line grid "Prepared:\tReviewed:\tApproved:".
+  const outPath = path.join(os.tmpdir(), "contract-it4113-signature.compiled.docx");
+  const classification = {
+    variables: [
+      { name: "prepared_by", source: { blockId: "p_49", cellIndex: 0, bodyIndex: 86 } },
+    ],
+    loops: [],
+  };
+  await compileTemplateDocument(path.join(__dirname, "fixtures", "it4113.docx"), outPath, classification);
+  const xml = new AdmZip(outPath).readAsText("word/document.xml");
+  const para = paragraphContaining(xml, 'w:val="s__prepared_by"');
+  assert.ok(/Prepared:[\s\S]*\{\{s__prepared_by\}\}/.test(para), "the token lands right after the kept label");
+  assert.ok(para.includes("Reviewed:") && para.includes("Approved:"), "the untouched label columns survive");
+});
+
+// ---------------------------------------------------------------------------
+// Table-style conditional bold neutralization on a real filled document:
+// the it4113 fixture styles (GridTable4-Accent1, LightList) bold firstRow /
+// firstCol / lastRow / lastCol via tblStylePr, so x2t renders unfilled and
+// filled cells bold even though no run carries <w:b>. The generator-side
+// utility must stamp explicit non-bold on every plain run without touching
+// authored bold, and must be idempotent.
+// ---------------------------------------------------------------------------
+
+function topLevelTableSlices(xml) {
+  const slices = [];
+  const stack = [];
+  const re = /<w:tbl(?:\s[^>]*)?>|<\/w:tbl>/g;
+  let m;
+  while ((m = re.exec(xml))) {
+    if (m[0] === "</w:tbl>") {
+      const start = stack.pop();
+      if (stack.length === 0) slices.push(xml.slice(start, m.index + m[0].length));
+    } else {
+      stack.push(m.index);
+    }
+  }
+  return slices;
+}
+
+function conditionalBoldStyleIds(stylesXml) {
+  const ids = new Set();
+  for (const match of stylesXml.matchAll(/<w:style w:type="table"[^>]*w:styleId="([^"]+)"([\s\S]*?)<\/w:style>/g)) {
+    const [, id, block] = match;
+    for (const type of ["firstRow", "firstCol", "lastRow", "lastCol"]) {
+      const pr = new RegExp(
+        `<w:tblStylePr w:type="${type}"[\\s\\S]*?</w:tblStylePr>`,
+      ).exec(block);
+      if (pr && /<w:b(?=[\s\/>])(?![^>]*w:val="(?:false|0|none)")/.test(pr[0])) {
+        ids.add(id);
+        break;
+      }
+    }
+  }
+  return ids;
+}
+
+test("engine: filled fixture gains explicit non-bold in conditional-bold tables, authored bold survives", { skip: engineSkip }, async () => {
+  const { outPath, manifest } = await compileFixtureForTest(["title", "code"]);
+  const { buffer } = await buildDocumentWithDocbuilder(outPath, { title: "BOLDPROBE TITLE", code: "BOLDPROBE CODE" }, {
+    slots: manifest.slots,
+  });
+
+  const before = new AdmZip(buffer).readAsText("word/document.xml");
+  const processed = new AdmZip(neutralizeTableConditionalBold(buffer));
+  const after = processed.readAsText("word/document.xml");
+  const styleIds = conditionalBoldStyleIds(processed.readAsText("word/styles.xml"));
+
+  const targeted = topLevelTableSlices(after).filter((tbl) => {
+    const style = /<w:tblStyle w:val="([^"]+)"/.exec(tbl);
+    const look = /<w:tblLook[^>]*\/>/.exec(tbl);
+    return (
+      style && styleIds.has(style[1]) &&
+      look && /w:firstRow="1"|w:firstColumn="1"|w:lastRow="1"|w:lastColumn="1"/.test(look[0])
+    );
+  });
+  assert.ok(targeted.length > 0, "the fixture must actually carry a conditional-bold table under an active tblLook");
+
+  let stamped = 0;
+  for (const tbl of targeted) {
+    for (const run of tbl.matchAll(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g)) {
+      assert.ok(/<w:b(?=[\s\/>])/.test(run[1]), `every run in a conditional-bold table ends up explicit: ${run[1].slice(0, 80)}`);
+      if (/<w:b w:val="false"\/>/.test(run[1])) stamped += 1;
+    }
+  }
+  assert.ok(stamped > 0, "plain runs gained the explicit non-bold stamp");
+
+  const boldTrue = (s) => (s.match(/<w:b(?=[\s\/>])(?![^>]*w:val="(?:false|0|none)")[^>]*\/>/g) || []).length;
+  assert.equal(boldTrue(after), boldTrue(before), "authored explicit bold count is unchanged across the document");
+
+  const reprocessed = new AdmZip(neutralizeTableConditionalBold(processed.toBuffer())).readAsText("word/document.xml");
+  assert.equal(reprocessed, after, "applying the utility twice is a no-op");
 });

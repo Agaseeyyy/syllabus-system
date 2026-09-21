@@ -16,6 +16,7 @@ const {
 } = require("./utils/template-paths");
 const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
+const { neutralizeTableConditionalBold } = require("../../shared/utils/docx-table-plain");
 
 // Configure-UI previews compile a mapping that was never saved to disk. It is
 // compiled to a temp file and filled there — nothing is persisted, and a
@@ -104,7 +105,7 @@ async function generateTemplateDocument(id, data, options = {}) {
     );
 
     return {
-      buffer,
+      buffer: neutralizeTableConditionalBold(buffer),
       template,
     };
   } finally {

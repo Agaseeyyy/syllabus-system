@@ -99,7 +99,6 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
 
   for (var r = 0; r < nRows; r++) {
     var rowData = rows[r] || [];
-    var isHeader = r === 0;
     var rowEl = tbl.GetRow(r);
     if (!rowEl) continue;
     for (var c = 0; c < nCols; c++) {
@@ -116,7 +115,7 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
         var cv = cellRuns[cr] || {};
         var run = Api.CreateRun();
         if (defaultFontFamily) run.SetFontFamily(defaultFontFamily);
-        if (cv.bold || isHeader) run.SetBold(true);
+        if (cv.bold) run.SetBold(true);
         if (cv.italic) run.SetItalic(true);
         if (cv.underline) run.SetUnderline(true);
         if (cv.strikeout) run.SetStrikeout(true);
@@ -133,6 +132,22 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
     }
   }
   return tbl;
+}
+
+// RemoveAllElements cannot truly empty a content container: one bare paragraph
+// stays behind as its host and every pushed element lands after it, which reads
+// as a blank line above the filled text. Drop those leading blanks, but never
+// the last element - a container has to keep a paragraph.
+function __dropLeadingBlankParagraphs(content) {
+  while (content.GetElementsCount() > 1) {
+    var lead = content.GetElement(0);
+    var leadType = lead && lead.GetClassType ? lead.GetClassType() : "";
+    if (leadType !== "paragraph") break;
+    var leadText = String(lead.GetText ? lead.GetText() : "");
+    if (leadText.replace(/\\s/g, "") !== "") break;
+    if (lead.GetAllDrawingObjects && lead.GetAllDrawingObjects().length > 0) break;
+    content.RemoveElement(0);
+  }
 }
 `);
 
@@ -195,6 +210,7 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
     }
     content.Push(p);
   }
+  __dropLeadingBlankParagraphs(content);
 })();
 `);
     } else {
@@ -402,6 +418,7 @@ function __createRichTable(rows, defaultFontFamily, colPercentages) {
         }
         cellContent.Push(p);
       }
+      __dropLeadingBlankParagraphs(cellContent);
     }
   }
 })();
