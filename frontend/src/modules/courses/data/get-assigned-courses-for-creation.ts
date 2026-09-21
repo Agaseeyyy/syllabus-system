@@ -21,21 +21,27 @@ type ApiCourse = {
   }[];
 };
 
-export type GetInstructorCoursesForCreationResult =
+export type GetAssignedCoursesForCreationResult =
   | { ok: true; data: Course[] }
   | { ok: false; error: string };
 
 /**
- * Fetches the courses available to the signed-in instructor and maps them into
- * the `Course` shape consumed by the Create Syllabus wizard.
+ * Fetches the courses the signed-in user is assigned to teach and maps them into
+ * the `Course` shape consumed by the Create Syllabus wizard. Role-agnostic: a
+ * Program Chair listing here is assigned to that placement like any instructor.
+ *
+ * `/v1/courses/instructor` already restricts rows to placements naming the
+ * caller, so a course with no curriculum mapping can never appear. The filter
+ * below still re-checks the assignment because that endpoint returns every
+ * placement of a matched course, including the co-teachers'.
  *
  * @param activeSemester Semester from system settings. Null leaves every
  *   placement listed, because the draft semester cannot be compared.
  */
-export const getInstructorCoursesForCreation = cache(
+export const getAssignedCoursesForCreation = cache(
   async (
     activeSemester: string | null = null,
-  ): Promise<GetInstructorCoursesForCreationResult> => {
+  ): Promise<GetAssignedCoursesForCreationResult> => {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Unauthorized" };
 
@@ -48,7 +54,7 @@ export const getInstructorCoursesForCreation = cache(
       if (!res.ok) {
         return {
           ok: false,
-          error: `Failed to fetch instructor courses: ${res.statusText}`,
+          error: `Failed to fetch assigned courses: ${res.statusText}`,
         };
       }
 

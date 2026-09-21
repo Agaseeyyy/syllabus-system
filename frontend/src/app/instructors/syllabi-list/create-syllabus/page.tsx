@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
 import type { Course } from "@/modules/syllabus/types/wizard";
-import { getInstructorCoursesForCreation } from "@/modules/courses/data/get-instructor-courses-for-creation";
+import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
 
@@ -26,7 +26,7 @@ export default async function CreateSyllabusPage({
 
   const [templatesResult, coursesResult] = await Promise.all([
     getTemplates(),
-    getInstructorCoursesForCreation(activeSemester),
+    getAssignedCoursesForCreation(activeSemester),
   ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];

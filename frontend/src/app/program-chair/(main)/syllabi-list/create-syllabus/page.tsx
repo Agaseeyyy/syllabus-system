@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
 import type { Course } from "@/modules/syllabus/types/wizard";
-import { getProgramChairCoursesForCreation } from "@/modules/courses/data/get-program-chair-courses-for-creation";
+import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
 
@@ -26,7 +26,7 @@ export default async function CreateSyllabusPage({
 
   const [templatesResult, coursesResult] = await Promise.all([
     getTemplates(),
-    getProgramChairCoursesForCreation(activeSemester),
+    getAssignedCoursesForCreation(activeSemester),
   ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
@@ -42,7 +42,7 @@ export default async function CreateSyllabusPage({
 
   if (!coursesResult.ok) {
     console.error(
-      "Failed to load instructor courses for create-syllabus page:",
+      "Failed to load assigned courses for create-syllabus page:",
       coursesResult.error,
     );
   }
