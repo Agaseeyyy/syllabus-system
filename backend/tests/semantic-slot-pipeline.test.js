@@ -8,8 +8,8 @@ const AdmZip = require("adm-zip");
 
 const {
   buildSlotManifest,
-  buildCompilerScript,
-  buildVerificationScript,
+  buildCompilerArgument,
+  buildVerifyArgument,
   compileTemplateDocument,
 } = require("../src/modules/templates/builder/template-compiler");
 
@@ -81,7 +81,7 @@ test("buildSlotManifest partitions scalars and loops correctly", () => {
   assert.equal(loopSlot.fields[0].cellIndex, 0);
 });
 
-test("buildCompilerScript emits tagging and verification instructions", () => {
+test("buildCompilerArgument resolves slot geometry into a pure data payload", () => {
   const manifest = {
     version: 1,
     slots: {
@@ -99,23 +99,47 @@ test("buildCompilerScript emits tagging and verification instructions", () => {
     removeBodyIndices: [42],
   };
 
-  const script = buildCompilerScript("/tmp/in.docx", "/tmp/out.docx", manifest);
+  const argument = buildCompilerArgument("/tmp/in.docx", "/tmp/out.docx", manifest);
 
-  assert.ok(script.includes("builder.OpenFile"));
-  assert.ok(script.includes("tagParagraphInline"));
-  assert.ok(script.includes("s__title"));
-  assert.ok(script.includes("s__block_refs"));
-  assert.ok(script.includes("s__loop_outline"));
+  assert.equal(argument.sourcePath, "/tmp/in.docx");
+  assert.equal(argument.outputPath, "/tmp/out.docx");
+  assert.deepEqual(argument.loops, [
+    { tag: "s__loop_outline", tblIdx: 0, startRow: 0, dropFrom: null, fieldCells: [] },
+  ]);
+  // Block ids are 1-based in the classifier, 0-based for the builder (tableBlockIndex/paragraphBlockIndex).
+  assert.deepEqual(argument.blockScalars, [
+    { tag: "s__block_refs", initText: "{{refs}}", startIdx: 4, endIdx: 7, regionTables: [], keepAnchor: false },
+  ]);
+  assert.deepEqual(argument.paragraphScalars, [
+    { targetKind: "block", targetIndex: 0, mode: "inline", tag: "s__title" },
+  ]);
+  assert.deepEqual(argument.removeTables, [1]);
+  assert.deepEqual(argument.removeParagraphs, [9]);
+  assert.deepEqual(argument.removeBody, [42]);
+  assert.deepEqual(argument.continuationBody, []);
+
+  // The lifecycle and tagging helpers live in the shipped static program.
+  const script = fs.readFileSync(
+    path.join(__dirname, "..", "src", "modules", "templates", "builder", "scripts", "compile-slots.script.js"),
+    "utf8",
+  );
+  assert.ok(script.includes("builderJS.OpenFile"));
+  assert.ok(script.includes("function tagParagraphInline"));
   assert.ok(script.includes("ReplaceByElement"));
-  assert.ok(script.includes("builder.SaveFile"));
+  assert.ok(script.includes("builderJS.SaveFile"));
 });
 
-test("buildVerificationScript verifies expected tags", () => {
-  const script = buildVerificationScript("/tmp/compiled.docx", ["s__title", "s__loop_outline"]);
-  assert.ok(script.includes("builder.OpenFile"));
+test("buildVerifyArgument carries the expected tags to the static verifier", () => {
+  assert.deepEqual(
+    buildVerifyArgument("/tmp/compiled.docx", ["s__title", "s__loop_outline"]),
+    { compiledPath: "/tmp/compiled.docx", expectedTags: ["s__title", "s__loop_outline"] },
+  );
+  const script = fs.readFileSync(
+    path.join(__dirname, "..", "src", "modules", "templates", "builder", "scripts", "verify-tags.script.js"),
+    "utf8",
+  );
   assert.ok(script.includes("GetContentControlsByTag"));
   assert.ok(script.includes("VERIFY_RESULT:"));
-  assert.ok(script.includes("s__title"));
 });
 
 test("buildFillArgument handles scalars, blocks, and loop cardinalities", () => {

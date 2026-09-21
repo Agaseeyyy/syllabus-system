@@ -1,9 +1,10 @@
 "use strict";
 
 // Phase 1 renderer contract (plan fluid-canyon-gannet): every fill failure is
-// an error, never a silent skip. Script-level assertions check the generated
-// Document Builder source; engine assertions run the real binary on the
-// tracked fixture and skip cleanly when it is unavailable.
+// an error, never a silent skip. Script-level assertions check the pure JSON
+// argument builders and the shipped static builder programs; engine assertions
+// run the real binary on the tracked fixture and skip cleanly when it is
+// unavailable.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -29,7 +30,7 @@ const FILL_SCRIPT_SOURCE = fs.readFileSync(
 );
 const {
   buildSlotManifest,
-  buildCompilerScript,
+  buildCompilerArgument,
   compileTemplateDocument,
 } = require("../src/modules/templates/builder/template-compiler");
 const { neutralizeTableConditionalBold } = require("../src/shared/utils/docx-table-plain");
@@ -160,13 +161,18 @@ test("multiple post-tab variables on one line compile to one tabular tagging cal
     ],
     loops: [],
   };
-  const script = buildCompilerScript("/tmp/src.docx", "/tmp/out.docx", buildSlotManifest(classification));
+  const argument = buildCompilerArgument("/tmp/src.docx", "/tmp/out.docx", buildSlotManifest(classification));
 
-  const calls = script.match(/tagParagraphTabular\(p, \[/g) || [];
-  assert.equal(calls.length, 1, "the three variables share a single grouping call");
-  assert.ok(script.includes('"tag":"s__prepared_by"'));
-  assert.ok(script.includes('"tag":"s__reviewed_by"'));
-  assert.ok(script.includes('"tag":"s__approved_by"'));
+  assert.equal(argument.paragraphScalars.length, 1, "the three variables share a single grouping");
+  const group = argument.paragraphScalars[0];
+  assert.equal(group.mode, "tabular");
+  assert.equal(group.targetKind, "block");
+  assert.equal(group.targetIndex, 6, "block ids are 1-based, builder indices 0-based");
+  assert.deepEqual(group.cellSlots, [
+    { cellIndex: 0, tag: "s__prepared_by" },
+    { cellIndex: 1, tag: "s__reviewed_by" },
+    { cellIndex: 2, tag: "s__approved_by" },
+  ]);
 });
 
 test("structureFingerprint ignores compile-output keys and tracks mapping drift", () => {

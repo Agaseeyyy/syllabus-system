@@ -1,27 +1,33 @@
 "use strict";
 
-// Layer 2 tests: the compiled-script helpers tagParagraphTabular/cellValueOffset
-// run for real (extracted from the generated Document Builder script) against
-// mock Api objects, pinning the structural cut rules: label preservation,
-// value delegation, hyperlink dropping, zero-width insertion, and fail-loud
-// coverage of opaque elements.
+// Layer 2 tests: the static compiler script's helpers tagParagraphTabular/
+// cellValueOffset run for real (sliced out of the checked-in builder program)
+// against mock Api objects, pinning the structural cut rules: label
+// preservation, value delegation, hyperlink dropping, zero-width insertion,
+// and fail-loud coverage of opaque elements.
 // Run: node --test tests/tabular-compiler-walk.test.js
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
 
-const { buildCompilerScript } = require("../src/modules/templates/builder/template-compiler");
+const COMPILER_SCRIPT_PATH = path.join(
+  __dirname,
+  "..",
+  "src",
+  "modules",
+  "templates",
+  "builder",
+  "scripts",
+  "compile-slots.script.js",
+);
 
 function loadHelpers() {
-  const script = buildCompilerScript("in.docx", "out.docx", {
-    version: 1,
-    slots: { scalars: [], loops: [] },
-    removeBlocks: [],
-    removeBodyIndices: [],
-  });
+  const script = fs.readFileSync(COMPILER_SCRIPT_PATH, "utf8");
   const start = script.indexOf("function tagParagraphInline");
-  const end = script.indexOf("builder.SaveFile", start);
-  assert.ok(start >= 0 && end > start, "helper block found in generated script");
+  const end = script.indexOf("// --- Tagging lanes");
+  assert.ok(start >= 0 && end > start, "helper block found in the static compiler script");
   const helperSrc = script.slice(start, end);
 
   const Api = {
@@ -60,7 +66,7 @@ function loadHelpers() {
       throw new Error("CreateParagraph must not run in these cases");
     },
   };
-  // eslint-disable-next-line no-new-func -- exercising the exact generated helper source is the point
+  // eslint-disable-next-line no-new-func -- exercising the checked-in helper source with mock Api objects is the point
   return new Function("Api", `${helperSrc}\nreturn { tagParagraphTabular, cellValueOffset, isLabelCellText };`)(Api);
 }
 
@@ -262,9 +268,7 @@ test("cellValueOffset keeps a leading separator token as label", () => {
 });
 
 function cellValueOffsetOf(text) {
-  const script = buildCompilerScript("in.docx", "out.docx", {
-    version: 1, slots: { scalars: [], loops: [] }, removeBlocks: [], removeBodyIndices: [],
-  });
+  const script = fs.readFileSync(COMPILER_SCRIPT_PATH, "utf8");
   const start = script.indexOf("function cellValueOffset");
   const end = script.indexOf("function tagParagraphTabular");
   // eslint-disable-next-line no-new-func -- same rationale as loadHelpers
