@@ -141,6 +141,21 @@ const eslintConfig = defineConfig([
                 },
               },
             },
+            // The templates structure editor previews template documents with
+            // their source fonts via the syllabus editor's TemplateFontProvider.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'templates' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'syllabus' },
+                  },
+                },
+              },
+            },
           ],
         },
       ],
