@@ -25,7 +25,13 @@ export function TemplateFontProvider({
     if (!templateId) return;
     getTemplateFontAction(templateId).then((res) => {
       if (!cancelled && res.success) {
-        setFontFamily(res.fontFamily ?? undefined);
+        // Fallback stack: families like "Arial Narrow" ship in the DOCX but
+        // don't exist on Linux browsers, where an unresolved name falls back
+        // to generic serif. The real fonts come from the docx itself, so a
+        // neutral sans fallback is right for the on-screen preview.
+        setFontFamily(
+          res.fontFamily ? `${res.fontFamily}, Arial, sans-serif` : undefined,
+        );
       }
     });
     return () => {

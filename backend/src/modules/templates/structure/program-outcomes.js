@@ -1,6 +1,10 @@
-const { getEditableContentFields, isTemplateControlField } = require("./field-helpers");
-const { isAnchorBasedLoop, findAnchorField, PO_ANCHOR_VALUE_PATTERN } = require("./anchor-detection");
+const { isTemplateControlField } = require("./field-helpers");
+const { isStackedOutcomeText, startsWithOutcomeLabel } = require("../utils/parse-program-outcomes");
 
+// PO slots are located by binding only. A missing binding needs re-analysis.
+function findProgramOutcomesVariable(variables) {
+  return (variables ?? []).find((v) => v?.binding === "program_outcomes") ?? null;
+}
 
 function cleanPoText(po) {
   const rawText =
@@ -44,28 +48,24 @@ function poAnchorText(po, index) {
   return text ? `${code}: ${text}` : code;
 }
 
-// A row value that came from the rich-text editor keeps its paragraph markup,
-// so the indicator label is no longer at position 0. Match it behind the tags
-// and put the markup back unchanged.
-const LEADING_MARKUP = /^\s*(?:<[^>]*>\s*)*/;
-
-function renumberIndicatorLabel(value, rowNumber) {
-  const markup = value.match(LEADING_MARKUP)?.[0] ?? "";
-  const text = value.slice(markup.length);
-  const renumbered = text.replace(/^PI\s*\d+\s*:\s*/i, `PI ${rowNumber}: `);
-  return renumbered === text ? value : `${markup}${renumbered}`;
+// Renumber only when the label number equals the row's old position (label-sync guard).
+function renumberLeadingLabel(value, newNumber, oldOrdinal) {
+  if (typeof value !== "string" || !value.trim()) return value;
+  const match = value.match(/^((?:\s|<[^>]+>)*\(?\s*[A-Za-z]{2,4}\s*)(\d+)(\s*\)?\s*[:.)-])/);
+  if (!match || Number(match[2]) !== oldOrdinal) return value;
+  return `${match[1]}${newNumber}${match[3]}${value.slice(match[0].length)}`;
 }
 
 function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows = [], opts = {}) {
-  const { trimToSelection = false, preferTextMatch = false } = opts;
-  const fieldNames = (loop.fields ?? []).filter((field) => field && field.name).map((field) => field.name);
+  const { trimToSelection = false } = opts;
+  const fields = (loop.fields ?? []).filter((field) => field && field.name);
+  const fieldNames = fields.map((field) => field.name);
   const poCount = selectedProgramOutcomes.length;
   const hasContent = (row) =>
     row && typeof row === "object" &&
     fieldNames.some((name) => name !== anchorField.name && String(row[name] ?? "").trim() !== "");
   const existing = Array.isArray(existingRows) ? existingRows : [];
-  // Keep overflow rows that hold real content, such as AI indicators beyond the selected POs.
-  // trimToSelection drops rows past the selection in fully-locked loops. Those rows hold template data only.
+  // Rows past the selection: keep content-bearing ones, trim template-only ones via trimToSelection.
   let rowCount = poCount;
   if (!trimToSelection) {
     for (let i = poCount; i < existing.length; i += 1) {
@@ -77,35 +77,38 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
     for (const name of fieldNames) row[name] = "";
     row[anchorField.name] = index < poCount ? poAnchorText(selectedProgramOutcomes[index], index) : "";
 
-    // Copy the aligned values from the matched row. preferTextMatch aligns by PO text, then id.
-    // The anchor stays sequential. preferTextMatch also renumbers the paired indicator label.
-    const findByText = () => {
-      if (!Array.isArray(existingRows) || index >= poCount) return null;
+    // Text first: wizard ids and prior renumbering make the id match only a fallback.
+    const findMatchedIndex = () => {
+      if (!Array.isArray(existingRows) || index >= poCount) return -1;
       const po = selectedProgramOutcomes[index];
       const poText = typeof po === "string" ? po : po?.text || "";
       const poId = typeof po === "object" ? po?.id : `PO${index + 1}`;
       const anchorOf = (r) => String(r?.[anchorField.name] || "");
-      // The wizard may number POs differently from the template rows. Text identifies the row.
-      // The id match is only the fallback.
       if (poText && poText.length > 5) {
         const needle = poText.slice(0, 20).toLowerCase();
-        const byText = existingRows.find((r) => anchorOf(r).toLowerCase().includes(needle));
-        if (byText) return byText;
+        const byText = existingRows.findIndex((r) => anchorOf(r).toLowerCase().includes(needle));
+        if (byText >= 0) return byText;
       }
-      return (poId ? existingRows.find((r) => anchorOf(r).includes(poId)) : null) ?? null;
+      if (poId) {
+        const idPattern = new RegExp(`\\b${poId}\\b`, "i");
+        const byId = existingRows.findIndex((r) => idPattern.test(anchorOf(r)));
+        if (byId >= 0) return byId;
+      }
+      return -1;
     };
-    const existingMatch = Array.isArray(existingRows)
-      ? (preferTextMatch ? (findByText() ?? existingRows[index] ?? null) : (existingRows[index] ?? (index < poCount ? findByText() : null)))
-      : null;
+    const matchedIndex = findMatchedIndex();
+    const existingMatch =
+      matchedIndex >= 0 ? existingRows[matchedIndex] : (existingRows[index] ?? null);
 
     if (existingMatch) {
-      for (const name of fieldNames) {
+      const oldOrdinal = (matchedIndex >= 0 ? matchedIndex : index) + 1;
+      for (const field of fields) {
+        const name = field.name;
         if (name === anchorField.name || existingMatch[name] === undefined) continue;
         let value = existingMatch[name];
-        if (preferTextMatch && typeof value === "string") {
-          // The row keeps its alignment but moves up in the sequence. Renumber
-          // the indicator label to the new row number and keep the description.
-          value = renumberIndicatorLabel(value, index + 1);
+        // Locked cells are template data, so their positional label moves with the row.
+        if (typeof value === "string" && field.locked && !isTemplateControlField(name)) {
+          value = renumberLeadingLabel(value, index + 1, oldOrdinal);
         }
         row[name] = value;
       }
@@ -115,90 +118,83 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
   });
 }
 
-function prefillSelectedProgramOutcomesInContents(contents, structure, selectedProgramOutcomes) {
+function prefillSelectedProgramOutcomesInContents(
+  contents,
+  structure,
+  selectedProgramOutcomes,
+  lockedFields = {},
+) {
   if (!Array.isArray(selectedProgramOutcomes) || selectedProgramOutcomes.length === 0) {
     return contents;
   }
   const lines = formatProgramOutcomesMultiline(selectedProgramOutcomes);
-  const html = formatProgramOutcomesHtml(selectedProgramOutcomes);
   const next = { ...contents };
 
-  // Resolve the target variable key dynamically from binding or name.
-  // Templates that keep program outcomes only in a loop have no scalar variable.
-  // Writing the fallback key adds an unused contents key.
-  // QA finding: import drafts contained a stray program_outcomes key
-  // alongside program_outcomes_loop.
-  const poVar = (structure?.variables ?? []).find(
-    (v) =>
-      v &&
-      (v.binding === "program_outcomes" ||
-        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
-  );
+  // Loop-only templates get no fallback key — an unused scalar would pollute contents.
+  const poVar = findProgramOutcomesVariable(structure?.variables);
   if (poVar && lines) next[poVar.name] = lines;
 
   for (const loop of structure?.loops ?? []) {
     const fields = loop.fields ?? [];
     if (!fields.length) continue;
 
-    // WHY: creation-aware anchoring so matrix matches selected POs — trim any anchor-based loop to selected count
-    const isFullyLocked = fields.every(
-      (field) => !field || field.locked || isTemplateControlField(field.name),
-    );
-    const poAnchorField =
-      !isAnchorBasedLoop(loop) &&
-      isFullyLocked &&
-      loop.rendering?.rowMode !== "single"
-        ? fields.find(
-            (field) =>
-              field &&
-              field.locked &&
-              /program_?outcomes?|intended_?pos?/i.test(String(field.name || "")),
-          )
-        : null;
-    if (poAnchorField) {
-      // The template locks both fields. Use the locked PO field as the anchor so each row gets one selected PO.
-      // The generic branch below would repeat the full PO list in every row.
-      const existingRows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
-      next[loop.name] = buildAnchoredRows(loop, poAnchorField, selectedProgramOutcomes, existingRows, {
-        // One row per selected PO, with its aligned PI. The builder drops rows for unselected POs.
-        trimToSelection: true,
-        preferTextMatch: true,
-      });
+    const existingRows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
+    const templateRow = Array.isArray(lockedFields?.[loop.name]) ? lockedFields[loop.name][0] : null;
+
+    // The bound column is the anchor. The old "first locked field" guess wrote PO rows into wrong columns.
+    const anchorField = fields.find((field) => field?.binding === "program_outcomes");
+    if (!anchorField) {
+      const holdsOutcomeText =
+        (templateRow && typeof templateRow === "object"
+          && Object.values(templateRow).some((cell) => startsWithOutcomeLabel(cell))) ||
+        existingRows.some(
+          (row) => row && typeof row === "object" && Object.values(row).some((cell) => startsWithOutcomeLabel(cell)),
+        );
+      if (holdsOutcomeText) {
+        console.warn(
+          `[program-outcomes] Loop "${loop.name}" has PO-labeled template rows but no field bound ` +
+            "to program_outcomes. Selecting outcomes cannot fill this loop. Re-analyze the template.",
+        );
+      }
       continue;
     }
 
-    if (isAnchorBasedLoop(loop)) {
-      const anchorField = findAnchorField(loop) || fields.find((field) => field && field.name);
-      if (anchorField) {
-        const existingRows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
-        next[loop.name] = buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows);
-        continue;
+    // Stacked layout: every PO lives in one cell, so per-row writes would clobber the merged column.
+    // || not ??: a buggy prefill can leave the bound cell empty while the template row still shows the layout.
+    const protoCell = existingRows[0]?.[anchorField.name] || templateRow?.[anchorField.name];
+    if (loop.outcomeLayout === "stacked_cell" || isStackedOutcomeText(protoCell)) {
+      const row = {};
+      for (const field of fields) if (field?.name) row[field.name] = "";
+      if (templateRow && typeof templateRow === "object") Object.assign(row, templateRow);
+      for (const field of fields) {
+        // Unlocked cells hold instructor/AI content; an AI accept can leave one value per row, so fold them all.
+        if (!field?.name || field.locked) continue;
+        const parts = [
+          ...new Set(
+            existingRows
+              .map((existing) => String(existing?.[field.name] ?? "").trim())
+              .filter(Boolean),
+          ),
+        ];
+        if (parts.length > 0) row[field.name] = parts.join("\n\n");
       }
+      row[anchorField.name] = formatProgramOutcomesHtml(selectedProgramOutcomes);
+      next[loop.name] = [row];
+      continue;
     }
 
-    if (!Array.isArray(next[loop.name])) continue;
-    next[loop.name] = next[loop.name].map((row) => {
-      if (!row || typeof row !== "object") return row;
-      const updated = { ...row };
-      for (const field of fields) {
-        const val = updated[field.name];
-        if (typeof val === "string" && PO_ANCHOR_VALUE_PATTERN.test(val) && html) updated[field.name] = html;
-      }
-      return updated;
+    const isFullyLocked = fields.every(
+      (field) => !field || field.locked || isTemplateControlField(field.name),
+    );
+    next[loop.name] = buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows, {
+      // Fully-locked loops hold template data only, so they trim to the selection.
+      trimToSelection: isFullyLocked,
     });
   }
   return next;
 }
 
-/**
- * Reconciles POs from imported syllabus contents against template lockedFields:
- * 1. Finds authoritative POs defined in the template's lockedFields.
- * 2. Extracts any candidate PO strings / matrix rows from imported contents.
- * 3. Matches candidate POs to template POs by text similarity / normalized tokens / exact identifiers.
- * 4. Strips out non-matching POs.
- * 5. Re-numbers matched POs sequentially (PO1, PO2...) matching wizard behavior.
- * 6. Returns { resolvedPOs, contents } with updated program_outcomes and anchored matrix rows.
- */
+// Matches imported PO text against the template's locked POs, then prefills the matched set renumbered.
 function reconcileImportedProgramOutcomes({ contents, templateLockedFields, templateStructure }) {
   const { findProgramOutcomesInLockedFields, parseProgramOutcomes } = require("../utils/parse-program-outcomes");
   const availablePOs = findProgramOutcomesInLockedFields(templateLockedFields);
@@ -209,18 +205,11 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     };
   }
 
-  // Extract raw PO texts from imported contents (dynamic key)
-  const poVar = (templateStructure?.variables ?? []).find(
-    (v) =>
-      v &&
-      (v.binding === "program_outcomes" ||
-        /program_?outcomes?|intended_?pos?/i.test(v.name || "")),
-  );
+  const poVar = findProgramOutcomesVariable(templateStructure?.variables);
   const poKey = poVar?.name || "program_outcomes";
   const rawPoContent = contents?.[poKey] || contents?.program_outcomes || "";
   const importedPoCandidates = parseProgramOutcomes(rawPoContent);
 
-  // Also extract text from any outcome/matrix loop rows if program_outcomes was empty or sparse
   if (templateStructure?.loops) {
     for (const loop of templateStructure.loops) {
       const rows = contents?.[loop.name];
@@ -237,7 +226,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     }
   }
 
-  // Normalize helper for fuzzy/token comparison
   const normalize = (str) =>
     String(str || "")
       .toLowerCase()
@@ -246,7 +234,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
       .replace(/\s+/g, " ")
       .trim();
 
-  // Match imported candidates against template availablePOs
   const matchedPOs = [];
   const matchedSet = new Set();
 
@@ -257,7 +244,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
 
     let isMatch = false;
 
-    // Check if any imported PO candidate matches this template PO
     for (const cand of importedPoCandidates) {
       const cNorm = normalize(cand.text);
       if (!cNorm) continue;
@@ -296,7 +282,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
       }
     }
 
-    // Also check raw string contents if candidate list was empty or partial
     if (!isMatch && typeof rawPoContent === "string" && rawPoContent.length > 0) {
       const rawNorm = normalize(rawPoContent);
       if (tNorm.length > 10 && rawNorm.includes(tNorm.slice(0, Math.min(tNorm.length, 30)))) {
@@ -310,14 +295,14 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     }
   }
 
-  // If no specific POs matched, default to all available POs in the template
+  // An import that names none of the template's POs gets the full set.
   const resolvedPOs = matchedPOs.length > 0 ? matchedPOs : availablePOs;
 
-  // Re-number and prefill into contents, stripping unmatched rows from matrices
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     contents || {},
     templateStructure,
-    resolvedPOs
+    resolvedPOs,
+    templateLockedFields
   );
 
   return {

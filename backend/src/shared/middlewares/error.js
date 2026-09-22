@@ -11,8 +11,7 @@ function errorHandler(err, req, res, _next) {
   if (status >= 500)
     console.error(
       `[error] ${req.method} ${req.originalUrl} -> ${status}:`,
-      err.message,
-      err.stack?.split("\n")[0],
+      err.stack || err.message,
     );
   const message = status >= 500 ? "Internal Server Error" : err.message || "Internal Server Error";
   return res

@@ -4,11 +4,15 @@ import { prisma } from "./db/index.js";
 
 const authUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
 
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+
 export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
       "localhost:3000",
       "localhost:5000",
+      "localhost:3001",
+      "localhost:5001",
       "agatech.indevs.in",
     ],
     fallback: authUrl,
@@ -17,6 +21,9 @@ export const auth = betterAuth({
   trustedOrigins: [
     "http://localhost:3000",
     "http://localhost:5000",
+    "http://localhost:3001",
+    "http://localhost:5001",
+    frontendUrl,
     "https://agatech.indevs.in",
     "http://agatech.indevs.in",
   ],

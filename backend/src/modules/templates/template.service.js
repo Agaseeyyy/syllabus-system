@@ -15,26 +15,8 @@ const { buildPlaceholderContents } = require("./utils/build-placeholder-contents
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/enrich/sections");
-const {
-  detectDocxLayoutIssues,
-  normalizeDocxBuffer,
-} = require("./docx/docx-normalizer");
-
-/**
- * Normalizes an uploaded template file in place. Fixes table layout and moves overlapping tables.
- */
-function normalizeTemplateFileInPlace(filePath) {
-  try {
-    const buffer = fs.readFileSync(filePath);
-    const { buffer: next, changed } = normalizeDocxBuffer(buffer);
-    if (changed) fs.writeFileSync(filePath, next);
-    return changed;
-  } catch (err) {
-    console.warn(`Template layout normalization skipped for ${filePath}: ${err.message}`);
-    return false;
-  }
-}
+const { normalizeDocxFile } = require("./docx/docx-normalizer");
+const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/derive/sections");
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
@@ -73,13 +55,25 @@ async function findTemplateById(id) {
   return template;
 }
 
+/**
+ * Normalizes an uploaded template file in place. Fixes table layout and moves overlapping tables.
+ */
+async function normalizeTemplateFileInPlace(filePath) {
+  try {
+    return (await normalizeDocxFile(filePath)).changed;
+  } catch (err) {
+    console.warn(`Template layout normalization skipped for ${filePath}: ${err.message}`);
+    return false;
+  }
+}
+
 async function createTemplate(data) {
   const result = Template.safeParse(data);
   if (!result.success) {
     throw result.error;
   }
 
-  if (result.data.path) normalizeTemplateFileInPlace(result.data.path);
+  if (result.data.path) await normalizeTemplateFileInPlace(result.data.path);
 
   const template = await prisma.template.create({
     data: {
@@ -91,58 +85,6 @@ async function createTemplate(data) {
   });
 
   return template;
-}
-
-/**
- * Reads layout issues in a template document. Returns null when the file is missing or not a DOCX.
- */
-async function getTemplateLayoutReport(id) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    throw new AppError("Template not found", 404);
-  }
-  const activePath = getTemplateActivePath(template);
-  if (!activePath || !fs.existsSync(activePath)) return { report: null };
-
-  try {
-    const buffer = fs.readFileSync(activePath);
-    return { report: detectDocxLayoutIssues(buffer) };
-  } catch (err) {
-    console.warn(`Template layout report failed for ${activePath}: ${err.message}`);
-    return { report: null };
-  }
-}
-
-/**
- * Moves a table clear of an overlapping side panel. Updates the template version so previews redraw.
- */
-async function fixTemplateLayout(id) {
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    throw new AppError("Template not found", 404);
-  }
-  const activePath = getTemplateActivePath(template);
-  if (!activePath || !fs.existsSync(activePath)) {
-    throw new AppError("The template has no document file.", 400);
-  }
-
-  let result;
-  try {
-    result = normalizeDocxBuffer(fs.readFileSync(activePath), { applyOverlapFix: true });
-  } catch (err) {
-    throw new AppError(`Cannot fix the document layout: ${err.message}`, 500);
-  }
-  if (result.error === "not-a-docx") {
-    throw new AppError("The template file is not a valid DOCX document.", 400);
-  }
-  if (result.changed) {
-    fs.writeFileSync(activePath, result.buffer);
-    await prisma.template.update({
-      where: { id },
-      data: { version: { increment: 1 } },
-    });
-  }
-  return result.report;
 }
 
 async function updateTemplate(id, data) {  const existing = await prisma.template.findUnique({ where: { id } });
@@ -159,7 +101,7 @@ async function updateTemplate(id, data) {  const existing = await prisma.templat
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
-    normalizeTemplateFileInPlace(newPath);
+    await normalizeTemplateFileInPlace(newPath);
   }
 
   const template = await prisma.template.update({
@@ -258,7 +200,7 @@ async function findStructureAndLockedFields(id) {
 async function buildDefaultFields(template) {
   const structure = template.structure;
   if (!hasTemplateStructure(structure)) return {};
-  const sourcePath = getTemplateActivePath(template);
+  const sourcePath = template.originalPath || getTemplateActivePath(template);
   if (!sourcePath) return {};
   try {
     const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
@@ -331,44 +273,11 @@ async function renderRawTemplatePdf(template, suffix) {
   };
 }
 
-async function previewSampleTemplate(
+// Placeholder preview: "[LABEL]" markers for editable fields, fixed text for locked ones.
+async function previewPlaceholderTemplate(
   id,
-  { lockedFields, defaultFields, structure: clientStructure } = {},
+  { structure: clientStructure, lockedFields, defaultFields } = {},
 ) {
-  const template = await findTemplateById(id);
-  const structure = resolvePreviewStructure(template, clientStructure);
-
-  if (!hasTemplateStructure(structure)) {
-    const raw = await renderRawTemplatePdf(template, "sample");
-    if (raw) return raw;
-    throw new AppError("Template has no structure to preview.", 400);
-  }
-
-  const filePath = getTemplateActivePath(template);
-  if (!filePath) {
-    throw new AppError("Template has no associated file path.", 404);
-  }
-
-  const effectiveLocked = lockedFields ?? template.lockedFields ?? {};
-  const { buffer } = await generateTemplateDocument(
-    id,
-    buildSampleContents(structure, effectiveLocked, defaultFields),
-    {
-      structure: hasTemplateStructure(clientStructure)
-        ? clientStructure
-        : undefined,
-    },
-  );
-
-  return {
-    buffer: await convertDocxBufferToPdf(buffer),
-    filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
-  };
-}
-
-// Placeholder variant: renders the compiled structure with
-// "[<LABEL>]" markers instead of real or sample values.
-async function previewPlaceholderTemplate(id, { structure: clientStructure } = {}) {
   const template = await findTemplateById(id);
   const structure = resolvePreviewStructure(template, clientStructure);
 
@@ -380,7 +289,11 @@ async function previewPlaceholderTemplate(id, { structure: clientStructure } = {
 
   const { buffer } = await generateTemplateDocument(
     id,
-    buildPlaceholderContents(structure),
+    buildPlaceholderContents(
+      structure,
+      lockedFields ?? template.lockedFields ?? {},
+      defaultFields ?? {},
+    ),
     {
       structure: hasTemplateStructure(clientStructure) ? clientStructure : undefined,
     },
@@ -446,12 +359,9 @@ module.exports = {
   findStructureAndLockedFields,
   configureStructure,
   updateLockedFields,
-  previewSampleTemplate,
   previewPlaceholderTemplate,
   previewCompiledTemplate,
   getTemplateDefaultFont,
-  getTemplateLayoutReport,
-  fixTemplateLayout,
 };
 
 async function getTemplateDefaultFont(id) {

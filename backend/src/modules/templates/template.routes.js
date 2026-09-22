@@ -40,14 +40,6 @@ router
   .route("/:id/compile")
   .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.compile);
 
-// Layout normalization report + auto-fix (OnlyOffice renderer contract)
-router
-  .route("/:id/layout-report")
-  .get(requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN), templateController.getLayoutReport);
-router
-  .route("/:id/fix-layout")
-  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN), templateController.fixLayout);
-
 // Structure (STAFF and PC writes; STAFF/INSTRUCTOR/PC reads)
 router
   .route("/:id/structure")
@@ -84,14 +76,6 @@ router
   .post(
     requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.previewTemplate,
-  );
-
-// Sample preview (fills tags with locked defaults + sample text)
-router
-  .route("/:id/preview-sample")
-  .post(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
-    templateController.previewSample,
   );
 
 // Export (Dean Staff, Program Chair)

@@ -17,6 +17,30 @@ export default defineConfig([
     },
   },
   { files: ["**/*.json"], plugins: { json }, language: "json/json", extends: ["json/recommended"] },
+  {
+    // ONLYOFFICE Document Builder sandbox programs (templates/builder/scripts).
+    // They run inside the documentbuilder CLI, not Node: the payload arrives as
+    // the global Argument and document work goes through builderJS/Api. The
+    // `builder` global is the CLI's line parser, not a JS object (measured:
+    // typeof builder === undefined at runtime), so referencing it is a bug.
+    files: ["src/modules/templates/builder/scripts/*.script.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        Argument: "readonly",
+        builderJS: "readonly",
+        Api: "readonly",
+        GlobalVariable: "writable",
+        console: "readonly",
+      },
+    },
+    rules: {
+      'no-restricted-globals': ['error', {
+        name: 'builder',
+        message: 'builder is a CLI-parsed line prefix, not a JS object in static scripts. Use builderJS.',
+      }],
+    },
+  },
   { files: ["**/*.jsonc"], plugins: { json }, language: "json/jsonc", extends: ["json/recommended"] },
   {
     plugins: { boundaries },

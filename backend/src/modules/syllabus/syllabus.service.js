@@ -256,6 +256,7 @@ async function createDraft(data, options = {}) {
     buildContent,
     template.structure,
     resolvedPOs,
+    template.lockedFields,
   );
 
   const syllabus = await prisma.syllabus.create({
@@ -335,6 +336,7 @@ async function updateDraft(id, data, options = {}) {
         parsedData.data.contents,
         existing.template.structure,
         existing.selectedProgramOutcomes,
+        existing.template.lockedFields,
       );
     }
     parsedData.data.contents = normalizeCurriculumPoCoContents(
@@ -518,6 +520,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
       template: {
         select: {
           structure: true,
+          lockedFields: true,
         },
       },
       courses: {
@@ -539,6 +542,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
       effectiveContents,
       syllabus.template.structure,
       syllabus.selectedProgramOutcomes,
+      syllabus.template.lockedFields,
     );
   }
 
@@ -675,7 +679,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     prefilledContents,
     template.structure,
-    resolvedPOs
+    resolvedPOs,
+    template.lockedFields,
   );
 
   const finalContents = applyCourseMetadataToContents(

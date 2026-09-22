@@ -5,6 +5,19 @@
 // HTML values (variables, table cells) and semantic blockIds into the block
 // and run lists that buildDocbuilderScript embeds into the generated script.
 
+const ENTITIES = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": "\"",
+  "&#39;": "'",
+  "&nbsp;": " ",
+};
+
+function decodeEntities(text) {
+  return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m]);
+}
+
 /**
  * Parses inline HTML tags into formatting runs.
  * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
@@ -23,19 +36,21 @@ function parseHtmlToRuns(html) {
   let strikeout = false;
   let superscript = false;
   let subscript = false;
+  // Open <p>/<div> frames. A paragraph that closes with no content is a
+  // blank line (the editor serializes an empty line as <p></p>), so it must
+  // still emit its own boundary break at close.
+  const blockStack = [];
+  function markBlockContent() {
+    if (blockStack.length) blockStack[blockStack.length - 1].hadContent = true;
+  }
 
   while ((match = tagRegex.exec(html)) !== null) {
     const [, isClose, tagName, text] = match;
     if (text) {
-      const decodedText = text
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, "\"")
-        .replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
+      const decodedText = decodeEntities(text);
       if (decodedText) {
         runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript });
+        markBlockContent();
       }
     } else if (tagName) {
       const tag = tagName.toLowerCase();
@@ -46,7 +61,23 @@ function parseHtmlToRuns(html) {
       else if (tag === "s" || tag === "strike") strikeout = !closing;
       else if (tag === "sup") { superscript = !closing; if (superscript) subscript = false; }
       else if (tag === "sub") { subscript = !closing; if (subscript) superscript = false; }
-      else if (tag === "br") runs.push({ text: "\n" });
+      else if (tag === "br") { runs.push({ text: "\n" }); markBlockContent(); }
+      else if (tag === "p" || tag === "div") {
+        // TipTap serializes scalar values wrapped in <p> (lockedFields are
+        // edited in the UI): a block start after existing content is a line
+        // boundary, emitted as \n — a line break downstream — not stripped
+        // markup.
+        if (closing) {
+          const frame = blockStack.pop();
+          if (frame && !frame.hadContent && runs.length) runs.push({ text: "\n" });
+          // A closed block is content for its wrapper, so the wrapper's own
+          // close must not emit another boundary break.
+          if (blockStack.length) blockStack[blockStack.length - 1].hadContent = true;
+        } else {
+          blockStack.push({ hadContent: false });
+          if (runs.length && runs[runs.length - 1].text !== "\n") runs.push({ text: "\n" });
+        }
+      }
     }
   }
 
@@ -69,6 +100,8 @@ function scaleIndentsForTableCells(blocks) {
   }
   return blocks;
 }
+
+
 
 /**
  * A page break cannot live inside a table cell — neither Word's renderer nor
@@ -109,6 +142,28 @@ function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
     blocks.push({ type: "table", rows, colPercentages });
   }
   return blocks;
+}
+
+/**
+ * Reads a column's explicit resize width from a <col>/<td>/<th> attribute
+ * string: TipTap writes colwidth on cells, style width, or the width
+ * attribute. A min-width-only style is not a resize and must not count, or
+ * flex-width inference for the remaining columns is skipped. Returns null
+ * when no explicit width is present.
+ */
+function readExplicitWidth(attrs) {
+  const positive = (s) => {
+    const w = parseFloat(s);
+    return !isNaN(w) && w > 0 ? w : null;
+  };
+  const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
+  if (colwidthM) return positive(colwidthM[1].split(",")[0]);
+  const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
+  const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
+  if (!hasOnlyMinWidth && styleWidthM) return positive(styleWidthM[1]);
+  const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
+  if (widthAttrM) return positive(widthAttrM[1]);
+  return null;
 }
 
 /**
@@ -154,6 +209,8 @@ function parseHtmlToParagraphs(html) {
     return runs.length > 0 ? runs : [{ runs: [{ text: "" }], indentLeft: 0 }];
   }
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
+  // Deliberately NOT decodeEntities: decoding &lt;/&gt; pre-tokenize would
+  // let escaped markup in the source text become real structure.
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
   // Synthetic manual numbering ("1. ", "2.1 " typed as text) mirrors the
@@ -370,24 +427,11 @@ function parseHtmlToParagraphs(html) {
       let colM;
       let colIdx = 0;
       while ((colM = colRegex.exec(colgroupMatch[1])) !== null && colIdx < nCols) {
-        const attrs = colM[1];
-        const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
-        const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
-        const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
-        if (!hasOnlyMinWidth && styleWidthM) {
-          const w = parseFloat(styleWidthM[1]);
-          if (!isNaN(w) && w > 0) {
-            explicitWidths[colIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
-          }
-        } else if (widthAttrM) {
-          const w = parseFloat(widthAttrM[1]);
-          if (!isNaN(w) && w > 0) {
-            explicitWidths[colIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
-          }
+        const w = readExplicitWidth(colM[1]);
+        if (w !== null) {
+          explicitWidths[colIdx] = w;
+          explicitCount++;
+          totalExplicit += w;
         }
         colIdx++;
       }
@@ -401,32 +445,11 @@ function parseHtmlToParagraphs(html) {
         let tdM;
         let cIdx = 0;
         while ((tdM = tdAttrRegex.exec(firstTrMatch[1])) !== null && cIdx < nCols) {
-          const attrs = tdM[1];
-          const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
-          const hasOnlyMinWidth = /min-width/i.test(attrs) && !/(?:^|[;\s"'])width:\s*[0-9.]+/i.test(attrs);
-          const styleWidthM = attrs.match(/(?:^|[;\s"'])width:\s*([0-9.]+)(px|%|pt)?/i);
-          const widthAttrM = attrs.match(/\bwidth=["']([0-9.]+)(px|%|pt)?["']/i);
-          if (colwidthM) {
-            const w = parseFloat(colwidthM[1].split(",")[0]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
-          } else if (!hasOnlyMinWidth && styleWidthM) {
-            const w = parseFloat(styleWidthM[1]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
-          } else if (widthAttrM) {
-            const w = parseFloat(widthAttrM[1]);
-            if (!isNaN(w) && w > 0) {
-              explicitWidths[cIdx] = w;
-              explicitCount++;
-              totalExplicit += w;
-            }
+          const w = readExplicitWidth(tdM[1]);
+          if (w !== null) {
+            explicitWidths[cIdx] = w;
+            explicitCount++;
+            totalExplicit += w;
           }
           cIdx++;
         }
@@ -478,13 +501,7 @@ function parseHtmlToParagraphs(html) {
     const [, isClose, tagName, attrs, text] = match;
 
     if (text) {
-      const decodedText = text
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, "\"")
-        .replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
+      const decodedText = decodeEntities(text);
 
       if (!decodedText) continue;
 
@@ -615,23 +632,7 @@ function parseHtmlToParagraphs(html) {
   return blocks.length ? blocks : [{ runs: [{ text: "" }], indentLeft: 0 }];
 }
 
-function parseHtmlTableRows(html) {
-  if (!html || typeof html !== "string" || !/<table/i.test(html)) return null;
-  const rows = [];
-  const trMatches = html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
-  for (const tr of trMatches) {
-    const rowHtml = tr[1];
-    const cells = [];
-    const tdMatches = rowHtml.matchAll(/<(t[dh])[^>]*>([\s\S]*?)<\/\1>/gi);
-    for (const td of tdMatches) {
-      const cellInner = td[2];
-      const cellRuns = parseHtmlToRuns(cellInner).filter((r) => (r.text || "").trim() !== "");
-      cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
-    }
-    if (cells.length > 0) rows.push(cells);
-  }
-  return rows.length > 0 ? rows : null;
-}
+
 
 /**
  * Extracts table index from a table block ID (e.g. "tbl_1" -> 0, "tbl_2" -> 1).
@@ -660,7 +661,6 @@ module.exports = {
   parseHtmlToRuns,
   scaleIndentsForTableCells,
   parseHtmlToParagraphs,
-  parseHtmlTableRows,
   tableBlockIndex,
   paragraphBlockIndex,
 };

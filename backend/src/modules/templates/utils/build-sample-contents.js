@@ -1,7 +1,16 @@
 const CONTROL_FIELD_PREFIX = "show_";
 
 function stripHtml(value) {
-  return typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value;
+  if (typeof value !== "string") return value;
+  // Block boundaries survive as newlines: the analysis seed carries the
+  // DOCX's multi-paragraph cells (<p>a</p><p>b</p>) and the fill lane renders
+  // "\n" as a line break. Deleting the tags without a separator merges the
+  // lines ("Compliance1. Stakeholder…").
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|blockquote|h[1-6])>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\n+$/, "");
 }
 
 const SAMPLE_VALUES = {

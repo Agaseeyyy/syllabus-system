@@ -1,0 +1,410 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+  normalizeBinding,
+  isCareWeekFlagField,
+} = require("../src/modules/templates/analysis/bindings");
+const {
+  getLoopArrayBounds,
+  editableLoopFields,
+  editableLoops,
+} = require("../src/modules/templates/utils/ai-template-schema");
+const {
+  applyCourseMetadataToContents,
+} = require("../src/modules/templates/structure/course-metadata");
+const {
+  prefillSelectedProgramOutcomesInContents,
+} = require("../src/modules/templates/structure/program-outcomes");
+const {
+  findProgramOutcomesInLockedFields,
+  parseProgramOutcomes,
+  isStackedOutcomeText,
+} = require("../src/modules/templates/utils/parse-program-outcomes");
+const {
+  deriveOutcomeLayout,
+} = require("../src/modules/templates/analysis/derive/structure-phases");
+
+const META = {
+  course: {
+    title: "Enterprise Coding and Code Practices",
+    courseCode: "IT4113",
+    units: 3,
+    classes: [
+      { type: "LECTURE", hours: 18 },
+      { type: "LAB", hours: 54 },
+    ],
+  },
+  curriculum: {
+    courseDescription: "A course about practices.",
+    prerequisites: "IT316",
+    program: { name: "BSIT" },
+    instructors: [{ name: "A", email: "a@x.edu", title: "Instructor" }],
+  },
+  semester: "1st Semester",
+  academicYear: "2026-2027",
+  yearLevel: 3,
+};
+
+test("normalizeBinding keeps canonical and dotted bindings, drops unknown", () => {
+  assert.equal(normalizeBinding(" Course_Title ", "v1"), "course_title");
+  assert.equal(normalizeBinding("course.instructors.names", "v2"), "course.instructors.names");
+  assert.equal(normalizeBinding("totally_made_up_role", "v3"), undefined);
+  assert.equal(normalizeBinding("", "v4"), undefined);
+  assert.equal(normalizeBinding(undefined, "v5"), undefined);
+});
+
+test("care-week detection is binding-only (name guess deleted in Phase 5)", () => {
+  assert.equal(isCareWeekFlagField({ binding: "care_week_flag", name: "week_mode" }), true);
+  assert.equal(isCareWeekFlagField({ name: "show_care_week" }), false);
+  assert.equal(isCareWeekFlagField({ name: "topics" }), false);
+
+  const loop = {
+    name: "weekly_plan",
+    fields: [
+      { name: "topics" },
+      { name: "care_marker", binding: "care_week_flag" },
+    ],
+  };
+  assert.deepEqual(
+    editableLoopFields(loop).map((f) => f.name),
+    ["topics"],
+  );
+  const [mapped] = editableLoops({ variables: [], loops: [loop] }, new Set());
+  assert.equal(mapped.supportsCareWeek, true);
+
+  // Legacy shape: an unbound show_care_week column no longer toggles the
+  // capability — the loop must be re-analyzed so the classifier binds it.
+  const legacy = {
+    name: "weekly_plan_legacy",
+    fields: [{ name: "topics" }, { name: "show_care_week" }],
+  };
+  const [legacyMapped] = editableLoops({ variables: [], loops: [legacy] }, new Set());
+  assert.equal(legacyMapped.supportsCareWeek, false);
+});
+
+test("loop row bounds come from bindings, not loop names", () => {
+  const bounds = (loop) => getLoopArrayBounds(loop, {});
+  assert.deepEqual(bounds({ name: "reading_list", binding: "references", fields: [{ name: "title" }] }), {
+    minItems: 15,
+    maxItems: 25,
+  });
+  assert.deepEqual(bounds({ name: "deliverables", binding: "course_requirements", fields: [{ name: "item" }] }), {
+    minItems: 1,
+    maxItems: 6,
+  });
+  const co = bounds({ name: "outcome_rows", binding: "course_outcomes", fields: [{ name: "text" }] });
+  assert.ok(co.minItems >= 2 && co.maxItems >= 15);
+  assert.deepEqual(bounds({ name: "matrix", binding: "program_outcomes", fields: [{ name: "text" }] }), {
+    minItems: 1,
+    maxItems: 12,
+  });
+});
+
+test("unbound loops take neutral bounds, never a name guess (Phase 5)", () => {
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (msg) => warnings.push(String(msg));
+  try {
+    assert.deepEqual(getLoopArrayBounds({ name: "suggested_references", fields: [{ name: "c" }] }, {}), {
+      minItems: 1,
+      maxItems: 40,
+    });
+    assert.deepEqual(getLoopArrayBounds({ name: "course_outcome_matrix", fields: [{ name: "c" }] }, {}), {
+      minItems: 1,
+      maxItems: 40,
+    });
+  } finally {
+    console.warn = original;
+  }
+  assert.deepEqual(warnings, [], "no binding fallback may fire");
+});
+
+test("course metadata autofill resolves variables by binding, not by name", () => {
+  const structure = {
+    variables: [
+      { name: "banner_line_one", binding: "course_title" },
+      { name: "odd_hours_cell", binding: "contact_hours_lec" },
+      // Metadata-looking names WITHOUT a binding stay empty: the name-pattern
+      // dictionary was deleted in Phase 5, so only a validator issue or
+      // re-analysis can assign the role.
+      { name: "course_title", binding: "user_input" },
+    ],
+    loops: [],
+  };
+  const contents = applyCourseMetadataToContents({}, structure, META);
+  assert.equal(contents.banner_line_one, META.course.title);
+  assert.equal(contents.odd_hours_cell, "18");
+  assert.equal(contents.course_title, "");
+});
+
+test("PO prefill anchors a fully locked matrix via field binding", () => {
+  const structure = {
+    variables: [{ name: "pos_block", binding: "program_outcomes" }],
+    loops: [
+      {
+        name: "po_matrix",
+        fields: [
+          { name: "po_anchor", locked: true, binding: "program_outcomes" },
+          { name: "pi_text", locked: true },
+        ],
+      },
+    ],
+  };
+  const contents = prefillSelectedProgramOutcomesInContents(
+    { po_matrix: [{ po_anchor: "PO1: old", pi_text: "PI 1: old" }] },
+    structure,
+    ["Be able to do X", "Be able to do Y"],
+  );
+  assert.equal(contents.pos_block, "PO1: Be able to do X\nPO2: Be able to do Y");
+  assert.deepEqual(
+    contents.po_matrix.map((row) => row.po_anchor),
+    ["PO1: Be able to do X", "PO2: Be able to do Y"],
+  );
+});
+
+test("PO prefill renumbers paired PI labels inside HTML locked cells", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "po_matrix",
+      fields: [
+        { name: "po", locked: true, binding: "program_outcomes" },
+        { name: "pi", locked: true },
+      ],
+    }],
+  };
+  const lockedFields = {
+    po_matrix: [1, 2, 3].map((n) => ({
+      po: `<p style="text-align:justify">PO${n}: Outcome ${n} description.</p>`,
+      pi: `<p style="text-align:justify">PI ${n}: Indicator ${n} detail.</p>`,
+    })),
+  };
+  const selected = [
+    { id: "PO1", text: "Outcome 1 description." },
+    { id: "PO3", text: "Outcome 3 description." },
+  ];
+  const contents = prefillSelectedProgramOutcomesInContents(
+    { po_matrix: lockedFields.po_matrix.map((r) => ({ ...r })) },
+    structure,
+    selected,
+    lockedFields,
+  );
+  assert.equal(contents.po_matrix.length, 2);
+  const [row0, row1] = contents.po_matrix;
+  assert.equal(row0.po, "PO1: Outcome 1 description.");
+  assert.equal(row1.po, "PO2: Outcome 3 description.");
+  // Each PO keeps the PI from its own template row, renumbered sequentially,
+  // with the <p> wrapper and description text preserved around the label.
+  assert.equal(row0.pi, '<p style="text-align:justify">PI 1: Indicator 1 detail.</p>');
+  assert.equal(row1.pi, '<p style="text-align:justify">PI 2: Indicator 3 detail.</p>');
+});
+
+test("label-sync guard skips non-positional labels and unlocked cells", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "po_matrix",
+      fields: [
+        { name: "po", locked: true, binding: "program_outcomes" },
+        { name: "pi", locked: true },
+        { name: "note" },
+      ],
+    }],
+  };
+  const existingRows = [
+    { po: "PO1: Alpha outcome text", pi: "PI 1: alpha indicator", note: "instructor kept this" },
+    { po: "PO2: Beta outcome text", pi: "PEO 7: a long-term objective", note: "" },
+  ];
+  const selected = [
+    { id: "PO2", text: "Beta outcome text" },
+    { id: "PO1", text: "Alpha outcome text" },
+  ];
+  const contents = prefillSelectedProgramOutcomesInContents(
+    { po_matrix: existingRows.map((r) => ({ ...r })) },
+    structure,
+    selected,
+    {},
+  );
+  const [row0, row1] = contents.po_matrix;
+  // "PEO 7" sits in template row 2 — the number does not track row position,
+  // so it is a reference, not a sequence label: leave it alone.
+  assert.equal(row0.po, "PO1: Beta outcome text");
+  assert.equal(row0.pi, "PEO 7: a long-term objective");
+  // "PI 1" does track its template row (row 1) and follows it to position 2.
+  assert.equal(row1.po, "PO2: Alpha outcome text");
+  assert.equal(row1.pi, "PI 2: alpha indicator");
+  // Unlocked cells are user data: copied verbatim, never renumbered.
+  assert.equal(row1.note, "instructor kept this");
+  assert.equal(row0.note, "");
+});
+
+test("PO prefill writes one stacked row and re-stamps clobbered locked cells", () => {
+  const stacked = [1, 2, 3]
+    .map((n) => `<p><strong>PO${n}:</strong><strong> </strong>Stacked outcome ${n}.</p>`)
+    .join("");
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "framework",
+      fields: [
+        { name: "core_values", locked: true },
+        { name: "program_outcomes", locked: true, binding: "program_outcomes" },
+        { name: "course_outcomes" },
+      ],
+    }],
+  };
+  const lockedFields = {
+    framework: [{
+      core_values: "<p>CSPC shall pursue its mission.</p>",
+      program_outcomes: stacked,
+    }],
+  };
+  // A previous buggy prefill wrote one PO per row into core_values and left
+  // the bound cell empty.
+  const clobbered = {
+    framework: [
+      { core_values: "PO1: Stacked outcome 1.", program_outcomes: "", course_outcomes: "CO1: instructor CO" },
+      { core_values: "PO2: Stacked outcome 3.", program_outcomes: "", course_outcomes: "" },
+    ],
+  };
+  const selected = [
+    { id: "PO1", text: "Stacked outcome 1." },
+    { id: "PO3", text: "Stacked outcome 3." },
+  ];
+  const contents = prefillSelectedProgramOutcomesInContents(clobbered, structure, selected, lockedFields);
+  assert.equal(contents.framework.length, 1);
+  const [row] = contents.framework;
+  assert.equal(row.core_values, lockedFields.framework[0].core_values);
+  assert.equal(
+    row.program_outcomes,
+    "<p><strong>PO1:</strong> Stacked outcome 1.</p><p><strong>PO2:</strong> Stacked outcome 3.</p>",
+  );
+  assert.equal(row.course_outcomes, "CO1: instructor CO");
+});
+
+test("loops without a program_outcomes binding stay byte-identical (text sweep deleted)", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "legacy_matrix",
+      fields: [{ name: "cell", locked: true }, { name: "other" }],
+    }],
+  };
+  const original = console.warn;
+  const warnings = [];
+  console.warn = (msg) => warnings.push(String(msg));
+  try {
+    const contents = { legacy_matrix: [{ cell: "PO1: some outcome", other: "x" }] };
+    const out = prefillSelectedProgramOutcomesInContents(
+      contents, structure, [{ id: "PO1", text: "some outcome" }], {},
+    );
+    assert.deepEqual(out.legacy_matrix, contents.legacy_matrix);
+    assert.ok(warnings.some((w) => w.includes("legacy_matrix")), "the gap must be reported loudly");
+  } finally {
+    console.warn = original;
+  }
+});
+
+test("PO catalog takes only PO-led cells and tolerates stray <strong> fragments", () => {
+  const stacked = [1, 2]
+    .map((n) => `<p><strong>PO${n}:</strong><strong> </strong>Outcome number ${n}.</p>`)
+    .join("");
+  const catalog = findProgramOutcomesInLockedFields({
+    framework: [
+      {
+        program_outcomes: stacked,
+        indicators: "<p>PI 1: some indicator.</p>",
+        prose: "The curriculum aims to develop skilled professionals.",
+      },
+    ],
+  });
+  assert.deepEqual(catalog, [
+    { id: "PO1", text: "Outcome number 1." },
+    { id: "PO2", text: "Outcome number 2." },
+  ]);
+});
+
+test("isStackedOutcomeText needs two distinct PO labels", () => {
+  assert.equal(isStackedOutcomeText("<p>PO1: one.</p><p>PO2: two.</p>"), true);
+  assert.equal(isStackedOutcomeText("<p>PO1: one. Aligns with PO1: no wait same id.</p>"), false);
+  assert.equal(isStackedOutcomeText("PO1: one.</p>supports PO2 alignment"), false);
+  assert.equal(isStackedOutcomeText("PO1: one. PO2: two. PO3: three."), true);
+  assert.equal(isStackedOutcomeText("Just prose about outcomes."), false);
+  assert.equal(isStackedOutcomeText(undefined), false);
+});
+
+test("plain-text PO parsing keeps the lenient fallback outside the catalog", () => {
+  assert.deepEqual(parseProgramOutcomes("An outcome stated without any label."), [
+    { id: "PO1", text: "An outcome stated without any label." },
+  ]);
+  assert.deepEqual(parseProgramOutcomes("An outcome stated without any label.", { requireLabels: true }), []);
+});
+
+test("deriveOutcomeLayout persists the stacked-cell flag from table geometry", () => {
+  const semanticStructure = {
+    sections: [{
+      blockId: "tbl_9",
+      type: "table",
+      rows: 2,
+      cols: 2,
+      fullRows: [
+        ["Core Values", "PO1: Alpha.<p>PO2: Beta.</p>"],
+        ["", "PO1: Alpha. PO2: Beta."],
+      ],
+    }],
+  };
+  const result = {
+    loops: [
+      { name: "stacked", source: { tableBlockId: "tbl_9" }, fields: [{ name: "po", cellIndex: 1, binding: "program_outcomes" }] },
+      { name: "unbound", source: { tableBlockId: "tbl_9" }, fields: [{ name: "cell", cellIndex: 1 }] },
+    ],
+  };
+  deriveOutcomeLayout(result, semanticStructure);
+  assert.equal(result.loops[0].outcomeLayout, "stacked_cell");
+  assert.equal(result.loops[1].outcomeLayout, undefined);
+});
+
+test("stacked collapse folds one-course-outcome-per-row into the single row", () => {
+  const structure = {
+    variables: [],
+    loops: [
+      {
+        name: "outcome_based_curriculum_framework",
+        outcomeLayout: "stacked_cell",
+        fields: [
+          { name: "core_values", locked: true, binding: undefined },
+          { name: "program_outcomes", locked: true, binding: "program_outcomes" },
+          { name: "course_outcomes" },
+        ],
+      },
+    ],
+  };
+  const lockedFields = {
+    outcome_based_curriculum_framework: [
+      { core_values: "<p>CSPC mission text</p>", program_outcomes: "<p>PO1: template</p>", course_outcomes: "" },
+    ],
+  };
+  // An AI accept can leave one CO per row; collapsing to the stacked single
+  // row must keep every CO, not just the first row's.
+  const contents = {
+    outcome_based_curriculum_framework: [
+      { core_values: "", program_outcomes: "<p>PO1: Stacked.</p><p>PO2: Stacked too.</p>", course_outcomes: "CO1: First outcome." },
+      { core_values: "", program_outcomes: "", course_outcomes: "CO2: Second outcome." },
+      { core_values: "", program_outcomes: "", course_outcomes: "CO3: Third outcome." },
+    ],
+  };
+  const selected = [
+    { id: "PO1", text: "Stacked." },
+    { id: "PO2", text: "Stacked too." },
+  ];
+  const out = prefillSelectedProgramOutcomesInContents(contents, structure, selected, lockedFields);
+  const rows = out.outcome_based_curriculum_framework;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].course_outcomes, "CO1: First outcome.\n\nCO2: Second outcome.\n\nCO3: Third outcome.");
+  assert.equal(rows[0].core_values, "<p>CSPC mission text</p>");
+  assert.equal(
+    rows[0].program_outcomes,
+    "<p><strong>PO1:</strong> Stacked.</p><p><strong>PO2:</strong> Stacked too.</p>",
+  );
+});

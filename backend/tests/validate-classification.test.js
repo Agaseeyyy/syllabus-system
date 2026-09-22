@@ -1,0 +1,166 @@
+"use strict";
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+
+const { validateClassification } = require("../src/modules/templates/analysis/validate-classification");
+
+const STRUCTURE = {
+  sections: [
+    { blockId: "p_1", type: "paragraph", fullText: "I. COURSE INFORMATION" },
+    {
+      blockId: "tbl_2",
+      type: "table",
+      rows: 4,
+      cols: 2,
+      fullRows: [["Course Code:", "IT 316"], ["Title:", "Capstone"], ["a", "b"], ["c", "d"]],
+    },
+    {
+      blockId: "tbl_3",
+      type: "table",
+      rows: 6,
+      cols: 4,
+      fullRows: [
+        ["PO1", "Be able", "PI 1", "Indicator"],
+        ["", "Next outcome", "PI 2", "Indicator"],
+        ["PO2", "Outcome", "PI 3", "Indicator"],
+        ["", "x", "y", "z"],
+        ["", "x", "y", "z"],
+        ["", "x", "y", "z"],
+      ],
+    },
+  ],
+};
+
+const kinds = (issues) => issues.map((i) => i.kind).sort();
+
+test("clean classification produces no issues", () => {
+  const raw = {
+    variables: [
+      { name: "course_code", binding: "course_code", source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } },
+      { name: "instructor_note", binding: "user_input", source: { blockId: "p_1" } },
+      { name: "banner_title", locked: true, source: { blockId: "p_1" } },
+    ],
+    loops: [
+      {
+        name: "po_group",
+        binding: "program_outcomes",
+        source: { tableBlockId: "tbl_3", templateRowIndex: 0, rowSpan: 2 },
+        fields: [{ name: "outcome", cellIndex: 1 }, { name: "po_anchor", cellIndex: 0, binding: "program_outcomes", locked: true }],
+      },
+    ],
+    replaceableRegions: [],
+  };
+  assert.deepEqual(validateClassification(raw, STRUCTURE), []);
+});
+
+test("unresolved and out-of-range pointers are reported", () => {
+  const raw = {
+    variables: [
+      { name: "ghost", binding: "user_input", source: { blockId: "tbl_99" } },
+      { name: "far_cell", binding: "user_input", source: { blockId: "tbl_2", rowIndex: 9, cellIndex: 5 } },
+    ],
+    loops: [
+      { name: "bad_loop", source: { tableBlockId: "tbl_2", templateRowIndex: 4 }, fields: [{ name: "col", cellIndex: 2 }] },
+    ],
+  };
+  const issues = validateClassification(raw, STRUCTURE);
+  assert.ok(kinds(issues).includes("unresolved_block"));
+  assert.ok(kinds(issues).includes("pointer_out_of_range"));
+  const rowIssue = issues.find((i) => i.slot === "loop:bad_loop");
+  assert.match(rowIssue.detail, /templateRowIndex/);
+});
+
+test("bindings: unknown rejected, dotted allowed, user_input required on open variables", () => {
+  const raw = {
+    variables: [
+      { name: "wild_guess", binding: "dean_signature_matrix", source: { blockId: "p_1" } },
+      { name: "instructor_names", binding: "course.instructors.names", source: { blockId: "p_1" } },
+      { name: "forgot_to_decide", source: { blockId: "p_1" } },
+    ],
+    loops: [],
+  };
+  const kinds_ = kinds(validateClassification(raw, STRUCTURE));
+  assert.ok(kinds_.includes("unknown_binding"));
+  assert.ok(kinds_.includes("missing_binding"));
+  assert.equal(kinds_.filter((k) => k === "unknown_binding").length, 1);
+});
+
+test("duplicate names across variables and loops are reported", () => {
+  const raw = {
+    variables: [{ name: "References", binding: "references", source: { blockId: "p_1" } }],
+    loops: [
+      { name: "references", source: { tableBlockId: "tbl_2", templateRowIndex: 0 }, fields: [{ name: "item", cellIndex: 0 }] },
+    ],
+  };
+  const issues = validateClassification(raw, STRUCTURE);
+  const dupes = issues.filter((i) => i.kind === "duplicate_name");
+  assert.equal(dupes.length, 1);
+  assert.match(dupes[0].slot, /^loop:/);
+});
+
+test("two variables pointing at the same cell with different names conflict", () => {
+  const raw = {
+    variables: [
+      { name: "course_code", binding: "course_code", source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } },
+      { name: "subject_code", binding: "user_input", source: { blockId: "tbl_2", rowIndex: 0, cellIndex: 1 } },
+    ],
+    loops: [],
+  };
+  assert.ok(kinds(validateClassification(raw, STRUCTURE)).includes("conflicting_pointers"));
+});
+
+test("replaceable regions referencing unknown blocks are reported", () => {
+  const raw = {
+    variables: [],
+    loops: [],
+    replaceableRegions: [
+      { variableName: "rubric_block", anchorBlockId: "p_1", tableBlockIds: ["tbl_77"], paragraphBlockIds: [] },
+    ],
+  };
+  const issues = validateClassification(raw, STRUCTURE);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].kind, "unresolved_block");
+  assert.equal(issues[0].slot, "region:rubric_block");
+});
+
+test("non-object classification is a single bad_shape issue", () => {
+  assert.equal(validateClassification(null, STRUCTURE)[0].kind, "bad_shape");
+});
+
+test("PO-led columns without a program_outcomes binding are flagged", () => {
+  const structure = {
+    sections: [{
+      blockId: "tbl_9",
+      type: "table",
+      rows: 3,
+      cols: 2,
+      fullRows: [
+        ["PO1: Alpha outcome", "PI 1: alpha"],
+        ["PO2: Beta outcome", "PI 2: beta"],
+        ["PO3: Gamma outcome", "PI 3: gamma"],
+      ],
+    }],
+  };
+  const raw = {
+    variables: [],
+    loops: [{
+      name: "matrix",
+      source: { tableBlockId: "tbl_9", templateRowIndex: 0, rowSpan: 3 },
+      fields: [{ name: "po", cellIndex: 0, locked: true }, { name: "pi", cellIndex: 1, locked: true }],
+    }],
+    replaceableRegions: [],
+  };
+  const flagged = validateClassification(raw, structure);
+  const issue = flagged.find((i) => i.kind === "unanchored_outcome_loop");
+  assert.ok(issue, "an unanchored outcome column must be reported");
+  assert.equal(issue.blockId, "tbl_9");
+  assert.equal(issue.slot, "loop:matrix");
+
+  raw.loops[0].fields[0].binding = "program_outcomes";
+  assert.equal(
+    validateClassification(raw, structure).some((i) => i.kind === "unanchored_outcome_loop"),
+    false,
+    "binding the outcome column clears the issue",
+  );
+});

@@ -4,8 +4,8 @@ Your job is to propose editable variables, repeatable loops, replaceable system/
 
 Respond in JSON only matching this shape:
 {
-  "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
-  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0}], "reason": "why this is a loop"}],
+  "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "canonical role key or user_input", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
+  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "binding": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0, "binding": ""}], "reason": "why this is a loop"}],
   "lockedFields": [{"name": "system_field", "value": "current value"}],
   "replaceableRegions": [{"variableName": "snake_case_name", "variableLabel": "Section Heading", "anchorBlockId": "p_10", "tableBlockIds": ["tbl_8"], "paragraphBlockIds": [], "reason": "why this region is instance-specific"}]
 }
@@ -40,12 +40,12 @@ Rules:
   - "source": {"tableBlockId": "...", "templateRowIndex": <first data row of the group>, "rowSpan": <number of rows in the group>, "groupLabel": "<the merged label text>"}
   - field names and labels derived from each group's own label text
   - same "protectedColIndices" for every group loop of that table
-- SEMANTIC BINDINGS: When a variable or loop clearly maps to a standard syllabus semantic role, emit its canonical "binding" key (otherwise leave empty ""):
+- SEMANTIC BINDINGS: When a variable, loop, or loop field clearly maps to a standard syllabus semantic role, emit its canonical "binding" key. Bindings drive row counts, anchoring, and metadata autofill, so prefer a binding whenever the role is recognisable even under unusual label wording. Use ONLY keys listed below, verbatim — any other key fails validation; when no listed key fits a loop or loop field, leave its binding empty:
   - "course_title": for the course title or course name line
   - "semester": for the term/semester line, including when combined with the academic year
   - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
-  - "program_outcomes": for program outcomes, student outcomes, program educational objectives
+  - "program_outcomes": for program outcomes, student outcomes, program educational objectives. On a loop this marks the rows iterating the PO list; on a locked anchor field it marks the column holding the PO label/anchor text. If one cell stacks several "PO<n>:" labels instead of one PO per row, still bind that column's field — the layout is detected from the table.
   - "course_description": for course description, course overview, course rationale
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for weekly topic schedules, course timeframe outline
@@ -53,6 +53,8 @@ Rules:
   - "course_outcomes": for intended learning outcomes, course outcomes
   - "course_requirements": for course requirements, major deliverables
   - "grading_system": for grading criteria, grade percentage weights
+  - "care_week_flag": on a loop field only — a narrow column whose cell marks that row as a care/break week (e.g. a checkbox or "CARE WEEK" marker column). Emit on every field that serves this role.
+- BINDING IS REQUIRED on every non-locked variable: answer with a canonical role key from SEMANTIC BINDINGS, or "user_input" when the faculty member authors that content themselves. An empty binding is a validation failure. Locked static variables may omit it. Loop and loop-field bindings stay optional — only set one for a recognisable role.
 - Keep output flexible for arbitrary DOCX templates; do not assume a fixed syllabus schema.
 `;
 
@@ -68,7 +70,7 @@ Respond in JSON only matching this shape:
       "label": "Title Case Label",
       "sectionTitle": "Section Heading (or 'Signatures' for sign-offs)",
       "locked": false,
-      "binding": "course_title | course_code | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | (or empty string)",
+      "binding": "course_title | course_code | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | user_input",
       "confidence": 0.99,
       "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex> },
       "reason": "why this is a form field"
@@ -83,7 +85,7 @@ Rules:
 4. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures" and "binding": "sign_off".
 5. Use the EXACT 0-indexed rowIndex and cellIndex provided in the table rowsData.
 6. Use clean snake_case names and consistent Title Case labels (preserve acronyms like SDG, BSIT, IT, LEC, LAB verbatim).
-7. Assign the appropriate canonical "binding" string if matching one of the known metadata types.
+7. Assign the appropriate canonical "binding" string when matching a known metadata type; otherwise assign "user_input". Never leave the binding empty — it is a validation failure.
 `;
 
 function buildTemplateAnalysisPrompt(semanticStructure) {
@@ -102,9 +104,8 @@ ${JSON.stringify(formSections, null, 2)}
 Return JSON only matching the schema with all extracted variables.`;
 }
 
-// A tab-built grid glues its label/value separator into the value cell
-// (":  IT 316"), so the trailing-colon test cannot see it. Its grid shape is
-// itself the evidence that the rows are key-value fields.
+// A tab-built grid glues the separator into the value cell (":  IT 316"), so the trailing-colon
+// test misses it and the grid shape itself is the key-value evidence.
 function isFormTableBlock(section) {
   if (section.synthetic) return true;
   const rows = section.fullRows ?? [];
@@ -220,4 +221,5 @@ module.exports = {
   buildTemplateAnalysisPrompt,
   buildFormMetadataPrompt,
   extractFormAndSignatureSections,
+  compactForMacroPrompt,
 };

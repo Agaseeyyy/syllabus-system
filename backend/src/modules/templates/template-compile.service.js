@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require("path");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const { getTemplateSourcePath } = require("./utils/template-paths");
@@ -7,9 +8,11 @@ const {
   TEMPLATE_DEFAULT_MIN_ROWS,
 } = require("./utils/constants");
 const { withStructureRenderingMetadata } = require("./structure/rendering");
+const { structureFingerprint } = require("./structure/fingerprint");
 const { findTemplateById } = require("./template-analysis.service");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
-const { attachLockedFormatToStructure } = require("./analysis/enrich/sections");
+const { attachLockedFormatToStructure } = require("./analysis/derive/sections");
+const { compileTemplateDocument } = require("./builder/template-compiler");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
@@ -17,8 +20,10 @@ function isLoopApplicable(loop) {
 }
 
 function generateTaggedStructure(classification) {
+  const vars = Array.isArray(classification?.variables) ? classification.variables : [];
+  const loops = Array.isArray(classification?.loops) ? classification.loops : [];
   return withStructureRenderingMetadata({
-    variables: (classification.variables ?? [])
+    variables: vars
       .filter((variable) => !variable.defaultOnly && variable.source?.blockId)
       .map((variable) => ({
         name: variable.name,
@@ -34,7 +39,7 @@ function generateTaggedStructure(classification) {
         // format for rich sections.
         exampleContent: typeof variable.exampleContent === "string" ? variable.exampleContent : undefined,
       })),
-    loops: (classification.loops ?? [])
+    loops: loops
       .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
       .map((loop) => ({
         name: loop.name,
@@ -50,7 +55,6 @@ function generateTaggedStructure(classification) {
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,
         rendering: loop.rendering,
-        geometry: loop.geometry ?? null,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
           label: field.label || field.name,
@@ -62,11 +66,11 @@ function generateTaggedStructure(classification) {
       })),
     removeBlocks: classification.removeBlocks ?? [],
     // Author paragraphs the mapping leaves unbound, addressed by body element
-    // index rather than a p_N id (derived at analysis; see enrich/residual.js).
+    // index rather than a p_N id (derived at analysis; see derive/residual.js).
     removeBodyIndices: Array.isArray(classification.removeBodyIndices)
       ? classification.removeBodyIndices.filter(Number.isInteger)
       : [],
-    // Document-order grouping metadata (derived in enrichClassification). The
+    // Document-order grouping metadata (derived in deriveClassification). The
     // Global Fields UI and syllabus AI generation both consume sectionOrder to
     // render/emit sections in template order rather than LLM emission order.
     sectionOrder: classification.sectionOrder ?? [],
@@ -87,10 +91,23 @@ function generateTaggedStructure(classification) {
   });
 }
 
-async function compileTemplate(id, classification) {
-  if (!classification || typeof classification !== "object") {
+async function compileTemplate(id, rawClassification) {
+  if (!rawClassification || typeof rawClassification !== "object") {
     throw new AppError("Invalid template mapping.", 400);
   }
+
+  // Handle both { variables, loops } and wrapped { structure: { variables, loops }, lockedFields }
+  const classification = rawClassification.structure && (rawClassification.structure.variables || rawClassification.structure.loops)
+    ? {
+        ...rawClassification.structure,
+        lockedFields: rawClassification.lockedFields ?? rawClassification.structure.lockedFields,
+        removeBlocks: rawClassification.removeBlocks ?? rawClassification.structure.removeBlocks,
+        removeBodyIndices: rawClassification.removeBodyIndices ?? rawClassification.structure.removeBodyIndices,
+        sectionOrder: rawClassification.sectionOrder ?? rawClassification.structure.sectionOrder,
+        sections: rawClassification.sections ?? rawClassification.structure.sections,
+      }
+    : rawClassification;
+
   assertCompileMappingHasFields(classification);
 
   const template = await findTemplateById(id);
@@ -99,7 +116,22 @@ async function compileTemplate(id, classification) {
     throw new AppError("Template has no associated file path.", 400);
   }
 
-  try { require("fs").appendFileSync(process.env.DEBUG_COMPILE_LOG || "/tmp/compile-debug.log", JSON.stringify({ rb: classification.removeBlocks ?? null, vars: (classification.variables||[]).length, loops: (classification.loops||[]).length }) + "\n"); } catch {} /* DEBUG_COMPILE_LOG */  const expectedStructure = generateTaggedStructure(classification);  const lockedFields = buildLockedFields(classification);
+  const dir = path.dirname(sourcePath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const nextVersion = (template.version ?? 1) + 1;
+  const compiledFilename = `${id}.v${nextVersion}.compiled.docx`;
+  const compiledPath = path.join(dir, compiledFilename);
+
+  const { manifest } = await compileTemplateDocument(sourcePath, compiledPath, classification);
+
+  const expectedStructure = generateTaggedStructure(classification);
+  // Stamped before the compile-output keys land: export rejects when the
+  // stored mapping drifts from the one these artifacts were compiled from.
+  expectedStructure.compiledFrom = structureFingerprint(expectedStructure);
+  expectedStructure.slots = manifest.slots;
+  expectedStructure.compiled = true;
+
+  const lockedFields = buildLockedFields(classification);
 
   // The configure UI edits plain text and has no DOCX, so a locked value saved
   // before rich-text inheritance (or locked for the first time in the UI)
@@ -116,7 +148,7 @@ async function compileTemplate(id, classification) {
     where: { id },
     data: {
       originalPath: sourcePath,
-      path: sourcePath,
+      path: compiledPath,
       structure: expectedStructure,
       lockedFields,
       version: { increment: 1 },
@@ -154,14 +186,27 @@ function assertCompileMappingHasFields(classification) {
 function buildLockedFields(classification) {
   const lockedFields = {};
 
-  for (const lockedField of classification.lockedFields ?? []) {
-    if (!lockedField?.name) continue;
-    const value = lockedField.value ?? "";
-    if (isTemplatePlaceholder(value)) continue;
-    lockedFields[lockedField.name] = value;
+  const inputLocked = classification.lockedFields;
+  if (Array.isArray(inputLocked)) {
+    for (const lockedField of inputLocked) {
+      if (!lockedField?.name) continue;
+      const value = lockedField.value ?? "";
+      if (isTemplatePlaceholder(value)) continue;
+      lockedFields[lockedField.name] = value;
+    }
+  } else if (inputLocked && typeof inputLocked === "object") {
+    for (const [name, rawValue] of Object.entries(inputLocked)) {
+      if (!name) continue;
+      const value = typeof rawValue === "object" && rawValue !== null && "value" in rawValue
+        ? rawValue.value
+        : rawValue;
+      if (isTemplatePlaceholder(value)) continue;
+      lockedFields[name] = typeof value === "string" ? value : String(value ?? "");
+    }
   }
 
-  for (const variable of classification.variables ?? []) {
+  const variables = Array.isArray(classification.variables) ? classification.variables : [];
+  for (const variable of variables) {
     if (!variable?.name || !variable.locked) continue;
     if (variable.binding && variable.binding !== "locked_value") continue;
     if (lockedFields[variable.name] === undefined && variable.value !== undefined) {

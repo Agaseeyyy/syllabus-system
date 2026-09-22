@@ -231,13 +231,13 @@ async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
     const { variant = "compiled" } = req.query;
-    const { structure } = req.body ?? {};
+    const { structure, lockedFields, defaultFields } = req.body ?? {};
 
-    // Placeholder variant: every mapped field renders as an
-    // [<LABEL>] marker for faculty clarity.
     if (variant === "template") {
       const result = await templateService.previewPlaceholderTemplate(id, {
         structure,
+        lockedFields,
+        defaultFields,
       });
       return res.json({
         buffer: result.buffer,
@@ -245,7 +245,13 @@ async function previewTemplate(req, res, next) {
       });
     }
 
-    if (structure && ["compiled", "filled", "sample"].includes(variant)) {
+    // filled/sample must render SAMPLE content (the compiled DOCX on disk
+    // carries {{s__tag}} SDT display text, which is not a "filled" view).
+    // Without a client structure the service falls back to the stored one.
+    if (
+      ["filled", "sample"].includes(variant) ||
+      (structure && variant === "compiled")
+    ) {
       const result = await templateService.previewCompiledTemplate(id, {
         structure,
       });
@@ -293,33 +299,6 @@ async function previewTemplate(req, res, next) {
   }
 }
 
-async function previewSample(req, res, next) {
-  try {
-    const { id } = req.params;
-    const rawLocked = req.body?.lockedFields;
-    const lockedFields =
-      rawLocked && typeof rawLocked === "object" && !Array.isArray(rawLocked)
-        ? rawLocked
-        : {};
-    const rawDefaults = req.body?.defaultFields;
-    const defaultFields =
-      rawDefaults && typeof rawDefaults === "object" && !Array.isArray(rawDefaults)
-        ? rawDefaults
-        : {};
-    const structure = req.body?.structure;
-
-    const result = await templateService.previewSampleTemplate(id, {
-      lockedFields,
-      defaultFields,
-      structure,
-    });
-
-    res.json({ buffer: result.buffer, filename: result.filename });
-  } catch (err) {
-    next(err);
-  }
-}
-
 /**
  * GET /:id/download
  * Download the active template DOCX file.
@@ -348,25 +327,11 @@ async function downloadTemplate(req, res, next) {
       DOCX_MIME_TYPE,
     );
     const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `attachment; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
-    res.sendFile(absolutePath);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function getLayoutReport(req, res, next) {
-  try {
-    const { report } = await templateService.getTemplateLayoutReport(req.params.id);
-    res.json({ report });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function fixLayout(req, res, next) {
-  try {
-    const report = await templateService.fixTemplateLayout(req.params.id);
-    res.json({ message: "Layout fixed successfully.", report });
+    // send defaults to 404 when any path segment starts with "." — upload
+    // dirs under dotfile roots (e.g. git worktrees in .qoder/) must still
+    // serve. The path comes from the DB row, never from the request, so the
+    // traversal guard this option relaxes does not apply here.
+    res.sendFile(absolutePath, { dotfiles: "allow" });
   } catch (err) {
     next(err);
   }
@@ -387,8 +352,5 @@ module.exports = {
   compile,
   spotClassify,
   previewTemplate,
-  previewSample,
   downloadTemplate,
-  getLayoutReport,
-  fixLayout,
 };

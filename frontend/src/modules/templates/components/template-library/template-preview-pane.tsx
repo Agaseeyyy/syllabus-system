@@ -7,10 +7,6 @@ import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Spinner } from "@/shared/components/ui/spinner";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/shared/components/ui/toggle-group";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import {
   PdfViewer,
@@ -20,8 +16,6 @@ import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview
 import { createPdfUrl } from "@/shared/utils/pdf-helpers";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
-
-type PreviewMode = "template" | "sample";
 
 type TemplatePreviewPaneProps = {
   templateId: string;
@@ -49,19 +43,13 @@ export function TemplatePreviewPane({
   const [internalVisible, setInternalVisible] = useState(defaultVisible ?? false);
   const isControlled = propVisible !== undefined;
   const visible = isControlled ? propVisible : internalVisible;
-  const [mode, setMode] = useState<PreviewMode>("sample");
-  const [templateBuffer, setTemplateBuffer] = useState<Uint8Array | undefined>(
+  const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(
     undefined,
   );
-  const [templateError, setTemplateError] = useState<string | undefined>(
+  const [pdfError, setPdfError] = useState<string | undefined>(
     undefined,
   );
-  const [templateLoading, setTemplateLoading] = useState(false);
-  const [sampleBuffer, setSampleBuffer] = useState<Uint8Array | undefined>(
-    undefined,
-  );
-  const [sampleError, setSampleError] = useState<string | undefined>(undefined);
-  const [sampleLoading, setSampleLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
   const [enlarged, setEnlarged] = useState(false);
@@ -78,11 +66,13 @@ export function TemplatePreviewPane({
 
     let cancelled = false;
     const timeout = setTimeout(async () => {
-      setTemplateLoading(true);
-      setTemplateError(undefined);
+      setPdfLoading(true);
+      setPdfError(undefined);
 
       try {
-        const payload = structure ? { structure } : undefined;
+        const payload = structure
+          ? { structure, lockedFields, defaultFields }
+          : undefined;
         const res = await fetch(
           `/pdf/templates/${templateId}/preview?variant=template`,
           {
@@ -98,61 +88,16 @@ export function TemplatePreviewPane({
           throw new Error(body?.error ?? "Could not load preview. Try again.");
         }
         const blob = await res.blob();
-        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setTemplateBuffer(pdfBuffer);
+        const pdfBytes = new Uint8Array(await blob.arrayBuffer());
+        if (!cancelled) setPdfBuffer(pdfBytes);
       } catch (err) {
         if (!cancelled) {
-          setTemplateError(
+          setPdfError(
             err instanceof Error ? err.message : "Could not load preview. Try again.",
           );
         }
       } finally {
-        if (!cancelled) setTemplateLoading(false);
-      }
-    }, 400);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [templateId, visible, structure]);
-
-  useEffect(() => {
-    if (!templateId || !visible) return;
-
-    let cancelled = false;
-    const timeout = setTimeout(async () => {
-      setSampleLoading(true);
-      setSampleError(undefined);
-      try {
-        const payload = { structure, lockedFields, defaultFields };
-        const res = await fetch(
-          `/pdf/templates/${templateId}/preview-sample`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          },
-        );
-        if (!res.ok) {
-          const body = await res.json().catch(() => null);
-          throw new Error(
-            body?.error ?? "Could not generate sample preview. Try again.",
-          );
-        }
-        const blob = await res.blob();
-        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setSampleBuffer(pdfBuffer);
-      } catch (err) {
-        if (!cancelled) {
-          setSampleError(
-            err instanceof Error
-              ? err.message
-              : "Could not generate sample preview. Try again.",
-          );
-        }
-      } finally {
-        if (!cancelled) setSampleLoading(false);
+        if (!cancelled) setPdfLoading(false);
       }
     }, 400);
 
@@ -171,11 +116,10 @@ export function TemplatePreviewPane({
     return () => clearInterval(interval);
   }, []);
 
-  const buffer = mode === "template" ? templateBuffer : sampleBuffer;
-  const error = mode === "template" ? templateError : sampleError;
-  const loading =
-    mode === "template" ? templateLoading : sampleLoading && !sampleBuffer;
-  const updating = mode === "sample" && sampleLoading && Boolean(sampleBuffer);
+  const buffer = pdfBuffer;
+  const error = pdfError;
+  const loading = pdfLoading && !pdfBuffer;
+  const updating = pdfLoading && Boolean(pdfBuffer);
 
   const fileUrl = useMemo(
     () => (buffer ? createPdfUrl(buffer) : undefined),
@@ -220,23 +164,9 @@ export function TemplatePreviewPane({
         >
           <EyeOff className="size-3.5" /> Hide
         </Button>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="outline"
-          value={mode}
-          onValueChange={(value) => {
-            if (value) setMode(value as PreviewMode);
-          }}
-          aria-label="Preview mode"
-        >
-          <ToggleGroupItem value="template" className="h-7 px-2 text-xs">
-            Template
-          </ToggleGroupItem>
-          <ToggleGroupItem value="sample" className="h-7 px-2 text-xs">
-            Filled Sample
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <span className="text-xs font-medium text-muted-foreground">
+          Template Preview
+        </span>
         <span className="ml-auto flex items-center gap-2">
           {updating ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -300,9 +230,7 @@ export function TemplatePreviewPane({
               <PdfViewer ref={viewerRef} fileUrl={fileUrl} />
             ) : (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-                {mode === "sample"
-                  ? "Generate a sample preview to see how locked values render."
-                  : "No preview available for this template."}
+                No preview available for this template.
               </div>
             )}
           </PhantomSkeleton>
@@ -315,7 +243,7 @@ export function TemplatePreviewPane({
         fileUrl={fileUrl}
         loading={loading}
         error={error}
-        title={mode === "sample" ? "Filled Sample Preview" : "Template Preview"}
+        title="Template Preview"
       />
     </div>
   );

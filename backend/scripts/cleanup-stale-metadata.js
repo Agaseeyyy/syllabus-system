@@ -27,25 +27,12 @@ const { config } = require("dotenv");
 if (process.env.DATABASE_URL === undefined) config({ path: require("path").resolve(__dirname, "../.env") });
 
 const { prisma } = require("../src/shared/lib/db");
-const { inferCourseMetadataByVariableName } = require("../src/modules/templates/structure/course-metadata");
+const { resolveCourseMetadataForVariable } = require("../src/modules/templates/structure/course-metadata");
 
 const APPLY = process.argv.includes("--apply");
 const CLEAR_UNRESOLVED = process.argv.includes("--clear-unresolved");
 const templateArg = process.argv.find((a) => a.startsWith("--template="));
 const TEMPLATE_ID = templateArg ? templateArg.split("=")[1] : null;
-
-// --- mock meta for name-inference only (no value resolution here) -----------
-const INFER_META = {
-  course: { courseCode: " ", title: " ", units: 1, courseDescription: " " },
-  programs: [{ name: " " }],
-  academicYear: " ",
-  semester: " ",
-  yearLevel: 1,
-};
-
-function isMetadataVariableName(name) {
-  return inferCourseMetadataByVariableName(name, INFER_META) !== undefined;
-}
 
 async function loadCourseContext(syllabus) {
   if (!syllabus.courseId) return null;
@@ -79,7 +66,7 @@ function systemValueFor(variable, ctx, syllabus) {
     curriculum: curriculumCourse ?? undefined,
     instructors: curriculumCourse?.instructors ?? [],
   };
-  return inferCourseMetadataByVariableName(variable.name, meta);
+  return resolveCourseMetadataForVariable(variable, meta);
 }
 
 async function main() {

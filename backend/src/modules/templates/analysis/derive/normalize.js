@@ -1,5 +1,7 @@
 "use strict";
 
+const { COURSE_INFO_BINDINGS } = require("../bindings");
+
 /**
  * Normalizes field names into snake_case.
  */
@@ -66,26 +68,7 @@ function cleanupLockedText(value) {
 // a dozen rows already carries the format, and prompt size stays bounded.
 const EXAMPLE_ROWS_MAX = 12;
 
-function normalizedAiKey(name) {
-  return String(name ?? "").toLowerCase().replace(/[\s_-]/g, "");
-}
-
-function isCourseInfoVariableName(name) {
-  const key = normalizedAiKey(name);
-  const fixedExact = new Set([
-    "coursetitle", "title", "coursecode", "code", "units", "semester",
-    "semesteray", "semesteracademicyear", "semesterandacademicyear",
-    "semestersy", "academicyear", "yearlevel", "programname",
-    "curriculumname", "instructorname", "institutionname", "departmentname",
-    "laboratorysupervisor",
-  ]);
-  if (fixedExact.has(key)) return true;
-  if (key.includes("course") && key.includes("code")) return true;
-  if (key.includes("course") && key.includes("title")) return true;
-  return false;
-}
-
-function normalizeAiConfig(aiConfig, locked, name, isLoop) {
+function normalizeAiConfig(aiConfig, locked, isLoop, binding) {
   if (aiConfig && typeof aiConfig.enabled === "boolean") {
     return {
       enabled: Boolean(aiConfig.enabled),
@@ -94,7 +77,12 @@ function normalizeAiConfig(aiConfig, locked, name, isLoop) {
     };
   }
   if (!isLoop && locked) return { enabled: false };
-  if (!isLoop && isCourseInfoVariableName(name)) return { enabled: false };
+  // Course metadata is autofilled from course records; the model must not
+  // author it. The binding is the classifier's role decision — the name-list
+  // guess was deleted in Phase 5.
+  if (!isLoop && binding && COURSE_INFO_BINDINGS.has(String(binding).toLowerCase())) {
+    return { enabled: false };
+  }
   return { enabled: true };
 }
 

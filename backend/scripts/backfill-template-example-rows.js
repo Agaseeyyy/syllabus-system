@@ -9,13 +9,13 @@
 
 const { prisma } = require("../src/shared/lib/db");
 const { extractSemanticStructure } = require("../src/modules/templates/docx/semantic-extractor");
-const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("../src/modules/templates/analysis/enrich/normalize");
+const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("../src/modules/templates/analysis/derive/normalize");
 const {
   serializeTableRowsAsText,
   VARIABLE_EXAMPLE_MAX_CHARS,
   collectVariableSourceText,
   mapLoopExampleRows,
-} = require("../src/modules/templates/analysis/enrich/sections");
+} = require("../src/modules/templates/analysis/derive/sections");
 
 function hydrateExamples(loop, semanticStructure) {
   const table = (semanticStructure.sections ?? []).find(
