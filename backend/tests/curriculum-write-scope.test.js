@@ -749,6 +749,29 @@ test("an admin's or a teacher's course list carries no program filter", async ()
   }
 });
 
+// --- the teacher lookup narrows the placements it returns, not only the rows --
+
+async function firstLookupQuery(instructorId) {
+  const stub = makeStub();
+
+  return withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.findCoursesAsLookup({ instructorId });
+    return stub.calls.courseListQueries[0];
+  });
+}
+
+test("a teacher's lookup carries only the placements naming them", async () => {
+  const query = await firstLookupQuery(TEACHER.id);
+  const namingTeacher = { instructors: { some: { id: TEACHER.id } } };
+
+  assert.deepEqual(query.where, { curriculum: { some: namingTeacher } });
+  assert.deepEqual(query.select.curriculum.where, namingTeacher);
+  // The assignment dialog seeds its checkboxes from this roster, so narrowing the
+  // rows of another program must not take the co-teachers off the teacher's own.
+  assert.ok(query.select.curriculum.select.instructors);
+});
+
 // --- the assignment endpoint reaches only rosters the actor owns -------------
 
 async function rosterCall(stub, { actor, curriculumId, instructorIds }) {

@@ -17,7 +17,6 @@ type ApiCourse = {
   curriculum?: {
     curriculumId: string;
     semester?: string | null;
-    instructors?: { id: string }[];
   }[];
 };
 
@@ -30,10 +29,9 @@ export type GetAssignedCoursesForCreationResult =
  * the `Course` shape consumed by the Create Syllabus wizard. Role-agnostic: a
  * Program Chair listing here is assigned to that placement like any instructor.
  *
- * `/v1/courses/instructor` already restricts rows to placements naming the
- * caller, so a course with no curriculum mapping can never appear. The filter
- * below still re-checks the assignment because that endpoint returns every
- * placement of a matched course, including the co-teachers'.
+ * `/v1/courses/instructor` restricts both the courses and the placements it
+ * returns to ones naming the caller, so every placement listed here is a seat
+ * the caller teaches. What is left to decide is the term.
  *
  * @param activeSemester Semester from system settings. Null leaves every
  *   placement listed, because the draft semester cannot be compared.
@@ -60,12 +58,10 @@ export const getAssignedCoursesForCreation = cache(
 
       const json = (await res.json()) as { courses: ApiCourse[] };
       const courses: Course[] = json.courses.flatMap((course) => {
-        // Scope to the instructor's placements that are open this term. A course
-        // can exist in several curricula and semesters.
-        const placements = (course.curriculum ?? []).filter(
-          (entry) =>
-            entry.instructors?.some((i) => i.id === user.user.id) &&
-            canCreateSyllabusForPlacement(entry.semester, activeSemester),
+        // Every placement here names the caller; a course can still be seated in
+        // several curricula, and only this term's seats are open for a new draft.
+        const placements = (course.curriculum ?? []).filter((entry) =>
+          canCreateSyllabusForPlacement(entry.semester, activeSemester),
         );
         if (placements.length === 0) return [];
 

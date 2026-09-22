@@ -62,33 +62,26 @@ async function findCourses({ actor }) {
   });
 }
 
+/**
+ * The teacher's own view of the courses they teach. A placement carries its
+ * program's term, level, prerequisites and roster, and a course is often seated
+ * in more than one program, so the condition that picks the rows is applied a
+ * second time to the placements nested in them — selecting rows alone would hand
+ * a teacher the sibling programs' placements, including the other rosters' names.
+ */
 async function findCoursesAsLookup({ instructorId }) {
+  const namedByCaller = { instructors: { some: { id: instructorId } } };
+
   const courses = await prisma.courses.findMany({
     select: {
       id: true,
       courseCode: true,
       title: true,
       units: true,
-      classes: { select: { type: true, hours: true } },
-      curriculum: {
-        select: {
-          id: true,
-          curriculumId: true,
-          courseId: true,
-          yearLevel: true,
-          semester: true,
-          courseDescription: true,
-          prerequisites: true,
-          curriculum: { select: { id: true, name: true } },
-          instructors: { select: { id: true, name: true, email: true } },
-        },
-      },
+      classes: CLASSES_SELECT,
+      curriculum: { ...PLACEMENT_SELECT, where: namedByCaller },
     },
-    where: {
-      curriculum: {
-        some: { instructors: { some: { id: instructorId } } },
-      },
-    },
+    where: { curriculum: { some: namedByCaller } },
   });
 
   return { courses };
