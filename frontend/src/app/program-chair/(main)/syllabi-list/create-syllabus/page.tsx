@@ -5,6 +5,11 @@ import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assign
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Create Syllabus | Program Chair",
   description: "Create a new syllabus from templates or from scratch.",

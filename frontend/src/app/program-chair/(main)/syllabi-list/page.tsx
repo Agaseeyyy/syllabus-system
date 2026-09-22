@@ -3,6 +3,11 @@ import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-sylla
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Syllabi List | Program Chair",
   description: "View and manage all your course syllabi in one place.",

@@ -4,6 +4,11 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getAdminOverview } from "@/modules/admin/data/get-admin-overview";
 import { AdminDashboard } from "@/modules/admin/components/admin-dashboard";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Admin Dashboard",
   description: "System-wide oversight of users, syllabi, book sync, and AI config",

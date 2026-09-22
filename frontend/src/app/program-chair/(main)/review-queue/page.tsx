@@ -10,6 +10,11 @@ import { buildReviewQueueHref } from "@/modules/review/utils/review-queue-href";
 import { REVIEW_QUEUE_STATUS_TABS } from "@/modules/review/types/queue";
 import { ReviewQueueSkeleton } from "@/app/program-chair/(main)/review-queue/loading";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Review Queue | Program Chair",
   description:

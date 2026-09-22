@@ -5,6 +5,11 @@ import { getAiConfig } from "@/modules/admin/data/get-ai-config";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { SettingsForm } from "@/modules/settings/components/settings-form";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Settings | Admin",
   description: "Configure system-wide academic settings, AI providers, and governance",

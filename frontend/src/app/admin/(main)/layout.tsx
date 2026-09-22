@@ -6,6 +6,11 @@ import { AdminSidebar } from "@/shared/components/layouts/sidebar-admin";
 import { ConditionalSiteHeader } from "@/shared/components/layouts/conditional-site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 type Props = {
   children: React.ReactNode;
 };
