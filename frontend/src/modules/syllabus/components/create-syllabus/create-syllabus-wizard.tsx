@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import type { Easing } from "motion/react";
 
 import { Button } from "@/shared/components/ui/button";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -61,6 +62,7 @@ export function CreateSyllabusWizard({
     () => (templateId && templates.some((t) => t.id === templateId) ? templateId : ""),
   );
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
   const [state, action, isPending] = useActionState(
     createSyllabus,
     undefined,
@@ -92,7 +94,8 @@ export function CreateSyllabusWizard({
     successMessage: "Created syllabus draft.",
     errorMessage: "Could not create syllabus draft. Try again.",
     onSuccess: () => {
-      router.push(`/instructors/syllabi-list/${state?.syllabusId}?mode=edit`);
+      if (!state?.syllabusId) return;
+      router.push(detailHref(state.syllabusId, { edit: true }));
     },
   });
 
@@ -235,7 +238,7 @@ export function CreateSyllabusWizard({
                 className="text-xs h-7 shrink-0"
                 onClick={() =>
                   router.push(
-                    `/instructors/syllabi-list/${duplicate.existingSyllabusId}?mode=edit`,
+                    detailHref(duplicate.existingSyllabusId, { edit: true }),
                   )
                 }
               >

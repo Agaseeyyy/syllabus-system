@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, Loader2, RefreshCw, Eye, Search, ExternalLink } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +54,7 @@ export function ReviseFromRepositoryDialog({
   onSuccess?: (syllabusId: string) => void;
 }) {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<RepositoryItem[]>([]);
@@ -164,7 +166,7 @@ export function ReviseFromRepositoryDialog({
 
         setOpen(false);
         if (onSuccess && newId) onSuccess(newId);
-        else if (newId) router.push(`/instructors/syllabi-list/${newId}`);
+        else if (newId) router.push(detailHref(newId));
         else router.refresh();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);

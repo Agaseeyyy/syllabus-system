@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import {
   InputGroup,
   InputGroupAddon,
@@ -78,6 +79,7 @@ export function PendingApprovalsTable({
   header,
 }: PendingApprovalsTableProps) {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
   const [queryDraft, setQueryDraft] = useState(query);
 
   // All filters live in the URL; the server component refetches per page.
@@ -241,9 +243,7 @@ export function PendingApprovalsTable({
               </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem
-                onClick={() =>
-                  router.push(`/instructors/syllabi-list/${row.original.id}`)
-                }
+                onClick={() => router.push(detailHref(row.original.id))}
               >
                 <Eye className="size-3.5" />
                 <span>Open Full View</span>

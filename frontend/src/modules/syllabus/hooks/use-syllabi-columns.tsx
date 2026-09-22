@@ -7,6 +7,7 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import { ActionMenu } from "@/shared/components/ui/action-menu";
 import {
   StatusBadge,
@@ -118,13 +119,14 @@ export function useSyllabiColumns({
   onArchiveClick,
 }: UseSyllabiColumnsParams): ColumnDef<InstructorSyllabus>[] {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
 
   const handlers: SyllabusActionHandlers = {
     onEditOrView: (syllabus) =>
       router.push(
-        syllabus.status === "DRAFT" || syllabus.status === "REVISION"
-          ? `/instructors/syllabi-list/${syllabus.id}?mode=edit`
-          : `/instructors/syllabi-list/${syllabus.id}`,
+        detailHref(syllabus.id, {
+          edit: syllabus.status === "DRAFT" || syllabus.status === "REVISION",
+        }),
       ),
     onSharePublic: (syllabus) => copySyllabusPublicShareLink(syllabus.id),
     onArchiveClick,

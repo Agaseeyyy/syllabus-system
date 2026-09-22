@@ -16,6 +16,7 @@ import {
   ContextMenuContent,
   ContextMenuItems,
 } from "@/shared/components/ui/context-menu";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
 import {
@@ -49,6 +50,7 @@ export function SyllabiDataTable({
   const [idsToArchive, setIdsToArchive] = useState<string[]>([]);
   const currentPath = usePathname();
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
 
   const academicYears = useMemo(
     () =>
@@ -143,20 +145,21 @@ export function SyllabiDataTable({
 
   const syllabusHandlers = useMemo(
     () => ({
-      onView: (syllabus: InstructorSyllabus) =>
-        router.push(`/instructors/syllabi-list/${syllabus.id}`),
+      onView: (syllabus: InstructorSyllabus) => router.push(detailHref(syllabus.id)),
       onEdit: (syllabus: InstructorSyllabus) =>
-        router.push(`/instructors/syllabi-list/${syllabus.id}?mode=edit`),
+        router.push(detailHref(syllabus.id, { edit: true })),
       onEditOrView: (syllabus: InstructorSyllabus) =>
-        syllabus.status === "DRAFT" || syllabus.status === "REVISION"
-          ? router.push(`/instructors/syllabi-list/${syllabus.id}?mode=edit`)
-          : router.push(`/instructors/syllabi-list/${syllabus.id}`),
+        router.push(
+          detailHref(syllabus.id, {
+            edit: syllabus.status === "DRAFT" || syllabus.status === "REVISION",
+          }),
+        ),
       onSharePublic: (syllabus: InstructorSyllabus) =>
         copySyllabusPublicShareLink(syllabus.id),
       onArchiveClick: handleArchiveClick,
       onDeleteClick: handleDeleteClick,
     }),
-    [router],
+    [router, detailHref],
   );
 
   return (
@@ -190,7 +193,7 @@ export function SyllabiDataTable({
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
             onRowClick={(row) => {
-              router.push(`/instructors/syllabi-list/${row.original.id}`);
+              router.push(detailHref(row.original.id));
             }}
             renderRowContextMenu={(row) => (
               <ContextMenuContent className="w-48">

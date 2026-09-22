@@ -23,6 +23,7 @@ import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus"
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedSheet } from "./import-unmapped-sheet";
 import { Button } from "@/shared/components/ui/button";
+import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
@@ -55,6 +56,7 @@ export function DraftSyllabusLayout({
   initialComments?: ActivityLog[];
   initialSectionId?: string;
 }) {
+  const syllabiListHref = useSyllabusDetailBase();
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
 
@@ -439,7 +441,7 @@ export function DraftSyllabusLayout({
             onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
             entityType="SYLLABUS"
             entityCode={syllabi.course?.courseCode}
-            breadcrumbHref="/instructors/syllabi-list"
+            breadcrumbHref={syllabiListHref}
             breadcrumbLabel="Syllabi List"
             title={syllabi.course?.title || "Draft Syllabus"}
             metadata={

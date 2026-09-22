@@ -55,7 +55,6 @@ async function RepositoryWorkspaceData({
     );
     return (
       <RepositoryErrorState
-        backHref="/admin/repository"
         description="The comparison list could not be loaded. Please try again."
       />
     );

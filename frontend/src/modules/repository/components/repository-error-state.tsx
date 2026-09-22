@@ -1,6 +1,11 @@
+"use client";
+
 import { FileQuestion } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 import { Button } from "@/shared/components/ui/button";
+import { repositoryListBase } from "@/shared/utils/role";
 import {
   Empty,
   EmptyDescription,
@@ -12,12 +17,13 @@ import {
 export function RepositoryErrorState({
   title = "Could not load this record",
   description = "The document preview is missing or temporarily unavailable.",
-  backHref = "/instructors/repository",
 }: {
   title?: string;
   description?: string;
-  backHref?: string;
 }) {
+  // The link has to return to the repository list of the role tree this page
+  // lives in, which is only knowable from the URL.
+  const backHref = repositoryListBase(usePathname());
   return (
     <Empty className="py-16">
       <EmptyHeader>

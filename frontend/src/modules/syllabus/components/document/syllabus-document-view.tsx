@@ -10,16 +10,22 @@ import {
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 
-export function InstructorSyllabusView({
+/**
+ * The full syllabus document. Rendered from every role tree's own detail route;
+ * `canEdit` is what separates an author's view from a reviewer's read-only one.
+ */
+export function SyllabusDocumentView({
   syllabi,
   initialComments,
+  canEdit = true,
 }: {
   syllabi: SyllabusDraft;
   initialComments: ActivityLog[];
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const status = syllabi.status;
-  const editable = status === "DRAFT" || status === "REVISION";
+  const isEditable = canEdit && (status === "DRAFT" || status === "REVISION");
 
   const handleEdit = () => {
     router.push("?mode=edit");
@@ -35,7 +41,7 @@ export function InstructorSyllabusView({
       hasPreview
       comments={initialComments}
       activity={initialComments}
-      onEdit={editable ? handleEdit : undefined}
+      onEdit={isEditable ? handleEdit : undefined}
       leftPanel={
         <InstructorRevisionPanel
           id={syllabi.id}

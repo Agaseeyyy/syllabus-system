@@ -6,6 +6,7 @@ import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropz
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Input } from "@/shared/components/ui/input";
 import {
@@ -71,6 +72,7 @@ export function ImportSyllabusDialog({
   onSuccess?: (id: string) => void;
 }) {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [templateId, setTemplateId] = useState(initialTemplateId || "");
@@ -145,7 +147,7 @@ export function ImportSyllabusDialog({
       setFile(null);
       if (newId) {
         if (onSuccess) onSuccess(newId);
-        else router.push(`/instructors/syllabi-list/${newId}?mode=edit`);
+        else router.push(detailHref(newId, { edit: true }));
       } else {
         router.refresh();
       }
@@ -294,7 +296,7 @@ export function ImportSyllabusDialog({
         if (onSuccess) {
           onSuccess(newId);
         } else {
-          router.push(`/instructors/syllabi-list/${newId}?mode=edit`);
+          router.push(detailHref(newId, { edit: true }));
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
