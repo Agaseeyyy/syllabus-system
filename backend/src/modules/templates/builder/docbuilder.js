@@ -76,10 +76,19 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       scalars.push({ kind: "block", tag, paragraphs: parseHtmlToParagraphs(rawVal) });
     } else {
       if (scalar.richText) assertRichTextSupported(String(rawVal ?? ""), scalar.name);
-      const runs = scalar.richText
-        ? parseHtmlToRuns(String(rawVal ?? ""))
-        : [{ text: String(rawVal ?? "") }];
-      scalars.push({ kind: "inline", tag, runs });
+      // Same contract as the loop cells: tag-bearing values from the rich
+      // editor parse into runs even when the slot is not marked rich-text.
+      const rawText = String(rawVal ?? "");
+      const isHtml = scalar.richText || /<[a-z][^>]*>/i.test(rawText.trim());
+      const runs = isHtml ? parseHtmlToRuns(rawText) : [{ text: rawText }];
+      // An explicit text-align in the editor HTML is the content's own
+      // alignment choice; without one the fill script decides whether the
+      // template paragraph's justification survives.
+      const alignMatch = isHtml ? rawText.match(/text-align:\s*([a-z]+)/i) : null;
+      const align = alignMatch
+        ? ({ justify: "both", start: "left", end: "right" }[alignMatch[1].toLowerCase()] ?? alignMatch[1].toLowerCase())
+        : undefined;
+      scalars.push({ kind: "inline", tag, runs, ...(align ? { align } : {}) });
     }
   }
 
@@ -129,9 +138,18 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
           // is removed: it hid contract drift behind a lucky guess.
           const cellRaw = rowItem[field.name] ?? "";
           const colIdx = Number.isInteger(field.cellIndex) ? field.cellIndex : 0;
-          const paragraphs = field.richText
+          // The click-to-edit rich editor stores HTML even in cells the
+          // template did not mark rich-text, so tag-bearing values parse as
+          // paragraphs here too — the plain branch would write "<p>…</p>"
+          // verbatim into the DOCX. Plain values split on newlines into
+          // separate paragraphs: as one paragraph the \n become manual line
+          // breaks, and a justified cell (w:jc both, inherited from the
+          // source template) then stretches every short line to full width.
+          const cellText = String(cellRaw ?? "");
+          const isHtmlCell = /<[a-z][^>]*>/i.test(cellText.trim());
+          const paragraphs = field.richText || isHtmlCell
             ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw))
-            : [{ runs: [{ text: String(cellRaw ?? "") }] }];
+            : cellText.split("\n").map((line) => ({ runs: [{ text: line }] }));
           cells.push({ colIdx, paragraphs });
         }
       }
