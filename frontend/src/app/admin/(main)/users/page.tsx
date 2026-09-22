@@ -4,11 +4,6 @@ import { getPrograms } from "@/modules/admin/data/get-programs";
 import { getUsers } from "@/modules/admin/data/get-users";
 import { UsersTable } from "@/modules/admin/components/users-table";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Users | Admin",
   description: "Manage user accounts and role assignments",

@@ -50,11 +50,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 import { PublicSyllabusDocumentViewer } from "@/modules/syllabus/components/public-syllabus-document-viewer";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export default async function PublicSyllabusPage({ params }: Props) {
   const { token } = await params;
   const syllabus = await getPublicSyllabus(token);

@@ -7,11 +7,6 @@ import { RepositoryErrorState } from "@/modules/repository/components/repository
 import { getRepository } from "@/modules/repository/data/get-repository";
 import { getRepositories } from "@/modules/repository/data/get-repositories";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Repository | Admin",
   description: "View an archived syllabus record.",

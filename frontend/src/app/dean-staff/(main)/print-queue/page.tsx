@@ -11,11 +11,6 @@ import { FinalizationQueueTable } from "@/modules/review/components/queue/finali
 import { PrintQueueHeader } from "@/modules/review/components/queue/print-queue-header";
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Print Queue | Dean's Staff",
   description:

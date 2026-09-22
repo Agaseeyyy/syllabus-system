@@ -4,11 +4,6 @@ import { getSettings } from "@/modules/settings/data/get-settings";
 import { getAiConfig } from "@/modules/admin/data/get-ai-config";
 import { SettingsForm } from "@/modules/settings/components/settings-form";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Settings",
   description: "Configure system-wide academic settings",

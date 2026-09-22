@@ -9,11 +9,6 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getTemplateConfiguration } from "@/modules/templates/data/get-template-configuration";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Template Library | Instructor",
   description: "Manage and use template libraries for syllabus formatting.",
