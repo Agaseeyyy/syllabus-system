@@ -1,3 +1,5 @@
+import { requireUser } from "@/modules/auth";
+import { ROLES } from "@/shared/constants/roles";
 import { InstructorSidebar } from "@/shared/components/layouts/sidebar-instructor";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
@@ -5,7 +7,9 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default function CreateRepositoryLayout({ children }: Props) {
+export default async function CreateRepositoryLayout({ children }: Props) {
+  await requireUser([ROLES.INSTRUCTOR]);
+
   return (
     <SidebarProvider>
       <InstructorSidebar />

@@ -1,3 +1,5 @@
+import { requireUser } from "@/modules/auth";
+import { ROLES } from "@/shared/constants/roles";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -7,6 +9,7 @@ type Props = {
 };
 
 export default async function RepositoryDetailLayout({ children }: Props) {
+  await requireUser([ROLES.PC]);
   const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
   const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
 
