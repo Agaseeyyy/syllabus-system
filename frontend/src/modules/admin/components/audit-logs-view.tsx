@@ -24,6 +24,7 @@ import {
 } from "@/shared/components/ui/select";
 import type { ColumnDef } from "@tanstack/react-table";
 import { relativeTime } from "@/shared/utils/relative-time";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import type { AuditLogEntry } from "@/modules/admin/data/get-audit-logs";
 import type { ActivityLogEntry } from "@/modules/admin/data/get-activity-logs";
 import type { AuditFacets } from "@/modules/admin/data/get-audit-facets";
@@ -173,6 +174,7 @@ export function AuditLogsView({
   error?: string;
 }) {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
   const [actionFilter, setActionFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
   const [activityActionFilter, setActivityActionFilter] = useState("");
@@ -306,7 +308,7 @@ export function AuditLogsView({
             paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} entries`}
             onRowClick={(row) => {
               if (row.original.syllabus?.id) {
-                router.push(`/instructors/syllabi-list/${row.original.syllabus.id}`);
+                router.push(detailHref(row.original.syllabus.id));
               }
             }}
             renderRowContextMenu={(row) => (
@@ -314,9 +316,7 @@ export function AuditLogsView({
                 {row.original.syllabus?.id && (
                   <ContextMenuItem
                     onClick={() => {
-                      router.push(
-                        `/instructors/syllabi-list/${row.original.syllabus!.id}`,
-                      );
+                      router.push(detailHref(row.original.syllabus!.id));
                     }}
                   >
                     <Eye className="size-3.5" />

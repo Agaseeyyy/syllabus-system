@@ -21,7 +21,7 @@ export async function approveSyllabus(
     });
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
     revalidatePath(`/program-chair/review-queue/${id}`);
-    revalidatePath(`/instructors/syllabi-list/${id}`);
+    revalidatePath(`/program-chair/syllabi-list/${id}`);
     return { ok: true };
   } catch (error) {
     console.error(error);

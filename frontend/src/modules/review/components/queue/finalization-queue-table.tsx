@@ -24,6 +24,7 @@ import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
+import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 const QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -61,6 +62,7 @@ export function FinalizationQueueTable({
   facultyFilter = null,
 }: FinalizationQueueTableProps) {
   const router = useRouter();
+  const detailHref = useSyllabusDetailHref();
   const [queryDraft, setQueryDraft] = useState(query);
 
   // All filters live in the URL; the server component refetches per page.
@@ -170,9 +172,7 @@ export function FinalizationQueueTable({
                 </ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuItem
-                  onClick={() =>
-                    router.push(`/instructors/syllabi-list/${row.original.id}`)
-                  }
+                  onClick={() => router.push(detailHref(row.original.id))}
                 >
                   <Eye className="size-3.5" />
                   <span>Open Full View</span>
