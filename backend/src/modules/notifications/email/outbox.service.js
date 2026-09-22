@@ -1,6 +1,9 @@
 "use strict";
 
-const cron = require("node-cron");
+// Durable email send pipeline: rows are queued here and drained by the inline
+// pass below or, as a safety net across restarts, by the cron in outbox-job.
+// Owns the retry policy; the actual transport lives in gmail-transport.
+
 const { prisma } = require("../../../shared/lib/db");
 const { getFreshGmailToken } = require("./gmail-token.service");
 const { sendGmailText } = require("./gmail-transport.service");
@@ -99,16 +102,4 @@ async function drainEmailOutbox({ limit = DRAIN_LIMIT } = {}) {
   }
 }
 
-/**
- * Boot hook — the inline drain after enqueue is best effort; cron guarantees
- * queued mail is retried across process restarts.
- */
-function startNotificationOutboxJob() {
-  cron.schedule("* * * * *", () => {
-    drainEmailOutbox().catch((err) =>
-      console.error("[email-outbox] cron drain failed:", err?.message),
-    );
-  });
-}
-
-module.exports = { enqueueEmail, drainEmailOutbox, startNotificationOutboxJob };
+module.exports = { enqueueEmail, drainEmailOutbox };
