@@ -36,6 +36,13 @@ export const auth = betterAuth({
       prompt: "select_account consent",
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      // gmail.send lets the notification pipeline mail through each actor's
+      // own Gmail; existing sessions must re-consent before emails unlock.
+      // Must be an array — better-auth spreads it into the default scopes.
+      scope: ["https://www.googleapis.com/auth/gmail.send"],
+      // Only access_type=offline makes Google mint a refresh token, which the
+      // notification pipeline needs once the ~1h access token expires.
+      accessType: "offline",
     },
   },
   user: {

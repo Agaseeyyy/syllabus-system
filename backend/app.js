@@ -14,6 +14,7 @@ const {
 const errorHandler = require("./src/shared/middlewares/error");
 require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync");
+const { startNotificationOutboxJob } = require("./src/modules/notifications");
 
 const app = express();
 
@@ -70,5 +71,6 @@ app.use(errorHandler);
 
 // Register background jobs once at startup
 startBookSyncJob();
+startNotificationOutboxJob();
 
 module.exports = app;

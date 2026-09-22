@@ -7,6 +7,7 @@ const approvalService = require("./services/approval.service");
 const finalizationService = require("./services/finalization.service");
 const syllabusLockService = require("./services/syllabus-lock.service");
 const publicSyllabusService = require("./services/public-syllabus.service");
+const { notifySyllabusEvent } = require("../notifications");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/http");
 
 async function listSyllabus(req, res, next) {
@@ -349,6 +350,12 @@ async function submitSyllabus(req, res, next) {
       actorId: req.user.id,
     });
 
+    notifySyllabusEvent({
+      type: "SYLLABUS_SUBMITTED",
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+    });
+
     res.json({
       message: "Syllabus submitted for review successfully",
       resources: syllabus,
@@ -361,6 +368,13 @@ async function submitSyllabus(req, res, next) {
 async function approveSyllabus(req, res, next) {
   try {
     const syllabus = await approvalService.approveSyllabus({
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+      note: req.body.note,
+    });
+
+    notifySyllabusEvent({
+      type: "SYLLABUS_APPROVED",
       syllabusId: req.params.id,
       actorId: req.user.id,
       note: req.body.note,
@@ -381,6 +395,13 @@ async function requestRevision(req, res, next) {
       syllabusId: req.params.id,
       actorId: req.user.id,
       notes: req.body.notes,
+    });
+
+    notifySyllabusEvent({
+      type: "SYLLABUS_REVISION_REQUESTED",
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+      note: req.body.notes,
     });
 
     res.json({
@@ -444,6 +465,13 @@ async function checkSyllabus(req, res, next) {
 async function returnForRevision(req, res, next) {
   try {
     const syllabus = await finalizationService.returnForRevision({
+      syllabusId: req.params.id,
+      actorId: req.user.id,
+      note: req.body.note,
+    });
+
+    notifySyllabusEvent({
+      type: "SYLLABUS_RETURNED",
       syllabusId: req.params.id,
       actorId: req.user.id,
       note: req.body.note,

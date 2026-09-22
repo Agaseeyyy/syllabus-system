@@ -1,0 +1,62 @@
+"use strict";
+
+// Plain-text copy for both in-app notifications and Gmail emails. Pure
+// builders only; no DB or transport access here.
+
+const APP_NAME = "Syllabus System";
+
+function courseLabel(syllabus) {
+  const course = syllabus.courses;
+  if (!course) return "a course";
+  return `${course.courseCode} (${course.title})`;
+}
+
+/**
+ * @param {string} type  NotificationType value
+ * @param {object} ctx   { actorName, syllabus, note }
+ * @returns {{ title: string, body: string }}
+ */
+function buildNotificationContent(type, { actorName, syllabus, note }) {
+  const { semester, academicYear } = syllabus;
+  const term = `${semester} · ${academicYear}`;
+  const label = courseLabel(syllabus);
+
+  switch (type) {
+    case "SYLLABUS_SUBMITTED":
+      return {
+        title: `${actorName} submitted a syllabus for review`,
+        body: `${actorName} submitted the syllabus for ${label} (${term}). Open the app to review it.`,
+      };
+    case "SYLLABUS_APPROVED":
+      return {
+        title: `Your syllabus was approved`,
+        body: `${actorName} approved the syllabus for ${label} (${term}).`,
+      };
+    case "SYLLABUS_REVISION_REQUESTED":
+      return {
+        title: `Revisions requested on your syllabus`,
+        body: `${actorName} requested revisions on the syllabus for ${label} (${term}).${note ? `\n\nNotes:\n${note}` : ""}`,
+      };
+    case "SYLLABUS_RETURNED":
+      return {
+        title: `Your checked syllabus was returned for correction`,
+        body: `${actorName} returned the syllabus for ${label} (${term}) after the format check.${note ? `\n\nNotes:\n${note}` : ""}`,
+      };
+    default:
+      throw new Error(`Unknown notification type: ${type}`);
+  }
+}
+
+function buildEmailText({ title, body, frontendUrl }) {
+  return [
+    `${title}`,
+    "",
+    body,
+    "",
+    `Open the app: ${frontendUrl}`,
+    "",
+    `-- ${APP_NAME}`,
+  ].join("\n");
+}
+
+module.exports = { buildNotificationContent, buildEmailText };

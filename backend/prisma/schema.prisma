@@ -47,6 +47,20 @@ enum ActivityAction {
   CHECKED
 }
 
+enum NotificationType {
+  SYLLABUS_SUBMITTED
+  SYLLABUS_APPROVED
+  SYLLABUS_REVISION_REQUESTED
+  SYLLABUS_RETURNED
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 model User {
   id                          String             @id
   name                        String
@@ -66,6 +80,7 @@ model User {
   assignedSyllabi             Syllabus[]         @relation("SyllabusInstructors")
   activityLogs                ActivityLogs[]     @relation("ActorActivityLogs")
   auditLogs                   AuditLog[]         @relation("ActorAuditLogs")
+  notifications               Notification[]
 
   @@unique([email])
   @@index([programId])
@@ -247,6 +262,43 @@ model ActivityLogs {
   @@index([syllabusId, createdAt])
   @@index([actorId])
   @@map("activity_logs")
+}
+
+// syllabusId/actorId are soft refs on purpose: a notification must outlive a
+// deleted syllabus or actor so the recipient's history stays intact.
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  title      String
+  body       String?
+  syllabusId String?
+  actorId    String?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+// Durable email queue drained by cron; one row per event, sent with the
+// actor's own Google OAuth token (see notifications module email layer).
+model EmailOutbox {
+  id          String      @id @default(cuid())
+  actorUserId String
+  to          String[]
+  subject     String
+  body        String
+  status      EmailStatus @default(PENDING)
+  attempts    Int         @default(0)
+  lastError   String?
+  createdAt   DateTime    @default(now())
+  sentAt      DateTime?
+
+  @@index([status, createdAt])
+  @@map("email_outbox")
 }
 
 model Template {

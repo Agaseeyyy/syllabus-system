@@ -3,7 +3,6 @@ export const headerConfig: Record<
   {
     title: string;
     description: string;
-    searchPlaceholder?: string;
     showSystemStatus?: boolean;
   }
 > = {
@@ -69,7 +68,6 @@ export const headerConfig: Record<
   "/dean-staff/dashboard": {
     title: "Dean Staff Dashboard",
     description: "Final document control and syllabus workflow management.",
-    searchPlaceholder: "Search by course or faculty...",
     showSystemStatus: false,
   },
   "/dean-staff/courses": {
@@ -85,7 +83,6 @@ export const headerConfig: Record<
     title: "Print Queue",
     description:
       "Review PC-approved syllabi for format and standards alignment, then print and mark them checked.",
-    searchPlaceholder: "Search course code or faculty...",
     showSystemStatus: false,
   },
   "/dean-staff/template-library": {

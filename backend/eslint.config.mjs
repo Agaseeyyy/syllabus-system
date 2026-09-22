@@ -206,6 +206,15 @@ export default defineConfig([
               },
             },
             {
+              // Syllabus lifecycle events dispatch in-app + Gmail notifications
+              // through the notifications module's public API. Call sites are
+              // controllers, after the workflow service resolves.
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'notifications' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },

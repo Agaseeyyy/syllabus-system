@@ -7,3 +7,4 @@ export {
   useSyllabusDetailBase,
   useSyllabusDetailHref,
 } from "./use-syllabus-detail-href";
+export { useNotificationFeed } from "./use-notification-feed";
