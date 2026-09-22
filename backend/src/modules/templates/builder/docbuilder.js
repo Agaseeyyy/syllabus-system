@@ -64,6 +64,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     data = {},
     lockedFields = {},
     defaultFontFamily = "Arial",
+    structureLoops = [],
   } = options;
 
   const scalars = [];
@@ -155,7 +156,16 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       }
       formattedRows.push({ cells });
     }
-    loops.push({ tag, rows: formattedRows });
+    const structLoop = (structureLoops || []).find(
+      (sl) => sl?.name === loop.name,
+    );
+    loops.push({
+      tag,
+      rows: formattedRows,
+      protectedCols: Array.isArray(structLoop?.protectedColIndices)
+        ? structLoop.protectedColIndices
+        : [],
+    });
   }
 
   return { templatePath, outputPath, defaultFontFamily, scalars, loops };
@@ -216,6 +226,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       data,
       lockedFields: structure.lockedFields || {},
       defaultFontFamily,
+      structureLoops: structure.loops || [],
     });
 
     if (process.env.DEBUG_SCRIPT) {
