@@ -41,10 +41,14 @@ jobs:
             pnpm --filter shared build
             pnpm --filter backend exec prisma generate
 
-            # Apply any migrations on disk not yet in _prisma_migrations.
-            # migrate deploy is the safe production path: it applies pending
-            # migrations in order and fails on its own if the journal is bad.
+            # migrate deploy is the safe production path: applies pending
+            # migrations in order and self-fails if the journal is bad.
             pnpm --filter backend exec prisma migrate deploy
+
+            # tsconfig type-checks generated route validators under .next;
+            # git reset never cleans them, so deleted routes leave stale refs.
+            rm -rf frontend/.next/types frontend/.next/dev/types
+
             pnpm --filter frontend build
 
             pm2 restart syllabus-system || pm2 start pnpm --name syllabus-system -- start
