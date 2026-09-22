@@ -45,7 +45,7 @@ Rules:
   - "semester": for the term/semester line, including when combined with the academic year
   - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
-  - "program_outcomes": for program outcomes, student outcomes, program educational objectives. On a loop this marks the rows iterating the PO list; on a locked anchor field it marks the column holding the PO label/anchor text.
+  - "program_outcomes": for program outcomes, student outcomes, program educational objectives. On a loop this marks the rows iterating the PO list; on a locked anchor field it marks the column holding the PO label/anchor text. If one cell stacks several "PO<n>:" labels instead of one PO per row, still bind that column's field — the layout is detected from the table.
   - "course_description": for course description, course overview, course rationale
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for weekly topic schedules, course timeframe outline

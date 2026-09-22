@@ -371,7 +371,9 @@ test("buildFillArgument carries rich text features (tables, page breaks, align, 
   );
   assert.ok(script.includes("function createRichTable"));
   assert.ok(script.includes("AddPageBreak()"));
-  assert.ok(script.includes("SetJc(pData.jc)"));
+  // 525c04bc replaced the blanket SetJc(pData.jc) with normalizeJustification:
+  // keep justify only when the content explicitly asked for it.
+  assert.ok(script.includes("p.SetJc(explicitJc)") && script.includes('p.SetJc("left")'));
   assert.ok(script.includes('SetVertAlign("superscript")'));
   assert.ok(script.includes('SetVertAlign("subscript")'));
   assert.ok(script.includes("SetStrikeout(true)"));

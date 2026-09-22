@@ -8,6 +8,7 @@
 
 const { TEMPLATE_BINDINGS } = require("./bindings");
 const { normalizeName } = require("./derive/normalize");
+const { startsWithOutcomeLabel, isStackedOutcomeText } = require("../utils/parse-program-outcomes");
 
 // "unbound" is an internal marker no consumer may receive from the model;
 // "user_input" is the explicit authored-by-faculty answer we require instead
@@ -133,6 +134,44 @@ function validateLoops(loops, byId, issues) {
   }
 }
 
+// A table column whose cells lead with "PO<n>:" labels (or stack several PO
+// labels in one cell) is an outcome column: the wizard's PO selection lands
+// there only if some loop over the table binds a field at that cellIndex to
+// program_outcomes. Checked per table so a PO/PI + CO split (two loops, one
+// bound) does not false-positive.
+function validateOutcomeAnchors(loops, byId, issues) {
+  const loopsByTable = new Map();
+  for (const loop of loops) {
+    const tableBlockId = loop?.source?.tableBlockId;
+    if (!tableBlockId) continue;
+    if (!loopsByTable.has(tableBlockId)) loopsByTable.set(tableBlockId, []);
+    loopsByTable.get(tableBlockId).push(loop);
+  }
+  for (const [tableBlockId, tableLoops] of loopsByTable) {
+    const table = byId.get(tableBlockId);
+    const fullRows = Array.isArray(table?.fullRows) ? table.fullRows : null;
+    if (!fullRows || fullRows.length < 2) continue;
+    const boundCols = new Set();
+    for (const loop of tableLoops) {
+      for (const f of loop.fields ?? []) {
+        if (f?.binding === "program_outcomes" && Number.isInteger(f.cellIndex)) boundCols.add(f.cellIndex);
+      }
+    }
+    const { cols } = tableDims(table);
+    for (let c = 0; c < cols; c += 1) {
+      if (boundCols.has(c)) continue;
+      const poLedRows = fullRows.filter((r) => startsWithOutcomeLabel(r?.[c])).length;
+      const poStacked = fullRows.some((r) => isStackedOutcomeText(r?.[c]));
+      if (poLedRows >= 2 || poStacked) {
+        const firstName = tableLoops[0]?.name ?? "?";
+        issue(issues, `loop:${normalizeName(firstName) || firstName}`, tableBlockId, "unanchored_outcome_loop",
+          `column ${c} holds outcome text (${poLedRows} PO-led rows${poStacked ? "; stacked cells" : ""}) ` +
+          "but no loop field on this table binds program_outcomes there");
+      }
+    }
+  }
+}
+
 function validateRegions(regions, byId, issues) {
   for (const r of regions) {
     const name = typeof r?.variableName === "string" ? normalizeName(r.variableName) : "";
@@ -207,6 +246,7 @@ function validateClassification(raw, semanticStructure) {
   const byId = sectionIndex(semanticStructure);
   validateVariables(variables, byId, issues);
   validateLoops(loops, byId, issues);
+  validateOutcomeAnchors(loops, byId, issues);
   validateRegions(regions, byId, issues);
   validateDuplicateNames(variables, loops, issues);
   validateVariablePointerConflicts(variables, issues);

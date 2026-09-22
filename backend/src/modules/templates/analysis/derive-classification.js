@@ -16,6 +16,7 @@ const {
   attachSyntheticCellBodyIndices,
   pruneIdenticalDuplicateVariables,
   protectMatrixLabelColumns,
+  deriveOutcomeLayout,
   dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
@@ -77,6 +78,7 @@ function deriveClassification(result, semanticStructure) {
 
   // 3. Matrix & region geometry
   protectMatrixLabelColumns(result, semanticStructure);
+  deriveOutcomeLayout(result, semanticStructure);
   dedupeIdenticalLoops(result);
   splitOutcomeMatrixHalves(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);

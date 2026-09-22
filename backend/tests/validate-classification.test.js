@@ -127,3 +127,40 @@ test("replaceable regions referencing unknown blocks are reported", () => {
 test("non-object classification is a single bad_shape issue", () => {
   assert.equal(validateClassification(null, STRUCTURE)[0].kind, "bad_shape");
 });
+
+test("PO-led columns without a program_outcomes binding are flagged", () => {
+  const structure = {
+    sections: [{
+      blockId: "tbl_9",
+      type: "table",
+      rows: 3,
+      cols: 2,
+      fullRows: [
+        ["PO1: Alpha outcome", "PI 1: alpha"],
+        ["PO2: Beta outcome", "PI 2: beta"],
+        ["PO3: Gamma outcome", "PI 3: gamma"],
+      ],
+    }],
+  };
+  const raw = {
+    variables: [],
+    loops: [{
+      name: "matrix",
+      source: { tableBlockId: "tbl_9", templateRowIndex: 0, rowSpan: 3 },
+      fields: [{ name: "po", cellIndex: 0, locked: true }, { name: "pi", cellIndex: 1, locked: true }],
+    }],
+    replaceableRegions: [],
+  };
+  const flagged = validateClassification(raw, structure);
+  const issue = flagged.find((i) => i.kind === "unanchored_outcome_loop");
+  assert.ok(issue, "an unanchored outcome column must be reported");
+  assert.equal(issue.blockId, "tbl_9");
+  assert.equal(issue.slot, "loop:matrix");
+
+  raw.loops[0].fields[0].binding = "program_outcomes";
+  assert.equal(
+    validateClassification(raw, structure).some((i) => i.kind === "unanchored_outcome_loop"),
+    false,
+    "binding the outcome column clears the issue",
+  );
+});

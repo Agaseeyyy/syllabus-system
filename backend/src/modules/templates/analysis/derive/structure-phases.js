@@ -2,6 +2,7 @@
 
 const { toTitleCaseLabel } = require("./normalize");
 const { isTableLikeBlockId, isSyntheticTableBlockId } = require("../../docx/tabular");
+const { isStackedOutcomeText } = require("../../utils/parse-program-outcomes");
 
 // Structure-derivation phases: merge duplicates whose pointers are IDENTICAL
 // (the validator lets those through on purpose) and attach geometry the
@@ -87,6 +88,26 @@ function protectMatrixLabelColumns(result, semanticStructure) {
     const sample = table.fullRows.slice(1, Math.min(5, table.fullRows.length));
     const colMerged = (i) => sample.some((r) => !String(r[i] || "").trim());
     if (colMerged(0) && colMerged(2)) loop.protectedColIndices = [0, 2];
+  }
+}
+
+/**
+ * Some templates stack every PO into a single cell of one merged row instead of
+ * one row per PO. Prefill must then write the selection as one row; persist
+ * that layout decision so runtime does not have to guess.
+ */
+function deriveOutcomeLayout(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  for (const loop of result.loops ?? []) {
+    if (loop.outcomeLayout) continue;
+    const bound = (loop.fields ?? []).find((f) => f?.binding === "program_outcomes");
+    if (!bound) continue;
+    const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
+    if (!table || !Array.isArray(table.fullRows)) continue;
+    const cellIndex = Number.isInteger(bound.cellIndex) ? bound.cellIndex : 0;
+    if (table.fullRows.some((row) => isStackedOutcomeText(row?.[cellIndex]))) {
+      loop.outcomeLayout = "stacked_cell";
+    }
   }
 }
 
@@ -246,6 +267,7 @@ module.exports = {
   attachSyntheticCellBodyIndices,
   pruneIdenticalDuplicateVariables,
   protectMatrixLabelColumns,
+  deriveOutcomeLayout,
   dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
