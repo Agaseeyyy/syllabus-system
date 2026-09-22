@@ -28,13 +28,29 @@ function applyVertAlign(r, rData) {
   if (rData.subscript) { try { r.SetVertAlign("subscript"); } catch (_eSub) {} }
 }
 
+// Template paragraphs often carry w:jc "both": justified body text in the
+// source document. Rich-text values cannot express justification (the editor
+// defaults to left), so a filled slot only keeps justify/distribute when the
+// content explicitly asked for it — otherwise it downgrades to left.
+function normalizeJustification(p, explicitJc) {
+  if (explicitJc) { try { p.SetJc(explicitJc); } catch (_eSet) {} return; }
+  var jc = "";
+  try { jc = String(p.GetJc ? p.GetJc() : ""); } catch (_eGet) {}
+  if (jc === "both" || jc === "distribute") { try { p.SetJc("left"); } catch (_eDown) {} }
+}
+
 // Emphasis policy: block/loop/table runs are truthiness-only (an authored
 // style comes from the inherited context, not the value), while inline runs
 // carry an explicit false to clear the host run's formatting, so they use
 // `!== undefined`. This asymmetry is measured behaviour, not sloppiness.
+// Caps/smallCaps are always cleared: the host style or TextPr may force
+// uppercase, but the rich editor has no caps concept, so the value's own
+// casing is the truth.
 function makeTextRun(rData, fontFamily) {
   var r = Api.CreateRun();
   if (fontFamily) r.SetFontFamily(fontFamily);
+  try { r.SetCaps(false); } catch (_eCaps) {}
+  try { r.SetSmallCaps(false); } catch (_eSCaps) {}
   if (rData.bold) r.SetBold(true);
   if (rData.italic) r.SetItalic(true);
   if (rData.underline) r.SetUnderline(true);
@@ -47,6 +63,8 @@ function makeTextRun(rData, fontFamily) {
 function makeInlineRun(rData, textPr) {
   var r = Api.CreateRun();
   if (textPr) r.SetTextPr(textPr);
+  try { r.SetCaps(false); } catch (_eCaps) {}
+  try { r.SetSmallCaps(false); } catch (_eSCaps) {}
   if (rData.bold !== undefined) r.SetBold(rData.bold);
   if (rData.italic !== undefined) r.SetItalic(rData.italic);
   if (rData.underline !== undefined) r.SetUnderline(rData.underline);
@@ -57,7 +75,7 @@ function makeInlineRun(rData, textPr) {
 }
 
 function fillParagraph(p, pData, fontFamily) {
-  if (pData.jc) { try { p.SetJc(pData.jc); } catch (_eJc) {} }
+  normalizeJustification(p, pData.jc);
   if (pData.indentLeft) p.SetIndLeft(pData.indentLeft);
   if (pData.hangIndent) p.SetIndFirstLine(-pData.hangIndent);
   var runs = pData.runs || [];
@@ -118,6 +136,8 @@ function createRichTable(rows, colPercentages) {
         var cv = cellRuns[cr] || {};
         var run = Api.CreateRun();
         if (fontFamily) run.SetFontFamily(fontFamily);
+        try { run.SetCaps(false); } catch (_eCaps2) {}
+        try { run.SetSmallCaps(false); } catch (_eSCaps2) {}
         if (cv.bold) run.SetBold(true);
         if (cv.italic) run.SetItalic(true);
         if (cv.underline) run.SetUnderline(true);
@@ -188,6 +208,12 @@ function fillInlineScalar(scalar, sdts) {
     for (var ri = 0; ri < runs.length; ri++) {
       ctl.Push(makeInlineRun(runs[ri], textPr));
     }
+    // The host paragraph keeps its own pPr (justification, caps live in the
+    // run style) — normalize it through the first filled run.
+    var firstRun = runs.length ? ctl.GetElement(0) : null;
+    var hostPara = firstRun && firstRun.GetParentParagraph
+      ? firstRun.GetParentParagraph() : null;
+    if (hostPara) normalizeJustification(hostPara, scalar.align);
   }
 }
 
