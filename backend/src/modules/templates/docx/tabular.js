@@ -144,8 +144,6 @@ function groupTabularParagraphs(sections) {
 
 module.exports = {
   groupTabularParagraphs,
-  isTabularParagraph,
-  isRowContinuation,
   isSyntheticTableBlockId,
   isTableLikeBlockId,
   TABULAR_MIN_CELLS,

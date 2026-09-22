@@ -21,7 +21,7 @@ export function getLockedLoopItems(
 }
 
 /** Full PO/PI + CO/CI matrix height used by sample generation on the backend. */
-export const MATRIX_ROW_COUNT = 24;
+const MATRIX_ROW_COUNT = 24;
 
 /**
  * 4-col label/data matrix signature (e.g. Constructive Alignment Matrix):

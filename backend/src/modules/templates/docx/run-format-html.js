@@ -78,4 +78,4 @@ function paragraphHtml(inline, align) {
   return css ? `<p style="text-align:${css}">${inline}</p>` : inline;
 }
 
-module.exports = { runsToHtml, alignToCss, runToInlineHtml, escapeHtml };
+module.exports = { runsToHtml, alignToCss };

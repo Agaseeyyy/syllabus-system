@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import {
   Empty,
   EmptyDescription,
@@ -113,11 +111,5 @@ export function TemplateSheetEmptyState({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
     </Empty>
-  );
-}
-
-export function TemplateSheetBody({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col px-4">{children}</div>
   );
 }

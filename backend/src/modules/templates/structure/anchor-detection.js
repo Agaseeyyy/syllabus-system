@@ -18,10 +18,7 @@ function findAnchorField(loop) {
   return fields.find((f) => f && f.locked && f.name) || null;
 }
 
-const PO_ANCHOR_VALUE_PATTERN = /PO\s*\d+\s*:/i;
-
 module.exports = {
-  PO_ANCHOR_VALUE_PATTERN,
   isAnchorBasedLoop,
   findAnchorField,
 };

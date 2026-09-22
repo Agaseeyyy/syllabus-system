@@ -6,14 +6,6 @@ import type {
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import { cloneLockedValue } from "./value-utils";
 
-export function classificationToStructure(classification: TemplateClassification): {
-  structure: TemplateStructure;
-  lockedFields: LockedFieldsState;
-  defaultFields: LockedFieldsState;
-} {
-  return classificationToStructureWithDefaults(classification, null);
-}
-
 export function classificationToStructureWithDefaults(
   classification: TemplateClassification,
   _semanticStructure: TemplateSemanticStructure | null,

@@ -212,8 +212,6 @@ async function normalizeDocxFile(filePath, { applyOverlapFix = true } = {}) {
 
 module.exports = {
   findSidebars,
-  planLayer1,
-  planLayer2,
   planLayoutEdits,
   normalizeDocxFile,
 };
