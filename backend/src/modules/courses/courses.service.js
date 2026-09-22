@@ -522,8 +522,10 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     },
     select: {
       id: true,
+      semester: true,
       instructors: { select: { id: true } },
-      curriculum: { select: { programId: true } },
+      course: { select: { courseCode: true, title: true } },
+      curriculum: { select: { programId: true, name: true } },
     },
   });
 
@@ -607,7 +609,17 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     ),
   );
 
-  return updatedPlacement;
+  const previousInstructorIds = new Set(placement.instructors.map((i) => i.id));
+  const addedInstructorIds = instructorIds.filter((id) => !previousInstructorIds.has(id));
+
+  return {
+    placement: updatedPlacement,
+    addedInstructorIds,
+    courseCode: placement.course.courseCode,
+    courseTitle: placement.course.title,
+    curriculumName: placement.curriculum.name,
+    semester: placement.semester,
+  };
 }
 
 module.exports = {

@@ -6,7 +6,9 @@ export type NotificationType =
   | "SYLLABUS_SUBMITTED"
   | "SYLLABUS_APPROVED"
   | "SYLLABUS_REVISION_REQUESTED"
-  | "SYLLABUS_RETURNED";
+  | "SYLLABUS_RETURNED"
+  // Course roster change: the recipient can start creating the syllabus.
+  | "COURSE_ASSIGNED";
 
 export type AppNotification = {
   id: string;

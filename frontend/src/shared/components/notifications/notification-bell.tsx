@@ -7,6 +7,7 @@ import {
   RotateCcw,
   SendHorizonal,
   Undo2,
+  BookUser,
   Bell,
   type LucideIcon,
 } from "lucide-react";
@@ -19,7 +20,7 @@ import {
 } from "@/shared/components/ui/popover";
 import { relativeTime } from "@/shared/utils/relative-time";
 import { useNotificationFeed } from "@/shared/hooks/use-notification-feed";
-import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
+import { useSyllabusDetailBase, useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import type { AppNotification, NotificationType } from "@/shared/types/notification";
 import { cn } from "@/shared/utils/utils";
 
@@ -46,6 +47,11 @@ const typeConfig: Record<
     icon: Undo2,
     iconClass: "text-chart-3",
     bgClass: "bg-chart-3/10",
+  },
+  COURSE_ASSIGNED: {
+    icon: BookUser,
+    iconClass: "text-chart-1",
+    bgClass: "bg-chart-1/10",
   },
 };
 
@@ -100,6 +106,7 @@ function NotificationRow({
 
 export function NotificationBell() {
   const router = useRouter();
+  const detailBase = useSyllabusDetailBase();
   const detailHref = useSyllabusDetailHref();
   const { items, unreadCount, loading, loadingMore, hasMore, loadMore, markRead, markAllRead } =
     useNotificationFeed();
@@ -119,6 +126,13 @@ export function NotificationBell() {
     markRead(notification.id);
     if (notification.syllabusId) {
       router.push(detailHref(notification.syllabusId));
+    } else if (
+      notification.type === "COURSE_ASSIGNED" &&
+      !detailBase.includes("syllabus-view")
+    ) {
+      // No syllabus exists yet — send them to the wizard that starts one.
+      // Staff/admin trees are review-only and have no create route.
+      router.push(`${detailBase}/create-syllabus`);
     }
   };
 

@@ -52,6 +52,8 @@ enum NotificationType {
   SYLLABUS_APPROVED
   SYLLABUS_REVISION_REQUESTED
   SYLLABUS_RETURNED
+  // Fired from the courses module when an instructor joins a placement.
+  COURSE_ASSIGNED
 }
 
 enum EmailStatus {

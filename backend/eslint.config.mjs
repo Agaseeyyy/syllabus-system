@@ -215,6 +215,14 @@ export default defineConfig([
               },
             },
             {
+              // Course roster changes notify freshly assigned instructors so
+              // they can start authoring; same controller-side dispatch rule.
+              from: { element: { type: 'module', captured: { moduleName: 'courses' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'notifications' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },

@@ -1,4 +1,5 @@
 const courseService = require("./courses.service");
+const { notifyCourseAssigned } = require("../notifications");
 const { ROLES } = require("../../shared/constants/roles");
 const { prisma } = require("../../shared/lib/db");
 
@@ -107,9 +108,20 @@ async function assignInstructors(req, res, next) {
       instructorIds,
       actor: req.user,
     });
+
+    // Fire-and-forget: freshly added instructors learn they can start
+    // authoring. The dispatcher never throws into this request.
+    notifyCourseAssigned({
+      actorUserId: req.user.id,
+      recipientUserIds: result.addedInstructorIds,
+      courseLabel: `${result.courseCode} (${result.courseTitle})`,
+      curriculumName: result.curriculumName,
+      semester: result.semester,
+    });
+
     res.json({
       message: "Instructors assigned successfully",
-      resource: result,
+      resource: result.placement,
     });
   } catch (err) {
     next(err);

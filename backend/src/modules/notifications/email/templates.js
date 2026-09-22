@@ -3,7 +3,11 @@
 // Plain-text copy for both in-app notifications and Gmail emails. Pure
 // builders only; no DB or transport access here.
 
-const APP_NAME = "Syllabus System";
+const APP_NAME = "SAM";
+// Acronym + expansion: first-time recipients only know the OAuth consent
+// screen name ("CSPC Syllabus Assistant Manager"), so the footer introduces
+// the nickname instead of assuming it.
+const APP_FULL_NAME = "Syllabus Assistant Manager";
 
 function courseLabel(syllabus) {
   const course = syllabus.courses;
@@ -47,6 +51,21 @@ function buildNotificationContent(type, { actorName, syllabus, note }) {
   }
 }
 
+/**
+ * Copy for the courses-module assignment event. Different ctx from the
+ * syllabus matrix (a placement, not a syllabus), so its own builder.
+ */
+function buildCourseAssignedContent({ actorName, courseLabel, curriculumName, semester }) {
+  const curriculum = curriculumName ? `, ${curriculumName}` : "";
+  const term = semester ? ` (${semester})` : "";
+  return {
+    title: `${actorName} assigned you to ${courseLabel}`,
+    body:
+      `You are now an instructor for ${courseLabel}${curriculum}${term}. ` +
+      "Open the app to start creating its syllabus.",
+  };
+}
+
 function buildEmailText({ title, body, frontendUrl }) {
   return [
     `${title}`,
@@ -55,8 +74,8 @@ function buildEmailText({ title, body, frontendUrl }) {
     "",
     `Open the app: ${frontendUrl}`,
     "",
-    `-- ${APP_NAME}`,
+    `-- ${APP_NAME} · ${APP_FULL_NAME}`,
   ].join("\n");
 }
 
-module.exports = { buildNotificationContent, buildEmailText };
+module.exports = { buildNotificationContent, buildCourseAssignedContent, buildEmailText };
