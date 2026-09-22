@@ -13,10 +13,6 @@ import {
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { ButtonGroup } from '@/shared/components/ui/button-group';
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@/shared/components/ui/toggle-group';
 import { PhantomSkeleton } from '@/shared/components/phantom-skeleton';
 import {
   PdfViewer,
@@ -52,7 +48,6 @@ export function TemplateDetailSheet({
   const [loading, setLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
-  const [variant, setVariant] = useState<'template' | 'filled'>('filled');
 
   useEffect(() => {
     if (!open || !template) return;
@@ -65,13 +60,13 @@ export function TemplateDetailSheet({
       const cacheKey = await createPdfCacheKey([
         'template',
         template.id,
-        variant,
+        'placeholder',
         template.updatedAt,
       ]);
 
       try {
         const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${template.id}/preview?variant=${variant}`)
+          fetch(`/pdf/templates/${template.id}/preview?variant=template`)
         );
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
         if (!cancelled) setBuffer(pdfBuffer);
@@ -89,7 +84,7 @@ export function TemplateDetailSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, template?.id, template?.updatedAt, variant]);
+  }, [open, template?.id, template?.updatedAt]);
 
   const fileUrl = useMemo(
     () => (buffer ? createPdfUrl(buffer) : undefined),
@@ -144,23 +139,6 @@ export function TemplateDetailSheet({
           <span className="hidden sm:inline">
             Created {format(new Date(template.createdAt), 'MMM d, yyyy')}
           </span>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            variant="outline"
-            value={variant}
-            onValueChange={(value) => {
-              if (value) setVariant(value as 'template' | 'filled');
-            }}
-            aria-label="Preview version"
-          >
-            <ToggleGroupItem value="template" className="h-7 px-2 text-xs">
-              Template
-            </ToggleGroupItem>
-            <ToggleGroupItem value="filled" className="h-7 px-2 text-xs">
-              Filled
-            </ToggleGroupItem>
-          </ToggleGroup>
           <span className="ml-auto" />
           {fileUrl && !loading && !error ? (
             <ButtonGroup className="mr-1">

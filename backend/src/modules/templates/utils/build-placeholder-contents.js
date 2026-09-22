@@ -25,11 +25,24 @@ function placeholderText(name, label) {
   return `[${placeholderLabel(name, label).toUpperCase()}]`;
 }
 
-function placeholderLoopRows(loop) {
+function firstString(...values) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  return null;
+}
+
+function placeholderLoopRows(loop, lockedRows, defaultRows) {
   const fields = (loop.fields ?? []).filter(
     (field) => !String(field.name ?? "").startsWith(CONTROL_FIELD_PREFIX),
   );
   if (fields.length === 0) return [];
+
+  // Locked rows are the user's fixed table content (e.g. a locked grading
+  // scheme); they render verbatim. Per-column locks take their text from the
+  // locked state first, then the analyze-time seed on the loop field.
+  const lockedItems = Array.isArray(lockedRows) ? lockedRows : [];
+  const seedItems = Array.isArray(defaultRows) ? defaultRows : [];
 
   const isSingleRow = loop.rendering?.rowMode === "single";
   const minRows = Math.max(Number(loop.minRows) || 1, 1);
@@ -45,28 +58,51 @@ function placeholderLoopRows(loop) {
   // must match the filled table's height or it page-breaks where the filled
   // document never reaches (measured: 4-6 default rows made the VII table
   // split 3+1 across pages while the filled 2-row table fit whole).
-  let count = isSingleRow ? 1 : Math.max(minRows, 2);
+  let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
   if (isAnchored && rowSpan > 0) count = Math.max(count, rowSpan);
   count = Math.min(Math.max(count, 1), Number.isFinite(maxRows) ? maxRows : count);
 
   const rows = [];
   for (let index = 0; index < count; index += 1) {
     const row = {};
+    const lockedRow = lockedItems[index] ?? (lockedItems.length === 1 ? lockedItems[0] : null);
     for (const field of fields) {
-      row[field.name] = placeholderText(field.name, field.label);
+      const lockedText =
+        firstString(lockedRow?.[field.name]) ??
+        (field.locked
+          ? firstString(
+              seedItems[index]?.[field.name],
+              seedItems[0]?.[field.name],
+              field.value,
+              field.defaultValue,
+            )
+          : null);
+      row[field.name] = lockedText ?? placeholderText(field.name, field.label);
     }
     rows.push(row);
   }
   return rows;
 }
 
-function buildPlaceholderContents(structure) {
+function buildPlaceholderContents(structure, lockedFields = {}, defaultFields = {}) {
   const contents = {};
   for (const variable of structure?.variables ?? []) {
-    contents[variable.name] = placeholderText(variable.name, variable.label);
+    if (!variable?.name) continue;
+    // A locked variable shows its fixed text (explicit lock first, then the
+    // analyze-time seed); everything else is a [LABEL] placeholder.
+    const lockedText =
+      firstString(lockedFields?.[variable.name]) ??
+      (variable.locked
+        ? firstString(variable.value, variable.defaultValue, defaultFields?.[variable.name])
+        : null);
+    contents[variable.name] = lockedText ?? placeholderText(variable.name, variable.label);
   }
   for (const loop of structure?.loops ?? []) {
-    contents[loop.name] = placeholderLoopRows(loop);
+    contents[loop.name] = placeholderLoopRows(
+      loop,
+      lockedFields?.[loop.name],
+      defaultFields?.[loop.name],
+    );
   }
   return contents;
 }

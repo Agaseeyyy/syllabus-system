@@ -78,14 +78,6 @@ router
     templateController.previewTemplate,
   );
 
-// Sample preview (fills tags with locked defaults + sample text)
-router
-  .route("/:id/preview-sample")
-  .post(
-    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
-    templateController.previewSample,
-  );
-
 // Export (Dean Staff, Program Chair)
 router
   .route("/:id/export")

@@ -231,13 +231,16 @@ async function previewTemplate(req, res, next) {
   try {
     const { id } = req.params;
     const { variant = "compiled" } = req.query;
-    const { structure } = req.body ?? {};
+    const { structure, lockedFields, defaultFields } = req.body ?? {};
 
     // Placeholder variant: every mapped field renders as an
-    // [<LABEL>] marker for faculty clarity.
+    // [<LABEL>] marker for faculty clarity; locked fields render their
+    // fixed text (client state wins during configuration).
     if (variant === "template") {
       const result = await templateService.previewPlaceholderTemplate(id, {
         structure,
+        lockedFields,
+        defaultFields,
       });
       return res.json({
         buffer: result.buffer,
@@ -299,33 +302,6 @@ async function previewTemplate(req, res, next) {
   }
 }
 
-async function previewSample(req, res, next) {
-  try {
-    const { id } = req.params;
-    const rawLocked = req.body?.lockedFields;
-    const lockedFields =
-      rawLocked && typeof rawLocked === "object" && !Array.isArray(rawLocked)
-        ? rawLocked
-        : {};
-    const rawDefaults = req.body?.defaultFields;
-    const defaultFields =
-      rawDefaults && typeof rawDefaults === "object" && !Array.isArray(rawDefaults)
-        ? rawDefaults
-        : {};
-    const structure = req.body?.structure;
-
-    const result = await templateService.previewSampleTemplate(id, {
-      lockedFields,
-      defaultFields,
-      structure,
-    });
-
-    res.json({ buffer: result.buffer, filename: result.filename });
-  } catch (err) {
-    next(err);
-  }
-}
-
 /**
  * GET /:id/download
  * Download the active template DOCX file.
@@ -379,6 +355,5 @@ module.exports = {
   compile,
   spotClassify,
   previewTemplate,
-  previewSample,
   downloadTemplate,
 };

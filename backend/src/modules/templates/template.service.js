@@ -273,44 +273,13 @@ async function renderRawTemplatePdf(template, suffix) {
   };
 }
 
-async function previewSampleTemplate(
-  id,
-  { lockedFields, defaultFields, structure: clientStructure } = {},
-) {
-  const template = await findTemplateById(id);
-  const structure = resolvePreviewStructure(template, clientStructure);
-
-  if (!hasTemplateStructure(structure)) {
-    const raw = await renderRawTemplatePdf(template, "sample");
-    if (raw) return raw;
-    throw new AppError("Template has no structure to preview.", 400);
-  }
-
-  const filePath = getTemplateActivePath(template);
-  if (!filePath) {
-    throw new AppError("Template has no associated file path.", 404);
-  }
-
-  const effectiveLocked = lockedFields ?? template.lockedFields ?? {};
-  const { buffer } = await generateTemplateDocument(
-    id,
-    buildSampleContents(structure, effectiveLocked, defaultFields),
-    {
-      structure: hasTemplateStructure(clientStructure)
-        ? clientStructure
-        : undefined,
-    },
-  );
-
-  return {
-    buffer: await convertDocxBufferToPdf(buffer),
-    filename: `${template.name.replace(/\s+/g, "_")}-sample.pdf`,
-  };
-}
-
 // Placeholder variant: renders the compiled structure with
-// "[<LABEL>]" markers instead of real or sample values.
-async function previewPlaceholderTemplate(id, { structure: clientStructure } = {}) {
+// "[<LABEL>]" markers for editable fields; locked fields show their fixed
+// text instead, mirroring the syllabus workspace editor.
+async function previewPlaceholderTemplate(
+  id,
+  { structure: clientStructure, lockedFields, defaultFields } = {},
+) {
   const template = await findTemplateById(id);
   const structure = resolvePreviewStructure(template, clientStructure);
 
@@ -322,7 +291,11 @@ async function previewPlaceholderTemplate(id, { structure: clientStructure } = {
 
   const { buffer } = await generateTemplateDocument(
     id,
-    buildPlaceholderContents(structure),
+    buildPlaceholderContents(
+      structure,
+      lockedFields ?? template.lockedFields ?? {},
+      defaultFields ?? {},
+    ),
     {
       structure: hasTemplateStructure(clientStructure) ? clientStructure : undefined,
     },
@@ -388,7 +361,6 @@ module.exports = {
   findStructureAndLockedFields,
   configureStructure,
   updateLockedFields,
-  previewSampleTemplate,
   previewPlaceholderTemplate,
   previewCompiledTemplate,
   getTemplateDefaultFont,
