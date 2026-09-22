@@ -1,14 +1,7 @@
-// Generic placeholder contents for template previews. Every user-facing
-// value becomes "[<LABEL>]" so faculty can see exactly which parts of the
-// document they are expected to author. The marker is deliberately short:
-// long "INSERT YOUR ... HERE" boilerplate wraps to 2-3 lines in narrow
-// table columns, inflating row heights 2-3x versus real content — the
-// preview then page-breaks nothing like the filled document it stands in
-// for (measured: the squished PERCENTA-GE cells and split rows came from
-// marker length, not layout).
-//
-// Identity is derived purely from the compiled structure (labels/name),
-// never from section names, so any future template works unchanged.
+// Preview contents: every user-facing value becomes a short "[<LABEL>]" marker. Long
+// boilerplate wraps in narrow columns and inflates row heights, so the preview would
+// page-break unlike the filled document. Identity comes from the compiled structure
+// only, never from section names.
 
 const CONTROL_FIELD_PREFIX = "show_";
 
@@ -38,9 +31,7 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
   );
   if (fields.length === 0) return [];
 
-  // Locked rows are the user's fixed table content (e.g. a locked grading
-  // scheme); they render verbatim. Per-column locks take their text from the
-  // locked state first, then the analyze-time seed on the loop field.
+  // Locked rows render verbatim; per-column locks read locked state first, then the seed.
   const lockedItems = Array.isArray(lockedRows) ? lockedRows : [];
   const seedItems = Array.isArray(defaultRows) ? defaultRows : [];
 
@@ -50,14 +41,8 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
   const rowSpan = Number(loop.source?.rowSpan) || 0;
   const maxRows = Number.isFinite(Number(loop.maxRows)) ? Number(loop.maxRows) : Infinity;
 
-  // Mirrors buildSampleLoopRows' count policy as far as placeholder rows can:
-  // minRows floor, maxRows clamp, and anchored (rowSpan-carrying) matrices
-  // bumped to their full span. Unlike sample, placeholders never synthesize an
-  // unsplit 24-row matrix — derivation always emits split halves with rowSpan
-  // set, so bumping to rowSpan reproduces the filled geometry. The preview
-  // must match the filled table's height or it page-breaks where the filled
-  // document never reaches (measured: 4-6 default rows made the VII table
-  // split 3+1 across pages while the filled 2-row table fit whole).
+  // Mirrors buildSampleLoopRows' count policy. Anchored matrices bump to rowSpan so the
+  // preview page-breaks like the filled table.
   let count = isSingleRow ? 1 : Math.max(minRows, lockedItems.length, 2);
   if (isAnchored && rowSpan > 0) count = Math.max(count, rowSpan);
   count = Math.min(Math.max(count, 1), Number.isFinite(maxRows) ? maxRows : count);
@@ -88,8 +73,7 @@ function buildPlaceholderContents(structure, lockedFields = {}, defaultFields = 
   const contents = {};
   for (const variable of structure?.variables ?? []) {
     if (!variable?.name) continue;
-    // A locked variable shows its fixed text (explicit lock first, then the
-    // analyze-time seed); everything else is a [LABEL] placeholder.
+    // A locked variable shows its fixed text (lock first, then seed); the rest are placeholders.
     const lockedText =
       firstString(lockedFields?.[variable.name]) ??
       (variable.locked
@@ -142,16 +126,10 @@ function isRowEmpty(row) {
   });
 }
 
-/**
- * Merges contents with placeholder text for previewing syllabi.
- * Only displays placeholder text when the ENTIRE table or grouped field section is empty,
- * so instructors can easily recognize which whole sections are unauthored without
- * injecting noisy placeholder text into partially filled tables/sections.
- */
+// Fills placeholders only when a whole group or table is empty, so partial content stays clean.
 function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
   const next = { ...(contents || {}) };
 
-  // 1. Group variables by sectionTitle / table block
   const varGroups = new Map();
   for (const variable of structure?.variables ?? []) {
     if (!variable?.name) continue;
@@ -165,16 +143,13 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
     varGroups.get(groupKey).push(variable);
   }
 
-  // 2. Process each variable group
   for (const [, vars] of varGroups.entries()) {
     const isWholeGroupEmpty = vars.every((v) => isValueEmpty(next[v.name]));
     if (isWholeGroupEmpty) {
-      // Entire grouped section is empty -> display placeholders for the whole group
       for (const v of vars) {
         next[v.name] = placeholderText(v.name, v.label);
       }
     } else {
-      // Partial content exists in this group -> do not inject placeholder text into remaining empty fields
       for (const v of vars) {
         if (isValueEmpty(next[v.name])) {
           next[v.name] = "";
@@ -183,15 +158,12 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
     }
   }
 
-  // 3. Process loops (tables)
   for (const loop of structure?.loops ?? []) {
     if (!loop?.name) continue;
     const existing = next[loop.name];
     if (isValueEmpty(existing)) {
-      // Entire table is empty -> display placeholder rows for the whole table
       next[loop.name] = placeholderLoopRows(loop);
     } else if (Array.isArray(existing)) {
-      // User authored rows in this table -> preserve user's rows without injecting noisy cell placeholders
       const fields = (loop.fields ?? []).filter(
         (f) => !String(f.name ?? "").startsWith(CONTROL_FIELD_PREFIX),
       );

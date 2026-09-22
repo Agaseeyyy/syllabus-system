@@ -134,11 +134,8 @@ function validateLoops(loops, byId, issues) {
   }
 }
 
-// A table column whose cells lead with "PO<n>:" labels (or stack several PO
-// labels in one cell) is an outcome column: the wizard's PO selection lands
-// there only if some loop over the table binds a field at that cellIndex to
-// program_outcomes. Checked per table so a PO/PI + CO split (two loops, one
-// bound) does not false-positive.
+// A PO-led column needs a field bound to program_outcomes at that cellIndex. Checked per table
+// so a PO/PI + CO split (two loops, one bound) does not false-positive.
 function validateOutcomeAnchors(loops, byId, issues) {
   const loopsByTable = new Map();
   for (const loop of loops) {

@@ -104,9 +104,8 @@ ${JSON.stringify(formSections, null, 2)}
 Return JSON only matching the schema with all extracted variables.`;
 }
 
-// A tab-built grid glues its label/value separator into the value cell
-// (":  IT 316"), so the trailing-colon test cannot see it. Its grid shape is
-// itself the evidence that the rows are key-value fields.
+// A tab-built grid glues the separator into the value cell (":  IT 316"), so the trailing-colon
+// test misses it and the grid shape itself is the key-value evidence.
 function isFormTableBlock(section) {
   if (section.synthetic) return true;
   const rows = section.fullRows ?? [];

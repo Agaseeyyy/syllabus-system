@@ -8,8 +8,7 @@ function startsWithOutcomeLabel(value) {
   return OUTCOME_LABEL_LEAD_PATTERN.test(visibleText(value));
 }
 
-// Two or more distinct numbered PO labels in one cell means the template stacks
-// every outcome into a single cell instead of using one row per PO.
+// Two or more distinct PO labels in one cell means the template stacks all outcomes there.
 function isStackedOutcomeText(value) {
   if (typeof value !== "string" || !value.trim()) return false;
   const ids = new Set();
@@ -38,9 +37,7 @@ function parseProgramOutcomesFromPlainText(raw, { requireLabels = false } = {}) 
 
 function parseProgramOutcomesFromHtml(raw) {
   const outcomes = [];
-  // Stop at the next PO label, paragraph start/end, or the string end — NOT at
-  // any <strong>: templates bold stray fragments (e.g. "<strong> </strong>")
-  // right after the label, which truncated the description and dropped the PO.
+  // Stop at the next PO label or <p>, not any <strong>: templates bold stray fragments after the label.
   const poPattern =
     /<strong>\s*(PO\d+)\s*[:.)]?\s*<\/strong>\s*([\s\S]*?)(?=<strong>\s*PO\s*\d+|<p[\s/>]|<\/p>|$)/gi;
   let match;
@@ -91,14 +88,11 @@ function parseProgramOutcomes(raw, options = {}) {
 function findProgramOutcomesInLockedFields(lockedFields) {
   if (!lockedFields || typeof lockedFields !== "object") return [];
 
-  // The catalog is authoritative for the wizard, so only cells that visibly
-  // lead with a "PO<n>:" label may contribute. Without this gate, PI or
-  // prose cells got PO ids invented for them by the lenient fallback.
+  // Only PO-led cells feed this catalog, so the lenient fallback cannot invent ids for PI or prose cells.
   const catalogOptions = { requireLabels: true };
   for (const val of Object.values(lockedFields)) {
     if (!val) continue;
 
-    // 1. Array of table rows or strings
     if (Array.isArray(val) && val.length > 0) {
       const candidates = [];
       for (const row of val) {
@@ -129,7 +123,6 @@ function findProgramOutcomesInLockedFields(lockedFields) {
       }
     }
 
-    // 2. Single text / HTML block containing PO1
     if (typeof val === "string" && /PO\s*1\b/i.test(val)) {
       const parsed = parseProgramOutcomes(val, catalogOptions);
       if (parsed.length > 0) return parsed;

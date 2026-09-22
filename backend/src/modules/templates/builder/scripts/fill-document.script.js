@@ -320,15 +320,9 @@ function fillLoopTable(loop) {
     }
   }
 
-  // The alignment matrix has a fixed label column ("Program Outcomes") that
-  // the author vertically merged across every data row. The compiled template
-  // keeps only the prototype row, so its label cell carries a lone
-  // <w:vMerge w:val="restart"/>. AddRow copies that prototype, so each added
-  // row restarts the merge instead of continuing it — a run of single-row
-  // merges. x2t paginates that shape wrongly (it repeats the header row on the
-  // continuation page and drops the first data row). Re-merging the whole
-  // column restores the intended restart+continue structure so the label spans
-  // the rows and pagination stays correct.
+  // AddRow copies the prototype's lone vMerge "restart", so every added row starts a
+  // new merge. x2t paginates that shape wrong: it repeats the header row and drops
+  // the first data row. Re-merge the label column as one restart+continue block.
   var protectedCols = loop.protectedCols || [];
   if (rowsData.length > 1 && firstRowIndex >= 0 && protectedCols.length) {
     for (var pc = 0; pc < protectedCols.length; pc++) {

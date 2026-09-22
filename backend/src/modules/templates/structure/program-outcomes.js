@@ -1,13 +1,10 @@
 const { isTemplateControlField } = require("./field-helpers");
 const { isStackedOutcomeText, startsWithOutcomeLabel } = require("../utils/parse-program-outcomes");
 
-// Program-outcome slots are located strictly by their classification binding —
-// the name-pattern guess was deleted in Phase 5. A structure without the
-// binding is a re-analysis problem, not something consumers may guess around.
+// PO slots are located by binding only. A missing binding needs re-analysis.
 function findProgramOutcomesVariable(variables) {
   return (variables ?? []).find((v) => v?.binding === "program_outcomes") ?? null;
 }
-
 
 function cleanPoText(po) {
   const rawText =
@@ -51,11 +48,7 @@ function poAnchorText(po, index) {
   return text ? `${code}: ${text}` : code;
 }
 
-// Rewrites a leading "PI 3:" / "(PO 4)-" style label of a locked cell to
-// newNumber, tolerating HTML prefixes (<p style=..><strong>PI 3: …). The
-// label-sync guard — only rewriting when the captured number equals the row's
-// old 1-based position — proves the label tracks row order, so descriptions
-// referencing a fixed external id ("PEO 7: …" from row 2) are left alone.
+// Renumber only when the label number equals the row's old position (label-sync guard).
 function renumberLeadingLabel(value, newNumber, oldOrdinal) {
   if (typeof value !== "string" || !value.trim()) return value;
   const match = value.match(/^((?:\s|<[^>]+>)*\(?\s*[A-Za-z]{2,4}\s*)(\d+)(\s*\)?\s*[:.)-])/);
@@ -72,8 +65,7 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
     row && typeof row === "object" &&
     fieldNames.some((name) => name !== anchorField.name && String(row[name] ?? "").trim() !== "");
   const existing = Array.isArray(existingRows) ? existingRows : [];
-  // Keep overflow rows that hold real content, such as AI indicators beyond the selected POs.
-  // trimToSelection drops rows past the selection in fully-locked loops. Those rows hold template data only.
+  // Rows past the selection: keep content-bearing ones, trim template-only ones via trimToSelection.
   let rowCount = poCount;
   if (!trimToSelection) {
     for (let i = poCount; i < existing.length; i += 1) {
@@ -85,9 +77,7 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
     for (const name of fieldNames) row[name] = "";
     row[anchorField.name] = index < poCount ? poAnchorText(selectedProgramOutcomes[index], index) : "";
 
-    // The wizard may number POs differently from the template rows, and a
-    // previous prefill renumbered the anchors, so text identifies the row;
-    // the id match is only the fallback.
+    // Text first: wizard ids and prior renumbering make the id match only a fallback.
     const findMatchedIndex = () => {
       if (!Array.isArray(existingRows) || index >= poCount) return -1;
       const po = selectedProgramOutcomes[index];
@@ -116,9 +106,7 @@ function buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingR
         const name = field.name;
         if (name === anchorField.name || existingMatch[name] === undefined) continue;
         let value = existingMatch[name];
-        // Locked cells are template data: a positional label ("PI 3:") must
-        // follow the row to its new position. Unlocked cells hold user/AI
-        // content and are copied untouched.
+        // Locked cells are template data, so their positional label moves with the row.
         if (typeof value === "string" && field.locked && !isTemplateControlField(name)) {
           value = renumberLeadingLabel(value, index + 1, oldOrdinal);
         }
@@ -142,10 +130,7 @@ function prefillSelectedProgramOutcomesInContents(
   const lines = formatProgramOutcomesMultiline(selectedProgramOutcomes);
   const next = { ...contents };
 
-  // Templates that keep program outcomes only in a loop have no scalar
-  // variable; writing a fallback key would add an unused contents entry
-  // (QA finding: import drafts contained a stray program_outcomes key
-  // alongside program_outcomes_loop).
+  // Loop-only templates get no fallback key — an unused scalar would pollute contents.
   const poVar = findProgramOutcomesVariable(structure?.variables);
   if (poVar && lines) next[poVar.name] = lines;
 
@@ -156,10 +141,7 @@ function prefillSelectedProgramOutcomesInContents(
     const existingRows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
     const templateRow = Array.isArray(lockedFields?.[loop.name]) ? lockedFields[loop.name][0] : null;
 
-    // The outcome column is the one bound to program_outcomes. The old
-    // "first locked field" guess wrote PO rows into unrelated locked
-    // columns (e.g. Core Values). No binding means a re-analysis problem:
-    // skip loudly instead of guessing.
+    // The bound column is the anchor. The old "first locked field" guess wrote PO rows into wrong columns.
     const anchorField = fields.find((field) => field?.binding === "program_outcomes");
     if (!anchorField) {
       const holdsOutcomeText =
@@ -170,32 +152,22 @@ function prefillSelectedProgramOutcomesInContents(
         );
       if (holdsOutcomeText) {
         console.warn(
-          `[program-outcomes] loop "${loop.name}" holds PO-labeled template rows but no field ` +
-            "is bound to program_outcomes; selecting outcomes will not populate it (re-analyze the template).",
+          `[program-outcomes] Loop "${loop.name}" has PO-labeled template rows but no field bound ` +
+            "to program_outcomes. Selecting outcomes cannot fill this loop. Re-analyze the template.",
         );
       }
       continue;
     }
 
-    // Some templates stack every PO into one cell of a single vMerge'd row
-    // instead of one row per PO. Writing one row per selection would have
-    // each row clobber the merged column at fill time — keep one row with
-    // the full renumbered list, and re-stamp the other locked cells from the
-    // template defaults (self-heals columns a previous buggy prefill
-    // overwrote, since locked cells are template data by contract).
-    // || not ??: a previous buggy prefill left the bound cell empty while
-    // clobbering another column, and the template row must still reveal the
-    // stacked layout.
+    // Stacked layout: every PO lives in one cell, so per-row writes would clobber the merged column.
+    // || not ??: a buggy prefill can leave the bound cell empty while the template row still shows the layout.
     const protoCell = existingRows[0]?.[anchorField.name] || templateRow?.[anchorField.name];
     if (loop.outcomeLayout === "stacked_cell" || isStackedOutcomeText(protoCell)) {
       const row = {};
       for (const field of fields) if (field?.name) row[field.name] = "";
       if (templateRow && typeof templateRow === "object") Object.assign(row, templateRow);
       for (const field of fields) {
-        // Unlocked cells hold instructor/AI content (e.g. course outcomes) —
-        // keep what is there instead of erasing it with the template default.
-        // An AI accept can leave one CO per row, so fold every row's value
-        // into the collapsed row rather than keeping only the first.
+        // Unlocked cells hold instructor/AI content; an AI accept can leave one value per row, so fold them all.
         if (!field?.name || field.locked) continue;
         const parts = [
           ...new Set(
@@ -211,29 +183,18 @@ function prefillSelectedProgramOutcomesInContents(
       continue;
     }
 
-    // WHY: creation-aware anchoring so the matrix matches selected POs.
     const isFullyLocked = fields.every(
       (field) => !field || field.locked || isTemplateControlField(field.name),
     );
     next[loop.name] = buildAnchoredRows(loop, anchorField, selectedProgramOutcomes, existingRows, {
-      // Fully-locked loops hold template data only: drop rows past the
-      // selection. Loops with unlocked columns keep overflow rows carrying
-      // user/AI content.
+      // Fully-locked loops hold template data only, so they trim to the selection.
       trimToSelection: isFullyLocked,
     });
   }
   return next;
 }
 
-/**
- * Reconciles POs from imported syllabus contents against template lockedFields:
- * 1. Finds authoritative POs defined in the template's lockedFields.
- * 2. Extracts any candidate PO strings / matrix rows from imported contents.
- * 3. Matches candidate POs to template POs by text similarity / normalized tokens / exact identifiers.
- * 4. Strips out non-matching POs.
- * 5. Re-numbers matched POs sequentially (PO1, PO2...) matching wizard behavior.
- * 6. Returns { resolvedPOs, contents } with updated program_outcomes and anchored matrix rows.
- */
+// Matches imported PO text against the template's locked POs, then prefills the matched set renumbered.
 function reconcileImportedProgramOutcomes({ contents, templateLockedFields, templateStructure }) {
   const { findProgramOutcomesInLockedFields, parseProgramOutcomes } = require("../utils/parse-program-outcomes");
   const availablePOs = findProgramOutcomesInLockedFields(templateLockedFields);
@@ -244,13 +205,11 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     };
   }
 
-  // Extract raw PO texts from imported contents (dynamic key)
   const poVar = findProgramOutcomesVariable(templateStructure?.variables);
   const poKey = poVar?.name || "program_outcomes";
   const rawPoContent = contents?.[poKey] || contents?.program_outcomes || "";
   const importedPoCandidates = parseProgramOutcomes(rawPoContent);
 
-  // Also extract text from any outcome/matrix loop rows if program_outcomes was empty or sparse
   if (templateStructure?.loops) {
     for (const loop of templateStructure.loops) {
       const rows = contents?.[loop.name];
@@ -267,7 +226,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     }
   }
 
-  // Normalize helper for fuzzy/token comparison
   const normalize = (str) =>
     String(str || "")
       .toLowerCase()
@@ -276,7 +234,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
       .replace(/\s+/g, " ")
       .trim();
 
-  // Match imported candidates against template availablePOs
   const matchedPOs = [];
   const matchedSet = new Set();
 
@@ -287,7 +244,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
 
     let isMatch = false;
 
-    // Check if any imported PO candidate matches this template PO
     for (const cand of importedPoCandidates) {
       const cNorm = normalize(cand.text);
       if (!cNorm) continue;
@@ -326,7 +282,6 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
       }
     }
 
-    // Also check raw string contents if candidate list was empty or partial
     if (!isMatch && typeof rawPoContent === "string" && rawPoContent.length > 0) {
       const rawNorm = normalize(rawPoContent);
       if (tNorm.length > 10 && rawNorm.includes(tNorm.slice(0, Math.min(tNorm.length, 30)))) {
@@ -340,10 +295,9 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     }
   }
 
-  // If no specific POs matched, default to all available POs in the template
+  // An import that names none of the template's POs gets the full set.
   const resolvedPOs = matchedPOs.length > 0 ? matchedPOs : availablePOs;
 
-  // Re-number and prefill into contents, stripping unmatched rows from matrices
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     contents || {},
     templateStructure,

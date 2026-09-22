@@ -233,9 +233,6 @@ async function previewTemplate(req, res, next) {
     const { variant = "compiled" } = req.query;
     const { structure, lockedFields, defaultFields } = req.body ?? {};
 
-    // Placeholder variant: every mapped field renders as an
-    // [<LABEL>] marker for faculty clarity; locked fields render their
-    // fixed text (client state wins during configuration).
     if (variant === "template") {
       const result = await templateService.previewPlaceholderTemplate(id, {
         structure,

@@ -91,11 +91,7 @@ function protectMatrixLabelColumns(result, semanticStructure) {
   }
 }
 
-/**
- * Some templates stack every PO into a single cell of one merged row instead of
- * one row per PO. Prefill must then write the selection as one row; persist
- * that layout decision so runtime does not have to guess.
- */
+// Persist the stacked-cell layout (every PO in one merged cell) so prefill never guesses it.
 function deriveOutcomeLayout(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const loop of result.loops ?? []) {

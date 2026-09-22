@@ -273,9 +273,7 @@ async function renderRawTemplatePdf(template, suffix) {
   };
 }
 
-// Placeholder variant: renders the compiled structure with
-// "[<LABEL>]" markers for editable fields; locked fields show their fixed
-// text instead, mirroring the syllabus workspace editor.
+// Placeholder preview: "[LABEL]" markers for editable fields, fixed text for locked ones.
 async function previewPlaceholderTemplate(
   id,
   { structure: clientStructure, lockedFields, defaultFields } = {},
