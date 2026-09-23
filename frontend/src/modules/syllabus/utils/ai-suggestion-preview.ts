@@ -40,18 +40,3 @@ export function primaryLoopCellText(
     .join("\n");
   return joined.trim() || "(empty)";
 }
-
-export function fieldsForPreviewRow(
-  row: SyllabusLoopRow,
-  columns?: LoopPreviewColumn[],
-) {
-  const out: { key: string; label: string }[] = [];
-  if (columns?.length) {
-    for (const c of columns) out.push({ key: c.name, label: c.label });
-  }
-  const known = new Set(out.map((x) => x.key));
-  for (const key of Object.keys(row).sort()) {
-    if (!known.has(key)) out.push({ key, label: toSafeHeaderCase(key) });
-  }
-  return out;
-}

@@ -16,7 +16,6 @@ import {
   UploadTemplateDropzoneStep,
   type ExistingTemplate,
 } from "./upload-template-dropzone-step";
-import { UploadTemplateStructureReviewStep } from "./upload-template-structure-review-step";
 
 export function UploadTemplateDialog({
   children,

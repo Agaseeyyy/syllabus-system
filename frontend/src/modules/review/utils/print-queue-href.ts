@@ -1,9 +1,6 @@
-import {
-  CHECK_STATUS_TABS,
-  type CheckStatusFilter,
-} from "@/shared/types/dean-staff";
+import { type CheckStatusFilter } from "@/shared/types/dean-staff";
 
-export const PRINT_QUEUE_BASE_PATH = "/dean-staff/print-queue";
+const PRINT_QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
 /**
  * Merges the current print-queue filters with overrides and returns the
@@ -41,5 +38,3 @@ export function buildPrintQueueHref(
   const qs = params.toString();
   return qs ? `${PRINT_QUEUE_BASE_PATH}?${qs}` : PRINT_QUEUE_BASE_PATH;
 }
-
-export { CHECK_STATUS_TABS };

@@ -88,7 +88,7 @@ export function isSingleTableSection(section: {
  * Strips common Roman numerals, numbers, and section prefixes from titles
  * (e.g., "IV. ", "Section 2: ", "Part I - ").
  */
-export function stripSectionPrefix(title: string): string {
+function stripSectionPrefix(title: string): string {
   return title
     .replace(/^(?:part|section|module|table)?\s*(?:[ivxlcdm]+|\d+)[\.\:\-\s]*/i, "")
     .trim();

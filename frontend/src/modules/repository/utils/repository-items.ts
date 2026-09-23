@@ -21,26 +21,3 @@ export function toRepositoryItem(repo: Repository): RepositoryItem {
     })),
   };
 }
-
-export function buildAcademicYears(items: RepositoryItem[]): string[] {
-  return [
-    "All Years",
-    ...Array.from(
-      new Set(items.map((r) => r.academicYear).filter(Boolean) as string[]),
-    ),
-  ];
-}
-
-export function buildPrograms(items: RepositoryItem[]): string[] {
-  return [
-    "All Programs",
-    ...Array.from(new Set(items.flatMap((r) => r.programs.map((p) => p.name)))),
-  ];
-}
-
-export function buildInstructors(items: RepositoryItem[]): string[] {
-  return [
-    "All Instructors",
-    ...Array.from(new Set(items.flatMap((r) => r.instructors.map((i) => i.name)))),
-  ];
-}

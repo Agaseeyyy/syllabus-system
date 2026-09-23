@@ -31,7 +31,7 @@ import {
   DraftSyllabusLayoutSidebar,
   DraftSyllabusMobileAssistantTrigger,
 } from "./draft-syllabus-layout-sidebar";
-import { isAiCopilotEligibleSection, isInlineAiCopilotSection } from "@/modules/syllabus/utils/ai-copilot";
+import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
 import { buildTemplateDocumentSections, type TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";

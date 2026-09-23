@@ -10,7 +10,7 @@ export type PlacementTermStatus = "open" | "upcoming" | "closed" | "unknown";
  * "unknown" covers an unconfigured or unrecognized term, so no card is blocked
  * because the settings row cannot be read.
  */
-export function getPlacementTermStatus(
+function getPlacementTermStatus(
   placementSemester: string,
   activeSemester: string,
 ): PlacementTermStatus {

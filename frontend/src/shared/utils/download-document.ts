@@ -25,28 +25,6 @@ export function filenameFromHeader(
   );
 }
 
-/** Fetches a DOCX export endpoint and returns the blob plus parsed filename. */
-export async function fetchDocxExport(
-  url: string,
-  init: RequestInit,
-  fallbackFilename: string,
-): Promise<DocxDownloadResult> {
-  const res = await fetch(url, init);
-
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? "Failed to download DOCX");
-  }
-
-  return {
-    blob: await res.blob(),
-    filename: filenameFromHeader(
-      res.headers.get("content-disposition"),
-      fallbackFilename,
-    ),
-  };
-}
-
 /**
  * Downloads a document in the requested format.
  * PDF is generated from an already-loaded buffer (no network round trip);

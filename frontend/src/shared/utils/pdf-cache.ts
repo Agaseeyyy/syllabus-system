@@ -122,7 +122,7 @@ export async function createPdfCacheKey(
 }
 
 /** Returns the cached PDF blob for a key, or null on miss/failure. */
-export async function getCachedPdfBlob(key: string): Promise<Blob | null> {
+async function getCachedPdfBlob(key: string): Promise<Blob | null> {
   try {
     const db = await openDb();
     const record = await getRecord(db, key);
@@ -137,7 +137,7 @@ export async function getCachedPdfBlob(key: string): Promise<Blob | null> {
 }
 
 /** Stores a PDF blob under a key (best-effort, LRU-capped). */
-export async function storePdfBlob(key: string, blob: Blob): Promise<void> {
+async function storePdfBlob(key: string, blob: Blob): Promise<void> {
   try {
     const db = await openDb();
     await putRecord(db, {

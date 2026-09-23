@@ -2,7 +2,7 @@ import type { CopilotContext } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import { isDraftLandingExcludedSection } from "@/modules/syllabus/utils/syllabus-sections";
 
-export function inferCopilotContext(
+function inferCopilotContext(
   section: EditableSyllabusSection | undefined,
 ): CopilotContext {
   if (!section) return "unsupported";
@@ -69,7 +69,7 @@ export function inferCopilotContext(
 }
 
 /** Inline field AI (regenerate / accept) — template-driven via aiConfig.enabled, fallback to legacy heuristic. */
-export function isInlineAiCopilotSection(
+function isInlineAiCopilotSection(
   section: EditableSyllabusSection | undefined,
 ): boolean {
   if (!section) return false;

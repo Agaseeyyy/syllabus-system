@@ -7,7 +7,7 @@ function normalizeTemplateFieldKey(name: string) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-export function isPoField(name: string) {
+function isPoField(name: string) {
   const norm = normalizeTemplateFieldKey(name);
   return (
     norm === "po" ||
@@ -18,7 +18,7 @@ export function isPoField(name: string) {
   );
 }
 
-export function isCoField(name: string) {
+function isCoField(name: string) {
   const norm = normalizeTemplateFieldKey(name);
   return (
     norm === "co" ||

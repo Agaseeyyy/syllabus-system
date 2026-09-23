@@ -7,9 +7,6 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { DeanStaffQueueItem, CheckStatusFilter } from "@/shared/types/dean-staff";
-import { CHECK_STATUS_TABS } from "@/shared/types/dean-staff";
-
-export { CHECK_STATUS_TABS, type CheckStatusFilter };
 
 export type PrintQueueQuery = {
   page?: number;

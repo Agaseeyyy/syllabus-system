@@ -37,7 +37,7 @@ export type UsersQuery = {
 };
 
 /** Query params for the admin users table, straight from the URL. */
-export const usersQueryToParams = (query: UsersQuery): URLSearchParams => {
+const usersQueryToParams = (query: UsersQuery): URLSearchParams => {
   const params = new URLSearchParams();
   if (query.page) params.set("page", String(query.page));
   if (query.pageSize) params.set("pageSize", String(query.pageSize));

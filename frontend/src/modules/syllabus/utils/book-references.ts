@@ -139,7 +139,7 @@ export function formatBookReference(
 /**
  * Checks if a section or field has semantic binding or keyword match for references.
  */
-export function isReferenceSection(section: {
+function isReferenceSection(section: {
   id?: string;
   name?: string;
   label?: string;

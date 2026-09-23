@@ -6,7 +6,6 @@ import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-v
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 
-export { RepositoryDocumentViewerSkeleton } from "./repository-document-viewer-skeleton";
 export type { PdfViewerHandle };
 
 export function RepositoryDocumentViewer({

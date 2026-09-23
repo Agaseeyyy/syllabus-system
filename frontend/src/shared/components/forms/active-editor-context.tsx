@@ -71,14 +71,6 @@ export function ActiveEditorProvider({ children }: { children: React.ReactNode }
   );
 }
 
-export function useActiveEditor() {
-  const context = useContext(ActiveEditorContext);
-  if (!context) {
-    throw new Error("useActiveEditor must be used within an ActiveEditorProvider");
-  }
-  return context;
-}
-
 export function useActiveEditorOptional() {
   return useContext(ActiveEditorContext);
 }

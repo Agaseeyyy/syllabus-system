@@ -37,14 +37,11 @@ import {
 import { cn } from "@/shared/utils/utils";
 
 /** Canonical semester values rendered by the semester Select. */
-export const SEMESTER_OPTIONS = [
+const SEMESTER_OPTIONS = [
   "1st Semester",
   "2nd Semester",
   "Summer",
 ] as const;
-
-/** Maximum year level accepted by the yearLevel validation. */
-export const MAX_YEAR_LEVEL = 6;
 
 type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;

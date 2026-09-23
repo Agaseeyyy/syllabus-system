@@ -11,7 +11,7 @@ export function normalizeSemesterValue(s: string): string {
   return s;
 }
 
-export const curriculumEntrySchema = z.object({
+const curriculumEntrySchema = z.object({
   curriculumId: z.string().min(1, "Select a curriculum"),
   yearLevel: z
     .array(z.number().int().min(1).max(6))
@@ -31,7 +31,7 @@ export const courseSchema = z.object({
     .min(1, "At least one curriculum entry is required"),
 });
 
-export const courseEntrySchema = z.object({
+const courseEntrySchema = z.object({
   courseId: z.string().min(1, "Select a course"),
   yearLevel: z
     .array(z.number().int().min(1).max(6))

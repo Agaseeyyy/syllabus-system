@@ -1,9 +1,6 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { CardTitle } from "@/shared/components/ui/card";
-import {
-  CHECK_STATUS_TABS,
-  type CheckStatusFilter,
-} from "@/shared/types/dean-staff";
+import { type CheckStatusFilter } from "@/shared/types/dean-staff";
 import { PrintQueueStatusTabs } from "@/modules/review/components/queue/print-queue-status-tabs";
 
 /**
@@ -47,5 +44,3 @@ export function PrintQueueHeader({
     </div>
   );
 }
-
-export { CHECK_STATUS_TABS };

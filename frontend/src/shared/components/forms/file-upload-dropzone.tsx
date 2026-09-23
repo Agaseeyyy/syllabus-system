@@ -17,9 +17,6 @@ import {
 } from "@/shared/components/ui/file-upload";
 import { cn } from "@/shared/utils/utils";
 
-export const title = "Document Dropzone";
-
-/** Controlled variant of the original snippet — same UI wiring as the demo below. */
 export type FileUploadDropzone5Props = {
   value: File[];
   onValueChange: (files: File[]) => void;
@@ -106,12 +103,3 @@ export function FileUploadDropzone5({
     </FileUpload>
   );
 }
-
-/** Original standalone demo — same props as before (`multiple`, `maxFiles={5}`, etc.). */
-function Example() {
-  const [files, setFiles] = React.useState<File[]>([]);
-
-  return <FileUploadDropzone5 value={files} onValueChange={setFiles} />;
-}
-
-export default Example;

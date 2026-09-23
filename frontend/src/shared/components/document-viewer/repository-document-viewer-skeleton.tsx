@@ -1,23 +1,6 @@
 import { cn } from "@/shared/utils/utils";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 
-export function RepositoryDocumentViewerSkeleton({
-  compare = false,
-}: {
-  compare?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col mx-auto h-[90svh] w-full max-w-6xl rounded-md border overflow-hidden",
-        compare && "max-w-11/12",
-      )}
-    >
-      <RepositoryDocumentViewerSkeletonContent compare={compare} />
-    </div>
-  );
-}
-
 export function RepositoryDocumentViewerSkeletonContent({
   compare = false,
   wrap = true,

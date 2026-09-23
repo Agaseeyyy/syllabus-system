@@ -24,12 +24,6 @@ export function createPdfUrl(bufferData: PdfBuffer) {
   return URL.createObjectURL(blob);
 }
 
-// ─── Get the scroll container element from a PDF.js iframe ─────────────────────
-
-export function getPdfScrollContainer(frame: HTMLIFrameElement | null) {
-  return frame?.contentDocument?.getElementById("viewerContainer");
-}
-
 // ─── Print a PDF buffer via a hidden iframe ─────────────────────────────────────
 
 export function printPdfBuffer(bufferData: PdfBuffer) {
