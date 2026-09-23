@@ -9,6 +9,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Must be the same value as syllabus-backend's: sync:false does not share
+      # it across services, and a mismatch silently breaks the session cookie cache.
+      - key: BETTER_AUTH_SECRET
+        sync: false
 
   - type: web
     name: syllabus-backend

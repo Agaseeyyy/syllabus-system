@@ -30,6 +30,21 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "pg",
   }),
+  session: {
+    cookieCache: {
+      enabled: true,
+      strategy: "jwe",
+      maxAge: 300,
+    },
+  },
+  advanced: {
+    // Single source of truth for the cookie-name prefix: true makes better-auth
+    // mint `__Secure-`-prefixed session cookies. The Next frontend mirrors this
+    // same AUTH_COOKIE_SECURE flag to read the encrypted session_data cache, so
+    // the two services can never disagree on the cookie name. Unset means false,
+    // which matches a non-secure local (http) setup.
+    useSecureCookies: process.env.AUTH_COOKIE_SECURE === "true",
+  },
   rateLimit: {
     enabled: process.env.NODE_ENV === "production",
     window: 60,
