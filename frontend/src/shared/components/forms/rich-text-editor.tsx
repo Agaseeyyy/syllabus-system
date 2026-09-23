@@ -34,7 +34,7 @@ import {
   type BulletListStyle,
   type OrderedListStyle,
 } from "./tiptap-custom-lists";
-import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
+import { useTemplateFont } from "./template-font-context";
 
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
@@ -83,7 +83,8 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const lastEmitted = useRef(value);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const resolvedFont = fontFamily ?? useTemplateFont();
+  const templateFont = useTemplateFont();
+  const resolvedFont = fontFamily ?? templateFont;
   const activeEditorCtx = useActiveEditorOptional();
 
   const scheduleEmit = useCallback(
@@ -202,9 +203,15 @@ export function RichTextEditor({
   });
 
   const activeEditorCtxRef = useRef(activeEditorCtx);
-  activeEditorCtxRef.current = activeEditorCtx;
   const editorRef = useRef(editor);
-  editorRef.current = editor;
+  // Latest-value refs for the tiptap callbacks and the unmount cleanup below,
+  // which are created once and must not close over a stale editor/context.
+  // Written in an effect rather than during render: a render React discards
+  // must not leave its values behind in the refs.
+  useEffect(() => {
+    activeEditorCtxRef.current = activeEditorCtx;
+    editorRef.current = editor;
+  });
 
   // If autofocus activated on mount, register as active editor
   useEffect(() => {

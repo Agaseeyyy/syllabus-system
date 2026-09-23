@@ -25,7 +25,7 @@ import {
   ChevronDown,
   SeparatorHorizontal,
 } from "lucide-react";
-import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
+import { useTemplateFont } from "./template-font-context";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";

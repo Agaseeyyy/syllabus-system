@@ -1,6 +1,6 @@
 import { Controller } from "react-hook-form";
 import { FieldCard } from "@/shared/components/workspace/field-card";
-import { ClickToEditField } from "@/shared/components/workspace/click-to-edit-field";
+import { ClickToEditField } from "./click-to-edit-field";
 import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";

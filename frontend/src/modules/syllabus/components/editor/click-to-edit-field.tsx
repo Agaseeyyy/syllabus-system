@@ -5,7 +5,7 @@ import { Lock, Users, Pencil, Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
-import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
+import { useTemplateFont } from "@/shared/components/forms/template-font-context";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 

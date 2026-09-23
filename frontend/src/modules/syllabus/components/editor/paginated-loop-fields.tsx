@@ -6,7 +6,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
-import { useTemplateFont } from "@/modules/syllabus/components/editor/template-font-context";
+import { useTemplateFont } from "@/shared/components/forms/template-font-context";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import {

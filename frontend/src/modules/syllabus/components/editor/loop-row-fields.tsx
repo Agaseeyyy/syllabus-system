@@ -1,5 +1,5 @@
 import { Controller } from "react-hook-form";
-import { ClickToEditField } from "@/shared/components/workspace/click-to-edit-field";
+import { ClickToEditField } from "./click-to-edit-field";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 

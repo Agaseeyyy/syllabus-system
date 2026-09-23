@@ -1,15 +1,8 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getTemplateFontAction } from "@/modules/templates/actions/get-template-font.action";
-
-const TemplateFontContext = createContext<string | undefined>(undefined);
+import { TemplateFontContext } from "@/shared/components/forms/template-font-context";
 
 export function TemplateFontProvider({
   templateId,
@@ -44,8 +37,4 @@ export function TemplateFontProvider({
       {children}
     </TemplateFontContext.Provider>
   );
-}
-
-export function useTemplateFont(): string | undefined {
-  return useContext(TemplateFontContext);
 }
