@@ -28,8 +28,8 @@ export type GetRepositoryItemsResult =
  */
 export const getRepositoryItems = cache(
   async (params?: RepositoryQueryParams): Promise<GetRepositoryItemsResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     const [reposRes, facetsRes] = await Promise.all([
       getRepositories(params),

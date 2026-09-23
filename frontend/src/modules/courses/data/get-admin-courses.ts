@@ -22,8 +22,8 @@ export type GetAdminCoursesResult =
 
 export const getAdminCourses = cache(
   async (): Promise<GetAdminCoursesResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const cookieHeader = (await headers()).get("cookie") ?? "";

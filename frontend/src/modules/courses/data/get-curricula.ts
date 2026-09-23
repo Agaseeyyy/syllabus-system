@@ -16,8 +16,8 @@ export type GetCurriculaResult =
  */
 export const getCurricula = cache(
   async (): Promise<GetCurriculaResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const cookieHeader = (await headers()).get("cookie") ?? "";

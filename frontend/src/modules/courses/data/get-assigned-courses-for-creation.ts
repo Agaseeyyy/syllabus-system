@@ -40,8 +40,8 @@ export const getAssignedCoursesForCreation = cache(
   async (
     activeSemester: string | null = null,
   ): Promise<GetAssignedCoursesForCreationResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/courses/instructor`, {

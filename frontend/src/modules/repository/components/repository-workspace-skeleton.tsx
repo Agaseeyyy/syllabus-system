@@ -1,5 +1,3 @@
-"use client";
-
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { RepositoryDocumentViewerSkeletonContent } from "@/shared/components/document-viewer/repository-document-viewer-skeleton";
 

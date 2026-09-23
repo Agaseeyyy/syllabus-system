@@ -13,8 +13,8 @@ export type GetInstructorsResult =
 
 export const getInstructors = cache(
   async (): Promise<GetInstructorsResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       // `assignable` asks for the people a placement may name as its teacher.

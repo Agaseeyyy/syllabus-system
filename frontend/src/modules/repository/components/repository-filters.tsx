@@ -31,6 +31,37 @@ type RepositoryFiltersProps = {
   instructors: string[];
 };
 
+function FilterSelect({
+  value,
+  onValueChange,
+  placeholder,
+  triggerClassName,
+  options,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder: string;
+  triggerClassName: string;
+  options: string[];
+}) {
+  return (
+    <Select value={value} onValueChange={onValueChange}>
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function RepositoryFilters({
   search,
   onSearchChange,
@@ -68,50 +99,27 @@ export function RepositoryFilters({
             </div>
 
             <div className="grid grid-cols-1 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
-              <Select value={academicYear} onValueChange={onAcademicYearChange}>
-                <SelectTrigger className="w-full sm:w-38">
-                  <SelectValue placeholder="Academic Year" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {academicYears.map((year) => (
-                      <SelectItem key={year} value={year}>
-                        {year}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              <Select value={program} onValueChange={onProgramChange}>
-                <SelectTrigger className="w-full sm:w-44">
-                  <SelectValue placeholder="Program" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {programs.map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              <Select value={instructor} onValueChange={onInstructorChange}>
-                <SelectTrigger className="w-full sm:w-44">
-                  <SelectValue placeholder="Instructor" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {instructors.map((inst) => (
-                      <SelectItem key={inst} value={inst}>
-                        {inst}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FilterSelect
+                value={academicYear}
+                onValueChange={onAcademicYearChange}
+                placeholder="Academic Year"
+                triggerClassName="w-full sm:w-38"
+                options={academicYears}
+              />
+              <FilterSelect
+                value={program}
+                onValueChange={onProgramChange}
+                placeholder="Program"
+                triggerClassName="w-full sm:w-44"
+                options={programs}
+              />
+              <FilterSelect
+                value={instructor}
+                onValueChange={onInstructorChange}
+                placeholder="Instructor"
+                triggerClassName="w-full sm:w-44"
+                options={instructors}
+              />
             </div>
           </>
         }

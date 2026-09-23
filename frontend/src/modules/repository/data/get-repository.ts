@@ -17,8 +17,8 @@ export type GetRepositoryResult =
  */
 export const getRepository = cache(
   async (id: string): Promise<GetRepositoryResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {

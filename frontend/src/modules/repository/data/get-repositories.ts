@@ -21,8 +21,8 @@ export type GetRepositoriesResult =
  */
 export const getRepositories = cache(
   async (params?: RepositoryQueryParams): Promise<GetRepositoriesResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const query = new URLSearchParams();
