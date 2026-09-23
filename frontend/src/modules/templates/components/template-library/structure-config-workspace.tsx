@@ -32,7 +32,7 @@ import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
 import { buildPageIndices } from "@/shared/utils/section-pagination";
-import { LoopPagination } from "@/shared/components/pagination/loop-pagination";
+import { LoopPagination } from "./loop-pagination";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import {
   DropdownMenu,
