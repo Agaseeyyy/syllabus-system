@@ -8,11 +8,7 @@ import {
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
-import {
-  getEditableLoopFields,
-  isCourseMetadataLikeVariable,
-  inferCourseMetadataByVariableName,
-} from "@/modules/syllabus/utils/syllabus-sections";
+import { inferCourseMetadataByVariableName } from "@/modules/syllabus/utils/syllabus-sections";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
   return (
@@ -42,13 +38,6 @@ export function normalizeDraftContents({
   yearLevel?: number;
 }): SyllabusContents {
   const normalized: SyllabusContents = {};
-
-  const metaCtx = {
-    course,
-    academicYear,
-    semester,
-    yearLevel,
-  };
 
   for (const variable of structure.variables ?? []) {
     normalized[variable.name] = toStringValue(contents[variable.name]);

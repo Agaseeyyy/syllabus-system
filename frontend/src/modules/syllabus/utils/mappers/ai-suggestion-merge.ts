@@ -34,7 +34,6 @@ function overlayPartiallyLockedLoop(
   incoming: unknown,
   contents: SyllabusContents,
   structure: TemplateStructure,
-  _staticRows?: unknown,
 ): SyllabusLoopRow[] | undefined {
   if (!Array.isArray(incoming) || incoming.length === 0) return undefined;
   const loop = getLoop(structure, key);
@@ -85,7 +84,7 @@ export function mergeAiSuggestion(
   for (const [key, value] of Object.entries(suggestion)) {
     if (value === undefined) continue;
     if (protectedSet.has(key)) {
-      const overlaid = lockedFieldsRecord ? overlayPartiallyLockedLoop(key, value, contents, structure, lockedFieldsRecord[key]) : undefined;
+      const overlaid = lockedFieldsRecord ? overlayPartiallyLockedLoop(key, value, contents, structure) : undefined;
       if (overlaid !== undefined) next[key] = overlaid;
       continue;
     }
@@ -97,7 +96,7 @@ export function mergeAiSuggestion(
       if (value.length === 0) continue;
       // WHY: PO/PI matrices are anchor-based regardless of protectedKeys — the
       // AI must never overwrite locked PO cells (a wrapped "PO1" on row 8+).
-      const overlaid = overlayPartiallyLockedLoop(key, value, contents, structure, lockedFieldsRecord?.[key]);
+      const overlaid = overlayPartiallyLockedLoop(key, value, contents, structure);
       if (overlaid !== undefined) {
         next[key] = overlaid;
         continue;

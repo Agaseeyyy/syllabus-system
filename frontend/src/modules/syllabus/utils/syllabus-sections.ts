@@ -15,7 +15,6 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
-import { isAnchorBasedLoop } from "@/modules/syllabus/utils/anchor-detection";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 const COURSE_METADATA_FIELDS = new Set([
@@ -73,7 +72,7 @@ export function inferCourseMetadataByVariableName(
 ): string | undefined {
   if (!meta.course) return undefined;
   const key = normalizedMetaKey(name);
-  const { course, academicYear, semester, yearLevel } = meta;
+  const { course, academicYear, semester } = meta;
 
   const titleMatch =
     key === "title" ||

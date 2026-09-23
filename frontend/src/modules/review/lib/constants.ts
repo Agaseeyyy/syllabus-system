@@ -3,10 +3,6 @@ import {
   IconCircleCheck,
 } from "@tabler/icons-react";
 
-import type {
-  ReviewQueueStatus,
-} from "@/modules/review/types/queue";
-
 // ─── Review Queue Stat Configs ───────────────────────────────────────────────
 
 interface StatConfig {

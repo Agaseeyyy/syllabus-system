@@ -5,9 +5,6 @@ import type {
 } from "@/modules/syllabus/types/syllabus";
 import {
   CARE_WEEK_ROW_TYPE,
-  FIXED_LOOP_LENGTHS,
-  MAX_LOOP_LENGTHS,
-  MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";

@@ -13,7 +13,6 @@ import {
 import type {
   GetReviewQueueResult,
   ReviewQueueQuery,
-  ReviewQueueScope,
   ReviewQueueStatsData,
 } from "@/modules/review/types/queue";
 
