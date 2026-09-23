@@ -187,6 +187,23 @@ const eslintConfig = defineConfig([
                 },
               },
             },
+            // The AI configuration UI is authored in the admin module; the
+            // settings panel renders it for admins rather than re-implementing
+            // the provider/model/base-url form and its connection test.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'settings' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'admin' },
+                  },
+                  file: { categories: 'modulePublic' },
+                },
+              },
+            },
           ],
         },
       ],

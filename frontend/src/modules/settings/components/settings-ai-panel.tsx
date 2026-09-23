@@ -8,8 +8,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
-import { AiConfigForm } from "@/modules/admin/components/ai-config-form";
-import type { AiPublicConfig } from "@/modules/admin/data/get-ai-config";
+import { AiConfigForm, type AiPublicConfig } from "@/modules/admin";
 
 interface SettingsAiPanelProps {
   aiConfig: AiPublicConfig | null;
