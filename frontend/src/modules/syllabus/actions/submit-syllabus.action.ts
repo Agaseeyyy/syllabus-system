@@ -7,8 +7,8 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 export async function submitSyllabus(id: string): Promise<{ ok: boolean; error?: string }> {
-  const user = await requireUser();
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when there is no session.
+  await requireUser();
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/submit`, {

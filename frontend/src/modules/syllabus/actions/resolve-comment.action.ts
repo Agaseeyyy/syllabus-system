@@ -10,8 +10,8 @@ export async function resolveComment(
   id: string,
   activityLogId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const user = await requireUser();
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when there is no session.
+  await requireUser();
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/resolve-revisions`, {

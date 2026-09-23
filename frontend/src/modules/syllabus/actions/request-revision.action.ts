@@ -13,8 +13,8 @@ export async function requestRevision(
   id: string,
   notes: RevisionNote[],
 ): Promise<{ ok: boolean; error?: string }> {
-  const user = await requireUser([ROLES.PC]);
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when the caller is signed out or lacks the PC role.
+  await requireUser([ROLES.PC]);
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/request-revision`, {

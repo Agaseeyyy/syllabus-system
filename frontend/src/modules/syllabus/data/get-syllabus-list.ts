@@ -19,8 +19,8 @@ export type GetSyllabusListResult =
  */
 export const getSyllabusList = cache(
   async (includeArchived = false): Promise<GetSyllabusListResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const res = await fetch(
