@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -26,7 +27,7 @@ export type GetDeanStaffDashboardResult =
 
 export const getDeanStaffDashboard = cache(
   async (): Promise<GetDeanStaffDashboardResult> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.STAFF]);
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {

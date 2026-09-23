@@ -1,6 +1,5 @@
+import { Suspense } from "react";
 import { DeanStaffSidebar } from "@/shared/components/layouts/sidebar-dean-staff";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
 import { getPrintQueue } from "@/modules/review/data/get-finalization-queue";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
@@ -8,13 +7,19 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function PrintQueueWorkspaceLayout({ children }: Props) {
-  await requireUser([ROLES.STAFF]);
+// The badge count is per actor, so the sidebar streams while the shell prerenders.
+async function DeanStaffSidebarWithQueue() {
   const queue = await getPrintQueue({ pageSize: 1 });
 
+  return <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.pendingCheck : 0} />;
+}
+
+export default function PrintQueueWorkspaceLayout({ children }: Props) {
   return (
     <SidebarProvider defaultOpen={false}>
-      <DeanStaffSidebar printQueueCount={queue.ok ? queue.data.pendingCheck : 0} />
+      <Suspense fallback={<DeanStaffSidebar />}>
+        <DeanStaffSidebarWithQueue />
+      </Suspense>
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

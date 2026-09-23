@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 export type FinalizationResult =
@@ -15,7 +16,7 @@ export async function checkSyllabus({
 }: {
   syllabusId: string;
 }): Promise<FinalizationResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.STAFF]);
   if (!user) return { ok: false, error: "You must sign in first." };
 
   try {
@@ -43,7 +44,7 @@ export async function returnSyllabusForRevision({
   syllabusId: string;
   reason: string;
 }): Promise<FinalizationResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.STAFF]);
   if (!user) return { ok: false, error: "You must sign in first." };
 
   try {

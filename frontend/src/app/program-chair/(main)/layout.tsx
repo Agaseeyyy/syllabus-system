@@ -1,7 +1,4 @@
-import { redirect } from "next/navigation";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
-import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
+import { Suspense } from "react";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { ConditionalSiteHeader } from "@/shared/components/layouts/conditional-site-header";
@@ -11,22 +8,15 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function ProgramChairLayout({
-  children,
-}: Props) {
-  const session = await requireUser();
-
-  if (
-    !isRoleGuardDisabled() &&
-    session.user.role !== ROLES.PC &&
-    session.user.role !== ROLES.ADMIN
-  ) {
-    redirect(redirectByRole(session.user.role));
-  }
-
+// The badge count is per actor, so the sidebar streams while the shell prerenders.
+async function ProgramChairSidebarWithQueue() {
   const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
   const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
 
+  return <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />;
+}
+
+export default function ProgramChairLayout({ children }: Props) {
   return (
     <SidebarProvider
       style={
@@ -36,7 +26,9 @@ export default async function ProgramChairLayout({
         } as React.CSSProperties
       }
     >
-      <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />
+      <Suspense fallback={<ProgramChairSidebar variant="inset" />}>
+        <ProgramChairSidebarWithQueue />
+      </Suspense>
       <SidebarInset className="overflow-x-hidden">
         <ConditionalSiteHeader />
         {children}

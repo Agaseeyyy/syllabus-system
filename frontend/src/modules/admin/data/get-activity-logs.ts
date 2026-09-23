@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -36,7 +37,7 @@ export type GetActivityLogsResult =
   | { ok: false; error: string };
 
 async function fetchActivityLogs(args: GetActivityLogsArgs): Promise<GetActivityLogsResult> {
-  await requireUser();
+  await requireUser([ROLES.ADMIN]);
 
   const params = new URLSearchParams();
   if (args.page) params.set("page", String(args.page));

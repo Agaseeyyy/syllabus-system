@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export type SpotClassifyResult = {
   blockId: string;
@@ -27,7 +28,7 @@ export async function spotClassifyBlockAction({
   tableData?: unknown;
   semanticStructure?: unknown;
 }) {
-  await requireUser();
+  await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   if (!blockId) {
     return {
       success: false,

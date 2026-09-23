@@ -1,15 +1,11 @@
 import { AdminSidebar } from "@/shared/components/layouts/sidebar-admin";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {
   children: React.ReactNode;
 };
 
-export default async function RepositoryDetailLayout({ children }: Props) {
-  await requireUser([ROLES.ADMIN]);
-
+export default function RepositoryDetailLayout({ children }: Props) {
   return (
     <SidebarProvider
       style={

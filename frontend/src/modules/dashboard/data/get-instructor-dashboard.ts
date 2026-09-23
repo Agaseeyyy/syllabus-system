@@ -1,6 +1,7 @@
 import "server-only";
 
 import { formatDistanceToNowStrict } from "date-fns";
+import { ROLES } from "@/shared/constants/roles";
 import { headers } from "next/headers";
 import { cache } from "react";
 
@@ -30,7 +31,7 @@ function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
  */
 export const getInstructorDashboard = cache(
   async (): Promise<GetInstructorDashboardResult> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.INSTRUCTOR]);
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {

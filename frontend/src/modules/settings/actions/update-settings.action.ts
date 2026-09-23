@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
@@ -14,7 +15,7 @@ export async function updateSettings(
   termWeeks: number,
   archiveOldTerm: boolean = true,
 ): Promise<UpdateSettingsResult> {
-  await requireUser();
+  await requireUser([ROLES.ADMIN, ROLES.STAFF]);
   try {
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
       method: "PATCH",

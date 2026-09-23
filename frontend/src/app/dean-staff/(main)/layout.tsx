@@ -1,7 +1,4 @@
-import { redirect } from "next/navigation";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
-import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
+import { Suspense } from "react";
 import { DeanStaffSidebar } from "@/shared/components/layouts/sidebar-dean-staff";
 import { getPrintQueue } from "@/modules/review/data/get-finalization-queue";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
@@ -11,19 +8,19 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function DeanStaffLayout({ children }: Props) {
-  const session = await requireUser();
-
-  if (
-    !isRoleGuardDisabled() &&
-    session.user.role !== ROLES.STAFF &&
-    session.user.role !== ROLES.ADMIN
-  ) {
-    redirect(redirectByRole(session.user.role));
-  }
-
+// The badge count is per actor, so the sidebar streams while the shell prerenders.
+async function DeanStaffSidebarWithQueue() {
   const queue = await getPrintQueue({ pageSize: 1 });
 
+  return (
+    <DeanStaffSidebar
+      variant="inset"
+      printQueueCount={queue.ok ? queue.data.pendingCheck : 0}
+    />
+  );
+}
+
+export default function DeanStaffLayout({ children }: Props) {
   return (
     <SidebarProvider
       style={
@@ -33,7 +30,9 @@ export default async function DeanStaffLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <DeanStaffSidebar variant="inset" printQueueCount={queue.ok ? queue.data.pendingCheck : 0} />
+      <Suspense fallback={<DeanStaffSidebar variant="inset" />}>
+        <DeanStaffSidebarWithQueue />
+      </Suspense>
       <SidebarInset>
         <SiteHeader />
         {children}

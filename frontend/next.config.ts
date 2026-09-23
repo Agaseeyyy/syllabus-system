@@ -3,6 +3,9 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Auth-gated app: every route streams dynamic data behind requireUser, so
+  // prefetch only the static shell for all routes rather than dynamic payloads.
+  partialPrefetching: true,
   turbopack: {
     root: path.resolve(__dirname, ".."),
   },

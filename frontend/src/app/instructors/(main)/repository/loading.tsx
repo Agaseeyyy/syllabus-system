@@ -3,9 +3,10 @@ import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { RepositoryGrid } from "@/modules/repository/components/repository-grid";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 
+// A literal rather than new Date(): a module-scope clock read fails the build under Cache Components.
 const placeholderItems: RepositoryItem[] = Array.from({ length: 8 }, (_, i) => ({
   id: `loading-${i}`,
-  createdAt: new Date().toISOString(),
+  createdAt: "2025-01-01T00:00:00.000Z",
   courseCode: "IT 101",
   title: "Introduction to Computing",
   semester: "1st Semester",

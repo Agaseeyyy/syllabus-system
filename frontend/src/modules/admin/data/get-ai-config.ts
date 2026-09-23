@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -39,7 +40,7 @@ export type GetAiConfigResult =
   | { ok: false; error: string };
 
 export const getAiConfig = cache(async (): Promise<GetAiConfigResult> => {
-  await requireUser();
+  await requireUser([ROLES.ADMIN, ROLES.STAFF]);
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config`, {

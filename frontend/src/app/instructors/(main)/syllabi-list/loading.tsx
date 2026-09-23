@@ -3,10 +3,11 @@ import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/syllabi-data-table";
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
 
+// A literal rather than new Date(): a module-scope clock read fails the build under Cache Components.
 const placeholderSyllabi: InstructorSyllabus[] = Array.from({ length: 8 }, (_, i) => ({
   id: `loading-${i}`,
   status: "DRAFT",
-  updatedAt: new Date().toISOString(),
+  updatedAt: "2025-01-01T00:00:00.000Z",
   archived: false,
   academicYear: "2025-2026",
   semester: "1st Semester",

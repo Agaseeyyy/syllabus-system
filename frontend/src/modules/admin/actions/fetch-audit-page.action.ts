@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 import { getAuditLogs, type AuditLogEntry } from "@/modules/admin/data/get-audit-logs";
 import {
   getActivityLogs,
@@ -25,7 +26,7 @@ export async function fetchAuditPage(args: {
   entityType?: string;
   activityAction?: string;
 }): Promise<FetchAuditPageResult> {
-  await requireUser();
+  await requireUser([ROLES.ADMIN]);
 
   const [audit, activity] = await Promise.all([
     getAuditLogs({ page: args.page, pageSize: args.pageSize, action: args.action, entityType: args.entityType }),

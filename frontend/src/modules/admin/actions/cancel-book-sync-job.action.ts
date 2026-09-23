@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
@@ -13,7 +14,7 @@ export type CancelJobResult =
  * Cooperative: the backend worker finalizes the job as CANCELLED itself.
  */
 export async function cancelBookSyncJob(jobId: string): Promise<CancelJobResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.ADMIN]);
   if (user.user.role !== "ADMIN") {
     return { ok: false, error: "Only administrators can cancel sync jobs." };
   }

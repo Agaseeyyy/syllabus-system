@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
@@ -20,7 +21,7 @@ export type TriggerBookSyncResult =
   | { ok: false; error: string };
 
 export async function triggerBookSync(input: TriggerBookSyncInput): Promise<TriggerBookSyncResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.ADMIN]);
   if (user.user.role !== "ADMIN") {
     return { ok: false, error: "Only administrators can trigger book synchronization." };
   }

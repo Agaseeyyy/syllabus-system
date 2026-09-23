@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Download, FileText, AlertCircle } from "lucide-react";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 type Props = {

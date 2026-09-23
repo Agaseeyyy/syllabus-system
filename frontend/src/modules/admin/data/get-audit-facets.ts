@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -19,7 +20,7 @@ export type GetAuditFacetsResult =
   | { ok: false; error: string };
 
 export const getAuditFacets = cache(async (): Promise<GetAuditFacetsResult> => {
-  await requireUser();
+  await requireUser([ROLES.ADMIN]);
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/audit-facets`, {

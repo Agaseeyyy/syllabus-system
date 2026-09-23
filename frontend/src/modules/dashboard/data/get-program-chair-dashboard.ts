@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -85,7 +86,7 @@ const REVISION_ACTIONS: Record<
 
 export const getProgramChairDashboard = cache(
   async (): Promise<GetProgramChairDashboardResult> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.PC]);
     if (!user) return { ok: false, error: "Unauthorized" };
 
     try {

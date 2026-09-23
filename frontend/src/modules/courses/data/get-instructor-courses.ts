@@ -6,6 +6,7 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { InstructorCourse } from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { ROLES } from "@/shared/constants/roles";
 
 type ApiCourseCurriculum = {
   id: string;
@@ -42,8 +43,10 @@ export type GetInstructorCoursesResult =
  */
 export const getInstructorCourses = cache(
   async (): Promise<GetInstructorCoursesResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Reached only from /instructors/courses, and the backend's
+    // GET /v1/courses/instructor carries no requireRole, so this is the sole
+    // role gate for a cold-cache navigation that the proxy had to defer.
+    await requireUser([ROLES.INSTRUCTOR]);
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/courses/instructor`, {

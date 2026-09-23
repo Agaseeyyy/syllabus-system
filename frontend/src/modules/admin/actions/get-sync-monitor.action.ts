@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 import { getBookSyncOverview, type BookSyncOverview } from "@/modules/admin/data/get-book-sync-overview";
 import {
   getBookSyncJobs,
@@ -26,7 +27,7 @@ export async function getSyncMonitor(
   page = 1,
   pageSize = 10
 ): Promise<GetSyncMonitorResult> {
-  await requireUser();
+  await requireUser([ROLES.ADMIN]);
 
   const [overview, jobs] = await Promise.all([
     getBookSyncOverview(),

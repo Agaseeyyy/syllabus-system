@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -48,7 +49,7 @@ export const usersQueryToParams = (query: UsersQuery): URLSearchParams => {
 };
 
 export const getUsers = cache(async (query: UsersQuery = {}): Promise<GetUsersResult> => {
-  await requireUser();
+  await requireUser([ROLES.ADMIN]);
 
   const params = usersQueryToParams(query);
 

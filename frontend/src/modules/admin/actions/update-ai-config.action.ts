@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { AiPublicConfig } from "@/modules/admin/data/get-ai-config";
@@ -17,7 +18,7 @@ export type UpdateAiConfigResult =
   | { ok: false; error: string };
 
 export async function updateAiConfig(input: UpdateAiConfigInput): Promise<UpdateAiConfigResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.ADMIN, ROLES.STAFF]);
   if (user.user.role !== "ADMIN") {
     return { ok: false, error: "Only administrators can change AI configuration." };
   }

@@ -3,9 +3,10 @@
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export async function analyzeTemplateById(templateId: string) {
-  await requireUser();
+  await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   if (!templateId) {
     return {
       success: false,

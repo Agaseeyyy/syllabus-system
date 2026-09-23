@@ -1,7 +1,3 @@
-import { redirect } from "next/navigation";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
-import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { InstructorSidebar } from "@/shared/components/layouts/sidebar-instructor";
 import { SiteHeader } from "@/shared/components/layouts/site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -10,17 +6,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function InstructorLayout({ children }: Props) {
-  const session = await requireUser();
-
-  if (
-    !isRoleGuardDisabled() &&
-    session.user.role !== ROLES.INSTRUCTOR &&
-    session.user.role !== ROLES.ADMIN
-  ) {
-    redirect(redirectByRole(session.user.role));
-  }
-
+export default function InstructorLayout({ children }: Props) {
   return (
     <SidebarProvider
       style={

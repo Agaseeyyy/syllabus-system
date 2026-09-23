@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
@@ -26,7 +27,7 @@ export type TestAiConfigCandidate = {
 export async function testAiConnection(
   candidate?: TestAiConfigCandidate
 ): Promise<TestAiConnectionResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.ADMIN, ROLES.STAFF]);
   if (user.user.role !== "ADMIN") {
     return { ok: false, error: "Only administrators can test the AI connection." };
   }

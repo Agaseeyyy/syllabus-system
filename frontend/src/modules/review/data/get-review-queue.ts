@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { ROLES } from "@/shared/constants/roles";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -27,7 +28,7 @@ type QueueResponseBody = {
 
 export const getReviewQueue = cache(
   async (query: ReviewQueueQuery = {}): Promise<GetReviewQueueResult> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.PC]);
     if (!user) return { ok: false, error: "Unauthorized" };
 
     const params = new URLSearchParams();
@@ -97,7 +98,7 @@ export const getReviewQueue = cache(
  * the queue has no other pending item (or the lookup fails). */
 export const getReviewQueueNext = cache(
   async (id: string): Promise<string | null> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.PC]);
     if (!user) return null;
 
     try {

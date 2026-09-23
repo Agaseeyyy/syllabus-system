@@ -1,7 +1,3 @@
-import { redirect } from "next/navigation";
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
-import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { AdminSidebar } from "@/shared/components/layouts/sidebar-admin";
 import { ConditionalSiteHeader } from "@/shared/components/layouts/conditional-site-header";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -10,13 +6,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function AdminLayout({ children }: Props) {
-  const session = await requireUser();
-
-  if (!isRoleGuardDisabled() && session.user.role !== ROLES.ADMIN) {
-    redirect(redirectByRole(session.user.role));
-  }
-
+export default function AdminLayout({ children }: Props) {
   return (
     <SidebarProvider
       style={

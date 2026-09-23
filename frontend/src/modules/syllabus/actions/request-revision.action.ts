@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ROLES } from "@/shared/constants/roles";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -12,7 +13,7 @@ export async function requestRevision(
   id: string,
   notes: RevisionNote[],
 ): Promise<{ ok: boolean; error?: string }> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.PC]);
   if (!user) return { ok: false, error: "You must sign in first." };
 
   try {

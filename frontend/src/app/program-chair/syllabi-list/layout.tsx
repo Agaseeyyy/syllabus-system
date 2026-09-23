@@ -1,5 +1,4 @@
-import { requireUser } from "@/modules/auth";
-import { ROLES } from "@/shared/constants/roles";
+import { Suspense } from "react";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -8,11 +7,15 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function SyllabusDetailLayout({ children }: Props) {
-  await requireUser([ROLES.PC]);
+// The badge count is per actor, so the sidebar streams while the shell prerenders.
+async function ProgramChairSidebarWithQueue() {
   const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
   const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
 
+  return <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />;
+}
+
+export default function SyllabusDetailLayout({ children }: Props) {
   return (
     <SidebarProvider
       defaultOpen={false}
@@ -23,7 +26,9 @@ export default async function SyllabusDetailLayout({ children }: Props) {
         } as React.CSSProperties
       }
     >
-      <ProgramChairSidebar variant="inset" pendingCount={pendingCount} />
+      <Suspense fallback={<ProgramChairSidebar variant="inset" />}>
+        <ProgramChairSidebarWithQueue />
+      </Suspense>
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

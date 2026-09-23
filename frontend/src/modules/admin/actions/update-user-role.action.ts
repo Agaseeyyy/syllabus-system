@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ROLES } from "@/shared/constants/roles";
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -10,7 +11,7 @@ export type UpdateUserRoleResult =
   | { ok: false; error: string };
 
 export async function updateUserRole(userId: string, role: string): Promise<UpdateUserRoleResult> {
-  const user = await requireUser();
+  const user = await requireUser([ROLES.ADMIN]);
   if (user.user.role !== "ADMIN") {
     return { ok: false, error: "Only administrators can change user roles." };
   }

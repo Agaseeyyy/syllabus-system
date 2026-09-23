@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
@@ -6,13 +7,23 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default async function TemplateWorkspaceLayout({ children }: Props) {
+// The badge count is per actor, so the sidebar streams while the shell prerenders.
+async function ProgramChairSidebarWithQueue() {
   const queue = await getReviewQueue({ pageSize: 1 }).catch(() => null);
-  const pendingCount = queue?.ok ? queue.data.stats.pendingCount : 0;
 
   return (
+    <ProgramChairSidebar
+      pendingCount={queue?.ok ? queue.data.stats.pendingCount : 0}
+    />
+  );
+}
+
+export default function TemplateWorkspaceLayout({ children }: Props) {
+  return (
     <SidebarProvider defaultOpen={false}>
-      <ProgramChairSidebar pendingCount={pendingCount} />
+      <Suspense fallback={<ProgramChairSidebar />}>
+        <ProgramChairSidebarWithQueue />
+      </Suspense>
       <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );

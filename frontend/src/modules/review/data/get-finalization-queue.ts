@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -43,7 +44,7 @@ export type GetPrintQueueResult =
 
 export const getPrintQueue = cache(
   async (query: PrintQueueQuery = {}): Promise<GetPrintQueueResult> => {
-    const user = await requireUser();
+    const user = await requireUser([ROLES.STAFF]);
     if (!user) return { ok: false, error: "Unauthorized" };
 
     const params = new URLSearchParams();

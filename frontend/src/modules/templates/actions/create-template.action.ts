@@ -6,9 +6,10 @@ import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export async function createTemplate(prevState: unknown, formData: FormData) {
-  await requireUser();
+  await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   const raw = {
     name: formData.get("name"),
     description: formData.get("description"),

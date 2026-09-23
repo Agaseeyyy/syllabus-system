@@ -5,9 +5,10 @@ import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export async function deleteTemplate(id: string, prevState: unknown) {
-  await requireUser();
+  await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   if (!id) {
     return {
       success: false,

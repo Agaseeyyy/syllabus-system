@@ -11,7 +11,7 @@ export async function updateUserRole(
   role: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const session = await requireUser();
+    const session = await requireUser([ROLES.PC, ROLES.STAFF]);
     if (
       session.user.role !== ROLES.PC &&
       session.user.role !== ROLES.STAFF &&
