@@ -59,6 +59,18 @@ const eslintConfig = defineConfig([
           pattern: ['src/types'],
         },
       ],
+      // Only a module's own published entry points are importable from another
+      // module, matching backend/eslint.config.mjs. Every other file under
+      // src/modules/* stays internal, so a module can restructure it without
+      // touching consumers. server-actions.ts is separate from index.ts so a
+      // "use server" directive never shares a barrel with client components.
+      'boundaries/files': [
+        {
+          pattern: ['src/modules/*/index.ts', 'src/modules/*/server-actions.ts'],
+          category: 'modulePublic',
+          exclusive: true,
+        },
+      ],
     },
     rules: {
       'boundaries/dependencies': [
@@ -124,10 +136,11 @@ const eslintConfig = defineConfig([
                 },
               },
             },
-            // Review workspace composes the syllabus module's review UI:
-            // the requestRevision server action and getComments data fetcher,
-            // the SyllabusDocumentRenderer, and the ActivityFeed. Approve
-            // action itself lives in modules/review/actions.
+            // The review workspace renders syllabus-owned surfaces: the
+            // document renderer, the approval ActivityFeed, the instructor
+            // share popover, and the requestRevision action (published from
+            // modules/syllabus/server-actions). Approving itself lives in
+            // modules/review/actions.
             {
               from: {
                 element: { type: 'module', captured: { moduleName: 'review' } },
@@ -138,6 +151,7 @@ const eslintConfig = defineConfig([
                     type: 'module',
                     captured: { moduleName: 'syllabus' },
                   },
+                  file: { categories: 'modulePublic' },
                 },
               },
             },
@@ -153,6 +167,23 @@ const eslintConfig = defineConfig([
                     type: 'module',
                     captured: { moduleName: 'syllabus' },
                   },
+                },
+              },
+            },
+            // Revising a syllabus starts from an approved repository document:
+            // the dialog shows the candidate item's preview through repository's
+            // own preview hook rather than re-implementing the fetch.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'syllabus' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'repository' },
+                  },
+                  file: { categories: 'modulePublic' },
                 },
               },
             },

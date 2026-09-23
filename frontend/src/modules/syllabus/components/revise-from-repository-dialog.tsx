@@ -23,7 +23,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
-import { useRepositoryPreview } from "@/modules/repository/hooks/use-repository-preview";
+import { useRepositoryPreview } from "@/modules/repository";
 
 type RepositoryItem = {
   id: string;

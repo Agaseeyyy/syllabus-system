@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { requireUser } from "@/modules/auth";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { getTemplateById } from "@/modules/templates/data/get-template";

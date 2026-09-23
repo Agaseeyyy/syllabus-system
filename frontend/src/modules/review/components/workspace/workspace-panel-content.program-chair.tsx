@@ -16,7 +16,7 @@ import {
   SidebarSeparator,
 } from '@/shared/components/ui/sidebar';
 
-import { ActivityFeed } from '@/modules/syllabus/components/approval/activity-feed';
+import { ActivityFeed } from '@/modules/syllabus';
 
 import type { PanelContentProps } from '@/modules/review/types/workspace';
 

@@ -31,7 +31,7 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
-import { PublicSharePopover } from "@/modules/syllabus/components/public-share-popover";
+import { PublicSharePopover } from "@/modules/syllabus";
 import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
 import { cn } from "@/shared/utils/utils";
 

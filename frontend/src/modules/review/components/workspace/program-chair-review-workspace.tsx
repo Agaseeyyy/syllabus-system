@@ -23,7 +23,7 @@ import { ReviewWorkspaceFooter } from "@/modules/review/components/workspace/rev
 import { usePdfPreview } from "@/modules/review/hooks/use-pdf-preview";
 import { useStagedCommentGuard } from "@/modules/review/hooks/use-staged-comment-guard";
 import { approveSyllabus } from "@/modules/review/actions/approve-syllabus.action";
-import { requestRevision } from "@/modules/syllabus/actions/request-revision.action";
+import { requestRevision } from "@/modules/syllabus/server-actions";
 import type {
   ActivityLog,
   CommentAnchor,

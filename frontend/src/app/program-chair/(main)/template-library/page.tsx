@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { requireUser } from "@/modules/auth";
+import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import { TemplateDataTable } from "@/modules/templates/components/template-library/template-data-table";
