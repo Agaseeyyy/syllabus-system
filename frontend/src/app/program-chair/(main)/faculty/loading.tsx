@@ -19,7 +19,10 @@ export default function FacultyLoading() {
   return (
     <AppPageShell>
       <PhantomSkeleton>
-        <FacultyManagementView faculty={placeholderFaculty} />
+        <FacultyManagementView
+          faculty={placeholderFaculty}
+          queuePath="/program-chair/review-queue"
+        />
       </PhantomSkeleton>
     </AppPageShell>
   );

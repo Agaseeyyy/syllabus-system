@@ -1,5 +1,3 @@
-"use client";
-
 import { FolderOpen } from "lucide-react";
 import { CardDescription } from "@/shared/components/ui/card";
 import { ProgramChairDashboardCard } from "./program-chair-dashboard-card";

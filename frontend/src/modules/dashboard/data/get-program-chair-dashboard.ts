@@ -86,8 +86,8 @@ const REVISION_ACTIONS: Record<
 
 export const getProgramChairDashboard = cache(
   async (): Promise<GetProgramChairDashboardResult> => {
-    const user = await requireUser([ROLES.PC]);
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session or the role is wrong.
+    await requireUser([ROLES.PC]);
 
     try {
       const cookieHeader = (await headers()).get("cookie") ?? "";

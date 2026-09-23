@@ -1,5 +1,3 @@
-"use client";
-
 import { WandSparklesIcon, ArrowRightIcon, ClockIcon } from "lucide-react";
 import {
   Card,

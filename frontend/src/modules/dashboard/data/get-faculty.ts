@@ -41,8 +41,8 @@ function mapToFacultyMember(user: RawUser): FacultyMember {
 }
 
 export const getFaculty = cache(async (): Promise<GetFacultyResult> => {
-  const user = await requireUser();
-  if (!user) return { ok: false, error: "Unauthorized" };
+  // Redirects when there is no session.
+  await requireUser();
 
   try {
     const cookieHeader = (await headers()).get("cookie") ?? "";

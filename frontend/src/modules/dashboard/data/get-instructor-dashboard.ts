@@ -31,8 +31,8 @@ function colorFromStatus(status: Syllabus["status"]): SyllabiCard["color"] {
  */
 export const getInstructorDashboard = cache(
   async (): Promise<GetInstructorDashboardResult> => {
-    const user = await requireUser([ROLES.INSTRUCTOR]);
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session or the role is wrong.
+    await requireUser([ROLES.INSTRUCTOR]);
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/dashboard`, {

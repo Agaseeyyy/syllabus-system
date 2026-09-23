@@ -1,10 +1,10 @@
-"use client";
+import type { ReactNode } from "react";
 
 interface DashboardAnimatedLayoutProps {
-  repositoryCard: React.ReactNode;
-  complianceCard: React.ReactNode;
-  facultyCard: React.ReactNode;
-  revisionsTable: React.ReactNode;
+  repositoryCard: ReactNode;
+  complianceCard: ReactNode;
+  facultyCard: ReactNode;
+  revisionsTable: ReactNode;
 }
 
 export function ProgramChairDashboardAnimatedLayout({

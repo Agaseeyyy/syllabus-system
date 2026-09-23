@@ -10,15 +10,11 @@ export async function updateUserRole(
   userId: string,
   role: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  // Outside the try below: requireUser redirects by throwing, and the catch
+  // would swallow that as an error message instead of navigating.
+  await requireUser([ROLES.PC, ROLES.STAFF]);
+
   try {
-    const session = await requireUser([ROLES.PC, ROLES.STAFF]);
-    if (
-      session.user.role !== ROLES.PC &&
-      session.user.role !== ROLES.STAFF &&
-      session.user.role !== ROLES.ADMIN
-    ) {
-      return { ok: false, error: "Only program chairs and dean staff can change user roles." };
-    }
     const headerList = await headers();
     const cookieHeader = headerList.get("cookie") ?? "";
 

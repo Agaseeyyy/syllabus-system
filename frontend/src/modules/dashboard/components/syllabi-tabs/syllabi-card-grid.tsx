@@ -1,5 +1,3 @@
-"use client";
-
 import { FileEdit } from "lucide-react";
 import {
   Empty,

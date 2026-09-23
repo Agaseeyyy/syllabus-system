@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/modules/dashboard/components/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/program-chair-submission-progress";

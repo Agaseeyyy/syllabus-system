@@ -27,8 +27,8 @@ export type GetDeanStaffDashboardResult =
 
 export const getDeanStaffDashboard = cache(
   async (): Promise<GetDeanStaffDashboardResult> => {
-    const user = await requireUser([ROLES.STAFF]);
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session or the role is wrong.
+    await requireUser([ROLES.STAFF]);
 
     try {
       const cookieHeader = (await headers()).get("cookie") ?? "";

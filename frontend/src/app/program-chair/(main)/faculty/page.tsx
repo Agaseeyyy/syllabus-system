@@ -39,7 +39,10 @@ export default async function FacultyManagementPage() {
 
   return (
     <AppPageShell>
-      <FacultyManagementView faculty={result.data} />
+      <FacultyManagementView
+        faculty={result.data}
+        queuePath="/program-chair/review-queue"
+      />
     </AppPageShell>
   );
 }

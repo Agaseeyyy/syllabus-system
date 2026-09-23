@@ -38,7 +38,10 @@ export default async function FacultyManagementPage() {
 
   return (
     <AppPageShell>
-      <FacultyManagementView faculty={result.data} />
+      <FacultyManagementView
+        faculty={result.data}
+        queuePath="/dean-staff/print-queue"
+      />
     </AppPageShell>
   );
 }
