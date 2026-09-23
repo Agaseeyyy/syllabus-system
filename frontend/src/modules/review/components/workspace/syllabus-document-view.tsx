@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 
-import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
+import { WorkspaceLayout } from "./workspace-layout";
 import {
   InstructorRevisionPanel,
   InstructorRevisionPanelContent,
-} from "@/modules/syllabus/components/approval/instructor-revision-panel";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+} from "@/modules/syllabus";
+import type { SyllabusDraft } from "@/shared/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 
 /**

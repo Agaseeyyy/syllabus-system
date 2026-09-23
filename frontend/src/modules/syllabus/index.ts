@@ -7,4 +7,8 @@
 
 export { SyllabusDocumentRenderer } from "./components/approval/syllabus-document-renderer";
 export { ActivityFeed } from "./components/approval/activity-feed";
+export {
+  InstructorRevisionPanel,
+  InstructorRevisionPanelContent,
+} from "./components/approval/instructor-revision-panel";
 export { PublicSharePopover } from "./components/public-share-popover";

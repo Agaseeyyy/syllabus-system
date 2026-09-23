@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 
-import {
-  SyllabusDetailPage,
-  syllabusStatusTitle,
-} from "@/modules/syllabus/components/detail/syllabus-detail-page";
+import { SyllabusDetailPage } from "@/app/_components/syllabus-detail-page";
+import { syllabusStatusTitle } from "@/modules/syllabus/components/detail/syllabus-status-title";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 
 export async function generateMetadata({

@@ -1,20 +1,9 @@
 import { Suspense } from "react";
 
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
-import { SyllabusDocumentView } from "@/modules/syllabus/components/document/syllabus-document-view";
+import { SyllabusDocumentView } from "@/modules/review/components/workspace/syllabus-document-view";
 import { getComments } from "@/modules/syllabus/data/get-comments";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
-
-const STATUS_TITLES: Record<string, string> = {
-  DRAFT: "Draft Syllabus",
-  PENDING: "Syllabus Under Review",
-  REVISION: "Syllabus Under Revision",
-  APPROVED: "Approved Syllabus",
-};
-
-export function syllabusStatusTitle(status: string | undefined): string {
-  return STATUS_TITLES[status ?? ""] ?? "Syllabus";
-}
 
 /**
  * Body of every role's syllabus detail route. Each tree keeps its own page for
