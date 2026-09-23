@@ -11,14 +11,14 @@ import type { Pagination } from "./get-audit-logs";
 
 export type SyncJobWithDuration = BookSyncJob & { durationMs: number | null };
 
-export type GetBookSyncJobsArgs = {
+type GetBookSyncJobsArgs = {
   page?: number;
   pageSize?: number;
   status?: string;
   sourceType?: string;
 };
 
-export type GetBookSyncJobsResult =
+type GetBookSyncJobsResult =
   | { ok: true; jobs: SyncJobWithDuration[]; pagination: Pagination }
   | { ok: false; error: string };
 

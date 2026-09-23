@@ -15,7 +15,7 @@ export type AuditFacets = {
   activityActions: AuditFacet[];
 };
 
-export type GetAuditFacetsResult =
+type GetAuditFacetsResult =
   | { ok: true; data: AuditFacets }
   | { ok: false; error: string };
 

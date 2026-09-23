@@ -48,7 +48,7 @@ export type BookSyncOverview = {
   schedule: SyncSchedule;
 };
 
-export type GetBookSyncOverviewResult =
+type GetBookSyncOverviewResult =
   | { ok: true; data: BookSyncOverview }
   | { ok: false; error: string };
 

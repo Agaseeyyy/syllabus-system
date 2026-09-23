@@ -30,14 +30,14 @@ export type Pagination = {
   totalPages: number;
 };
 
-export type GetAuditLogsArgs = {
+type GetAuditLogsArgs = {
   page?: number;
   pageSize?: number;
   action?: string;
   entityType?: string;
 };
 
-export type GetAuditLogsResult =
+type GetAuditLogsResult =
   | { ok: true; logs: AuditLogEntry[]; pagination: Pagination }
   | { ok: false; error: string };
 

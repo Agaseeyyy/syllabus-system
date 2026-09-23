@@ -16,7 +16,7 @@ export type AdminUser = {
   chairProgram?: { id: string; name: string } | null;
 };
 
-export type GetUsersResult =
+type GetUsersResult =
   | { ok: true; users: AdminUser[]; total: number; page: number; pageSize: number }
   | { ok: false; error: string };
 
@@ -27,7 +27,7 @@ type UsersResponseBody = {
   pageSize?: number;
 };
 
-export type UsersQuery = {
+type UsersQuery = {
   page?: number;
   pageSize?: number;
   query?: string;

@@ -26,13 +26,13 @@ export type ActivityLogEntry = {
   } | null;
 };
 
-export type GetActivityLogsArgs = {
+type GetActivityLogsArgs = {
   page?: number;
   pageSize?: number;
   action?: string;
 };
 
-export type GetActivityLogsResult =
+type GetActivityLogsResult =
   | { ok: true; logs: ActivityLogEntry[]; pagination: Pagination }
   | { ok: false; error: string };
 

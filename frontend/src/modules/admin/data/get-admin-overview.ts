@@ -7,13 +7,6 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 
-export type AuditActor = {
-  id?: string;
-  name?: string;
-  email?: string;
-  role?: string;
-} | null;
-
 export type RecentAuditEntry = {
   id: string;
   action: string;
@@ -51,7 +44,7 @@ export type AdminOverview = {
   recentAudit: RecentAuditEntry[];
 };
 
-export type GetAdminOverviewResult =
+type GetAdminOverviewResult =
   | { ok: true; data: AdminOverview }
   | { ok: false; error: string };
 

@@ -12,7 +12,7 @@ export type AdminProgram = {
   name: string;
 };
 
-export type GetProgramsResult =
+type GetProgramsResult =
   | { ok: true; programs: AdminProgram[] }
   | { ok: false; error: string };
 
