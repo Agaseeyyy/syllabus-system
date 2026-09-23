@@ -26,7 +26,10 @@ import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
-import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
+import {
+  TemplateFontProvider,
+  buildTemplateDocumentSections,
+} from "@/modules/templates";
 import {
   DraftSyllabusLayoutSidebar,
   DraftSyllabusMobileAssistantTrigger,
@@ -34,7 +37,6 @@ import {
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
-import { buildTemplateDocumentSections, type TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
 import { DraftPreviewPane } from "./draft-preview-pane";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";

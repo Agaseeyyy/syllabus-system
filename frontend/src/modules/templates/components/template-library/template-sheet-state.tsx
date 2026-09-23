@@ -8,7 +8,7 @@ import {
 } from "@/shared/components/ui/empty";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { StructureConfigPanel } from "./structure-config-panel";
-import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
+import { TemplateFontProvider } from "../template-font-provider";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";

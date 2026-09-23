@@ -155,18 +155,22 @@ const eslintConfig = defineConfig([
                 },
               },
             },
-            // The templates structure editor previews template documents with
-            // their source fonts via the syllabus editor's TemplateFontProvider.
+            // The syllabus draft editor previews the syllabus document with its
+            // source template's font and section structure, so syllabus
+            // consumes the templates module's public API (TemplateFontProvider,
+            // buildTemplateDocumentSections, TemplateDocumentSection). The
+            // font provider is owned by templates; syllabus only imports it.
             {
               from: {
-                element: { type: 'module', captured: { moduleName: 'templates' } },
+                element: { type: 'module', captured: { moduleName: 'syllabus' } },
               },
               allow: {
                 to: {
                   element: {
                     type: 'module',
-                    captured: { moduleName: 'syllabus' },
+                    captured: { moduleName: 'templates' },
                   },
+                  file: { categories: 'modulePublic' },
                 },
               },
             },

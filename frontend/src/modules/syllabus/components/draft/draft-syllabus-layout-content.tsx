@@ -19,7 +19,7 @@ import {
   isTableLabelRedundant,
 } from "@/shared/utils/utils";
 
-import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
+import type { TemplateDocumentSection } from "@/modules/templates";
 import type { EditableSyllabusSection, EditableVariableSection, EditableLoopSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";

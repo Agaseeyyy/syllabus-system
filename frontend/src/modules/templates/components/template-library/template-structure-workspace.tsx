@@ -25,7 +25,7 @@ import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
 import { TemplatePreviewPane } from "./template-preview-pane";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
-import { TemplateFontProvider } from "@/modules/syllabus/components/editor/template-font-context";
+import { TemplateFontProvider } from "../template-font-provider";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { TemplateStructureSidebar } from "./template-structure-sidebar";
 import { TemplateStructureCanvas } from "./template-structure-canvas";
