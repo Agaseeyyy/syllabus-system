@@ -18,7 +18,7 @@ import {
   WordRibbonToolbar,
 } from "@/shared/components/forms/active-editor-context";
 
-export type StructureConfigPanelState = {
+type StructureConfigPanelState = {
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;

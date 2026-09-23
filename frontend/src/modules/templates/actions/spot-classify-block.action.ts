@@ -5,7 +5,7 @@ import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
-export type SpotClassifyResult = {
+type SpotClassifyResult = {
   blockId: string;
   mode: "static" | "loop" | "variable";
   confidence: number;

@@ -7,7 +7,7 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Template } from "@/modules/templates/types/template";
 import { API_BASE_URL } from "@/shared/lib/api";
 
-export type GetTemplatesResult =
+type GetTemplatesResult =
   | { ok: true; data: { templates: Template[] } }
   | { ok: false; error: string };
 
@@ -16,8 +16,8 @@ export type GetTemplatesResult =
  */
 export const getTemplates = cache(
   async (): Promise<GetTemplatesResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser();
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/templates`, {
