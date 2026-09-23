@@ -19,7 +19,7 @@ export function redirectByRole(role: string | null | undefined): string {
 }
 
 /** The role tree a URL belongs to — its first path segment. */
-function routeTree(pathname: string | null): string {
+export function routeTree(pathname: string | null): string {
   return pathname?.split("/")[1] ?? "";
 }
 

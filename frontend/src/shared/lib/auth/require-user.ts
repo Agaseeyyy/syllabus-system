@@ -1,28 +1,50 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { getCookieCache } from "better-auth/cookies";
 
 import type { AuthSession } from "./auth-client";
 import { authClient } from "./auth-client";
 import { redirectByRole, isRoleGuardDisabled } from "@/shared/utils/role";
 import type { Role } from "@/shared/constants/roles";
 
-/**
- * Server-side session guard that requires an authenticated user.
- * Optionally validates allowed roles and automatically redirects unauthorized users
- * to their respective role's dashboard.
- */
-export const requireUser = cache(async (allowedRoles?: Role[]): Promise<AuthSession> => {
+export const getSession = cache(async (): Promise<AuthSession | null> => {
   const headerList = await headers();
-  const cookie = headerList.get("cookie") ?? "";
 
-  const { data: session } = await authClient.getSession({
+  // better-auth's encrypted session cookie cache, written by the backend beside
+  // the session cookie: an AES decrypt instead of an HTTP round-trip. A miss is
+  // "unknown", never "logged out", so fall through to the authoritative API read.
+  // isSecure mirrors the backend's advanced.useSecureCookies (same
+  // AUTH_COOKIE_SECURE) so we decrypt the exact cookie name it wrote.
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (secret) {
+    try {
+      // The generic must carry the cache-envelope field `updatedAt`, which
+      // getCookieCache's constraint requires and bare AuthSession omits.
+      const cached = await getCookieCache<AuthSession & { updatedAt: number }>(headerList, {
+        strategy: "jwe",
+        secret,
+        isSecure: process.env.AUTH_COOKIE_SECURE === "true",
+      });
+      if (cached?.session && cached.user) return cached;
+    } catch {
+      // undecryptable/stale entry — fall through to the API read
+    }
+  }
+
+  const { data } = await authClient.getSession({
     fetchOptions: {
       headers: {
-        cookie,
+        cookie: headerList.get("cookie") ?? "",
       },
     },
   });
+
+  return data;
+});
+
+export const requireUser = cache(async (allowedRoles?: Role[]): Promise<AuthSession> => {
+  const session = await getSession();
 
   if (!session) {
     redirect("/login");
@@ -37,4 +59,3 @@ export const requireUser = cache(async (allowedRoles?: Role[]): Promise<AuthSess
 
   return session;
 });
-

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { TablerIcon } from "@tabler/icons-react";
 import type { LucideIcon } from "lucide-react";
 import { PencilLineIcon } from "lucide-react";
@@ -25,9 +25,7 @@ import {
 
 export type { NavItem, NavGroup };
 
-type Brand =
-  | { type: "image"; src: string; alt: string }
-  | { type: "icon" };
+type Brand = { type: "image"; src: string; alt: string } | { type: "icon" };
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   navItems?: NavItem[];
@@ -56,10 +54,12 @@ export function AppSidebar({
   const router = useRouter();
   const loader = useTopLoader();
   const { data: session } = authClient.useSession();
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => setIsMounted(true), []);
   const user = {
-    name: session?.user.name ?? "",
-    email: session?.user.email ?? "",
-    avatar: session?.user.image ?? "",
+    name: isMounted ? (session?.user.name ?? "") : "",
+    email: isMounted ? (session?.user.email ?? "") : "",
+    avatar: isMounted ? (session?.user.image ?? "") : "",
   };
 
   async function handleLogout() {
@@ -99,12 +99,8 @@ export function AppSidebar({
                 )}
 
                 <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-semibold text-foreground">
-                    {brandName}
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {subtitle}
-                  </span>
+                  <span className="truncate font-semibold text-foreground">{brandName}</span>
+                  <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
                 </div>
               </Link>
             </SidebarMenuButton>
