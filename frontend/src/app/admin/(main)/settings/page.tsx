@@ -4,6 +4,8 @@ import { getSettings } from "@/modules/settings/data/get-settings";
 import { getAiConfig } from "@/modules/admin/data/get-ai-config";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { SettingsForm } from "@/modules/settings/components/settings-form";
+import { SettingsAiPanel } from "@/modules/settings/components/settings-ai-panel";
+import { RuntimeEnvironmentCard } from "@/modules/settings/components/runtime-environment-card";
 
 export const metadata: Metadata = {
   title: "Settings | Admin",
@@ -28,14 +30,22 @@ export default async function AdminSettingsPage(props: {
     );
   }
 
+  const isAdmin = session.user.role === "ADMIN";
+
   return (
     <div className="flex flex-1 flex-col">
       <div className="@container/main flex min-h-[calc(100vh-var(--header-height))] flex-1 flex-col gap-6 p-4 lg:p-6 bg-muted/40">
         <SettingsForm
           settings={result.data}
-          aiConfig={aiResult.ok ? aiResult.data : null}
-          isAdmin={session.user.role === "ADMIN"}
+          isAdmin={isAdmin}
           initialTab={searchParams.tab}
+          aiPanel={
+            <SettingsAiPanel
+              aiConfig={aiResult.ok ? aiResult.data : null}
+              isAdmin={isAdmin}
+            />
+          }
+          runtimePanel={<RuntimeEnvironmentCard />}
         />
       </div>
     </div>

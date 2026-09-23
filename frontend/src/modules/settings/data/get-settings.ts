@@ -13,8 +13,8 @@ export type GetSettingsResult =
 
 export const getSettings = cache(
   async (): Promise<GetSettingsResult> => {
-    const user = await requireUser();
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session, so the result is always a user.
+    await requireUser();
 
     try {
       const res = await fetch(`${API_BASE_URL}/v1/settings`, {
