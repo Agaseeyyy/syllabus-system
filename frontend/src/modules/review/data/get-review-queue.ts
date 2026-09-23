@@ -28,8 +28,8 @@ type QueueResponseBody = {
 
 export const getReviewQueue = cache(
   async (query: ReviewQueueQuery = {}): Promise<GetReviewQueueResult> => {
-    const user = await requireUser([ROLES.PC]);
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser([ROLES.PC]);
 
     const params = new URLSearchParams();
     if (query.status) params.set("status", query.status);
@@ -98,8 +98,8 @@ export const getReviewQueue = cache(
  * the queue has no other pending item (or the lookup fails). */
 export const getReviewQueueNext = cache(
   async (id: string): Promise<string | null> => {
-    const user = await requireUser([ROLES.PC]);
-    if (!user) return null;
+    // Redirects when there is no session.
+    await requireUser([ROLES.PC]);
 
     try {
       const res = await fetch(

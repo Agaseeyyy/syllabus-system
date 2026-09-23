@@ -1,5 +1,3 @@
-"use client";
-
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { PdfPaneSkeleton } from "@/shared/components/pdf-pane-skeleton";
 

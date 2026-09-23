@@ -16,8 +16,8 @@ export async function checkSyllabus({
 }: {
   syllabusId: string;
 }): Promise<FinalizationResult> {
-  const user = await requireUser([ROLES.STAFF]);
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when there is no session.
+  await requireUser([ROLES.STAFF]);
 
   try {
     const res = await fetch(
@@ -44,8 +44,8 @@ export async function returnSyllabusForRevision({
   syllabusId: string;
   reason: string;
 }): Promise<FinalizationResult> {
-  const user = await requireUser([ROLES.STAFF]);
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when there is no session.
+  await requireUser([ROLES.STAFF]);
 
   try {
     const res = await fetch(

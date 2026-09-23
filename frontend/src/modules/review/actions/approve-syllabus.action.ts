@@ -11,8 +11,8 @@ export async function approveSyllabus(
   id: string,
   note?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const user = await requireUser([ROLES.PC]);
-  if (!user) return { ok: false, error: "You must sign in first." };
+  // Redirects when there is no session.
+  await requireUser([ROLES.PC]);
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/approve`, {

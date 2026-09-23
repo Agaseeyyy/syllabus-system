@@ -41,8 +41,8 @@ export type GetPrintQueueResult =
 
 export const getPrintQueue = cache(
   async (query: PrintQueueQuery = {}): Promise<GetPrintQueueResult> => {
-    const user = await requireUser([ROLES.STAFF]);
-    if (!user) return { ok: false, error: "Unauthorized" };
+    // Redirects when there is no session.
+    await requireUser([ROLES.STAFF]);
 
     const params = new URLSearchParams();
     if (query.page) params.set("page", String(query.page));
