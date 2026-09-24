@@ -1,6 +1,7 @@
 "use client";
 
-import { Bot, FileText, MoreHorizontal, Pencil, Table as TableIcon, Trash2 } from "lucide-react";
+import type { Dispatch, SetStateAction } from "react";
+import { Bot, FileText, Lock, MoreHorizontal, Pencil, Table as TableIcon, Trash2, Unlock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import {
@@ -13,6 +14,34 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
+import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
+
+export type CanvasLoop = TemplateDocumentSection["loops"][number];
+export type CanvasLoopColumn = NonNullable<CanvasLoop["fields"]>[number];
+
+/** Props shared by both loop canvas views (focus stepper and table grid). */
+export interface CanvasLoopViewProps {
+  loop: CanvasLoop;
+  items: Record<string, unknown>[];
+  nonSpecialCols: CanvasLoopColumn[];
+  lockedColumns: CanvasLoopColumn[];
+  editableColumns: CanvasLoopColumn[];
+  activeRowIndex: number;
+  activeCellKey: string | null;
+  fontFamily?: string;
+  setLoopActiveIndex: Dispatch<SetStateAction<Record<string, number>>>;
+  onActivateCell: (key: string) => void;
+  onDeactivateCell: () => void;
+  onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
+  onLoopItemValueChange: (
+    loopName: string,
+    itemPath: number[],
+    fieldName: string,
+    value: string,
+  ) => void;
+  onAddItem: (loopName: string, parentPath?: number[]) => void;
+  onRemoveItem: (loopName: string, path: number[]) => void;
+}
 
 interface CanvasEditableCellProps {
   value: string;
@@ -208,5 +237,56 @@ export function CanvasTableOptionsMenu({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Segmented Fixed/Editable control shown in a loop column header. */
+export function ColumnLockSegment({
+  col,
+  onToggle,
+}: {
+  col: CanvasLoopColumn;
+  onToggle: (locked: boolean) => void;
+}) {
+  const isColLocked = Boolean(col.locked);
+  return (
+    <div
+      role="radiogroup"
+      aria-label={`${col.label || col.name} lock status`}
+      className="inline-flex items-center rounded-md border border-input bg-background p-0.5 shadow-2xs text-xs font-normal select-none shrink-0"
+    >
+      <button
+        type="button"
+        role="radio"
+        aria-checked={isColLocked}
+        onClick={() => onToggle(true)}
+        className={cn(
+          "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
+          isColLocked
+            ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+        )}
+        title="Lock column as fixed institutional content"
+      >
+        <Lock className="size-2.5" />
+        <span>Fixed</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!isColLocked}
+        onClick={() => onToggle(false)}
+        className={cn(
+          "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
+          !isColLocked
+            ? "bg-muted text-foreground font-semibold border border-border/50"
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+        )}
+        title="Make column editable by faculty during syllabus creation"
+      >
+        <Unlock className="size-2.5" />
+        <span>Editable</span>
+      </button>
+    </div>
   );
 }

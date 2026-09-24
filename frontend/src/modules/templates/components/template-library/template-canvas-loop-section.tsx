@@ -10,12 +10,9 @@ import {
 import { cn, isTableLabelRedundant } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
-import { CanvasTableOptionsMenu } from "./template-canvas-primitives";
-import {
-  LoopGridView,
-  LoopStepperView,
-  type CanvasLoopViewProps,
-} from "./template-canvas-loop-views";
+import { CanvasTableOptionsMenu, type CanvasLoopViewProps } from "./template-canvas-primitives";
+import { LoopGridView } from "./loop-grid-view";
+import { LoopStepperView } from "./loop-stepper-view";
 
 type CanvasLoop = TemplateDocumentSection["loops"][number];
 
