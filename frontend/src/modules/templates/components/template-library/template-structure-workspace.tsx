@@ -1,25 +1,8 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import {
-  Eye,
-  EyeOff,
-  Bot,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
-import { Badge } from "@/shared/components/ui/badge";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
-import { Spinner } from "@/shared/components/ui/spinner";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
-import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { cn } from "@/shared/utils/utils";
 import { TemplatePreviewPane } from "./template-preview-pane";
@@ -28,6 +11,7 @@ import { TemplateFontProvider } from "../template-font-provider";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { TemplateStructureSidebar } from "./template-structure-sidebar";
 import { TemplateStructureCanvas } from "./template-structure-canvas";
+import { TemplateStructureHeader } from "./template-structure-header";
 import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
@@ -287,134 +271,22 @@ export function TemplateStructureWorkspace({
     <ActiveEditorProvider>
       <TooltipProvider>
         <div className="flex h-svh w-full flex-col overflow-hidden bg-background">
-          {/* Top Master Header Bar */}
-          <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-3 sm:px-4">
-            {/* Left: Navigation & Document Path */}
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsSidebarOpen((prev) => !prev)}
-                className="-ml-1 size-8 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                title={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
-                aria-label={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
-              >
-                {isSidebarOpen ? (
-                  <PanelLeftClose className="size-4" />
-                ) : (
-                  <PanelLeftOpen className="size-4" />
-                )}
-              </Button>
-
-              <Badge
-                variant="outline"
-                className="hidden shrink-0 border-border font-mono text-xs font-bold text-muted-foreground sm:inline-flex"
-              >
-                TEMPLATE
-              </Badge>
-
-              <div className="flex min-w-0 items-center gap-1.5 text-sm">
-                <Link
-                  href={backHref}
-                  className="truncate font-semibold text-foreground transition-colors hover:text-muted-foreground"
-                >
-                  Template Library
-                </Link>
-                <span className="shrink-0 text-muted-foreground">/</span>
-                <span className="truncate font-medium text-foreground max-w-[200px] md:max-w-md">
-                  {template.name}
-                </span>
-              </div>
-
-              <Badge
-                variant="outline"
-                className={cn(
-                  "hidden md:inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold capitalize",
-                  template.status === "active"
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {template.status}
-              </Badge>
-            </div>
-
-            {/* Right: Actions & Primary Save CTA */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {/* Re-analyze with AI Tooltip Button */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleReanalyze(structure, lockedFields)}
-                    disabled={loading}
-                    aria-label="Re-analyze with AI"
-                    className="size-8 cursor-pointer"
-                  >
-                    {isReanalyzing ? (
-                      <Spinner className="size-4" />
-                    ) : (
-                      <Bot className="size-4 text-muted-foreground hover:text-foreground" />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent sideOffset={8}>
-                  {isReanalyzing ? "Re-analyzing…" : "Re-analyze with AI"}
-                </TooltipContent>
-              </Tooltip>
-
-              {/* Split Document Preview Tooltip Button */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsPreviewOpen((prev) => !prev)}
-                    aria-label={isPreviewOpen ? "Hide Preview" : "Split Preview"}
-                    className={cn("size-8 cursor-pointer", isPreviewOpen && "bg-muted text-foreground")}
-                  >
-                    {isPreviewOpen ? (
-                      <Eye className="size-4" />
-                    ) : (
-                      <EyeOff className="size-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent sideOffset={8}>
-                  {isPreviewOpen ? "Hide Document Preview" : "Show Split Preview"}
-                </TooltipContent>
-              </Tooltip>
-
-              {/* Save Configuration Form Action */}
-              <form id="save-template-form" action={action}>
-                <input
-                  type="hidden"
-                  name="structure"
-                  value={JSON.stringify(structure)}
-                />
-                <input
-                  type="hidden"
-                  name="lockedFields"
-                  value={JSON.stringify(lockedFields)}
-                />
-                <input
-                  type="hidden"
-                  name="defaultFields"
-                  value={JSON.stringify(defaultFields)}
-                />
-                <FormSubmitButton
-                  idleText="Save Configuration"
-                  pendingText="Saving..."
-                  disabled={loading || !rawConfig}
-                  className="h-8 px-3 text-xs font-semibold"
-                />
-              </form>
-            </div>
-          </header>
+          <TemplateStructureHeader
+            template={template}
+            backHref={backHref}
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+            isPreviewOpen={isPreviewOpen}
+            onTogglePreview={() => setIsPreviewOpen((prev) => !prev)}
+            isReanalyzing={isReanalyzing}
+            loading={loading}
+            hasConfig={Boolean(rawConfig)}
+            structure={structure}
+            lockedFields={lockedFields}
+            defaultFields={defaultFields}
+            onReanalyze={() => handleReanalyze(structure, lockedFields)}
+            formAction={action}
+          />
 
           {/* Main Studio Workspace Layout */}
           <main className="flex min-h-0 flex-1 overflow-hidden bg-background">
