@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Trash2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
-import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
+import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
 import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
 import {
   courseSchema,
@@ -245,31 +245,14 @@ export function CourseFormDrawer({
                       const currInfo = curricula.find((c) => c.id === row.curriculumId);
 
                       return (
-                        <div
+                        <PlacementEntryCard
                           key={row.id}
-                          className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/10"
-                        >
-                          <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                            <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
-                              {currInfo?.name ?? "Curriculum"}
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => remove(index)}
-                              className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-
-                          <PlacementDetailsFields
-                            control={control}
-                            namePrefix={`curriculumEntries.${index}`}
-                            instructors={instructors}
-                          />
-                        </div>
+                          curriculumName={currInfo?.name}
+                          control={control}
+                          namePrefix={`curriculumEntries.${index}`}
+                          instructors={instructors}
+                          onRemove={() => remove(index)}
+                        />
                       );
                     })}
                   </div>
