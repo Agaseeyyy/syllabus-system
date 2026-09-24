@@ -1,20 +1,13 @@
-import type { Metadata } from "next";
-
 import { SyllabusDetailPage } from "@/app/_components/syllabus-detail-page";
-import { syllabusStatusTitle } from "@/modules/syllabus/components/detail/syllabus-status-title";
-import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
+import { syllabusViewMetadata } from "@/app/_components/syllabus-view-metadata";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+}) {
   const { id } = await params;
-  const syllabi = await getSyllabus({ id });
-  return {
-    title: `${syllabusStatusTitle(syllabi.status)} | Dean Staff`,
-    description: "View a syllabus record.",
-  };
+  return syllabusViewMetadata(id, "Dean Staff");
 }
 
 export default async function Page({
