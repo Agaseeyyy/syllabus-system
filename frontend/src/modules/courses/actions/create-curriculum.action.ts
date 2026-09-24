@@ -1,11 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { curriculumSchema } from "@/modules/courses/lib/schemas";
+import { revalidateCurricula } from "@/modules/courses/lib/revalidate-curricula";
 
 export async function createCurriculum(payload: unknown) {
   await requireUser();
@@ -39,12 +39,7 @@ export async function createCurriculum(payload: unknown) {
       };
     }
 
-    revalidatePath("/dean-staff/courses");
-    revalidatePath("/program-chair/courses");
-    revalidatePath("/admin/courses");
-    revalidatePath("/dean-staff/curricula");
-    revalidatePath("/program-chair/curricula");
-    revalidatePath("/admin/curricula");
+    revalidateCurricula();
     return { success: true };
   } catch (err) {
     return {
