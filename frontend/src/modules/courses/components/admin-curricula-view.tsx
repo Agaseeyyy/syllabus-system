@@ -13,7 +13,7 @@ import {
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
-import { CurriculumCard } from "./curriculum-card";
+import { CurriculumGridView } from "./curriculum-grid-view";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
 import type {
   AdminCourse,
@@ -276,63 +276,21 @@ export function AdminCurriculaView({
               )}
             />
           ) : (
-            <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {pageRows.map((curriculum) => (
-                  <CurriculumCard
-                    key={curriculum.id}
-                    curriculum={curriculum}
-                    onView={(curriculum) => {
-                      setEditTarget(curriculum as CurriculumEditTarget);
-                      setCreateOpen(true);
-                    }}
-                  />
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between px-1 mt-2">
-                <p className="text-sm text-muted-foreground">
-                  Showing{" "}
-                  <span className="font-medium text-foreground">
-                    {startRow}
-                  </span>
-                  –<span className="font-medium text-foreground">{endRow}</span>{" "}
-                  of{" "}
-                  <span className="font-medium text-foreground">
-                    {totalRows}
-                  </span>{" "}
-                  curricula
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setPagination((p) => ({
-                        ...p,
-                        pageIndex: p.pageIndex - 1,
-                      }))
-                    }
-                    disabled={pagination.pageIndex === 0}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setPagination((p) => ({
-                        ...p,
-                        pageIndex: p.pageIndex + 1,
-                      }))
-                    }
-                    disabled={pagination.pageIndex >= pageCount - 1}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <CurriculumGridView
+              rows={pageRows}
+              startRow={startRow}
+              endRow={endRow}
+              totalRows={totalRows}
+              pageIndex={pagination.pageIndex}
+              pageCount={pageCount}
+              onPageChange={(delta) =>
+                setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
+              }
+              onEdit={(curriculum) => {
+                setEditTarget(curriculum as CurriculumEditTarget);
+                setCreateOpen(true);
+              }}
+            />
           )}
         </DataTableCard>
       )}
