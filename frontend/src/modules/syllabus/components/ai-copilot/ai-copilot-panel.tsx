@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BotIcon, Send, X } from "lucide-react";
+import { BotIcon, Send } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -14,6 +14,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
 import { GenerationStatus } from "./generation-status";
+import { CopilotReadyBanner } from "./copilot-ready-banner";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
@@ -85,12 +86,10 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
-  const [dismissedBanner, setDismissedBanner] = useState(false);
   const quickPrompts = FULL_DRAFT_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
-  const showReadyBanner = pendingSectionCount > 0 && !dismissedBanner;
   // Real backend progress when available (controlled mode); otherwise fall
   // back to the generic timed steps. State-based only — never fake percent.
   const liveSteps =
@@ -181,45 +180,12 @@ export function AICopilotPanel({
             </ScrollArea>
 
             <div className="shrink-0 space-y-2 border-t pt-2.5">
-              {showReadyBanner ? (
-                <div className="flex flex-col gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-foreground">
-                      {pendingSectionCount} section suggestion
-                      {pendingSectionCount === 1 ? "" : "s"} ready
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="ml-auto size-6 text-muted-foreground"
-                      onClick={() => setDismissedBanner(true)}
-                      aria-label="Dismiss notice"
-                    >
-                      <X className="size-3.5" />
-                    </Button>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-7 flex-1 text-xs"
-                      onClick={onReviewSuggestions}
-                    >
-                      Review sections
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-7 flex-1 text-xs"
-                      disabled={pendingSectionCount === 0}
-                      onClick={() => onAcceptAllPending()}
-                    >
-                      Accept all ({pendingSectionCount})
-                    </Button>
-                  </div>
-                </div>
+              {pendingSectionCount > 0 ? (
+                <CopilotReadyBanner
+                  pendingSectionCount={pendingSectionCount}
+                  onReviewSuggestions={onReviewSuggestions}
+                  onAcceptAllPending={onAcceptAllPending}
+                />
               ) : null}
 
               <MultiSelect
