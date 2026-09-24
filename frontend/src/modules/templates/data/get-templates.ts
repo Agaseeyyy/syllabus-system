@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Template } from "@/modules/templates/types/template";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 
 type GetTemplatesResult =
   | { ok: true; data: { templates: Template[] } }
@@ -14,30 +14,11 @@ type GetTemplatesResult =
 /**
  * Lists all templates available to the signed-in user.
  */
-export const getTemplates = cache(
-  async (): Promise<GetTemplatesResult> => {
-    // Redirects when there is no session.
-    await requireUser();
+export const getTemplates = cache(async (): Promise<GetTemplatesResult> => {
+  // Redirects when there is no session.
+  await requireUser();
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/v1/templates`, {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch templates: ${res.statusText}`,
-        };
-      }
-      const data = (await res.json()) as Template[];
-      return { ok: true, data: { templates: data } };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
-  },
-);
+  const result = await fetchResult<Template[]>(`${API_BASE_URL}/v1/templates`, "templates");
+  if (!result.ok) return result;
+  return { ok: true, data: { templates: result.data } };
+});

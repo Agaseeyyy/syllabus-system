@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 
 export type AuditFacet = { value: string; count: number };
 
@@ -15,27 +15,15 @@ export type AuditFacets = {
   activityActions: AuditFacet[];
 };
 
-type GetAuditFacetsResult =
-  | { ok: true; data: AuditFacets }
-  | { ok: false; error: string };
+export type GetAuditFacetsResult = ApiResult<AuditFacets>;
 
 export const getAuditFacets = cache(async (): Promise<GetAuditFacetsResult> => {
   await requireUser([ROLES.ADMIN]);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/audit-facets`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Failed to fetch facets: ${res.statusText}` };
-    }
-
-    const json = (await res.json()) as { data: AuditFacets };
-    return { ok: true, data: json.data };
-  } catch (err) {
-    console.error(err);
-    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
-  }
+  const result = await fetchResult<{ data: AuditFacets }>(
+    `${API_BASE_URL}/v1/admin/audit-facets`,
+    "facets",
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.data };
 });

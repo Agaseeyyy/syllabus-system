@@ -1,16 +1,14 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 import { getInitials } from "@/shared/utils/initials";
 import type { FacultyMember } from "@/shared/types/faculty";
 
-export type GetFacultyResult =
-  | { ok: true; data: FacultyMember[] }
-  | { ok: false; error: string };
+export type GetFacultyResult = ApiResult<FacultyMember[]>;
 
 type RawUser = {
   id: string;
@@ -44,34 +42,14 @@ export const getFaculty = cache(async (): Promise<GetFacultyResult> => {
   // Redirects when there is no session.
   await requireUser();
 
-  try {
-    const cookieHeader = (await headers()).get("cookie") ?? "";
-    // The comma-separated role list hits the stats branch of the users
-    // endpoint (assigned/approved course counts). PCs teach too, so they are
-    // listed alongside instructors.
-    const res = await fetch(
-      `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC")}`,
-      {
-        headers: { cookie: cookieHeader },
-        cache: "no-store",
-      },
-    );
+  // The comma-separated role list hits the stats branch of the users
+  // endpoint (assigned/approved course counts). PCs teach too, so they are
+  // listed alongside instructors.
+  const result = await fetchResult<{ users: RawUser[] }>(
+    `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC")}`,
+    "faculty",
+  );
+  if (!result.ok) return result;
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: `Failed to fetch faculty: ${res.statusText}`,
-      };
-    }
-
-    const body = (await res.json()) as { users: RawUser[] };
-
-    return { ok: true, data: body.users.map(mapToFacultyMember) };
-  } catch (err) {
-    console.error(err);
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
-    };
-  }
+  return { ok: true, data: result.data.users.map(mapToFacultyMember) };
 });

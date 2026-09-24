@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import type { BookSyncJob } from "./get-book-sync-overview";
 import type { Pagination } from "./get-audit-logs";
 
@@ -32,24 +32,12 @@ export const getBookSyncJobs = cache(
     if (args.status) params.set("status", args.status);
     if (args.sourceType) params.set("sourceType", args.sourceType);
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/jobs?${params}`, {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      });
+    const result = await fetchResult<{
+      jobs: SyncJobWithDuration[];
+      pagination: Pagination;
+    }>(`${API_BASE_URL}/v1/admin/book-sync/jobs?${params}`, "sync jobs");
 
-      if (!res.ok) {
-        return { ok: false, error: `Failed to fetch sync jobs: ${res.statusText}` };
-      }
-
-      const json = (await res.json()) as {
-        jobs: SyncJobWithDuration[];
-        pagination: Pagination;
-      };
-      return { ok: true, jobs: json.jobs, pagination: json.pagination };
-    } catch (err) {
-      console.error(err);
-      return { ok: false, error: err instanceof Error ? err.message : "Network error" };
-    }
+    if (!result.ok) return result;
+    return { ok: true, jobs: result.data.jobs, pagination: result.data.pagination };
   }
 );

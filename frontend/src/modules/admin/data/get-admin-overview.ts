@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 
 export type RecentAuditEntry = {
   id: string;
@@ -44,27 +44,15 @@ export type AdminOverview = {
   recentAudit: RecentAuditEntry[];
 };
 
-type GetAdminOverviewResult =
-  | { ok: true; data: AdminOverview }
-  | { ok: false; error: string };
+export type GetAdminOverviewResult = ApiResult<AdminOverview>;
 
 export const getAdminOverview = cache(async (): Promise<GetAdminOverviewResult> => {
   await requireUser([ROLES.ADMIN]);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/overview`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Failed to fetch overview: ${res.statusText}` };
-    }
-
-    const json = (await res.json()) as { ok: boolean; data: AdminOverview };
-    return { ok: true, data: json.data };
-  } catch (err) {
-    console.error(err);
-    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
-  }
+  const result = await fetchResult<{ data: AdminOverview }>(
+    `${API_BASE_URL}/v1/admin/overview`,
+    "overview",
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.data };
 });

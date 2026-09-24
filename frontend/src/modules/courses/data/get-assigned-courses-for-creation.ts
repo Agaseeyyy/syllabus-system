@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Course } from "@/shared/types/wizard";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import { canCreateSyllabusForPlacement } from "@/modules/courses/utils/academic-term";
 
 type ApiCourse = {
@@ -43,51 +43,36 @@ export const getAssignedCoursesForCreation = cache(
     // Redirects when there is no session.
     await requireUser();
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/v1/courses/instructor`, {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      });
+    const result = await fetchResult<{ courses: ApiCourse[] }>(
+      `${API_BASE_URL}/v1/courses/instructor`,
+      "assigned courses",
+    );
+    if (!result.ok) return result;
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch assigned courses: ${res.statusText}`,
-        };
-      }
+    const courses: Course[] = result.data.courses.flatMap((course) => {
+      // Every placement here names the caller; a course can still be seated in
+      // several curricula, and only this term's seats are open for a new draft.
+      const placements = (course.curriculum ?? []).filter((entry) =>
+        canCreateSyllabusForPlacement(entry.semester, activeSemester),
+      );
+      if (placements.length === 0) return [];
 
-      const json = (await res.json()) as { courses: ApiCourse[] };
-      const courses: Course[] = json.courses.flatMap((course) => {
-        // Every placement here names the caller; a course can still be seated in
-        // several curricula, and only this term's seats are open for a new draft.
-        const placements = (course.curriculum ?? []).filter((entry) =>
-          canCreateSyllabusForPlacement(entry.semester, activeSemester),
-        );
-        if (placements.length === 0) return [];
+      return [
+        {
+          id: course.id,
+          title: course.title,
+          code: course.courseCode,
+          units: course.units + " units",
+          curriculumId: placements[0].curriculumId,
+          classes: course.classes
+            .map((classItem) =>
+              classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),
+            )
+            .join("/"),
+        },
+      ];
+    });
 
-        return [
-          {
-            id: course.id,
-            title: course.title,
-            code: course.courseCode,
-            units: course.units + " units",
-            curriculumId: placements[0].curriculumId,
-            classes: course.classes
-              .map((classItem) =>
-                classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),
-              )
-              .join("/"),
-          },
-        ];
-      });
-
-      return { ok: true, data: courses };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
+    return { ok: true, data: courses };
   },
 );

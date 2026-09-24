@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 
 export type AiPublicConfig = {
   provider: string;
@@ -35,27 +35,15 @@ export type AiBalanceResult =
     }
   | { ok: false; provider?: string; unsupported?: boolean; error: string };
 
-export type GetAiConfigResult =
-  | { ok: true; data: AiPublicConfig }
-  | { ok: false; error: string };
+export type GetAiConfigResult = ApiResult<AiPublicConfig>;
 
 export const getAiConfig = cache(async (): Promise<GetAiConfigResult> => {
   await requireUser([ROLES.ADMIN, ROLES.STAFF]);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Failed to fetch AI config: ${res.statusText}` };
-    }
-
-    const json = (await res.json()) as { data: AiPublicConfig };
-    return { ok: true, data: json.data };
-  } catch (err) {
-    console.error(err);
-    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
-  }
+  const result = await fetchResult<{ data: AiPublicConfig }>(
+    `${API_BASE_URL}/v1/admin/ai-config`,
+    "AI config",
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.data };
 });

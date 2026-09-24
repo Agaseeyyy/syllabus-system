@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 
 export type AdminUser = {
   id: string;
@@ -53,29 +53,17 @@ export const getUsers = cache(async (query: UsersQuery = {}): Promise<GetUsersRe
 
   const params = usersQueryToParams(query);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/users?${params.toString()}`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Failed to fetch users: ${res.statusText}` };
-    }
-
-    const body = (await res.json()) as UsersResponseBody;
-    return {
-      ok: true,
-      users: body.users ?? [],
-      total: body.total ?? body.users?.length ?? 0,
-      page: body.page ?? 1,
-      pageSize: body.pageSize ?? 10,
-    };
-  } catch (err) {
-    console.error(err);
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Network error",
-    };
-  }
+  const result = await fetchResult<UsersResponseBody>(
+    `${API_BASE_URL}/v1/users?${params.toString()}`,
+    "users",
+  );
+  if (!result.ok) return result;
+  const body = result.data;
+  return {
+    ok: true,
+    users: body.users ?? [],
+    total: body.total ?? body.users?.length ?? 0,
+    page: body.page ?? 1,
+    pageSize: body.pageSize ?? 10,
+  };
 });

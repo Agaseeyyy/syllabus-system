@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import type { DeanStaffQueueItem, CheckStatusFilter } from "@/shared/types/dean-staff";
 
 export type PrintQueueQuery = {
@@ -39,6 +39,15 @@ export type GetPrintQueueResult =
     }
   | { ok: false; error: string };
 
+type PrintQueueResponseBody = {
+  items?: DeanStaffQueueItem[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  counts?: { pendingCheck?: number; checked?: number };
+  programs?: string[];
+};
+
 export const getPrintQueue = cache(
   async (query: PrintQueueQuery = {}): Promise<GetPrintQueueResult> => {
     // Redirects when there is no session.
@@ -56,50 +65,24 @@ export const getPrintQueue = cache(
       params.set("status", query.status);
     }
 
-    try {
-      const cookieHeader = (await headers()).get("cookie") ?? "";
-      const res = await fetch(
-        `${API_BASE_URL}/v1/dashboard/dean-staff/queue?${params.toString()}`,
-        {
-          headers: { cookie: cookieHeader },
-          cache: "no-store",
-        },
-      );
+    const result = await fetchResult<PrintQueueResponseBody>(
+      `${API_BASE_URL}/v1/dashboard/dean-staff/queue?${params.toString()}`,
+      "print queue",
+    );
+    if (!result.ok) return result;
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch print queue: ${res.statusText}`,
-        };
-      }
-
-      const body = (await res.json()) as {
-        items?: DeanStaffQueueItem[];
-        total?: number;
-        page?: number;
-        pageSize?: number;
-        counts?: { pendingCheck?: number; checked?: number };
-        programs?: string[];
-      };
-
-      return {
-        ok: true,
-        data: {
-          items: body.items ?? [],
-          total: body.total ?? 0,
-          page: body.page ?? 1,
-          pageSize: body.pageSize ?? 5,
-          pendingCheck: body.counts?.pendingCheck ?? 0,
-          checked: body.counts?.checked ?? 0,
-          programs: body.programs ?? [],
-        },
-      };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
+    const body = result.data;
+    return {
+      ok: true,
+      data: {
+        items: body.items ?? [],
+        total: body.total ?? 0,
+        page: body.page ?? 1,
+        pageSize: body.pageSize ?? 5,
+        pendingCheck: body.counts?.pendingCheck ?? 0,
+        checked: body.counts?.checked ?? 0,
+        programs: body.programs ?? [],
+      },
+    };
   },
 );

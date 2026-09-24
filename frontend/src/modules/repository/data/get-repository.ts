@@ -1,45 +1,21 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Repository } from "@/modules/repository/types/repository";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 
-export type GetRepositoryResult =
-  | { ok: true; data: Repository }
-  | { ok: false; error: string };
+export type GetRepositoryResult = ApiResult<Repository>;
 
 /**
  * Fetches a single repository entry (with its document buffer) by id. Used by
  * the repository detail header.
  */
-export const getRepository = cache(
-  async (id: string): Promise<GetRepositoryResult> => {
-    // Redirects when there is no session.
-    await requireUser();
+export const getRepository = cache(async (id: string): Promise<GetRepositoryResult> => {
+  // Redirects when there is no session.
+  await requireUser();
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch repository: ${response.statusText}`,
-        };
-      }
-
-      const data = (await response.json()) as Repository;
-      return { ok: true, data };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
-  },
-);
+  return fetchResult<Repository>(`${API_BASE_URL}/v1/repository/${id}`, "repository");
+});

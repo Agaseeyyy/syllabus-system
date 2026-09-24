@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
 
 export type BookSyncJob = {
   id: string;
@@ -48,27 +48,15 @@ export type BookSyncOverview = {
   schedule: SyncSchedule;
 };
 
-type GetBookSyncOverviewResult =
-  | { ok: true; data: BookSyncOverview }
-  | { ok: false; error: string };
+export type GetBookSyncOverviewResult = ApiResult<BookSyncOverview>;
 
 export const getBookSyncOverview = cache(async (): Promise<GetBookSyncOverviewResult> => {
   await requireUser([ROLES.ADMIN]);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/overview`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Failed to fetch book sync overview: ${res.statusText}` };
-    }
-
-    const json = (await res.json()) as { data: BookSyncOverview };
-    return { ok: true, data: json.data };
-  } catch (err) {
-    console.error(err);
-    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
-  }
+  const result = await fetchResult<{ data: BookSyncOverview }>(
+    `${API_BASE_URL}/v1/admin/book-sync/overview`,
+    "book sync overview",
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.data };
 });

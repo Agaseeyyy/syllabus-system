@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { InstructorCourse } from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import { ROLES } from "@/shared/constants/roles";
 
 type ApiCourseCurriculum = {
@@ -48,37 +48,21 @@ export const getInstructorCourses = cache(
     // role gate for a cold-cache navigation that the proxy had to defer.
     await requireUser([ROLES.INSTRUCTOR]);
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/v1/courses/instructor`, {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      });
+    const result = await fetchResult<{ courses: ApiCourse[] }>(
+      `${API_BASE_URL}/v1/courses/instructor`,
+      "courses",
+    );
+    if (!result.ok) return result;
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch courses: ${res.statusText}`,
-        };
-      }
+    const courses: InstructorCourse[] = result.data.courses.map((c) => ({
+      id: c.id,
+      courseCode: c.courseCode,
+      title: c.title,
+      units: c.units,
+      classes: c.classes ?? [],
+      curriculum: c.curriculum ?? [],
+    }));
 
-      const json = (await res.json()) as { courses: ApiCourse[] };
-
-      const courses: InstructorCourse[] = json.courses.map((c) => ({
-        id: c.id,
-        courseCode: c.courseCode,
-        title: c.title,
-        units: c.units,
-        classes: c.classes ?? [],
-        curriculum: c.curriculum ?? [],
-      }));
-
-      return { ok: true, data: { courses } };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
+    return { ok: true, data: { courses } };
   },
 );

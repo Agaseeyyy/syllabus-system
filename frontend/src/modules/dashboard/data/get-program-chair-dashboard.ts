@@ -1,12 +1,12 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabusRevision } from "@/modules/dashboard/types/revisions";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import { getInitials } from "@/shared/utils/initials";
 import { relativeTime } from "@/shared/utils/relative-time";
 
@@ -89,55 +89,40 @@ export const getProgramChairDashboard = cache(
     // Redirects when there is no session or the role is wrong.
     await requireUser([ROLES.PC]);
 
-    try {
-      const cookieHeader = (await headers()).get("cookie") ?? "";
-      const res = await fetch(`${API_BASE_URL}/v1/dashboard/pc`, {
-        headers: { cookie: cookieHeader },
-        cache: "no-store",
+    const result = await fetchResult<BackendDashboardPayload>(
+      `${API_BASE_URL}/v1/dashboard/pc`,
+      "dashboard",
+    );
+    if (!result.ok) return result;
+
+    const payload = result.data;
+
+    const faculty: FacultySubmissionMember[] = payload.faculty.map((f) => ({
+      id: f.id,
+      name: f.name,
+      initials: getInitials(f.name),
+      coursesAssigned: f.totalCourses,
+      submissionPercentage: f.progress,
+    }));
+
+    const revisions: SyllabusRevision[] = payload.recentRevisions
+      .filter(
+        (revision): revision is NonDraftRevision =>
+          revision.status !== "DRAFT",
+      )
+      .map((revision) => {
+        const action = REVISION_ACTIONS[revision.status](revision.id);
+        return {
+          id: revision.id,
+          course: `${revision.courseCode} - ${revision.courseTitle}`,
+          faculty: revision.facultyName,
+          lastModified: relativeTime(revision.updatedAt),
+          status: action.status,
+          actionLabel: action.actionLabel,
+          actionHref: action.actionHref,
+        };
       });
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch dashboard: ${res.statusText}`,
-        };
-      }
-
-      const payload = (await res.json()) as BackendDashboardPayload;
-
-      const faculty: FacultySubmissionMember[] = payload.faculty.map((f) => ({
-        id: f.id,
-        name: f.name,
-        initials: getInitials(f.name),
-        coursesAssigned: f.totalCourses,
-        submissionPercentage: f.progress,
-      }));
-
-      const revisions: SyllabusRevision[] = payload.recentRevisions
-        .filter(
-          (revision): revision is NonDraftRevision =>
-            revision.status !== "DRAFT",
-        )
-        .map((revision) => {
-          const action = REVISION_ACTIONS[revision.status](revision.id);
-          return {
-            id: revision.id,
-            course: `${revision.courseCode} - ${revision.courseTitle}`,
-            faculty: revision.facultyName,
-            lastModified: relativeTime(revision.updatedAt),
-            status: action.status,
-            actionLabel: action.actionLabel,
-            actionHref: action.actionHref,
-          };
-        });
-
-      return { ok: true, data: { faculty, revisions } };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
+    return { ok: true, data: { faculty, revisions } };
   },
 );

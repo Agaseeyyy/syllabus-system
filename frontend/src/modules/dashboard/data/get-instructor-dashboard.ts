@@ -2,12 +2,12 @@ import "server-only";
 
 import { formatDistanceToNowStrict } from "date-fns";
 import { ROLES } from "@/shared/constants/roles";
-import { headers } from "next/headers";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabiCard, Syllabus } from "@/modules/dashboard/types";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { fetchResult } from "@/shared/lib/fetch-result";
 import { toUiSyllabusStatus } from "@/shared/utils/utils";
 
 export type GetInstructorDashboardResult =
@@ -34,41 +34,22 @@ export const getInstructorDashboard = cache(
     // Redirects when there is no session or the role is wrong.
     await requireUser([ROLES.INSTRUCTOR]);
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/v1/dashboard`, {
-        cache: "no-store",
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      });
+    const result = await fetchResult<Syllabus[]>(`${API_BASE_URL}/v1/dashboard`, "dashboard");
+    if (!result.ok) return result;
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `Failed to fetch dashboard: ${res.statusText}`,
-        };
-      }
+    const cards: SyllabiCard[] = result.data.map((item) => ({
+      id: item.id,
+      courseCode: item.courseCode,
+      title: item.title,
+      updatedAt: `Updated ${formatDistanceToNowStrict(
+        new Date(item.updatedAt),
+        { addSuffix: true },
+      )}`,
+      completion: item.completionPercentage ?? 0,
+      status: toUiSyllabusStatus(item.status),
+      color: colorFromStatus(item.status),
+    }));
 
-      const json = (await res.json()) as Syllabus[];
-
-      const cards: SyllabiCard[] = json.map((item) => ({
-        id: item.id,
-        courseCode: item.courseCode,
-        title: item.title,
-        updatedAt: `Updated ${formatDistanceToNowStrict(
-          new Date(item.updatedAt),
-          { addSuffix: true },
-        )}`,
-        completion: item.completionPercentage ?? 0,
-        status: toUiSyllabusStatus(item.status),
-        color: colorFromStatus(item.status),
-      }));
-
-      return { ok: true, data: cards };
-    } catch (err) {
-      console.error(err);
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Network error",
-      };
-    }
+    return { ok: true, data: cards };
   },
 );
