@@ -19,6 +19,43 @@ function hasOpenComment(sectionId: string, openSectionPaths: Set<string>) {
   return openSectionPaths.has(sectionId);
 }
 
+function SectionHeader({
+  sectionId,
+  label,
+  open,
+  onComment,
+}: {
+  sectionId: string;
+  label: string;
+  open: boolean;
+  onComment: (sectionPath: string) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-foreground">{label}</h3>
+        {open ? (
+          <Badge
+            variant="outline"
+            className="border-chart-3/30 bg-chart-3/10 text-chart-3"
+          >
+            Comment
+          </Badge>
+        ) : null}
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground hover:text-foreground"
+        onClick={() => onComment(sectionId)}
+      >
+        <MessageSquarePlusIcon data-icon="inline-start" />
+        Comment
+      </Button>
+    </div>
+  );
+}
+
 function VariableSection({
   sectionId,
   label,
@@ -39,28 +76,12 @@ function VariableSection({
         open ? "border-chart-3/40 bg-chart-3/5" : ""
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-          {open ? (
-            <Badge
-              variant="outline"
-              className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-            >
-              Comment
-            </Badge>
-          ) : null}
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={() => onComment(sectionId)}
-        >
-          <MessageSquarePlusIcon data-icon="inline-start" />
-          Comment
-        </Button>
-      </div>
+      <SectionHeader
+        sectionId={sectionId}
+        label={label}
+        open={open}
+        onComment={onComment}
+      />
       {value.trim() ? (
         <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
       ) : (
@@ -92,28 +113,12 @@ function LoopSection({
         open ? "border-chart-3/40 bg-chart-3/5" : ""
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-          {open ? (
-            <Badge
-              variant="outline"
-              className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-            >
-              Comment
-            </Badge>
-          ) : null}
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={() => onComment(sectionId)}
-        >
-          <MessageSquarePlusIcon data-icon="inline-start" />
-          Comment
-        </Button>
-      </div>
+      <SectionHeader
+        sectionId={sectionId}
+        label={label}
+        open={open}
+        onComment={onComment}
+      />
 
       {rows.length === 0 ? (
         <p className="text-sm italic text-muted-foreground">
