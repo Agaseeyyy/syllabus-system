@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Check, PlusIcon, Trash2 } from "lucide-react";
+import { AlertCircle, Trash2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
+import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
 import {
   courseSchema,
   normalizeSemesterValue,
@@ -35,20 +36,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/components/ui/form";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/shared/components/ui/command";
-import { cn } from "@/shared/utils/utils";
 
 type Props = {
   open: boolean;
@@ -226,66 +213,24 @@ export function CourseFormDrawer({
                     )}
                   </div>
 
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="gap-1.5"
-                      >
-                        <PlusIcon className="size-4" />
-                        Add Placements
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[min(300px,calc(100vw-2rem))] p-0" align="end">
-                      <Command>
-                        <CommandInput placeholder="Search curriculum..." className="h-8 text-xs" />
-                        <CommandList className="max-h-[250px] overflow-y-auto">
-                          <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
-                            No curricula found
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {curricula.map((c) => {
-                              const isSelected = watchedEntries.some((e) => e.curriculumId === c.id);
-
-                              return (
-                                <CommandItem
-                                  key={c.id}
-                                  value={c.name}
-                                  onSelect={() => {
-                                    if (isSelected) {
-                                      const index = fields.findIndex((e) => e.curriculumId === c.id);
-                                      if (index !== -1) {
-                                        remove(index);
-                                      }
-                                    } else {
-                                      append({
-                                        curriculumId: c.id,
-                                        yearLevel: [1],
-                                        semester: "1st Semester",
-                                        courseDescription: "",
-                                        prerequisites: "",
-                                      });
-                                    }
-                                  }}
-                                  className="text-xs flex items-center cursor-pointer"
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 size-3.5 shrink-0",
-                                      isSelected ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  <span className="truncate">{c.name}</span>
-                                </CommandItem>
-                              );
-                            })}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <CurriculumPlacementPicker
+                    curricula={curricula}
+                    selectedIds={watchedEntries.map((e) => e.curriculumId)}
+                    onToggle={(curriculumId) => {
+                      const index = fields.findIndex((e) => e.curriculumId === curriculumId);
+                      if (index !== -1) {
+                        remove(index);
+                      } else {
+                        append({
+                          curriculumId,
+                          yearLevel: [1],
+                          semester: "1st Semester",
+                          courseDescription: "",
+                          prerequisites: "",
+                        });
+                      }
+                    }}
+                  />
                 </div>
 
                 {fields.length === 0 ? (
