@@ -1,20 +1,20 @@
 "use client";
 
-import { Code, Lock, MoreHorizontal, Plus, Table, Trash2 } from "lucide-react";
-import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
+import { Lock, MoreHorizontal, Plus, Table, Trash2 } from "lucide-react";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type {
   LockedFieldsState,
   LockedLoopItem,
 } from "@/modules/templates/types/template-classification";
-import { Switch } from "@/shared/components/ui/switch";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { getLockedLoopItems } from "@/modules/templates/utils/structure-config-helpers";
 import { buildPageIndices } from "@/shared/utils/section-pagination";
 import { LoopPagination } from "./loop-pagination";
+import { LoopColumnLockCard } from "./loop-column-lock-card";
 import { StructureConfigTableOptionsMenu } from "./structure-config-table-options-menu";
 
 function isTemplateControlField(name: string) {
@@ -166,49 +166,13 @@ export function LoopWorkspaceEditor({
             Template Table Columns
           </FieldLabel>
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
-            {visibleFields.map((field) => {
-              const isLocked = field.locked;
-              return (
-                <div
-                  key={`${loop.name}-${field.name}`}
-                  className={cn(
-                    "flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-colors",
-                    isLocked ? "bg-primary/5 border-primary/20" : "bg-card",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={cn(
-                          "rounded-lg p-2 transition-colors shrink-0",
-                          isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <Code className="size-4" />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span
-                          className="text-sm font-semibold text-foreground truncate"
-                          title={field.label || toSafeHeaderCase(field.name)}
-                        >
-                          {field.label || toSafeHeaderCase(field.name)}
-                        </span>
-                        <span className="text-xs text-muted-foreground truncate">
-                          {isLocked ? "Locked Column" : "Editable Column"}
-                        </span>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={isLocked}
-                      onCheckedChange={(checked) =>
-                        onToggleFieldLock(loop.name, field.name, checked)
-                      }
-                      className="scale-90"
-                    />
-                  </div>
-                </div>
-              );
-            })}
+            {visibleFields.map((field) => (
+              <LoopColumnLockCard
+                key={`${loop.name}-${field.name}`}
+                field={field}
+                onToggle={(name, locked) => onToggleFieldLock(loop.name, name, locked)}
+              />
+            ))}
           </div>
         </div>
 
