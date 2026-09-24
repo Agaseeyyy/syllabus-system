@@ -15,3 +15,6 @@ export const MAX_LOOP_LENGTHS: Record<string, number> = {};
 export const NORMAL_ROW_TYPE = "normal";
 export const CARE_WEEK_ROW_TYPE = "care_week";
 export const ROW_TYPE_FIELD = "row_type";
+
+/** The only loop fields a care-week row exposes; every other field is hidden. */
+export const CARE_WEEK_FIELDS = ["duration", "course_outcomes"];
