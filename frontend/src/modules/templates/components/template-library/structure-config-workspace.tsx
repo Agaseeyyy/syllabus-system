@@ -9,7 +9,23 @@ import { GlobalVariablesTab } from "./structure-config-variables-tab";
 import { LoopWorkspaceEditor } from "./structure-config-loop-editor";
 import { StructureConfigTableOptionsMenu } from "./structure-config-table-options-menu";
 
-type StructureConfigWorkspaceProps = {
+/** Reclassification + spot-classify callbacks the configure page threads
+ * through StructureConfigPanel; exported so the panel and workspace share one
+ * definition instead of copying the block. */
+export type StructureConfigClassifyProps = {
+  onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyVariableToStatic?: (variableName: string) => void;
+  onReclassifyVariableToRemove?: (variableName: string) => void;
+  onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
+  onReclassifyLoopToField?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToStatic?: (loop: TemplateStructure["loops"][number]) => void;
+  onReclassifyLoopToRemove?: (loop: TemplateStructure["loops"][number]) => void;
+  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
+  spotClassifyingBlockId?: string | null;
+};
+
+type StructureConfigWorkspaceProps = StructureConfigClassifyProps & {
   activeTab: string;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
@@ -36,16 +52,6 @@ type StructureConfigWorkspaceProps = {
   onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
   onToggleLoopAiEnabled?: (loopName: string, enabled: boolean) => void;
   onLoopAiPromptHintChange?: (loopName: string, promptHint: string) => void;
-  onReclassifyVariableToLoop?: (variable: TemplateStructure["variables"][number]) => void;
-  onReclassifyVariableToStatic?: (variableName: string) => void;
-  onReclassifyVariableToRemove?: (variableName: string) => void;
-  onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
-  onReclassifyLoopToField?: (loop: TemplateStructure["loops"][number]) => void;
-  onReclassifyLoopToStatic?: (loop: TemplateStructure["loops"][number]) => void;
-  onReclassifyLoopToRemove?: (loop: TemplateStructure["loops"][number]) => void;
-  onEditLoop?: (loop: TemplateStructure["loops"][number]) => void;
-  onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
-  spotClassifyingBlockId?: string | null;
 };
 
 // ─── Workspace Root Container ──────────────────────────────────────────────
