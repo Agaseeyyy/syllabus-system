@@ -4,8 +4,6 @@ import { useTransition, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
-  Clock,
-  Layers,
   KeyRound,
   RotateCcw,
   Save,
@@ -56,6 +54,7 @@ import { relativeTime } from "@/shared/utils/relative-time";
 import { TermDurationControl } from "@/modules/settings/components/term-duration-control";
 import { TermImpactPreview } from "@/modules/settings/components/term-impact-preview";
 import { SettingsMaintenanceCard } from "@/modules/settings/components/settings-maintenance-card";
+import { SettingsContextRibbon } from "@/modules/settings/components/settings-context-ribbon";
 
 interface SettingsFormProps {
   settings: Settings;
@@ -189,30 +188,12 @@ export function SettingsForm({
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
       {/* Top Academic Context Ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-xs font-mono font-normal">
-            {isAdmin ? "Admin Governance" : "Dean Staff Console"}
-          </Badge>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-muted-foreground shadow-xs">
-            <Calendar className="size-3.5 text-primary" />
-            <span className="font-medium text-foreground">AY {academicYear}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-muted-foreground shadow-xs">
-            <Clock className="size-3.5 text-primary" />
-            <span className="font-medium text-foreground">{semester}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-muted-foreground shadow-xs">
-            <Layers className="size-3.5 text-primary" />
-            <span className="font-medium text-foreground">{termWeeks} Weeks</span>
-          </div>
-        </div>
-      </div>
+      <SettingsContextRibbon
+        isAdmin={isAdmin}
+        academicYear={academicYear}
+        semester={semester}
+        termWeeks={termWeeks}
+      />
 
       {/* Main Tabs Navigation */}
       <Tabs defaultValue={defaultTab} className="flex flex-col gap-6">
